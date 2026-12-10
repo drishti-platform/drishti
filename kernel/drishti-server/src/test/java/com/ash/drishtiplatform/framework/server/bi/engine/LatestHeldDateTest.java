@@ -41,6 +41,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 
 /**
  * "The latest" of a fact table, joined to a dimension, when the source holds an earlier day than the current business date (2.6.7: a

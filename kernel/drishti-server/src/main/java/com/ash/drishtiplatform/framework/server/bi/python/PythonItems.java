@@ -18,6 +18,7 @@ package com.ash.drishtiplatform.framework.server.bi.python;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import com.ash.drishtiplatform.framework.server.analytics.host.PythonItemSource;
 import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportProperties;
@@ -31,7 +32,7 @@ import java.util.Map;
  * answers its parsed manifest and source. The server stores, versions, reviews and publishes the item like any BI item (publishing checks the manifest and
  * runs its own tests), and runs it on its compute pool {@code python} ({@link PythonRuns}).
  */
-public final class PythonItems {
+public final class PythonItems implements PythonItemSource {
 
     private final BiService bi;
     private final BiReportProperties props;
@@ -62,6 +63,7 @@ public final class PythonItems {
      * The item {@code ref} as the caller reads it: the published version, or the working draft for those who edit the item. A viewer of a published report runs
      * what was published, whoever they are in the item's workspace ({@code viaReport}: the report is what names it; asked directly, the caller must be able to read it).
      */
+    @Override
     public Map<String, Object> describe(Principal p, String ref, boolean viaReport) {
         bi.requirePower(p, BiAccess.BI);
         BiStore.Item item = find(p, ref);
@@ -100,13 +102,11 @@ public final class PythonItems {
         return out;
     }
 
-    /** A Transform item as the server runs it for a derived dataset: the item, its published version and its manifest. */
-    public record TransformItem(String id, String title, int version, PythonManifest.Manifest manifest) {}
-
     /**
      * The Transform a derived dataset names, as readers get it: the published version (the draft when it was never published). The dataset is what names the
      * item, as a report names its Python item, so the reader needs the dataset, not the item. Refused as {@code DRS-9070} when it is not a transform.
      */
+    @Override
     public TransformItem transform(String ref) {
         BiStore.Item item = find(null, ref);
         String body = bi.sourceBody(item);

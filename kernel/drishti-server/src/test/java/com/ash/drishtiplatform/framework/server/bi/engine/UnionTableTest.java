@@ -30,6 +30,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 
 /**
  * A table over a kind that a union of connectors serves (one per source system) reads every one of them into one table: with two

@@ -344,7 +344,7 @@ public final class ExpectedValueRunner {
         if (role == null) {
             return p;
         }
-        if (!p.roles().contains(role) && !bi.hasPower(p, BiAccess.STEWARD)) {
+        if (!p.roles().contains(role) && !bi.has(p, BiAccess.STEWARD)) {
             throw new DrishtiException(ErrorCode.BI_FORBIDDEN, p.user() + " does not hold the role '" + role + "', so cannot check as it (a bi-steward can check as any role)");
         }
         return new Principal(p.user(), List.of(role), p.embedApp());

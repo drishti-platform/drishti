@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.runs.PlannerSetti
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimate;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
-import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
 import static org.assertj.core.api.Assertions.assertThat;

@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.engine;
+package com.ash.drishtiplatform.framework.server.bi.mq;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;

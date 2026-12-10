@@ -38,6 +38,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 
 /**
  * Several unrelated fact tables in one query: the trades (many rows per desk) and the limits (seven rows over the same three desks) share only the desks

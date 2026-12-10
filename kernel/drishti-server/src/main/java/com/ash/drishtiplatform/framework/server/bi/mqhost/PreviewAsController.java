@@ -71,7 +71,7 @@ public class PreviewAsController {
         }
         ModelCatalog.Found mine = catalog.find(p, ref);                         // the asker reads the model themselves
         String owner = mine.item() != null ? mine.item().owner() : mine.view().def().owner();
-        if (!bi.hasPower(p, BiAccess.ADMIN) && !p.user().equals(owner)) {
+        if (!bi.has(p, BiAccess.ADMIN) && !p.user().equals(owner)) {
             throw new DrishtiException(ErrorCode.BI_FORBIDDEN, "only a bi-admin or the model's owner (" + (owner == null || owner.isBlank() ? "none" : owner)
                     + ") may preview it as another role");
         }

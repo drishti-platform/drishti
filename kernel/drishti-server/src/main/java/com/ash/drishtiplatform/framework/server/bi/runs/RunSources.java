@@ -28,7 +28,6 @@ import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.bi.sql.DsqlException;
 import com.ash.drishtiplatform.framework.server.bi.sql.SqlService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
@@ -67,9 +66,9 @@ public final class RunSources {
     private final ModelCatalog catalog;
     private final MqService mq;
     private final SqlService sql;
-    private final BiReportService reports;
+    private final RunQuestionSource reports;
 
-    public RunSources(RunService runs, ModelCatalog catalog, MqService mq, SqlService sql, BiReportService reports) {
+    public RunSources(RunService runs, ModelCatalog catalog, MqService mq, SqlService sql, RunQuestionSource reports) {
         this.runs = runs;
         this.catalog = catalog;
         this.mq = mq;
@@ -191,7 +190,7 @@ public final class RunSources {
     /**
      * A report visual. Its answer is shared between viewers with the same <b>access profile</b> (ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 18.2b): keyed by their security
      * signature on the model it reads (row part and mask part), the report's definition, the data version and the resolved dates, so a second viewer with
-     * the same roles, masks and row rules reuses or joins the first one's run. A visual that depends on who views it ({@link BiReportService#accessProfile}:
+     * the same roles, masks and row rules reuses or joins the first one's run. A visual that depends on who views it ({@link RunQuestionSource#accessProfile}:
      * a filter, parameter or value naming the viewer, a model of personal answers, a live or version-1 dataset), or one that cannot be sized from metadata,
      * keeps a personal signature (the caller's name and roles) and no data version: stored for its runner, never served for another submit.
      */
@@ -211,17 +210,17 @@ public final class RunSources {
         }
         String version = null;
         if (planned != null && planned.data().complete()) {
-            Optional<BiReportService.Shared> shared = reports.accessProfile(p, id, page, visual, state);
+            Optional<RunQuestionSource.Shared> shared = reports.accessProfile(p, id, page, visual, state);
             if (shared.isPresent()) {                                         // the access profile, not the person (18.2b)
                 signature = shared.get().signature();
                 version = "dv:" + planned.data().hash() + ":" + shared.get().definition() + ":" + planned.dates();
             }
         }
-        BiReportService.Titles titles = reports == null ? new BiReportService.Titles(null, null) : reports.titles(p, id, page, visual);
+        RunQuestionSource.Titles titles = reports == null ? new RunQuestionSource.Titles(null, null) : reports.titles(p, id, page, visual);
         String named = title != null && !title.isBlank() ? title : titles.visual() != null ? titles.visual() : titles.report();   // BIR-10 (14.2)
         return new RunService.Question(p, "report", id, page + "/" + visual, named, null, null, canonical(canon), params, signature, version, interaction,
                 supersedes, () -> {
-                    Map<String, Object> body = reports.query(p, id, null, page, visual, state, false);
+                    Map<String, Object> body = reports.query(p, id, page, visual, state);
                     Object rc = body.get("rowCount");
                     Object rows = body.get("rows");
                     int n = rc instanceof Number x ? x.intValue() : rows instanceof List<?> l ? l.size() : 0;

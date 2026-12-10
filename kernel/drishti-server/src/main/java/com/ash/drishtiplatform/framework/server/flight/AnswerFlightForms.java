@@ -167,7 +167,7 @@ final class AnswerFlightForms {
         @Override
         public List<FlightRequest> catalogue(Principal p) {
             List<FlightRequest> out = new ArrayList<>();
-            if (!bi.hasPower(p, BiAccess.BI)) {
+            if (!bi.has(p, BiAccess.BI)) {
                 return out;
             }
             for (Map<String, Object> m : catalog.list(p)) {

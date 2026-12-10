@@ -75,7 +75,7 @@ public class MqConfiguration {
     /** The model layer's items answer the governance lineage and impact ({@code GET /items/{id}/lineage}, {@code /impact}) from the items as they are now. */
     @Bean
     public LayerLineage layerLineage(ModelCatalog catalog, BiService bi, com.ash.drishtiplatform.framework.server.bi.BiGovernance gov) {
-        LayerLineage l = new LayerLineage(catalog, bi);
+        LayerLineage l = new LayerLineage(catalog, bi, new ReportModelsImpl());
         gov.layered(l);
         return l;
     }

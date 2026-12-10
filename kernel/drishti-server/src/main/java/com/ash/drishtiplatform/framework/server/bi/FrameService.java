@@ -25,7 +25,7 @@ import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.engine.Frames;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.python.PythonItems;
+import com.ash.drishtiplatform.framework.server.analytics.host.PythonItemSource;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
@@ -46,13 +46,13 @@ public final class FrameService implements DatasetRefresher.FramedHooks {
 
     private final BiService bi;
     private final QueryService queries;
-    private final PythonItems pythons;
+    private final PythonItemSource pythons;
     private final TransformService transforms;
     private final TransformProperties props;
     private final Entitlements entitlements;
     private volatile DatasetService datasets;
 
-    public FrameService(BiService bi, QueryService queries, PythonItems pythons, TransformService transforms, TransformProperties props, Entitlements entitlements) {
+    public FrameService(BiService bi, QueryService queries, PythonItemSource pythons, TransformService transforms, TransformProperties props, Entitlements entitlements) {
         this.bi = bi;
         this.queries = queries;
         this.pythons = pythons;
@@ -84,7 +84,7 @@ public final class FrameService implements DatasetRefresher.FramedHooks {
      */
     public QueryResult transformOf(Principal p, String datasetKey, String dataset, String python, Map<String, QueryResult> inputs, Map<String, Object> params,
             Map<String, String> declared, String fingerprint) {
-        PythonItems.TransformItem t = pythons.transform(python);
+        PythonItemSource.TransformItem t = pythons.transform(python);
         if (t.manifest().inputs().size() != inputs.size()) {
             throw new DrishtiException(ErrorCode.TRANSFORM_FAILED, "the Transform '" + t.title() + "' reads " + t.manifest().inputs().size() + " input(s) (" + t.manifest().inputs()
                     + ") but dataset '" + dataset + "' gives it " + inputs.size() + " (" + inputs.keySet() + ")");

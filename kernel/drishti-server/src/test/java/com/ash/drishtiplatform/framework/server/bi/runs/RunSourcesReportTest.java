@@ -27,12 +27,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.ash.drishtiplatform.framework.server.bi.engine.Footprints;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -60,7 +58,7 @@ class RunSourcesReportTest {
     Path data;
     RunService runs;
     RunSources sources;
-    BiReportService reports;
+    RunQuestionSource reports;
     final Map<String, AtomicInteger> computed = new ConcurrentHashMap<>();
     /** The access profile of each viewer (none: the visual depends on who views it). */
     final Map<String, String> profiles = new ConcurrentHashMap<>(Map.of("rita", "s_risk", "rob", "s_risk", "ann", "s_masked", "hana", "s_desk-a"));
@@ -75,14 +73,14 @@ class RunSourcesReportTest {
         RunPlanner planner = mock(RunPlanner.class);
         when(planner.plan(any(), anyBoolean())).thenReturn(planned);
         runs.planner(planner);
-        reports = mock(BiReportService.class);
+        reports = mock(RunQuestionSource.class);
         when(reports.footprint(any(), anyString(), anyString(), anyString(), any())).thenReturn(Optional.of(new Footprints.Footprint(null, dv, List.of(), null)));
-        when(reports.titles(any(), anyString(), anyString(), anyString())).thenReturn(new BiReportService.Titles("Report", "Visual"));
+        when(reports.titles(any(), anyString(), anyString(), anyString())).thenReturn(new RunQuestionSource.Titles("Report", "Visual"));
         when(reports.accessProfile(any(), anyString(), anyString(), anyString(), any())).thenAnswer(i -> {
             String sig = profiles.get(((Principal) i.getArgument(0)).user());
-            return Optional.ofNullable(sig).map(s -> new BiReportService.Shared(s, "def-1"));
+            return Optional.ofNullable(sig).map(s -> new RunQuestionSource.Shared(s, "def-1"));
         });
-        when(reports.query(any(), anyString(), any(), anyString(), anyString(), any(), eq(false))).thenAnswer(i -> {
+        when(reports.query(any(), anyString(), anyString(), anyString(), any())).thenAnswer(i -> {
             Principal who = i.getArgument(0);
             computed.computeIfAbsent(who.user(), u -> new AtomicInteger()).incrementAndGet();
             Object mtm = "ann".equals(who.user()) ? null : 300.0;                // ann's MTM is masked

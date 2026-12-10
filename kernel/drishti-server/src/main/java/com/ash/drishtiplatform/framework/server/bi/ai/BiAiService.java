@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.ai;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.ai.api.CallContext;
 import com.ash.drishtiplatform.ai.api.llm.Canonical;
 import com.ash.drishtiplatform.ai.api.llm.ChatCompletionRequest;

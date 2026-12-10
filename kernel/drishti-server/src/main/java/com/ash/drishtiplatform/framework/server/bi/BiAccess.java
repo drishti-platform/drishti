@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.bi;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
+import com.ash.drishtiplatform.framework.server.analytics.host.AnalyticsAccess;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.RoleDefinition;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
@@ -33,10 +34,10 @@ import java.util.TreeSet;
  */
 public final class BiAccess {
 
-    public static final String BI = "bi";
-    public static final String AUTHOR = "bi-author";
-    public static final String STEWARD = "bi-steward";
-    public static final String ADMIN = "bi-admin";
+    public static final String BI = AnalyticsAccess.BI;
+    public static final String AUTHOR = AnalyticsAccess.AUTHOR;
+    public static final String STEWARD = AnalyticsAccess.STEWARD;
+    public static final String ADMIN = AnalyticsAccess.ADMIN;
     /** Workspace roles, lowest first. */
     public static final List<String> ROLES = List.of("viewer", "contributor", "member", "admin");
 

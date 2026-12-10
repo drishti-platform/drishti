@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.model.PackModels;

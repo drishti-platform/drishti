@@ -93,7 +93,7 @@ public class PythonController {
     public ResponseEntity<Map<String, Object>> runtime(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         bi.requirePower(p, BiAccess.BI);
         Map<String, Object> out = new LinkedHashMap<>(runs.status());
-        out.put("mayRun", bi.hasPower(p, BiAccess.AUTHOR));
+        out.put("mayRun", bi.has(p, BiAccess.AUTHOR));
         return noStore(out);
     }
 
@@ -146,7 +146,7 @@ public class PythonController {
         PythonFrames.Read rows = frames.read(p, JSON.createObjectNode().put("report", report).put("page", page).put("visual", visual)
                 .set("state", body.has("state") ? body.get("state") : JSON.createObjectNode()), Integer.MAX_VALUE);
         PythonRuns.Answer a = runs.run(p, String.valueOf(manifest.get("interface")), manifest, (Map<String, Object>) item.getOrDefault("params", Map.of()),
-                new PythonRuns.Inputs(Map.of("frame.arrow", rows.arrow()), how), bi.hasPower(p, BiAccess.AUTHOR), "visual " + visual + " of " + report);
+                new PythonRuns.Inputs(Map.of("frame.arrow", rows.arrow()), how), bi.has(p, BiAccess.AUTHOR), "visual " + visual + " of " + report);
         Map<String, Object> out = new LinkedHashMap<>(a.body());
         out.put("measure", measure == null ? null : measure.get("name"));
         out.put("item", item.get("id"));

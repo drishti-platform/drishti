@@ -67,7 +67,7 @@ final class ServerFlightSqlCatalog implements FlightSqlCatalog {
             return null;
         }
         Principal p = ServerFlightBackend.principal(c);
-        return bi.hasPower(p, BiAccess.BI) ? p : null;
+        return bi.has(p, BiAccess.BI) ? p : null;
     }
 
     @Override

@@ -58,7 +58,7 @@ import java.util.stream.Collectors;
  * Sutra approver power and four-eyes), endorsement, and the catalogue that shows each person only what its audience lets them see.
  * Every decision is made here, on the server, from the caller's identity; every change is audited.
  */
-public final class BiService implements com.ash.drishtiplatform.framework.server.bi.mq.ModelItems {
+public final class BiService implements com.ash.drishtiplatform.framework.server.bi.mq.ModelItems, com.ash.drishtiplatform.framework.server.analytics.host.AnalyticsAccess {
 
     public static final List<String> KINDS = List.of("dataset", "model", "report", "board", "notebook", "python", "theme", "table");
     public static final List<String> ENDORSEMENTS = List.of("none", "promoted", "certified");
@@ -581,6 +581,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
     }
 
     /** The caller must hold the BI power (BI itself is on, they hold {@code bi}, and the higher one when asked); DRS-9002 otherwise. */
+    @Override
     public void requirePower(Principal p, String power) {
         open(p);
         if (!BiAccess.BI.equals(power)) {
@@ -589,11 +590,13 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
     }
 
     /** True when the caller holds the power (a bi-admin holds them all); no failure when not. */
-    public boolean hasPower(Principal p, String power) {
+    @Override
+    public boolean has(Principal p, String power) {
         return access.has(p, power);
     }
 
     /** True when the caller holds the {@code bi-author} power (no failure when not). */
+    @Override
     public boolean mayAuthor(Principal p) {
         return access.has(p, BiAccess.AUTHOR);
     }

@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import com.ash.drishtiplatform.framework.server.bi.mq.Layered;
 
 /**
  * The read side of publishing and governance (docs/guides/bi/README.md): the history of saved states, the side-by-side diff, what a reviewer is shown
@@ -389,13 +390,6 @@ public final class BiGovernance {
         }
         m.put("wouldRevokeCertification", revoke);
         return m;
-    }
-
-    /** Lineage and impact of the model layer's items (a model, a {@code rachana: 2} dataset, a report on a model): null for an item it does not answer. */
-    public interface Layered {
-        Map<String, Object> lineage(Principal p, BiStore.Item i);
-
-        Map<String, Object> impact(Principal p, BiStore.Item i, List<String> remove);
     }
 
     /** A table the governance acts read as a one-table dataset: an item of the kind {@code table}, or a stored dataset item that holds one. */

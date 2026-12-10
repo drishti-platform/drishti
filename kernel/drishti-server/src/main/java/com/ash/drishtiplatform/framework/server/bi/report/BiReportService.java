@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.report;
 
+import com.ash.drishtiplatform.framework.server.bi.runs.RunQuestionSource;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
@@ -42,7 +43,7 @@ import java.util.Map;
  * masks. A report is read with the grants of whoever published it: a reader needs the report, not the dataset's catalogue entry (the engine still
  * applies the reader's own rows and masks).
  */
-public final class BiReportService {
+public final class BiReportService implements RunQuestionSource {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -481,6 +482,17 @@ public final class BiReportService {
      * @return the engine's JSON answer plus {@code highlight} (the same query under the highlighted marks, or null), {@code query} (what was asked of the
      *     dataset), {@code mq} (the model query it ran as, canonical) and {@code visual}
      */
+    @Override
+    public String kind() {
+        return "report";
+    }
+
+    /** One visual's answer as the caller, from the stored report (the run source's way in). */
+    @Override
+    public Map<String, Object> query(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
+        return query(p, id, null, pageId, visualId, stateJson, false);
+    }
+
     public Map<String, Object> query(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, boolean explain) {
         Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson);
         boolean author = bi.mayAuthor(p);
@@ -525,6 +537,7 @@ public final class BiReportService {
      * visual's main question as {@link #query} asks it. Empty when it cannot be sized without reading (a staged table, a top filter, a version-1 dataset) or
      * the visual does not prepare (the run then fails with the reason, as the synchronous call would).
      */
+    @Override
     public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         try {
             Prepared pre = prepare(p, id, null, pageId, visualId, stateJson);
@@ -541,8 +554,7 @@ public final class BiReportService {
      * parameter, measure or value naming the viewer), the model reads answers asked as the viewer, the dataset is version 1 or live, the visual is a python
      * one, or anything cannot be told.
      */
-    public record Shared(String signature, String definition) {}
-
+        @Override
     public java.util.Optional<Shared> accessProfile(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         try {
             Prepared pre = prepare(p, id, null, pageId, visualId, stateJson);
@@ -559,8 +571,7 @@ public final class BiReportService {
     }
 
     /** A report's title and one visual's (BIR-10: a run's title and {@code source.title}); either null when it has none or cannot be read. */
-    public record Titles(String report, String visual) {}
-
+        @Override
     public Titles titles(Principal p, String id, String pageId, String visualId) {
         try {
             Report report = loadItem(p, id).parsed().report();

@@ -73,7 +73,9 @@ public final class PythonManifest {
 
     /** The parsed manifest. */
     public record Manifest(String name, String interfaceKind, String entry, List<String> inputs, List<String> packages, String target, int timeout, int memory, String output,
-            Map<String, Object> params, List<Map<String, Object>> tests, String source) {
+            Map<String, Object> params, List<Map<String, Object>> tests, String source)
+            implements com.ash.drishtiplatform.framework.server.analytics.host.PythonItemSource.Manifest {
+        @Override
         public Map<String, Object> toMap() {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("name", name);

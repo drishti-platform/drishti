@@ -20,8 +20,9 @@ import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.BiGovernance;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
+import com.ash.drishtiplatform.framework.server.bi.mq.Layered;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelItems;
+import com.ash.drishtiplatform.framework.server.bi.mq.ReportModels;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.bi.layer.Contracts;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
@@ -30,8 +31,6 @@ import com.ash.drishtiplatform.framework.server.bi.layer.Derivations;
 import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
 import com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser;
 import com.ash.drishtiplatform.framework.server.bi.layer.ResolvedDataset;
-import com.ash.drishtiplatform.framework.server.bi.report.Report;
-import com.ash.drishtiplatform.framework.server.bi.report.ReportParser;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -47,19 +46,21 @@ import java.util.Set;
  * which consumers use what a change takes away: the names given ({@code remove}), else what the draft drops against the published version. Answers
  * {@code GET /items/{id}/lineage} and {@code /impact} for these items (the version 1 analysis stays for version 1 datasets and reports).
  */
-public final class LayerLineage implements BiGovernance.Layered {
+public final class LayerLineage implements Layered {
 
     private final ModelCatalog catalog;
-    private final BiService bi;
+    private final ModelItems bi;
+    private final ReportModels reports;
 
-    public LayerLineage(ModelCatalog catalog, BiService bi) {
+    public LayerLineage(ModelCatalog catalog, ModelItems bi, ReportModels reports) {
         this.catalog = catalog;
         this.bi = bi;
+        this.reports = reports;
     }
 
-    private static boolean isLayer(BiStore.Item i, String body) {
+    private boolean isLayer(BiStore.Item i, String body) {
         return "model".equals(i.kind()) || isTable(i, body)
-                || "report".equals(i.kind()) && ReportParser.parse(body).report() != null && ReportParser.parse(body).report().model() != null;
+                || "report".equals(i.kind()) && reports.parse(body) != null && reports.parse(body).model() != null;
     }
 
     /** A table of the layer: an item of the kind {@code table}, or a stored dataset item that holds one. */
@@ -86,9 +87,9 @@ public final class LayerLineage implements BiGovernance.Layered {
         } else if (isTable(i, body)) {
             datasetLineage(p, i, body, m);
         } else {
-            Report rep = ReportParser.parse(body).report();
+            ReportModels.Ref rep = reports.parse(body);
             ModelView v = catalog.find(p, rep.model()).view();
-            Envelope e = ReportEnvelopes.of(i.id(), rep, v);
+            Envelope e = rep.envelope(i.id(), v);
             m.put("model", Map.of("ref", rep.model(), "name", v.def().name(), "version", v.def().version()));
             m.put("uses", Map.of("fields", List.copyOf(e.fields()), "measures", List.copyOf(e.measures()), "filters", List.copyOf(e.filters())));
             Set<String> aliases = new LinkedHashSet<>();
@@ -129,9 +130,9 @@ public final class LayerLineage implements BiGovernance.Layered {
         for (Map<String, Object> c : (List<Map<String, Object>>) used.get("consumers")) {
             Map<String, Object> d = new LinkedHashMap<>(c);
             if ("report".equals(c.get("kind"))) {
-                Report rep = report(p, String.valueOf(c.get("id")));
+                ReportModels.Ref rep = report(p, String.valueOf(c.get("id")));
                 if (rep != null) {
-                    Envelope e = ReportEnvelopes.of(String.valueOf(c.get("id")), rep, v);
+                    Envelope e = rep.envelope(String.valueOf(c.get("id")), v);
                     d.put("uses", Map.of("fields", List.copyOf(e.fields()), "measures", List.copyOf(e.measures())));
                 }
             }
@@ -141,10 +142,10 @@ public final class LayerLineage implements BiGovernance.Layered {
         m.put("hidden", used.get("hidden"));
     }
 
-    private Report report(Principal p, String id) {
+    private ReportModels.Ref report(Principal p, String id) {
         try {
             BiStore.Item r = bi.readableItem(p, id);
-            return ReportParser.parse(r.isPublished() ? bi.publishedBody(r) : bi.bodyFor(p, r)).report();
+            return reports.parse(r.isPublished() ? bi.publishedBody(r) : bi.bodyFor(p, r));
         } catch (DrishtiException e) {
             return null;
         }

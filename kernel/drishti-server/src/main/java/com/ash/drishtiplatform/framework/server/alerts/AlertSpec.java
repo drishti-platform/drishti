@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.alerts;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.board.Board;

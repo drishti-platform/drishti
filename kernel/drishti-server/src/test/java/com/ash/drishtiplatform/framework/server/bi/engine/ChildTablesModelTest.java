@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 
 /**
  * The BI files {@code pack new} writes for a kind with a child kind (tools/packgen/childkinds.py; the fixture is its output for the book of

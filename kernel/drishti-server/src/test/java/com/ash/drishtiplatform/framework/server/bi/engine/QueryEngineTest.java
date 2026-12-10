@@ -43,6 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 
 /**
  * The query engine over a small generated lake: compilation per feature, joins, calculated columns, row rules and masks for several readers,

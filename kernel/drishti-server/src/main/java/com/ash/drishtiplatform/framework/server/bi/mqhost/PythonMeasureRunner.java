@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.bi.mqhost;
 
 import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.python.PythonItems;
+import com.ash.drishtiplatform.framework.server.analytics.host.PythonItemSource;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformRunner;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -31,10 +31,10 @@ import java.util.Map;
  */
 final class PythonMeasureRunner implements MqService.PythonMeasures {
 
-    private final PythonItems items;
+    private final PythonItemSource items;
     private final TransformRunner runner;
 
-    PythonMeasureRunner(PythonItems items, TransformRunner runner) {
+    PythonMeasureRunner(PythonItemSource items, TransformRunner runner) {
         this.items = items;
         this.runner = runner;
     }

@@ -106,16 +106,15 @@ public final class ContentExporter implements AutoCloseable {
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    private final BiExporter bi;
+    private final ReportExports bi;
     private final ViewExporter views;
     private final DistProperties.Export limits;
     private final Clock clock;
     private final ZoneId zone;
     private final String consoleUrl;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-    private volatile StatementService statements;
 
-    public ContentExporter(BiExporter bi, ViewExporter views, DistProperties.Export limits, Clock clock, ZoneId zone, String consoleUrl) {
+    public ContentExporter(ReportExports bi, ViewExporter views, DistProperties.Export limits, Clock clock, ZoneId zone, String consoleUrl) {
         this.bi = bi;
         this.views = views;
         this.limits = limits;
@@ -126,12 +125,6 @@ public final class ContentExporter implements AutoCloseable {
 
     public DistProperties.Export limits() {
         return limits;
-    }
-
-    /** Gives the exporter the statements (2.6.0): an export or a subscription of a statement page is then made page-exact, as a statement. */
-    public ContentExporter with(StatementService statements) {
-        this.statements = statements;
-        return this;
     }
 
     /** Throws when {@code who} cannot use the target at all (a report they cannot read, a view they may not open); nothing is rendered. */
@@ -176,9 +169,11 @@ public final class ContentExporter implements AutoCloseable {
         ExportDoc doc;
         byte[] bytes;
         ViewExporter.Built view = null;
-        StatementService st = statements;
-        if (st != null && t.isReport() && f != Format.CSV && f != Format.JSONL && f != Format.PNG && st.isStatement(who, t)) {
-            return statement(st, t, f, who);
+        if (t.isReport() && f != Format.CSV && f != Format.JSONL && f != Format.PNG) {
+            Output st = bi.statement(who, t, f, limits.maxBytes());         // a statement page, page-exact (2.6.0); null for any other report
+            if (st != null) {
+                return st;
+            }
         }
         if (t.isReport()) {
             doc = bi.build(who, t.id(), t.page(), t.visual(), t.state(), t.date());
@@ -205,21 +200,6 @@ public final class ContentExporter implements AutoCloseable {
         return new Output(bytes, f.contentType(), filename(doc.title(), view == null ? t.date() : view.asOf(), f), doc.rowCount(), doc);
     }
 
-    /** A statement for one reader: page-exact PDF, Excel with the paper's print setup, or (an email body) its tables. */
-    private Output statement(StatementService st, Target t, Format f, Principal who) {
-        StatementService.Run run = st.run(who, t.id(), null, t.page(), t.state(), t.date());
-        byte[] bytes = switch (f) {
-            case PDF -> st.pdf(run);
-            case XLSX -> st.xlsx(run);
-            default -> new byte[0];
-        };
-        if (bytes.length > limits.maxBytes()) {
-            throw new DrishtiException(ErrorCode.EXPORT_FAILED, "the statement is " + bytes.length + " bytes, over the limit of " + limits.maxBytes()
-                    + " (drishti.distribution.export.max-bytes): narrow it with filters or parameters");
-        }
-        return new Output(bytes, f.contentType(), StatementService.filename(run, who, f), run.doc().rowCount(), run.doc(), run.pages().pages().size());
-    }
-
     private byte[] pdf(ExportDoc doc, ViewExporter.Built view, Principal who, String footer, String stamp, Target t) {
         PdfWriter.Geometry g = PdfWriter.Geometry.of(limits.landscape(), limits.width());
         SnapshotModel model = view == null ? new DocLayout(g.width(), g.slice(), limits.pdfMaxRows(), limits.pdfChartRows(), 0).build(doc)
@@ -240,7 +220,7 @@ public final class ContentExporter implements AutoCloseable {
     }
 
     /** {@code Daily risk · 2026-10-09.pdf}: the title and date, without characters a file name or a header cannot hold. */
-    static String filename(String title, String asOf, Format f) {
+    public static String filename(String title, String asOf, Format f) {
         String base = (title == null || title.isBlank() ? "export" : title).replaceAll("[^\\p{L}\\p{N} ._-]+", "-").replaceAll("\\s+", " ").strip();
         base = base.length() > 80 ? base.substring(0, 80).strip() : base;
         return base + (asOf == null || asOf.isBlank() ? "" : " " + asOf.replaceAll("[^0-9a-zA-Z-]", "")) + "." + f.extension();

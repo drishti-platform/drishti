@@ -28,13 +28,10 @@ import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService;
 public class SqlConfiguration {
 
     @Bean
-    public SqlService sqlService(MqService mq, SqlProperties props, com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.bi.ExpectedValueRunner tests) {
+    public SqlService sqlService(MqService mq, SqlProperties props, com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog) {
         SqlService sql = new SqlService(mq, props);
         if (props.enabled()) {
             catalog.sqlViews(sql::answer);                                       // SQL view datasets: their statement answered as the reader
-            tests.sqlTests((as, model, text) -> sql.answer(catalog.bind(as, model), model, text, null));      // a model's tests: [{ sql, expect }]
-            tests.datasetTests((as, body, model, text) -> sql.answer(model == null ? catalog.bindText(as, body) : catalog.bind(as, model),   // a dataset's data tests
-                    model == null ? "dataset" : model, text, null));
         }
         return sql;
     }

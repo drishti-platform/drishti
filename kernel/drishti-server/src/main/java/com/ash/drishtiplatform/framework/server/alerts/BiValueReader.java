@@ -17,26 +17,19 @@ package com.ash.drishtiplatform.framework.server.alerts;
 
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.board.Board;
-import com.ash.drishtiplatform.framework.server.bi.board.BiBoardService;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
-import com.ash.drishtiplatform.framework.server.bi.report.Report;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Reads the number of a BI source as one person: a visual of a report, a measure of a dataset, a model query on a model, or the level of a board tile. Every
@@ -47,23 +40,14 @@ public final class BiValueReader {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private final BiReportService reports;
+    private final ReportAlertReader reports;
     private final DatasetService datasets;
-    private final BiBoardService boards;
-    private final PythonAlertReader python;
     private volatile ModelCatalog models;
     private volatile MqService mq;
 
-    public BiValueReader(BiReportService reports, DatasetService datasets, BiBoardService boards) {
-        this(reports, datasets, boards, null);
-    }
-
-    /** @param python reads Python measures (their rows go to the console's runner); null: a Python measure reads as an error */
-    public BiValueReader(BiReportService reports, DatasetService datasets, BiBoardService boards, PythonAlertReader python) {
+    public BiValueReader(ReportAlertReader reports, DatasetService datasets) {
         this.reports = reports;
         this.datasets = datasets;
-        this.boards = boards;
-        this.python = python;
     }
 
     /** The model layer, for {@code type: model} sources (set once at start-up). */
@@ -77,10 +61,10 @@ public final class BiValueReader {
         AlertSpec.Source s = spec.source();
         try {
             return switch (s.type()) {
-                case "visual" -> visual(s, who, date);
+                case "visual" -> reports.visual(s, who, date);
                 case "dataset" -> dataset(s, who, date);
                 case "model" -> model(s, who, date);
-                default -> tile(s, who, date);
+                default -> reports.tile(s, who, date);
             };
         } catch (DrishtiException e) {
             return noAccessOrError(e);
@@ -96,49 +80,12 @@ public final class BiValueReader {
         };
     }
 
-    // ---- a visual ------------------------------------------------------------------------------------------------------------
-
-    private Reading visual(AlertSpec.Source s, Principal who, LocalDate date) {
-        String page = s.page().isBlank() ? pageOf(who, s.report(), s.visual()) : s.page();
-        if (python != null && "python".equals(typeOf(who, s.report(), page, s.visual()))) {
-            return python.ofVisual(who, s.report(), page, s.visual(), stateOf(s.state(), date), s.reduce(), date);
-        }
-        Map<String, Object> answer = reports.query(who, s.report(), null, page, s.visual(), stateOf(s.state(), date), false);
-        return reduce(answer, s.measure(), s.reduce());
-    }
-
-    private String typeOf(Principal who, String report, String page, String visual) {
-        Report.Page p = reports.open(who, report).report().page(page);
-        Report.Visual v = p == null ? null : p.visual(visual);
-        return v == null ? "" : v.type();
-    }
-
-    private String pageOf(Principal who, String report, String visual) {
-        Report r = reports.open(who, report).report();
-        for (Report.Page p : r.pages()) {
-            if (p.visual(visual) != null) {
-                return p.id();
-            }
-        }
-        throw new DrishtiException(ErrorCode.REPORT_STATE, "the report has no visual '" + visual + "'");
-    }
-
-    private static JsonNode stateOf(JsonNode state, LocalDate date) {
-        ObjectNode st = state != null && state.isObject() ? ((ObjectNode) state).deepCopy() : JSON.createObjectNode();
-        if (date != null) {
-            st.set("dates", JSON.createObjectNode().put("from", date.toString()).put("to", date.toString()));
-        }
-        return st;
-    }
-
     // ---- a dataset measure ---------------------------------------------------------------------------------------------------
 
     private Reading dataset(AlertSpec.Source s, Principal who, LocalDate date) {
-        if (python != null) {
-            com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure pm = python.pythonMeasure(who, s.dataset(), s.measure());
-            if (pm != null) {
-                return python.ofDataset(who, s.dataset(), pm, s.filters(), date);
-            }
+        Reading py = reports.pythonMeasure(s, who, date);                 // a Python measure runs in the product's runtime; null for any other measure
+        if (py != null) {
+            return py;
         }
         ObjectNode q = JSON.createObjectNode();
         q.putArray("measures").add(s.measure());
@@ -174,23 +121,11 @@ public final class BiValueReader {
                 q.limit(), q.totals(), q.drill(), q.shape(), q.params(), q.options());
     }
 
-    // ---- a board tile --------------------------------------------------------------------------------------------------------
-
-    private Reading tile(AlertSpec.Source s, Principal who, LocalDate date) {
-        Board.Tile t = new Board.Tile("t", s.report(), s.page(), s.visual(), "", new Report.Grid(0, 0, 1, 1), s.tile());
-        Optional<BiBoardService.TileTarget> target = boards.target(who, t);
-        if (target.isEmpty()) {
-            return Reading.error("the tile's report or visual is not available to you");
-        }
-        Map<String, Object> answer = reports.query(who, target.get().report(), null, target.get().page(), s.visual(), stateOf(null, date), false);
-        return level(answer, s.tile());
-    }
-
     // ---- reading an answer ---------------------------------------------------------------------------------------------------
 
     /** The level of a tile ({@code 0} none, {@code 1} warn, {@code 2} crit), judged like the viewer does: the worst of the visual's rows. */
     @SuppressWarnings("unchecked")
-    Reading level(Map<String, Object> answer, Board.Alert alert) {
+    public static Reading level(Map<String, Object> answer, TileAlert.Alert alert) {
         List<Map<String, Object>> cols = (List<Map<String, Object>>) answer.get("columns");
         List<List<Object>> rows = (List<List<Object>>) answer.get("rows");
         int ci = -1;
@@ -219,7 +154,7 @@ public final class BiValueReader {
     }
 
     @SuppressWarnings("unchecked")
-    static Reading reduce(Map<String, Object> answer, String measure, String how) {
+    public static Reading reduce(Map<String, Object> answer, String measure, String how) {
         List<Map<String, Object>> cols = (List<Map<String, Object>>) answer.get("columns");
         List<List<Object>> rows = (List<List<Object>>) answer.get("rows");
         int ci = measure == null || measure.isBlank() ? -1 : indexOf(cols, measure);

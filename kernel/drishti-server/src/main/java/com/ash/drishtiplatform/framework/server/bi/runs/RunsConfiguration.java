@@ -35,7 +35,6 @@ import com.ash.drishtiplatform.framework.server.analytics.host.BiNotifier;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
 import com.zaxxer.hikari.HikariDataSource;
@@ -117,16 +116,12 @@ public class RunsConfiguration {
     }
 
     @Bean
-    RunSources runSources(RunService runs, ModelCatalog catalog, MqService mq, SqlService sql, BiReportService reports, com.ash.drishtiplatform.framework.server.bi.BiService bi,
+    RunSources runSources(RunService runs, ModelCatalog catalog, MqService mq, SqlService sql, com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource reports, com.ash.drishtiplatform.framework.server.bi.BiService bi,
             ObjectProvider<BiNotifier> notifier,
             ObjectProvider<Principals> principals, ObjectProvider<com.ash.drishtiplatform.framework.server.bi.DatasetController> datasets,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.dist.StatementService> statements, ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit) {
+            ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit) {
         datasets.ifAvailable(c -> c.runs(runs::engineStats));               // GET /api/v1/bi/engine reports runs
         RunSources sources = new RunSources(runs, catalog, mq, sql, reports);
-        sources.statements((p, body, kind) -> {                                // a statement run after a restart is made again as its runner
-            com.ash.drishtiplatform.framework.server.dist.StatementController c = new com.ash.drishtiplatform.framework.server.dist.StatementController(statements.getObject(), audit.getObject());
-            return "file".equals(kind) ? c.fileAsRun(body, p) : c.preview(body, p);
-        });
         BiNotifier n = notifier.getIfAvailable();
         if (n != null) {
             runs.notifier((user, run, summary) -> n.tell(List.of(user), "bi-run", run.id(), summary, "drishti"));

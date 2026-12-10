@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.alerts;
 
-import com.ash.drishtiplatform.framework.server.bi.board.Board;
 import java.util.List;
 
 /**
@@ -26,7 +25,7 @@ public final class TileLevel {
 
     private TileLevel() {}
 
-    public static double rank(Board.Alert alert, List<Double> values) {
+    public static double rank(TileAlert.Alert alert, List<Double> values) {
         if (alert == null) {
             return 0;
         }
@@ -47,7 +46,7 @@ public final class TileLevel {
      * that is red stays red until this drops below red, so a value hovering at the threshold does not flip the colour (same as a measure alert re-arming only
      * once the value is back inside the limit by its hysteresis). Equals {@link #rank} when the alert has none.
      */
-    public static double relaxed(Board.Alert alert, List<Double> values) {
+    public static double relaxed(TileAlert.Alert alert, List<Double> values) {
         if (alert == null) {
             return 0;
         }
@@ -65,17 +64,17 @@ public final class TileLevel {
     }
 
     /** As {@link #rank}, for a tile that was at {@code previous}: it drops only as far as the relaxed thresholds allow. */
-    public static double rank(Board.Alert alert, List<Double> values, double previous) {
+    public static double rank(TileAlert.Alert alert, List<Double> values, double previous) {
         double strict = rank(alert, values);
         return Math.max(strict, Math.min(previous, relaxed(alert, values)));
     }
 
-    static boolean test(Board.Rule r, double v) {
+    static boolean test(TileAlert.Rule r, double v) {
         return test(r, v, 0);
     }
 
     /** The rule with its threshold moved {@code h} the way that makes it easier to meet ({@code lt}/{@code le} up, {@code gt}/{@code ge} down; equality is unchanged). */
-    static boolean test(Board.Rule r, double v, double h) {
+    static boolean test(TileAlert.Rule r, double v, double h) {
         return switch (r.op()) {
             case "lt" -> v < r.value() + h;
             case "le" -> v <= r.value() + h;

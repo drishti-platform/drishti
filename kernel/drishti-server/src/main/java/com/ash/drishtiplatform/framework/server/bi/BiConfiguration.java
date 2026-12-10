@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.bi;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.gov.ImpactAnalyzer;
 import com.ash.drishtiplatform.framework.server.collab.InboxHub;
 import com.ash.drishtiplatform.framework.server.collab.InboxService;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
@@ -34,24 +33,8 @@ import com.ash.drishtiplatform.framework.server.analytics.host.BiNotifier;
 
 /** Beans of business intelligence phases 1 and 4: the powers, the BI folder reader, the service, and publishing and governance. */
 @Configuration
-@EnableConfigurationProperties({BiProperties.class, BiGovProperties.class, com.ash.drishtiplatform.framework.server.bi.ai.BiAiProperties.class})
+@EnableConfigurationProperties({BiProperties.class, BiGovProperties.class})
 public class BiConfiguration {
-
-    /** The BI items a pack carries, in the upload check of Admin -> Packs. */
-    @Bean
-    public com.ash.drishtiplatform.framework.server.deploy.PackPart biPackPart() {
-        return new com.ash.drishtiplatform.framework.server.deploy.PackPart() {
-            @Override
-            public String key() {
-                return "bi";
-            }
-
-            @Override
-            public Object summary(java.nio.file.Path root, String pack) {
-                return PackBi.summary(root, pack);
-            }
-        };
-    }
 
     @Bean
     public BiAccess biAccess(SecurityProperties security, RoleCatalog roles) {
@@ -90,11 +73,6 @@ public class BiConfiguration {
     }
 
     @Bean
-    public ImpactAnalyzer biImpact(BiStore store, BiFolder folder) {
-        return new ImpactAnalyzer(store, folder);
-    }
-
-    @Bean
     public BiNotifier biNotifier(BiGovProperties props, InboxService inbox, InboxHub hub, UserService users, Principals principals, BiAccess access, Entitlements entitlements,
             BiStore store) {
         return new BiNotifier(props::tellPeople, inbox, hub, users, principals, access::has, r -> BiAccess.rank(r) >= BiAccess.rank("member"), entitlements, store);
@@ -102,25 +80,14 @@ public class BiConfiguration {
 
     @Bean
     public BiService biService(BiProperties props, BiStore store, BiFolder folder, BiAccess access, AuditLog audit, UserService users, RoleCatalog roles,
-            PackAccess packs, Entitlements entitlements, GovernanceProperties governance, SecurityProperties security, BiGovProperties gov, ImpactAnalyzer impact,
+            PackAccess packs, Entitlements entitlements, GovernanceProperties governance, SecurityProperties security, BiGovProperties gov,
             BiNotifier notifier) {
-        return new BiService(props, store, folder, access, audit, users, roles, packs, entitlements, governance, security, gov, impact, notifier);
+        return new BiService(props, store, folder, access, audit, users, roles, packs, entitlements, governance, security, gov, notifier);
     }
 
+    /** The BI product's hooks into the item store (reports and boards: what their bodies must be to publish, and what a dataset publish does to them) come from the {@code rupaka} module, collected live. */
     @Bean
-    public PackBi packBi(BiBundles bundles, BiStore store, BiGovProperties gov, AuditLog audit) {
-        return new PackBi(bundles, store, gov, audit);
-    }
-
-    @Bean
-    public ImportLog importLog(BiGovProperties gov, org.springframework.core.env.Environment env) {
-        String dir = gov.importsDir().isBlank() ? java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()), "bi", "imports").toString() : gov.importsDir();
-        return new ImportLog(java.nio.file.Path.of(dir), gov.importsKeep());
-    }
-
-    @Bean
-    public BiBundles biBundles(BiService bi, BiStore store, BiAccess access, ImpactAnalyzer impact, BiGovProperties gov, BiProperties props, AuditLog audit, UserService users,
-            RoleCatalog roles, PackAccess packs, ImportLog importLog) {
-        return new BiBundles(bi, store, access, impact, gov, props, audit, users, roles, packs, importLog);
+    public com.ash.drishtiplatform.framework.server.modules.host.ModuleSpi biItemHooksSpi() {
+        return new com.ash.drishtiplatform.framework.server.modules.host.ModuleSpi(BiItemHooks.class, com.ash.drishtiplatform.framework.module.runtime.Contributions.Surface.SPI);
     }
 }

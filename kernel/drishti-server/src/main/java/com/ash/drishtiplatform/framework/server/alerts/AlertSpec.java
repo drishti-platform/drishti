@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.alerts;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.board.Board;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -54,10 +53,10 @@ public record AlertSpec(String name, String owner, String title, String severity
      * the level of a board tile.
      */
     public record Source(String type, String report, String page, String visual, JsonNode state, String dataset, String measure, String reduce, JsonNode filters,
-            String kind, String id, String field, Board.Alert tile, String model, JsonNode query) {
+            String kind, String id, String field, TileAlert.Alert tile, String model, JsonNode query) {
 
         public Source(String type, String report, String page, String visual, JsonNode state, String dataset, String measure, String reduce, JsonNode filters,
-                String kind, String id, String field, Board.Alert tile) {
+                String kind, String id, String field, TileAlert.Alert tile) {
             this(type, report, page, visual, state, dataset, measure, reduce, filters, kind, id, field, tile, "", null);
         }
 

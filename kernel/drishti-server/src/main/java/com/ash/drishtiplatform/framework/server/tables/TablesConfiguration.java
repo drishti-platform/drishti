@@ -59,11 +59,8 @@ public class TablesConfiguration {
     @Bean
     public EditorService tablesEditorService(TablesService tables, DataViewService data, com.ash.drishtiplatform.framework.server.security.Entitlements entitlements,
             com.ash.drishtiplatform.framework.server.bi.BiAccess access, com.ash.drishtiplatform.framework.server.bi.BiService bi, com.ash.drishtiplatform.framework.identity.PreferenceStore preferences,
-            com.ash.drishtiplatform.framework.server.security.RoleCatalog roles, SecurityProperties security,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.python.PythonRuns> runs,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.python.PythonFrames> frames) {
+            com.ash.drishtiplatform.framework.server.security.RoleCatalog roles, SecurityProperties security) {
         EditorService editors = new EditorService(tables, data, entitlements, access, bi, preferences, roles, security.enabled());
-        editors.python(runs.getIfAvailable(), frames.getIfAvailable());          // the sample run of a Python-driven table, on the compute pool
         return editors;
     }
 

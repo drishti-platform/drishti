@@ -90,8 +90,14 @@ public final class EditorService {
     private final PreferenceStore preferences;
     private final RoleCatalog roles;
     private final boolean securityOn;
-    private volatile com.ash.drishtiplatform.framework.server.bi.python.PythonRuns pythonRuns;
-    private volatile com.ash.drishtiplatform.framework.server.bi.python.PythonFrames pythonFrames;
+    private volatile PythonTableRuns python = com.ash.drishtiplatform.framework.server.bi.ProductPorts.facade(PythonTableRuns.class, new PythonTableRuns() {
+        @Override public java.util.Optional<String> unavailable() { return java.util.Optional.of("the Python runtime needs the rupaka module, which is off on this site"); }
+        @Override public List<String> packages() { return List.of(); }
+        @Override public byte[] arrow(List<String> columns, List<List<Object>> rows) { throw off(); }
+        @Override public Frame read(Principal who, com.fasterxml.jackson.databind.JsonNode ask, int limit) { throw off(); }
+        @Override public Map<String, Object> run(Principal who, Map<String, Object> manifest, Map<String, Object> params, Map<String, byte[]> files, Map<String, Object> how, String subject) { throw off(); }
+        private DrishtiException off() { return new DrishtiException(ErrorCode.PYTHON_BUSY, "a sample run of a Python table needs the rupaka module, which is off on this site"); }
+    });
 
     public EditorService(TablesService tables, DataViewService data, Entitlements entitlements, BiAccess access, BiService bi, PreferenceStore preferences,
             RoleCatalog roles, boolean securityOn) {
@@ -513,15 +519,9 @@ public final class EditorService {
         return Catalogue.of(ts, ms, d -> d == table || d == model ? DRAFT : "catalogue");
     }
 
-    /** Wired once at start: the one Python runtime (the sample run of a Python-driven table) and the reads of its model-query inputs. */
-    public void python(com.ash.drishtiplatform.framework.server.bi.python.PythonRuns runs, com.ash.drishtiplatform.framework.server.bi.python.PythonFrames frames) {
-        this.pythonRuns = runs;
-        this.pythonFrames = frames;
-    }
-
     /** Whether authored code runs on this server's compute pool, and why not (the editor's Sample run and Notebook say it). */
     public java.util.Optional<String> pythonUnavailable() {
-        return pythonRuns == null ? java.util.Optional.of("the Python runtime is not wired on this server") : pythonRuns.unavailable();
+        return python.unavailable();
     }
 
     /** The rows a sample run hands one input: at most this many. */
@@ -545,9 +545,6 @@ public final class EditorService {
         if (source == null || source.isBlank()) {
             throw new DrishtiException(ErrorCode.BI_INVALID, "write the build function first");
         }
-        if (pythonRuns == null) {
-            throw new DrishtiException(ErrorCode.PYTHON_BUSY, "the Python runtime is not wired on this server");
-        }
         TableDef t = r.table();
         ViewerContext who = entitlements.viewer(p);
         Map<String, byte[]> files = new LinkedHashMap<>();
@@ -570,7 +567,7 @@ public final class EditorService {
                     throw TablesService.refused(e);
                 }
                 List<List<Object>> rowsOf = got.rows().size() > SAMPLE_INPUT_ROWS ? got.rows().subList(0, SAMPLE_INPUT_ROWS) : got.rows();
-                arrow = com.ash.drishtiplatform.framework.server.bi.python.PythonRuns.arrow(got.columns(), rowsOf);
+                arrow = python.arrow(got.columns(), rowsOf);
                 rows = rowsOf.size();
                 masked = new ArrayList<>(got.masked());
             } else {
@@ -579,7 +576,7 @@ public final class EditorService {
                 if (!blank(date)) {
                     ask.put("asOf", date);
                 }
-                com.ash.drishtiplatform.framework.server.bi.python.PythonFrames.Read got = pythonFrames.read(p, ask, SAMPLE_INPUT_ROWS);
+                PythonTableRuns.Frame got = python.read(p, ask, SAMPLE_INPUT_ROWS);
                 arrow = got.arrow();
                 rows = got.rows();
                 masked = got.masked();
@@ -595,18 +592,17 @@ public final class EditorService {
         manifest.put("interface", "transform");
         manifest.put("entry", "build");
         manifest.put("inputs", names);
-        manifest.put("packages", pythonRuns.packages().stream().filter(x -> source.matches("(?s).*\\b(import|from)\\s+" + x + "\\b.*")).toList());
+        manifest.put("packages", python.packages().stream().filter(x -> source.matches("(?s).*\\b(import|from)\\s+" + x + "\\b.*")).toList());
         manifest.put("source", source);
         manifest.put("timeout", timeout);
         manifest.put("memory", memory);
         Map<String, Object> how = new LinkedHashMap<>();
         how.put("frames", fileNames);
         how.put("names", names);
-        com.ash.drishtiplatform.framework.server.bi.python.PythonRuns.Answer a = pythonRuns.run(p, "transform", manifest, t.from().params(),
-                new com.ash.drishtiplatform.framework.server.bi.python.PythonRuns.Inputs(files, how), true, "sample run of " + t.name());
-        List<Map<String, Object>> cols = (List<Map<String, Object>>) a.body().getOrDefault("columns", List.of());
+        Map<String, Object> answer = python.run(p, manifest, t.from().params(), files, how, "sample run of " + t.name());
+        List<Map<String, Object>> cols = (List<Map<String, Object>>) answer.getOrDefault("columns", List.of());
         List<String> got = cols.stream().map(c -> String.valueOf(c.get("name"))).toList();
-        List<List<Object>> head = (List<List<Object>>) a.body().getOrDefault("head", List.of());
+        List<List<Object>> head = (List<List<Object>>) answer.getOrDefault("head", List.of());
         List<Map<String, Object>> checks = new ArrayList<>();
         boolean ok = true;
         for (Map.Entry<String, ColumnDef> c : t.columns().entrySet()) {
@@ -660,9 +656,9 @@ public final class EditorService {
         out.put("columns", got);
         out.put("types", cols.stream().map(c -> String.valueOf(c.get("type"))).toList());
         out.put("rows", head.subList(0, Math.min(SHOWN, head.size())));
-        out.put("count", a.body().getOrDefault("rows", 0));
+        out.put("count", answer.getOrDefault("rows", 0));
         out.put("inputs", read);
-        out.put("ms", a.body().get("ms"));
+        out.put("ms", answer.get("ms"));
         out.put("matches", ok);
         out.put("checks", checks);
         return out;

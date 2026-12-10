@@ -38,32 +38,32 @@ import java.util.Set;
  * Binds models to readers over an engine without the server: what the catalogue and the dataset service do in the server (the caller's masks as
  * {@code drishti.security} would give them: a column listed as masked is {@code •••} without the raw power), in a few lines for the tests.
  */
-final class MqHarness {
+public final class MqHarness {
 
-    record Reader(String user, boolean raw, String desk, List<String> roles) {}
+    public record Reader(String user, boolean raw, String desk, List<String> roles) {}
 
-    static final Reader RITA = new Reader("rita", true, "", List.of("risk"));
-    static final Reader ANN = new Reader("ann", false, "", List.of("analyst"));
+    public static final Reader RITA = new Reader("rita", true, "", List.of("risk"));
+    public static final Reader ANN = new Reader("ann", false, "", List.of("analyst"));
 
-    static Reader deskHead(String desk) {
+    public static Reader deskHead(String desk) {
         return new Reader("hana", true, desk, List.of("desk-head"));
     }
 
     /** A quoted list as a query writes it: {@code ["a", "b"]}. */
-    static String list(List<String> names) {
+    public static String list(List<String> names) {
         return "[" + String.join(", ", names.stream().map(n -> "\"" + n + "\"").toList()) + "]";
     }
 
     private final QueryService service;
     private final LocalDate today;
 
-    MqHarness(QueryService service, LocalDate today) {
+    public MqHarness(QueryService service, LocalDate today) {
         this.service = service;
         this.today = today;
     }
 
     /** A model over {@code rachana: 2} datasets given by their YAML, checked (no error may be left). */
-    static ModelView model(String modelYaml, String... datasetYamls) {
+    public static ModelView model(String modelYaml, String... datasetYamls) {
         ModelDefParser.Result r = Tables.modelDef(modelYaml);
         if (!r.ok()) {
             throw new IllegalArgumentException(r.problems().toString());
@@ -92,7 +92,7 @@ final class MqHarness {
      * As {@link #model(String, String...)}, with {@code extends} chains folded (a base is one of the given datasets, by name) and the pack kinds a
      * {@code related()} column reads.
      */
-    static ModelView model(String modelYaml, java.util.function.Function<String, java.util.Optional<com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef>> kinds, String... datasetYamls) {
+    public static ModelView model(String modelYaml, java.util.function.Function<String, java.util.Optional<com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef>> kinds, String... datasetYamls) {
         ModelDefParser.Result r = Tables.modelDef(modelYaml);
         if (!r.ok()) {
             throw new IllegalArgumentException(r.problems().toString());
@@ -129,16 +129,16 @@ final class MqHarness {
         return ResolvedDataset.extend(d, fold(b, byName, kinds, problems));
     }
 
-    static Masks masks(Dataset ds, boolean raw) {
+    public static Masks masks(Dataset ds, boolean raw) {
         return (t, c) -> !raw && (ds.security().masked().contains(c) || ds.security().masked().contains(t + "." + c));
     }
 
-    QueryCaller caller(Dataset ds, Reader who) {
+    public QueryCaller caller(Dataset ds, Reader who) {
         return new QueryCaller(who.user(), Set.copyOf(who.roles()), true, UserAttributes.of(who.user(), who.roles(), who.desk(), null), masks(ds, who.raw()));
     }
 
     /** The model bound to a reader: requests run through the engine as them, against the given loaded key (old and new paths share layers when they share it). */
-    MqBound bind(ModelView v, Reader who, String key) {
+    public MqBound bind(ModelView v, Reader who, String key) {
         QueryCaller c = caller(v.flat(), who);
         MqValidator.Context ctx = new MqValidator.Context(c.masks(), c.roles(), c.attributes(), true, today, BusinessCalendar.of("WEEKENDS"));
         return new MqBound(v, (ds, q, explain) -> service.query(new LoadedDataset(key, Layers.key(key), ds, "h|" + ds.measures().values().stream().map(m -> m.name() + "=" + m.expr()).toList()), q, caller(ds, who), explain), ctx);

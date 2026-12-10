@@ -477,18 +477,4 @@ class SubscriptionServiceTest {
         assertThat(after.path("status").asText()).isEqualTo("sent");
         assertThat(after.path("attempts").asInt()).isEqualTo(2);
     }
-
-    @Test
-    void theNarrativeFactsLeaveOutMaskedColumnsAndCutLongTables() {
-        List<List<Object>> rows = new java.util.ArrayList<>();
-        for (int i = 0; i < 5; i++) {
-            rows.add(java.util.Arrays.asList("FX" + i, "****", (long) i));
-        }
-        ExportDoc doc = new ExportDoc("Daily risk", "Data as of 2026-11-25", List.of(), List.of(
-                new ExportDoc.Section("v", "Exposure", ExportDoc.TABLE, List.of("Desk", "MTM", "Trades"), rows, null, List.of("MTM")),
-                new ExportDoc.Section("c", "Total", ExportDoc.CARD, List.of("MTM"), List.of(java.util.Collections.singletonList("****")), null, List.of("MTM"))));
-        String facts = AiNarrator.facts(doc, 3);
-        assertThat(facts).contains("REPORT: Daily risk").contains("Desk | Trades").contains("FX2 | 2").doesNotContain("FX3").contains("(2 more rows not shown)");
-        assertThat(facts).doesNotContain("MTM").doesNotContain("****").doesNotContain("SECTION Total");
-    }
 }

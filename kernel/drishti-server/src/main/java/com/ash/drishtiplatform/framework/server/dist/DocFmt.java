@@ -20,11 +20,11 @@ import java.math.RoundingMode;
 import java.util.Locale;
 
 /** How a cell of an export reads on a page (PDF, PNG, email): grouped numbers, trimmed decimals, plain dates. Excel and CSV keep the typed value instead. */
-final class DocFmt {
+public final class DocFmt {
 
     private DocFmt() {}
 
-    static String cell(Object v) {
+    public static String cell(Object v) {
         if (v == null) {
             return "";
         }

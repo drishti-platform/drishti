@@ -324,7 +324,7 @@ class ArchitectureRulesTest {
     @ArchTest
     static final ArchRule noCopyOfARachanaClass = noClasses()
             .that().haveSimpleName("RelativeDates").or().haveSimpleName("SourceFailures")
-            .and().resideOutsideOfPackage("com.ash.drishtiplatform.framework.server.bi.report")        // the BI report's own date words are a different class
+            .and().resideOutsideOfPackage("com.ash.drishtiplatform.rupaka.report")        // the BI report's own date words are a different class
             .should().resideInAPackage("com.ash.drishtiplatform.framework..")
             .allowEmptyShould(true)
             .because("Rachana Core's RelativeDates (com.ash.drishtiplatform.rachana.control) and SourceFailures (com.ash.drishtiplatform.rachana.bind) are the one copy (F6)");

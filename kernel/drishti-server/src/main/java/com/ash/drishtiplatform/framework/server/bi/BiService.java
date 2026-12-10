@@ -20,10 +20,6 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.board.BoardConverter;
-import com.ash.drishtiplatform.framework.server.bi.board.BoardParser;
-import com.ash.drishtiplatform.framework.server.bi.board.ReportBoards;
-import com.ash.drishtiplatform.framework.server.bi.gov.ImpactAnalyzer;
 import com.ash.drishtiplatform.framework.server.bi.layer.YamlErrors;
 import com.ash.drishtiplatform.framework.server.bi.model.ModelNames;
 import com.ash.drishtiplatform.framework.server.governance.GovernanceProperties;
@@ -81,9 +77,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
     private final GovernanceProperties governance;
     private final SecurityProperties security;
     private final BiGovProperties gov;
-    private final ImpactAnalyzer impact;
     private final BiNotifier notifier;
-    private final BiRenames renames;
     private com.ash.drishtiplatform.framework.server.edition.EditionBi editionBi = com.ash.drishtiplatform.framework.server.edition.EditionBi.NONE;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -92,11 +86,9 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
     }
 
     public BiService(BiProperties props, BiStore store, BiFolder folder, BiAccess access, AuditLog audit, UserService users, RoleCatalog roles,
-            PackAccess packs, Entitlements entitlements, GovernanceProperties governance, SecurityProperties security, BiGovProperties gov, ImpactAnalyzer impact,
+            PackAccess packs, Entitlements entitlements, GovernanceProperties governance, SecurityProperties security, BiGovProperties gov,
             BiNotifier notifier) {
         this.gov = gov;
-        this.impact = impact;
-        this.renames = new BiRenames(store, audit, props, gov);
         this.notifier = notifier;
         this.props = props;
         this.store = store;
@@ -193,7 +185,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         return "u-" + (clean.length() > 30 ? clean.substring(0, 30) : clean) + "-" + hash;
     }
 
-    BiStore.Workspace personal(Principal p) {
+    public BiStore.Workspace personal(Principal p) {
         String id = personalId(p.user());
         return store.workspace(id).orElseGet(() -> {
             // a person's first requests come side by side (the designer asks for its workspaces and saves an item at once): one creates, the
@@ -207,7 +199,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         });
     }
 
-    BiStore.Workspace workspaceOf(String id) {
+    public BiStore.Workspace workspaceOf(String id) {
         if (BiFolder.WORKSPACE.equals(id)) {
             return new BiStore.Workspace(BiFolder.WORKSPACE, "Shipped content", "Read-only content shipped in the BI folder (its place on the server is under Admin, BI settings).", false, "", false, Instant.EPOCH, "");
         }
@@ -215,7 +207,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
     }
 
     /** The caller's role in the workspace, or null: the owner of a personal one and a bi-admin are admins; the shipped one is viewable by all. */
-    String roleIn(BiStore.Workspace w, Principal p) {
+    public String roleIn(BiStore.Workspace w, Principal p) {
         if (BiFolder.WORKSPACE.equals(w.id())) {
             return "viewer";
         }
@@ -228,7 +220,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         return store.members(w.id()).stream().filter(m -> m.username().equals(p.user())).map(BiStore.Member::role).findFirst().orElse(null);
     }
 
-    String requireRole(BiStore.Workspace w, Principal p, String atLeast, String what) {
+    public String requireRole(BiStore.Workspace w, Principal p, String atLeast, String what) {
         String role = roleIn(w, p);
         if (BiAccess.rank(role) < 0) {
             throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "no workspace '" + w.id() + "'");     // existence is not revealed to non-members
@@ -450,7 +442,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         m.put("personal", w.personal());
         m.put("workspaceReviewRequired", w.reviewRequired());
         m.put("kind", i.kind());
-        m.put("board", ReportBoards.isBoard(i.kind(), i.body()));    // a report with board pages (R7): shown as a board, kiosk-ready
+        m.put("board", BiItemHooks.current().isBoard(i.kind(), i.body()));    // a report with board pages (R7): shown as a board, kiosk-ready
         m.put("title", i.title());
         m.put("description", i.description());
         m.put("owner", i.owner());
@@ -537,7 +529,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         Instant now = Instant.now();
         String title = text(body, "title", 200, true);
         String content = checkedBody(body.get("body"));
-        String asReport = "board".equals(kind) ? BoardConverter.onCreate(content, title) : null;      // 2.4.0 (R7): a board is a report with board pages
+        String asReport = "board".equals(kind) ? BiItemHooks.current().boardOnCreate(content, title) : null;      // 2.4.0 (R7): a board is a report with board pages
         if (asReport != null) {
             kind = "report";
             content = asReport;
@@ -693,12 +685,41 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
     /** The dataset item a source of a composed dataset names (catalogue id, file name, the dataset's name or title): published before draft; empty when there is none. */
     @Override
     public java.util.Optional<BiStore.Item> datasetNamed(String ref) {
-        return impact.datasetNamed(ref);
+        if (ref == null || ref.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        BiStore.Item draft = null;
+        for (BiStore.Item d : everyDataset()) {
+            if (refersTo(ref, d)) {
+                if (publishedBody(d) != null) {
+                    return java.util.Optional.of(d);
+                }
+                draft = draft == null ? d : draft;
+            }
+        }
+        return java.util.Optional.ofNullable(draft);
+    }
+
+    /** Every dataset or table item, stored (any status) and shipped. */
+    public List<BiStore.Item> everyDataset() {
+        List<BiStore.Item> all = new ArrayList<>();
+        store.items().stream().filter(i -> Set.of("table", "dataset").contains(i.kind())).forEach(all::add);
+        folder.items().stream().filter(i -> Set.of("table", "dataset").contains(i.kind())).forEach(all::add);
+        return all;
+    }
+
+    /** True when {@code ref} (a report's {@code dataset:}) names this dataset item. */
+    public boolean refersTo(String ref, BiStore.Item dataset) {
+        if (ref == null || ref.isBlank()) {
+            return false;
+        }
+        return dataset.id().equals(ref) || dataset.id().equals("file:dataset:" + ref) || dataset.id().equals("file:table:" + ref) || dataset.title().equalsIgnoreCase(ref)
+                || ref.equals(com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.declaredName(dataset.body()));
     }
 
     /** The text a composed or derived dataset's source is read from: what is published, else (never published) the draft. */
     public String sourceBody(BiStore.Item i) {
-        String published = impact.publishedBody(i);
+        String published = publishedBody(i);
         return published != null ? published : i.body();
     }
 
@@ -795,7 +816,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
     public List<BiStore.Item> allBoards() {
         List<BiStore.Item> all = new ArrayList<>(store.published());
         all.addAll(folder.items());
-        return all.stream().filter(i -> ReportBoards.isBoard(i.kind(), i.body())).toList();
+        return all.stream().filter(i -> BiItemHooks.current().isBoard(i.kind(), i.body())).toList();
     }
 
     /** Whether the person has the BI power and may read the item (a board's audience, for notifications). */
@@ -823,13 +844,13 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
     }
 
     /** The item for a caller who may read it, after the BI gate (enabled, the bi power): the governance service's door. */
-    BiStore.Item readableForGovernance(Principal p, String id) {
+    public BiStore.Item readableForGovernance(Principal p, String id) {
         open(p);
         return readable(p, id);
     }
 
     /** Whether the caller may see the item (used to keep names out of a list shown to someone who could not open them). */
-    boolean canRead(Principal p, BiStore.Item i) {
+    public boolean canRead(Principal p, BiStore.Item i) {
         try {
             readable(p, i.id());
             return true;
@@ -953,7 +974,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         if (i.status().equals("published")) {
             throw new DrishtiException(ErrorCode.BI_CONFLICT, "'" + i.title() + "' has no changes since version " + i.publishedVersion());
         }
-        impact.requirePublishedReports(i, "proposed");
+        BiItemHooks.current().requirePublishedReports(i, "proposed");
         List<String> forced = undrawable(p, i, force, "proposed");
         store.saveItem(withStatus(i, "proposed", p.user(), Instant.now(), p.user()));
         store.addEvent(id, "request", p.user(), note(note), latestRevision(id), Instant.now());
@@ -1071,25 +1092,14 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
                 throw new DrishtiException(ErrorCode.DATASET_INVALID, "'" + i.title() + "' cannot be published: " + r.firstError() + " (check it on its dataset page)");
             }
         }
-        if ("report".equals(i.kind()) && !i.body().isBlank()) {
-            com.ash.drishtiplatform.framework.server.bi.report.ReportParser.Result r = com.ash.drishtiplatform.framework.server.bi.report.ReportParser.parse(i.body());
-            if (!r.ok()) {
-                throw new DrishtiException(ErrorCode.REPORT_INVALID, "'" + i.title() + "' cannot be published: " + r.firstError() + " (check it in the designer)");
-            }
-        }
+        BiItemHooks.current().checkOnPublish(i);                                      // a report or board that cannot be drawn or read is refused by the product (none without it)
         if ("python".equals(i.kind()) && !i.body().isBlank() && pythonCheck != null) {
             String why = pythonCheck.apply(i.body());
             if (!why.isEmpty()) {
                 throw new DrishtiException(ErrorCode.PYTHON_INVALID, "'" + i.title() + "' cannot be published: " + why + " (check it on its item page)");
             }
         }
-        if ("board".equals(i.kind()) && !i.body().isBlank()) {
-            BoardParser.Result r = BoardParser.parse(i.body());
-            if (!r.ok()) {
-                throw new DrishtiException(ErrorCode.BOARD_INVALID, "'" + i.title() + "' cannot be published: " + r.firstError());
-            }
-        }
-        impact.requirePublishedReports(i, "published");                              // a board, or a report's board pages, shows other reports to its readers: those must be published
+        BiItemHooks.current().requirePublishedReports(i, "published");                              // a board, or a report's board pages, shows other reports to its readers: those must be published
         List<String> undrawn = undrawable(p, i, force, "published");
         // the expected values the item declares (docs/guides/bi/README.md › Reports: the YAML, the visuals and how they behave, section 14): a failing one stops a publish unless a bi-admin forces it
         List<String> failing = List.of();
@@ -1106,27 +1116,19 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
             }
         }
         // what this publish does to the reports that read a dataset (docs/guides/bi/README.md, Impact)
-        ImpactAnalyzer.Result damage = null;
-        ImpactAnalyzer.Result renaming = null;
-        if (BiGovernance.isTable(i.kind()) && i.isPublished()) {
-            damage = impact.impact(i, impact.publishedBody(i), i.body());
-            if (applyRenames && !damage.change().renames().isEmpty()) {                       // the renames are applied to the reports after the checks below pass
-                renaming = damage;
-                damage = withoutRenamed(damage);
+        BiItemHooks.PublishImpact damage = i.isPublished() ? BiItemHooks.current().publishImpact(i, applyRenames) : null;
+        if (damage != null && damage.breaking() && damage.breaksPublished() && gov.refuseBreaking()) {
+            if (!force) {
+                throw new DrishtiException(ErrorCode.BI_IMPACT, damage.refusal(i.title(), r -> canRead(p, r)) + (access.has(p, BiAccess.ADMIN)
+                        ? " A bi-admin may publish anyway with force." : " Ask a bi-admin to publish it with force, or keep the names the reports use."));
             }
-            if (damage.change().breaking() && damage.breaksPublished() && gov.refuseBreaking()) {
-                if (!force) {
-                    throw new DrishtiException(ErrorCode.BI_IMPACT, impactMessage(p, i, damage) + (access.has(p, BiAccess.ADMIN)
-                            ? " A bi-admin may publish anyway with force." : " Ask a bi-admin to publish it with force, or keep the names the reports use."));
-                }
-                access.require(p, BiAccess.ADMIN);
-            }
+            access.require(p, BiAccess.ADMIN);
         }
         int version = i.publishedVersion() + 1;
         Instant now = Instant.now();
-        boolean revoke = gov.revokeCertification() && damage != null && damage.change().breaking();
+        boolean revoke = gov.revokeCertification() && damage != null && damage.breaking();
         boolean ownRevoked = revoke && i.endorsement().equals("certified");
-        List<String> renamed = renaming == null ? List.of() : renames.apply(p, impact, renaming, version, i.title());
+        List<String> renamed = damage == null ? List.of() : damage.applyRenames(p, version, i.title());
         store.addVersion(new BiStore.Version(i.id(), version, i.body(), note, p.user(), now), props.versionsKeep());
         store.saveItem(new BiStore.Item(i.id(), i.workspace(), i.kind(), i.title(), i.description(), i.owner(), i.tags(), i.body(), "published", version,
                 ownRevoked ? "none" : i.endorsement(), ownRevoked ? "" : i.endorsedBy(), i.audienceRoles(), i.audienceUsers(), i.audiencePacks(), "", null, i.createdAt(), now,
@@ -1140,18 +1142,16 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         audit.record(p.user(), "bi-item-published", i.id(), "version " + version + "; " + note
                 + (failing.isEmpty() ? "" : "; FORCED over " + failing.size() + " failing test(s)")
                 + (undrawn.isEmpty() ? "" : "; FORCED over " + undrawn.size() + " drawing error(s)")
-                + (damage != null && damage.breaksPublished() ? "; FORCED over " + damage.published().size() + " published report(s)" : ""));
+                + (damage != null && damage.breaksPublished() ? "; FORCED over " + damage.publishedCount() + " published report(s)" : ""));
         List<String> warnings = new ArrayList<>(renamed);
-        if (damage != null && damage.change().breaking()) {
-            warnings.add("This version removes or renames " + String.join(", ", damage.change().removed()) + ".");
-            damage.published().forEach(h -> warnings.add("Published report '" + h.report().title() + "' uses " + String.join("; ", h.uses()) + " and is broken."));
+        if (damage != null && damage.breaking()) {
+            warnings.addAll(damage.warnings());
         }
         if (ownRevoked) {
             revoked(p, i, "the dataset changed incompatibly", warnings);
         }
         if (revoke) {
-            for (ImpactAnalyzer.Hit h : damage.published()) {
-                BiStore.Item r = h.report();
+            for (BiStore.Item r : damage.publishedReports()) {
                 if (r.endorsement().equals("certified")) {
                     if (BiFolder.isShipped(r.id())) {
                         warnings.add("Shipped report '" + r.title() + "' is certified in its file and stays so; change the file.");
@@ -1166,14 +1166,6 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         return out;
     }
 
-    /** The damage left once the reports that only lose renamed names are counted as repaired. */
-    private ImpactAnalyzer.Result withoutRenamed(ImpactAnalyzer.Result res) {
-        List<BiStore.Item> fixed = renames.renamable(res);
-        List<ImpactAnalyzer.Hit> published = res.published().stream().filter(h -> fixed.stream().noneMatch(f -> f.id().equals(h.report().id()))).toList();
-        List<ImpactAnalyzer.Hit> drafts = res.drafts().stream().filter(h -> fixed.stream().noneMatch(f -> f.id().equals(h.report().id()))).toList();
-        return new ImpactAnalyzer.Result(res.change(), published, drafts, res.altered());
-    }
-
     /** The item as the caller sees it now; a reviewer who may not open it afterwards (a draft sent back, a publication outside their audience) gets its id and status only. */
     private Map<String, Object> viewOrStub(Principal p, String id) {
         try {
@@ -1182,21 +1174,6 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
             BiStore.Item x = store.item(id).orElseThrow(() -> e);
             return new LinkedHashMap<>(Map.of("id", id, "status", x.status(), "title", x.title(), "publishedVersion", x.publishedVersion()));
         }
-    }
-
-    /** The refusal text of a publish that would break published reports: the reports the caller may see by name, the rest counted. */
-    private String impactMessage(Principal p, BiStore.Item dataset, ImpactAnalyzer.Result res) {
-        List<String> seen = new ArrayList<>();
-        int hidden = 0;
-        for (ImpactAnalyzer.Hit h : res.published()) {
-            if (canRead(p, h.report())) {
-                seen.add("'" + h.report().title() + "' (" + String.join("; ", h.uses().subList(0, Math.min(3, h.uses().size()))) + (h.uses().size() > 3 ? "; and " + (h.uses().size() - 3) + " more" : "") + ")");
-            } else {
-                hidden++;
-            }
-        }
-        return "publishing '" + dataset.title() + "' would break " + res.published().size() + " published report" + (res.published().size() == 1 ? "" : "s") + " by removing or renaming "
-                + String.join(", ", res.change().removed()) + ": " + String.join(", ", seen) + (hidden > 0 ? (seen.isEmpty() ? "" : "; and ") + hidden + " you cannot see" : "") + ".";
     }
 
     /** Takes certification away from an item, records it, and tells its owner and whoever certified it. */
@@ -1290,7 +1267,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
             throw new DrishtiException(ErrorCode.BI_CONFLICT, "withdraw the proposal before restoring");
         }
         BiStore.Revision r = store.revision(id, seq).orElseThrow(() -> new DrishtiException(ErrorCode.BI_NOT_FOUND, "'" + i.title() + "' has no saved state " + seq));
-        String published = i.isPublished() ? impact.publishedBody(i) : null;
+        String published = i.isPublished() ? publishedBody(i) : null;
         store.saveItem(new BiStore.Item(i.id(), i.workspace(), i.kind(), i.title(), i.description(), i.owner(), i.tags(), r.body(),
                 r.body().equals(published) ? "published" : "draft", i.publishedVersion(), i.endorsement(), i.endorsedBy(), i.audienceRoles(), i.audienceUsers(),
                 i.audiencePacks(), "", null, i.createdAt(), Instant.now(), p.user(), i.publishedAt(), i.publishedBy()));
@@ -1365,7 +1342,7 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         long freshSince = q.containsKey("fresh") && !q.get("fresh").isBlank() ? Instant.now().minusSeconds(86_400L * Math.max(1, parse(q.get("fresh")))).toEpochMilli() : Long.MIN_VALUE;
         List<BiStore.Item> hits = seen.stream()
                 .filter(i -> terms.stream().allMatch(t -> haystack(i, workspaceNames.get(i.workspace())).contains(t)))
-                .filter(i -> blank(q, "kind") || i.kind().equals(q.get("kind")) || "board".equals(q.get("kind")) && ReportBoards.isBoard(i.kind(), i.body()))   // a board: a report with board pages (R7)
+                .filter(i -> blank(q, "kind") || i.kind().equals(q.get("kind")) || "board".equals(q.get("kind")) && BiItemHooks.current().isBoard(i.kind(), i.body()))   // a board: a report with board pages (R7)
                 .filter(i -> blank(q, "workspace") || i.workspace().equals(q.get("workspace")))
                 .filter(i -> blank(q, "owner") || i.owner().equals(q.get("owner")))
                 .filter(i -> blank(q, "endorsement") || i.endorsement().equals(q.get("endorsement")))

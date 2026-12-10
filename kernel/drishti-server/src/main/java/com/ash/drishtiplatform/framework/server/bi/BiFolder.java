@@ -516,7 +516,7 @@ public final class BiFolder implements AutoCloseable {
             name = name.substring(0, name.length() - ("." + kind + ".yaml").length());
         }
         if ("board".equals(kind)) {                                       // 2.4.0 (R7): a board is a report with board pages; a 2.3 board file is read as one
-            String converted = com.ash.drishtiplatform.framework.server.bi.board.BoardConverter.toReport(text, "boards/" + file.getFileName());
+            String converted = BiItemHooks.current().boardFileToReport(text, "boards/" + file.getFileName());
             if (converted == null) {
                 LOG.warn("BI folder: {} is a 2.3 board that does not parse, so it is not read as a report with board pages; its problems show on its item page", file.getFileName());
             } else {

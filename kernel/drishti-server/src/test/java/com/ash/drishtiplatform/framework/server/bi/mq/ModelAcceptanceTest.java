@@ -842,29 +842,6 @@ class ModelAcceptanceTest {
         }
     }
 
-    @Autowired com.ash.drishtiplatform.framework.server.bi.report.BiReportService reportService;
-
-    /**
-     * ARCHITECTURE §28 › BI runs, 18.2b: the access profile a report visual's answer is shared under, on the real model: rob has rita's role, so her profile; ann (MTM
-     * masked) and hana (her desk only) each have their own; a state naming the viewer has none (the answer stays personal). The reuse itself is
-     * {@code RunSourcesReportTest} (this lake's connector gives no data version, so nothing over it is ever reused).
-     */
-    @Test @Order(20)
-    void aReportVisualsAccessProfileIsTheSameForTheSameRolesMasksAndRowRulesOnly() throws Exception {
-        JsonNode state = json.readTree("{\"dates\":{\"from\":\"" + DAY + "\",\"to\":\"" + DAY + "\"}}");
-        Map<String, String> profile = new TreeMap<>();
-        for (String[] who : new String[][] {{"rita", "bi-risk"}, {"rob", "bi-risk"}, {"ann", "bi-analyst"}, {"hana", "desk-head"}}) {
-            var shared = reportService.accessProfile(new com.ash.drishtiplatform.api.kernel.security.Principal(who[0], List.of(who[1])), REPORT, "main", "by-desk", state);
-            assertThat(shared).as(who[0]).isPresent();
-            profile.put(who[0], shared.get().signature());
-        }
-        assertThat(profile.get("rob")).isEqualTo(profile.get("rita"));
-        assertThat(profile.get("ann")).isNotEqualTo(profile.get("rita"));
-        assertThat(profile.get("hana")).isNotEqualTo(profile.get("rita")).isNotEqualTo(profile.get("ann"));
-        JsonNode mine = json.readTree("{\"dates\":{\"from\":\"" + DAY + "\",\"to\":\"" + DAY + "\"},\"selections\":[{\"visual\":\"total\",\"field\":\"trades.desk\",\"values\":[\"@me\"]}]}");
-        assertThat(reportService.accessProfile(new com.ash.drishtiplatform.api.kernel.security.Principal("rita", List.of("bi-risk")), REPORT, "main", "by-desk", mine)).isEmpty();
-    }
-
     /** ARCHITECTURE §28 › BI runs, 14.1: a rerun as of the same resolved date (the default) or the latest held now, and fresh (computed anew, never reused); its owner only. */
     @Test @Order(21)
     void aRerunIsAskedAsOfTheSameDateOrTheLatestAndFreshComputesAnew() throws Exception {

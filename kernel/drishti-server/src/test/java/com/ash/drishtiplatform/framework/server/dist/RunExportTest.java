@@ -32,8 +32,8 @@ class RunExportTest {
                     Map.of("name", "MTM", "kind", "measure", "masked", false)),
             "rows", List.of(List.of("DESK-A", "•••", 10.5), List.of("DESK-B", "•••", 3)), "rowCount", 2);
 
-    BiExporter exporter(int maxRows) {
-        return new BiExporter(null, new DistProperties.Export(true, maxRows, null, null, null, null, null, null, null, null));
+    AnswerExporter exporter(int maxRows) {
+        return new AnswerExporter(new DistProperties.Export(true, maxRows, null, null, null, null, null, null, null, null));
     }
 
     @Test

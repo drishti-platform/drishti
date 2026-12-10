@@ -22,18 +22,13 @@ import com.ash.drishtiplatform.framework.graph.ReferenceCatalog;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.AnalyticEngine;
-import com.ash.drishtiplatform.framework.server.bi.gov.ImpactAnalyzer;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.BiRefreshProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportController;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportProperties;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.loads.LoadService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
@@ -52,7 +47,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.query.ServerSourc
  * connection on the first query, so a server that never runs a BI query pays nothing.
  */
 @Configuration
-@EnableConfigurationProperties({QueryProperties.class, BiReportProperties.class, BiLiveProperties.class, BiRefreshProperties.class,
+@EnableConfigurationProperties({QueryProperties.class, BiLiveProperties.class, BiRefreshProperties.class,
         com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties.class, com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties.class})
 public class BiQueryConfiguration {
 
@@ -98,23 +93,16 @@ public class BiQueryConfiguration {
     }
 
     /** The one Python runtime (bi/NOTEBOOK_AND_PYTHON.md section 19): every Python run of BI, tables and the Notebook, on the compute pool {@code python}; also the Transform runner. */
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.python.PythonRuns pythonRuns(com.ash.drishtiplatform.framework.compute.ComputeService compute, BiReportProperties report,
-            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties props, org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit) {
-        return new com.ash.drishtiplatform.framework.server.bi.python.PythonRuns(compute, report, props, audit.getIfAvailable());
-    }
-
     @Bean(destroyMethod = "close")
     public com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService transformService(com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties props,
-            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner runner, QueryProperties query, ImpactAnalyzer impact) {
+            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner runner, QueryProperties query) {
         com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService service = new com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService(props, runner,
                 java.nio.file.Path.of(query.storeDir()).toAbsolutePath().resolve("transform"), Clock.systemUTC());
-        impact.learnedColumns(service::learned);
         return service;
     }
 
     @Bean
-    public FrameService frameService(BiService bi, QueryService queries, com.ash.drishtiplatform.framework.server.bi.python.PythonItems pythonItems,
+    public FrameService frameService(BiService bi, QueryService queries, com.ash.drishtiplatform.framework.server.analytics.host.PythonItemSource pythonItems,
             com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService transforms, com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties props, Entitlements entitlements,
             DatasetService datasets, DatasetRefresher refresher) {
         FrameService frames = new FrameService(queries, pythonItems, transforms, props, entitlements);
@@ -147,100 +135,8 @@ public class BiQueryConfiguration {
     }
 
     @Bean
-    public BiReportService biReportService(BiService bi, DatasetService datasets, BiReportProperties props, com.ash.drishtiplatform.framework.server.bi.python.PythonItems pythonItems) {
-        BiReportService reports = new BiReportService(bi, datasets, props);
-        reports.pythonItems(pythonItems);
-        return reports;
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.python.PythonItems pythonItems(BiService bi, BiReportProperties props) {
-        return new com.ash.drishtiplatform.framework.server.bi.python.PythonItems(bi, props);
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.python.PythonFrames pythonFrames(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq,
-            BiReportService reports) {
-        return new com.ash.drishtiplatform.framework.server.bi.python.PythonFrames(catalog, mq, reports);
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.python.PythonTestRuns pythonTestRuns(com.ash.drishtiplatform.framework.server.bi.python.PythonRuns runs, com.ash.drishtiplatform.framework.server.bi.python.PythonFrames frames,
-            com.ash.drishtiplatform.framework.server.bi.python.PythonItems items, BiService bi) {
-        com.ash.drishtiplatform.framework.server.bi.python.PythonTestRuns tests = new com.ash.drishtiplatform.framework.server.bi.python.PythonTestRuns(runs, frames);
-        bi.pythonTestGate((p, item) -> items.failingTests(p, item, tests));     // publishing a Python item runs its own tests on the pool
-        return tests;
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.python.PythonController pythonController(com.ash.drishtiplatform.framework.server.bi.python.PythonItems items, com.ash.drishtiplatform.framework.server.bi.python.PythonRuns runs,
-            com.ash.drishtiplatform.framework.server.bi.python.PythonFrames frames, com.ash.drishtiplatform.framework.server.bi.python.PythonTestRuns tests, BiService bi, BiReportService reports,
-            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties transform) {
-        return new com.ash.drishtiplatform.framework.server.bi.python.PythonController(items, runs, frames, tests, bi, reports, transform);
-    }
-
-    @Bean
-    public BiReportController biReportController(BiReportService reports, BiLiveProperties live, java.util.concurrent.ExecutorService drishtiVirtualExecutor,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs) {
-        return new BiReportController(reports, live, drishtiVirtualExecutor, runs);
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.board.BiBoardService biBoardService(BiService bi, BiReportService reports) {
-        return new com.ash.drishtiplatform.framework.server.bi.board.BiBoardService(bi, reports);
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.theme.ThemeService biThemeService(BiService bi, BiReportService reports) {
-        com.ash.drishtiplatform.framework.server.bi.theme.ThemeService themes = new com.ash.drishtiplatform.framework.server.bi.theme.ThemeService(bi);
-        reports.themes(themes);                                                  // a report's theme item, resolved for its viewer (R6)
-        return themes;                                                           // its controller (ThemeController) is a scanned @RestController
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.board.BiBoardController biBoardController(com.ash.drishtiplatform.framework.server.bi.board.BiBoardService boards) {
-        return new com.ash.drishtiplatform.framework.server.bi.board.BiBoardController(boards);
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.ai.BiAiService biAiService(com.ash.drishtiplatform.ai.api.llm.LLMFactory gateway, com.ash.drishtiplatform.framework.server.ai.AiProperties ai,
-            com.ash.drishtiplatform.framework.server.bi.ai.BiAiProperties props, BiService bi, BiReportService reports, DatasetService datasets, AuditLog audit) {
-        return new com.ash.drishtiplatform.framework.server.bi.ai.BiAiService(gateway.gateway().factory(java.time.Duration.ofSeconds(props.timeoutSeconds())), ai, props, bi, reports,
-                datasets, audit);
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.ai.BiAiCopilot biAiCopilot(com.ash.drishtiplatform.framework.server.bi.ai.BiAiService service) {
-        return new com.ash.drishtiplatform.framework.server.bi.ai.BiAiCopilot(service);
-    }
-
-    @Bean
-    public com.ash.drishtiplatform.framework.server.bi.ai.BiAiController biAiController(com.ash.drishtiplatform.framework.server.bi.ai.BiAiService service, com.ash.drishtiplatform.framework.server.bi.ai.BiAiCopilot copilot) {
-        return new com.ash.drishtiplatform.framework.server.bi.ai.BiAiController(service, copilot);
-    }
-
-    @Bean
     public ConnectorSource connectorSource(org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.connectors.ConnectorManager> connectors,
             com.ash.drishtiplatform.framework.server.security.Entitlements entitlements) {
         return new ConnectorSource(connectors.getIfAvailable(), entitlements);
-    }
-
-    @Bean
-    public BiGovernance biGovernance(BiService bi, BiStore store, BiAccess access, ImpactAnalyzer impact, BiGovProperties gov, PackRegistry packs, DatasetService datasets,
-            ConnectorSource sources) {
-        return new BiGovernance(bi, store, access, impact, gov, packs, datasets, sources);
-    }
-
-    @Bean
-    public ExpectedValueRunner expectedValueRunner(BiService bi, DatasetService datasets, BiReportService reports, AuditLog audit) {
-        bi.drawCheck(reports::errors);                                  // propose, approve and publish refuse a report that cannot be drawn
-        ExpectedValueRunner runner = new ExpectedValueRunner(bi, datasets, reports, audit);
-        bi.testGate(runner::failures);                                   // publishing runs the item's tests (docs/guides/bi/README.md › Reports: the YAML, the visuals and how they behave, section 14)
-        return runner;
-    }
-
-    @Bean
-    public BiGovController biGovController(BiGovernance gov, BiBundles bundles, BiService bi, ExpectedValueRunner tests) {
-        return new BiGovController(gov, bundles, bi, tests);
     }
 }

@@ -24,7 +24,6 @@ import com.ash.drishtiplatform.framework.identity.User;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.collab.CollabProperties;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailRenderer;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailTemplates;
@@ -48,8 +47,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 public class DistConfiguration {
 
     @Bean
-    public BiExporter biExporter(BiReportService reports, DistProperties props) {
-        return new BiExporter(reports, props.export());
+    public AnswerExporter answerExporter(DistProperties props) {
+        return new AnswerExporter(props.export());
     }
 
     @Bean
@@ -57,21 +56,16 @@ public class DistConfiguration {
         return new ViewExporter(pipeline, entitlements);
     }
 
-    @Bean
-    public StatementService statementService(BiReportService reports, BiExporter bi, DistProperties props, BusinessDates dates) {
-        return new StatementService(reports, bi, props.statements(), Clock.systemUTC(), dates.zone(), dates::current);
-    }
-
     @Bean(destroyMethod = "close")
-    public ContentExporter contentExporter(BiExporter bi, ViewExporter views, DistProperties props, BusinessDates dates, CollabProperties collab, StatementService statements) {
-        return new ContentExporter(bi, views, props.export(), Clock.systemUTC(), dates.zone(), collab.consoleUrl()).with(statements);
+    public ContentExporter contentExporter(ReportExports reports, ViewExporter views, DistProperties props, BusinessDates dates, CollabProperties collab) {
+        return new ContentExporter(reports, views, props.export(), Clock.systemUTC(), dates.zone(), collab.consoleUrl());
     }
 
     @Bean(destroyMethod = "close")
     @SuppressWarnings("java:S107")
     public SubscriptionService subscriptionService(PreferenceStore store, ContentExporter exports, UserService users, Principals principals, Entitlements entitlements,
             BiService bi, AuditLog audit, ObjectProvider<JavaMailSender> sender, CollabProperties collab, DistProperties props, Environment env, BusinessDates dates,
-            LoadService loads, ObjectProvider<com.ash.drishtiplatform.framework.server.bi.ai.BiAiService> ai, com.ash.drishtiplatform.framework.server.notify.NotifyChannels notify,
+            LoadService loads, SubscriptionService.Narrator narrator, com.ash.drishtiplatform.framework.server.notify.NotifyChannels notify,
             com.ash.drishtiplatform.framework.server.notify.PhoneBook phones, @Value("${drishti.branding.product:}") String product) {
         String from = collab.email().from();
         String host = from.contains("@") ? from.substring(from.indexOf('@') + 1) : "localhost";
@@ -104,8 +98,7 @@ public class DistConfiguration {
         SubscriptionService s = new SubscriptionService(store, exports::render, exports::check, directory, audit,
                 new MailRenderer(new MailTemplates(collab.email().templatesDir()), product, host), transport, from, collab.consoleUrl(), props.subscriptions(),
                 RetryPolicy.of(env::getProperty, "distribution"), dates, Clock.systemUTC(), true);
-        com.ash.drishtiplatform.framework.server.bi.ai.BiAiService aiService = ai.getIfAvailable();
-        s.with(aiService == null ? null : new AiNarrator(aiService, props.subscriptions().narrativeRows()), new SubscriptionService.Outbound() {
+        s.with(narrator, new SubscriptionService.Outbound() {
             @Override
             public List<String> webhookNames() {
                 return notify.webhookNames();

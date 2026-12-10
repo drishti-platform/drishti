@@ -153,11 +153,11 @@ public class RunsController {
         }
         return out;
     }
-    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.dist.BiExporter> exporter;
+    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.dist.AnswerExporter> exporter;
 
     public RunsController(RunsProperties props, BiService bi, BiAccess access, RunSources sources, ExecutorService drishtiVirtualExecutor,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService> queries, RunSharing sharing,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.dist.BiExporter> exporter, RunSchedules schedules, RunPromotion promotion,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.dist.AnswerExporter> exporter, RunSchedules schedules, RunPromotion promotion,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.net.RunCluster> cluster) {
         this.cluster = cluster;
         this.schedules = schedules;
@@ -495,7 +495,7 @@ public class RunsController {
     /** A page of an answer as JSON Lines: the export's table (column names shortened as the CSV has them, masks as the screen), else the stored names. */
     @SuppressWarnings("unchecked")
     private byte[] jsonl(Map<String, Object> answer) {
-        com.ash.drishtiplatform.framework.server.dist.BiExporter x = exporter.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.dist.AnswerExporter x = exporter.getIfAvailable();
         if (x != null) {
             return com.ash.drishtiplatform.framework.server.dist.JsonlWriter.write(x.ofAnswer("", "", answer));
         }
@@ -585,7 +585,7 @@ public class RunsController {
         if (!format.equals("csv") && !format.equals("xlsx") && !format.equals("jsonl")) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a run's result exports as csv, xlsx or jsonl, not '" + format + "'");
         }
-        com.ash.drishtiplatform.framework.server.dist.BiExporter x = exporter.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.dist.AnswerExporter x = exporter.getIfAvailable();
         if (x == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "exports are not available on this server (distribution is off)");
         }

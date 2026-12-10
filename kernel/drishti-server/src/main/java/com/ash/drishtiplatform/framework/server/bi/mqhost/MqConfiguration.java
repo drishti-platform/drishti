@@ -59,10 +59,10 @@ public class MqConfiguration {
     }
 
     @Bean
-    public ModelCatalog modelCatalog(BiService bi, DatasetService datasets, PackDatasets packs, MqService mq,
+    public ModelCatalog modelCatalog(BiService bi, DatasetService datasets, PackDatasets packs, MqService mq, com.ash.drishtiplatform.framework.server.bi.mq.ReportModels reportModels,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.security.RoleCatalog> roleCatalog) {
         ModelRuntimeImpl runtime = new ModelRuntimeImpl(datasets, mq);
-        ModelCatalog catalog = new ModelCatalog(bi, runtime, new ReportModelsImpl(), packs);
+        ModelCatalog catalog = new ModelCatalog(bi, runtime, reportModels, packs);
         runtime.catalog(catalog);
         com.ash.drishtiplatform.framework.server.security.RoleCatalog rc = roleCatalog.getIfAvailable();
         if (rc != null) {                                                 // the roles that may use BI (a bi power, or an administrator's), for DRS-9131 and the role picker
@@ -80,23 +80,17 @@ public class MqConfiguration {
 
     /** The model layer's items answer the governance lineage and impact ({@code GET /items/{id}/lineage}, {@code /impact}) from the items as they are now. */
     @Bean
-    public LayerLineage layerLineage(ModelCatalog catalog, BiService bi, com.ash.drishtiplatform.framework.server.bi.BiGovernance gov) {
-        LayerLineage l = new LayerLineage(catalog, bi, new ReportModelsImpl());
-        gov.layered(l);
-        return l;
+    public LayerLineage layerLineage(ModelCatalog catalog, BiService bi, com.ash.drishtiplatform.framework.server.bi.mq.ReportModels reportModels) {
+        return new LayerLineage(catalog, bi, reportModels);
     }
 
     @Bean
     public MqService mqService(MqProperties props, com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanProperties plan,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.python.PythonItems> items,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner> runner,
+            com.ash.drishtiplatform.framework.server.analytics.host.PythonItemSource items,
+            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner runner,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService> queries) {
         MqService mq = new MqService(props, plan);
-        com.ash.drishtiplatform.framework.server.bi.python.PythonItems pi = items.getIfAvailable();
-        com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner tr = runner.getIfAvailable();
-        if (pi != null && tr != null) {
-            mq.python(new PythonMeasureRunner(pi, tr));                       // wave B (R8): Python measures in any grouped query, run on the console
-        }
+        mq.python(new PythonMeasureRunner(items, runner));                    // wave B (R8): Python measures in any grouped query; on a site without rupaka they are refused in words (the port's facade)
         com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService q = queries.getIfAvailable();
         if (q != null) {
             mq.capabilities(q::capabilities);                                   // stage 7: the connectors' capability descriptors

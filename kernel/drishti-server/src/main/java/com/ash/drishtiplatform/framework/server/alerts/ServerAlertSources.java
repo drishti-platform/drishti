@@ -24,10 +24,6 @@ import com.ash.drishtiplatform.framework.engine.live.TopicHub;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.board.BiBoardService;
-import com.ash.drishtiplatform.framework.server.bi.board.Board;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
-import com.ash.drishtiplatform.framework.server.bi.report.Report;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
@@ -35,7 +31,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -54,9 +49,8 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
 
     private record FieldWatch(AtomicLong generation, Subscription subscription, boolean pushes) {}
 
-    private final BiReportService reports;
+    private final ReportAlertReader reports;
     private final DatasetService datasets;
-    private final BiBoardService boards;
     private final BiService bi;
     private final Entitlements entitlements;
     private final FieldValueReader fields;
@@ -69,11 +63,10 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
     private volatile com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq;
 
     @SuppressWarnings("java:S107")
-    public ServerAlertSources(BiReportService reports, DatasetService datasets, BiBoardService boards, BiService bi, Entitlements entitlements, FieldValueReader fields,
+    public ServerAlertSources(ReportAlertReader reports, DatasetService datasets, BiService bi, Entitlements entitlements, FieldValueReader fields,
             SourceRouter router, TopicHub hub, Clock clock) {
         this.reports = reports;
         this.datasets = datasets;
-        this.boards = boards;
         this.bi = bi;
         this.entitlements = entitlements;
         this.fields = fields;
@@ -95,16 +88,7 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
     public void check(AlertSpec spec, Principal who) {
         AlertSpec.Source s = spec.source();
         switch (s.type()) {
-            case "visual" -> {
-                Report r = reports.open(who, s.report()).report();
-                boolean found = false;
-                for (Report.Page p : r.pages()) {
-                    found |= (s.page().isBlank() || p.id().equals(s.page())) && p.visual(s.visual()) != null;
-                }
-                if (!found) {
-                    throw new DrishtiException(ErrorCode.REPORT_STATE, "the report has no visual '" + s.visual() + "'" + (s.page().isBlank() ? "" : " on page '" + s.page() + "'"));
-                }
-            }
+            case "visual" -> reports.checkVisual(s, who);
             case "dataset" -> {
                 @SuppressWarnings("unchecked")
                 List<Map<String, Object>> measures = (List<Map<String, Object>>) datasets.model(who, s.dataset()).get("measures");
@@ -140,11 +124,8 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
                 case "field" -> fieldGeneration(s, who);
                 case "dataset" -> generationOf(spec.key() + "|" + who.user(), () -> datasets.liveWatch(who, bi.readableItem(who, s.dataset())));
                 case "model" -> models == null ? -1 : models.generation(who, models.bind(who, s.model()).view());
-                case "tile" -> {
-                    Optional<BiBoardService.TileTarget> t = boards.target(who, new Board.Tile("t", s.report(), s.page(), s.visual(), "", new Report.Grid(0, 0, 1, 1), s.tile()));
-                    yield t.isEmpty() ? -1 : generationOf(spec.key() + "|" + who.user(), () -> reports.liveWatch(who, t.get().report()));
-                }
-                default -> generationOf(spec.key() + "|" + who.user(), () -> reports.liveWatch(who, s.report()));
+                case "tile" -> reports.generation(spec, who, true);
+                default -> reports.generation(spec, who, false);
             };
         } catch (RuntimeException e) {
             return -1;

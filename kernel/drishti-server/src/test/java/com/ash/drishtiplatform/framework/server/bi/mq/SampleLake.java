@@ -41,10 +41,10 @@ import java.util.Set;
  * the samples declare (arrays for the {@code each} tables), with references that point at real entities of the referenced kind ({@code desk}, {@code book},
  * {@code counterparty.id}, {@code nettingSet}), so joins match. Deterministic; tiny on purpose (the 10K-trade lake is the drill's).
  */
-final class SampleLake implements SourceGateway {
+public final class SampleLake implements SourceGateway {
 
-    static final LocalDate DAY1 = LocalDate.of(2026, 10, 8);
-    static final LocalDate DAY2 = LocalDate.of(2026, 10, 9);
+    public static final LocalDate DAY1 = LocalDate.of(2026, 10, 8);
+    public static final LocalDate DAY2 = LocalDate.of(2026, 10, 9);
     private static final int TRADES = 40;
     private static final int OTHERS = 8;
 
@@ -54,7 +54,7 @@ final class SampleLake implements SourceGateway {
     private final Map<String, Map<String, Set<Path>>> arrays = new LinkedHashMap<>();
     private final Map<String, List<String>> ids = new LinkedHashMap<>();
 
-    SampleLake(Collection<Dataset> datasets) {
+    public SampleLake(Collection<Dataset> datasets) {
         for (Dataset d : datasets) {
             for (Dataset.Table t : d.tables().values()) {
                 if (t.kind() == null || t.kind().isBlank() || Dataset.FRAME.equals(t.kind()) || t.isHistory()) {
@@ -77,7 +77,7 @@ final class SampleLake implements SourceGateway {
     }
 
     /** The id of the first entity of a kind ({@code DESK-0}): what a desk-head's profile names. */
-    String first(String kind) {
+    public String first(String kind) {
         // a kind no shipped dataset reads (desk, since the banking models left) still names an entity: the profile's desks then match no row
         return ids.getOrDefault(kind, List.of(kind.toUpperCase(Locale.ROOT) + "-0")).get(0);
     }

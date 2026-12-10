@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.server.bi.board.Board;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -118,7 +117,7 @@ class AlertSpecTest {
 
     @Test
     void aTileTakesTheWorstLevelOfItsRowsLikeTheViewer() {
-        Board.Alert a = new Board.Alert("", new Board.Rule("lt", 0), new Board.Rule("lt", -5));
+        TileAlert.Alert a = new TileAlert.Alert("", new TileAlert.Rule("lt", 0), new TileAlert.Rule("lt", -5));
         assertThat(TileLevel.rank(a, List.of(10.0, 3.0))).isEqualTo(0);
         assertThat(TileLevel.rank(a, List.of(10.0, -1.0))).isEqualTo(1);
         assertThat(TileLevel.rank(a, List.of(-1.0, -6.0, 4.0))).isEqualTo(2);         // red wins over amber, whatever the order
@@ -126,7 +125,7 @@ class AlertSpecTest {
         assertThat(TileLevel.word(2)).isEqualTo("red");
         assertThat(TileLevel.word(1)).isEqualTo("amber");
         for (String op : List.of("lt", "le", "gt", "ge", "eq", "ne")) {
-            assertThat(TileLevel.test(new Board.Rule(op, 5), 5)).isEqualTo(List.of("le", "ge", "eq").contains(op));
+            assertThat(TileLevel.test(new TileAlert.Rule(op, 5), 5)).isEqualTo(List.of("le", "ge", "eq").contains(op));
         }
     }
 }

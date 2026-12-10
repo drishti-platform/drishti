@@ -165,18 +165,18 @@ public final class PdfWriter {
         return c.toString().getBytes(StandardCharsets.ISO_8859_1);
     }
 
-    static String textOp(int font, double size, int rgb, double x, double y, double degrees, String text) {
+    public static String textOp(int font, double size, int rgb, double x, double y, double degrees, String text) {
         double rad = Math.toRadians(degrees);
         return "BT /F" + font + ' ' + f(size) + " Tf " + color(rgb, "rg") + f(Math.cos(rad)) + ' ' + f(Math.sin(rad)) + ' ' + f(-Math.sin(rad)) + ' ' + f(Math.cos(rad)) + ' '
                 + f(x) + ' ' + f(y) + " Tm (" + escape(text) + ") Tj ET\n";
     }
 
-    static String color(int rgb, String op) {
+    public static String color(int rgb, String op) {
         return f(((rgb >> 16) & 0xFF) / 255.0) + ' ' + f(((rgb >> 8) & 0xFF) / 255.0) + ' ' + f((rgb & 0xFF) / 255.0) + ' ' + op + ' ';
     }
 
     /** A PDF literal string in WinAnsi, kept as ISO-8859-1 characters so the content stream can be written as bytes. */
-    static String escape(String s) {
+    public static String escape(String s) {
         byte[] b = (s == null ? "" : s.replaceAll("[\\p{Cntrl}]+", " ")).getBytes(WIN_ANSI);
         StringBuilder out = new StringBuilder(b.length + 8);
         for (byte x : b) {
@@ -198,19 +198,19 @@ public final class PdfWriter {
         return t.length() <= max ? t : t.substring(0, max - 1) + "…";
     }
 
-    static String f(double v) {
+    public static String f(double v) {
         return String.format(Locale.ROOT, "%.2f", v);
     }
 
-    static byte[] bytes(String s) {
+    public static byte[] bytes(String s) {
         return s.getBytes(StandardCharsets.ISO_8859_1);
     }
 
-    static void write(ByteArrayOutputStream o, String s) {
+    public static void write(ByteArrayOutputStream o, String s) {
         o.writeBytes(bytes(s));
     }
 
-    static byte[] deflate(byte[] raw) {
+    public static byte[] deflate(byte[] raw) {
         ByteArrayOutputStream o = new ByteArrayOutputStream(raw.length / 3 + 64);
         try (DeflaterOutputStream d = new DeflaterOutputStream(o, new Deflater(Deflater.BEST_SPEED))) {
             d.write(raw);
@@ -220,7 +220,7 @@ public final class PdfWriter {
         return o.toByteArray();
     }
 
-    static byte[] assemble(List<byte[]> objects) {
+    public static byte[] assemble(List<byte[]> objects) {
         ByteArrayOutputStream o = new ByteArrayOutputStream(64 * 1024);
         write(o, "%PDF-1.4\n%âãÏÓ\n");
         int[] offsets = new int[objects.size()];

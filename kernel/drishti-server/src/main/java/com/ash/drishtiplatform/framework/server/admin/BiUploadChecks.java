@@ -15,11 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.admin;
 
-import com.ash.drishtiplatform.framework.server.bi.board.BoardParser;
 import com.ash.drishtiplatform.framework.server.bi.BiFolder;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser;
 import com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser;
-import com.ash.drishtiplatform.framework.server.bi.report.ReportParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -123,8 +121,7 @@ final class BiUploadChecks {
             switch (sub) {
                 case "table" -> DatasetDefParser.parse(text).problems().forEach(p -> (p.error() ? problems : warnings).add(p.path() + ": " + p.message()));
                 case "model" -> ModelDefParser.parse(text).problems().forEach(p -> (p.error() ? problems : warnings).add(p.path() + ": " + p.message()));
-                case "report" -> ReportParser.parse(text).problems().forEach(p -> (p.error() ? problems : warnings).add(p.path() + ": " + p.message()));
-                case "board" -> BoardParser.parse(text).problems().forEach(p -> (p.error() ? problems : warnings).add(p.path() + ": " + p.message()));
+                case "report", "board" -> com.ash.drishtiplatform.framework.server.bi.BiItemHooks.current().problems(sub, text).forEach(p -> (p.error() ? problems : warnings).add(p.path() + ": " + p.message()));
                 default -> {
                     // notebooks and Python items: the structure above is what is checked before they are used
                 }

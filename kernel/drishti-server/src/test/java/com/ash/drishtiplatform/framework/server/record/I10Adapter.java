@@ -79,7 +79,14 @@ public final class I10Adapter implements RecorderAdapter {
     @Override
     public Map<String, Object> biFoundation(Path scratch, int duckThreads) throws Exception {
         System.setProperty("drishti.record.duck-threads", String.valueOf(duckThreads));
-        return com.ash.drishtiplatform.framework.server.bi.mq.BiFoundationBridge.files(scratch);
+        try {                                   // the BI foundation cases are report visuals: they live with the rupaka module (W6), whose test classes are on the class path only when it runs them
+            Class<?> bridge = Class.forName("com.ash.drishtiplatform.rupaka.mq.BiFoundationBridge");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> files = (Map<String, Object>) bridge.getMethod("files", Path.class).invoke(null, scratch);
+            return files;
+        } catch (ClassNotFoundException e) {
+            throw new UnsupportedOperationException("the BI foundation cases moved to the rupaka module (W6): run the recorder from its test class path", e);
+        }
     }
 
     @Override

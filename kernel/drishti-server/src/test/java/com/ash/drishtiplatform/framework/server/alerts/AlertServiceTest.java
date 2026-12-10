@@ -24,7 +24,6 @@ import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.FilePreferenceStore;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
-import com.ash.drishtiplatform.framework.server.bi.board.Board;
 import com.ash.drishtiplatform.framework.server.dist.SubscriptionService.Person;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -587,7 +586,7 @@ class AlertServiceTest {
 
     @Test
     void boardTilesAreMadeFromTheBoardNotStored() {
-        Board.Alert a = new Board.Alert("exposure", new Board.Rule("lt", 0), new Board.Rule("lt", -5), new Board.Notify("crit", List.of("inbox", "email", "chat"), "1h", "live", null));
+        TileAlert.Alert a = new TileAlert.Alert("exposure", new TileAlert.Rule("lt", 0), new TileAlert.Rule("lt", -5), new TileAlert.Notify("crit", List.of("inbox", "email", "chat"), "1h", "live", null));
         assertThat(a.tell().channels()).contains("chat");
         assertThat(Optional.of(service.all())).isPresent();
     }

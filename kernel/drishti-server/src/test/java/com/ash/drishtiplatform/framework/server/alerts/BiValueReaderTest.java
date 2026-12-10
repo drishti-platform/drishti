@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.alerts;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
-import com.ash.drishtiplatform.framework.server.bi.board.Board;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -82,8 +81,8 @@ class BiValueReaderTest {
 
     @Test
     void aTileLevelIsTheWorstOfItsRowsAndMaskedStaysMasked() {
-        BiValueReader reader = new BiValueReader(null, null, null);
-        Board.Alert alert = new Board.Alert("exposure", new Board.Rule("gt", 15), new Board.Rule("gt", 25));
+        BiValueReader reader = new BiValueReader(null, null);
+        TileAlert.Alert alert = new TileAlert.Alert("exposure", new TileAlert.Rule("gt", 15), new TileAlert.Rule("gt", 25));
         assertThat(reader.level(answer(cols, rows, "2026-11-25"), alert).value()).isEqualTo(2.0);          // 30 is red, 20 amber
         assertThat(reader.level(answer(cols, List.of(row("FX", 10.0)), "2026-11-25"), alert).value()).isEqualTo(0.0);
         List<Map<String, Object>> masked = List.of(col("trade.desk", "string", false), col("trade.exposure", "decimal", true));

@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 
 /** The decision an alert makes, with no I/O: thresholds, changes, "no data", hysteresis, cooldown, and a reading that cannot be judged. */
 @Tag("kernel")
-class AlertLogicTest {
+public class AlertLogicTest {
 
     static final Instant T0 = Instant.parse("2026-11-25T15:00:00Z");
     static final ObjectMapper JSON = new ObjectMapper();
@@ -187,7 +187,7 @@ class AlertLogicTest {
         assertThat(AlertLogic.decide(tile("warn"), ok(1), null, State.FRESH, T0, false).action()).isEqualTo(Action.FIRE);
     }
 
-    static AlertSpec tile(String level) {
+    public static AlertSpec tile(String level) {
         return new AlertSpec("t", "board", "wall · t", "critical", true, new AlertSpec.Source("tile", "r", "", "v", null, "", "", "first", null, "", "", "", null),
                 new AlertSpec.Condition("level", "", 0, 0, "", "", null, level), new AlertSpec.Trigger("after-load", "", "", Duration.ZERO), 0, Duration.ZERO,
                 new AlertSpec.Delivery(true, false, false), new AlertSpec.BoardRef("wall", "p", "t"));

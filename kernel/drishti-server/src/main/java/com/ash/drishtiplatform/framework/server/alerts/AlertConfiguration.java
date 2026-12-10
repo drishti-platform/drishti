@@ -26,8 +26,6 @@ import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
 import com.ash.drishtiplatform.rachana.format.Formats;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.board.BiBoardService;
-import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.collab.InboxHub;
 import com.ash.drishtiplatform.framework.server.collab.InboxService;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
@@ -62,27 +60,16 @@ public class AlertConfiguration {
     }
 
     @Bean
-    public PythonAlertReader pythonAlertReader(DatasetService datasets, BiReportService reports, com.ash.drishtiplatform.framework.server.bi.python.PythonItems items,
-            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner runner, com.ash.drishtiplatform.framework.server.bi.report.BiReportProperties report) {
-        return new PythonAlertReader(datasets, reports, items, runner, report.pythonRows());
-    }
-
-    @Bean
-    public BiValueReader biValueReader(BiReportService reports, DatasetService datasets, BiBoardService boards, PythonAlertReader python,
+    public BiValueReader biValueReader(ReportAlertReader reports, DatasetService datasets,
             com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
-        return new BiValueReader(reports, datasets, boards, python).withModels(models, mq);
+        return new BiValueReader(reports, datasets).withModels(models, mq);
     }
 
     @Bean(destroyMethod = "close")
     @SuppressWarnings("java:S107")
-    public ServerAlertSources serverAlertSources(BiReportService reports, DatasetService datasets, BiBoardService boards, BiService bi, Entitlements entitlements,
+    public ServerAlertSources serverAlertSources(ReportAlertReader reports, DatasetService datasets, BiService bi, Entitlements entitlements,
             FieldValueReader fields, SourceRouter router, TopicHub hub, com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
-        return new ServerAlertSources(reports, datasets, boards, bi, entitlements, fields, router, hub, Clock.systemUTC()).withModels(models, mq);
-    }
-
-    @Bean
-    public BoardAlertSource boardAlertSource(BiService bi, UserService users, Principals principals, AlertProperties props) {
-        return new BoardAlertSource(bi, users, principals, props, Clock.systemUTC());
+        return new ServerAlertSources(reports, datasets, bi, entitlements, fields, router, hub, Clock.systemUTC()).withModels(models, mq);
     }
 
     @Bean
@@ -102,7 +89,7 @@ public class AlertConfiguration {
 
     @Bean(destroyMethod = "close")
     @SuppressWarnings("java:S107")
-    public AlertService alertService(PreferenceStore store, BiValueReader bi, FieldValueReader fields, ServerAlertSources sources, BoardAlertSource boards,
+    public AlertService alertService(PreferenceStore store, BiValueReader bi, FieldValueReader fields, ServerAlertSources sources, AlertEnvironment.Boards boards,
             AlertChannels channels, UserService users, Principals principals, SecurityProperties security, AuditLog audit, AlertProperties props, BusinessDates dates, LoadService loads,
             ObjectProvider<BridgeItemRenderer> renderer, CollabProperties collab, org.springframework.core.env.Environment env, @Value("${drishti.branding.product:}") String product,
             ObjectProvider<com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog> models, ObjectProvider<com.ash.drishtiplatform.framework.server.metrics.PlatformAlerts> platform) {

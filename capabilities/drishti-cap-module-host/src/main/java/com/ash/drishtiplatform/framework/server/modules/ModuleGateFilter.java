@@ -55,6 +55,8 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
     private final Function<Principal, Subject> subjectOf;
     private final Supplier<AuditLog> audit;
     private final ModuleTraffic traffic;
+    private final Predicate<HttpServletRequest> kernelAnswers;
+    private final Supplier<Map<String, String>> offered;
 
     /**
      * @param registry  the access registry (which module answers a path, and why it is off)
@@ -80,6 +82,22 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
      */
     public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Supplier<ModuleCallGuard> guard, Function<Principal, Subject> subjectOf,
             Supplier<AuditLog> audit, ModuleTraffic traffic) {
+        this(registry, loaded, guard, subjectOf, audit, traffic, r -> false, Map::of);
+    }
+
+    /**
+     * The one module-off answer. A request under the {@code api.prefix} a module's manifest declares answers in words
+     * ({@code 404 DRS-1025}: "the <id> module is off on this site: ask an administrator to turn it on") when that module is off here or is
+     * not installed, never a bare 404; a path under that prefix that the kernel itself answers (a platform path such as the model-query
+     * and run facades, which share the prefix) keeps working.
+     *
+     * @param kernelAnswers whether a handler of the kernel's own (not a module's, not the static-resource fallback) answers the request
+     * @param offered       {@code /api/v1/<prefix>} to the module id, of the packages the folders offer that are not installed (their manifests)
+     */
+    public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Supplier<ModuleCallGuard> guard, Function<Principal, Subject> subjectOf,
+            Supplier<AuditLog> audit, ModuleTraffic traffic, Predicate<HttpServletRequest> kernelAnswers, Supplier<Map<String, String>> offered) {
+        this.kernelAnswers = kernelAnswers;
+        this.offered = offered;
         this.traffic = traffic;
         this.registry = registry;
         this.loaded = loaded;
@@ -101,6 +119,12 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
         Principal p = req.getAttribute(Principal.ATTRIBUTE) instanceof Principal x ? x : null;
         Optional<Refusal> r = verdict(RequestPaths.routed(req), p);
+        if (r.isPresent() && notLoaded(r.get()) && kernelAnswers.test(req)) {
+            r = Optional.empty();                                         // a platform path under the module's prefix: the kernel answers it, module on or off
+        }
+        if (r.isEmpty()) {
+            r = notInstalled(RequestPaths.routed(req), req);
+        }
         if (r.isPresent()) {
             problem(res, r.get());
             return;
@@ -129,6 +153,33 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
                 traffic.exit(module.get());
             }
         }
+    }
+
+    /** The refusal is "the module is not loaded here" (not a failed module, not one being removed). */
+    private boolean notLoaded(Refusal r) {
+        return "DRS-1025".equals(r.code()) && "module".equals(r.key()) && !loaded.test(r.value());
+    }
+
+    /**
+     * A package the folders offer that is not installed, whose declared prefix holds the path, and that no handler of the kernel answers: the
+     * module is off here ({@code 404 DRS-1025} in words). Empty for a path of an installed module (the registry's own rule) or of none.
+     */
+    private Optional<Refusal> notInstalled(String path, HttpServletRequest req) {
+        if (registry.moduleOfApi(path).isPresent()) {
+            return Optional.empty();
+        }
+        for (Map.Entry<String, String> e : offered.get().entrySet()) {
+            String q = e.getKey().endsWith("/") ? e.getKey().substring(0, e.getKey().length() - 1) : e.getKey();
+            if (path.equals(q) || path.startsWith(q + "/") || path.startsWith(q + ".")) {
+                return kernelAnswers.test(req) ? Optional.empty() : Optional.of(offWords(e.getValue()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The words of a module that is off or not installed: coded, and said to an administrator. */
+    static Refusal offWords(String id) {
+        return new Refusal(404, "DRS-1025", "module off", "the " + id + " module is off on this site: ask an administrator to turn it on", "module", id);
     }
 
     private void pass(HttpServletRequest req, HttpServletResponse res, FilterChain chain, String path) throws ServletException, IOException {

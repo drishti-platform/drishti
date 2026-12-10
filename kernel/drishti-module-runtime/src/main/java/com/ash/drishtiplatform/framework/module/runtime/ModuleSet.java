@@ -74,19 +74,28 @@ public final class ModuleSet {
      * @param version its version
      * @param contentHash SHA-256 of its {@code DMOD.MF} (empty for a development folder: it cannot be named by hash)
      * @param requires the ids it needs (not the optional ones)
+     * @param apiPrefix the REST namespace its manifest declares ({@code api.prefix}, as {@code /api/v1/<prefix>}); empty when it declares none
      */
-    public record Offered(String id, String version, String contentHash, List<String> requires) {
+    public record Offered(String id, String version, String contentHash, List<String> requires, String apiPrefix) {
 
         public Offered {
             version = version == null ? "" : version;
             contentHash = contentHash == null ? "" : contentHash;
             requires = requires == null ? List.of() : List.copyOf(requires);
+            apiPrefix = apiPrefix == null ? "" : apiPrefix;
+        }
+
+        /** An offer that declares no API namespace. */
+        public Offered(String id, String version, String contentHash, List<String> requires) {
+            this(id, version, contentHash, requires, "");
         }
 
         /** The offer of a verified package. */
         public static Offered of(DmodManifest manifest, String contentHash) {
             List<String> req = manifest.requires().stream().filter(r -> !r.optional()).map(DmodManifest.Requirement::id).toList();
-            return new Offered(manifest.id(), manifest.version(), contentHash, req);
+            String prefix = manifest.api() == null || manifest.api().prefix() == null || manifest.api().prefix().isBlank() ? ""
+                    : "/api/v1/" + manifest.api().prefix().strip();
+            return new Offered(manifest.id(), manifest.version(), contentHash, req, prefix);
         }
     }
 

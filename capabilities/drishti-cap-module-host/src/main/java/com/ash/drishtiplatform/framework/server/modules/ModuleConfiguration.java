@@ -282,13 +282,50 @@ public class ModuleConfiguration {
     /** Just before the engine gate (4), after the caller is known: a module that is not loaded here says so, before its engines are asked. */
     @Bean
     public FilterRegistrationBean<ModuleGateFilter> moduleGateFilter(AccessRegistry registry, Started started, ObjectProvider<ModuleNode> node,
-            com.ash.drishtiplatform.framework.server.security.Entitlements entitlements, ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit, ModuleTraffic traffic) {
+            com.ash.drishtiplatform.framework.server.security.Entitlements entitlements, ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit, ModuleTraffic traffic,
+            org.springframework.context.ApplicationContext ctx) {
         FilterRegistrationBean<ModuleGateFilter> r = new FilterRegistrationBean<>(new ModuleGateFilter(registry, started::loaded, () -> {
             ModuleNode n = node.getIfAvailable();
             return n == null ? null : n.guard();
-        }, entitlements::subject, audit::getIfAvailable, traffic));
+        }, entitlements::subject, audit::getIfAvailable, traffic, req -> kernelAnswers(ctx, req), ModuleConfiguration::offeredPrefixes));
         r.addUrlPatterns("/api/*");
         r.setOrder(3);
         return r;
+    }
+
+    /**
+     * Whether a handler of the kernel's request mapping answers the request (a controller of the kernel or of a loaded module; the
+     * static-resource fallback is another mapping, so a path nobody answers is not "answered"). A path that matches on another method
+     * (405) is answered too: something is mapped there.
+     */
+    static boolean kernelAnswers(org.springframework.context.ApplicationContext ctx, jakarta.servlet.http.HttpServletRequest req) {
+        org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping m;
+        try {
+            m = ctx.getBean("requestMappingHandlerMapping", org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping.class);
+        } catch (org.springframework.beans.BeansException e) {
+            return false;
+        }
+        boolean parsed = org.springframework.web.util.ServletRequestPathUtils.hasParsedRequestPath(req);
+        try {
+            if (!parsed) {
+                org.springframework.web.util.ServletRequestPathUtils.parseAndCache(req);
+            }
+            return m.getHandler(req) != null;
+        } catch (Exception e) {
+            return true;
+        } finally {
+            if (!parsed) {
+                org.springframework.web.util.ServletRequestPathUtils.clearParsedRequestPath(req);
+            }
+        }
+    }
+
+    /** {@code /api/v1/<prefix>} to the module id, for the packages the module folders offer that are not installed (their manifests' {@code api.prefix}). */
+    static Map<String, String> offeredPrefixes() {
+        Map<String, String> out = new LinkedHashMap<>();
+        com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.snapshot()
+                .flatMap(com.ash.drishtiplatform.framework.module.runtime.ModuleSnapshots::set)
+                .ifPresent(set -> set.available().stream().filter(o -> !o.apiPrefix().isEmpty()).forEach(o -> out.putIfAbsent(o.apiPrefix(), o.id())));
+        return out;
     }
 }

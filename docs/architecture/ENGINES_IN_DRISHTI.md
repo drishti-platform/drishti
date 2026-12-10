@@ -299,11 +299,13 @@ asked through the engine routes. Moving a consumer onto its engine is a lane of 
 |---|---|---|---|---|---|
 | `capacity` | `capacity.yaml` | yes | 0.002 / 16 MB | none (a calculator over parameters) | Admin → Capacity evaluates in the browser; the engine is asked by its route |
 | `indicators` | `indicators.yaml` | yes | 0.004 / 32 MB | `observation`: the `macro-indicator` kind's `HISTORY` list (one row a year beside `ECONOMY`, `INDICATOR`, `UNIT`) | none: its outputs are the new tables `engine.indicators.series` and `.ranks` |
-| `query` | `query.yaml` | **no** (decision W-2) | 0.010 / 128 MB | `tables`: open | the pivot core and the BI query engine; no move until the open points of its E0 are decided |
+| `analytics` | none yet (no engine file: not configured) | no | n/a | `tables`: open | the pivot engine; the BI and pivot routes call its classes in process, and the engine answers `cells`, `members`, `changes` and `rows` once its engine file switches it on |
 | `python` | `python.yaml` | follows `compute.enabled` | 0.002 / 16 MB (workers are RAM outside the heap) | `code`: the approved items; `frames`: open | the python fold (the callers move lane by lane) |
 
-`query` is shipped and switched off so that a third query stack is not hosted beside the two it will replace; off means gone everywhere (the engine switch
-rule): not listed as running, its route answers 404, its slice is 0. Switch it on in Admin → Engines to try it.
+`analytics` is the one engine hosted from the **class path**: its classes ship once, inside the server (the analytics host calls them in process), and the host
+registers it through its `META-INF/services` file instead of a JAR of `lib/engines`. It goes through the same descriptor, code and version checks, lifecycle, budgets
+and health as an engine of a JAR. An engine id found on the class path and in `lib/engines` is blocked (`ENG-1006`, both sources named): an engine's classes exist once.
+Without an engine file it is listed as not configured (`ENG-5034`); add `config/engines/analytics.yaml` to switch it on.
 
 ### 8.1 Table files
 

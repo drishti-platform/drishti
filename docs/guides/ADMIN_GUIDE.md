@@ -1193,7 +1193,7 @@ BI, Export data and the other platform features: their switches stay in `applica
 ```
 config/engines/                 DRISHTI_ENGINES_DIR (default ./config/engines), shipped with every distribution
 ├── pivot.yaml                  drishti.engines.pivot.enabled, drishti.pivot.*
-├── capacity.yaml, indicators.yaml, query.yaml, python.yaml   the hosted engines: switch, triggers, limits, access
+├── capacity.yaml, indicators.yaml, python.yaml   the hosted engines: switch, triggers, limits, access
 ├── dataload.yaml, flight.yaml, openblas.yaml                  each engine's switch and settings
 └── memory-lake.yaml            drishti.engines.memory-lake.enabled, drishti.lake.memory.*
 ```
@@ -1223,8 +1223,8 @@ that deletes a file gets the shipped values. A lens's feature presets sit above 
 Off, the engine is not started: no date is opened or loaded, no cache, no thread of its own, no warm-up, no pinned date, no memory reserved for it; its own connectors and the kinds it computes are not registered; the engine-input kinds it reads are not read ahead on a node where no running engine reads them (reference kinds are never affected). Its API answers `404` in words, never `403` (nothing is forbidden; the engine is not here):
 
 ```json
-{"status": 404, "code": "DRS-1020", "engine": "query",
- "detail": "DRS-1020 query is not running on this server, and no other server of this cluster runs it. An administrator can turn it on in Admin → Engines."}
+{"status": 404, "code": "DRS-1020", "engine": "capacity",
+ "detail": "DRS-1020 capacity is not running on this server, and no other server of this cluster runs it. An administrator can turn it on in Admin → Engines."}
 ```
 
 When no server of the cluster runs it, it disappears from the console everywhere: its command words (typed, they answer the same words),

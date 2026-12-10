@@ -403,7 +403,7 @@ public final class EngineHost implements AutoCloseable {
                     LOG.warn("engines: the start sweep ended {} worker process(es) left by a run that did not end cleanly", swept);
                 }
             }
-            lib = EngineLibs.scan(settings.libPaths(), platform, settings.provided(), switches, licence);
+            lib = EngineLibs.scan(settings.libPaths(), platform, settings.provided(), switches, licence, true);
             Map<String, HostedEngine> all = new LinkedHashMap<>();
             for (EngineLib.Entry e : lib.entries()) {
                 all.put(e.id(), hosted(e, files.get(e.id())));

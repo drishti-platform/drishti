@@ -894,7 +894,7 @@ public final class HostedEngine implements AutoCloseable {
             ctx.tableFiles(wired.files());
             tables.put(b, wired);
         }
-        EngineInstance inst = new EngineInstance(id, engine, jar.loader(), life, bound, askThreads);
+        EngineInstance inst = new EngineInstance(id, engine, jar.classLoader(), life, bound, askThreads);
         Watchdog dog = watchdog;
         if (dog != null) {
             Descriptor.Limits dl = d.limits();

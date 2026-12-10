@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.enginehost;
 
+import com.ash.drishtiplatform.api.engine.host.EngineJar;
 import com.ash.drishtiplatform.api.engine.host.EngineLib;
 import com.ash.drishtiplatform.api.engine.host.Licence;
 import com.ash.drishtiplatform.api.engine.host.Provided;
@@ -32,6 +33,10 @@ import java.util.stream.Stream;
  * {@link EngineLib} in its own class loaders. A JAR file name found in two folders, or an engine two JARs register, blocks the engines
  * of those JARs only: each shows as blocked, with the words naming both files, in Admin and Health; every other engine of every
  * folder runs. With one folder this is that folder's {@link EngineLib}, as it always was.
+ *
+ * <p>The class path is one more source of engines ({@link EngineJar#classPath}): an engine whose classes the host ships once, on its
+ * own class path, registered by a {@code META-INF/services} file. It goes through the same states and checks as an engine of a JAR. An
+ * engine id found on the class path and in a folder is blocked ({@code ENG-1006}, both sources named): its classes exist once.
  */
 final class EngineLibs implements AutoCloseable {
 
@@ -47,11 +52,21 @@ final class EngineLibs implements AutoCloseable {
     /** Reads every folder in order; a JAR name or an engine found twice blocks those engines only (see {@link #entries}). */
     static EngineLibs scan(List<Path> folders, ClassLoader platform, Provided provided, Map<String, Boolean> switches, Licence licence)
             throws IOException {
+        return scan(folders, platform, provided, switches, licence, false);
+    }
+
+    /** As {@link #scan(List, ClassLoader, Provided, Map, Licence)}; {@code classPath} true: the engines registered on {@code platform}'s class path are read too. */
+    static EngineLibs scan(List<Path> folders, ClassLoader platform, Provided provided, Map<String, Boolean> switches, Licence licence,
+            boolean classPath) throws IOException {
         Map<String, String> twice = twiceNamed(folders);
         List<EngineLib> libs = new ArrayList<>();
         try {
             for (Path folder : folders) {
                 libs.add(EngineLib.scan(folder, platform, provided, switches, licence));
+            }
+            if (classPath) {                                           // last: a folder's words about an engine nobody provides come first
+                libs.add(EngineLib.scan(Path.of(EngineJar.CLASS_PATH), platform, provided, switches, licence,
+                        EngineJar.classPath(platform, provided)));
             }
             Map<String, String> clashes = new LinkedHashMap<>();
             for (EngineLib lib : libs) {
@@ -99,11 +114,15 @@ final class EngineLibs implements AutoCloseable {
                 if (e.jar() == null) {
                     continue;
                 }
-                String file = e.jar().path().toString();
+                String file = e.jar().isClassPath() ? "the class path" : e.jar().path().toString();
                 String first = jarOf.putIfAbsent(e.id(), file);
                 if (first != null && !first.equals(file)) {
-                    out.put(e.id(), "the engine '" + e.id() + "' is registered by two JARs in different engine folders: " + first + " and " + file
-                            + "; this engine is blocked: remove one and restart");
+                    boolean cp = e.jar().isClassPath() || "the class path".equals(first);
+                    out.put(e.id(), cp
+                            ? "the engine '" + e.id() + "' is registered on the class path and by a JAR in an engine folder: " + first + " and " + file
+                                    + "; an engine's classes exist once; this engine is blocked: remove the JAR (or the class-path copy) and restart"
+                            : "the engine '" + e.id() + "' is registered by two JARs in different engine folders: " + first + " and " + file
+                                    + "; this engine is blocked: remove one and restart");
                 }
             }
         }

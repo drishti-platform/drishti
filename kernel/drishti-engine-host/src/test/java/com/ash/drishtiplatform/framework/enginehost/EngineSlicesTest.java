@@ -214,7 +214,7 @@ class EngineSlicesTest {
             }
         }
         assertThat(shares.keySet()).as("every file of the shipped engines that names a floor").containsExactly("capacity",
-                "indicators", "python", "query");   // the platform engines (a domain application ships its own engine files)
+                "indicators", "python");   // the platform engines (a domain application ships its own engine files)
         double sum = shares.values().stream().mapToDouble(Double::doubleValue).sum();
         for (long heapMb : new long[] {1024, 1536}) {
             long heap = heapMb * MB;

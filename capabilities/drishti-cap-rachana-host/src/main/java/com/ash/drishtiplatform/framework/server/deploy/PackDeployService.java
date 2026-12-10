@@ -197,7 +197,8 @@ public final class PackDeployService {
             out.put("kinds", meta.get("kinds") instanceof List<?> l ? l : List.of());
             checks.add(Check.ok("pack.yaml", name + " " + version));
             out.put("connectors", connectorsOf(meta, name, version, ex.root()));
-            for (PackPart part : parts.orderedStream().toList()) {          // the parts other modules know (BI items)
+            // the parts other modules know (BI items): beans of this context, and the objects a hosted module registers (its own context is not this one's)
+            for (PackPart part : com.ash.drishtiplatform.api.extension.Extensions.with(parts.orderedStream().toList(), PackPart.class)) {
                 out.put(part.key(), part.summary(ex.root(), name));
             }
             manifestCheck(ex, name, version, checks);

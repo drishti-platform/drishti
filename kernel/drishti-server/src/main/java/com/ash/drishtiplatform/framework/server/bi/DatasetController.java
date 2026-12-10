@@ -46,7 +46,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetServ
 @RequestMapping("/api/v1/bi")
 public class DatasetController {
 
-    public static final String ARROW = "application/vnd.apache.arrow.stream";
+    public static final String ARROW = com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.ARROW;
 
     private final DatasetService datasets;
     private final BiService bi;

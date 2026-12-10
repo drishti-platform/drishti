@@ -13,11 +13,8 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.runs;
+package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunState;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
@@ -180,7 +177,7 @@ public final class RunJson {
      * What the caller may do with the run now (section 7.3's table): only what this server can do (BIR-11): share, export (when distribution is on) and
      * promote are built; a run that cannot be asked again offers no rerun, and one that cannot be scheduled no schedule.
      */
-    static Map<String, Object> can(Run r, View v) {
+    public static Map<String, Object> can(Run r, View v) {
         boolean own = isOwner(r, v);
         boolean seeResult = own || v.recipient();
         boolean finishedOk = r.state() == RunState.DONE || r.state() == RunState.REUSED;
@@ -237,7 +234,7 @@ public final class RunJson {
     }
 
     /** {@code from..to}, a JSON list of dates, or one date, as {@code {from, to, dates}}; null when none. */
-    static Map<String, Object> asOf(String text) {
+    public static Map<String, Object> asOf(String text) {
         if (text == null || text.isBlank()) {
             return null;
         }

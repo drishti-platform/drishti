@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunService;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunStore;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
 import static org.assertj.core.api.Assertions.assertThat;

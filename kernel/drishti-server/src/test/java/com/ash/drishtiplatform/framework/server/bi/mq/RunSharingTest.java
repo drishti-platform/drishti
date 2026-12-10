@@ -26,11 +26,11 @@ import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProper
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunMetrics;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunMetrics;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunRecords;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunService;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunService;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunShares;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunSharing;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSharing;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunState;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunStore;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;

@@ -40,12 +40,12 @@ public class StatementController {
 
     private final StatementService statements;
     private final AuditLog audit;
-    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs;
+    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs;
 
     /** With BI runs: {@code Prefer: respond-async} answers as {@code POST /api/v1/bi/runs} does (docs/architecture/ARCHITECTURE.md §28 14.1); without it, as before. */
     @org.springframework.beans.factory.annotation.Autowired
     public StatementController(StatementService statements, AuditLog audit,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs) {
         this.statements = statements;
         this.audit = audit;
         this.runs = runs;
@@ -55,8 +55,8 @@ public class StatementController {
         this(statements, audit, null);
     }
 
-    private com.ash.drishtiplatform.framework.server.bi.runs.RunSources async(String prefer) {
-        com.ash.drishtiplatform.framework.server.bi.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
+    private com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources async(String prefer) {
+        com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
         return r != null && r.async(prefer) ? r : null;
     }
 
@@ -64,7 +64,7 @@ public class StatementController {
     @PostMapping(path = "/api/v1/bi/reports/statement/preview", headers = "Prefer")
     public ResponseEntity<?> previewAsync(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @org.springframework.web.bind.annotation.RequestHeader("Prefer") String prefer) {
-        com.ash.drishtiplatform.framework.server.bi.runs.RunSources r = async(prefer);
+        com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r = async(prefer);
         if (r == null) {
             return ResponseEntity.ok(preview(body, p));
         }
@@ -78,7 +78,7 @@ public class StatementController {
     @PostMapping(path = "/api/v1/bi/reports/statement/file", headers = "Prefer")
     public ResponseEntity<?> fileAsync(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @org.springframework.web.bind.annotation.RequestHeader("Prefer") String prefer) {
-        com.ash.drishtiplatform.framework.server.bi.runs.RunSources r = async(prefer);
+        com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r = async(prefer);
         if (r == null) {
             return file(body, p);
         }

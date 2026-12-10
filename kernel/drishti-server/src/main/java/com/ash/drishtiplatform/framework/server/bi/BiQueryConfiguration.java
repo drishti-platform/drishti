@@ -181,7 +181,7 @@ public class BiQueryConfiguration {
 
     @Bean
     public BiReportController biReportController(BiReportService reports, BiLiveProperties live, java.util.concurrent.ExecutorService drishtiVirtualExecutor,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs) {
         return new BiReportController(reports, live, drishtiVirtualExecutor, runs);
     }
 

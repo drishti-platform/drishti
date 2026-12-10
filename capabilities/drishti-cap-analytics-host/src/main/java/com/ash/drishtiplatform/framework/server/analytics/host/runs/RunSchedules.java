@@ -13,11 +13,8 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.runs;
+package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunId;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
@@ -60,7 +57,7 @@ public final class RunSchedules {
     public record Schedule(String id, String owner, String runId, String title, String question, String params, String sourceType, String sourceId,
                            String schedule, String data, boolean enabled, String lastRun, Instant nextAt, Instant createdAt) {
 
-        Schedule with(String text, boolean on, String last, Instant next) {
+        public Schedule with(String text, boolean on, String last, Instant next) {
             return new Schedule(id, owner, runId, title, question, params, sourceType, sourceId, text, data, on, last, next, createdAt);
         }
 

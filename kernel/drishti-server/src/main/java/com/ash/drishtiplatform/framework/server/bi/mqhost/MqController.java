@@ -78,7 +78,7 @@ public class MqController {
     private final BiLiveProperties live;
     private final ExecutorService executor;
     private final ObjectMapper json = new ObjectMapper();
-    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs;
+    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs;
     private final org.springframework.beans.factory.ObjectProvider<StandingHolders> holders;
 
     public MqController(ModelCatalog catalog, MqService mq, StandingQueries standing, BiService bi, Entitlements entitlements, BiLiveProperties live, ExecutorService executor) {
@@ -87,13 +87,13 @@ public class MqController {
 
     /** With BI runs: {@code Prefer: respond-async} answers as {@code POST /api/v1/bi/runs} does (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 6). */
     public MqController(ModelCatalog catalog, MqService mq, StandingQueries standing, BiService bi, Entitlements entitlements, BiLiveProperties live, ExecutorService executor,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs) {
         this(catalog, mq, standing, bi, entitlements, live, executor, runs, null);
     }
 
     /** On a cluster: a standing query's stream or close asked of a node that does not hold it is relayed from the one that does ({@link StandingHolders}). */
     public MqController(ModelCatalog catalog, MqService mq, StandingQueries standing, BiService bi, Entitlements entitlements, BiLiveProperties live, ExecutorService executor,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs,
             org.springframework.beans.factory.ObjectProvider<StandingHolders> holders) {
         this.holders = holders;
         this.runs = runs;
@@ -118,7 +118,7 @@ public class MqController {
     public ResponseEntity<?> ask(@RequestBody JsonNode body, @RequestParam(required = false) String format, @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @org.springframework.web.bind.annotation.RequestHeader(value = "Prefer", required = false) String prefer) {
         bi.requirePower(p, BiAccess.BI);
-        com.ash.drishtiplatform.framework.server.bi.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
         if (r != null && r.async(prefer)) {
             return asRun(r, p, body, null, format, prefer);
         }
@@ -126,7 +126,7 @@ public class MqController {
     }
 
     /** A model query as a BI run: inline within the wait, else a visible run ({@code 202}). */
-    private ResponseEntity<?> asRun(com.ash.drishtiplatform.framework.server.bi.runs.RunSources r, Principal p, JsonNode body, String model, String format, String prefer) {
+    private ResponseEntity<?> asRun(com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r, Principal p, JsonNode body, String model, String format, String prefer) {
         JsonNode b = body != null && body.isObject() ? body.deepCopy() : body;
         boolean interaction = b != null && b.path("interaction").asBoolean(false);
         String supersedes = b != null && b.path("supersedes").isTextual() ? b.path("supersedes").asText() : null;
@@ -151,7 +151,7 @@ public class MqController {
         if (b != null && b.isObject() && !b.has("mq")) {
             b = ((com.fasterxml.jackson.databind.node.ObjectNode) b.deepCopy()).put("mq", 1);
         }
-        com.ash.drishtiplatform.framework.server.bi.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
         if (r != null && r.async(prefer)) {
             return asRun(r, p, b, id, format, prefer);
         }

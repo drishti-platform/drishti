@@ -56,10 +56,10 @@ public class SqlController {
     private final ModelCatalog catalog;
     private final SqlService sql;
     private final AuditLog audit;
-    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs;
+    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs;
 
     public SqlController(BiService bi, ModelCatalog catalog, SqlService sql, AuditLog audit,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs) {
         this.runs = runs;
         this.bi = bi;
         this.catalog = catalog;
@@ -80,7 +80,7 @@ public class SqlController {
         String model = text(body, "model");
         String statement = text(body, "sql");
         String format = body.get("format") == null ? "json" : String.valueOf(body.get("format"));
-        com.ash.drishtiplatform.framework.server.bi.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
         if (r != null && r.async(prefer) && !"csv".equalsIgnoreCase(format) && !"jsonl".equalsIgnoreCase(format) && !statement.strip().toUpperCase(java.util.Locale.ROOT).startsWith("EXPLAIN")) {
             audit.record(p.user(), "bi-sql", model, "run: " + (statement.length() > AUDIT_TEXT ? statement.substring(0, AUDIT_TEXT) + "..." : statement));
             return r.submit(r.sql(p, model, statement, Boolean.TRUE.equals(body.get("interaction")),

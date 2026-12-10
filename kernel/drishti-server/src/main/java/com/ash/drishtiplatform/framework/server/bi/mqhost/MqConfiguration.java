@@ -114,7 +114,7 @@ public class MqConfiguration {
 
     @Bean
     public MqController mqController(ModelCatalog catalog, MqService mq, StandingQueries standing, BiService bi, Entitlements entitlements, BiLiveProperties live,
-            ExecutorService drishtiVirtualExecutor, org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs,
+            ExecutorService drishtiVirtualExecutor, org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs,
             org.springframework.beans.factory.ObjectProvider<StandingHolders> holders) {
         return new MqController(catalog, mq, standing, bi, entitlements, live, drishtiVirtualExecutor, runs, holders);
     }

@@ -13,17 +13,14 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.runs;
+package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.PlannerSettings;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
 
 /**
  * The rates the planner's estimate uses (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), sections 4.1 and 4.4), learned from finished runs and seeded from

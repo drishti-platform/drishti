@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.runs;
+package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;

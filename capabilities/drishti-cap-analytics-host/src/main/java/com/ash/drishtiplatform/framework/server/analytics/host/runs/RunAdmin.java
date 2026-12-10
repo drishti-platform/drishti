@@ -13,26 +13,24 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.runs;
+package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
 
 /**
  * What {@code GET /api/v1/bi/admin/runs} answers (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 17.2; the shape the console's Admin → BI → Runs page reads,
  * section 14.5): the slots now by class, the queue, the store, how honest the estimates are, how often the inline wait was enough, the settings,
  * the nodes and the rollup suggestions. A part not built yet is null. State, sizes and counts only: never a value of any result.
  */
-final class RunAdmin {
+public final class RunAdmin {
 
     private RunAdmin() {}
 
     @SuppressWarnings("unchecked")
-    static Map<String, Object> of(RunService runs, Map<String, Object> admission, Double admissionWaitP95Ms, List<Map<String, Object>> running,
+    public static Map<String, Object> of(RunService runs, Map<String, Object> admission, Double admissionWaitP95Ms, List<Map<String, Object>> running,
             List<Map<String, Object>> suggestions) {
         RunsProperties props = runs.properties();
         Map<String, Object> raw = runs.admin();

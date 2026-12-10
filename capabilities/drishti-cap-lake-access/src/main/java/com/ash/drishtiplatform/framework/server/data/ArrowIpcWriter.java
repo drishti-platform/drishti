@@ -52,6 +52,9 @@ import org.apache.arrow.vector.types.pojo.Schema;
  */
 public final class ArrowIpcWriter {
 
+    /** The media type of an Arrow IPC stream answer (the dataset and run doors both answer with it). */
+    public static final String ARROW = "application/vnd.apache.arrow.stream";
+
     /** The column kinds of an engine result. */
     public enum Kind { TEXT, INT64, FLOAT64 }
 

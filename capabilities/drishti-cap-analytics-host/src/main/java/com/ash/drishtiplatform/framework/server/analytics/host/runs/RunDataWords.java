@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.runs;
+package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
 import com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints;
 import java.time.LocalDate;
@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
 
 /**
  * The run object's {@code data} in words (ARCHITECTURE.md §28 14.3; BIR-09): from a planned question's footprint, one entry per table read
@@ -33,7 +32,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator
 public final class RunDataWords {
 
     /** The key in the estimate JSON the tables are kept under (taken out of {@code estimate} when the run object is written). */
-    static final String KEY = "data";
+    public static final String KEY = "data";
 
     /** The key the source's title is kept under in the estimate JSON (BIR-10), taken out as {@link #KEY} is. */
     static final String SOURCE_TITLE = "sourceTitle";

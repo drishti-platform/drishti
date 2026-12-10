@@ -13,15 +13,12 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.runs;
+package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.tools.codec.CanonicalJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.DatasetController;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
@@ -48,8 +45,6 @@ import java.util.regex.Pattern;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource;
 
 /**
  * Turns a BI question (a model query, a SQL statement, a report visual) into a {@link RunService.Question} computed as its caller, and a run's
@@ -237,7 +232,7 @@ public final class RunSources {
      * past the wait, as before (asking to confirm every visual of a page on such a source would break dashboards), the same rule as an interaction of
      * unknown size.
      */
-    static RunPlanner.Planned reportPlan(RunPlanner.Planned planned) {
+    public static RunPlanner.Planned reportPlan(RunPlanner.Planned planned) {
         if (planned == null || planned.estimate().known()) {
             return planned;
         }
@@ -343,7 +338,7 @@ public final class RunSources {
     }
 
     /** The run's one resolved date ({@code asOf} of one date), else null (none, or several: a range is asked as it was). */
-    static String oneDate(String asOf) {
+    public static String oneDate(String asOf) {
         Map<String, Object> a = RunJson.asOf(asOf);
         return a != null && a.get("from") != null && a.get("from").equals(a.get("to")) ? String.valueOf(a.get("from")) : null;
     }
@@ -352,7 +347,7 @@ public final class RunSources {
      * Sets a question's date for a rerun: {@code same} pins the one resolved date, {@code latest} removes a one-date as-of so it resolves again now. A
      * model query keeps it as {@code time.as-of} ({@code mq}), a report's state as {@code dates.from = dates.to}. A range is left as asked.
      */
-    static void dated(ObjectNode o, String field, String data, String pinned, boolean mq) {
+    public static void dated(ObjectNode o, String field, String data, String pinned, boolean mq) {
         if (data == null || pinned == null) {
             return;
         }
@@ -401,7 +396,7 @@ public final class RunSources {
         if (o.inline()) {
             RunService.Answer a = o.answer();
             if ("arrow".equalsIgnoreCase(format) && a.columns() != null) {
-                return ResponseEntity.ok().contentType(MediaType.parseMediaType(DatasetController.ARROW)).header("X-Bi-Rows", Integer.toString(a.rows()))
+                return ResponseEntity.ok().contentType(MediaType.parseMediaType(ArrowIpcWriter.ARROW)).header("X-Bi-Rows", Integer.toString(a.rows()))
                         .header("X-Bi-Run", o.run().id()).header("Drishti-Run", o.run().id()).header(HttpHeaders.CACHE_CONTROL, "no-store").body(ArrowIpcWriter.write(a.columns(), a.rows()));
             }
             return ResponseEntity.ok().header("X-Bi-Run", o.run().id()).header("Drishti-Run", o.run().id()).header(HttpHeaders.CACHE_CONTROL, "no-store")

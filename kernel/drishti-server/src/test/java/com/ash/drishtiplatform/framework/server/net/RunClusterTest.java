@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunService;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunService;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunState;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import com.ash.drishtiplatform.framework.server.security.TokenVerifier;

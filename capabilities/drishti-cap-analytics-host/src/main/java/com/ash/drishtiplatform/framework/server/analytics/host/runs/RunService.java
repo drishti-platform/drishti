@@ -13,18 +13,8 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.runs;
+package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.ResultKey;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimate;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunId;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunProblem;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunRecords;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunState;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunStore;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
@@ -50,7 +40,6 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
 
 /**
  * The BI runs pipeline (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), sections 3, 6, 8, 10, 11, 12): submit, wait inline, become visible, run, store, notify.
@@ -239,7 +228,7 @@ public final class RunService {
     }
 
     /** What Admin shows beside the metrics: how often the inline wait was enough, how long jobs take, how often the size was unknown. */
-    static final class Stats {
+    public static final class Stats {
         final java.util.concurrent.atomic.AtomicLong inlined = new java.util.concurrent.atomic.AtomicLong();
         final java.util.concurrent.atomic.AtomicLong jobs = new java.util.concurrent.atomic.AtomicLong();
         final java.util.concurrent.atomic.AtomicLong planned = new java.util.concurrent.atomic.AtomicLong();
@@ -260,7 +249,7 @@ public final class RunService {
         private final Map<String, java.util.ArrayDeque<Double>> byBasis = new LinkedHashMap<>();
 
         /** A finished run's actual ÷ estimated seconds under its estimate's basis (Admin's accuracy by basis). */
-        synchronized void ratio(String basis, double r) {
+        public synchronized void ratio(String basis, double r) {
             java.util.ArrayDeque<Double> d = byBasis.computeIfAbsent(basis, b -> new java.util.ArrayDeque<>());
             d.addLast(r);
             while (d.size() > 200) {
@@ -275,7 +264,7 @@ public final class RunService {
         }
     }
 
-    final Stats stats = new Stats();
+    public final Stats stats = new Stats();
 
     private volatile RunPlanner planner;
 
@@ -964,7 +953,7 @@ public final class RunService {
         }
     }
 
-    static String title(Run r) {
+    public static String title(Run r) {
         return r.title() == null || r.title().isBlank() ? r.sourceType() + (r.sourceId() == null ? "" : " " + r.sourceId()) : r.title();
     }
 

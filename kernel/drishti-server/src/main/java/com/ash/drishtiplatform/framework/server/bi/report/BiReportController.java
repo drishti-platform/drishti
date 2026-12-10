@@ -58,7 +58,7 @@ public class BiReportController {
     private final AtomicInteger streams = new AtomicInteger();
     private final Map<String, AtomicInteger> perUser = new ConcurrentHashMap<>();
 
-    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs;
+    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs;
 
     public BiReportController(BiReportService reports, BiLiveProperties live, ExecutorService executor) {
         this(reports, live, executor, null);
@@ -66,7 +66,7 @@ public class BiReportController {
 
     /** With BI runs: {@code Prefer: respond-async} on a visual's query answers as {@code POST /api/v1/bi/runs} does (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 6). */
     public BiReportController(BiReportService reports, BiLiveProperties live, ExecutorService executor,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.runs.RunSources> runs) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources> runs) {
         this.runs = runs;
         this.reports = reports;
         this.live = live;
@@ -130,7 +130,7 @@ public class BiReportController {
             @RequestParam(defaultValue = "json") String format, @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @org.springframework.web.bind.annotation.RequestHeader(value = "Prefer", required = false) String prefer,
             @org.springframework.web.bind.annotation.RequestHeader(value = HttpHeaders.ACCEPT, required = false) String accept) {
-        com.ash.drishtiplatform.framework.server.bi.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
         if (r != null && r.async(prefer) && !explain && !"arrow".equalsIgnoreCase(format)) {
             return r.submit(r.report(p, id, body.path("page").asText(""), body.path("visual").asText(""), body.get("state"), body.path("interaction").asBoolean(false),
                     body.path("supersedes").isTextual() ? body.path("supersedes").asText() : null, null), prefer, "json", p, body.path("confirm").asBoolean(false),

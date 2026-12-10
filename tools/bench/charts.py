@@ -12,7 +12,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""The charts of docs/admin/BENCHMARK.md, drawn from the VaR run's results (var_bench.py's JSON lines) as plain SVG files.
+"""The charts of docs/admin/BENCHMARK.md, drawn from the VaR run's results (Banking's tools/bench/var_bench.py JSON lines) as plain SVG files.
 
     python3 tools/bench/charts.py tools/bench/results/2.9.8-200k.jsonl tools/bench/results/2.9.8-1m.jsonl \
         tools/bench/results/2.9.10-1m.jsonl --to docs/admin/images/benchmark

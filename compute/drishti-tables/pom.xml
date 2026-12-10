@@ -38,6 +38,8 @@
       </exclusions>
     </dependency>
     <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engine-analytics</artifactId></dependency>
+    <!-- the engine's DuckDB is provided by the host; the tests of this module are the host -->
+    <dependency><groupId>org.duckdb</groupId><artifactId>duckdb_jdbc</artifactId><scope>test</scope></dependency>
     <!-- Rachana's expression cache is Caffeine; a compile from the checks needs it at run time -->
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>

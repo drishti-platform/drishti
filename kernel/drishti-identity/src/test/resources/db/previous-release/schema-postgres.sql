@@ -13,7 +13,7 @@
 -- See the LICENSE file in the root of this repository for the full terms.
 -- Drishti identity schema for PostgreSQL. Applied at start-up; every statement is idempotent (IF NOT EXISTS), so this
 -- file is the whole schema, not a migration. Its twin is schema-sqlite.sql; the JPA entities in
--- com.ash.drishtiplatform.framework.identity.db map onto both, and a test checks each against them.
+-- com.ash.drishti.identity.db map onto both, and a test checks each against them.
 
 CREATE TABLE IF NOT EXISTS drishti_user (
     username             VARCHAR(64)  PRIMARY KEY,

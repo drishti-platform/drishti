@@ -123,7 +123,7 @@ class Report:
         self.target = target
         self.by = defaultdict(list)                     # (store, measure) -> records
         self.failed = defaultdict(list)
-        self.skipped = 0                                # lines of other benchmarks (the VaR benchmark, var_bench.py: no store)
+        self.skipped = 0                                # lines of other benchmarks (the VaR benchmark, Banking's var_bench.py: no store)
         for r in rows:
             if "store" not in r:
                 self.skipped += 1

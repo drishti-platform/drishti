@@ -127,8 +127,17 @@ class DemoPackWalksTest {
         return states.stream().anyMatch(s -> !values(s, path).equals(was));
     }
 
+    /** The retail, liquidity and oprisk sample packs moved to Banking in i10 (C1): their walks are skipped, in words, where the pack is not in this repository (to re-home in Banking with DemoTicker's test kit). */
+    private static final Set<String> BANKING_KINDS = Set.of("key-risk-indicator", "card-account", "deposit-account", "lcr", "intraday-liquidity");
+
+    private static void movedToBanking(String kind) {
+        org.junit.jupiter.api.Assumptions.assumeFalse(BANKING_KINDS.contains(kind) && !SAMPLES.containsKey(kind),
+                "the " + kind + " sample pack lives in Banking since i10");
+    }
+
     private static void eachSample(String kind, BiConsumer<Map<String, Object>, Map<String, Object>> check) {
         Map<String, DataNode> docs = SAMPLES.get(kind);
+        movedToBanking(kind);
         assertThat(docs).as("walked samples of kind %s", kind).isNotNull().isNotEmpty();
         docs.forEach((id, doc) -> {
             Map<String, Object> before = raw(doc);
@@ -382,6 +391,7 @@ class DemoPackWalksTest {
 
     @Test
     void aKriCrossingAThresholdChangesItsStatus() {
+        movedToBanking("key-risk-indicator");
         DataNode doc = SAMPLES.get("key-risk-indicator").values().iterator().next();
         Map<String, Object> m = raw(doc);
         m.put("value", 0.0);

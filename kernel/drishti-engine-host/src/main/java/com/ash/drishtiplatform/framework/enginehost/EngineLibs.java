@@ -149,9 +149,10 @@ final class EngineLibs implements AutoCloseable {
         return List.copyOf(out.values());
     }
 
-    /** Every JAR of every folder. */
+    /** Every JAR of every folder; the class path is listed only when it holds an engine (as before it was a source, a host with none shows none). */
     List<EngineLib.JarLine> jars() {
-        return libs.stream().flatMap(l -> l.jars().stream()).toList();
+        return libs.stream().flatMap(l -> l.jars().stream())
+                .filter(j -> !EngineJar.CLASS_PATH.equals(j.file()) || !j.engines().isEmpty() || !j.notes().isEmpty()).toList();
     }
 
     @Override

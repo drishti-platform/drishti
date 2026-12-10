@@ -39,7 +39,7 @@ H2, S1, SHELL, PAINTER, HOST, FRAG, ACCEPT = ("H2", "S1", "Shell+page.section", 
                                               "Sutra/library fragment", "accept-migration-only")
 CLOSERS = [H2, S1, SHELL, PAINTER, HOST, FRAG, ACCEPT]
 
-SECTION_PAGES = {"admin/admin_users", "admin/admin_tokens", "bi/bi_usage", "bi/bi_runs_admin", "banking/admin_scopes"}
+SECTION_PAGES = {"admin/admin_users", "admin/admin_tokens", "bi/bi_usage", "banking/admin_scopes"}
 
 
 def _tabs() -> tuple[set[str], set[str]]:

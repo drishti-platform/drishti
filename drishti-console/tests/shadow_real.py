@@ -204,7 +204,6 @@ PAGES = {
     "admin/users.html": ("admin", _users),
     "admin/tokens.html": ("admin", _tokens),
     "bi/usage.html": ("bi", _bi_usage),
-    "bi/runs_admin.html": ("bi", None),
     "help/index.html": ("help", _help_index),
     "help/section.html": ("help", _help_section),
     "reports.html": ("personal", _reports),

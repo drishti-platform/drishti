@@ -32,6 +32,7 @@ from pathlib import Path
 
 import pytest
 
+import rupaka_assets
 import snapshots
 from page_walk import go, new_page, open_page
 
@@ -142,7 +143,7 @@ def run_group(group: str, stack, browser, request, tmp_path, only_width: int | N
     base, diffs = str(stack), Path(os.environ.get("DRISHTI_SNAPSHOT_DIFFS") or tmp_path / "snapshot-diffs")
     changed, faults, stats = [], [], {}
     only = [n for n in os.environ.get("DRISHTI_SNAPSHOT_ONLY", "").split(",") if n]   # some pages only (refreshing one golden)
-    pages = {n: KEY_SNAPSHOTS[n] for n in GROUPS[group] if not only or n in only}
+    pages = {n: KEY_SNAPSHOTS[n] for n in GROUPS[group] if (not only or n in only) and (n != "bi-report" or rupaka_assets.console_serves())}
     if not pages:
         pytest.skip(f"DRISHTI_SNAPSHOT_ONLY names no page of the {group} group")
     for width in ((only_width,) if only_width else (1366, 1920)):

@@ -16,6 +16,7 @@ at 1366 and 1920 px, dark and light, against its golden image, on the lane's com
 when Playwright, Chromium, the built server jar or a JDK is missing, and off Linux."""
 import pytest
 
+import rupaka_assets
 from snapshot_pages import run_group
 from test_page_walk_browser import stack  # noqa: F401 - the walk's stack: the lane's common server
 from test_workbench_browser import browser  # noqa: F401 - the fixture
@@ -27,6 +28,8 @@ pytestmark = pytest.mark.pristine
 @pytest.mark.spread
 @pytest.mark.parametrize("width,theme", [(w, t) for w in (1366, 1920) for t in ("dark", "light")])   # one test per capture combination: each well under the 120 s limit
 def test_the_admin_pages_look_as_approved(stack, browser, request, tmp_path, width, theme):  # noqa: F811 - the fixtures imported above
+    if not rupaka_assets.console_serves():
+        pytest.skip("the admin goldens are drawn with the rupaka module installed (its BI settings tab is in the Admin menu): run with APP_TEST_RUPAKA")
     run_group("admin", stack, browser, request, tmp_path, width, theme)
 
 

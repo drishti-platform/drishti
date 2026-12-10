@@ -47,11 +47,11 @@ COMMITTED = {
     "admin": ["admin/users.html", "admin/tokens.html"],
     "auth-embed": ["auth/login.html", "embed/sign_in.html"],
     "genui": ["genui/ask.html", "genui/boards.html"],
-    "bi": ["bi/usage.html", "bi/runs_admin.html"],
+    "bi": ["bi/usage.html"],
     "build-designer": ["build/new.html", "build/home.html"],
 }
 #: the pages whose chrome the shell family compares (they keep the whole shell model): the full top bar, the Admin tabs, the BI rail
-SHELL_PAGES = ["terminal/home.html", "admin/users.html", "bi/workspace.html"]
+SHELL_PAGES = ["terminal/home.html", "admin/users.html"]
 
 
 def slim(cap: dict, keep_shell: bool) -> dict:

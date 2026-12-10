@@ -96,6 +96,9 @@ def test_every_shadow_names_a_template_of_its_family_and_every_gap_file_a_commit
 
 def test_every_shadow_builds_a_viewmodel_from_its_capture():
     """Pure Python (no browser): each committed capture's shadow is a ViewModel of the contract's shape."""
+    import shadow_sutra
+    if not shadow_sutra.available():   # the section shadows compile their Sutras through the Rachana checkout's runtime (DRISHTI_TEST_RACHANA_HOME, else the sibling drishti-rachana)
+        pytest.skip(f"no Rachana runtime bundle at {shadow_sutra.home()}: set DRISHTI_TEST_RACHANA_HOME to a built drishti-rachana checkout")
     caps = CAP.captured()
     for fam, name in S.family_pages():
         vm = S.SHADOWS[fam](caps[name])

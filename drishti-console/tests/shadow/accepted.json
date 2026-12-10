@@ -1,22 +1,6 @@
 [
  {
   "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Accept or dismiss",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Cancel",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
   "page": "bi_usage.html",
   "gap": "actions:duckdb · live tables, transforms, limits and connector pools | False | ",
   "date": "2026-12-04",

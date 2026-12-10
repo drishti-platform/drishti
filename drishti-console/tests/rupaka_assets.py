@@ -75,6 +75,12 @@ def plugin_dirs(into: Path) -> str | None:
     return str(into)
 
 
+def console_serves() -> bool:
+    """Whether the consoles the tests start carry the rupaka pages (``conftest.py`` named its console part as a plugin folder): the framework alone has no /bi pages, so a
+    page walk or a snapshot that draws one leaves it out then."""
+    return "rupaka" in os.environ.get("DRISHTI_CONSOLE__PLUGINS__DIRS", "") or plugin_root() is not None and bool(os.environ.get("APP_TEST_RUPAKA"))
+
+
 requires_rupaka = pytest.mark.skipif(plugin_root() is None, reason="the rupaka console part is not found (set APP_TEST_RUPAKA to the rupaka checkout)")
 
 

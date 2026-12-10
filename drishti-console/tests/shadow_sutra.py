@@ -132,7 +132,7 @@ def host_wrap(vm: dict, capture: dict, page: str) -> dict:
 
 
 #: the captured page whose shell model holds a section's tabs and rail: the host builds the model once per request, and the same section gives the same tabs
-SECTION_DONORS = {"admin": "admin/users.html", "bi": "bi/workspace.html"}
+SECTION_DONORS = {"admin": "admin/users.html", "bi": "bi/usage.html"}
 
 
 def shell_model(capture: dict, vm: dict) -> dict:

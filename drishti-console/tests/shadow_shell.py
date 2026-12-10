@@ -31,4 +31,4 @@ def shell(cap: dict) -> dict:
     return L.vm(product, [host], L.page(product, mode=sh.get("mode") or "full"), shell=True, shellModel=sh, shellPage=L.page(product, mode=sh.get("mode") or "full"))
 
 
-SHADOWS = {"shell": {"terminal/home.html": shell, "admin/users.html": shell, "bi/workspace.html": shell}}
+SHADOWS = {"shell": {"terminal/home.html": shell, "admin/users.html": shell}}

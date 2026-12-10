@@ -1,0 +1,133 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.record;
+
+import com.ash.drishtiplatform.framework.server.bi.mq.FormulaProbe;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryPlanCheck;
+import com.ash.drishtiplatform.rachana.el.FunctionProvider;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.net.URL;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.ServiceLoader;
+import java.util.TreeMap;
+
+/**
+ * The preflight of the answer harness (i10 W5.4): what must hold before a single case is asked, or every comparison after it proves nothing. It fails the run
+ * (an {@link IllegalStateException} naming the difference) when
+ * <ul>
+ * <li>a services file does not resolve ({@code FormulaProbe}, {@code QueryPlanCheck}, the rachana {@code FunctionProvider}: the holder would be {@code null}
+ * and the checks pass silently) or resolves to the old package (cut map risk 2);</li>
+ * <li>the engine's classes are on the class path more than once (risk 1: the engine's statics and thread-locals would exist twice);</li>
+ * <li>the two sides differ in DuckDB's version, threads, memory limit, the pivot core's shards or local shards (risk 3), or a recording was made with another
+ * DuckDB version or thread count than this run.</li>
+ * </ul>
+ */
+public final class Preflight {
+
+    /** The engine's package: the services of the new code live here. */
+    static final String ENGINE = "com.ash.drishtiplatform.engines.analytics.";
+    /** The framework's old engine package, whose services must not resolve. */
+    static final String OLD_ENGINE = "com.ash.drishtiplatform.framework.bicompute.";
+    private static final String HOST_QUERY = "com.ash.drishtiplatform.framework.server.analytics.host.query.";
+    /** What {@link #describe} compares between the two sides. */
+    static final List<String> SAME = List.of("duckdb", "duckdbThreads", "duckdbMemory", "pivotDefaults", "localShards");
+
+    private Preflight() {}
+
+    /** The providers each services file resolves to, by interface name (a sorted list of class names). */
+    public static Map<String, Object> services() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put(FormulaProbe.class.getName(), names(ServiceLoader.load(FormulaProbe.class)));
+        out.put(QueryPlanCheck.class.getName(), names(ServiceLoader.load(QueryPlanCheck.class)));
+        out.put(FunctionProvider.class.getName(), names(ServiceLoader.load(FunctionProvider.class)));
+        return out;
+    }
+
+    private static List<String> names(Iterable<?> providers) {
+        List<String> out = new ArrayList<>();
+        providers.forEach(p -> out.add(p.getClass().getName()));
+        Collections.sort(out);
+        return out;
+    }
+
+    /** Fails when a services file is left behind, resolves to nothing or to the old package, or the engine is on the class path twice. */
+    @SuppressWarnings("unchecked")
+    public static void requireServices() throws IOException {
+        Map<String, Object> s = services();
+        List<String> problems = new ArrayList<>();
+        List<String> probe = (List<String>) s.get(FormulaProbe.class.getName());
+        if (!probe.equals(List.of(HOST_QUERY + "EngineFormulaProbe"))) {
+            problems.add("FormulaProbe resolves to " + probe + ", expected [" + HOST_QUERY + "EngineFormulaProbe]");
+        }
+        List<String> plan = (List<String>) s.get(QueryPlanCheck.class.getName());
+        if (!plan.equals(List.of(HOST_QUERY + "EnginePlanCheck"))) {
+            problems.add("QueryPlanCheck resolves to " + plan + ", expected [" + HOST_QUERY + "EnginePlanCheck]");
+        }
+        List<String> functions = (List<String>) s.get(FunctionProvider.class.getName());
+        if (functions.stream().filter(n -> n.equals(ENGINE + "rachana.EngineFunctions")).count() != 1) {
+            problems.add("the rachana FunctionProvider of the engine (" + ENGINE + "rachana.EngineFunctions) is not found exactly once in " + functions);
+        }
+        functions.stream().filter(n -> n.startsWith(OLD_ENGINE)).forEach(n -> problems.add("a FunctionProvider of the OLD engine is registered: " + n));
+        try {
+            FormulaProbe.engine();
+        } catch (IllegalStateException e) {
+            problems.add(e.getMessage());
+        }
+        List<URL> copies = Collections.list(Preflight.class.getClassLoader().getResources(ENGINE.replace('.', '/') + "core/PivotCore.class"));
+        if (copies.size() != 1) {
+            problems.add("the engine's classes are on the class path " + copies.size() + " times (exactly one copy is allowed): " + copies);
+        }
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("harness preflight: " + String.join("; ", problems));
+        }
+    }
+
+    /** Fails when the two sides' {@code describe()} differ in a setting that changes figures. */
+    public static void sameSides(Map<String, Object> old, Map<String, Object> now) {
+        List<String> problems = new ArrayList<>();
+        for (String key : SAME) {
+            if (!String.valueOf(old.get(key)).equals(String.valueOf(now.get(key)))) {
+                problems.add(key + ": old " + old.get(key) + ", new " + now.get(key));
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("harness preflight: the two sides differ: " + String.join("; ", problems));
+        }
+    }
+
+    /** Fails when a recording was made with another DuckDB version or thread count than this run asks. */
+    @SuppressWarnings("unchecked")
+    public static void againstRecording(Map<String, Object> now, Path recording, int threads) throws IOException {
+        Map<String, Object> manifest = new ObjectMapper().readValue(recording.resolve("manifest.json").toFile(), Map.class);
+        Map<String, Object> adapter = new TreeMap<>((Map<String, Object>) manifest.get("adapter"));
+        List<String> problems = new ArrayList<>();
+        if (!String.valueOf(adapter.get("duckdb")).equals(String.valueOf(now.get("duckdb")))) {
+            problems.add("DuckDB: recorded " + adapter.get("duckdb") + ", now " + now.get("duckdb"));
+        }
+        if (!String.valueOf(manifest.get("duckThreads")).equals(String.valueOf(threads))) {
+            problems.add("DuckDB threads: recorded " + manifest.get("duckThreads") + ", asked " + threads);
+        }
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("harness preflight: " + recording + " was recorded with other settings: " + String.join("; ", problems));
+        }
+    }
+}

@@ -170,7 +170,7 @@ public final class BiFoundationCases {
 
     /** A query service over the sample lake, snapshots only (the live replay has its own). */
     static QueryService service(Path store, SampleLake lake) {
-        QueryProperties props = QueryProperties.defaults(store.toString());
+        QueryProperties props = com.ash.drishtiplatform.framework.server.bi.engine.RecordKnobs.props(store.toString());
         BiLiveProperties live = new BiLiveProperties(false, null, null, null, null, null, null, null, null, null, null, null);
         return new QueryService(props, live, new DuckDbEngine(props), lake, Clock.systemUTC());
     }
@@ -181,7 +181,7 @@ public final class BiFoundationCases {
      */
     static QueryService liveService(Path store, SampleLake lake) throws IOException {
         Files.createDirectories(store);
-        QueryProperties props = QueryProperties.defaults(store.toString());
+        QueryProperties props = com.ash.drishtiplatform.framework.server.bi.engine.RecordKnobs.props(store.toString());
         BiLiveProperties live = BiLiveProperties.defaults().fast(java.time.Duration.ofMillis(20), java.time.Duration.ofHours(1));
         return new QueryService(props, live, new DuckDbEngine(props), lake, Clock.fixed(java.time.Instant.parse("2026-10-09T10:00:00Z"), java.time.ZoneOffset.UTC));
     }

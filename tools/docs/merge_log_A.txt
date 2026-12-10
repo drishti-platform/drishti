@@ -45,3 +45,8 @@ docs/guides/PVF_LOADING.md | Load your scenario PV and portfolio files into the 
 bin/README.md | python tools/drishti.py setup | docs/guides/CLI_REFERENCE.md (setup), linked from OPERATIONS_GUIDE (one home per command)
 tools/mrloader/README.md | python3 -m pip install -r requirements-polars.txt      # Windows: py -3.13 -m pip install -r requirements-polars.txt | modules/banking/guides/BANK_DATA_GUIDE.md (inline command, same text)
 tools/mrloader/docs/DAILY_RUNBOOK.md | python3 -m pip install -r requirements-polars.txt      # Windows: py -3.13 -m pip install -r requirements-polars.txt | modules/banking/guides/BANK_DATA_GUIDE.md (inline command, same text)
+docs/guides/AI_GUIDE.md | AI: model providers, MCP servers, AI management and the quant service | docs/guides/ADMIN_GUIDE.md section 27 (AI: rewritten in i10 W1 when Drishti AI left the kernel; the unbuilt designs are not kept in the guide)
+docs/guides/AI_GUIDE.md | 1. The pieces (server, module `drishti-ai`) | docs/guides/ADMIN_GUIDE.md section 27 (AI: rewritten in i10 W1 when Drishti AI left the kernel; the unbuilt designs are not kept in the guide)
+docs/guides/AI_GUIDE.md | 3. AI management (design, not built) | docs/guides/ADMIN_GUIDE.md section 27 (AI: rewritten in i10 W1 when Drishti AI left the kernel; the unbuilt designs are not kept in the guide)
+docs/guides/AI_GUIDE.md | 4. Server-side pricing: the quant service (proposed) | docs/guides/ADMIN_GUIDE.md section 27 (AI: rewritten in i10 W1 when Drishti AI left the kernel; the unbuilt designs are not kept in the guide)
+docs/guides/AI_GUIDE.md | type: vllm | docs/guides/ADMIN_GUIDE.md section 27 (AI: rewritten in i10 W1 when Drishti AI left the kernel; the unbuilt designs are not kept in the guide)

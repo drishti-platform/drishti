@@ -155,11 +155,11 @@ Their facts are in [SWITCHES](SWITCHES.md) (section 8) and [MEMORY_AND_STATE](ME
 ## 7. The `drishti-api` surface
 
 A module's class loader sees two published packages roots: `com.ash.drishtiplatform.api.kernel.` (the kernel API: contracts only, pinned by
-`../drishti-api/java/drishti-kernel-api/src/test/java/com/ash/drishtiplatform/api/kernel/ApiSurfaceTest.java` against
-`../drishti-api/java/drishti-kernel-api/src/test/resources/kernel-api-surface.txt`) and `com.ash.drishtiplatform.api.` (`drishti-api`, which holds
+`drishti-api/java/drishti-kernel-api/src/test/java/com/ash/drishtiplatform/api/kernel/ApiSurfaceTest.java` against
+`drishti-api/java/drishti-kernel-api/src/test/resources/kernel-api-surface.txt`) and `com.ash.drishtiplatform.api.` (`drishti-api`, which holds
 contracts and implementation classes together). The second is pinned as it is, by
-`../drishti-api/java/drishti-api/src/test/java/com/ash/drishtiplatform/api/ApiSurfaceTest.java` against
-`../drishti-api/java/drishti-api/src/test/resources/drishti-api-surface.txt`: every public type with its public constructors, methods and fields.
+`drishti-api/java/drishti-api/src/test/java/com/ash/drishtiplatform/api/ApiSurfaceTest.java` against
+`drishti-api/java/drishti-api/src/test/resources/drishti-api-surface.txt`: every public type with its public constructors, methods and fields.
 A change to that file is a change a module can feel; regenerate it with `-Dsurface.write=true` and say so in the change.
 
 Pinned does not mean promised. What `drishti-api` offers a module:

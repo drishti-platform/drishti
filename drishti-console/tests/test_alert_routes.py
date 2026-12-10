@@ -20,6 +20,8 @@ from __future__ import annotations
 import json
 from urllib.parse import urlencode
 
+import rupaka_assets as RA  # noqa: E402
+
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
 
 
@@ -187,6 +189,7 @@ def test_the_inbox_has_an_alerts_tab_and_an_alert_row_opens_what_it_is_about(cli
     assert _row_href({"type": "alert", "id": "https://evil.example/x", "access": True}) == ""
 
 
+@RA.requires_rupaka_pages
 def test_the_reports_menu_and_the_view_page_lead_to_alerts(client):
     top = client.get("/reports").text
     assert 'href="/alerts#measure"' in top and "My alerts" in top and 'href="/alerts/all"' in top

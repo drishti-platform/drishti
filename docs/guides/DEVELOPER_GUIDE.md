@@ -1184,7 +1184,7 @@ snippets below leave it out to save space.
 **Goal:** `GET /api/v1/mnemonics` lists the mnemonics the caller may use; `GET /api/v1/mnemonics/{code}` gives one, or `404 DRS-4005`.
 (There is no such endpoint today: on the demo stack `GET /api/v1/mnemonics` answers `404`.)
 
-**1. Add the error code** to `../drishti-api/java/drishti-api/src/main/java/com/ash/drishtiplatform/api/error/ErrorCode.java`, in its group (4 = engine and graph),
+**1. Add the error code** to `drishti-api/java/drishti-api/src/main/java/com/ash/drishtiplatform/api/error/ErrorCode.java`, in its group (4 = engine and graph),
 with the next free number. Never reuse a code.
 
 ```java
@@ -2684,7 +2684,7 @@ default Optional<SqlTarget> sqlTarget()                                      // 
   null) and `with(work)`, which runs work on a connection borrowed from **your** pool. The engine compiles one SELECT over the relation, values bound as parameters, and runs it there (`mode: direct` tables). The DuckDB connector (the `entities` table of its
   file) and the PostgreSQL connector (table mode) provide it; Delta and files do not (their pushdown is the scan above). A connector wrapper (`ConnectorInstance`, the named connector) forwards both methods.
 
-Test it as the engine does: [`ColumnScansTest`](../../../drishti-api/java/drishti-api/src/test/java/com/ash/drishtiplatform/api/ColumnScansTest.java) is a stub source and the range, filter, batch and refusal cases; the engine's tests read a small generated lake through a stub connector.
+Test it as the engine does: [`ColumnScansTest`](../../kernel/drishti-common/src/test/java/com/ash/drishtiplatform/framework/common/support/ColumnScansTest.java) is a stub source and the range, filter, batch and refusal cases; the engine's tests read a small generated lake through a stub connector.
 
 #### `history(request)` and `days(ref, from, to)`: one entity over business dates
 

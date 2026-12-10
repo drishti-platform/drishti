@@ -17,6 +17,7 @@ The console's routes pass the page's calls to the server as the signed-in person
 the server's traceback reaches the page only when the server gave one (for authors). The report page carries no browser runtime; CSRF holds. What the
 code computes and what the sandbox refuses is tested where it runs: compute/drishti-compute/src/test/python/test_items.py."""
 import pytest
+import rupaka_assets as RA  # noqa: E402
 from fastapi.testclient import TestClient
 
 from bi_backend import BiBackend  # noqa: E402
@@ -105,6 +106,7 @@ def test_the_python_paths_of_the_server_are_reachable_from_the_page_script():
     assert client.post("/bi/api/python/validate", json={"yaml": "x"}).status_code == 200
 
 
+@RA.requires_rupaka_pages
 def test_the_report_page_wires_python_without_inline_script_and_without_a_browser_runtime():
     client, _ = make()
     page = client.get("/bi/r/file:report:python-desk-risk").text

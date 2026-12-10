@@ -25,6 +25,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
+import rupaka_assets
+
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE = (ROOT / "docs" / "guides" / "API_REFERENCE.md").read_text(encoding="utf-8")
 ANNOTATION = re.compile(r"@(?:[\w.]*\.)?(Get|Post|Put|Delete|Patch)Mapping(?:\(([^)]*)\))?")
@@ -33,11 +37,17 @@ ANNOTATION = re.compile(r"@(?:[\w.]*\.)?(Get|Post|Put|Delete|Patch)Mapping(?:\((
 NOT_DOCUMENTED = {"POST /launcher/stop"}
 
 
+def _rupaka_controllers() -> list[Path]:
+    """The rupaka module's controllers (its own repository; the guide still lists its endpoints until the module's docs move, W10)."""
+    kit = rupaka_assets.kit_root()
+    return sorted(kit.glob("modules/*/java/*/src/main/java/**/*.java")) if kit is not None else []
+
+
 def _endpoints() -> set[tuple[str, str]]:
     found: set[tuple[str, str]] = set()
     # the core server and the domain modules (docs/architecture/KERNEL_AND_MODULES.md): every controller of the product's API
     for path in [*ROOT.glob("kernel/drishti-server/src/main/java/**/*.java"), *ROOT.glob("capabilities/*/src/main/java/**/*.java"), *(p for p in ROOT.glob("modules/*/java/*/src/main/java/**/*.java")
-                                                                                   if "modules/sample/" not in p.as_posix())]:   # another publisher's sample module documents its own API (its guide)
+                                                                                   if "modules/sample/" not in p.as_posix()), *_rupaka_controllers()]:   # another publisher's sample module documents its own API (its guide)
         text = path.read_text(encoding="utf-8")
         if not re.search(r"@(Rest)?Controller", text):
             continue
@@ -105,6 +115,8 @@ def test_every_controller_endpoint_is_in_the_api_guide():
 
 
 def test_every_endpoint_row_of_the_api_guide_exists():
+    if rupaka_assets.kit_root() is None:
+        pytest.skip("the guide lists the rupaka module's endpoints: its checkout is not found (set APP_TEST_RUPAKA)")
     mapped = {_norm(p) for _, p in _endpoints()}
     patterns = [re.compile("^" + re.escape(p).replace(r"\{\}", "[^/]+") + "$") for p in mapped]
     patterns += [re.compile("^" + re.escape(_norm(p).removesuffix("/**")) + "(/.*)?$") for p in _catch_all_routes() if p.endswith("/**")]

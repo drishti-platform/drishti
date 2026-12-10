@@ -20,6 +20,7 @@ and button that offers CSV or Excel, and the command-line flags. Read from the s
 """
 from __future__ import annotations
 
+import os
 import re
 import unittest
 from pathlib import Path
@@ -45,6 +46,18 @@ class _ServerSources:
 
 SERVER = _ServerSources()
 CONSOLE = ROOT / "drishti-console"
+_KIT = Path(os.environ.get("APP_TEST_RUPAKA") or ROOT.parent / "drishti-rupaka")
+_SERVER_ROOTS += sorted(_KIT.glob("modules/*/java/*/src/main/java/com/ash/drishtiplatform/rupaka"))      # the rupaka module's controllers (statements, since i10)
+PLUGIN = _KIT / "console-plugin" / "rupaka"      # the rupaka module's console part (pages, scripts): where the BI menus and buttons live since i10
+
+
+def ui_file(rel: str) -> Path | None:
+    """A console file by its path under ``drishti-console``: the console's own, else the rupaka console part's (``web/templates/x`` is ``templates/x`` there); None when neither exists."""
+    mine = CONSOLE / rel
+    if mine.exists():
+        return mine
+    theirs = PLUGIN / rel.removeprefix("web/")
+    return theirs if theirs.exists() else None
 
 
 def text(path: Path) -> str:
@@ -107,7 +120,10 @@ class Console(unittest.TestCase):
     def test_every_ui_export_offers_jsonl(self):
         for rel, proof in self.UI.items():
             with self.subTest(rel):
-                self.assertIn(proof, text(CONSOLE / rel))
+                found = ui_file(rel)
+                if found is None:
+                    self.skipTest(f"{rel} is the rupaka console part's and its checkout is not found (set APP_TEST_RUPAKA)")
+                self.assertIn(proof, text(found))
 
 
 class CommandLine(unittest.TestCase):

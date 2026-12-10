@@ -44,6 +44,25 @@ def plugin_root() -> Path | None:
     return None
 
 
+def kit_root() -> Path | None:
+    """The rupaka checkout (``APP_TEST_RUPAKA``, else the one beside the framework checkout), or None."""
+    kit = os.environ.get("APP_TEST_RUPAKA")
+    for base in (Path(kit) if kit else None, CONSOLE.parent.parent / "drishti-rupaka"):
+        if base is not None and (base / "modules").is_dir():
+            return base
+    return None
+
+
+def kit_file(rel: str) -> Path:
+    """A file of the rupaka checkout by its path under it (``modules/rupaka/java/...``): the checkout is ``APP_TEST_RUPAKA``, else the one beside the framework checkout;
+    the test is skipped where there is none."""
+    kit = os.environ.get("APP_TEST_RUPAKA")
+    for base in (Path(kit) if kit else None, CONSOLE.parent.parent / "drishti-rupaka"):
+        if base is not None and (base / rel).is_file():
+            return base / rel
+    pytest.skip(f"{rel}: the rupaka checkout is not found (set APP_TEST_RUPAKA to it)")
+
+
 def plugin_dirs(into: Path) -> str | None:
     """A folder of plugins holding the rupaka console part (a link to it, made under ``into``) for the console's ``plugins.dirs``; None when it is not found."""
     root = plugin_root()

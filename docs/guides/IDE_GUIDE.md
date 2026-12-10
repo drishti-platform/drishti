@@ -671,7 +671,7 @@ token and no home-directory path in it (`tools/test_run_configs.py` guards the s
 **Run → Edit Configurations → + → Application**: main class `com.ash.drishtiplatform.framework.server.DrishtiApplication`, *Use classpath of module* `drishti-server`, JRE 21, **Program arguments**
 `sutra lint config/packs/my-bank --strict`, **Working directory** the repository root (paths in the arguments are relative to it here, unlike in `drishti.py`, which makes them absolute).
 Or **JAR Application** with `$PROJECT_DIR$/lib/drishti-server-exec.jar` as *Path to JAR*. It prints what the command line prints and ends with the exit code; breakpoints in `drishti-rachana` or
-`kernel/drishti-server/.../cli/SutraCli.java` stop as usual.
+`capabilities/drishti-cap-rachana-host/.../cli/SutraCli.java` stop as usual.
 
 ### 7.5 The tools' own tests
 

@@ -88,7 +88,7 @@ says when to change them.
 ## 3. Connecting a model
 
 Ask uses one OpenAI-compatible service: the organisation's own endpoint, a vLLM or LM Studio server, or a gateway in front of any model. The provider
-file is `config/ai/ask_model.yaml.example`; copy it without `.example`:
+file is `drishti-ai/config/ai/ask_model.yaml.example`; copy it without `.example`:
 
 ```yaml
 type: openai_compatible

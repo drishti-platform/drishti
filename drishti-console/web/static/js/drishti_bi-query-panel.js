@@ -160,7 +160,7 @@
       const mq = opts.current();
       if (!mq) { return; }
       const body = { sql: B.mq.sql(mq, opts.fields()), model: opts.ref, limit: mq.limit || undefined };
-      // with BI runs on the page (drishti_bi-runs.js), the SQL is asked with the inline wait: done in time it answers as before, longer it shows the run card here
+      // with BI runs on the page (the runs script of the rupaka module), the SQL is asked with the inline wait: done in time it answers as before, longer it shows the run card here
       const asked = () => (B.runs && B.ask ? B.ask('/sql', body, 2) : B.sql(body.sql, body.model, body.limit).then((a) => ({ answer: a })));
       B.busy(run, () => asked().then((g) => {
         if (g.answer !== undefined) { return drawAnswer(g.answer); }

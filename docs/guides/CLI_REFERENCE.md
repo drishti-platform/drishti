@@ -3592,6 +3592,8 @@ that re-runs is safe; the details are in `tools/storeload.py`. The connectors' g
 | `tools/packgen/swapone_synth.py`, `tools/packgen/comswap_synth.py`, `tools/packgen/note_synth.py` | synthetic trade files of three shapes with invented names, to show and test `--source-for` and the generic pack generator |
 | `tools/packgen/<application>/make_docs.py`, `make_packs.py`, `make_sutras.py` | the generators of a domain application's packs, Sutras and guides, kept with the application's repository |
 | `tools/packgen/trades/make_trades.py` and the other generators under `tools/packgen/` | a domain application's synthetic trades and inputs, kept with the application's repository |
+| `tools/api_home.py` | where the drishti-api checkout is: `DRISHTI_API_HOME`, default the sibling folder `drishti-api` (imported by the tools that read the API checkout) |
+| `tools/distmerge.py` | merges an application's distribution into the site's (`tools/app.py install`): a first install starts from the base the file names, a later one keeps the site's edits and adds the new modules and lenses; a repeat install changes nothing |
 | `tools/packs_to_modules.py` | the one-off that moved the first-party packs into their modules and rewrites every path naming them (idempotent) |
 | `tools/bench/scale.sh`, `tools/bench/pinning.sh` | the scale benchmark per store and size, and the virtual-thread pinning comparison (Java 21 / 25); they start and stop their own servers by process id |
 

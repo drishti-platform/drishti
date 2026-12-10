@@ -88,3 +88,10 @@ def test_a_base_the_framework_does_not_hold_refuses_in_words(tmp_path):
         assert "no distribution nowhere" in str(e)
     else:
         raise AssertionError("refused")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -29,6 +29,7 @@ pytest.importorskip("pandas")
 
 from bi_backend import BiBackend  # noqa: E402
 from conftest import CONSOLE  # noqa: E402
+import rupaka_assets  # noqa: E402
 from core.app import create_app  # noqa: E402
 from core.config import load_settings  # noqa: E402
 from core.notebook import Limits, NotebookError, check_extracts, from_arrow, parse_notebook, promote_python, promote_transform  # noqa: E402
@@ -268,7 +269,7 @@ def test_the_page_is_live_strict_and_wired():
 
 def test_the_servers_python_packages_are_all_pinned():
     root = Path(__file__).resolve().parents[2]
-    java = (root / "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/report/BiReportProperties.java").read_text(encoding="utf-8")
+    java = rupaka_assets.kit_file("modules/rupaka/java/rupaka-service/src/main/java/com/ash/drishtiplatform/rupaka/report/BiReportProperties.java").read_text(encoding="utf-8")
     default = re.search(r'java\.util\.List\.of\(([^)]*)\)\s*:\s*java\.util\.List\.copyOf\(pythonPackages\)', java)
     assert default, "the server's default python-packages list was not found in BiReportProperties"
     server = re.findall(r'"([a-z0-9_]+)"', default.group(1))

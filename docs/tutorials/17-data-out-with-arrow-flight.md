@@ -78,7 +78,7 @@ f.whoami()
 f.catalogue()[:5]
 ```
 
-The one-file client is `../drishti-api/python/drishti_flight.py`.
+The one-file client is `drishti-api/python/drishti_flight.py`.
 
 **You should see** `whoami()` name you, your roles and the token's scopes with the limits of a read, and the catalogue's first entries: the
 kinds, models and measures you may read.

@@ -63,6 +63,7 @@ PERMANENT: tuple[tuple[str, str], ...] = (
     ("tools/test_console_boundary.py", "this guard"),
     ("tools/console_boundary.py", "this guard"),
     ("tools/domain_boundary.py", "another guard that names the console's folder as a scanned root"),
+    ("tools/test_writers_latest_level.py", "scans the Sutra writers' files, the console's among them, for a level literal"),
     ("tools/test_tmpguard.py", "scans every folder for temp-file use"),
     ("tools/test_no_hidden_names.py", "scans every folder for hidden names"),
     ("tools/test_system_python_untouched.py", "scans every folder"),

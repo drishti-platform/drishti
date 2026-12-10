@@ -1733,7 +1733,7 @@ message never carries a key, a prompt or an upstream response body.
 
 One YAML per provider in `drishti.ai.dir` (`DRISHTI_AI_DIR`, default `./config/ai`), watched and reloaded live like connectors
 (`drishti.ai.watch`: `auto` / `poll` / `off`). A bad file is listed with its reason (Admin -> AI) and the others still load.
-Files ending `.example` are ignored; copy one and drop the suffix. Ready-made: `config/ai/openai.yaml.example`,
+Files ending `.example` are ignored; copy one and drop the suffix. Ready-made: `drishti-ai/config/ai/openai.yaml.example`,
 `anthropic.yaml.example`, `mock.yaml.example` (and `server.yaml.example` for the console).
 
 ```yaml
@@ -1856,7 +1856,7 @@ built-in feature). Replace the whole policy by providing your own `LlmPolicy` be
 
 #### 27.1.4.1 The model for Ask (GenUI)
 
-Ask in the command bar uses one OpenAI-compatible provider file (`config/ai/ask_model.yaml.example`) and the policy feature `genui`. Turning it on,
+Ask in the command bar uses one OpenAI-compatible provider file (`drishti-ai/config/ai/ask_model.yaml.example`) and the policy feature `genui`. Turning it on,
 connecting the model, the limits, the cost cap, the audit and the prompt card are in [GENUI_GUIDE.md](GENUI_GUIDE.md#3-connecting-a-model).
 
 #### 27.1.5 REST
@@ -1879,7 +1879,7 @@ or its type failed), `UNKNOWN` (no call yet), `UP`, `DOWN` (the last call failed
 under `mock:`: `reply` (fixed text; omit to echo `echo: <last user message>`), `latency-ms`, `fail` (every call fails), `fail-every`
 (every Nth), `dimensions` (embedding size), and `rules` (the first whose regex is found in the last user message applies:
 `reply`, `tool` + `tool-args` for a tool-call script, `error`, `latency-ms`). Usage is characters / 4, priced by the model's
-`cost-per-1k-*`, so limits and audit can be exercised. `config/ai/mock.yaml.example` is a complete file.
+`cost-per-1k-*`, so limits and audit can be exercised. `drishti-ai/config/ai/mock.yaml.example` is a complete file.
 
 #### 27.1.7 Ask on the AI layer
 
@@ -2078,7 +2078,7 @@ and is refused at load.
 
 ##### 27.1.11.4 Mistral
 
-`type: mistral` is the OpenAI-compatible provider with Mistral's declarations (`max_tokens`, key `MISTRAL_API_KEY`, `mistral-embed`). Copy `config/ai/mistral.yaml.example`; the settings are those of 11.1.
+`type: mistral` is the OpenAI-compatible provider with Mistral's declarations (`max_tokens`, key `MISTRAL_API_KEY`, `mistral-embed`). Copy `drishti-ai/config/ai/mistral.yaml.example`; the settings are those of 11.1.
 
 ##### 27.1.11.5 Cohere
 
@@ -2259,14 +2259,14 @@ scope `ai:use`). Errors as the LLM layer (DRS-4015..4014). Admin -> AI lists the
 #### 27.2.4 The mock server
 
 `transport: mock`: scripted tools (`mock.tools.N.{name, description, reply, error}`; `${arg}` in `reply` is replaced), resources
-(`uri`, `text`) and prompts, no network. `config/mcp/mock.yaml.example`.
+(`uri`, `text`) and prompts, no network. `drishti-ai/config/mcp/mock.yaml.example`.
 
 #### 27.2.5 Connecting to SAJHA (the user's MCP server)
 
 SAJHA (`sajhamcpserver`) serves one `/mcp` endpoint (Streamable HTTP, also SSE, WebSocket and stdio) for both spec eras, chosen per
 request; Drishti speaks the session-based 2025-11-25 one. Default `http://localhost:3002/mcp`. Anonymous callers see **no tools**
 by default, so Drishti needs a credential: an `X-API-Key` (Admin -> API keys in SAJHA) or `Authorization: Bearer <JWT>`. Copy
-`config/mcp/sajha.yaml.example` to `sajha.yaml` in the same folder, export `SAJHA_API_KEY`, set `drishti.mcp.enabled=true`.
+`drishti-ai/config/mcp/sajha.yaml.example` to `sajha.yaml` in the same folder, export `SAJHA_API_KEY`, set `drishti.mcp.enabled=true`.
 
 Verified live (a scratch copy of SAJHA on a spare port, its own virtualenv; the project itself untouched), with
 `drishti-ai/java/drishti-ai/src/test/java/com/ash/drishtiplatform/ai/SajhaMcpLiveTest.java` (skipped unless `DRISHTI_SAJHA_MCP_URL` and `DRISHTI_SAJHA_MCP_KEY`

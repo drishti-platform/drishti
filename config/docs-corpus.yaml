@@ -21,6 +21,7 @@ files:
   - {path: 'RELEASE_NOTES.md', class: record, lane: A}
   - {path: 'THIRD-PARTY-NOTICES.md', class: record, lane: A}
   - {path: 'bin/README.md', class: merge, lane: A}
+  - {path: 'capabilities/drishti-cap-genui/src/main/resources/genui/ask_card.md', class: notdoc, lane: C}
   - {path: 'compute/drishti-compute/README.md', class: merge, lane: A}
   - {path: 'config/bi/README.md', class: note, lane: C}
   - {path: 'config/connectors.examples/aerospike/README.md', class: generate, lane: C, tool: 'tools/connector_readmes.py'}
@@ -387,7 +388,6 @@ files:
   - {path: 'examples/packs/logistics/guides/logistics.md', class: delete, lane: C}
   - {path: 'examples/packs/operational-risk/guides/operational-risk.md', class: delete, lane: C}
   - {path: 'external_lib/README.md', class: note, lane: C}
-  - {path: 'capabilities/drishti-cap-genui/src/main/resources/genui/ask_card.md', class: notdoc, lane: C}
   - {path: 'lib/README.md', class: note, lane: C}
   - {path: 'lib/engines/README.md', class: merge, lane: C}
   - {path: 'modules/capital-markets/packs/funds/guides/funds.md', class: merge, lane: A}

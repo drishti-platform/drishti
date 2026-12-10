@@ -18,11 +18,12 @@ document, the model designer's field properties, the YAML round trip that keeps 
 tests/test_bi_languages_browser.py."""
 import pytest
 
+import rupaka_assets as RA  # noqa: E402
 from core import model_layer as ml
 from test_bi_model_layer import make
 
 
-@pytest.mark.parametrize("url", ["/bi/design/bi-r1", "/bi/notebook"])
+@pytest.mark.parametrize("url", [pytest.param("/bi/design/bi-r1", marks=RA.requires_rupaka_pages), "/bi/notebook"])
 def test_every_page_that_writes_an_expression_loads_the_editor(url):
     client, _ = make()
     text = client.get(url).text

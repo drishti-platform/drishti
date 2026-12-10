@@ -27,6 +27,7 @@ import re
 
 import pytest
 
+import rupaka_assets
 from conftest import CONSOLE
 from core import modules
 
@@ -68,8 +69,8 @@ ALLOWED = {
     "static/js/drishti_bi-layer-ops.js": {"numbers": BI},
     "static/js/drishti_bi-lib.js": {"numbers": BI},
     "static/js/drishti_bi-notebook-profile.js": {"numbers": BI},
-    "static/js/drishti_bi-runs-admin.js": {"numbers": BI},
-    "static/js/drishti_bi-runs.js": {"numbers": BI},
+    "plugins/rupaka/static/js/drishti_bi-runs-admin.js": {"numbers": BI},
+    "plugins/rupaka/static/js/drishti_bi-runs.js": {"numbers": BI},
     "static/js/drishti_bi-transform.js": {"numbers": BI},
     "static/js/drishti_pivot-engine.js": {"numbers": BI},
     "static/js/drishti_pivot-functions.js": {"numbers": BI},
@@ -83,7 +84,12 @@ def _sources():
     out = {str(p.relative_to(WEB)): p for p in files}
     for d in modules.static_dirs() + modules.template_dirs():       # each domain module's scripts and pages (plugins/<module>/...)
         for p in sorted(d.rglob("*.js")) + sorted(d.rglob("*.html")):
-            out[str(p.relative_to(CONSOLE))] = p
+            if CONSOLE in p.parents:                                 # one outside the console (the rupaka part) is read below
+                out[str(p.relative_to(CONSOLE))] = p
+    root = rupaka_assets.plugin_root()                               # the rupaka module's console part (its own repository since i10), however the console was configured
+    for sub in (("static", "*.js"), ("templates", "*.html")) if root is not None else ():
+        for p in sorted((root / sub[0]).rglob(sub[1])):
+            out[f"plugins/rupaka/{p.relative_to(root)}"] = p
     return out
 
 

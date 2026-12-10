@@ -462,6 +462,6 @@
     if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { window.setTimeout(init, 0); }
   }
 
-  B.ROW_PX = 56;                 // the height of one grid row of a report, in pixels (also in drishti_bi-report.css)
+  B.ROW_PX = 56;                 // the height of one grid row of a report, in pixels (also in the report stylesheet of the rupaka module)
   B.GAP_PX = 10;
 })();

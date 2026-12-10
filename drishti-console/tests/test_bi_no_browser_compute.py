@@ -18,6 +18,8 @@ cell runs on the console, never in the browser."""
 import re
 
 import pytest
+
+import rupaka_assets as RA  # noqa: E402
 from fastapi.testclient import TestClient
 
 from bi_backend import BiBackend
@@ -71,7 +73,11 @@ def client():
     return TestClient(app)
 
 
-@pytest.mark.parametrize("path", ["/bi/catalogue", "/bi/r/r1", "/bi/notebook", "/bi/designer", "/bi/design/d1", "/bi/datasets", "/bi/models", "/bi/catalogue"])
+_PAGE = RA.requires_rupaka_pages
+
+
+@pytest.mark.parametrize("path", [pytest.param("/bi/catalogue", marks=_PAGE), pytest.param("/bi/r/r1", marks=_PAGE), "/bi/notebook", pytest.param("/bi/designer", marks=_PAGE),
+                                  pytest.param("/bi/design/d1", marks=_PAGE), "/bi/datasets", "/bi/models", pytest.param("/bi/catalogue", marks=_PAGE)])
 def test_every_bi_page_has_the_strict_policy(client, path):
     r = client.get(path)
     assert r.status_code == 200, path

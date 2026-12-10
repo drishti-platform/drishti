@@ -24,6 +24,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
+import sibling_repos
+
 ROOT = Path(__file__).resolve().parents[2]
 CODE = re.compile(r"DRS-\d{4}")
 RACHANA_RANGES = (("DRS-2001", "DRS-2059"), ("DRS-2101", "DRS-2102"), ("DRS-5020", "DRS-5024"))   # raised by Rachana Core (an external product: its parser and its Build edit operations), tested by its own corpus
@@ -57,7 +61,10 @@ def _expand(cell: str) -> set[str]:
 
 
 def _server_codes() -> set[str]:
-    return set(CODE.findall(_read("../drishti-api/java/drishti-api/src/main/java/com/ash/drishtiplatform/api/error/ErrorCode.java")))
+    api = sibling_repos.roots().get("drishti-api")
+    if api is None:
+        pytest.skip("the drishti-api checkout is not found (set DRISHTI_API_HOME)")
+    return set(CODE.findall((api / "java/drishti-api/src/main/java/com/ash/drishtiplatform/api/error/ErrorCode.java").read_text(encoding="utf-8")))
 
 
 def _parser_codes() -> set[str]:
@@ -105,6 +112,9 @@ def _raised_anywhere() -> set[str]:
             if ".venv" in path.parts or "target" in path.parts:  # IGNORE pattern: a user's own virtual environment in the tree is never scanned
                 continue
             found |= set(CODE.findall(path.read_text(encoding="utf-8", errors="ignore")))
+    for rel in sibling_repos.code_files():           # the API, the AI layer, the platform engines and the rupaka module (i10): their main code raises codes too
+        if rel.endswith((".java", ".py", ".js", ".html")) and "/src/test/" not in rel and "/tests/" not in rel:
+            found |= set(CODE.findall((ROOT / rel).read_text(encoding="utf-8", errors="ignore")))
     return found
 
 

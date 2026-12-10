@@ -5932,7 +5932,7 @@ Two things to notice:
 ### A real example: NGFS-DELAYED
 
 Inference also helps when you start a Sutra. With the climate-risk pack enabled, this read-only call asks the
-server what inference makes of the NGFS *Delayed transition* scenario (`NGFS-DELAYED`, a line of `examples/packs/climate-risk/samples/climate-scenario.jsonl`),
+server what inference makes of the NGFS *Delayed transition* scenario (`NGFS-DELAYED`, a line of the climate-risk pack's `climate-scenario.jsonl`),
 ignoring the pack's own Sutra:
 
 ```bash
@@ -5999,7 +5999,7 @@ Reading it against the rules:
 The pack's hand-written Sutra (`examples/packs/climate-risk/sutras/climate/climate-scenario.v1.sutra.yaml`) fixes each
 of these: it titles the view by `$.scenarioId`, draws the carbon path as a **line** over `year`, and shows the
 shocks with `fmt: pct0, tone: sign`. That is the normal workflow: start from inference, then correct what a
-person knows better. Open `NGFS NGFS-DELAYED <GO>` in the terminal to see the result.
+person knows better. Open the scenario in the terminal by the pack's command word and `NGFS-DELAYED` to see the result.
 
 ### How the engine decides, step by step
 
@@ -7277,7 +7277,7 @@ New code lives in three places: `com.ash.drishtiplatform.framework.rachana.about
 before anything reads the document, `mayOpen` for sourced panels, `restrict` on keys and links. A pack the caller is
 not assigned is `DRS-5002` as for the view. `edit` and `calc` appear only for callers with those rights.
 
-**Problem codes** (registry: `../drishti-api/java/drishti-api/.../ErrorCode.java`; highest used 4005, 2033, 5025):
+**Problem codes** (registry: `drishti-api/java/drishti-api/.../ErrorCode.java`; highest used 4005, 2033, 5025):
 
 | Code | HTTP | Meaning |
 |---|---|---|

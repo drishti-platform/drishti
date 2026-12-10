@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+import rupaka_assets
 from core import elements_pin
 from core import render_dist as rd
 
@@ -241,12 +242,20 @@ def _js_files() -> list[Path]:
     files = [p for p in files if "harness" not in p.name and p.name != "drishti_catalogue.js"]    # the libraries' test pages; generated data
     files += sorted(rd.LIBRARY.glob("*.js"))          # the client renderer's host part (the current version's m/; the published folders are frozen)
     files += list((CONSOLE / "plugins").glob("*/static/**/*.js"))
+    files += _rupaka_part("static", "*.js")           # the rupaka module's scripts (its console part is in its own repository, i10)
     files += [p for p in (ROOT / "modules").rglob("*.js") if "console" in p.parts and "static" in p.parts and not ({"node_modules", "target"} & set(p.parts))]   # never build output
     return sorted(files)
 
 
+def _rupaka_part(sub: str, pattern: str) -> list[Path]:
+    """The rupaka console part's files of one kind (none where its checkout is not found: the module's own tests cover it there)."""
+    root = rupaka_assets.plugin_root()
+    return sorted((root / sub).rglob(pattern)) if root is not None else []
+
+
 def _templates() -> list[Path]:
     files = list((CONSOLE / "web" / "templates").rglob("*.html")) + list((CONSOLE / "plugins").glob("*/templates/**/*.html"))
+    files += _rupaka_part("templates", "*.html")
     files += [p for p in (ROOT / "modules").rglob("*.html") if "console" in p.parts and ("templates" in p.parts or "pages" in p.parts) and "target" not in p.parts]   # never build output
     return sorted(files)
 
@@ -285,6 +294,8 @@ def test_the_page_names_its_base_once():
 
 def test_every_allowed_line_is_still_there():
     """An ALLOWED entry whose line went away is dropped, so the list never names what no longer exists."""
+    if rupaka_assets.plugin_root() is None:
+        pytest.skip("the rupaka console part is not found (set APP_TEST_RUPAKA): its scripts hold some of the allowed lines")
     texts = {f.as_posix(): f.read_text(encoding="utf-8") for f in _js_files() + list(STATIC.glob("elements/*/src/*.js"))}
     stale = [f"{s}: {t}" for s, t in ALLOWED if not any(p.endswith(s) and t in body for p, body in texts.items())]
     assert not stale, "ALLOWED entries that match nothing:\n" + "\n".join(stale)

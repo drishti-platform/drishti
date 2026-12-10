@@ -182,7 +182,7 @@ h1 .bi-soon, h2 .bi-soon { margin-left: var(--d-sp-8); vertical-align: middle; }
   .bi-shell .bi-roles .bi-checkrow { min-height: 44px; display: flex; align-items: center; }
 }
 
-/* The catalogue by kind: the tabs take the workspace tabs' look (drishti_bi-runs.css .bi-ws-tabs); their counts, and the kind headings of the All tab. */
+/* The catalogue by kind: the tabs take the workspace tabs' look (the runs stylesheet of the rupaka module, .bi-ws-tabs); their counts, and the kind headings of the All tab. */
 .bi-cat-count { font-family: var(--d-font-mono); font-size: var(--d-fs-12); font-weight: 600; color: var(--d-muted); background: var(--d-highlight); border-radius: var(--d-radius-pill); padding: 0 var(--d-sp-6_4); }
 .bi-cat-tabs [aria-selected="true"] .bi-cat-count { color: var(--d-accent-strong); }
 .bi-cat-group { margin: 0 0 var(--d-sp-17_6); }

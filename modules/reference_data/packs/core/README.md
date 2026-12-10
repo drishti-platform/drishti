@@ -435,22 +435,22 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 
 | Command | Kind | Origin | How it reaches Drishti |
 |---|---|---|---|
-| `CPTY` | `counterparty` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/counterparty/` → `lake demo` → connector `reference-store` |
-| `GRP` | `counterparty-group` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/counterparty-group/` → `lake demo` → connector `reference-store` |
-| `ISS` | `issuer` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/issuer/` → `lake demo` → connector `reference-store` |
-| `CCP` | `ccp` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/ccp/` → `lake demo` → connector `reference-store` |
-| `LE` | `legal-entity` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/legal-entity/` → `lake demo` → connector `reference-store` |
-| `BOOK` | `book` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/book/` → `lake demo` → connector `reference-store` |
-| `DESK` | `desk` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/desk/` → `lake demo` → connector `reference-store` |
-| `TRDR` | `trader` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/trader/` → `lake demo` → connector `reference-store` |
-| `CAL` | `calendar` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/calendar/` → `lake demo` → connector `reference-store` |
-| `CLR` | `clearing-account` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/clearing-account/` → `lake demo` → connector `reference-store` |
+| `CPTY` | `counterparty` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/counterparty/` → `lake demo` → connector `reference-store` |
+| `GRP` | `counterparty-group` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/counterparty-group/` → `lake demo` → connector `reference-store` |
+| `ISS` | `issuer` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/issuer/` → `lake demo` → connector `reference-store` |
+| `CCP` | `ccp` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/ccp/` → `lake demo` → connector `reference-store` |
+| `LE` | `legal-entity` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/legal-entity/` → `lake demo` → connector `reference-store` |
+| `BOOK` | `book` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/book/` → `lake demo` → connector `reference-store` |
+| `DESK` | `desk` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/desk/` → `lake demo` → connector `reference-store` |
+| `TRDR` | `trader` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/trader/` → `lake demo` → connector `reference-store` |
+| `CAL` | `calendar` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/calendar/` → `lake demo` → connector `reference-store` |
+| `CLR` | `clearing-account` | synthetic: `python3 tools/testdata/make_testdata.py (the application's own repository)` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/core/clearing-account/` → `lake demo` → connector `reference-store` |
 
 ### Generators
 
 | Generator | Writes | Check |
 |---|---|---|
-| `python3 tools/testdata/make_testdata.py` | sixty business days of every dataset of the seven packs into data/testdata/<pack>/<kind>/ (the universe: tools/testdata/universe.py; deterministic, fictitious names) | `python3 tools/testdata/make_testdata.py --check` |
+| `python3 tools/testdata/make_testdata.py (the application's own repository)` | sixty business days of every dataset of the seven packs into data/testdata/<pack>/<kind>/ (the universe: tools/testdata/universe.py of the application's repository; deterministic, fictitious names) | `python3 tools/testdata/make_testdata.py --check (the application's repository)` |
 | `make_data.py (tools/packgen)` | the pack's few reference documents in samples/ (from the taxonomy, taxonomy.py (tools/packgen)) | `make_data.py (tools/packgen) --check` |
 
 ### Into the lake, checking, offline

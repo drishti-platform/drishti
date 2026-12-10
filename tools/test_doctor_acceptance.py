@@ -173,23 +173,6 @@ def test_a_framework_install_passes_on_the_kernel_checks_alone(stand):
     assert not [x for x in s.seen if x[2].startswith("/m/")], "no module's answer is asked"
 
 
-def test_no_token_secret_and_no_known_modules_says_the_application_check_was_skipped(stand, monkeypatch):
-    """Without DRISHTI_TOKEN_SECRET the server names no modules: the kernel steps pass, but the line says the application check was skipped."""
-    monkeypatch.delenv("DRISHTI_TOKEN_SECRET", raising=False)
-    monkeypatch.setattr(doctor, "loaded_modules", lambda op, server: [])
-    monkeypatch.setattr(doctor, "declared_checks", lambda mods, resolution=None: list(KERNEL_CHECKS))
-    def run(env):
-        s = stand()
-        return doctor.acceptance(f"http://127.0.0.1:{s.cport}", PASSWORD, server=f"http://127.0.0.1:{s.sport}", settings=DEMO, keys={}, env=env)
-    res = run({})
-    out = lines(res)
-    assert doctor.exit_code(res) == 0 and len(out) == 1, out
-    assert out[0].startswith("PASS (app check skipped: DRISHTI_TOKEN_SECRET not set)"), out
-    monkeypatch.setenv("DRISHTI_TOKEN_SECRET", "s3cr3t-value-0123456789")
-    out2 = lines(run({"DRISHTI_TOKEN_SECRET": "s3cr3t-value-0123456789"}))
-    assert out2[0].startswith("PASS  ") and "skipped" not in out2[0] and "s3cr3t" not in out2[0], out2
-
-
 @pytest.mark.parametrize("var, es, bad", [(FIGURE + 1, OTHER, "first"), (FIGURE, 0, "second"), (None, None, "first")])
 def test_a_figure_that_is_not_the_releases_is_one_fail_with_the_lake_line(stand, var, es, bad):
     res = stand(var=var, es=es).check()

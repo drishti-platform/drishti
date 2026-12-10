@@ -41,6 +41,15 @@ def _module_code() -> dict[str, str]:
     return out
 
 
+def _code_file(name: str):
+    """The file of a module's dotted name (``plugins.<id>.routes.x``): in the console's own ``plugins/``, or in the folder a ``plugins.dirs`` root gave the plugin (the rupaka console part)."""
+    for p in modules.plugins():
+        prefix = f"plugins.{p.id}."
+        if name.startswith(prefix) and p.folder is not None:
+            return p.folder / (name[len(prefix):].replace(".", "/") + ".py")
+    return CONSOLE / (name.replace(".", "/") + ".py")
+
+
 def _dotted(path) -> str:
     return ".".join(path.relative_to(CONSOLE).with_suffix("").parts)
 
@@ -59,9 +68,9 @@ def _imports(tree: ast.AST) -> set[str]:
 def test_every_plugin_names_files_that_exist():
     for p in modules.plugins():
         for name in p.routers + p.registers + p.code:
-            assert (CONSOLE / (name.replace(".", "/") + ".py")).is_file(), f"{p.id}: {name}"
+            assert _code_file(name).is_file(), f"{p.id}: {name}"
         for t in p.templates:                                   # a module's templates live in its own folder, never in the core's
-            assert (modules.PLUGINS / p.id / "templates" / t).is_file() and not (WEB / "templates" / t).exists(), f"{p.id}: {t}"
+            assert (p.folder / "templates" / t).is_file() and not (WEB / "templates" / t).exists(), f"{p.id}: {t}"
         for g in p.assets:
             assert any(list(r.glob(g)) for r in [WEB / "static"] + modules.static_dirs()), f"{p.id}: no file matches {g}"
             assert not g.startswith(("js/", "css/")) or not list((WEB / "static").glob(g)), f"{p.id}: {g} is in the core's web/static"
@@ -85,7 +94,7 @@ def test_the_modules_do_not_import_each_other():
     own = _module_code()
     bad = []
     for name, mid in own.items():
-        f = CONSOLE / (name.replace(".", "/") + ".py")
+        f = _code_file(name)
         for imp in _imports(ast.parse(f.read_text(encoding="utf-8"))):
             other = next((own[m] for m in own if imp == m or imp.startswith(m + ".")), None)
             if other is not None and other != mid:

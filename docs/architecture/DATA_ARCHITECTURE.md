@@ -1575,7 +1575,7 @@ drishti.py history equity EQ-CSCA --days 30 --csv > equity-EQ-CSCA.csv
 
 Text output is a table, newest first, changed cells marked `*`; `--json` prints the answer (`say_json`); `--csv` writes the CSV of
 15.2. Exit codes: 0, 1 (problems), 2 (usage), as the other groups. `tools/test_drishti_cli.py` gets its cases. The Python client
-(`../drishti-api/python/drishti_client.py`) gets `history(kind, id, days=…)`.
+(`drishti-api/python/drishti_client.py`) gets `history(kind, id, days=…)`.
 
 #### 15.4 A BI data source "history"
 

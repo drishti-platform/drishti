@@ -48,6 +48,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "drishti-console"))
 from core.guides import GithubSlugger  # noqa: E402
+import sibling_repos  # noqa: E402
 
 # ---- the corpus ----------------------------------------------------------------------------------------------------
 
@@ -67,6 +68,12 @@ def tracked() -> tuple[str, ...]:
     """The repository's files (git's list, so other worktrees and build output stay out)."""
     out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     return tuple(line for line in out.splitlines() if line)
+
+
+@functools.lru_cache(maxsize=None)
+def code_tracked() -> tuple[str, ...]:
+    """The files "the code" is looked for in: the repository's and those of the checkouts beside it that hold code the documents describe (sibling_repos.py)."""
+    return tracked() + sibling_repos.code_files()
 
 
 @functools.lru_cache(maxsize=None)
@@ -377,7 +384,7 @@ NOT_SETTINGS = {"layouts.phone.desk.order"}
 def code_text() -> str:
     """Every tracked file of code or configuration, as one text (what "exists in the code" is looked for in)."""
     parts = []
-    for p in tracked():
+    for p in code_tracked():
         name = p.rsplit("/", 1)[-1]
         if p.startswith(("drishti-console/web/static/vendor/", "vendor/drishti-elements/", "data/")) or "/src/test/" in p or "/tests/" in p or p.startswith("tools/test_"):
             continue
@@ -417,7 +424,7 @@ def _module_settings(doc: dict) -> list:
 
 @functools.lru_cache(maxsize=None)
 def server_keys() -> frozenset[str]:
-    rels = [p for p in tracked() if p.startswith("kernel/drishti-server/src/main/resources/application") and p.endswith(".yaml")]
+    rels = [p for p in code_tracked() if (p.startswith("kernel/drishti-server/src/main/resources/application") or "/src/main/resources/application" in p) and p.endswith(".yaml")]
     # the engines' own files (a site's config/engines/*.yaml and the ones a module ships) hold settings the server binds too, and a module's
     # module.yaml ``settings:`` lists the keys it owns, read as drishti.module.<id>.<key>
     rels += [p for p in tracked() if p.endswith(".yaml") and (p.startswith("config/engines/") or "/src/main/resources/engines/" in p
@@ -436,7 +443,7 @@ def properties_prefixes() -> dict[str, str]:
     with Spring's ``Binder`` (``Binder.get(env).bind("drishti.lake.memory", MemoryLakeSettings.class)``: the in-memory
     lake's settings live in the Spring-free in-memory lake of drishti-lakeload)."""
     out: dict[str, str] = {}
-    for p in tracked():
+    for p in code_tracked():
         if p.endswith(".java") and "/src/main/" in p:
             text = read(p)
             for m in re.finditer(r"@ConfigurationProperties\(\s*(?:prefix\s*=\s*)?\"([^\"]+)\"", text):
@@ -544,7 +551,7 @@ _CODE = re.compile(r"\bDRS-\d{4}\b")
 @functools.lru_cache(maxsize=None)
 def codes_in_code() -> frozenset[str]:
     found = set()
-    for p in tracked():
+    for p in code_tracked():
         # a packgen makes up drug ids that look like codes (DRS-4471); generators raise no codes
         if "/src/test/" in p or "/tests/" in p or p.startswith(("tools/test_", "tools/packgen/", "docs/", "drishti-console/web/static/vendor/", "vendor/drishti-elements/")) or p.endswith(".md"):
             continue

@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 
 import module_layout
 import pytest
+import rupaka_assets
 import yaml
 
 from conftest import CONSOLE
@@ -104,6 +105,7 @@ def test_every_reference_resolves():
     assert not any(k in s for s in HELP["sections"] for k in ("name", "icon", "blurb", "roles")), "a section's head lives in the sitemap only"
 
 
+@rupaka_assets.requires_rupaka_pages
 def test_every_page_is_reachable_from_the_sitemap(pages):
     listed = {urlsplit(str(it["href"])).path for _m, _c, it in _items() if it.get("href")}
     listed |= {str(it["match"]) for _m, _c, it in _items() if it.get("match") and (it.get("cmd") or it.get("fill"))}   # a command's page
@@ -116,6 +118,7 @@ def test_every_page_is_reachable_from_the_sitemap(pages):
     assert not (context & listed), f"in-context pages also listed in a menu: {sorted(context & listed)}"
 
 
+@rupaka_assets.requires_rupaka_pages
 def test_every_item_links_to_a_page_the_console_answers(pages):
     import re
 
@@ -135,6 +138,7 @@ def test_the_kernels_sitemap_names_no_domain_modules_entry():
     assert "risk" not in {s["id"] for s in SPEC["help-sections"]}, "the risk section is the banking application's"
 
 
+@rupaka_assets.requires_rupaka_pages
 def test_the_build_registry_is_one_list_by_domain(pages):
     reg = loaded()
     assert len({t.id for t in reg.types()}) == len(reg.types())

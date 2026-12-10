@@ -62,3 +62,10 @@ def test_no_sutra_writer_holds_a_level_literal():
 def test_the_open_list_only_shrinks():
     stale = [f for f in OPEN if f not in holders()]
     assert not stale, f"these writers no longer hold a literal: take them off OPEN: {stale}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

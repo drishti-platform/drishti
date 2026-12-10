@@ -63,6 +63,9 @@ def config() -> dict:
 def module_dir(name: str) -> Path:
     """A module's folder from its artifact id (the modules sit in subject folders: kernel/, compute/, lake/, ...)."""
     found = sorted(p.parent for p in ROOT.glob(f"*/{name}/pom.xml")) or sorted(p.parent for p in ROOT.glob(f"{name}/pom.xml"))
+    if not found:       # the API's modules are in the drishti-api checkout (java/<module>), named by DRISHTI_API_HOME (tools/api_home.py)
+        import api_home
+        found = sorted(p.parent for p in (api_home.home() / "java").glob(f"{name}/pom.xml"))
     if not found:
         raise SystemExit(f"api_docs: no module {name}")
     return found[0]

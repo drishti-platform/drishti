@@ -305,7 +305,7 @@ asked through the engine routes. Moving a consumer onto its engine is a lane of 
 `analytics` is the one engine hosted from the **class path**: its classes ship once, inside the server (the analytics host calls them in process), and the host
 registers it through its `META-INF/services` file instead of a JAR of `lib/engines`. It goes through the same descriptor, code and version checks, lifecycle, budgets
 and health as an engine of a JAR. An engine id found on the class path and in `lib/engines` is blocked (`ENG-1006`, both sources named): an engine's classes exist once.
-Without an engine file it is listed as not configured (`ENG-5034`); add `config/engines/analytics.yaml` to switch it on.
+Without an engine file it is listed as not configured (`ENG-5034`); add an `analytics.yaml` to the site's engines folder to switch it on (a commented example: `drishti-engines/java/engine-analytics/config/analytics.yaml`).
 
 ### 8.1 Table files
 

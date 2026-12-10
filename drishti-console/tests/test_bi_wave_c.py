@@ -20,6 +20,7 @@ import re
 
 import pytest
 
+import rupaka_assets
 from conftest import CONSOLE
 
 ROOT = CONSOLE.parent
@@ -67,7 +68,7 @@ def test_no_file_references_the_vega_library():
 @pytest.mark.static
 def test_the_report_and_designer_pages_load_drishti_chart():
     for page in ("report", "design", "notebook", "design_theme"):
-        html = (CONSOLE / f"web/templates/bi/{page}.html").read_text(encoding="utf-8")
+        html = rupaka_assets.template(f"bi/{page}.html").read_text(encoding="utf-8")
         assert "{{ ELEMENTS_DIR }}/elements/drishti-chart/drishti_chart.css" in html, page
     base = (CONSOLE / "web/templates/base.html").read_text(encoding="utf-8")   # the bundle comes once with every page, before drishti-grid that requires it
     assert base.index("{{ ELEMENTS_DIR }}/elements/drishti-chart/drishti_chart.js") < base.index("{{ ELEMENTS_DIR }}/elements/drishti-grid/drishti_grid.js")

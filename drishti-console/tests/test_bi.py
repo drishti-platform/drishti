@@ -16,6 +16,7 @@
 for people with the bi power only, the pages and their rail, the same-origin JSON passed on to the server (and the server's refusals
 passed back), the admin page, type-ahead, the proof of concept page kept for administrators."""
 import pytest
+import rupaka_assets as RA  # noqa: E402
 from fastapi.testclient import TestClient
 
 from bi_backend import BiBackend
@@ -114,8 +115,9 @@ def test_bi_settings_are_in_the_menu_only_for_bi_admin():
     assert author.get("/admin/bi").status_code == 403
 
 
-@pytest.mark.parametrize("path,page", [("/bi/catalogue", "catalogue"), ("/bi/workspaces", "workspaces"), ("/bi/w/me", "workspace"),
-                                       ("/bi/i/bi-1", "item"), ("/bi/datasets", "datasets"), ("/bi/designer", "designer"), ("/bi/notebook", "notebook")])
+@pytest.mark.parametrize("path,page", [pytest.param("/bi/catalogue", "catalogue", marks=RA.requires_rupaka_pages), pytest.param("/bi/workspaces", "workspaces", marks=RA.requires_rupaka_pages),
+                                       pytest.param("/bi/w/me", "workspace", marks=RA.requires_rupaka_pages), pytest.param("/bi/i/bi-1", "item", marks=RA.requires_rupaka_pages),
+                                       ("/bi/datasets", "datasets"), pytest.param("/bi/designer", "designer", marks=RA.requires_rupaka_pages), ("/bi/notebook", "notebook")])
 def test_every_page_has_the_rail_and_the_shared_top_bar(bi, path, page):
     client, _ = bi
     r = client.get(path)
@@ -127,6 +129,7 @@ def test_every_page_has_the_rail_and_the_shared_top_bar(bi, path, page):
     assert "<script>" not in r.text.replace("<script src", "") and " onclick=" not in r.text
 
 
+@RA.requires_rupaka_pages
 def test_placeholders_say_what_phase_builds_them(bi):
     client, _ = bi
     assert "/build/tables?new=table" in client.get("/bi/datasets").text                         # datasets are tables, written in Build › Tables & models
@@ -135,6 +138,7 @@ def test_placeholders_say_what_phase_builds_them(bi):
     assert "Notebook" in page and "Not built yet" not in page and "planned" not in page
 
 
+@RA.requires_rupaka_pages
 def test_a_page_without_the_power_is_refused_with_the_reason():
     client, _ = make(powers=())
     r = client.get("/bi/catalogue")
@@ -220,6 +224,7 @@ def test_the_help_screen_exists(bi):
     assert client.get("/help/context/bi").status_code == 200
 
 
+@RA.requires_rupaka_pages
 def test_bi_can_be_switched_off_in_the_console():
     settings = load_settings(CONSOLE / "config", ["--bi.enabled=false"])     # the site's own (command line), above the distribution layer
     app = create_app(settings)

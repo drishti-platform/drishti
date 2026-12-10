@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -29,6 +29,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 
 /**
  * BI's totals on the pivot engine equal the figures the code before the switch gave (ARCHITECTURE.md section 26.9, test {@code BiParityTest}

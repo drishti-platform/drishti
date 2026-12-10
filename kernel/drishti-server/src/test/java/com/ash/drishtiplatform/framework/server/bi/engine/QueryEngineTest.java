@@ -44,6 +44,11 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.AnalyticEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 
 /**
  * The query engine over a small generated lake: compilation per feature, joins, calculated columns, row rules and masks for several readers,

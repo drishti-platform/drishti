@@ -22,12 +22,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.framework.server.security.UserAttributes;
-import com.ash.drishtiplatform.framework.server.bi.engine.DuckDbEngine;
-import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryContext;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryContext;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
 import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;

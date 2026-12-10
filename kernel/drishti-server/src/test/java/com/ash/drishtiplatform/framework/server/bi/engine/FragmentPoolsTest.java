@@ -32,6 +32,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorCapabilities;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.FragmentPools;
 
 /**
  * Fragment pools and circuit breakers per connector (wave B task 4, docs/architecture/ARCHITECTURE.md §28 section 6.6), and the connectors' capability

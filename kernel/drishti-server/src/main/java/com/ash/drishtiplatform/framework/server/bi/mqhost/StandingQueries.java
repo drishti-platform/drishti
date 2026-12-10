@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
 import com.ash.drishtiplatform.framework.server.shard.ShardDirectory;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.GenerationBus;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.Duration;

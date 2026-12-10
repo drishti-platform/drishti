@@ -39,6 +39,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 
 /**
  * QA3B-07: a burst of data-load signals while BI pages are read. 2,976 signals (8 clients, a round every 5 s over 60 dates) rebuilt each BI

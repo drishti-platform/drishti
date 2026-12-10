@@ -29,7 +29,7 @@ import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.DatasetController;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.BiLiveProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
 import com.ash.drishtiplatform.framework.server.bi.layer.PackDatasets;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;

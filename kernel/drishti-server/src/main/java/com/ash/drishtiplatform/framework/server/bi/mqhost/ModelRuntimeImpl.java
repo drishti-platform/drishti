@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
-import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.SqlCompiler;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import java.time.LocalDate;
 

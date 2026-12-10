@@ -97,7 +97,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, BiStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, BiStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         try {
             if (catalog.isVersion1(p, item)) {
                 return java.util.Optional.empty();
@@ -110,7 +110,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprintModel(Principal p, String model, String consumer, Map<String, String> define,
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprintModel(Principal p, String model, String consumer, Map<String, String> define,
             Map<String, Object> params, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         try {
             MqBound b = consumer == null ? catalog.bind(p, model) : catalog.bindVia(p, model, consumer);

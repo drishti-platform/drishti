@@ -21,9 +21,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.server.bi.engine.DuckDbEngine;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunMetrics;

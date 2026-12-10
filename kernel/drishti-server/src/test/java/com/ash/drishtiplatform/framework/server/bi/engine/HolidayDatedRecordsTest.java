@@ -49,6 +49,11 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
 
 /**
  * The table builder over the server's own gateway ({@link ServerSourceGateway}) on the records path: a connector that cannot scan as columns, and a

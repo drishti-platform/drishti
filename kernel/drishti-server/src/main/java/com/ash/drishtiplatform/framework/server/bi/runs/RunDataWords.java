@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.Footprints;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
 
 /**
  * The run object's {@code data} in words (ARCHITECTURE.md §28 14.3; BIR-09): from a planned question's footprint, one entry per table read

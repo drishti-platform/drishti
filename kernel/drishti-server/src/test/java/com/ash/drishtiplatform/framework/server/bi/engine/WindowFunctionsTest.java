@@ -42,6 +42,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 
 /**
  * The window functions of the measure language ({@code lag}, {@code lead}, {@code moving_*}, {@code cumulative}, {@code rank}, {@code dense_rank},

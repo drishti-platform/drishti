@@ -42,6 +42,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 
 /**
  * Time intelligence ({@code ytd}, {@code mtd}, {@code qtd}, {@code prior_period}, {@code same_period_last_year}, {@code running}) over a lake whose

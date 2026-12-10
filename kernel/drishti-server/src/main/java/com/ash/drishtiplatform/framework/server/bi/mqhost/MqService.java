@@ -32,12 +32,12 @@ import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.plan.Guards;
-import com.ash.drishtiplatform.framework.server.bi.plan.LogicalPlan;
-import com.ash.drishtiplatform.framework.server.bi.plan.Lowering;
-import com.ash.drishtiplatform.framework.server.bi.plan.PlanProperties;
-import com.ash.drishtiplatform.framework.server.bi.plan.ResultCache;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
+import com.ash.drishtiplatform.framework.server.analytics.host.plan.Guards;
+import com.ash.drishtiplatform.framework.server.analytics.host.plan.LogicalPlan;
+import com.ash.drishtiplatform.framework.server.analytics.host.plan.Lowering;
+import com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.plan.ResultCache;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,13 +62,13 @@ public final class MqService {
      * What a query would read, from metadata only (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 4): validated and compiled as the bound reader, its main request's
      * footprint. Empty when compiling it needs data (a {@code top} filter), when the runner cannot say, or when it does not validate (the run reports why).
      */
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(MqBound b, ModelQuery q) {
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(MqBound b, ModelQuery q) {
         MqRunner refuse = (ds, tq, explain) -> {
             throw new NeedsData();
         };
         try {
             Prepared p = prepare(new MqBound(b.view(), refuse, b.context(), b.security(), b.generation(), b.envelope(), b.generationAt()), q, false);
-            return b.runner().footprint(p.compiled().dataset(), p.main()).map(f -> (com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint) f);
+            return b.runner().footprint(p.compiled().dataset(), p.main()).map(f -> (com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint) f);
         } catch (RuntimeException e) {
             return java.util.Optional.empty();
         }
@@ -88,7 +88,7 @@ public final class MqService {
     }
 
     private volatile PythonMeasures python;
-    private volatile java.util.function.Function<Dataset.Table, com.ash.drishtiplatform.framework.server.bi.engine.ConnectorCapabilities> capabilities;
+    private volatile java.util.function.Function<Dataset.Table, com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorCapabilities> capabilities;
 
     private volatile java.util.function.BiConsumer<String, Double> pythonSeconds = (item, s) -> { };
 
@@ -103,7 +103,7 @@ public final class MqService {
     }
 
     /** The connectors' capability descriptors, for the tier planner (stage 7). */
-    public void capabilities(java.util.function.Function<Dataset.Table, com.ash.drishtiplatform.framework.server.bi.engine.ConnectorCapabilities> c) {
+    public void capabilities(java.util.function.Function<Dataset.Table, com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorCapabilities> c) {
         this.capabilities = c;
     }
 
@@ -222,8 +222,8 @@ public final class MqService {
         if (budget.equals(ModelQuery.Budget.NONE)) {
             return runIn(b, q, explain, engineLimit);
         }
-        com.ash.drishtiplatform.framework.server.bi.engine.QueryContext.Ctx now = com.ash.drishtiplatform.framework.server.bi.engine.QueryContext.current();
-        return com.ash.drishtiplatform.framework.server.bi.engine.QueryContext.with(new com.ash.drishtiplatform.framework.server.bi.engine.QueryContext.Ctx(now.workClass(), budget.rows(), budget.millis()),
+        com.ash.drishtiplatform.framework.server.analytics.host.query.QueryContext.Ctx now = com.ash.drishtiplatform.framework.server.analytics.host.query.QueryContext.current();
+        return com.ash.drishtiplatform.framework.server.analytics.host.query.QueryContext.with(new com.ash.drishtiplatform.framework.server.analytics.host.query.QueryContext.Ctx(now.workClass(), budget.rows(), budget.millis()),
                 () -> runIn(b, q, explain, engineLimit));                    // options.budget: the engine's cost estimate and time limit (wave B)
     }
 
@@ -269,7 +269,7 @@ public final class MqService {
         if (!compiled.totals().isEmpty()) {                                       // every level in one statement of the pivot engine (ARCHITECTURE.md §28, totals)
             com.ash.drishtiplatform.api.analytics.ModelQuery lq = compiled.totals().get(0).query();
             List<String> measures = lq.measures().stream().filter(m -> !py.contains(m)).toList();   // a Python measure has no total
-            com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate.Totals t = com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate.totals(compiled.dataset(),
+            com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate.Totals t = com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate.totals(compiled.dataset(),
                     compiled.totals().stream().map(MqCompiler.Level::by).toList(), measures, lq, props.maxLimit(),
                     dq -> b.runner().run(compiled.dataset(), dq, false));
             t.levels().forEach(l -> totals.add(l.toMq()));
@@ -353,8 +353,8 @@ public final class MqService {
         meta.put("plan", ran.plan() == null ? null : ran.plan().hash());
         meta.put("signature", ran.signature());
         if (q.options().explain() && ran.plan() != null) {
-            com.ash.drishtiplatform.framework.server.bi.plan.TierPlanner.Placement placed = com.ash.drishtiplatform.framework.server.bi.plan.TierPlanner.place(ran.plan(), compiled.dataset(), capabilities);
-            meta.put("explain", com.ash.drishtiplatform.framework.server.bi.plan.Explain.tree(ran.plan().root(), placed));      // wave B: tiers and layers
+            com.ash.drishtiplatform.framework.server.analytics.host.plan.TierPlanner.Placement placed = com.ash.drishtiplatform.framework.server.analytics.host.plan.TierPlanner.place(ran.plan(), compiled.dataset(), capabilities);
+            meta.put("explain", com.ash.drishtiplatform.framework.server.analytics.host.plan.Explain.tree(ran.plan().root(), placed));      // wave B: tiers and layers
             meta.put("tiers", placed.counts());
             Map<String, Object> timings = new LinkedHashMap<>(ran.timings());
             if (mm != null) {
@@ -362,7 +362,7 @@ public final class MqService {
                 timings.put("sourceOrJavaMillis", mm.millis());
             }
             meta.put("timings", timings);
-            meta.put("explainText", com.ash.drishtiplatform.framework.server.bi.plan.Explain.text(ran.plan(), ran.signature(), placed, timings));
+            meta.put("explainText", com.ash.drishtiplatform.framework.server.analytics.host.plan.Explain.text(ran.plan(), ran.signature(), placed, timings));
         }
         meta.put("millis", Math.round((System.nanoTime() - t0) / 1e5) / 10.0);
         meta.put("generation", "g-" + (mm == null ? 0 : mm.generation()));

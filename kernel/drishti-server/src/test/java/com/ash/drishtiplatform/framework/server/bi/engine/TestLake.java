@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
 
 /**
  * A small generated lake for the engine's tests: two business days of trades (a dated connector that promotes columns), a desks table (an undated

@@ -66,7 +66,7 @@ public class RunsController {
     private final RunSources sources;
     private final ExecutorService executor;
 
-    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.engine.QueryService> queries;
+    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService> queries;
     private final RunSharing sharing;
     private final RunSchedules schedules;
     private final RunPromotion promotion;
@@ -147,7 +147,7 @@ public class RunsController {
     private final org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.dist.BiExporter> exporter;
 
     public RunsController(RunsProperties props, BiService bi, BiAccess access, RunSources sources, ExecutorService drishtiVirtualExecutor,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.engine.QueryService> queries, RunSharing sharing,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService> queries, RunSharing sharing,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.dist.BiExporter> exporter, RunSchedules schedules, RunPromotion promotion,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.net.RunCluster> cluster) {
         this.cluster = cluster;
@@ -665,7 +665,7 @@ public class RunsController {
         Map<String, Object> raw = runs().admin();
         @SuppressWarnings("unchecked")
         List<Run> running = (List<Run>) raw.get("running");
-        com.ash.drishtiplatform.framework.server.bi.engine.QueryService q = queries == null ? null : queries.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService q = queries == null ? null : queries.getIfAvailable();
         Map<String, Object> admission = q == null || q.admission() == null ? null : q.admission().stats();
         List<Map<String, Object>> suggestions = runs().suggestions().of(runs().finishedLog(), Instant.now(), sources.rollupBuilt(p)).stream()
                 .map(RunSuggestions.Suggestion::toMap).toList();

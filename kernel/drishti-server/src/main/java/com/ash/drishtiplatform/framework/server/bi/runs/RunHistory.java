@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 

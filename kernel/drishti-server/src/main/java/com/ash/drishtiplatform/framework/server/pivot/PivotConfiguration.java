@@ -97,7 +97,7 @@ public class PivotConfiguration {
     @Bean
     public KindSources pivotKindSources(DataViewService data, SourceRouter router, Entitlements entitlements, EditionCommands edition,
             PivotProperties props, ObjectProvider<com.ash.drishtiplatform.framework.engine.search.SearchProperties> search,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.bi.DatasetService> datasets, ObjectProvider<com.ash.drishtiplatform.framework.server.bi.engine.QueryService> queries) {
+            ObjectProvider<com.ash.drishtiplatform.framework.server.bi.DatasetService> datasets, ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService> queries) {
         KindSources k = new KindSources(data, router, entitlements, edition, props, search.getIfAvailable());
         k.layers(new DatasetLayers(datasets, queries));
         return k;

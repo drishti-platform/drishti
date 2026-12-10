@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.api.SourceCapabilities;
 import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.engine.SourceGateway;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;

@@ -20,8 +20,8 @@ import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus;
-import com.ash.drishtiplatform.framework.server.bi.engine.Incremental;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.GenerationBus;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Incremental;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
@@ -270,8 +270,8 @@ final class StandingQueryRegistry implements AutoCloseable {
         ReentrantLock owner = owners.computeIfAbsent(g.owner.user(), u -> new ReentrantLock());
         owner.lock();
         try {
-            com.ash.drishtiplatform.framework.server.bi.engine.QueryContext.with(new com.ash.drishtiplatform.framework.server.bi.engine.QueryContext.Ctx(
-                    com.ash.drishtiplatform.framework.server.bi.engine.QueryContext.WorkClass.STANDING, null, null), () -> {
+            com.ash.drishtiplatform.framework.server.analytics.host.query.QueryContext.with(new com.ash.drishtiplatform.framework.server.analytics.host.query.QueryContext.Ctx(
+                    com.ash.drishtiplatform.framework.server.analytics.host.query.QueryContext.WorkClass.STANDING, null, null), () -> {
                         evaluateAs(g);                                          // the standing work class: after interactive questions, not a person's share
                         return null;
                     });

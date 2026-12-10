@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunShares;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunStore;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
 import com.ash.drishtiplatform.framework.server.bi.BiNotifier;
-import com.ash.drishtiplatform.framework.server.bi.engine.ExecProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
@@ -76,7 +76,7 @@ public class RunsConfiguration {
 
     @Bean(destroyMethod = "close")
     RunService runService(RunsProperties props, ObjectProvider<HikariDataSource> identity, ObjectProvider<ExecProperties> exec,
-            ObjectProvider<MeterRegistry> meters, ObjectProvider<com.ash.drishtiplatform.framework.server.bi.engine.QueryService> queries,
+            ObjectProvider<MeterRegistry> meters, ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService> queries,
             ObjectProvider<com.ash.drishtiplatform.framework.server.net.NetService> net, Environment env,
             ObjectProvider<com.ash.drishtiplatform.framework.identity.content.ContentStore> contentStore) {
         HikariDataSource ds = identity.getIfAvailable();
@@ -98,7 +98,7 @@ public class RunsConfiguration {
         RunService runs = new RunService(props, records, results, Clock.systemUTC(), node, RunMetrics.of(meters.getIfAvailable()));
         RunMetrics.gauges(meters.getIfAvailable(), runs);                       // queue, running, store.bytes (17.1)
         runs.planner(new RunPlanner(props.planner(), new RunRates(props.planner())));      // the planner (section 4), its rates learnt from runs
-        com.ash.drishtiplatform.framework.server.bi.engine.QueryService q = queries.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService q = queries.getIfAvailable();
         if (q != null) {
             q.history(new RunHistory());                                        // rows per day learnt from built partitions: the estimate's third source
         }

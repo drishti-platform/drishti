@@ -20,8 +20,8 @@ import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqValidator;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
-import com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus;
-import com.ash.drishtiplatform.framework.server.bi.engine.Incremental;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.GenerationBus;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Incremental;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -236,7 +236,7 @@ public final class Maintainer {
     private static Object partOf(String part, Object v) {
         java.time.LocalDate d = v instanceof java.time.LocalDate x ? x : java.time.LocalDate.parse(String.valueOf(v).substring(0, 10));
         if (com.ash.drishtiplatform.framework.server.bi.dataset.Resolver.isBucket(part)) {
-            return com.ash.drishtiplatform.framework.server.bi.engine.RowEval.bucket(part, d);
+            return com.ash.drishtiplatform.framework.server.analytics.host.query.RowEval.bucket(part, d);
         }
         return switch (part) {
             case "year" -> (long) d.getYear();

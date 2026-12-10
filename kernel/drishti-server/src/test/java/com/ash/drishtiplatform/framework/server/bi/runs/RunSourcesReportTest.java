@@ -30,7 +30,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.Footprints;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -46,6 +46,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource;
 
 /**
  * ARCHITECTURE §28 › BI runs, 18.2b: a report visual's finished answer is shared between viewers with the same access profile (one computation, the second reused), never

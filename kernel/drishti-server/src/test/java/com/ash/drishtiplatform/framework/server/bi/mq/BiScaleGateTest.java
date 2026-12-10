@@ -19,9 +19,9 @@ import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import com.ash.drishtiplatform.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.DuckDbEngine;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;

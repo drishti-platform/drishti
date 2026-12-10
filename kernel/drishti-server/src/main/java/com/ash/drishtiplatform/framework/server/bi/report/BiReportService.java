@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.report;
 
-import com.ash.drishtiplatform.framework.server.bi.runs.RunQuestionSource;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
@@ -538,7 +538,7 @@ public final class BiReportService implements RunQuestionSource {
      * the visual does not prepare (the run then fails with the reason, as the synchronous call would).
      */
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         try {
             Prepared pre = prepare(p, id, null, pageId, visualId, stateJson);
             return datasets.footprint(p, pre.dsItem(), pre.built().query());
@@ -648,7 +648,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /**
      * The true totals of a matrix with subtotals and of a table with {@code totals}: every level in one statement of the pivot engine
-     * ({@link com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate}) over the model's rows as the reader may see them, under the same
+     * ({@link com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate}) over the model's rows as the reader may see them, under the same
      * filters. A level the engine refuses is left out and the client shows {@code –} for it.
      */
     private List<Map<String, Object>> totals(Principal p, Prepared pre) {
@@ -656,7 +656,7 @@ public final class BiReportService implements RunQuestionSource {
         List<List<String>> levels;
         List<String> measures;
         if ("matrix".equals(v.type())) {                            // every total and subtotal row a matrix may show: the engine's figures
-            levels = com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate.matrixLevels(v.well("rows"), v.well("columns"));
+            levels = com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate.matrixLevels(v.well("rows"), v.well("columns"));
             measures = v.well("values");
         } else if ("table".equals(v.type()) && Boolean.TRUE.equals(v.format().get("totals"))) {
             levels = List.of(List.of());
@@ -668,9 +668,9 @@ public final class BiReportService implements RunQuestionSource {
             return List.of();
         }
         try {
-            com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate.Totals t = com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate.totals(pre.dataset(), levels, measures,
+            com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate.Totals t = com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate.totals(pre.dataset(), levels, measures,
                     pre.built().query(), props.totalsMaxRows() * levels.size(), q -> datasets.detail(p, pre.dsItem(), q));
-            return t.levels().stream().map(com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate.Level::toReport).toList();
+            return t.levels().stream().map(com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate.Level::toReport).toList();
         } catch (DrishtiException e) {                               // refused (too many groups, a direct dataset): the totals stay dashes
             return List.of();                                         // on the screen; the visual's own answer is unaffected
         }

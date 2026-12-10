@@ -23,14 +23,14 @@ import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.engine.AnalyticEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.AnalyticEngine;
 import com.ash.drishtiplatform.framework.server.bi.gov.ImpactAnalyzer;
-import com.ash.drishtiplatform.framework.server.bi.engine.BiLiveProperties;
-import com.ash.drishtiplatform.framework.server.bi.engine.BiRefreshProperties;
-import com.ash.drishtiplatform.framework.server.bi.engine.DuckDbEngine;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.engine.SourceGateway;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiRefreshProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportController;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportProperties;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
@@ -48,7 +48,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 @EnableConfigurationProperties({QueryProperties.class, BiReportProperties.class, BiLiveProperties.class, BiRefreshProperties.class,
-        com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties.class, com.ash.drishtiplatform.framework.server.bi.engine.ExecProperties.class})
+        com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties.class, com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties.class})
 public class BiQueryConfiguration {
 
     @Bean(destroyMethod = "close")
@@ -63,7 +63,7 @@ public class BiQueryConfiguration {
 
     @Bean(destroyMethod = "close")      // stops its live-table and retention threads with the context (the engine closes twice, harmlessly)
     public QueryService biQueries(QueryProperties props, BiLiveProperties live, AnalyticEngine engine, SourceGateway sources,
-            com.ash.drishtiplatform.framework.server.bi.engine.ExecProperties exec) {
+            com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties exec) {
         QueryService q = new QueryService(props, live, engine, sources, Clock.systemUTC());
         q.exec(exec);                                                          // wave B: fragment pools and breakers per connector, work classes, budgets
         return q;
@@ -72,13 +72,13 @@ public class BiQueryConfiguration {
     /** The BI store (its layers) in the disk budget: capped by {@code drishti.bi.query.store-max-gb}, freed by its retention. */
     @Bean
     public com.ash.drishtiplatform.framework.server.disk.DiskBudget.Folder biStoreFolder(org.springframework.beans.factory.ObjectProvider<QueryService> bi) {
-        return new com.ash.drishtiplatform.framework.server.bi.engine.BiStoreFolder(bi);
+        return new com.ash.drishtiplatform.framework.server.analytics.host.query.BiStoreFolder(bi);
     }
 
     /** BI's rows of Admin, Caches. */
     @Bean
-    public com.ash.drishtiplatform.framework.server.bi.engine.BiCaches biCaches(QueryService q) {
-        return new com.ash.drishtiplatform.framework.server.bi.engine.BiCaches(q);
+    public com.ash.drishtiplatform.framework.server.analytics.host.query.BiCaches biCaches(QueryService q) {
+        return new com.ash.drishtiplatform.framework.server.analytics.host.query.BiCaches(q);
     }
 
     /** BI's query-result cache joins the budget's {@code engine.answers} pool (each keeps its own limit when smaller). */

@@ -34,11 +34,11 @@ import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.engine.SourceGateway;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
 import com.ash.drishtiplatform.framework.server.bi.model.PackModels;
 import com.ash.drishtiplatform.framework.server.loads.LoadRecord;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
@@ -206,12 +206,12 @@ public final class DatasetService {
          * What the item's question would read, from metadata only (BI runs' planner, ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 4): the question as the model query {@link #ask} would
          * run, sized; empty when it cannot be sized without reading (BIR-06: a report visual is planned through this).
          */
-        default java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, BiStore.Item item, ModelQuery q) {
+        default java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, BiStore.Item item, ModelQuery q) {
             return java.util.Optional.empty();
         }
 
         /** As {@link #footprint(Principal, BiStore.Item, ModelQuery)} for a model named by reference, as {@link #askModel(Principal, String, String, Map, Map, ModelQuery, boolean)} asks it. */
-        default java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprintModel(Principal p, String model, String consumer, Map<String, String> define,
+        default java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprintModel(Principal p, String model, String consumer, Map<String, String> define,
                 Map<String, Object> params, ModelQuery q) {
             return java.util.Optional.empty();
         }
@@ -421,7 +421,7 @@ public final class DatasetService {
                         ps.setObject(i + 1, values.get(i));
                     }
                     try (java.sql.ResultSet rs = ps.executeQuery()) {
-                        return com.ash.drishtiplatform.framework.server.bi.engine.DuckDbEngine.read(rs, maxRows + 1);
+                        return com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine.read(rs, maxRows + 1);
                     }
                 }
             });
@@ -513,7 +513,7 @@ public final class DatasetService {
     }
 
     /** What {@link #asked} would read, from metadata only; empty when the model layer is not running or the question cannot be sized without reading. */
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, BiStore.Item item, ModelQuery q) {
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, BiStore.Item item, ModelQuery q) {
         ModelGateway g = gateway;
         if (g == null) {
             return java.util.Optional.empty();
@@ -920,7 +920,7 @@ public final class DatasetService {
     }
 
     /** As {@link #queryModel(Principal, String, String, Dataset, String, ModelQuery, boolean)} with tables whose rows are another model's answer ({@code staged}). */
-    public QueryResult queryModel(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q, boolean explain, com.ash.drishtiplatform.framework.server.bi.engine.StagedTables staged) {
+    public QueryResult queryModel(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q, boolean explain, com.ash.drishtiplatform.framework.server.analytics.host.query.StagedTables staged) {
         LoadedDataset loaded = new LoadedDataset(id, key, ds, hash);
         QueryResult r = staged == null ? queries.query(loaded, q, caller(p, ds), explain) : queries.query(loaded, q, caller(p, ds), explain, staged);
         audit.record(p.user(), "bi-mq", id, q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer()
@@ -929,19 +929,19 @@ public final class DatasetService {
     }
 
     /** What a model's request would read, from metadata only, as the reader (BI runs' planner); builds nothing and records no audit row. */
-    public com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint footprint(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q) {
+    public com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint footprint(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q) {
         return queries.footprint(new LoadedDataset(id, key, ds, hash), q, caller(p, ds));
     }
 
     /** The data generation of a dataset's layers and live tables (starting its live tables): what a standing query watches. */
     /** The generation bus of the query engine (wave B: live batches, loads and refreshes pushed to standing queries). */
-    public com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus bus() {
+    public com.ash.drishtiplatform.framework.server.analytics.host.query.GenerationBus bus() {
         return queries.bus();
     }
 
     /** A running live table's generation (0 when it does not run). */
     public long liveGeneration(String key, String table) {
-        return queries.live().find(key, table).map(com.ash.drishtiplatform.framework.server.bi.engine.LiveTable::generation).orElse(0L);
+        return queries.live().find(key, table).map(com.ash.drishtiplatform.framework.server.analytics.host.query.LiveTable::generation).orElse(0L);
     }
 
     /** The generation of one business date of a dataset or model's layers (wave B: an as-of answer's cache key; a back-dated load moves only its date). */
@@ -961,7 +961,7 @@ public final class DatasetService {
         return queries.layers().generation(key) * 1_000_003L + (live instanceof Number n ? n.longValue() : 0L);
     }
 
-    private com.ash.drishtiplatform.framework.server.bi.engine.Frames framesOf(Principal p, LoadedDataset ds, ModelQuery q) {
+    private com.ash.drishtiplatform.framework.server.analytics.host.query.Frames framesOf(Principal p, LoadedDataset ds, ModelQuery q) {
         return ds.dataset().framed() && frames != null ? frames.framesFor(p, ds, q) : null;
     }
 

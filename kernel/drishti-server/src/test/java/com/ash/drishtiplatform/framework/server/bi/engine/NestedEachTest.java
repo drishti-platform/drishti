@@ -22,6 +22,7 @@ import com.ash.drishtiplatform.framework.common.JsonCodec;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.TableBuilder;
 
 /** A BI table over an array at any depth ({@code each: LEGS[].CASH_FLOWS[].RESETS}): a column reads the element, the levels above it or the document. */
 @Tag("kernel")

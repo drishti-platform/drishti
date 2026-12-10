@@ -27,7 +27,7 @@ import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.ash.drishtiplatform.framework.server.bi.report.Report;
 import com.ash.drishtiplatform.framework.server.bi.report.ReportParser;
-import com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate;
 import com.ash.drishtiplatform.framework.server.bi.mq.BiMeasures;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -43,6 +43,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 
 /**
  * True totals on the pivot engine (ARCHITECTURE.md §28, totals; ARCHITECTURE.md section 26.9): every level of a matrix and a table, for every measure that is a

@@ -31,7 +31,7 @@ import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDateProperties;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;

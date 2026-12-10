@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryContext;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryContext;
 import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
@@ -50,6 +50,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
 
 /**
  * The BI runs pipeline (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), sections 3, 6, 8, 10, 11, 12): submit, wait inline, become visible, run, store, notify.

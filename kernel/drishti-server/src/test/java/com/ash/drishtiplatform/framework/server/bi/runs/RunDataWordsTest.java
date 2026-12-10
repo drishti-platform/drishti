@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.Footprints;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
 
 /** BIR-09: the run object's {@code data.words} and {@code data.tables} come from the planned footprint (tables, dates, row counts, versions). */
 @Tag("kernel")

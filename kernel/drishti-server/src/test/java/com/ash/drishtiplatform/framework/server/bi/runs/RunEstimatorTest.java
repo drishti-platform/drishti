@@ -23,13 +23,13 @@ import static org.assertj.core.api.Assertions.within;
 
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimate.Basis;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimator.BuildPath;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimator.DateRows;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimator.Decision;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimator.Plan;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimator.Rates;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimator.Rollup;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimator.Table;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator.BuildPath;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator.DateRows;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator.Decision;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator.Plan;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator.Rates;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator.Rollup;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator.Table;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,6 +39,7 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
 
 /**
  * The planner's estimate maths and decisions (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), sections 4 and 5; test 19.1 RunPlannerTest's pure cases): one date is

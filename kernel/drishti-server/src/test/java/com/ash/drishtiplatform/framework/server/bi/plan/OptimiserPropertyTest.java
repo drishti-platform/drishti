@@ -25,6 +25,9 @@ import java.util.Random;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import com.ash.drishtiplatform.framework.server.analytics.host.plan.LogicalPlan;
+import com.ash.drishtiplatform.framework.server.analytics.host.plan.Optimiser;
+import com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanNode;
 
 /**
  * The optimiser's security property (docs/architecture/ARCHITECTURE.md §28 section 4.2): over a thousand random plans (scans with random rules, masks and denials,

@@ -35,6 +35,12 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.LiveTable;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 
 /**
  * The live replay of the 2.9.11.e parity proof (docs/architecture/ARCHITECTURE.md §28 section 5.1, "Live"): the test lake's live table

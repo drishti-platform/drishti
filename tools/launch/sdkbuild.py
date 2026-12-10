@@ -372,6 +372,15 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
         pgroup, pver = coordinates(artifact_folder(root, API_MARK + "java/drishti-module-parent"), version)
         rp = repo.joinpath(*pgroup.split("."), "drishti-module-parent", pver, f"drishti-module-parent-{pver}.pom")
         rp.write_text(manage(rp.read_text(encoding="utf-8"), libs), encoding="utf-8")
+    if framework and local_repo is not None:
+        # the stamped parent also goes into the local Maven repository the build was given: drishti-api's own build installs the same coordinates
+        # with drishti.framework.version unset, and a module project that resolves its parent there would fail on it
+        pgroup, pver = coordinates(artifact_folder(root, API_MARK + "java/drishti-module-parent"), version)
+        rp = repo.joinpath(*pgroup.split("."), "drishti-module-parent", pver, f"drishti-module-parent-{pver}.pom")
+        dest = local_repo.joinpath(*pgroup.split("."), "drishti-module-parent", pver, rp.name)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(rp, dest)
+        written.append(f"(local repository) {rp.name}")
     written.extend(copy_typings_and_schemas(root, sdk))
     (sdk / "harness").mkdir(parents=True, exist_ok=True)
     for src in harness_files(root):

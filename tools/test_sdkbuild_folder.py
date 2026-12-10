@@ -212,6 +212,18 @@ def test_the_framework_tier_copies_the_test_jars_that_the_modules_build(tmp_path
     assert "README.md" in written and "lockstep" in (tmp_path / "sdk" / "README.md").read_text().lower()
 
 
+def test_the_framework_tier_installs_the_stamped_module_parent_into_the_local_repository_it_was_given(tmp_path):
+    """drishti-api's own build installs drishti-module-parent with drishti.framework.version unset; the SDK build puts the stamped one over it."""
+    root, local = _framework_root(tmp_path)
+    jar = _exec_jar(tmp_path / "exec.jar", {"drishti-server-1.2.3.jar": b"s"})
+    sdkbuild.assemble(root, tmp_path / "sdk", jar, lenient=True, local_repo=local, framework=True)
+    poms = list(local.rglob("drishti-module-parent-*.pom"))
+    assert poms, "no drishti-module-parent pom in the local repository"
+    for pom in poms:
+        text = pom.read_text(encoding="utf-8")
+        assert "unset-run-the-sdk-build" not in text and "<drishti.framework.version>1.2.3<" in text
+
+
 def test_the_framework_tier_takes_every_jar_the_exec_jar_carries_from_it_not_from_a_later_build(tmp_path):
     root, local = _framework_root(tmp_path)
     jar = _exec_jar(tmp_path / "exec.jar", {"drishti-server-1.2.3.jar": b"the exec jar's build", "aa-1.2.3.jar": b"x"})

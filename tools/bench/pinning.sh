@@ -37,16 +37,18 @@ mkdir -p "$D"
 classpath() { JAVA_HOME=$JDK25 ./mvnw -q -o dependency:build-classpath -pl "$1" -Dmdep.outputFile=/dev/stdout; }
 
 cmd_data() {
+  # the bulk trading book is the domain application's generator (its tools/samplegen/bulk_trades.py): DRISHTI_APP_HOME names its folder
+  BULK="${DRISHTI_APP_HOME:?set DRISHTI_APP_HOME to the folder of the application (the bulk trading book generator is its)}/tools/samplegen/bulk_trades.py"
   [[ -d "$D/lake" ]] || {
     # generate JSONL rows, then load them (docs/guides/DATA_GUIDE.md)
     uv run -q --with pyyaml python tools/packgen/banking/make_data.py --lake "$D/lake" --rows "$D/build/lake-rows" --no-load
     uv run -q "${WITH[@]}" python tools/samplegen/load_rows.py --root "$D/lake" \
       --rows "$D/build/lake-rows/banking-history.tar" --restated "$D/build/lake-rows/banking-restated.tar"
-    uv run -q "${WITH[@]}" python tools/samplegen/bulk_trades.py --root "$D/lake" --out "$D/build/bulk" --trades "$TRADES" --days 3
+    uv run -q "${WITH[@]}" python "$BULK" --root "$D/lake" --out "$D/build/bulk" --trades "$TRADES" --days 3
   }
   # loader rows by the load rules (docs/guides/DATA_LAKE_GUIDE.md): tars of <kind>/<YYYY-MM-DD>/ folders
   uv run -q --with pyyaml python tools/packgen/banking/make_data.py --jsonl "$D/build/banking.tar"
-  uv run -q "${WITH[@]}" python tools/samplegen/bulk_trades.py --trades "$TRADES" --days 3 --jsonl "$D/build/bulk-trades.tar"
+  uv run -q "${WITH[@]}" python "$BULK" --trades "$TRADES" --days 3 --jsonl "$D/build/bulk-trades.tar"
   local fcp dcp
   fcp="plugins/drishti-connectors/target/classes:$(classpath :drishti-connectors)"
   dcp="plugins/drishti-plugin-duckdb/target/classes:$(classpath plugins/drishti-plugin-duckdb)"

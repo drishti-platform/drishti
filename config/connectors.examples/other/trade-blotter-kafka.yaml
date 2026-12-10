@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 # Example: the demo trade blotter's live side and its write-back (docs/guides/USER_GUIDE.md, Live results and blotters: Editing: configuration and rights; docs/guides/USER_GUIDE.md, Live results and blotters: Writing back to the record's own source). Copy to
-# config/connectors/trade-kafka.yaml, start the demo broker and stream (deploy/docker/compose.data.yaml; tools/samplegen/stream.py, whose
+# config/connectors/trade-kafka.yaml, start the demo broker and stream (deploy/docker/compose.data.yaml; the domain application's tools/samplegen/stream.py, whose
 # trades carry a numeric TRADE_VERSION and UPDATED_BY), and bind the kind with live: in config/bindings.yaml:
 #   trade: { read: [trade-endur, trade-murex], union: true, live: trade-kafka }
 # An amended trade is written back to the same topic as the whole record at its next version, so the stream brings it back and the row

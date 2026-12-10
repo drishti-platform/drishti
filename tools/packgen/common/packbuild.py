@@ -32,9 +32,13 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKS = Path(os.environ["DRISHTI_PACKS_OUT"]) if os.environ.get("DRISHTI_PACKS_OUT") else ROOT / "config" / "packs"   # tools/realdata --out / --no-imf write elsewhere
-EXAMPLES = ROOT / "examples" / "packs"              # the retired example packs (PackSpec.retired): not shipped, loadable with DRISHTI_PACKS_EXTRA_DIRS
-sys.path.insert(0, str(ROOT / "tools" / "packgen" / "banking"))
-sys.path.insert(0, str(ROOT / "tools"))
+#: the folder of the application whose generators run (its tools/packgen/<name>/make.py, its examples/packs): the framework's own when unset
+APP = Path(os.environ["DRISHTI_GENERATORS_ROOT"]).resolve() if os.environ.get("DRISHTI_GENERATORS_ROOT") else ROOT
+EXAMPLES = APP / "examples" / "packs"               # the retired example packs (PackSpec.retired): not shipped, loadable with DRISHTI_PACKS_EXTRA_DIRS
+# appended, never first: an application's generator that put its own folders on the path first keeps them (its taxonomy, its risk_model)
+for _dir in (ROOT / "tools" / "packgen" / "banking", ROOT / "tools"):
+    if str(_dir) not in sys.path:
+        sys.path.append(str(_dir))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sutradoc as SD  # noqa: E402  (the structured doc fields of a Sutra)
 sys.path.insert(0, str(ROOT / "tools" / "testdata"))
@@ -238,7 +242,7 @@ def files(spec: PackSpec, docs: dict, known_fields: dict) -> dict[Path, str]:
     if spec.retired:                                           # an example pack: an empty Help entry (its pack.yaml and samples are the sample)
         out[base / "config" / "help.yaml"] = f"{YAML_HEADER}\n\n# {_generated(spec, 'file')}\n" + yaml.safe_dump({"guides": []}, sort_keys=False)
     # a shipped pack has no guide since i7k: its facts are its README (below) and contracts, its story a section of a feature guide
-    gen_dir = Path(os.environ["DRISHTI_ABOUT_DIR"]) / spec.name if os.environ.get("DRISHTI_ABOUT_DIR") else (ROOT / spec.generator).parent                  # hand-written about text: see docs/guides/RACHANA_REFERENCE.md
+    gen_dir = Path(os.environ["DRISHTI_ABOUT_DIR"]) / spec.name if os.environ.get("DRISHTI_ABOUT_DIR") else (APP / spec.generator).parent                  # hand-written about text: see docs/guides/RACHANA_REFERENCE.md
     for src in sorted(gen_dir.glob("about.yaml")) + sorted(gen_dir.glob("about.*.yaml")):
         lang = src.name[len("about."):-len(".yaml")] if src.name != "about.yaml" else ""
         what = "what the pack's kinds mean" if not lang else f"the {lang} translation overlay of about.yaml"

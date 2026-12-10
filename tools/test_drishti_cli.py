@@ -483,10 +483,10 @@ class RealJar(unittest.TestCase):
         # killed by the time limit would leave a whole data/fstore there
         with tempfile.TemporaryDirectory(prefix="drishti-test-data-") as scratch, \
                 mock.patch.dict(os.environ, {"DRISHTI_DATA_DIR": scratch, "DRISHTI_TMP_DIR": str(pathlib.Path(scratch, "cli-tmp"))}):
-            r = D.run_java(argparse.Namespace(jar=None, java=None), ["lint", str(ROOT / "examples" / "packs" / "retail-banking")], capture=True)    # the engine's output stays quiet
+            r = D.run_java(argparse.Namespace(jar=None, java=None), ["lint", str(ROOT / "examples" / "packs" / "logistics")], capture=True)    # the engine's output stays quiet
             self.assertEqual(0, r.returncode, r.stderr[-500:])
             self.assertIn("ok", r.stdout)
-            code, _, _ = run("sutra", "lint", ROOT / "examples" / "packs" / "retail-banking" / "pack.yaml.missing")
+            code, _, _ = run("sutra", "lint", ROOT / "examples" / "packs" / "logistics" / "pack.yaml.missing")
             self.assertEqual(2, code)
 
 

@@ -140,7 +140,7 @@ public class MqController {
             return answer(p, model == null ? q : q.withModel(model), format);   // EXPLAIN answers at once, as before (the explain panel)
         }
         String f = format == null ? q.options().format() : format;
-        return r.submit(r.mq(p, q, b != null && b.has("yaml") ? null : b, model, interaction, supersedes, null), prefer, f, p, confirm, token);
+        return com.ash.drishtiplatform.framework.server.bi.runs.RunsController.submit(r, r.mq(p, q, b != null && b.has("yaml") ? null : b, model, interaction, supersedes, null), prefer, f, p, confirm, token);
     }
 
     @PostMapping("/models/{id}/query")

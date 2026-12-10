@@ -264,7 +264,7 @@ public class RunsController {
         if (options.path("confirmToken").isTextual()) {                       // the question asked again with the token of its DRS-9082
             Optional<Run> confirmed = runs().confirmByToken(p.user(), options.path("confirmToken").asText());
             if (confirmed.isPresent()) {
-                return sources.respond(new RunService.Outcome(null, confirmed.get()), "json", p);
+                return respond(new RunService.Outcome(null, confirmed.get()), "json", p);
             }
         }
         RunService.Question q = sources.of(p, body.path("source"), options);
@@ -284,7 +284,7 @@ public class RunsController {
             m.put("answer", o.answer().body());
             return noStore(200, m);
         }
-        return sources.respond(o, "json", p);
+        return respond(o, "json", p);
     }
 
     @PostMapping("/runs/estimate")
@@ -699,5 +699,29 @@ public class RunsController {
     public ResponseEntity<?> adminCancel(@PathVariable String id, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         bi.requirePower(p, BiAccess.ADMIN);
         return noStore(202, json(runs().cancel(id, p.user(), true, null), p));
+    }
+
+    /** The HTTP answer of an outcome: {@code 200} today's body (JSON or Arrow) with {@code X-Bi-Run}, or {@code 202 {run}} with {@code Location}. */
+    public static ResponseEntity<?> respond(RunService.Outcome o, String format, Principal p) {
+        if (o.inline()) {
+            RunService.Answer a = o.answer();
+            if ("arrow".equalsIgnoreCase(format) && a.columns() != null) {
+                return ResponseEntity.ok().contentType(MediaType.parseMediaType(com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.ARROW))
+                        .header("X-Bi-Rows", Integer.toString(a.rows())).header("X-Bi-Run", o.run().id()).header("Drishti-Run", o.run().id())
+                        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                        .body(com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.write(a.columns(), a.rows()));
+            }
+            return ResponseEntity.ok().header("X-Bi-Run", o.run().id()).header("Drishti-Run", o.run().id()).header(HttpHeaders.CACHE_CONTROL, "no-store")
+                    .body(a.body());
+        }
+        return ResponseEntity.accepted().location(java.net.URI.create("/api/v1/bi/runs/" + o.run().id())).header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(Map.of("run", com.ash.drishtiplatform.framework.server.analytics.host.runs.RunJson.of(o.run(),
+                        com.ash.drishtiplatform.framework.server.analytics.host.runs.RunJson.View.of(p.user()), java.time.Instant.now())));
+    }
+
+    /** Submits and answers in one step (the existing endpoints with {@code Prefer: respond-async}); the other BI controllers (model query, SQL) use it too. */
+    public static ResponseEntity<?> submit(RunSources sources, RunService.Question q, String prefer, String format, Principal p, boolean confirm,
+            String confirmToken) {
+        return respond(sources.submit(q, prefer, p, confirm, confirmToken), format, p);
     }
 }

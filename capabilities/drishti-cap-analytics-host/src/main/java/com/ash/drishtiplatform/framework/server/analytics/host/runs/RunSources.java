@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.tools.codec.CanonicalJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
@@ -32,7 +31,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.net.URI;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,9 +40,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 
 /**
  * Turns a BI question (a model query, a SQL statement, a report visual) into a {@link RunService.Question} computed as its caller, and a run's
@@ -391,39 +386,20 @@ public final class RunSources {
 
     // ---- answers ------------------------------------------------------------------------------------------------------
 
-    /** The HTTP answer of an outcome: {@code 200} today's body (JSON or Arrow) with {@code X-Bi-Run}, or {@code 202 {run}} with {@code Location}. */
-    public ResponseEntity<?> respond(RunService.Outcome o, String format, Principal p) {
-        if (o.inline()) {
-            RunService.Answer a = o.answer();
-            if ("arrow".equalsIgnoreCase(format) && a.columns() != null) {
-                return ResponseEntity.ok().contentType(MediaType.parseMediaType(ArrowIpcWriter.ARROW)).header("X-Bi-Rows", Integer.toString(a.rows()))
-                        .header("X-Bi-Run", o.run().id()).header("Drishti-Run", o.run().id()).header(HttpHeaders.CACHE_CONTROL, "no-store").body(ArrowIpcWriter.write(a.columns(), a.rows()));
-            }
-            return ResponseEntity.ok().header("X-Bi-Run", o.run().id()).header("Drishti-Run", o.run().id()).header(HttpHeaders.CACHE_CONTROL, "no-store")
-                    .body(a.body());
-        }
-        return ResponseEntity.accepted().location(URI.create("/api/v1/bi/runs/" + o.run().id())).header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(Map.of("run", RunJson.of(o.run(), RunJson.View.of(p.user()), java.time.Instant.now())));
-    }
-
-    /** Submits and answers in one step (the existing endpoints with {@code Prefer: respond-async}). */
-    public ResponseEntity<?> submit(RunService.Question q, String prefer, String format, Principal p) {
-        return submit(q, prefer, format, p, false, null);
-    }
-
     /**
-     * As {@link #submit(RunService.Question, String, String, Principal)}, with the body's {@code confirm} (accepted in advance: no {@code DRS-9082}; also
-     * the re-ask after a {@code DRS-9089} with {@code interaction: false}) and {@code confirmToken} (confirms the {@code awaiting-confirm} run it was given
-     * for, instead of starting another).
+     * Submits and answers in one step (the endpoints with {@code Prefer: respond-async}): the outcome; the HTTP answer is the controller's
+     * ({@code RunsController.respond}). The body's {@code confirm} is accepted in advance (no {@code DRS-9082}; also the re-ask after a
+     * {@code DRS-9089} with {@code interaction: false}) and {@code confirmToken} confirms the {@code awaiting-confirm} run it was given for,
+     * instead of starting another.
      */
-    public ResponseEntity<?> submit(RunService.Question q, String prefer, String format, Principal p, boolean confirm, String confirmToken) {
+    public RunService.Outcome submit(RunService.Question q, String prefer, Principal p, boolean confirm, String confirmToken) {
         if (confirmToken != null && !confirmToken.isBlank()) {
             Optional<Run> confirmed = runs.confirmByToken(p.user(), confirmToken);
             if (confirmed.isPresent()) {
-                return respond(new RunService.Outcome(null, confirmed.get()), format, p);
+                return new RunService.Outcome(null, confirmed.get());
             }
         }
         Duration wait = waitOf(prefer);
-        return respond(runs.submit(q, new RunService.Options(wait, wait.isZero(), confirm || confirmToken != null && !confirmToken.isBlank())), format, p);
+        return runs.submit(q, new RunService.Options(wait, wait.isZero(), confirm || confirmToken != null && !confirmToken.isBlank()));
     }
 }

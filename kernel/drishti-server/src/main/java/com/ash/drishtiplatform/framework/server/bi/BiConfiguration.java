@@ -84,10 +84,4 @@ public class BiConfiguration {
             BiNotifier notifier) {
         return new BiService(props, store, folder, access, audit, users, roles, packs, entitlements, governance, security, gov, notifier);
     }
-
-    /** The BI product's hooks into the item store (reports and boards: what their bodies must be to publish, and what a dataset publish does to them) come from the {@code rupaka} module, collected live. */
-    @Bean
-    public com.ash.drishtiplatform.framework.server.modules.host.ModuleSpi biItemHooksSpi() {
-        return new com.ash.drishtiplatform.framework.server.modules.host.ModuleSpi(BiItemHooks.class, com.ash.drishtiplatform.framework.module.runtime.Contributions.Surface.SPI);
-    }
 }

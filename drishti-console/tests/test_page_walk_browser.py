@@ -39,7 +39,7 @@ from page_walk import BUDGET_S, dedupe, go, layout_faults, menu_links, new_page,
 from test_workbench_browser import browser  # noqa: F401 - the fixture
 from var_stack import shared_lake, var_server
 
-KEY_PAGES = ["/", go("CRV"), "/pivot", *(["/bi/designer"] if rupaka_assets.console_serves() else []), "/forms", "/admin/engines",
+KEY_PAGES = ["/", go("CRV"), "/pivot", *(["/bi/designer"] if rupaka_assets.served() else []), "/forms", "/admin/engines",
              "/admin/connectors", "/admin/loads", "/admin/loads/upload", "/help"]   # the designer is the rupaka module's page
 THEMES = {"dark": "terminal", "light": "light"}
 #: the business date the page walk's lake ends on: fixed, so the visual snapshots' figures and dates (snapshot_pages.py) are the same on every run

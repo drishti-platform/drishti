@@ -28,7 +28,7 @@ pytestmark = pytest.mark.pristine
 @pytest.mark.spread
 @pytest.mark.parametrize("width,theme", [(w, t) for w in (1366, 1920) for t in ("dark", "light")])   # one test per capture combination: each well under the 120 s limit
 def test_the_admin_pages_look_as_approved(stack, browser, request, tmp_path, width, theme):  # noqa: F811 - the fixtures imported above
-    if not rupaka_assets.console_serves():
+    if not rupaka_assets.served():
         pytest.skip("the admin goldens are drawn with the rupaka module installed (its BI settings tab is in the Admin menu): run with APP_TEST_RUPAKA")
     run_group("admin", stack, browser, request, tmp_path, width, theme)
 

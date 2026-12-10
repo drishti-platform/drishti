@@ -61,7 +61,7 @@ It is built from four parts:
 | **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the pivot and BI engines, Explain, the cluster, audit; it keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
 | **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides |
 | **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). Four platform engines ship in `lib/engines`: capacity, indicators, query and Python; an application adds its own |
-| **Modules** | `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials, ships its own guides (shown in Help) and passes the conformance checks C1 to C18 (`tools/drishti.py module check`); module ids are lower-case letters, digits and underscores; they are written against the kernel API (`drishti-kernel-api`) and built with the Module SDK (`drishti-sdk/`) ([KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md)) |
+| **Modules** | `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials, ships its own guides (shown in Help) and passes the conformance checks C1 to C18 (`tools/drishti.py module check`); module ids are lower-case letters, digits and underscores; they are written against the kernel API (`drishti-kernel-api`) and built with the Module SDK (the parent pom and archetype in the drishti-api repository) ([KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md)) |
 
 One build makes several products, the **distributions**: Drishti Finance, Drishti Public Sector, Drishti All and the bare kernel.
 How the pieces fit, one picture per idea: [HOW_IT_FITS.md](HOW_IT_FITS.md) ([PDF](HOW_IT_FITS.pdf)).
@@ -100,7 +100,7 @@ This is **Drishti 2.9.11.i9f** (tag `v2.9.11.i_9f`), the domain-free framework, 
 | `drishti-console/` | the web console (Python), its launchers and its tests ([README](drishti-console/README.md)) |
 | `tools/` | the one command line, `tools/drishti.py`, the launcher table and the checks |
 | `config/` | settings, profiles, distributions, packs, lakes, feeds, lenses and the Python lock file |
-| `lake/`, `net/`, `drishti-sdk/`, `packaging/`, `testing/`, `examples/` | the lake layer, Drishti\*net (the cluster), the Module SDK (parent pom and archetype), packaging, test kits and samples |
+| `lake/`, `net/`, `packaging/`, `testing/`, `examples/` | the lake layer, Drishti\*net (the cluster), packaging, test kits and samples (the Module SDK's parent pom and archetype are in the drishti-api repository) |
 | `vendor/` | Drishti Elements, vendored at `vendor/drishti-elements/<version>/` (the pinned release tree the console serves) |
 | `docs/` | guides, tutorials, architecture ([index](docs/README.md)) |
 | `deploy/` | the stack and AWS deployment |
@@ -208,7 +208,7 @@ About **810k lines of product code** and **289k lines of tests** (36% of the pro
 
 | What | Count |
 |---|---|
-| Maven modules | 44 in 10 subject folders: `compute/`, `drishti-sdk/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
+| Maven modules | 44 in 10 subject folders: `compute/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
 | Modules (`.dmod`) | 4: external_data, market_data, news_and_events, reference_data |
 | Lenses | 5: world, markets, publicsector, cio, oversight |
 | Functions a module declares | 85 (37 external_data, 21 market_data, 10 news_and_events, 17 reference_data); every other command word is the kernel's |

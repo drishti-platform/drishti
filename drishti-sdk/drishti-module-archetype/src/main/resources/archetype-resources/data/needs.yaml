@@ -1,3 +1,0 @@
-# What the module reads (section 5): kinds and contract ranges, never where they live (the site binds them).
-needs:
-  - {kind: ${artifactId}-greeting, contract: ">=1.0 <2", required: false}

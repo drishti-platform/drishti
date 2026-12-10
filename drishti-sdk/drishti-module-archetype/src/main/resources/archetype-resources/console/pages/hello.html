@@ -1,5 +1,0 @@
-{#- The page of the function: the kernel layout and the Drishti Elements macros only (conformance C2, C5). -#}
-{% extends "kernel/page.html" %}
-{% block content %}
-{{ elements.card(title="Hello, " ~ params.name, body="A greeting from the ${artifactId} module.", class="drishti-${artifactId}-card") }}
-{% endblock %}

@@ -38,8 +38,6 @@
   <modules>
     <module>kernel/drishti-common</module>
     <module>kernel/drishti-module-runtime</module>
-    <module>drishti-sdk/drishti-module-parent</module>
-    <module>drishti-sdk/drishti-module-archetype</module>
     <module>compute/drishti-rachana</module>
     <module>compute/drishti-inference</module>
     <module>kernel/drishti-engine</module>
@@ -120,6 +118,8 @@
          (never in lib/engines). Its pom takes this pom's rachana, duckdb_jdbc and tools versions; change them together. -->
     <drishti.engine-analytics.version>0.1.0</drishti.engine-analytics.version>
     <drishti.engines.dir>drishti-platform-engines</drishti.engines.dir>   <!-- the folder of the engines checkout: platform.yaml engines: dir -->
+    <!-- the drishti-api checkout beside this one (the module archetype, the OpenAPI spec); -Ddrishti.api.home=... names another -->
+    <drishti.api.home>${maven.multiModuleProjectDirectory}/../drishti-api</drishti.api.home>
     <drishti.engines.home>${maven.multiModuleProjectDirectory}/../${drishti.engines.dir}</drishti.engines.home>
     <drishti.home.engines>${drishti.home.lib}/engines</drishti.home.engines>
     <java.version>21</java.version>

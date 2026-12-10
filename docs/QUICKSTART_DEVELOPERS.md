@@ -279,7 +279,7 @@ setting behind the argument is `DRISHTI_DISTRIBUTION` (both programs read it).
 
 Two programs: the **server** (Java 21, Spring Boot, a Maven reactor) computes every number and lays out every screen; the **console**
 (Python, FastAPI and Jinja2) renders what the server sends, and the browser draws it. Domains are **modules**: the kernel plus the four stock modules, external_data, market_data, news_and_events and
-reference_data. The modules sit in subject folders (`kernel/`, `compute/`, `lake/`, `net/`, `plugins/`, `modules/`, `packaging/`, `testing/`, `drishti-sdk/`); the full map, module by module: [DEVELOPER_GUIDE.md › The repository](guides/DEVELOPER_GUIDE.md#1-the-repository).
+reference_data. The modules sit in subject folders (`kernel/`, `compute/`, `lake/`, `net/`, `plugins/`, `modules/`, `packaging/`, `testing/`); the full map, module by module: [DEVELOPER_GUIDE.md › The repository](guides/DEVELOPER_GUIDE.md#1-the-repository).
 
 | Where | What |
 |---|---|
@@ -287,7 +287,7 @@ reference_data. The modules sit in subject folders (`kernel/`, `compute/`, `lake
 | `drishti-engine`, `drishti-engine-host`, `drishti-rachana`, `drishti-inference` | the view pipeline, Drishti's side of Rachana (its binder and hooks; the language, the compiler and the live tables are the Rachana product's jars), layout inference, links; the host of the engines in `lib/engines` |
 | `drishti-registry` | modules, lenses, functions and their switches: what is on at this site |
 | `drishti-kernel-api`, `drishti-module-runtime`, `drishti-packs` | the kernel API (the interfaces a module is written against: the only surface a module may use), the module runtime (load, add, remove, entitlement, activation) and the packs runtime |
-| `drishti-sdk/` | the Module SDK: the archetype of a module project and the parent pom whose executions pack the `.dmod` and run its conformance checks with the server jar |
+| (the drishti-api repository) `java/drishti-module-parent`, `java/drishti-module-archetype` | the Module SDK: the archetype of a module project and the parent pom whose executions pack the `.dmod` and run its conformance checks with the server jar |
 | `lake/drishti-lake-host` | Drishti's side of Drishti Lake: the lakes themselves (the lake core, Delta, Iceberg, the parallel loader, the data inbox, the in-memory lake) are the Lake product's jars |
 | `drishti-identity`, `drishti-net`, `drishti-compute`, `drishti-tables`, `drishti-flight`, `drishti-ai` | users and tokens; Drishti\*net (clusters); compute workers; tables and models; Arrow Flight; the AI layer |
 | `drishti-server` | the Spring Boot application: controllers, the core's configuration, the exec jar (`lib/*-exec.jar`) |

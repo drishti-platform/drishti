@@ -95,7 +95,7 @@ def test_build_modules_stamps_for_the_jar_in_lib_and_takes_ids():
 def test_no_python_packer_is_left():
     """One way per job: the packer is Java (ModuleCli module pack); no Python copy of it, and Maven runs no Python to build."""
     assert not (ROOT / "tools" / "modulepack.py").exists()
-    for pom in ("packaging/dist/pom.xml", "packaging/drishti-app/pom.xml", "testing/drishti-modules-it/pom.xml", "drishti-sdk/drishti-module-parent/pom.xml"):
+    for pom in ("packaging/dist/pom.xml", "packaging/drishti-app/pom.xml", "testing/drishti-modules-it/pom.xml"):
         text = (ROOT / pom).read_text(encoding="utf-8")
         # the modules-it pom hands the interpreter path to its tests as a property (ExposureSideBySideTest builds a lake with it); Maven itself runs no Python
         python_ok = pom == "testing/drishti-modules-it/pom.xml"

@@ -16,6 +16,7 @@
 parent pom's managed rows (scope provided, one per library the pom does not manage already), and the typings and schemas copied in."""
 from __future__ import annotations
 
+import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
@@ -152,6 +153,22 @@ def test_the_framework_tier_lists_the_reactor_without_the_application_and_the_pa
     assert not any(rel.startswith(sdkbuild.FRAMEWORK_SKIP) for rel, _, _ in sdkbuild.framework_artifacts(ROOT))
 
 
+def test_the_sdk_lists_the_plugin_kit_the_analytics_api_and_every_capability_jar_and_no_bicompute():
+    """i10 W7: the promised list carries the API artefacts a plugin or module author builds on (the kit is outside the promise); the
+    framework tier is read from the reactor, so each capability jar of capabilities/pom.xml is in it, the API ones too, and no deleted jar."""
+    promised = {a for _, a, _ in sdkbuild.ARTIFACTS}
+    assert {"drishti-plugin-api", "drishti-plugin-kit", "drishti-kernel-api", "drishti-analytics-api", "drishti-module-parent",
+            "drishti-module-archetype"} <= promised
+    assert "drishti-plugin-kit" in sdkbuild.OUTSIDE_PROMISE
+    arts = {a for _, a, _ in sdkbuild.framework_artifacts(ROOT)}
+    caps = re.findall(r"<module>(drishti-cap-[^<]+)</module>", (ROOT / "capabilities" / "pom.xml").read_text(encoding="utf-8"))
+    assert caps and set(caps) <= arts, sorted(set(caps) - arts)
+    assert promised <= arts
+    assert not any("bicompute" in a for a in arts | promised)
+    assert sdkbuild.api_projects() and ":drishti-module-parent" in sdkbuild.api_projects()
+    assert not any(a in sdkbuild.maven_projects(sdkbuild.framework_artifacts(ROOT)).split(",") for a in (":drishti-plugin-api", ":drishti-kernel-api"))
+
+
 def _framework_root(tmp_path, server_in_reactor=True):
     """A reactor of two modules (aa, bb with a test-jar) and, unless told not to, drishti-server with its jar and test-jar in target/."""
     root = tmp_path / "root"
@@ -168,8 +185,6 @@ def _framework_root(tmp_path, server_in_reactor=True):
     (root / "m/b/target/bb-1.2.3-tests.jar").write_bytes(b"t")
     if server_in_reactor:
         (root / "k/s/target/drishti-server-1.2.3-tests.jar").write_bytes(b"t")
-    (root / "drishti-sdk" / "drishti-module-parent").mkdir(parents=True)
-    (root / "drishti-sdk" / "drishti-module-parent" / "pom.xml").write_text("<project><properties/></project>")
     (root / "tools").mkdir()
     (root / "tools" / "sdk_harness.py").write_text("")
     (root / "tools" / "domain_foreign_words.yaml").write_text((ROOT / "tools" / "domain_foreign_words.yaml").read_text(encoding="utf-8"))
@@ -233,12 +248,21 @@ def test_two_builds_are_refused():
 
 def test_the_module_parent_is_published_by_both_sdk_builds():
     """The parent pom of a module project goes into the SDK's own repository, in the product SDK and in the framework one (MM02)."""
-    assert ("drishti-sdk/drishti-module-parent", "drishti-module-parent", "pom") in sdkbuild.ARTIFACTS
+    assert (sdkbuild.API_MARK + "java/drishti-module-parent", "drishti-module-parent", "pom") in sdkbuild.ARTIFACTS
     assert any(a == "drishti-module-parent" for _, a, _ in sdkbuild.framework_artifacts(ROOT))
 
 
+def test_the_module_parent_names_the_api_it_compiles_against_with_its_own_version():
+    """The parent's version (the property revision) and the API's (drishti.api.version) are written out and equal: one change flips both at the
+    freeze; a module project's own -Drevision does not move the API it compiles against."""
+    pom = (api_home.home() / "java" / "drishti-module-parent" / "pom.xml").read_text(encoding="utf-8")
+    rev = re.search(r"<revision>([^<]+)</revision>", pom).group(1)
+    assert re.search(r"<drishti\.api\.version>([^<]+)</drishti\.api\.version>", pom).group(1) == rev
+    assert "<version>${revision}</version>" in pom and "<drishti.framework.version>" in pom
+
+
 def test_the_module_parent_passes_the_modules_path_to_conformance():
-    pom = (ROOT / "drishti-sdk" / "drishti-module-parent" / "pom.xml").read_text(encoding="utf-8")
+    pom = (api_home.home() / "java" / "drishti-module-parent" / "pom.xml").read_text(encoding="utf-8")
     assert "<argument>--modules-path</argument><argument>${drishti.modules.path}</argument>" in pom
     assert "<drishti.modules.path>${drishti.modules.repo.dmod},${drishti.home}/modules</drishti.modules.path>" in pom
 

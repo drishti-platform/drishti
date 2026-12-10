@@ -55,11 +55,17 @@ from procs import LaunchError, say
 API_MARK = "@api/"
 ARTIFACTS = (("", "drishti-parent", "pom"),
              (API_MARK + "java/drishti-api", "drishti-plugin-api", "jar"),
+             (API_MARK + "java/drishti-plugin-kit", "drishti-plugin-kit", "jar"),
              ("kernel/drishti-common", "drishti-common", "jar"),
              (API_MARK + "java/drishti-kernel-api", "drishti-kernel-api", "jar"),
+             (API_MARK + "java/drishti-analytics-api", "drishti-analytics-api", "jar"),
              ("testing/drishti-testkit", "drishti-testkit", "jar"),
-             ("drishti-sdk/drishti-module-parent", "drishti-module-parent", "pom"),
-             ("drishti-sdk/drishti-module-archetype", "drishti-module-archetype", "jar"))
+             (API_MARK + "java/drishti-module-parent", "drishti-module-parent", "pom"),
+             (API_MARK + "java/drishti-module-archetype", "drishti-module-archetype", "jar"))
+#: SDK artifacts that ship but are outside the frozen API promise (an implementation kit for plugin authors)
+OUTSIDE_PROMISE = ("drishti-plugin-kit",)
+#: the parent pom's property the SDK build writes the framework revision into (the server jar and the test kit a module runs on)
+FRAMEWORK_VERSION_PROPERTY = "drishti.framework.version"
 #: the reactor folders ``--framework`` leaves out: the application modules (they are not the framework's surface), the distribution
 #: and the packaging of the install (the exec jar comes from the install itself), the examples, the integration tests and the benchmarks
 FRAMEWORK_SKIP = ("modules/", "packaging/", "examples/", "testing/drishti-it", "testing/drishti-modules-it", "testing/drishti-benchmarks")
@@ -82,8 +88,29 @@ SCHEMAS = (("tools/contracts.schema.json", "contract.schema.json"),)
 
 
 def maven_projects(artifacts=None) -> str:
-    """The ``-pl`` list that builds every SDK artifact (and what they need)."""
-    return ",".join(":" + a for _, a, _ in (artifacts or ARTIFACTS) if a != "drishti-parent")
+    """The ``-pl`` list that builds every SDK artifact of this repository's reactor (and what they need); the drishti-api ones are built in
+    its own reactor (``api_projects``)."""
+    return ",".join(":" + a for rel, a, _ in (artifacts or ARTIFACTS) if a != "drishti-parent" and not rel.startswith(API_MARK))
+
+
+def api_projects(artifacts=None) -> str:
+    """The ``-pl`` list of the SDK artifacts that are drishti-api's (built by ``mvn -f <drishti-api>/java/pom.xml``)."""
+    return ",".join(":" + a for rel, a, _ in (artifacts or ARTIFACTS) if rel.startswith(API_MARK))
+
+
+def coordinates(folder: Path, framework_version: str) -> tuple:
+    """``(groupId, version)`` of the artifact whose project is ``folder``: read from its pom (the parent's group and version when it names none; a
+    ``${revision}`` is the framework's, or the pom's own ``<revision>`` property)."""
+    root = ET.parse(folder / "pom.xml").getroot()
+    ns = root.tag[:root.tag.index("}") + 1] if root.tag.startswith("{") else ""
+    parent = root.find(f"{ns}parent")
+    group = (root.findtext(f"{ns}groupId") or (parent.findtext(f"{ns}groupId") if parent is not None else None) or GROUP).strip()
+    version = (root.findtext(f"{ns}version") or (parent.findtext(f"{ns}version") if parent is not None else None) or framework_version).strip()
+    if version == "${revision}":
+        props = root.find(f"{ns}properties")
+        own = props.findtext(f"{ns}revision") if props is not None else None
+        version = own.strip() if own else framework_version
+    return group, version
 
 
 def artifact_folder(root: Path, rel: str) -> Path:
@@ -104,6 +131,9 @@ def framework_artifacts(root: Path) -> tuple:
         if rel.startswith(FRAMEWORK_SKIP):
             continue
         out.extend(_module_artifacts(root, rel))
+    # the drishti-api artifacts the server is built on are lockstep too (the promised ones, from ARTIFACTS), found once
+    have = {a for _, a, _ in out}
+    out.extend(e for e in ARTIFACTS if e[0].startswith(API_MARK) and e[1] not in have)
     return tuple(out)
 
 
@@ -121,11 +151,18 @@ def _module_artifacts(root: Path, rel: str) -> list:
     return out
 
 
-def _pom_text(folder: Path, version: str) -> str:
-    """The pom to publish: the flattened one where the build made it, else the project's own with ``${revision}`` resolved."""
+def stamp_framework_version(pom: str, version: str) -> str:
+    """The module parent's property ``drishti.framework.version`` set to the framework revision the SDK is built from."""
+    return re.sub(rf"(<{re.escape(FRAMEWORK_VERSION_PROPERTY)}>)[^<]*(</)", lambda m: m.group(1) + version + m.group(2), pom, count=1)
+
+
+def _pom_text(folder: Path, version: str, framework_version: str | None = None) -> str:
+    """The pom to publish: the flattened one where the build made it, else the project's own with ``${revision}`` resolved (to the artifact's
+    ``version``); the module parent also gets the framework revision it runs on (``framework_version``)."""
     flat = folder / "target" / FLATTENED
     text = (flat if flat.is_file() else folder / "pom.xml").read_text(encoding="utf-8")
-    return text.replace("${revision}", version)
+    text = text.replace("${revision}", version)
+    return stamp_framework_version(text, framework_version) if framework_version else text
 
 
 def _version(root: Path) -> str:
@@ -298,12 +335,13 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
     written = []
     for rel, artifact, packaging in artifacts:
         folder = artifact_folder(root, rel)
-        out = repo.joinpath(*GROUP.split("."), artifact, version)
+        group, ver = coordinates(folder, version) if rel.startswith(API_MARK) or artifact == "drishti-module-parent" else (GROUP, version)
+        out = repo.joinpath(*group.split("."), artifact, ver)
         out.mkdir(parents=True, exist_ok=True)
-        (out / f"{artifact}-{version}.pom").write_text(_pom_text(folder, version), encoding="utf-8")
-        written.append(f"{artifact}-{version}.pom")
+        (out / f"{artifact}-{ver}.pom").write_text(_pom_text(folder, ver, version if artifact == "drishti-module-parent" else None), encoding="utf-8")
+        written.append(f"{artifact}-{ver}.pom")
         if packaging == "jar":
-            jar = folder / "target" / f"{artifact}-{version}.jar"
+            jar = folder / "target" / f"{artifact}-{ver}.jar"
             if jar.name in shipped:
                 with zipfile.ZipFile(server_jar) as z:
                     (out / jar.name).write_bytes(z.read(shipped[jar.name]))
@@ -314,23 +352,25 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
             else:
                 shutil.copy2(jar, out / jar.name)
             written.append(jar.name)
-            tests = folder / "target" / f"{artifact}-{version}-tests.jar"
+            tests = folder / "target" / f"{artifact}-{ver}-tests.jar"
             if framework and tests.is_file():      # the module's own pom builds it (maven-jar-plugin test-jar): drishti-engine and drishti-server
                 shutil.copy2(tests, out / tests.name)
                 written.append(tests.name)
     written.extend(copy_pinned_products(root, repo, local_repo if local_repo is not None else local_maven_repository()))
     parent = sdk / "drishti-module-parent"
     parent.mkdir(parents=True)
-    # the folder's copy keeps ${revision} (a project that names it by relativePath says ${revision} too); the property gives it the SDK's version
-    raw = (root / "drishti-sdk" / "drishti-module-parent" / "pom.xml").read_text(encoding="utf-8")
+    # the folder's copy keeps ${revision} (a project that names it by relativePath says ${revision} too, the pom's own property: the API's
+    # version); the framework revision a module runs on is written into the property drishti.framework.version
+    raw = (artifact_folder(root, API_MARK + "java/drishti-module-parent") / "pom.xml").read_text(encoding="utf-8")
     libs = kernel_libraries(server_jar)
-    pom = manage(raw.replace("<properties>", f"<properties>\n    <revision>{version}</revision>", 1), libs)
+    pom = manage(stamp_framework_version(raw, version), libs)
     (parent / "pom.xml").write_text(pom, encoding="utf-8")
     if libs is not None:
         (sdk / "kernel-libraries.txt").write_text(libs, encoding="utf-8")
         written.append("kernel-libraries.txt")
         # the repository's own copy of the parent (a project that names it by version only finds this one) is managed the same way
-        rp = repo.joinpath(*GROUP.split("."), "drishti-module-parent", version, f"drishti-module-parent-{version}.pom")
+        pgroup, pver = coordinates(artifact_folder(root, API_MARK + "java/drishti-module-parent"), version)
+        rp = repo.joinpath(*pgroup.split("."), "drishti-module-parent", pver, f"drishti-module-parent-{pver}.pom")
         rp.write_text(manage(rp.read_text(encoding="utf-8"), libs), encoding="utf-8")
     written.extend(copy_typings_and_schemas(root, sdk))
     (sdk / "harness").mkdir(parents=True, exist_ok=True)
@@ -398,8 +438,8 @@ def leak_words_json(root: Path) -> str:
 
 
 def _framework_readme(version: str, artifacts: list[str]) -> str:
-    """The README of a ``--framework`` SDK: the promised surface (the seven), and the lockstep tier that is not promised."""
-    promised = [a for _, a, _ in ARTIFACTS]
+    """The README of a ``--framework`` SDK: the promised surface, and the lockstep tier that is not promised."""
+    promised = [a for _, a, _ in ARTIFACTS if a not in OUTSIDE_PROMISE]
     return (f"# Drishti SDK, framework tier, revision {version}\n\n"
             f"Written by `python tools/drishti.py build sdk --framework`.\n\n"
             f"## The promised surface\n\nThese artifacts keep their API across versions: {', '.join(f'`{a}`' for a in promised)}.\n\n"
@@ -429,14 +469,22 @@ def _settings(repo: Path) -> str:
 
 
 def sdk_maven_command(home: Path, offline: bool, framework: bool, env: dict) -> list:
-    """The Maven command that builds the SDK's jars. Every Maven call of the build names the repository the environment configures
-    (``configured_maven_repository``: DRISHTI_LOCAL_MAVEN_REPO, else the MAVEN_ARGS/MAVEN_OPTS one) with ``-Dmaven.repo.local``; unset, Maven
-    keeps its own default."""
+    """The Maven command that builds the SDK's jars of this repository's reactor. Every Maven call of the build names the repository the
+    environment configures (``configured_maven_repository``: DRISHTI_LOCAL_MAVEN_REPO, else the MAVEN_ARGS/MAVEN_OPTS one) with
+    ``-Dmaven.repo.local``; unset, Maven keeps its own default."""
     import envsetup
     artifacts = framework_artifacts(home) if framework else ARTIFACTS
     repo = configured_maven_repository(env)
     return [*envsetup.maven_command(home), "-q", *(["-o"] if offline else []), *([f"-Dmaven.repo.local={repo}"] if repo else []),
             "clean", "package", "-DskipTests", "-pl", maven_projects(artifacts), "-am"]
+
+
+def sdk_api_maven_command(home: Path, offline: bool, env: dict) -> list:
+    """The Maven command that builds the SDK's drishti-api artifacts, in the drishti-api reactor (found through DRISHTI_API_HOME)."""
+    import envsetup
+    repo = configured_maven_repository(env)
+    return [*envsetup.maven_command(home), "-q", *(["-o"] if offline else []), *([f"-Dmaven.repo.local={repo}"] if repo else []),
+            "-f", str(api_home.home() / "java" / "pom.xml"), "clean", "package", "-DskipTests", "-pl", api_projects(), "-am"]
 
 
 def build_sdk(a, env: dict | None = None) -> int:
@@ -463,9 +511,10 @@ def build_sdk(a, env: dict | None = None) -> int:
     if not no_maven:
         java = javacmd.find_java(None, a.java_home, env)
         env["JAVA_HOME"] = javacmd.java_home_of(java)
-        if subprocess.run(cmd, cwd=str(home), env=env).returncode:
-            say("the build failed: see Maven's messages above")
-            return 1
+        for step in (sdk_api_maven_command(home, a.offline, env), cmd):       # the API's artifacts first: the reactor's poms resolve them
+            if subprocess.run(step, cwd=str(home), env=env).returncode:
+                say("the build failed: see Maven's messages above")
+                return 1
     try:
         jar = javacmd.server_jar(None, home)
     except javacmd.ResolveError:

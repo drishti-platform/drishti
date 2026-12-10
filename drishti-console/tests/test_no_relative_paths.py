@@ -278,7 +278,7 @@ def test_no_shipped_launcher_script_or_doc_names_a_machine_path():
     ("fetch('/api/home/market/desk')", False),
     ("add it to ~/.bashrc", False),
     ("[the connector](../drishti-plugin-delta/README.md)", False),
-    ("${project.basedir}/../../drishti-sdk/drishti-module-archetype", False),
+    ("${drishti.api.home}/java/drishti-module-archetype", False),
 ])
 def test_the_machine_path_guard_sees_what_it_should(text, hit):
     assert bool(MACHINE_PATH.search(OS_LOCATION.sub("", text))) is hit, text

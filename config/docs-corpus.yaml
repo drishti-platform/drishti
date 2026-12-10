@@ -378,9 +378,6 @@ files:
   - {path: 'drishti-console/web/guides/developer.md', class: merge, lane: A}
   - {path: 'drishti-console/web/guides/sharing-and-discussion.md', class: merge, lane: A}
   - {path: 'drishti-console/web/static/vendor/VENDOR.md', class: record, lane: C}
-  - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/README.md', class: notdoc, lane: C}
-  - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/guide.md', class: notdoc, lane: C}
-  - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/tutorial.md', class: notdoc, lane: C}
   - {path: 'examples/clients/README.md', class: note, lane: C}
   - {path: 'examples/packs/climate-risk/guides/climate-risk.md', class: delete, lane: C}
   - {path: 'examples/packs/compute-demo/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}

@@ -70,7 +70,7 @@ class KernelNamesNoModuleTest {
         List<String> out = new ArrayList<>();
         for (Path p : all) {
             String rel = relative(root, p);
-            if (rel.startsWith("modules/") || rel.startsWith("testing/drishti-modules-it/") || rel.startsWith("drishti-sdk/")
+            if (rel.startsWith("modules/") || rel.startsWith("testing/drishti-modules-it/")
                     || rel.startsWith("packaging/dist/") || rel.startsWith("docs/")) {
                 continue;
             }

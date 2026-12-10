@@ -1,7 +1,0 @@
-# The module's Help section: one page per feature, merged into the kernel's Help when the module loads.
-sections:
-  - id: ${artifactId}
-    title: ${artifactId}
-    pages:
-      - {title: "${artifactId}: the guide", file: guide.md}
-      - {title: "${artifactId}: the tutorial", file: tutorial.md}

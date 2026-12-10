@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 """A stand-in for the server's module registry as the console reads it (KERNEL_AND_MODULES.md sections 4.7 and 12): the SDK archetype's
-``.dmod`` console part (``drishti-sdk/drishti-module-archetype``, the module ``greeter``, word GREETER), installed, removed or switched off
+``.dmod`` console part (``drishti-api/java/drishti-module-archetype``, the module ``greeter``, word GREETER), installed, removed or switched off
 like the deploy API does, served at ``/public/modules/console`` and its zip, with ``/modules/needs`` and ``/modules/route`` answered the
 way the server does (a saved item that names the module's kind or word needs it while it is gone)."""
 from __future__ import annotations
@@ -22,8 +22,10 @@ import io
 import zipfile
 from pathlib import Path
 
+import api_client_home
+
 ROOT = Path(__file__).resolve().parents[2]
-ARCHETYPE = ROOT / "drishti-sdk" / "drishti-module-archetype" / "src" / "main" / "resources" / "archetype-resources"
+ARCHETYPE = api_client_home.home() / "java" / "drishti-module-archetype" / "src" / "main" / "resources" / "archetype-resources"   # the drishti-api checkout (DRISHTI_API_HOME)
 LOG = logging.getLogger(__name__)
 FILL = {"${artifactId.toUpperCase()}": "GREETER", "${artifactId}": "greeter", "${version}": "1.0.0", "${groupId}": "com.example",
         "${domain}": "testing", "${package}": "com.example.greeter"}

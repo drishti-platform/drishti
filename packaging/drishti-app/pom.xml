@@ -26,12 +26,26 @@
   </parent>
   <artifactId>drishti-app</artifactId>
   <name>drishti-app</name>
-  <description>The runnable server: the kernel (drishti-server) as one executable jar. It holds no code and no module: the modules are packages
+  <description>The host_app: the runnable server as a thin assembly. It names, and holds no code of its own: the kernel (drishti-server), every capability jar
+    (capabilities/, each declared here so the assembly lists what the server is made of), the analytics engine and, unless -Ddrishti.ai.skip=true,
+    Drishti AI, as one executable jar (HostAppIsThinAssemblyTest). It holds no module: the modules are packages
     (.dmod) beside the jar, built by packaging/dist (docs/architecture/KERNEL_AND_MODULES.md). The jar keeps its path,
     kernel/drishti-server/target/drishti-server-VERSION-exec.jar, and at package is installed into the lib folder (drishti.home.lib, default
     the repository's lib/), unless -Ddrishti.install.skip=true (the properties are the parent pom's)</description>
   <dependencies>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId></dependency>
+    <!-- the capability jars (capabilities/pom.xml), one row each: the assembly states what the server is made of; HostAppIsThinAssemblyTest keeps the list whole -->
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-cluster</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-collab</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-links</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-lake-access</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-module-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-rachana-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-model</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-analytics-host</artifactId></dependency>
+    <!-- the analytics engine: one copy, on the class path (never in lib/engines) -->
+    <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engine-analytics</artifactId></dependency>
   </dependencies>
   <profiles>
     <!-- Drishti AI is an optional add-on: by default the exec jar carries its implementation (providers, guards, MCP client);

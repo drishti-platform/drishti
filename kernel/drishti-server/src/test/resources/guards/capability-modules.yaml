@@ -15,7 +15,7 @@
 #
 # The capability modules of the framework (i9f W01 spec 1.1 and 1.2): module, the packages of com.ash.drishtiplatform.framework.server it owns, and the
 # modules it may depend on (a dependency not listed is refused even when it is transitive). Read by CapabilityDependencyGuardTest.
-# Java package names do not change in the split; a package moves with its directory.
+# Java package names do not change in the split; a package moves with its directory. host_app (the owner's name for the shell) is the layer of the server application above the capabilities; the assembly that packs it is packaging/drishti-app (HostAppIsThinAssemblyTest).
 modules:
   entitlements: { packages: [security, edition, admission, profile, http], depends: [] }
   cluster: { packages: [net, node, shard, placement, engines, switches, nativelib], depends: [entitlements] }
@@ -30,5 +30,5 @@ modules:
   bi: { packages: [bi, dist, reports, alerts, compute, calc, tables], depends: [entitlements, model, analytics-host, cluster, collab, lake-access, module-host, rachana-host, live-tables] }
   pivot: { packages: [pivot, flight], depends: [entitlements, model, analytics-host, cluster, links, lake-access, module-host, rachana-host, live-tables, bi] }
   genui: { packages: [genui], depends: [entitlements, model, analytics-host, links, lake-access, rachana-host, live-tables, bi] }
-  shell: { packages: [api, home, console, admin, capacity, settings, playground], depends: [entitlements, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui] }
-  assembly: { packages: [ROOT, kernelapi], depends: [entitlements, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui, shell] }
+  host_app: { packages: [api, home, console, admin, capacity, settings, playground], depends: [entitlements, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui] }
+  assembly: { packages: [ROOT, kernelapi], depends: [entitlements, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui, host_app] }

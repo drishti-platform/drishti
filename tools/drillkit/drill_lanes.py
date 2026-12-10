@@ -70,7 +70,7 @@ LANE_RULES: tuple[tuple[str, frozenset[str]], ...] = (
     (r"^compute/drishti-compute/src/test/python/", frozenset({"tools-b"})),
     (r"^tools/", frozenset({"tools-a", "tools-b", "browser", "other", "anywhere"})),                          # the lake builders the browser files use
     (r"\.java$|(^|/)pom\.xml$|^\.mvn/|^mvnw|^\.java-version$|/src/main/resources/|/src/test/resources/", _JAVA_RUNS),
-    (r"^(kernel|capabilities|compute|lake|net|plugins|modules|packaging|testing|drishti-sdk|external_lib)/", _JAVA_RUNS),   # the Maven modules' subject folders
+    (r"^(kernel|capabilities|compute|lake|net|plugins|modules|packaging|testing|external_lib)/", _JAVA_RUNS),   # the Maven modules' subject folders
     (r"^config/|^data/testdata/|^sutras/", ALL),                                                  # what every server and lake reads
     (r"^(vendor/drishti-elements|compute/drishti-compute|deploy/stack|clients|examples)/", ALL),   # shared by the console, the tools and Java (Drishti Elements: rachana reads its two tables)
     (r"^LICENSE$|^NOTICE|^THIRD-PARTY-NOTICES\.md$|^CHANGELOG\.md$|^RELEASE_NOTES\.md$", frozenset({"other"})),

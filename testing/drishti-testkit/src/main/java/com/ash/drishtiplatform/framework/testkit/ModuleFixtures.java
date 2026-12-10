@@ -54,7 +54,7 @@ public final class ModuleFixtures {
     }
 
     /**
-     * Generates a project from the archetype's resources ({@code drishti-sdk/drishti-module-archetype/src/main/resources}) into
+     * Generates a project from the archetype's resources ({@code java/drishti-module-archetype/src/main/resources} of the drishti-api checkout) into
      * {@code project}: the descriptor's file sets, packaged Java, the properties filled ({@code groupId com.example.<id>}, the rest the
      * descriptor's defaults).
      */

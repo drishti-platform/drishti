@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pytest
 
+import api_client_home
 from core import elements_pin
 
 pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it
@@ -88,7 +89,7 @@ def test_every_module_range_follows_the_one_version():
     import resolved                                         # where every module is, as the Java resolver says (tools/resolved.py)
 
     files = sorted(m.home / "module.yaml" for m in resolved.repository().modules.values()) \
-        + [ROOT / "drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/module.yaml"]
+        + [api_client_home.home() / "java/drishti-module-archetype/src/main/resources/archetype-resources/module.yaml"]
     bad = []
     for f in files:
         m = re.search(r"^elements:\s*['\"]?([^'\"\n#]+?)['\"]?\s*(?:#.*)?$", f.read_text(encoding="utf-8"), re.M)

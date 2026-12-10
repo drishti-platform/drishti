@@ -89,7 +89,7 @@
           <!-- each class starts a real server (often two paths) on its copy of a lake built once per run (PackagedServer.buildLake): four side by side, about 1.5 GB of server heap each -->
           <forkCount>${drishti.modules-it.forks}</forkCount>
           <systemPropertyVariables>
-            <drishti.sdk.archetype>${project.basedir}/../../drishti-sdk/drishti-module-archetype/src/main/resources</drishti.sdk.archetype>
+            <drishti.sdk.archetype>${drishti.api.home}/java/drishti-module-archetype/src/main/resources</drishti.sdk.archetype>
             <!-- the one folder a test fork writes into (TestRun in the tests): every path below and in the tests' properties is
                  under it, and the fork removes it when it ends, so a run leaves nothing in target/ but the build's own output -->
             <drishti.test.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}</drishti.test.dir>

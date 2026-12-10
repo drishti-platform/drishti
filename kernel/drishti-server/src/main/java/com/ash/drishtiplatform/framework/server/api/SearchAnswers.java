@@ -100,7 +100,7 @@ public class SearchAnswers implements com.ash.drishtiplatform.framework.server.l
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("source", kind);
                 m.put("fields", spec.fields().stream().map(com.ash.drishtiplatform.rachana.model.PivotSpec.Field::name).toList());
-                m.put("view", com.ash.drishtiplatform.framework.server.pivot.SpecViews.view(kind, null, spec.arrangementMap()));
+                m.put("view", com.ash.drishtiplatform.framework.server.analytics.host.pivot.SpecViews.view(kind, null, spec.arrangementMap()));
                 return m;
             }).orElse(null);
         } catch (IllegalArgumentException e) {

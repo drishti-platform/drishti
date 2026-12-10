@@ -15,6 +15,13 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.KindSources;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PanelSources;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.DatasetLayers;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViews;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotCellComments;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.RachanaFigures;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotProperties;
 import com.ash.drishtiplatform.api.analytics.preview.PivotSourceProvider;
 import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;

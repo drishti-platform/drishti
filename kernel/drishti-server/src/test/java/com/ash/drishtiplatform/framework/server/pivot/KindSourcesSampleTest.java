@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.KindSources;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotProperties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;

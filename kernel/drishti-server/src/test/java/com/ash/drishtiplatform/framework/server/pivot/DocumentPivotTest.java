@@ -15,6 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.DocView;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.DocPath;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.DocFields;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Offset.offset;

@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
@@ -32,7 +32,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 
 /**
  * The server's figures for Rachana's {@code measure(...)} and {@code cell(...)} (docs/architecture/ARCHITECTURE.md part 3), registered into the engine at
- * start ({@link PivotConfiguration}). Both are answered by the pivot engine for the person of the request being answered (their
+ * start ({@code PivotConfiguration}). Both are answered by the pivot engine for the person of the request being answered (their
  * entitlements, masks and the aggregate-only minimum apply as on the Pivot screen); nothing is computed here:
  *
  * <ul>

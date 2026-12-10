@@ -24,6 +24,7 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-collab</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-cluster</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-rachana-host</artifactId><version>${project.version}</version></dependency>
     <!-- the pivot engine (drishti-platform-engines): exact pin, ONE copy, on the class path; nothing calls it yet (W5.3 moves the callers in) -->
     <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engine-analytics</artifactId></dependency>
     <!-- the old pivot engine in the framework: the host code still imports framework.bicompute until the import switch (W5.3 step 10) -->
@@ -33,6 +34,9 @@
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-core</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-tables</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-compute</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-rachana</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-identity</artifactId></dependency>
     <dependency><groupId>org.springframework</groupId><artifactId>spring-web</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>

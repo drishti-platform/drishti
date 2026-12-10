@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PanelSources;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.SpecViews;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.rachana.RachanaProperties;

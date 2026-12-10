@@ -15,6 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot.functions;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.functions.PivotFunctionStore;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.functions.SupervisedPythonClient;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.functions.PivotFunctionProperties;
 import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan.FunctionCall;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.framework.bicompute.custom.CustomFunctions;
@@ -133,8 +136,8 @@ public class PivotFunctionsConfiguration {
     }
 
     @Bean
-    public com.ash.drishtiplatform.framework.server.pivot.PivotViewVersions pivotViewVersions(com.ash.drishtiplatform.framework.server.pivot.PivotViews views) {
-        return new com.ash.drishtiplatform.framework.server.pivot.PivotViewVersions(views);
+    public com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViewVersions pivotViewVersions(com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViews views) {
+        return new com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViewVersions(views);
     }
 
     /** A holistic macro's body over a cell's rows, in the pivot executor: the rows staged as a VALUES list of bound parameters. */

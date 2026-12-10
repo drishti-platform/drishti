@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
@@ -40,7 +40,7 @@ import java.util.Locale;
  * @param leaf the steps after the last list (or from the document when there is none)
  * @param size true for {@code size(...)}: the number of elements of the list the steps name
  */
-record DocPath(String text, String id, List<Level> levels, List<Step> leaf, boolean size) {
+public record DocPath(String text, String id, List<Level> levels, List<Step> leaf, boolean size) {
 
     /** One list the path steps into: how to reach it from the element above (or the document), and the elements it keeps. */
     record Level(List<Step> reach, Expr keep, String name) {}
@@ -76,7 +76,7 @@ record DocPath(String text, String id, List<Level> levels, List<Step> leaf, bool
         return s != null && (s.startsWith("$") || s.contains("[") || s.contains("(") || s.startsWith("@"));
     }
 
-    static DocPath parse(String text) {
+    public static DocPath parse(String text) {
         Expr e;
         try {
             e = EL.compile(text.strip());
@@ -285,7 +285,7 @@ record DocPath(String text, String id, List<Level> levels, List<Step> leaf, bool
     }
 
     /** A short readable label: {@code Legs › Notional}. */
-    String label() {
+    public String label() {
         if (!id.startsWith("path_")) {
             List<String> parts = new ArrayList<>();
             for (String p : id.split("\\.")) {

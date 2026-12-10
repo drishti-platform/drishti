@@ -15,6 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotScale;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PanelSources;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotLiveProperties;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.Subscription;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
@@ -110,7 +113,7 @@ public class PivotLiveConfiguration {
     }
 
     @Bean(destroyMethod = "close")
-    public Live pivotLive(PivotCore core, PivotLiveProperties props, PivotScaleConfiguration.Scale scale, ObjectProvider<LoadService> loads,
+    public Live pivotLive(PivotCore core, PivotLiveProperties props, PivotScale scale, ObjectProvider<LoadService> loads,
             ObjectProvider<TopicHub> hub) {
         LivePivots pivots = new LivePivots(core, props.settings(), Clock.systemUTC());
         pivots.before(s -> {

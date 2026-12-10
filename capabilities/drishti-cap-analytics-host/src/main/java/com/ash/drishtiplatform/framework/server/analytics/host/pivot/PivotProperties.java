@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;

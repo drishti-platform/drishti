@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
@@ -29,11 +29,14 @@ import org.springframework.stereotype.Component;
 
 /**
  * The pivot engine's door and its pivot of rows a caller holds: whether the engine is on here (its engine switch and the edition's
- * command words), and the body of {@code POST /api/v1/pivot/inline}, called by {@link PivotController} and by the kernel's typed
+ * command words), and the body of {@code POST /api/v1/pivot/inline}, called by {@code PivotController} and by the kernel's typed
  * {@code Pivots.inline} alike (KERNEL_AND_MODULES.md section 2.3).
  */
 @Component
 public class PivotInline {
+
+    /** The edition word of the pivot door (the pivot controller answers to it too). */
+    public static final String WORD = "PIVOT";
 
     private final AuditLog audit;
     private final EditionCommands edition;
@@ -54,7 +57,7 @@ public class PivotInline {
         if (reg != null ? reg.known("pivot") && !reg.running("pivot") : !enabled) {
             throw new DrishtiException(ErrorCode.PIVOT_OFF, "the pivot engine is switched off on this server (config/engines/pivot.yaml, drishti.engines.pivot.enabled)");
         }
-        if (edition != null && !edition.edition().wordOn(PivotController.WORD)) {
+        if (edition != null && !edition.edition().wordOn(WORD)) {
             throw new DrishtiException(ErrorCode.PIVOT_OFF, "PIVOT is not part of the edition '" + edition.edition().name() + "'");
         }
         return new Viewer(p.user(), p);

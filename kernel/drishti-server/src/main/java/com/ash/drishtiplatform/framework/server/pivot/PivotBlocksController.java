@@ -15,6 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotInline;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.BlockForm;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.QueryForms;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.kernel.security.Principal;

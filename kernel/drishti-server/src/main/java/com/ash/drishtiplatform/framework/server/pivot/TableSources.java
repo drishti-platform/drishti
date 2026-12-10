@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.KindSources;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.StagedRows;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;

@@ -13,14 +13,14 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot.api;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot.api;
 
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import java.util.Map;
 
 /**
  * One kind of request the pivot engine answers beyond a view's own query: one request kind, one class, found by its {@link #form() name}
- * ({@link com.ash.drishtiplatform.framework.server.pivot.QueryForms}). The first is {@code blocks}: the grid's server-side block request (Elements'
+ * ({@link com.ash.drishtiplatform.framework.server.analytics.host.pivot.QueryForms}). The first is {@code blocks}: the grid's server-side block request (Elements'
  * {@code ServerRef}). A form never reads data around the engine: entitlements, row rules and masks apply before any grouping, sorting or
  * paging, as on every pivot answer.
  */

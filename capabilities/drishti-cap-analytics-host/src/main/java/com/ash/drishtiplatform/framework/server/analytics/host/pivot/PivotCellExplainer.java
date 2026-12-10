@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
@@ -38,13 +38,13 @@ import org.springframework.stereotype.Component;
  * explanation is audited ({@code pivot.explain}).
  */
 @Component
-final class PivotCellExplainer implements Explainer {
+public final class PivotCellExplainer implements Explainer {
 
-    private final PivotController pivot;
+    private final PivotSessions pivot;
     private final PivotCore core;
     private final AuditLog audit;
 
-    PivotCellExplainer(PivotController pivot, PivotCore core, AuditLog audit) {
+    public PivotCellExplainer(PivotSessions pivot, PivotCore core, AuditLog audit) {
         this.pivot = pivot;
         this.core = core;
         this.audit = audit;

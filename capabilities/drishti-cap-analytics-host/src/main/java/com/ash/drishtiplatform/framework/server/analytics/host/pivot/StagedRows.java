@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
@@ -26,25 +26,25 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Rows already read in memory (a panel's, a virtual table's) staged once in the pivot engine's executor under a name that carries their
- * version, the most recent {@code keep} kept: the one staging of {@link PanelSources} and {@link TableSources}.
+ * version, the most recent {@code keep} kept: the one staging of {@link PanelSources} and {@code TableSources}.
  */
-final class StagedRows {
+public final class StagedRows {
 
     private final Map<String, Long> staged = java.util.Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true));
     private final Map<String, Object> locks = new ConcurrentHashMap<>();
     private final int keep;
 
-    StagedRows(int keep) {
+    public StagedRows(int keep) {
         this.keep = Math.max(4, keep);
     }
 
     /** The relation of {@code rows} (the columns at {@code cols}, as {@code fields}) staged as {@code table}, staged now if it is not. */
-    TabularSource.Relation relation(DuckDbExecutor e, String table, List<PivotProvider.Field> fields, List<Integer> cols, List<List<Object>> rows) {
+    public TabularSource.Relation relation(DuckDbExecutor e, String table, List<PivotProvider.Field> fields, List<Integer> cols, List<List<Object>> rows) {
         return relation(e, table, fields, cols, () -> rows);
     }
 
     /** As above, the rows asked for only when the table must be staged (what was staged under this name is still there otherwise). */
-    TabularSource.Relation relation(DuckDbExecutor e, String table, List<PivotProvider.Field> fields, List<Integer> cols,
+    public TabularSource.Relation relation(DuckDbExecutor e, String table, List<PivotProvider.Field> fields, List<Integer> cols,
             java.util.function.Supplier<List<List<Object>>> read) {
         Object lock = locks.computeIfAbsent(table, k -> new Object());
         synchronized (lock) {
@@ -81,7 +81,7 @@ final class StagedRows {
     }
 
     /** Drops every staged table (the engine switched off). */
-    void release(DuckDbExecutor e) {
+    public void release(DuckDbExecutor e) {
         Set<String> names;
         synchronized (staged) {
             names = Set.copyOf(staged.keySet());

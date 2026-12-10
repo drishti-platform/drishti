@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotScale;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViews;
 import com.ash.drishtiplatform.framework.bicompute.cluster.ClusterRoute;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
@@ -65,14 +67,14 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class PivotScaleController {
 
     private final PivotCore core;
-    private final PivotScaleConfiguration.Scale scale;
+    private final PivotScale scale;
     private final PivotViews views;
     private final Entitlements entitlements;
     private final AuditLog audit;
     private final ObjectMapper json;
     private final boolean enabled;
 
-    public PivotScaleController(PivotCore core, PivotScaleConfiguration.Scale scale, PivotViews views, Entitlements entitlements, AuditLog audit,
+    public PivotScaleController(PivotCore core, PivotScale scale, PivotViews views, Entitlements entitlements, AuditLog audit,
             ObjectMapper json, @Value("${drishti.engines.pivot.enabled:true}") boolean enabled) {
         this.core = core;
         this.scale = scale;

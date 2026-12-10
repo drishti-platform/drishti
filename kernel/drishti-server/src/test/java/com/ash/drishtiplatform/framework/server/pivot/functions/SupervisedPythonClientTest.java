@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot.functions;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.functions.SupervisedPythonClient;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;

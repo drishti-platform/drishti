@@ -22,7 +22,7 @@ import com.ash.drishtiplatform.api.kernel.services.Person;
 import com.ash.drishtiplatform.api.kernel.services.Pivots;
 import com.ash.drishtiplatform.framework.module.runtime.InlinePivotFigures;
 import com.ash.drishtiplatform.framework.server.modules.host.RequestPerson;
-import com.ash.drishtiplatform.framework.server.pivot.PivotInline;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotInline;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.framework.bicompute.custom.CustomFunctions;
 import com.ash.drishtiplatform.framework.bicompute.custom.FunctionDef;
@@ -38,10 +38,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class FunctionApprovals implements ApprovalSource {
 
-    private final ObjectProvider<PivotController> pivot;
+    private final ObjectProvider<PivotSessions> pivot;
     private final ObjectProvider<CustomFunctions> functions;
 
-    public FunctionApprovals(ObjectProvider<PivotController> pivot, ObjectProvider<CustomFunctions> functions) {
+    public FunctionApprovals(ObjectProvider<PivotSessions> pivot, ObjectProvider<CustomFunctions> functions) {
         this.pivot = pivot;
         this.functions = functions;
     }

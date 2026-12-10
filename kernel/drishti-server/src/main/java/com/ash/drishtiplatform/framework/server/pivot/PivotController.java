@@ -15,6 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.KindSources;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotInline;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotSessions;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViews;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotProperties;
 import com.ash.drishtiplatform.api.analytics.preview.CellKey;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
@@ -58,10 +63,10 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/pivot")
-public class PivotController {
+public class PivotController implements PivotSessions {
 
     /** The command word. */
-    public static final String WORD = "PIVOT";
+    public static final String WORD = PivotInline.WORD;
     private static final Pattern REF = Pattern.compile("pivot://([^/]+)/([^@/]+)(?:@(\\d+))?/([^\\[]+)\\[(.*)]");
 
     private final PivotCore core;
@@ -83,13 +88,15 @@ public class PivotController {
         this.audit = audit;
     }
 
-    Viewer on(Principal p) {
+    @Override
+    public Viewer on(Principal p) {
         return door.on(p);
     }
 
     /** The view of a body: {@code {"view": {...}}}, {@code {"view": "owner/name"}} (a saved view), or the view itself. */
     @SuppressWarnings("unchecked")
-    PivotView view(Principal p, Map<String, Object> body) {
+    @Override
+    public PivotView view(Principal p, Map<String, Object> body) {
         Object v = body == null ? null : body.get("view");
         if (v instanceof String id) {
             return views.open(p, id);

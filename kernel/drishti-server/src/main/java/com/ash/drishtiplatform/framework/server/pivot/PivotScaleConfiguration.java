@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotScale;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotScaleProperties;
 import com.ash.drishtiplatform.framework.bicompute.cluster.ClusterRoute;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.framework.bicompute.functions.Sketches;
@@ -31,14 +33,9 @@ import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.framework.bicompute.sql.SampledResolver;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularProvider;
 import com.ash.drishtiplatform.framework.server.net.PeerCalls;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.time.Duration;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -62,26 +59,13 @@ public class PivotScaleConfiguration {
 
     private static final Logger LOG = LoggerFactory.getLogger(PivotScaleConfiguration.class);
 
-    /** The identity rollups read as: every row (a rollup answers only a person who reads every row and field). */
-    static final Principal SYSTEM = new Principal("system:pivot-rollups", List.of("admin"));
-
-    /** The scale hooks, as the controllers need them. */
-    public record Scale(Rollups rollups, AggregateAwareness awareness, Progressive progressive, ScanRates rates, ClusterRoute cluster,
-            Map<String, RollupSource> parted, ScheduledExecutorService timer) implements AutoCloseable {
-        @Override
-        public void close() {
-            timer.shutdownNow();
-            rollups.close();
-        }
-    }
-
     @Bean(destroyMethod = "close")
-    public Scale pivotScale(PivotCore core, PivotScaleProperties props, ObjectProvider<PeerCalls> peerCalls, ObjectMapper json, Environment env) {
+    public PivotScale pivotScale(PivotCore core, PivotScaleProperties props, ObjectProvider<PeerCalls> peerCalls, ObjectMapper json, Environment env) {
         Sketches.settings(props.sketchSettings());
         Map<String, RollupSource> sources = new LinkedHashMap<>();
         for (PivotProvider p : core.providers()) {
             if (p instanceof TabularProvider tp) {
-                sources.put(p.id(), new TabularRollupSource(tp, new Viewer(SYSTEM.user(), SYSTEM)));
+                sources.put(p.id(), new TabularRollupSource(tp, new Viewer(PivotScale.SYSTEM.user(), PivotScale.SYSTEM)));
             }
         }
         String dir = props.rollups().dir();
@@ -96,7 +80,7 @@ public class PivotScaleConfiguration {
         }
         AggregateAwareness awareness = new AggregateAwareness(rollups, props.adviseAfterScans());
         PeerCalls calls = peerCalls.getIfAvailable();
-        ClusterRoute cluster = new ClusterRoute(peers(calls, json), props.clusterSettings(), sources, Executors.newVirtualThreadPerTaskExecutor());
+        ClusterRoute cluster = new ClusterRoute(PivotScale.peers(calls, json), props.clusterSettings(), sources, Executors.newVirtualThreadPerTaskExecutor());
         ScanRates rates = new ScanRates(cluster::nodes);
         core.hooks(new ScalePolicy(props.approximateAboveRows()));
         if (props.rollupsEnabled()) {
@@ -121,42 +105,6 @@ public class PivotScaleConfiguration {
                 }
             }, every, every, java.util.concurrent.TimeUnit.SECONDS);
         }
-        return new Scale(rollups, awareness, progressive, rates, cluster, sources, timer);
-    }
-
-    /** The cluster as the route sees it: the live members (this one included, sorted), asked over {@code POST /api/v1/net/pivot/partials}. */
-    static ClusterRoute.Peers peers(PeerCalls calls, ObjectMapper json) {
-        return new ClusterRoute.Peers() {
-            @Override
-            public String self() {
-                return calls == null ? "" : calls.self();
-            }
-
-            @Override
-            public List<String> nodes() {
-                if (calls == null || !calls.clustered()) {
-                    return List.of();
-                }
-                List<String> all = new ArrayList<>(calls.peers());
-                all.add(calls.self());
-                all.sort(String::compareTo);
-                return all;
-            }
-
-            @Override
-            @SuppressWarnings("unchecked")
-            public Map<String, Object> ask(Viewer v, String node, Map<String, Object> request, long timeoutMs) throws Exception {
-                if (!(v.principal() instanceof Principal p)) {
-                    throw new IllegalStateException("no person to ask node " + node + " for");
-                }
-                byte[] body = json.writeValueAsBytes(request);
-                PeerCalls.Answer a = calls.call(node, "POST", "/api/v1/net/pivot/partials", body, p, Duration.ofMillis(timeoutMs));
-                if (a.status() != 200) {
-                    throw new IllegalStateException("node " + node + " answered " + a.status() + ": " + (a.body().length() > 300
-                            ? a.body().substring(0, 300) : a.body()));
-                }
-                return json.readValue(a.body().getBytes(StandardCharsets.UTF_8), Map.class);
-            }
-        };
+        return new PivotScale(rollups, awareness, progressive, rates, cluster, sources, timer);
     }
 }

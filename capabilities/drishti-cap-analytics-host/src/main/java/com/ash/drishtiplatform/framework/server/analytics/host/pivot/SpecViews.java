@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -99,7 +99,7 @@ public final class SpecViews {
      * values out).
      */
     @SuppressWarnings("unchecked")
-    static Map<String, Object> arrangement(Map<String, Object> view) {
+    public static Map<String, Object> arrangement(Map<String, Object> view) {
         Map<String, Object> a = new LinkedHashMap<>();
         a.put("rows", plain((List<Object>) view.getOrDefault("rows", List.of()), "rows"));
         a.put("columns", plain((List<Object>) view.getOrDefault("columns", List.of()), "columns"));

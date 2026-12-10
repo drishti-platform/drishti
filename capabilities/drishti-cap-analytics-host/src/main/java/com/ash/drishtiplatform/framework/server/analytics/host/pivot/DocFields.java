@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,7 +25,7 @@ import java.util.Set;
  * nested object's values as path fields of their parent ({@code $.LEGS[*].INDEX.NAME}, shown as Legs › Index › Name) and every list of
  * objects as a grain of its own ({@code $.LEGS[*]}, {@code $.LEGS[*].CASH_FLOWS[*]}, {@code $.EVENTS[*]}), each typed by its values.
  */
-final class DocFields {
+public final class DocFields {
 
     /** The most path fields one kind offers (a person may still type any other path). */
     static final int MAX = 400;
@@ -33,7 +33,7 @@ final class DocFields {
     private DocFields() {}
 
     /** A sampled field: its path and what its values were. */
-    static final class Seen {
+    public static final class Seen {
         final String path;
         int numbers;
         int dates;
@@ -43,7 +43,7 @@ final class DocFields {
             this.path = path;
         }
 
-        String type() {
+        public String type() {
             if (numbers > 0 && texts == 0 && dates == 0) {
                 return "number";
             }
@@ -58,7 +58,7 @@ final class DocFields {
      * The path fields of the sampled documents, in the order first seen; top-level fields the kind promotes are left out (they are
      * columns), and so are names the person may not see.
      */
-    static Map<String, Seen> of(List<Map<?, ?>> docs, Set<String> promoted, java.util.function.Predicate<String> hidden) {
+    public static Map<String, Seen> of(List<Map<?, ?>> docs, Set<String> promoted, java.util.function.Predicate<String> hidden) {
         Map<String, Seen> out = new LinkedHashMap<>();
         for (Map<?, ?> d : docs) {
             walk(d, "$", true, promoted, hidden, out);

@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
 import com.ash.drishtiplatform.api.analytics.preview.Dim;
@@ -36,10 +36,10 @@ import java.util.regex.Pattern;
  * relation one plan reads: the documents unnested down to the grain, every path field extracted by DuckDB's JSON functions, the parents'
  * keys beside them.
  */
-final class DocView {
+public final class DocView {
 
     /** The suffix of a filter that keeps an entity only when ALL of its elements match ({@code LEGS.CURRENCY~all}). */
-    static final String ALL = "~all";
+    public static final String ALL = "~all";
     /** The engine field that carries a view's grain into each of its plans. */
     static final String GRAIN = "_grain";
     private static final Pattern CALL = Pattern.compile("\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\((.*)\\)\\s*", Pattern.DOTALL);
@@ -55,7 +55,7 @@ final class DocView {
      * @param promoted the promoted columns' names (fields of the entity itself)
      * @param register makes a typed path a field (counted for the administrator's suggestions) and returns it
      */
-    DocView(Map<String, DocPath> paths, Set<String> promoted, Function<String, DocPath> register) {
+    public DocView(Map<String, DocPath> paths, Set<String> promoted, Function<String, DocPath> register) {
         this.paths = paths;
         this.promoted = promoted;
         this.register = register;
@@ -66,7 +66,7 @@ final class DocView {
      * which a once-per-parent figure reads, and the {@code ~all} twin of every list field, which an all-elements filter names. The field
      * list does not show them (a name starting {@code _} or holding {@code ~}).
      */
-    static List<com.ash.drishtiplatform.api.analytics.preview.PivotProvider.Field> engineFields(Map<String, DocPath> paths, Map<String, String> types) {
+    public static List<com.ash.drishtiplatform.api.analytics.preview.PivotProvider.Field> engineFields(Map<String, DocPath> paths, Map<String, String> types) {
         List<com.ash.drishtiplatform.api.analytics.preview.PivotProvider.Field> out = new ArrayList<>();
         int deepest = paths.values().stream().mapToInt(p -> p.grainLevels().size()).max().orElse(0);
         out.add(new com.ash.drishtiplatform.api.analytics.preview.PivotProvider.Field(GRAIN, "string", "grain", "the view's grain (every plan of the view reads at it)"));
@@ -245,7 +245,7 @@ final class DocView {
      * The view in field ids at one grain. Refuses two separate lists on the same rows, and a figure of a coarser grain that cannot be
      * taken once per parent.
      */
-    PivotView prepare(PivotView v) {
+    public PivotView prepare(PivotView v) {
         List<Dim> rows = v.rows().stream().map(this::dim).toList();
         List<Dim> cols = v.columns().stream().map(this::dim).toList();
         List<PivotView.Value> values = v.values().stream().map(x -> new PivotView.Value(measure(x.measure()), x.as() == null || x.as().isBlank()
@@ -388,10 +388,10 @@ final class DocView {
      * @param columns field id ({@code LEGS.NOTIONAL}) to the layer's column
      * @param name the dataset and table, for the route's words
      */
-    record Layer(String from, String id, String index, Map<String, String> columns, String name) {}
+    public record Layer(String from, String id, String index, Map<String, String> columns, String name) {}
 
     /** How the last relation read its fields (the provenance's route words; a test reads it). */
-    volatile String route = "";
+    public volatile String route = "";
 
     /** The plan's fields of one grain (grouped, filtered on, or a function's input). */
     private List<String> fieldsAt(AggregationPlan plan, String grain) {
@@ -401,7 +401,7 @@ final class DocView {
         return ids.stream().filter(i -> paths.containsKey(i) && paths.get(i).grain().equals(grain)).toList();
     }
 
-    String relation(String base, AggregationPlan plan, List<String> fields, Map<String, String> types) {
+    public String relation(String base, AggregationPlan plan, List<String> fields, Map<String, String> types) {
         return relation(base, plan, fields, types, g -> null);
     }
 
@@ -410,7 +410,7 @@ final class DocView {
      * every field as a column of its id, the parents' keys {@code _p0} (the entity) and {@code _p1}… (each list element). A one-list grain
      * whose every used field a BI dataset table holds ({@code layers}) reads that table's cached layer instead of unnesting the documents.
      */
-    String relation(String base, AggregationPlan plan, List<String> fields, Map<String, String> types, Function<String, Layer> layers) {
+    public String relation(String base, AggregationPlan plan, List<String> fields, Map<String, String> types, Function<String, Layer> layers) {
         String grain = grain(plan);
         List<DocPath.Level> levels = levelsOf(grain);
         Map<String, String> fromLayer = new LinkedHashMap<>();

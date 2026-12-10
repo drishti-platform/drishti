@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
@@ -35,12 +35,12 @@ import org.springframework.beans.factory.ObjectProvider;
  * element's index). The pivot reads those files instead of every document when the view's list fields are all there. BI off, no such
  * table, or a layer that cannot be built: no route (the documents are read).
  */
-final class DatasetLayers {
+public final class DatasetLayers {
 
     private final ObjectProvider<DatasetService> datasets;
     private final ObjectProvider<QueryService> queries;
 
-    DatasetLayers(ObjectProvider<DatasetService> datasets, ObjectProvider<QueryService> queries) {
+    public DatasetLayers(ObjectProvider<DatasetService> datasets, ObjectProvider<QueryService> queries) {
         this.datasets = datasets;
         this.queries = queries;
     }

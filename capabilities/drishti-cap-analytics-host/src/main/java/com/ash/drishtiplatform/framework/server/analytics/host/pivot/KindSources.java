@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.api.analytics.preview.CellKey;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
@@ -82,12 +82,12 @@ public final class KindSources implements TabularSource.Resolver {
     private volatile DatasetLayers layers;
 
     /** The BI datasets whose cached layers hold a document list's fields (the dataset route). */
-    void layers(DatasetLayers l) {
+    public void layers(DatasetLayers l) {
         this.layers = l;
     }
 
     /** How many documents the field list samples. */
-    static final int SAMPLE = 1_000;
+    public static final int SAMPLE = 1_000;
 
     public KindSources(DataViewService data, SourceRouter router, Entitlements entitlements, EditionCommands edition, PivotProperties props,
             com.ash.drishtiplatform.framework.engine.search.SearchProperties search) {
@@ -99,7 +99,7 @@ public final class KindSources implements TabularSource.Resolver {
         this.props = props;
     }
 
-    static Principal principal(Viewer v) {
+    public static Principal principal(Viewer v) {
         if (v.principal() instanceof Principal p) {
             return p;
         }

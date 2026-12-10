@@ -310,7 +310,7 @@ that names its heap asks for at least `var_stack.VAR_HEAP` (1536 MB, `var_server
 `tests/test_lake_builds_cached.py` (a quick file check) fails a file that does otherwise and is not parked.
 
 **Tests that write to a lake.** A test that has to write to a lake (a build, an append, maintenance, a lake of its own, a variant) writes only under its own `tmp_path` / `mktemp` folder or the lake cache's own folder, never into the shared lake
-(`trade_grain_stack.py` builds its copy once per source hash in the cache). These files are listed in
+(Banking's `trade_grain_stack.py` builds its copy once per source hash in the cache). These files are listed in
 `ALLOWED` of `tests/test_lake_builds_cached.py`, which fails on any other test that builds, copies or subsets a lake. Nothing is parked or skipped for it.
 
 ### 3.13 A component on a page of its own

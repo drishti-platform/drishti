@@ -3591,13 +3591,13 @@ that re-runs is safe; the details are in `tools/storeload.py`. The connectors' g
 | `tools/packgen/sourcemap.py` | proposes the native-to-canonical field map of a source system from a sample file (used by `source_module.py`) |
 | `tools/packgen/swapone_synth.py`, `tools/packgen/comswap_synth.py`, `tools/packgen/note_synth.py` | synthetic trade files of three shapes with invented names, to show and test `--source-for` and the generic pack generator |
 | `tools/packgen/<application>/make_docs.py`, `make_packs.py`, `make_sutras.py` | the generators of a domain application's packs, Sutras and guides, kept with the application's repository |
-| `tools/packgen/trades/make_trades.py`, `tools/packgen/sensitivity/make_sensitivity_data.py` and the other generators under `tools/packgen/` | a domain application's synthetic trades and inputs, kept with the application's repository |
+| `tools/packgen/trades/make_trades.py` and the other generators under `tools/packgen/` | a domain application's synthetic trades and inputs, kept with the application's repository |
 | `tools/samplegen/bulk_trades.py` | a large synthetic book for scale tests: N records over D business days as JSON Lines, then loaded through `lake build` |
 | `tools/packs_to_modules.py` | the one-off that moved the first-party packs into their modules and rewrites every path naming them (idempotent) |
 | `tools/bench/scale.sh`, `tools/bench/pinning.sh` | the scale benchmark per store and size, and the virtual-thread pinning comparison (Java 21 / 25); they start and stop their own servers by process id |
 
-The examples in this guide read the committed test data (`data/testdata`, written by `tools/testdata/make_testdata.py`). It writes the
-same bytes on every Python version and machine, so `make_testdata.py --check` passes wherever it runs.
+The examples in this guide read the committed test data (`data/testdata`); it holds
+the same bytes on every Python version and machine.
 
 ## 17. Developer tools
 

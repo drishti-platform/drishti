@@ -29,7 +29,6 @@ HERE = Path(__file__).resolve().parent
 #: files that are no test but may name the writer, each with its reason
 ALLOWED = {
     "test_admin_lakes.py": "Admin -> Lakes builds a lake: under the test's tmp_path only (owner 2026-11-22)",
-    "trade_grain_stack.py": "the trade-grain copy of the shared lake, built once per source hash in the cache's own folder",
     "test_public_sector_browser.py": "the recorded feeds loaded into lakes of its own: under the test's mktemp folder only",
     "test_lake_builds_cached.py": "this guard",
 }

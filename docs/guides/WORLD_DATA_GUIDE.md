@@ -1402,7 +1402,7 @@ demo serves; the live `news` and `yfinance` connectors are off as shipped.
 
 #### market_data
 
-**Sources:** `ecb-fx`, `us-treasury`, `sofr` and `estr` (section 19.11). The pack's committed samples and test data are synthetic (`tools/testdata/make_testdata.py`); these
+**Sources:** `ecb-fx`, `us-treasury`, `sofr` and `estr` (section 19.11). The pack's committed samples and test data are synthetic (the application's own test-data generator); these
 official sources are optional. FRED (the `fred-feed` connector) needs a personal API key and is left to the live connector.
 
 `drishti.py feed run market_data` captures the official sources the pack's feed connectors read live

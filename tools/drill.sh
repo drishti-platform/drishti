@@ -587,7 +587,6 @@ tools_lane_a() {
   (( ${#files[@]} > 40 )) || { echo "drill: only ${#files[@]} tools test files found for lane a" >&2; return 1; }
   local rc=0
   run_tool_tests "${files[@]}" || rc=1
-  python3 tools/testdata/make_testdata.py --check || rc=1     # the committed test data (data/testdata) is what its generator writes
   # the API references (Help -> Developer): the gate checked the Python side; in the full drill every public Java type and member of
   # the Javadoc the gate's build made (-P api-docs, doclint on) has a comment
   if [[ "$MODE" != docs ]]; then python3 tools/api_docs.py check-java || rc=1; fi
@@ -874,7 +873,6 @@ tools_part() {   # part: its tools files and folders in one pytest-xdist session
   if (( ${#compute[@]} )); then run_tool_extra "${compute[@]}" || rc=1; fi
   if (( ${#aws[@]} )); then run_tool_extra "${aws[@]}" || rc=1; fi
   if [[ $part == N-tools ]]; then
-    python3 tools/testdata/make_testdata.py --check || rc=1     # the committed test data (data/testdata) is what its generator writes
     python3 tools/api_docs.py check-java || rc=1                # every public Java type and member of the gate's Javadoc has a comment
   fi
   return $rc

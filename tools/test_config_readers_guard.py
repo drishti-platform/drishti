@@ -52,7 +52,6 @@ ALLOWED = {
     "tools/domain_boundary.py": "the domain-boundary guard reads the shipped modules' manifests for their vocabulary; it reads the shipped files to check them",
     "tools/packdiff.py": "compares two pack archives the user names (their own pack.yaml files, not the site's)",
     "tools/test_stock_module_domains.py": "a guard over the shipped stock modules' manifests and packs (the domains they name); it reads the shipped files to check them",
-    "tools/testdata/test_testdata.py": "a guard over the committed test data: the pack ids the framework ships, read from the shipped files it checks",
     "tools/drillkit/test_drill_lanes.py": "the container smoke's golden is this tree's stock modules: it reads the shipped files to check the golden",
 }
 #: Harnesses and tests build scratch sites (a tree of their own, never the checkout's files) and start servers with settings: they may

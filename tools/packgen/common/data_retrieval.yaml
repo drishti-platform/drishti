@@ -157,8 +157,6 @@ feeds:
 # Generators of synthetic (or hand-written) data: id -> the command, what it writes, its check and the origin it is shown as (label,
 # default "synthetic").
 generators:
-  testdata: { run: "python3 tools/testdata/make_testdata.py", check: "python3 tools/testdata/make_testdata.py --check",
-              what: "sixty business days of every dataset of the seven packs into data/testdata/<pack>/<kind>/ (the universe: tools/testdata/universe.py; deterministic, fictitious names)" }
   banking-samples: { run: "make_data.py (tools/packgen)", check: "make_data.py (tools/packgen) --check",
                      what: "the pack's few reference documents in samples/ (from the taxonomy, taxonomy.py (tools/packgen))" }
   news-reference: { run: "python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py", label: "hand-written reference data",

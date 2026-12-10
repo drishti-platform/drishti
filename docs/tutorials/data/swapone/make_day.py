@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The mocked trading system day for the source system tutorial (docs/guides/BUILD_GUIDE.md): a day of the committed mocked trading system data
-(data/testdata/trades/swapone/, made by tools/samplegen/src_swapone.py: invented names and numbers, trading system's own snake_case fields) as
+(data/testdata/trades/swapone/, made by Banking's src_swapone.py: invented names and numbers, trading system's own snake_case fields) as
 the file a booking system would send, named for the inbox rule of the module the tutorial makes (swapone-<date>.jsonl.gz), without the
 SOURCE_SYSTEM column (the module's connector stamps it); --ready also writes the .ready file holding the SHA-256.
 

@@ -16,7 +16,7 @@
 full demo lake of the saved test data (every dataset, ending SHARED_AS_OF, the committed exposure run), built once per hash of the test
 data, generators and loaders by the parallel Java loader (tools/drillkit/lake_cache.py) and reused across runs and drills. It is read
 only: no test builds a lake of its own, takes a subset of it or copies it; a server over it writes to its own folders (own_folders). A
-test that has to write to a lake does it under its own tmp or cache folder (trade_grain_stack.py). A real server over it per file (wb_live's pool), the demo connector off.
+test that has to write to a lake does it under its own tmp or cache folder (Banking's trade_grain_stack.py is the example). A real server over it per file (wb_live's pool), the demo connector off.
 
 """
 from __future__ import annotations

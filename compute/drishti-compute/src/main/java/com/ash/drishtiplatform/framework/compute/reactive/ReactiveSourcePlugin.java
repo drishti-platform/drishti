@@ -81,7 +81,7 @@ public final class ReactiveSourcePlugin implements SourcePlugin {
         ReactiveSpec s = ReactiveSpec.parse(json, source + ".yaml", v -> v);
         EngineRunner runner = "java".equals(s.engine().type()) ? new DeferredJava(s.engine().entry(), source, hub)
                 : new PythonRunner(() -> hub.host().compute(), s.engine(), s.engine().reduce());
-        if ("java".equals(s.engine().type()) && s.engine().entry().startsWith("com.ash.drishtiplatform.framework.")) {
+        if ("java".equals(s.engine().type()) && s.engine().entry().startsWith("com.ash.drishtiplatform.")) {
             try {
                 ((DeferredJava) runner).resolve();                      // Drishti's own: load it now, so a wrong class name fails the start
             } catch (IllegalArgumentException x) {

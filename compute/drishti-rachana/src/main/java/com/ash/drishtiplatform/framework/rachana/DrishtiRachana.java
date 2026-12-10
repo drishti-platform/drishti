@@ -32,10 +32,11 @@ import java.util.function.Supplier;
 public final class DrishtiRachana {
 
     /**
-     * The language level of this server: 1.4 (page, overlays, chrome, args, host kinds, route links; ViewModel contract 1.5). A Sutra keeps the level
-     * it declares: the packs' 1.2 and 1.3 Sutras read with the rules of their own level, a 1.4 Sutra may use the 1.4 constructs.
+     * The language level of this server: the newest level the pinned Rachana reads ({@code Grammar.DEFAULT_LEVEL}, never a literal: the owner's rule is the
+     * latest level everywhere). A Sutra keeps the level it declares: the packs' older Sutras read with the rules of their own level, a newer Sutra
+     * may use the newer constructs.
      */
-    public static final String LEVEL = "1.4";
+    public static final String LEVEL = com.ash.drishtiplatform.rachana.profile.Grammar.DEFAULT_LEVEL;
 
     private static final Object LOCK = new Object();
     private static final BlockLibrary BLOCKS = new BlockLibrary();

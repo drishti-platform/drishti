@@ -32,12 +32,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "trades"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import kit_sutras as KS  # noqa: E402  (Sutra Next: panels as Drishti UI kit fragment uses, the generated doc: docstring)
 import layout
+import rachana_level  # noqa: E402  (the newest Rachana language level, read from Rachana)
 import phone_display
 import sutradoc  # noqa: E402  (the structured doc fields of every non-risk Sutra, written in one place)
 import sutras as TS  # noqa: E402  (tools/packgen/trades: the production-shaped deal screens and the derived trade pages)
 import booking as BK  # noqa: E402
 
-LEVEL = "1.3"   # the Rachana language level every generated Sutra and fragment declares: the level of the core and finance libraries, and a Sutra uses fragments of its own level only
+LEVEL = rachana_level.latest()   # the Rachana language level every generated Sutra and fragment declares: the newest, read from Rachana (never a literal); a Sutra uses fragments of its own level only
 from data_deep import DEEP
 import taxonomy as T
 import trade_shape as S
@@ -366,7 +367,7 @@ def product_yaml(p: Product) -> str:
     a("    title: Lifecycle")
     a("    code: LIFE")
     a("    key: F6")
-    a("    rows: $.lifecycle.timeline")
+    a("    rows: \"sort($.lifecycle.timeline, @.date)\"")      # level 1.4: a timeline keeps the producer's order; this keeps the date order of the lower levels (SPEC 2.11.9)
     a("    detail: description")
     a("  - { id: built, kind: provenance, title: How this view was built }")
     chart = chart_from_market_data(p)

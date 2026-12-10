@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import re
 
+import rachana_level
+
 TABLE_KEYS = {"title", "rows", "columns", "search", "limit", "totalLabel", "key", "code", "empty", "when", "span", "where"}
 KV_KEYS = {"title", "rows", "columns", "key", "code", "when", "span"}
 TABS_KEYS = {"title", "each", "tabTitle", "layout", "key", "code", "when", "span", "panels", "body"}
@@ -189,14 +191,14 @@ def convert(text: str, report: list | None = None, where: str = "", libs: tuple[
     return _declare(out, libs)
 
 
-FRAGMENT_LEVEL = "1.3"   # libraries core and finance are written for this Rachana level (Rachana 1.4.0); a Sutra uses fragments of its own level only (RCH-2008)
+FRAGMENT_LEVEL = rachana_level.latest()   # the libraries are written for the newest Rachana level, read from Rachana, never a literal; a Sutra uses fragments of its own level only (RCH-2008)
 
 
 def at_fragment_level(text: str) -> str:
     """The Sutra text with its `rachana:` line raised to the fragment libraries' level when it uses any fragment (core, finance or Drishti's own: one Sutra cannot mix levels)."""
     if not re.search(r"\buse:\s*[\w/-]+@\d|^libraries:.*\b(?:core|finance)@\d", text):
         return text
-    return re.sub(r"(?m)^rachana: 1\.[0-2]\b", "rachana: " + FRAGMENT_LEVEL, text, count=1)
+    return re.sub(r"(?m)^rachana: 1\.[0-5]\b", "rachana: " + FRAGMENT_LEVEL, text, count=1)
 
 
 def _declare(lines: list[str], libs) -> str:

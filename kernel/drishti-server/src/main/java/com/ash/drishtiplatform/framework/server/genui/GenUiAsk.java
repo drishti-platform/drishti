@@ -271,7 +271,7 @@ public final class GenUiAsk {
             return null;
         }
         String title = flat(t.title()).replace("\"", "'");
-        return "rachana: 1.3\nsutra: ask-plain-table\nversion: 1\ndoc:\n  summary: \"" + cut(title, 80) + " as supplied, one row a line.\"\n"
+        return "rachana: " + com.ash.drishtiplatform.framework.rachana.DrishtiRachana.level() + "\nsutra: ask-plain-table\nversion: 1\ndoc:\n  summary: \"" + cut(title, 80) + " as supplied, one row a line.\"\n"
                 + "  description: \"Answers the question: " + cut(flat(question).replace("\"", "'"), 200)
                 + ". Shown as a plain table: every column as supplied by " + com.ash.drishtiplatform.framework.common.Branding.name("the server") + ", nothing computed on the view.\"\nlibraries: [core@1]\ndata:\n  " + t.name() + ": { table: "
                 + t.name() + " }\npanels:\n  - use: core/data-table@1\n    with:\n      title: \"" + cut(title, 80) + "\"\n      rows: \"$." + t.name() + "\"\n      columns:\n" + cols;

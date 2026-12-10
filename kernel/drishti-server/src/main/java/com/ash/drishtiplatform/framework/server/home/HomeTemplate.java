@@ -165,7 +165,7 @@ public final class HomeTemplate {
         List<String> rows = fullRows(picture, dropped, alive, hasStatus, hasKpis, hasLaunch);
 
         Map<String, Object> sutra = new LinkedHashMap<>();
-        sutra.put("rachana", 1.2);
+        sutra.put("rachana", Double.valueOf(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.level()));      // the newest level the pinned Rachana reads, never a literal
         sutra.put("sutra", d.sutraName());
         sutra.put("version", 1);
         sutra.put("title", Map.of("id", "'" + d.title().replace("'", "''") + "'"));

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-rachana: 1.2
+rachana: 1.6
 sutra: listed-future
 version: 1
 description: Exchange-traded future with daily settlement and variation margin (mockup drishti-commodity-future.png).

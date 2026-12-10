@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.framework.server.bi.mq.ModelFields;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
+import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import com.ash.drishtiplatform.framework.server.bi.plan.Explain;
 import com.ash.drishtiplatform.framework.server.bi.plan.LogicalPlan;
 import com.ash.drishtiplatform.framework.server.bi.plan.PlanNode;

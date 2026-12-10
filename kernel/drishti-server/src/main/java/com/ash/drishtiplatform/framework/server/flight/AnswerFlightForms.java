@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
+import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import com.ash.drishtiplatform.framework.server.pivot.PivotController;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;

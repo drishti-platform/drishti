@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
+import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import com.ash.drishtiplatform.framework.server.bi.Tables;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

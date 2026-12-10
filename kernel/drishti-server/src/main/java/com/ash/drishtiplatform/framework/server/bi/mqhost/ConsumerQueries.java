@@ -13,8 +13,15 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.mq;
+package com.ash.drishtiplatform.framework.server.bi.mqhost;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelReader;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;

@@ -69,14 +69,14 @@ public class AlertConfiguration {
 
     @Bean
     public BiValueReader biValueReader(BiReportService reports, DatasetService datasets, BiBoardService boards, PythonAlertReader python,
-            com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.bi.mq.MqService mq) {
+            com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.bi.mqhost.MqService mq) {
         return new BiValueReader(reports, datasets, boards, python).withModels(models, mq);
     }
 
     @Bean(destroyMethod = "close")
     @SuppressWarnings("java:S107")
     public ServerAlertSources serverAlertSources(BiReportService reports, DatasetService datasets, BiBoardService boards, BiService bi, Entitlements entitlements,
-            FieldValueReader fields, SourceRouter router, TopicHub hub, com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.bi.mq.MqService mq) {
+            FieldValueReader fields, SourceRouter router, TopicHub hub, com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.bi.mqhost.MqService mq) {
         return new ServerAlertSources(reports, datasets, boards, bi, entitlements, fields, router, hub, Clock.systemUTC()).withModels(models, mq);
     }
 

@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.server.bi;
 
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
-import com.ash.drishtiplatform.framework.server.bi.mq.StandingQueries;
+import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
+import com.ash.drishtiplatform.framework.server.bi.mqhost.StandingQueries;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.FunctionCounter;

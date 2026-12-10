@@ -29,7 +29,7 @@ import java.util.Set;
 
 /**
  * A model ready to be asked: its definition, the engine dataset it flattens to, the datasets it reads (empty for a version-1 file read through the
- * compatibility reader), the aliases this server cannot read yet, and how its queries run. The run is bound to one reader by {@link MqService}: a version-1
+ * compatibility reader), the aliases this server cannot read yet, and how its queries run. The run is bound to one reader by {@code MqService}: a version-1
  * file runs exactly as the dataset query runs it (the same code path, so the answers are the same), a model through the engine with security per dataset.
  *
  * @param key the layer key the engine stores the model's columns under

@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.lake.memory.MemoryLake;
 import com.ash.drishtiplatform.framework.server.admission.AdmissionGate;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
+import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import com.ash.drishtiplatform.framework.server.data.DataViewController;
 import com.ash.drishtiplatform.framework.server.engines.BasicEngine;
 import com.ash.drishtiplatform.framework.server.engines.EngineSwitches;

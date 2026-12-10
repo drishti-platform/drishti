@@ -204,14 +204,14 @@ class LatestHeldDateTest {
             String asOf = "{\"fields\": [\"desks.region\"], \"measures\": [\"Trades\"], \"dates\": {\"from\": \"" + TestLake.DAY2 + "\"}}";
             var answer = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(asOf)), WHO, true);
             assertThat(answer.meta().tableDates()).containsEntry("trades", TestLake.DAY1.toString()).containsEntry("desks", TestLake.DAY2.toString());
-            var said = com.ash.drishtiplatform.framework.server.bi.mq.MqService.dataAsOf(TestLake.DAY2, answer.meta());
+            var said = com.ash.drishtiplatform.framework.server.bi.mqhost.MqService.dataAsOf(TestLake.DAY2, answer.meta());
             assertThat(said).containsEntry("asked", TestLake.DAY2.toString()).containsEntry("aligned", false);
             assertThat(service.layers().aligned(ds.dataset(), TestLake.DAY2)).as("the newest date both hold").isEqualTo(TestLake.DAY1);
             assertThat(service.layers().aligned(ds.dataset(), TestLake.DAY1.minusDays(1))).as("none in common").isNull();
             String aligned = asOf.replace(TestLake.DAY2.toString(), TestLake.DAY1.toString());
             var both = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(aligned)), WHO, true);
             assertThat(both.meta().tableDates()).containsEntry("trades", TestLake.DAY1.toString()).containsEntry("desks", TestLake.DAY1.toString());
-            assertThat(com.ash.drishtiplatform.framework.server.bi.mq.MqService.dataAsOf(TestLake.DAY1, both.meta())).containsEntry("aligned", true);
+            assertThat(com.ash.drishtiplatform.framework.server.bi.mqhost.MqService.dataAsOf(TestLake.DAY1, both.meta())).containsEntry("aligned", true);
         }
     }
 

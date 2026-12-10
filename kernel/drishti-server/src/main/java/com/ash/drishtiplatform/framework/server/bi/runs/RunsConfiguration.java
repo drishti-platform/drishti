@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.bi.runs;
 import com.ash.drishtiplatform.framework.server.bi.BiNotifier;
 import com.ash.drishtiplatform.framework.server.bi.engine.ExecProperties;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
+import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.bi.sql.SqlService;
 import com.ash.drishtiplatform.framework.server.collab.Principals;

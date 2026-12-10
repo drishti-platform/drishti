@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.sql;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
+import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

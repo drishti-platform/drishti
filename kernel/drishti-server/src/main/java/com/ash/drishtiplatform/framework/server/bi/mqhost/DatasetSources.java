@@ -13,8 +13,18 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.mq;
+package com.ash.drishtiplatform.framework.server.bi.mqhost;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.KindInputs;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelSources;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
@@ -43,7 +53,7 @@ import java.util.TreeSet;
  * answer column's name; a declared column the answer lacks is {@code DRS-9108}). A model that reaches itself through a model source is refused
  * ({@code DRS-9109}), by the Check and the bind (published items) and at run time (anything else).
  */
-final class DatasetSources implements StagedTables {
+public final class DatasetSources implements StagedTables {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final ThreadLocal<Set<String>> ASKING = ThreadLocal.withInitial(HashSet::new);
@@ -137,7 +147,7 @@ final class DatasetSources implements StagedTables {
      * The SQL with each {@code :name} that {@code params} binds replaced by a placeholder, in order, its value one of the four named dates ({@code as-of} and
      * {@code business-date} the outer query's date; {@code from} and {@code to} its window, else that date). Never text from a user.
      */
-    static String bind(String sql, Map<String, String> params, java.time.LocalDate date, java.time.LocalDate from, java.time.LocalDate to, List<Object> values) {
+    public static String bind(String sql, Map<String, String> params, java.time.LocalDate date, java.time.LocalDate from, java.time.LocalDate to, List<Object> values) {
         java.util.regex.Matcher m = PARAM.matcher(sql);
         StringBuilder out = new StringBuilder();
         while (m.find()) {

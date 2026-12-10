@@ -13,8 +13,22 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.mq;
+package com.ash.drishtiplatform.framework.server.bi.mqhost;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBindings;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqCompiler;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqRunner;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqValidator;
+import com.ash.drishtiplatform.framework.server.bi.mq.ObjectSecurity;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
+import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
@@ -439,7 +453,7 @@ public final class MqService {
         };
     }
 
-    static List<List<Object>> rows(QueryResult r) {
+    public static List<List<Object>> rows(QueryResult r) {
         List<List<Object>> rows = new ArrayList<>(r.rows());
         for (int i = 0; i < r.rows(); i++) {
             List<Object> row = new ArrayList<>(r.columns().size());

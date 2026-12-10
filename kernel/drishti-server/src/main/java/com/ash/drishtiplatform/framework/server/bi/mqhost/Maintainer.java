@@ -13,8 +13,11 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.mq;
+package com.ash.drishtiplatform.framework.server.bi.mqhost;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqValidator;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
 import com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus;
@@ -33,7 +36,7 @@ import java.util.Set;
  * intelligence, Python). It answers the rows as {@link MqService#answer} writes them (the fields, then the measures). Not thread-safe: its standing query
  * serialises it.
  */
-final class Maintainer {
+public final class Maintainer {
 
     /** What one change did: the rows now, and how they were worked out. */
     record Applied(List<List<Object>> rows, Incremental.Kind kind) {}
@@ -245,7 +248,7 @@ final class Maintainer {
     }
 
     /** The engine's order: the query's sort, else its fields ascending, nulls last. */
-    static java.util.Comparator<List<Object>> order(com.ash.drishtiplatform.api.analytics.ModelQuery q) {
+    public static java.util.Comparator<List<Object>> order(com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         List<String> names = new ArrayList<>(q.fields());
         names.addAll(q.measures());
         List<com.ash.drishtiplatform.api.analytics.ModelQuery.Sort> sorts = q.orderBy().isEmpty() ? q.fields().stream().map(f -> new com.ash.drishtiplatform.api.analytics.ModelQuery.Sort(f, false)).toList() : q.orderBy();

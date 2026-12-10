@@ -13,8 +13,14 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.mq;
+package com.ash.drishtiplatform.framework.server.bi.mqhost;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
 import com.ash.drishtiplatform.framework.server.shard.ShardDirectory;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus;
@@ -470,7 +476,7 @@ public final class StandingQueries implements AutoCloseable {
         return out;
     }
 
-    static boolean sameRows(List<List<Object>> a, List<List<Object>> b) {
+    public static boolean sameRows(List<List<Object>> a, List<List<Object>> b) {
         if (a.size() != b.size()) {
             return false;
         }
@@ -482,7 +488,7 @@ public final class StandingQueries implements AutoCloseable {
         return true;
     }
 
-    static boolean sameRow(List<Object> a, List<Object> b) {
+    public static boolean sameRow(List<Object> a, List<Object> b) {
         if (a == null || b == null || a.size() != b.size()) {
             return Objects.equals(a, b);
         }

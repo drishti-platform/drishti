@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The guard of configuration resolution (docs/architecture/KERNEL_AND_MODULES.md section 18.3): no Java main code finds a module's packs or
  * connector templates by itself (a folder list of packs, a walk up to a {@code modules} folder beside {@code config}, a module's
- * {@code connectors/} folder joined by hand). Every reader asks {@code com.ash.drishtiplatform.api.resolution}; the Python twin's guard is
+ * {@code connectors/} folder joined by hand). Every reader asks {@code com.ash.drishtiplatform.framework.common.resolution}; the Python twin's guard is
  * {@code tools/test_config_readers_guard.py}.
  */
 @Tag("kernel")
@@ -59,7 +59,7 @@ class ConfigReadersGuardTest {
             Pattern.compile("\"lake\\.lakes\\.(dir|files)\"|Roots\\.(config|site)\\(\"lakes\"\\)"));
 
     /** The resolver itself and the readers that take a folder they were given. */
-    static final List<String> ALLOWED = List.of("/api/resolution/", "/api/PackFolders.java", "/packs/PackLoader.java",
+    static final List<String> ALLOWED = List.of("/common/resolution/", "/support/PackFolders.java", "/packs/PackLoader.java",
             "/packs/LaunchRoots.java");
 
     @Test

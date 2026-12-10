@@ -360,7 +360,7 @@ def lake_dir(name: str) -> Path:
 
 
 def build_lake(stack: dict, name: str) -> None:
-    """data/stack/lakes/<name>: synthetic trades of stack.yaml's lakes entry (tools/bench/trades.py), ending on the cluster's business
+    """data/stack/lakes/<name>: synthetic records of stack.yaml's lakes entry (tools/bench/synthlake.py), ending on the cluster's business
     today: built when missing or when it ends on another day (tools/launch/clusterlakes.py)."""
     clusterlakes.build_lake(stack, name, lake_dir(name), at.stack_data / "tmp", python(), say)
 

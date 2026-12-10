@@ -13,7 +13,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 """The VaR benchmark with profiling (docs/admin/BENCHMARK.md section 4): one server or a
-three-node sharded cluster on this machine, on a lake of tools/bench/vargen.py (VaR) and tools/bench/trades.py (trades), with JFR, heap
+three-node sharded cluster on this machine, on a lake of tools/bench/vargen.py (VaR) and the application's tools/bench/trades.py (trades; DRISHTI_APP_HOME names its folder), with JFR, heap
 histograms after a full GC, the NMT summary and GC logs; one JSON line per measure (tools/bench/report.py's format) appended to --out.
 
     python3 tools/bench/var_bench.py load --data <bench>/vargen --lake <bench>/lake --engine java --out results.jsonl

@@ -19,7 +19,7 @@ restarted, and every answer checked against a single server holding all the data
 
     python tools/bench/net_soak.py --work <work folder>/net --users 20 --seconds 600
 
-The data (tools/bench/trades.py, small: --trades a day per system, two days): a lake ``shared`` (ENDUR and CALYPSO) read by servers a and b
+The data (the application's tools/bench/trades.py, DRISHTI_APP_HOME names its folder; small: --trades a day per system, two days): a lake ``shared`` (ENDUR and CALYPSO) read by servers a and b
 (replicas: the same tables), a lake ``murex`` (MUREX) read by c alone (a shard), and a lake ``all`` with all three for the reference server.
 Packs overlap: a trading + counterparty-risk, b trading, c trading + counterparty-risk (trading brings core and market_data); only packs whose
 tables the lakes hold, and each node switches off, with a connector file, every Delta connector whose tables its lake lacks (SOAK-10).
@@ -76,6 +76,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+#: the trade generator is the domain application's (this soak asks for trades, counterparties and netting sets): DRISHTI_APP_HOME names its folder
+APP_TRADES = Path(os.environ.get("DRISHTI_APP_HOME") or "") / "tools" / "bench" / "trades.py"
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "bench"))
 if str(ROOT / "tools") not in sys.path:
@@ -94,7 +96,7 @@ TOKEN_SECRET = "net-soak-token-secret-0123456789abcdef-0123"
 SESSION_SECRET = "net-soak-session-secret-0123456789abcdef-0123"
 ADMIN, PASSWORD = "drishti-dev-admin", "drishti-dev-admin123"
 VIEWER = "soak-viewer"                  # a token with the viewer role: no raw, so drishti.security.redact fields read masked
-#: drishti.security.redact on every server of the soak: fields its synthetic data holds (tools/bench/trades.py), so that masks mask
+#: drishti.security.redact on every server of the soak: fields its synthetic data holds (the application's tools/bench/trades.py), so that masks mask
 #: something (SOAK-09: the default list names fields such as 'trader' that these trades do not have, DRS-6011)
 REDACT = ("PRICE", "TRADER_ID", "NAME")
 #: per kind, the masked fields that are columns of its history: a viewer's history must show them masked on every row and in every diff.
@@ -248,8 +250,8 @@ class Soak:
         self.jar = str(jars[0])
         self.dates = a.dates.split(",")
         if a.days:                                         # the N business days to the last --dates (trades.py's calendar)
-            import trades
-            self.dates = trades.business_days(self.dates[-1], a.days)
+            import synthlake                               # the framework's calendar; the application's trades.py takes the same days
+            self.dates = synthlake.business_days(self.dates[-1], a.days)
         self.known_at = None                               # the instant "known at" history requests name: set once the lakes are built
         self.mask_coverage: dict | None = None             # the reference's viewer histories and how many mask what they must
         self.pairs: dict = {}                              # admin/viewer pairs asked back to back (SOAK2-01), see pair_count
@@ -267,11 +269,13 @@ class Soak:
         mark = self.work / "lakes" / "dates.json"
         if mark.exists() and json.loads(mark.read_text(encoding="utf-8")) != {"dates": self.dates, "trades": self.a.trades}:
             raise SystemExit(f"{self.work / 'lakes'} holds other dates or sizes: give a new --work")
+        if not os.environ.get("DRISHTI_APP_HOME") or not APP_TRADES.is_file():
+            raise SystemExit("set DRISHTI_APP_HOME to the folder of the application: its tools/bench/trades.py makes the trades of this soak")
         for lake, systems in (("all", "endur,calypso,murex"), ("shared", "endur,calypso"), ("murex", "murex")):
             root = self.work / "lakes" / lake
             if (root / "trading").exists():
                 continue
-            subprocess.run([sys.executable, str(ROOT / "tools/bench/trades.py"), "--lake", str(root), "--tmp", str(self.work / "tmp" / lake),
+            subprocess.run([sys.executable, str(APP_TRADES), "--lake", str(root), "--tmp", str(self.work / "tmp" / lake),
                             "--days", str(len(self.dates)), "--end", self.dates[-1], "--min", str(self.a.trades), "--max", str(self.a.trades),
                             "--counterparties", str(self.a.counterparties), "--systems", systems], check=True, stdout=subprocess.DEVNULL)
         mark.write_text(json.dumps({"dates": self.dates, "trades": self.a.trades}), encoding="utf-8")

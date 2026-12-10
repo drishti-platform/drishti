@@ -45,7 +45,7 @@ PY = sys.executable
 
 #: the generators whose source is read (data generators; tests and fixtures under them are skipped)
 GENERATORS = ["tools/packgen/**/*.py", "tools/samplegen/*.py", "tools/testdata/*.py", "tools/realdata/*.py", "tools/loaders/common/*.py", "tools/loaders/external/*.py", "tools/loaders/news/*.py",
-              "tools/sutragen.py", "tools/schemapack.py", "tools/bench/trades.py", "tools/convertcmd.py", "tools/lake/samplefeed.py",
+              "tools/sutragen.py", "tools/schemapack.py", "tools/bench/synthlake.py", "tools/convertcmd.py", "tools/lake/samplefeed.py",
               "modules/*/packs/*/tools/*.py", "config/packs/*/*/tools/*.py",
               "examples/packs/*/tools/*.py"]
 

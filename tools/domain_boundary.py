@@ -62,6 +62,8 @@ G20_TIER1_ALLOW: dict[str, str] = {
     "config/lakes/demo.yaml": "i9f: M2 Lake per-module tables / F2 planner",
     "docs/admin/TABLE_CATALOGUE.md": "i9f: M2 Lake per-module tables / F2 planner",
     "kernel/drishti-server/src/main/resources/capacity/**": "i9f: M2 Lake per-module tables / F2 planner",
+    "kernel/drishti-common/src/main/resources/com/ash/drishtiplatform/framework/common/support/module-id-renames.properties":
+        "i10: the table of module ids renamed to underscore form names the old and the new id of each",
 }
 
 SKIP_DIRS = {"node_modules", "target", "__pycache__", ".pytest_cache", "vendor"}

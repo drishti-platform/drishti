@@ -33,8 +33,8 @@ import clusterlakes  # noqa: E402
 #: a cluster file as an application with source-system trade connectors ships it (the framework's own deploy/stack/stack.yaml is stock-only)
 STACK = """seed: drishti-main
 lakes:
-  shared: { systems: endur,calypso, per-day: 1500, days: 60, counterparties: 300 }
-  murex:  { systems: murex, per-day: 1500, days: 60, counterparties: 300 }
+  shared: { kinds: alpha,beta, per-day: 1500, days: 60, groups: 300 }
+  murex:  { kinds: gamma, per-day: 1500, days: 60, groups: 300 }
 nodes:
   - name: drishti-main
     port: 18480
@@ -86,21 +86,21 @@ def test_the_lake_ends_on_the_clusters_business_today_and_an_older_one_is_built_
     assert clusterlakes.wanted_end(stack, stack["lakes"]["shared"]) == "2026-11-06"
     assert clusterlakes.wanted_end({}, {"end": "2026-11-08"}) == "2026-11-06", "a Sunday rolls back to the Friday"
     lake = tmp_path / "lakes" / "shared"
-    _table(lake, "trading", "trade_endur", "2026-10-16")
-    (lake / "trading" / "old-only").mkdir()
+    _table(lake, "synthetic", "record-alpha", "2026-10-16")
+    (lake / "synthetic" / "old-only").mkdir()
     assert clusterlakes.last_day(lake) == "2026-10-16"
     calls = []
 
     def run(cmd, check, env):
         target = Path(cmd[cmd.index("--lake") + 1])
         calls.append((target.name, cmd[cmd.index("--end") + 1]))
-        _table(target, "trading", "trade_endur", cmd[cmd.index("--end") + 1])
+        _table(target, "synthetic", "record-alpha", cmd[cmd.index("--end") + 1])
 
     said = []
     with mock.patch.object(clusterlakes.subprocess, "run", run):
         clusterlakes.build_lake(stack, "shared", lake, tmp_path / "tmp", "python", said.append)
         assert calls == [("shared-next", "2026-11-06")] and "it ended on 2026-10-16" in said[0]
-        assert clusterlakes.last_day(lake) == "2026-11-06" and not (lake / "trading" / "old-only").exists()
+        assert clusterlakes.last_day(lake) == "2026-11-06" and not (lake / "synthetic" / "old-only").exists()
         assert sorted(p.name for p in lake.parent.iterdir()) == ["shared"], "no -next or -old folder is left"
         clusterlakes.build_lake(stack, "shared", lake, tmp_path / "tmp", "python", said.append)
         assert len(calls) == 1, "a lake that ends on the day is kept"

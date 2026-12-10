@@ -16,13 +16,13 @@
 """The synthetic lakes of a cluster file (``lakes:``) and what a node reading one switches off (tools/launch/clusterctl.py).
 
 A node with ``lake: <name>`` reads the demo lake file with its root, ``DRISHTI_DELTA_ROOT``, set to ``<data>/stack/lakes/<name>``: the
-synthetic trades of tools/bench/trades.py (trading, with the counterparties and netting sets they name). Two rules keep such a node
+neutral synthetic records of tools/bench/synthlake.py (kinds of records, with the groups they name; no domain). Two rules keep such a node
 healthy:
 
 * **The lake ends on the cluster's business today.** Its last day is the lake entry's ``end:``, else the cluster's
   ``DRISHTI_BUSINESS_TODAY`` (the day every server treats as today), else this machine's date, rolled back to a business day. A lake
   that ends on another day is built again beside the old one (``<name>-next``) and swapped in, so a node never reads a lake whose days
-  its servers do not ask for (the node holds no trade of "today", and the cluster's grouped pages miss it).
+  its servers do not ask for (the node holds no record of "today", and its pages of the day miss it).
 * **A connector whose tables the lake does not hold is off on the node.** Every connector the node may run (the modules' templates,
   its packs' connectors and the node's own connector files) that reads a lake rooted at ``DRISHTI_DELTA_ROOT`` (the demo lake and the
   official results lakes) with none of its ``lake-tables`` in the synthetic lake is switched off, with the cluster file's ``off:``
@@ -66,8 +66,8 @@ def read_stack(text: str) -> dict:
 
 
 # -- the lake's days ---------------------------------------------------------------------------------------------------------------
-def _trades():
-    spec = importlib.util.spec_from_file_location("drishti_bench_trades", ROOT / "tools" / "bench" / "trades.py")
+def _synthlake():
+    spec = importlib.util.spec_from_file_location("drishti_bench_synthlake", ROOT / "tools" / "bench" / "synthlake.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -77,12 +77,12 @@ def wanted_end(stack: dict, spec: dict, today: Callable[[], datetime.date] = dat
     """The lake's last business day: the entry's end:, else the cluster's business today, else this machine's date (a business day)."""
     end = spec.get("end") or (stack.get("settings") or {}).get(TODAY_ENV) or os.environ.get(TODAY_ENV) or today().isoformat()
     cal = (stack.get("settings") or {}).get("DRISHTI_CALENDAR") or os.environ.get("DRISHTI_CALENDAR", "USNY")
-    return _trades().business_days(str(end), 1, cal)[0]
+    return _synthlake().business_days(str(end), 1, cal)[0]
 
 
 def last_day(lake: Path) -> str | None:
-    """The newest business_date partition of the lake's trade tables; None when it has none."""
-    days = [m.group(1) for t in (lake / "trading").glob("*/business_date=*") if (m := PART.search(t.name))]
+    """The newest business_date partition of the lake's synthetic tables; None when it has none."""
+    days = [m.group(1) for t in (lake / _synthlake().DOMAIN).glob("*/business_date=*") if (m := PART.search(t.name))]
     return max(days) if days else None
 
 
@@ -94,7 +94,7 @@ def build_lake(stack: dict, name: str, lake: Path, tmp_root: Path, python: str, 
     if not spec:
         if have:
             return
-        raise SystemExit(f"lake {name} is not in stack.yaml (lakes) and {lake} has no trades")
+        raise SystemExit(f"lake {name} is not in stack.yaml (lakes) and {lake} has no synthetic records")
     end = wanted_end(stack, spec)
     if have == end:
         return
@@ -104,9 +104,9 @@ def build_lake(stack: dict, name: str, lake: Path, tmp_root: Path, python: str, 
     tmp.mkdir(parents=True, exist_ok=True)
     n, days = str(spec.get("per-day", 1500)), str(spec.get("days", 2))
     why = "" if have is None else f" (it ended on {have}; the cluster's today is {end})"
-    say(f"building lake {name}: {spec['systems']}, {n} trades a day for {days} days to {end}{why} ({lake})")
-    subprocess.run([python, str(ROOT / "tools" / "bench" / "trades.py"), "--lake", str(target), "--tmp", str(tmp), "--days", days, "--end", end,
-                    "--min", n, "--max", n, "--systems", spec["systems"], "--counterparties", str(spec.get("counterparties", 300))],
+    say(f"building lake {name}: {spec['kinds']}, {n} records a day for {days} days to {end}{why} ({lake})")
+    subprocess.run([python, str(ROOT / "tools" / "bench" / "synthlake.py"), "--lake", str(target), "--tmp", str(tmp), "--days", days, "--end", end,
+                    "--min", n, "--max", n, "--kinds", spec["kinds"], "--groups", str(spec.get("groups", 300))],
                    check=True, env={**os.environ, "TMPDIR": str(tmp)})
     shutil.rmtree(tmp, ignore_errors=True)
     if target != lake:

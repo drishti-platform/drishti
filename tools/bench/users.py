@@ -13,7 +13,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Simultaneous users against a server (its API) or a console (its pages), on a lake made by tools/bench/trades.py: each user loops for
+"""Simultaneous users against a server (its API) or a console (its pages), on a lake made by the application's tools/bench/trades.py: each user loops for
 the given seconds over a mix of 80 % single trades (a random system and date), 10 % counterparty-trades pages, 5 % netting sets and
 5 % searches of one counterparty's trades, and the result is one JSON line: requests a second and, per kind of request, p50/p95/p99
 and failures (an HTTP error, a timeout, a page saying DRS-1004, a page that sent the user to sign in again).
@@ -207,7 +207,7 @@ def main(argv=None) -> int:
     ap.add_argument("--password", default="")
     ap.add_argument("--users", type=int, default=10)
     ap.add_argument("--seconds", type=int, default=60)
-    ap.add_argument("--ids", type=int, default=300_000, help="trade ids per system that exist every day (trades.py --min)")
+    ap.add_argument("--ids", type=int, default=300_000, help="trade ids per system that exist every day (the trade generator's --min)")
     ap.add_argument("--counterparties", type=int, default=10_000)
     ap.add_argument("--dates", default="2026-10-07,2026-10-08,2026-10-09,2026-10-13,2026-10-14,2026-10-15,2026-10-16")
     ap.add_argument("--history-share", type=float, default=0.0, help="the share of requests that ask a history (0.15 in the Drishti*net soak)")

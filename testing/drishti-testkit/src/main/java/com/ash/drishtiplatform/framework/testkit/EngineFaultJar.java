@@ -92,7 +92,7 @@ public final class EngineFaultJar {
                     entry(j, "META-INF/drishti-engine/" + id + ".engine.yaml", descriptor.replace("@ID@", id).replace("@API@", api).getBytes(StandardCharsets.UTF_8));
                 }
                 entry(j, "META-INF/services/com.ash.drishtiplatform.api.engine.Engine",
-                        "com.ash.drishtiplatform.framework.faults.EngineFault\ncom.ash.drishti.faults.EngineFaultOk\n".getBytes(StandardCharsets.UTF_8));
+                        "com.ash.drishtiplatform.framework.faults.EngineFault\ncom.ash.drishtiplatform.framework.faults.EngineFaultOk\n".getBytes(StandardCharsets.UTF_8));
             }
             return jar;
         } finally {

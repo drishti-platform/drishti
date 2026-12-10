@@ -34,6 +34,18 @@ public class PackBiContentPort {
         return new ModuleSpi(PackBiContent.class, Contributions.Surface.SPI);
     }
 
+    /** The summary a module gives of what a pack upload carries of it (BI items): read by the upload check, which no longer sees the module's own context. */
+    @Bean
+    ModuleSpi packPartSpi() {
+        return new ModuleSpi(com.ash.drishtiplatform.framework.server.deploy.PackPart.class, Contributions.Surface.SPI);
+    }
+
+    /** The kinds a report reads, for routing a report's query to the node that holds its data. */
+    @Bean
+    ModuleSpi reportKindsSpi() {
+        return new ModuleSpi(com.ash.drishtiplatform.framework.server.net.ReportKinds.class, Contributions.Surface.SPI);
+    }
+
     /** The BI items a pack carries: loaded through the product's bundle import; on a site without it, not loaded. */
     @Bean
     PackBiContent packBiContent() {

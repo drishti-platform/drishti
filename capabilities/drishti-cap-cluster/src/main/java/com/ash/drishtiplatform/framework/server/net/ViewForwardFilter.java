@@ -147,6 +147,9 @@ public final class ViewForwardFilter extends OncePerRequestFilter {
         }
         if ("bi".equals(t.get().area())) {
             ReportKinds known = reports == null ? null : reports.getIfAvailable();
+            if (known == null) {                       // the module that holds the reports lives in its own context: it registers its object, which this context's provider does not see
+                known = com.ash.drishtiplatform.api.extension.Extensions.of(ReportKinds.class).stream().findFirst().orElse(null);
+            }
             java.util.Set<String> kinds = known == null ? java.util.Set.of() : known.kinds(p, t.get().id());
             NetRouting.Plan bi = routing.report(t.get().id(), kinds, p);
             if (bi.route() == NetRouting.Route.VIEW) {

@@ -16,7 +16,7 @@
   </parent>
   <artifactId>drishti-cap-analytics-host</artifactId>
   <name>drishti-cap-analytics-host</name>
-  <description>Capability analytics-host (i10 W5.1): what Drishti Analytics needs from the host, kept beside and not in the engine. Today the run records (analytics.host.runs: Run, RunStore, RunRecords, the result key, tiers, the run properties) and the standing-query identity (analytics.host.mq); the runtime half of the model query (bi.mqhost) and the run service follow when the engine seam (W5.3) cuts their hold on the plan and engine packages. May depend on: model (kernel/drishti-server guards/capability-modules.yaml). No auto-configuration.</description>
+  <description>Capability analytics-host (i10 W5): what Drishti Analytics needs from the host, kept beside and not in the engine: the runs (analytics.host.runs: the run records, store, service sources and the result key, tiers and properties), the model-query and SQL runtime (analytics.host.mq, analytics.host.sql), and the pivot sources, stores, views and forms the engine reads its rows through (analytics.host.pivot). It holds no auto-configuration: the wiring is the server's. May depend on: entitlements, cluster, collab, model, lake-access, rachana-host (kernel/drishti-server guards/capability-modules.yaml).</description>
   <dependencies>
     <!-- capabilities below -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-model</artifactId><version>${project.version}</version></dependency>

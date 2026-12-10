@@ -27,8 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
 
 /**
  * The server's figures for Rachana's {@code measure(...)} and {@code cell(...)} (docs/architecture/ARCHITECTURE.md part 3), registered into the engine at
@@ -49,12 +47,22 @@ public final class RachanaFigures implements FigureSource {
     private final PivotCore core;
     private final PivotViews views;
     private final java.util.function.BooleanSupplier on;
+    private final java.util.function.Supplier<Principal> person;
 
-    /** @param on true while the pivot engine runs (config/engines/pivot.yaml) */
-    public RachanaFigures(PivotCore core, PivotViews views, java.util.function.BooleanSupplier on) {
+    /**
+     * @param on true while the pivot engine runs (config/engines/pivot.yaml)
+     * @param person the person of the request being answered, or null when there is none (the web layer's; this capability holds no web types)
+     */
+    public RachanaFigures(PivotCore core, PivotViews views, java.util.function.BooleanSupplier on, java.util.function.Supplier<Principal> person) {
         this.core = core;
         this.views = views;
         this.on = on;
+        this.person = person;
+    }
+
+    /** As above, with no person to answer for: every figure is refused (an evaluation outside a request). */
+    public RachanaFigures(PivotCore core, PivotViews views, java.util.function.BooleanSupplier on) {
+        this(core, views, on, () -> null);
     }
 
     @Override
@@ -148,8 +156,8 @@ public final class RachanaFigures implements FigureSource {
         if (!on.getAsBoolean()) {
             throw new IllegalArgumentException(fn + "(...) is answered by the pivot engine, which is switched off on this server");
         }
-        RequestAttributes a = RequestContextHolder.getRequestAttributes();
-        if (a != null && a.getAttribute(Principal.ATTRIBUTE, RequestAttributes.SCOPE_REQUEST) instanceof Principal p) {
+        Principal p = person.get();
+        if (p != null) {
             return p;
         }
         throw new IllegalArgumentException(fn + "(...) is answered for a signed-in person; this evaluation has none");

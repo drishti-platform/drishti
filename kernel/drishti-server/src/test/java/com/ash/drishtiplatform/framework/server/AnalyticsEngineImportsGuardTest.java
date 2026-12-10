@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Test;
 /**
  * The analytics engine ({@code com.ash.drishtiplatform.engines.analytics}, the jar of drishti-platform-engines' {@code engine-analytics}) is called in
  * process by ONE module of the framework: the capability {@code analytics-host}. No other main source names its package, whether by {@code import}
- * or by full name. The only others allowed are the files of {@link #WIRING}: drishti-server's wiring that still builds the engine's objects (the list
- * shrinks as the doors move into the host; it never grows); Rupaka never. A source scanner, like {@code CapabilityDependencyGuardTest}: it needs no
+ * or by full name. The only others allowed are the files of {@link #DOORS} (drishti-server's doors that still build the engine's objects) and the four {@link #EXCEPTIONS}
+ * that are more than a door (both lists shrink as the code moves into the host; they never grow); Rupaka never. A source scanner, like {@code CapabilityDependencyGuardTest}: it needs no
  * build output. Written in i10 W5.2, when nothing names the engine yet.
  */
 @Tag("kernel")
@@ -43,27 +43,33 @@ class AnalyticsEngineImportsGuardTest {
     /** The one module that may import the engine. */
     private static final String HOST = "capabilities/drishti-cap-analytics-host/";
     /**
-     * The wiring that may import it until the doors move into the host (paths from the repository root; drishti-server's pivot doors, the two table
-     * editors, and two lower modules that read the engine's models: drishti-engine's panel binder and drishti-tables' model answers). Fixed at the
-     * import switch (i10 W5.3 step 10); it shrinks, it never grows.
+     * The doors that may import it until they move into the host (paths from the repository root): drishti-server's pivot controllers and
+     * configurations, the table editor and facts, and two lower modules that read the engine's models (drishti-engine's panel binder and
+     * drishti-tables' model answers). Fixed at the import switch (i10 W5.3 step 10); it shrinks, it never grows.
      */
-    private static final Set<String> WIRING = Set.of(
+    private static final Set<String> DOORS = Set.of(
             "compute/drishti-tables/src/main/java/com/ash/drishtiplatform/framework/tables/answer/ModelAnswers.java",
             "kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/rachana/DrishtiBinder.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/BinsForm.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/functions/PivotFunctionsConfiguration.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/M4Form.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotConfiguration.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotController.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotDetailForm.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotFunctionsController.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveConfiguration.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveController.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleConfiguration.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleController.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/TableSources.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/tables/EditorService.java",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/tables/MeasureFacts.java");
+
+    /**
+     * The exceptions to "doors only": four server classes that are more than a door (they hold the engine's forms and table sources for the pivot
+     * screens). Named here so the guard does not hide them; they move into the host (i11) and leave this list. It never grows.
+     */
+    private static final Set<String> EXCEPTIONS = Set.of(
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/BinsForm.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/M4Form.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotDetailForm.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/TableSources.java");
 
     @Test
     void onlyTheAnalyticsHostNamesTheEngine() throws IOException {
@@ -77,7 +83,7 @@ class AnalyticsEngineImportsGuardTest {
                     continue;
                 }
                 files++;
-                if (rel.startsWith(HOST) || WIRING.contains(rel)) {
+                if (rel.startsWith(HOST) || DOORS.contains(rel) || EXCEPTIONS.contains(rel)) {
                     continue;
                 }
                 if (Files.readString(f, StandardCharsets.UTF_8).contains(ENGINE)) {
@@ -87,5 +93,6 @@ class AnalyticsEngineImportsGuardTest {
         }
         assertThat(files).as("the scan found the framework's main sources").isGreaterThan(1000);
         assertThat(problems).as("only analytics-host may name " + ENGINE).isEmpty();
+        assertThat(EXCEPTIONS).as("the exceptions to doors-only are the four named, and exist").hasSize(4).allSatisfy(f -> assertThat(root.resolve(f)).isRegularFile());
     }
 }

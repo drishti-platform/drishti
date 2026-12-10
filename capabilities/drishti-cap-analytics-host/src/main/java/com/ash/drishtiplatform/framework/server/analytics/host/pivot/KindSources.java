@@ -20,6 +20,7 @@ import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
+import com.ash.drishtiplatform.framework.engine.pivot.PivotProperties;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;

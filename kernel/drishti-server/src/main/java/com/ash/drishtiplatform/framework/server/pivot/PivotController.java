@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.pivot.KindSources
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotInline;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotSessions;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViews;
-import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotProperties;
+import com.ash.drishtiplatform.framework.engine.pivot.PivotProperties;
 import com.ash.drishtiplatform.api.analytics.preview.CellKey;
 import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;

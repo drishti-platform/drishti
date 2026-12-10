@@ -79,8 +79,10 @@ edit(K+'dist/XlsxChartsTest.java',lambda t:wrap(t,'ExportWorkbook.write('))
 edit('modules/banking/java/banking-service/src/test/java/com/ash/drishtiplatform/framework/server/capacity/CapacityControllerTest.java',lambda t:wrap(t,'unzip('))
 for f in ['dist/DistApiTest','dist/StatementApiTest','dist/StatementRowsTest']:
     edit(K+f+'.java',lambda t:wrap(t,'unzip('))
-edit('compute/drishti-bicompute/src/test/java/com/ash/drishtiplatform/framework/bicompute/PivotExportTest.java',lambda t:wrap(t,'unzip('))
+# the pivot export test lives with the analytics engine (drishti-platform-engines, java/engine-analytics): patched when <repo> is that checkout
+if (root/'java/engine-analytics').is_dir():
+    edit('java/engine-analytics/src/test/java/com/ash/drishtiplatform/engines/analytics/PivotExportTest.java',lambda t:wrap(t,'unzip('))
 import shutil
-d=root/'compute/drishti-bicompute/src/test/java/com/ash/drishtiplatform/framework/testkit';d.mkdir(parents=True,exist_ok=True)
+d=root/'kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/testkit' if (root/'kernel/drishti-server').is_dir() else root/'java/engine-analytics/src/test/java/com/ash/drishtiplatform/framework/testkit'
+d.mkdir(parents=True,exist_ok=True)
 shutil.copy(sys.argv[2],d/'XlsxCapture.java')
-

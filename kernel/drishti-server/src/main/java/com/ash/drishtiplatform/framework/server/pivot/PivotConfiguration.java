@@ -18,10 +18,11 @@ package com.ash.drishtiplatform.framework.server.pivot;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.KindSources;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PanelSources;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.DatasetLayers;
+import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotSettings;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViews;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotCellComments;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.RachanaFigures;
-import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotProperties;
+import com.ash.drishtiplatform.framework.engine.pivot.PivotProperties;
 import com.ash.drishtiplatform.api.analytics.preview.PivotSourceProvider;
 import com.ash.drishtiplatform.engines.analytics.cache.StateCache;
 import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
@@ -40,7 +41,6 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -50,7 +50,6 @@ import org.springframework.context.annotation.Configuration;
  * The engine itself is the analytics engine's {@link PivotCore} (engine-analytics); nothing here aggregates.
  */
 @Configuration
-@EnableConfigurationProperties(PivotProperties.class)
 public class PivotConfiguration {
 
     /** The partial-state cache's name in Admin → Caches and the one memory budget. */
@@ -98,7 +97,7 @@ public class PivotConfiguration {
 
     @Bean(destroyMethod = "close")
     public DuckDbExecutor pivotExecutor(PivotProperties props) {
-        return new DuckDbExecutor(props.executor());
+        return new DuckDbExecutor(PivotSettings.executor(props));
     }
 
     @Bean
@@ -167,7 +166,7 @@ public class PivotConfiguration {
         List<PivotProvider> providers = new ArrayList<>();
         contributed.orderedStream().map(PivotSourceProvider::provider).filter(java.util.Objects::nonNull).forEach(providers::add);   // a module's own sources first
         providers.add(new TabularProvider(exec, both(kinds, panels, tables.getIfAvailable())));
-        PivotCore core = new PivotCore(providers, states, props.core());
+        PivotCore core = new PivotCore(providers, states, PivotSettings.core(props));
         AdmissionGate g = gate.getIfAvailable();
         if (g != null) {
             core.admission((viewer, what) -> g.admit(Work.PIVOT_VIEW, viewer.user(), what));
@@ -225,6 +224,10 @@ public class PivotConfiguration {
         RachanaFigures figures = new RachanaFigures(core, views, () -> {
             com.ash.drishtiplatform.framework.server.engines.EngineRegistry r = engines.getIfAvailable();
             return r == null || !r.known("pivot") || r.running("pivot");
+        }, () -> {                                                   // the person of the request being answered (the web layer's, so the capability holds none)
+            org.springframework.web.context.request.RequestAttributes a = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            return a != null && a.getAttribute(com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE,
+                    org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST) instanceof com.ash.drishtiplatform.api.kernel.security.Principal p ? p : null;
         });
         scope.hold(com.ash.drishtiplatform.engines.analytics.rachana.EngineFunctions.figures(figures));
         return figures;

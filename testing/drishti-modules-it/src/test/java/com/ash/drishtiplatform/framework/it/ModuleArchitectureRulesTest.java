@@ -70,7 +70,7 @@ class ModuleArchitectureRulesTest {
     @Test
     void theModulesHaveTheirClasses() {
         assertThat(MODULES.stream().map(c -> c.getPackageName().split("\\."))
-                .filter(p -> p.length > 3 && p[2].equals("drishti")).map(p -> p[3]).distinct().toList()).contains("marketdata");
+                .filter(p -> p.length > 4 && p[2].equals("drishtiplatform") && p[3].equals("framework")).map(p -> p[4]).distinct().toList()).contains("marketdata");
     }
 
     @Test

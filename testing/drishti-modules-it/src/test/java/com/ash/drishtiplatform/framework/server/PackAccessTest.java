@@ -81,7 +81,7 @@ class PackAccessTest {
         String user = as("drishti-dev-admin", "admin");
         mvc.perform(get("/api/v1/admin/packs").header("Authorization", admin))
                 .andExpect(jsonPath("$[?(@.name=='logistics')].loaded").value(hasItem(true)))
-                .andExpect(jsonPath("$[?(@.name=='retail-banking')].loaded").value(hasItem(false)));    // on disk (examples), not loaded
+                .andExpect(jsonPath("$[?(@.name=='compute-demo')].loaded").value(hasItem(false)));    // on disk (examples), not loaded
         mvc.perform(put("/api/v1/admin/packs/logistics").header("Authorization", as("lena", "ops")).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"enabled\":false}")).andExpect(status().isForbidden());
 
@@ -104,8 +104,7 @@ class PackAccessTest {
 
     @Test
     // a module pack loads with its module, never from the overlay; the overlay loads a pack of the site's own folders: compute-demo (no kind
-    // of another pack). retail-banking extends core, whose counterparty the loaded finance pack defines too: refused, naming both (the
-    // trading pack was the clash before it left the framework with the banking module)
+    // of another pack).
     void adminsLoadAndUnloadPacksThroughTheOverlay() throws Exception {
         String admin = as("drishti-dev-admin", "admin");
         java.nio.file.Files.deleteIfExists(TestRun.root().resolve("packaccess-overlay/added.yaml"));
@@ -117,8 +116,7 @@ class PackAccessTest {
                 .contains("added:", "- compute-demo");
         mvc.perform(post("/api/v1/admin/packs/finance/load").header("Authorization", admin)).andExpect(status().isBadRequest());     // loaded
         mvc.perform(post("/api/v1/admin/packs/astrology/load").header("Authorization", admin)).andExpect(status().isBadRequest());   // no such pack
-        mvc.perform(post("/api/v1/admin/packs/retail-banking/load").header("Authorization", admin))                            // clashes with finance
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("defined by both")));
+        // the clash refusal ("defined by both") needed retail-banking, a pack of Drishti Banking since i10 (C1): its case lives with Banking's tests
         mvc.perform(post("/api/v1/admin/packs/finance/unload").header("Authorization", admin)).andExpect(status().isBadRequest());   // site config
         mvc.perform(post("/api/v1/admin/packs/compute-demo/load").header("Authorization", as("lena", "ops"))).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/admin/packs/compute-demo/unload").header("Authorization", admin)).andExpect(jsonPath("$.added").isEmpty());

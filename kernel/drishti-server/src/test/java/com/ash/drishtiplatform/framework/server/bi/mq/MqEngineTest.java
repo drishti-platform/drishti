@@ -265,6 +265,43 @@ class MqEngineTest {
                 .isInstanceOfSatisfying(MqException.class, x -> assertThat(x.problems().get(0).code()).isEqualTo("DRS-9155"));
     }
 
+    private static final String TOP_BY_NOTIONAL = "{ mq: 1, model: desk-risk, select: { fields: [trades.desk], measures: [Notional, MTM] }, where: [{ field: trades.desk, op: top, n: %d, by: Notional }]%s }";
+    private static final String MTM_NEGATIVE = ", having: [{ measure: MTM, op: lt, value: 0 }]";
+
+    @Test
+    void aTopIsRankedInsideTheHavingSoFailingGroupsTakeNoSlot() {
+        // Notional order is A, C, B; only C and B have a negative MTM. Ranking before the having gave one row (C); inside it, the two passing groups.
+        assertThat(byFirst(ask(MqHarness.RITA, TOP_BY_NOTIONAL.formatted(2, MTM_NEGATIVE)), 1).keySet()).containsExactlyInAnyOrder("DESK-C", "DESK-B");
+        // the pnl-vs-exposure shape: the one top group fails the having; the passing group still answers (it was 0 rows)
+        assertThat(byFirst(ask(MqHarness.RITA, TOP_BY_NOTIONAL.formatted(1, MTM_NEGATIVE)), 1).keySet()).containsExactly("DESK-C");
+        // both orders of writing the having and the top
+        assertThat(rows(ask(MqHarness.RITA, "{ mq: 1, model: desk-risk, select: { fields: [trades.desk], measures: [Notional, MTM] }, having: [{ measure: MTM, op: lt, value: 0 }],"
+                + " where: [{ field: trades.desk, op: top, n: 2, by: Notional }] }"))).hasSize(2);
+        // a having that nothing passes still gives no rows
+        assertThat(rows(ask(MqHarness.RITA, TOP_BY_NOTIONAL.formatted(2, ", having: [{ measure: Trades, op: gt, value: 1000 }]")))).isEmpty();
+    }
+
+    @Test
+    void aTopWithoutAHavingAsksTheSameGroupedRequestAsBefore() {
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery> asked = new java.util.ArrayList<>();
+        compileTop(TOP_BY_NOTIONAL.formatted(2, ""), asked);
+        assertThat(asked).hasSize(1);
+        assertThat(asked.get(0).filters()).isEmpty();
+        asked.clear();
+        MqCompiler.Compiled c = compileTop(TOP_BY_NOTIONAL.formatted(2, MTM_NEGATIVE), asked);
+        assertThat(asked.get(0).filters()).extracting(f -> f.field() + " " + f.op()).containsExactly("MTM lt");
+        assertThat(c.main().filters()).extracting(f -> f.field() + " " + f.op()).as("the final list keeps its order: tops, then having").containsExactly("trades.desk in", "MTM lt");
+    }
+
+    private MqCompiler.Compiled compileTop(String y, List<com.ash.drishtiplatform.api.analytics.ModelQuery> asked) {
+        MqBound b = h.bind(model, MqHarness.RITA, "m");
+        MqValidator.Checked c = MqValidator.validate(b.view(), MqParser.parse(y), b.context(), MqProperties.defaults());
+        return MqCompiler.compile(b.view(), c, b.context(), MqProperties.defaults(), tq -> {
+            asked.add(tq);
+            return b.runner().run(c.dataset(), tq, false);
+        });
+    }
+
     @Test
     void everyTotalIsThePivotEnginesFromItsOwnRows() {
         Map<String, Object> a = ask(MqHarness.RITA, "{ mq: 1, model: desk-risk, select: { fields: [trades.desk, trades.currency], measures: [MTM, AvgMTM] }, totals: subtotals }");

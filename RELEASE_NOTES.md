@@ -15,22 +15,6 @@
 -->
 # Drishti 2.9.11.i10a: release notes
 
-<!-- Release lead: the COMPATIBILITY row (below) goes into the index repository's platform.yaml, with the real tags (the index repository's i10/develop already holds it, status pending).
-  COMPATIBILITY row, draft (platform.yaml `releases:`; COMPATIBILITY.md is generated from it by make_compatibility.py):
-    i10a:
-      status: pending            # released + date at the tag
-      note: "Drishti i10a: the structure release (extension API, Drishti AI, platform engines and Rūpaka are products of their own; the server is carved into capability jars)"
-      tools: v1.2.0
-      rachana: v1.7.0
-      lake: v0.9.5
-      elements: v3.8.1
-      api: v0.9.0
-      ai: v0.9.0
-      engines: v0.2.0
-      drishti: v2.9.11.i_10a
-      genui: v1.2.2
--->
-
 Release date: 2026-12-11. Tag: `v2.9.11.i_10a`.
 
 *The structure release.* i10a changes where things live, not what the answers are. The extension API, Drishti AI, the platform engines and Rūpaka (BI and GenBI) are products
@@ -75,8 +59,9 @@ The index repository's `COMPATIBILITY.md` row `i10a` lists the same tags.
 - **A cluster node's `lake: demo`** is the data folder's own demo lake, shared by every node that names it. An application's cluster file (Banking's `deploy/stack/banking-stack.yaml`) uses it.
 - **A module install merges into the site's distribution** (`tools/distmerge.py`), never replacing the base set; Banking's and Rūpaka's `tools/app.py install` call it.
 - **New settings**: `drishti.commands.suggest-grace`. Coordinates, not settings, changed: every product's Maven group id now starts with `com.ash.drishtiplatform` (for example `com.ash.drishtiplatform.lake`) (a build that names the old ones stops with the artefact it cannot find).
-- **Windows**: `docs/WINDOWS_DEPLOYMENT_i10a.md` (and PDF) is the numbered, PowerShell-only walkthrough with no `.exe`; each application has its own (Banking 1.1.0, Rūpaka 0.9.0, Genomics 0.1.2, GenUI sample 1.2.2). The source bundles
-  the walkthroughs unpack (`drishti-<release>-source.zip`, `drishti.banking-i10a-source.zip`, `drishti.rupaka-i10a-source.zip`) come from the index repository's `make_bundle.py`.
+- **Windows**: `docs/WINDOWS_DEPLOYMENT_i10a.md` (and PDF) is the numbered, PowerShell-only walkthrough with no `.exe`; each application has its own (Banking 1.1.0, Rūpaka 0.9.0, Genomics 0.1.2, GenUI sample 1.2.2). The files it unpacks are
+  the release assets of the platform release (the index repository's `make_bundle.py` makes them): `drishti-platform-i10a-source.zip` (the framework), `drishti-banking-1.1.0-source.zip`, `drishti-rupaka-0.9.0-source.zip`,
+  `drishti-genomics-0.1.2-source.zip`, and `drishti-platform-i10a-wheels-windows-x64-py313.zip` (the offline wheel pack for Python 3.13 on Windows x64), with `SHA256SUMS.txt`.
 
 ## What changes for developers
 
@@ -91,9 +76,11 @@ The index repository's `COMPATIBILITY.md` row `i10a` lists the same tags.
 - **Load-sensitive tools tests.** A handful of the Python tools tests that start a JVM (the one-command tests, pack make, the Iceberg load) fail on a loaded machine and pass alone; run them one at a time.
 - **The Rūpaka standalone host is not in i10a.** Rūpaka 0.9.0 is the `rupaka` module on a framework (and Banking requires it); the application that hosts Rūpaka by itself on files, JDBC and REST comes later.
 - **Twelve framework mechanisms are covered only through Banking.** Their tests need form-bearing, trading data and run against Banking's packaged server (`tests/framework-bound` copies are in the Banking repository's `tests/DECISIONS.tsv`); a framework-only checkout does not run them until a neutral form-bearing pack exists.
-- **The Analytics engine is off by default until it is measured** at scale; the pivot engine path of i9f's answers is proven equal on the goldens and ~2,100 renders.
+- **The Analytics engine is off by default until it is measured** at scale. The pivot path already uses it in process (its answers are proven equal to i9f's on the goldens and ~2,100 renders); only the engine door (`Engine.run`, `config/engines/analytics.yaml`) is off.
 - **The cluster Net tests are parked for Drill B** (the release drill of the final i10): the cluster leg of Drill A (three nodes, forwarding, scatter) passed; the automated Net suite is not run for i10a.
 - **`python3 tools/testdata/make_testdata.py --check` fails on a framework-only checkout** (it reads a file of Banking); `Delta`'s `DeltaSourcePlugin.start` logs a non-fatal NPE (`SourceContext.settings()` null, retried) that predates i10.
+- **The Rūpaka-off admin snapshot goldens are skipped.** The admin snapshot goldens include the BI settings item, so with the `rupaka` module off they have nothing to compare; recording an off-set is open. The Rūpaka-off answers themselves (`DRS-1025`, pivots, model queries) were proven on the release build.
+- **The extension API's Javadoc check does not pass yet.** `python3 tools/api_docs.py check-java` needs the Javadoc of `drishti-api` (`DRISHTI_API_HOME`), and the `drishti-api` repository has no `api-docs` profile of its own (the profile is the framework's). Built with that profile, Javadoc stops on four `{@link}` references to types that now live in the framework (`ColumnScans`, `BrokerWaiting`, `HealthCalls`; in `SourcePlugin`, `HistoryReads`, `Lifecycle`), and the check then names two packages without a description (`com.ash.drishtiplatform.api.extension`, `...api.text`). No public member is otherwise uncommented. The fix is open for the next API release; without `DRISHTI_API_HOME` the check stops with an error instead of a message.
 - **Drishti Risk 0.2.5:** when two requests for different currencies need a book at the same moment and the 256 MB market-risk budget is full, the second is refused with HTTP 503 (`DRS-1022`); retry.
 
 ## Upgrade steps from i9f

@@ -231,7 +231,7 @@ def test_a_click_on_another_cell_pins_the_card_as_the_docked_panel(browser, stac
     pg.wait_for_selector(".dg-liveset[data-peeked]", timeout=5000)
     pg.locator(".rc-host .dg-row[data-key]").first.locator(".dg-cell").nth(2).click()
     pg.mouse.move(5, 5)
-    pg.wait_for_timeout(900)
+    pg.wait_for_timeout(900)  # wait-ok: proves the pinned card is NOT closed by the 400 ms leave grace (a negative needs time to pass)
     assert pg.locator(".dg-live-panel[data-record]").count() == 1 and pg.locator(".dg-liveset[data-peeked]").count() == 0, "pinned: it stays"
     assert not pg.errors
 
@@ -245,10 +245,10 @@ def test_on_a_phone_a_long_press_shows_the_card_and_a_tap_goes_to_the_full_page(
     pg.wait_for_selector(".dg-live-panel[data-record]", timeout=4000)
     a.dispatch_event("pointerup", {"pointerType": "touch", "bubbles": True})
     a.dispatch_event("click", {"bubbles": True, "cancelable": True})
-    pg.wait_for_timeout(500)
+    pg.wait_for_timeout(500)  # wait-ok: proves the released long press followed nothing (a negative needs time to pass)
     assert "/s" in pg.url and not pg.url.split("?")[0].endswith(href.split("?")[0]), "the long press followed nothing"
-    pg.evaluate("() => { const r = document.querySelector('a.dg-live-id').getBoundingClientRect(); window.scrollBy(0, r.top - 300); }")
-    pg.wait_for_timeout(300)
+    pg.evaluate("() => { const r = document.querySelector('a.dg-live-id').getBoundingClientRect(); window.scrollBy({ top: r.top - 300, behavior: 'instant' }); }")
+    pg.wait_for_function("() => document.querySelector('a.dg-live-id').getBoundingClientRect().top < 600")
     box = pg.locator(ID_LINK).first.bounding_box()
     pg.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     pg.wait_for_url("**" + href.split("?")[0], timeout=15000)

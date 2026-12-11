@@ -37,7 +37,7 @@ is [QUICKSTART_DEVELOPERS.pdf](QUICKSTART_DEVELOPERS.pdf).
 
 Drishti is one repository of the **Drishti platform** (github.com/drishti-platform). The products Drishti is built on are
 their own repositories with their own versions and gates; Drishti uses most as jars (and the Elements as a JavaScript bundle), and Drishti Engines as
-four engine JARs it loads from `lib/engines`. Which version of each goes
+three engine JARs it loads from `lib/engines`. Which version of each goes
 with which Drishti is stated in one place, the index repository's
 [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md); this page never repeats a version.
 
@@ -47,7 +47,8 @@ with which Drishti is stated in one place, the index repository's
 | [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
 | [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
 | [drishti-api](https://github.com/drishti-platform/drishti-api) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
-| [drishti-platform-engines](https://github.com/drishti-platform/drishti-platform-engines) | the first-party platform engines (`capacity`, `indicators`, `query` and `python`), built on the engine API | Java 21, Python | four engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
+| [drishti-ai](https://github.com/drishti-platform/drishti-ai) | Drishti AI: model providers, guards, the MCP client and the tool packs; the server compiles against its API and its exec jar carries the implementation (build with `-Ddrishti.ai.skip=true` for a server without it) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-platform-engines](https://github.com/drishti-platform/drishti-platform-engines) | the first-party platform engines (`capacity`, `indicators` and `python`), built on the engine API | Java 21, Python | three engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
 | [drishti-elements](https://github.com/drishti-platform/drishti-elements) | Drishti Elements, the JavaScript libraries every screen is made of | JavaScript | the release bundles (a WebJar) |
 | [drishti](https://github.com/drishti-platform/drishti) | the server, the console, the modules and the demo data | Java 21, Python | `lib/` and `modules/` |
 
@@ -79,7 +80,7 @@ The platform lives in one folder, every repository a sibling of the index reposi
 
 ```
 <platform folder>/                           (Windows: <platform folder>\)
-    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-api/  drishti-platform-engines/
+    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-api/  drishti-ai/  drishti-platform-engines/
 ```
 
 **A. From the source bundle** (no git needed): download the bundle ZIP from the index repository's release and unpack it into
@@ -95,7 +96,7 @@ cd drishti-platform
 python3 clone_all.py --release <release>         # Windows: py -3.13 clone_all.py --release <release>; --parent <folder> puts them elsewhere
 ```
 
-`--release` is required (a release name from `platform.yaml`; `--develop` clones every repository at `develop` instead). `make_bundle.py` (the
+`--release` is required (a release name from `platform.yaml`; `--develop` clones every repository at `develop` instead, `--develop --branch i10/develop` at another branch). `make_bundle.py` (the
 same index repository) makes the ZIP of A from the clones. An application of one field (a module set with its own console part) is its own repository, built on one exact release of this
 framework and installed into a framework folder; it is not part of this one. To work on a branch rather than the tags, clone the repository you change by hand
 into the same folder: `git clone https://github.com/drishti-platform/drishti.git`.
@@ -140,8 +141,8 @@ chromium`); `md_to_pdf.py --check` and the other file checks of section 5 need n
 ## 2. Build
 
 The products install into `$DRISHTI_LOCAL_MAVEN_REPO` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
-`drishti.lake.version`, `drishti.engine.version`), in this order: **tools, Rachana, Lake, the engine API (drishti-api), then Drishti** (each builds on
-the one before). **Drishti Engines** is built from its own tag the same way (`cd <platform folder>/drishti-platform-engines/java && ./mvnw -q clean package -DskipTests`); its four engine JARs are
+`drishti.lake.version`, `drishti.api.version`, `drishti.ai.version`), in this order: **tools, Rachana, Lake, the API (drishti-api), Drishti AI, the platform engines, then Drishti** (each builds on
+the one before). **Drishti Engines** is built from its own tag the same way (`cd <platform folder>/drishti-platform-engines/java && ./mvnw -q clean package -DskipTests`); its three engine JARs are
 files, never a Maven dependency of Drishti, and the Drishti build copies them from `<platform folder>/drishti-platform-engines` into `lib/engines` (below): **build it before Drishti**, or the
 Drishti build stops and says where it looked (`-Ddrishti.engines.home=<folder>` names another checkout, `-Ddrishti.install.skip=true` leaves `lib/engines` alone). The index repository does the Maven part:
 
@@ -151,7 +152,7 @@ python3 build_all.py --release <release> [--skip-tests] [--repo-local]       # W
 ```
 
 `build_all.py` checks that each repository is at the release's tag (it stops and says so if not: `clone_all.py --release <release>` puts them there), then runs
-`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-api/java` and `drishti-platform-engines/java` in the order
+`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-api/java`, `drishti-ai/java` and `drishti-platform-engines/java` in the order
 `platform.yaml` lists (their tests included unless `--skip-tests`), and then `mvnw -B clean verify` in `drishti`: the whole Drishti suite, not `build all`. It repeats what is already built (nothing is skipped), builds neither the
 Elements bundles (Drishti vendors them, [ELEMENTS_IN_DRISHTI.md](architecture/THIN_CONSOLE_DESIGN.md)) nor the Lake wheel, and does not start Drishti.
 `--repo-local` installs into `<parent>/.m2-drishti` instead of `$DRISHTI_LOCAL_MAVEN_REPO`; `--dry-run` prints the commands. For the Drishti jar and modules alone, with the products already
@@ -162,7 +163,8 @@ names its launchers):
 cd <platform folder>/drishti-tools/java && git checkout <tag> && ./mvnw -q install -DskipTests
 cd <platform folder>/drishti-rachana/java                 && git checkout <tag> && ./mvnw -q install -DskipTests
 cd <platform folder>/drishti-lake/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
-cd <platform folder>/drishti-engine/java                  && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-api/java                     && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-ai/java                      && git checkout <tag> && ./mvnw -q install -DskipTests
 cd <platform folder>/drishti-platform-engines/java                 && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to $DRISHTI_LOCAL_MAVEN_REPO
 cd <platform folder>/drishti                              && python tools/drishti.py build all
 ```
@@ -190,11 +192,11 @@ python tools/drishti.py build all        # Windows: py -3.13 tools\drishti.py bu
 ls lib/*-exec.jar modules/*.dmod
 ```
 
-**The engines.** The same build puts the four engine JARs of Drishti Engines (at `drishti.engines.version`) in `lib/engines/` (the folder an engine is read from at start; `lib/ext` is not
+**The engines.** The same build puts the three engine JARs of Drishti Engines (at `drishti.engines.version`) in `lib/engines/` (the folder an engine is read from at start; `lib/ext` is not
 read for engines). What each setting does, the answers cache, prepared dates, kept
 images and the linear-algebra fallback: [OPERATIONS_GUIDE.md section 6.5](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions).
 
-**You should see** Maven's progress, then `lib/drishti-server-<version>-exec.jar`, `lib/engines/` with the four engine JARs, and one `modules/<id>-<version>.dmod` per module with `modules/first-party.yaml`: `build all` runs one `mvnw clean package` for the server and the modules, and the Maven build itself installs the exec jar into `lib/`, where every start finds it, and the packages into `modules/` (the same command with no Python: `./mvnw clean package -DskipTests -pl :drishti-app,:drishti-modules -am`, or IntelliJ's **Drishti: build all**). The jar holds no module; `build jar` alone builds only the jar, `build modules` only the packages; a start refuses packages older than their module folder and names the one to rebuild; `--offline` builds without the network. The first build downloads
+**You should see** Maven's progress, then `lib/drishti-server-<version>-exec.jar`, `lib/engines/` with the three engine JARs, and one `modules/<id>-<version>.dmod` per module with `modules/first-party.yaml`: `build all` runs one `mvnw clean package` for the server and the modules, and the Maven build itself installs the exec jar into `lib/`, where every start finds it, and the packages into `modules/` (the same command with no Python: `./mvnw clean package -DskipTests -pl :drishti-app,:drishti-modules -am`, or IntelliJ's **Drishti: build all**). The jar holds no module; `build jar` alone builds only the jar, `build modules` only the packages; a start refuses packages older than their module folder and names the one to rebuild; `--offline` builds without the network. The first build downloads
 its libraries (several minutes); later ones take about a minute. Every Maven command and
 what it builds: [DEVELOPER_GUIDE.md › Maven commands](guides/DEVELOPER_GUIDE.md#22-maven-commands).
 

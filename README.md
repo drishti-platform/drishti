@@ -183,7 +183,7 @@ Details: [IDE_GUIDE.md](docs/guides/IDE_GUIDE.md).
 | learn by doing: your Home, switches and connector edits | [tutorial 26](docs/tutorials/26-your-home.md), [tutorial 27](docs/tutorials/27-switches-and-connector-edits.md) |
 | everything else | [docs/README.md](docs/README.md) |
 
-The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA_GUIDE.pdf), [developer quickstart](docs/QUICKSTART_DEVELOPERS.pdf) and [how it fits](HOW_IT_FITS.pdf): the documents handed to someone who has no running Drishti yet. Every other guide is read in Help, and `python3 tools/docs/md_to_pdf.py docs/X.md out.pdf` makes a PDF of any one.
+The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA_GUIDE.pdf), [Windows walkthrough](docs/WINDOWS_DEPLOYMENT_i10a.pdf), [developer quickstart](docs/QUICKSTART_DEVELOPERS.pdf) and [how it fits](HOW_IT_FITS.pdf): the documents handed to someone who has no running Drishti yet. Every other guide is read in Help, and `python3 tools/docs/md_to_pdf.py docs/X.md out.pdf` makes a PDF of any one.
 
 ## By the numbers
 

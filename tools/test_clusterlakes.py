@@ -109,6 +109,18 @@ def test_the_lake_ends_on_the_clusters_business_today_and_an_older_one_is_built_
         assert calls[-1] == ("murex", "2026-11-06")
 
 
+def test_the_lake_named_demo_is_the_data_folders_own_and_is_never_built(tmp_path):
+    import clusterctl
+    at = clusterctl.Layout(str(tmp_path / "stack.yaml"), str(tmp_path / "data"))
+    with mock.patch.object(clusterctl, "at", at):
+        assert clusterctl.lake_dir("demo") == tmp_path / "data" / "delta" / "demo"
+        assert clusterctl.lake_dir("shared") == tmp_path / "data" / "stack" / "lakes" / "shared"
+        with pytest.raises(SystemExit, match="build it first"):
+            clusterctl.build_lake({}, "demo")
+        (tmp_path / "data" / "delta" / "demo").mkdir(parents=True)
+        clusterctl.build_lake({}, "demo")                        # there: nothing to build, nothing said
+
+
 def test_start_node_hands_the_off_list_to_the_server(tmp_path):
     import clusterctl
     at = clusterctl.Layout(str(tmp_path / "stack.yaml"), str(tmp_path / "data"))

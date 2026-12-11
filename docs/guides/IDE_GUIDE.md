@@ -718,7 +718,7 @@ side by side under one folder:
     drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-api/  drishti-platform-engines/
 ```
 
-`drishti-api` is the engine API and its kit; `drishti-platform-engines` holds the platform engines (`capacity`, `indicators`, `query`, `python`) ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
+`drishti-api` is the engine API and its kit; `drishti-platform-engines` holds the platform engines (`capacity`, `indicators`, `python`) ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 
 ### 9.1 One window per repository, the usual way
 
@@ -769,7 +769,7 @@ this guide's server and console launchers run Drishti (sections 2.1, 3.1, 2.4, 3
 
 ### 9.6 The engine JARs: build Engines, run Drishti on them
 
-The platform engines run as JARs in the server's `lib/engines` folder (`<home>/lib/engines`; without them the server still starts and says which engine is missing). The folder holds the four JARs of Drishti Engines (`capacity`, `indicators`, `query`, `python`); an application that brings engines of its own adds its JARs there (see that application's guide).
+The platform engines run as JARs in the server's `lib/engines` folder (`<home>/lib/engines`; without them the server still starts and says which engine is missing). The folder holds the three JARs of Drishti Engines (`capacity`, `indicators`, `python`); an application that brings engines of its own adds its JARs there (see that application's guide).
 
 - **A release or a normal build:** build Engines first (**Engines: build all**, in its own project), then `Drishti: build all` (or `Platform build all`, which does all in order):
   the Drishti build copies the JARs from `<platform folder>/drishti-platform-engines` into `lib/engines` and stops with the folder it looked in when one is not built.

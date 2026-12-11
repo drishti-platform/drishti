@@ -837,7 +837,7 @@ and secrets and embedded applications declared in configuration; Python and Java
 
 ### 6.5 Engines, modules and editions
 
-- **Compute engines** (the pivot engine, the capacity, indicators, query and Python engines, the in-memory lake, the data inbox, Flight, OpenBLAS) are
+- **Compute engines** (the pivot engine, the capacity, indicators and Python engines, the in-memory lake, the data inbox, Flight, OpenBLAS) are
   switched on or off per server in **Admin → Engines** (an entry of the switch ledger); the engine's file holds its settings:
   [ADMIN_GUIDE.md](ADMIN_GUIDE.md), the ledger itself in [SWITCHES.md](../architecture/SWITCHES.md).
 - **Modules.** Drishti runs as a core plus modules; four ship in `modules/`: **market_data**, **reference_data**,
@@ -875,11 +875,11 @@ and secrets and embedded applications declared in configuration; Python and Java
 
 #### Engine JARs: where they live, upgrade and rollback
 
-The release carries **four engine JARs** in its engine lib folder, `releases/<version>/lib/engines`
-(`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`), the four platform engines of Drishti Engines: `capacity`, `indicators`, `query` and `python`. A module that
+The release carries **three engine JARs** in its engine lib folder, `releases/<version>/lib/engines`
+(`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`), the three platform engines of Drishti Engines: `capacity`, `indicators` and `python`. A module that
 brings engines of its own installs them beside these (see that application's guide); two JARs for one engine block it (`ENG-1006`). A release carries the
 set it was tested with, so installing a release installs its engines. Each engine has its own `config/engines/<engine>.yaml` and switch (Admin → Engines);
-`query` is shipped switched off, and `python` follows `compute.enabled` (off as shipped). **Upgrade**: the release switch of [section 18](#18-upgrades-and-rollback) moves the engine JARs with
+`python` follows `compute.enabled` (off as shipped). **Upgrade**: the release switch of [section 18](#18-upgrades-and-rollback) moves the engine JARs with
 the release; an engine JAR is read at start only, so a node picks up a new one at its next start. **Rollback**: switch the release link back (the
 previous release's JARs come with it). A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
 installation: Admin → Engines shows each engine's JAR, state and card.

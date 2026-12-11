@@ -355,13 +355,21 @@ def _lakeconfig():
     return importlib.import_module("lakeconfig")
 
 
+DEMO_LAKE = "demo"      # the reserved lake name: the data folder's own demo lake (``drishti.py lake demo``), shared by every node that names it
+
+
 def lake_dir(name: str) -> Path:
-    return at.stack_data / "lakes" / name
+    return at.data / "delta" / "demo" if name == DEMO_LAKE else at.stack_data / "lakes" / name
 
 
 def build_lake(stack: dict, name: str) -> None:
     """data/stack/lakes/<name>: synthetic records of stack.yaml's lakes entry (tools/bench/synthlake.py), ending on the cluster's business
-    today: built when missing or when it ends on another day (tools/launch/clusterlakes.py)."""
+    today: built when missing or when it ends on another day (tools/launch/clusterlakes.py). The lake named ``demo`` is not built here: it is the
+    data folder's demo lake, which ``lake demo`` (or an application's own command) builds; it must be there."""
+    if name == DEMO_LAKE:
+        if not lake_dir(name).is_dir():
+            raise SystemExit(f"lake demo: {lake_dir(name)} is not there: build it first (drishti.py lake demo, or the application's own demo-lake command)")
+        return
     clusterlakes.build_lake(stack, name, lake_dir(name), at.stack_data / "tmp", python(), say)
 
 

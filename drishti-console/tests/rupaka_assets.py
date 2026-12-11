@@ -84,8 +84,19 @@ def served() -> bool:
     return plugin_root() is not None and (bool(os.environ.get("APP_TEST_RUPAKA")) or (CONSOLE / "plugins" / "rupaka" / "plugin.yaml").is_file())
 
 
-#: a test that opens the module's pages (/bi/catalogue, /bi/r/..., /bi/designer, /admin/bi/runs ...) through a console: skipped where the module's console part is not served
-requires_rupaka_pages = pytest.mark.skipif(not served(), reason="the rupaka console part is not served here (set APP_TEST_RUPAKA to the rupaka checkout)")
+#: a test that opens the module's pages (/bi/catalogue, /bi/r/..., /bi/designer, /admin/bi/runs ...) through a console: where the module's console part is not served it is
+#: DESELECTED at collection (:func:`deselect_unserved`, called by the harness plugin), never run and skipped, so it is no skip in a drill's count; it runs in the rupaka leg
+requires_rupaka_pages = pytest.mark.requires_rupaka_pages
+
+
+def deselect_unserved(config, items) -> None:
+    """Drops the tests marked :data:`requires_rupaka_pages` from ``items`` when the rupaka console part is not served (reported as deselected)."""
+    if served():
+        return
+    gone = [i for i in items if i.get_closest_marker("requires_rupaka_pages") is not None]
+    if gone:
+        config.hook.pytest_deselected(items=gone)
+        items[:] = [i for i in items if i.get_closest_marker("requires_rupaka_pages") is None]
 
 
 def asset(name: str) -> Path:

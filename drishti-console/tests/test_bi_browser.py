@@ -25,7 +25,10 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_stack  # noqa: E402
+import rupaka_assets as RA  # noqa: E402
 from bi_stack import CONSOLE_URL, PASSWORD  # noqa: E402
+
+pytestmark = RA.requires_rupaka_pages  # the BI product's pages are the rupaka console part's: deselected where it is not served (tests/rupaka_assets.py)
 
 
 @pytest.fixture(scope="module")

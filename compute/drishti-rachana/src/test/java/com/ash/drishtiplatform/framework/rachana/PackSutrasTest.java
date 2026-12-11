@@ -85,6 +85,7 @@ class PackSutrasTest {
     void noKit() {
         com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().kit(null);
         com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().load(List.of());
+        com.ash.drishtiplatform.framework.rachana.DrishtiRachana.prepareFormats(List.of()).run();
     }
 
     @ParameterizedTest
@@ -98,6 +99,9 @@ class PackSutrasTest {
             }
         }
         com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().kit(KIT);
+        // the packs' own format names (config/formats.yaml), as the server reads them: a Sutra at level 1.4 or later names only known formats
+        com.ash.drishtiplatform.framework.rachana.DrishtiRachana.prepareFormats(withParents(pack).stream().map(p -> p.resolve("config").resolve("formats.yaml"))
+                .filter(Files::isRegularFile).map(Path::toString).toList()).run();
         try (SutraRegistry r = new SutraRegistry(new RachanaProperties(folders.stream().map(Path::toString).toList(), false,
                 null, null, null, null, null, null, null, null), com.ash.drishtiplatform.framework.rachana.LiveCompiler.current())) {
             assertThat(r.problems()).as(pack.getFileName() + " problems").isEmpty();

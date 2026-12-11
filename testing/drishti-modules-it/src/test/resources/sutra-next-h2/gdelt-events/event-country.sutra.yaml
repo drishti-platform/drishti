@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Built from the Drishti UI kit only (config/ui-kit/fragments): no screen code of its own.
-rachana: 1.3
+rachana: 1.6
 sutra: event-country
 version: 99
 description: "What the world's news reported about one country yesterday (GDELT): events, tone, conflict, categories, the world map by tone, the top stories."

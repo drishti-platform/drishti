@@ -90,6 +90,12 @@ def group_and_order(config, items: list) -> None:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
+    try:
+        import rupaka_assets
+    except ImportError:             # a test folder of an application: it has no framework BI tests
+        rupaka_assets = None
+    if rupaka_assets is not None:
+        rupaka_assets.deselect_unserved(config, items)      # the BI product's tests where its console part is not served: deselected, not skipped
     group_and_order(config, items)
 
 

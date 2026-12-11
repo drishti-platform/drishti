@@ -24,6 +24,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OLD = re.compile(r"(?<![A-Za-z0-9_])L?com(?:\\*\.|/)ash(?:\\*\.|/)(?!drishtiplatform(?![A-Za-z0-9_]))")
 SELF = "tools/drillkit/test_package_root_guard.py"
+# Files held to a release's exact bytes: the vendored Elements tree and the pinned Rachana and Elements documents (a released tag's text, checked
+# byte for byte by tools/test_docs_generated.py; they name the packages and Maven paths of that release) and the previous release's identity
+# schema (SchemaDiffTest compares it with the tag's text, comments included).
+PINNED = ("vendor/drishti-elements/", "docs/products/", "kernel/drishti-identity/src/test/resources/db/previous-release/")
 
 
 class PackageRootGuard(unittest.TestCase):
@@ -32,7 +36,7 @@ class PackageRootGuard(unittest.TestCase):
         bad = []
         for f in filter(None, files):
             p = ROOT / f
-            if f == SELF or not p.is_file() or p.is_symlink():
+            if f == SELF or f.startswith(PINNED) or not p.is_file() or p.is_symlink():
                 continue
             b = p.read_bytes()
             if b"\0" in b[:8192] or b"com" not in b:

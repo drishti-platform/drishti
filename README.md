@@ -77,7 +77,7 @@ PIVOT <GO>                                     →  any table or measure as a pi
 
 ## Version and pins
 
-This is **Drishti 2.9.11.i9f** (tag `v2.9.11.i_9f`), the domain-free framework, built after **v2.9.11.i_9e**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+This is **Drishti** (tag `v2.9.11.i_9f`), the domain-free framework, built after **v2.9.11.i_9e**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
 
 | Product | Version |
 |---|---|

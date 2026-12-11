@@ -258,7 +258,7 @@ compiled, side-effect-free expression language (**Rachana-EL**) — not scriptin
 A real Sutra, abbreviated (`modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`, after its copyright comment):
 
 ```yaml
-rachana: 1.3
+rachana: 1.6
 sutra: quote
 version: 1
 description: "A quote and recent price history for a ticker, as the yfinance connector computed them."

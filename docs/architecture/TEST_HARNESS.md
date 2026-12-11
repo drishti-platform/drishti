@@ -704,8 +704,8 @@ Every full drill proves that a compute engine, a pack and a connector are added 
 `data/drill/dropin.log`, which ends with the result table (step, check, pass or FAIL, detail). A failed check fails the drill.
 
 - **The install and the jar**: the same unpacked release as the anywhere lane (3.29), over the shared test lake; the server jar's hash is taken
-  first and compared last, so every step ran on one jar. The sample engine's JAR is built from `drishti-engine` at the ref pinned in
-  `tools/drillkit/dropin.json` (`DRISHTI_ENGINE_REPO` names a local clone, `--engine-jar` a built JAR). The pin moves with the engine version
+  first and compared last, so every step ran on one jar. The sample engine's JAR is built from the `engine-sample` module of `drishti-api` at the ref pinned in
+  `tools/drillkit/dropin.json` (`DRISHTI_API_REPO` names a local clone, else the `drishti-api` checkout, `--engine-jar` a built JAR). The pin moves with the engine version
   the release provides: `hostApi` is the engine API the server provides (named by step 4's words and the platform route), `jarApi` is the API the
   JAR built at that ref declares (the one step 4 rewrites); they move separately.
 - **1 copy**: the JAR into `<home>/lib/engines`, its engine file into `config/engines`, restart. The engine is `running`, `health()` says UP,

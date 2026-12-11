@@ -27,6 +27,9 @@ import pytest
 from conftest import CONSOLE
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 from wb_live import TOKEN_SECRET, _stack
+import rupaka_assets as RA
+
+pytestmark = RA.requires_rupaka_pages  # the BI product's pages are the rupaka console part's: deselected where it is not served (tests/rupaka_assets.py)
 
 TABLE = """# shipped for the browser test
 rachana: 3

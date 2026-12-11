@@ -27,7 +27,7 @@ java:
   - module: drishti-compute
     title: "Shard machinery"
     summary: "The measure-agnostic sharding: the shard map and its cut (ShardMap), rendezvous ownership (ShardOwners), handover (ShardHandover), the coordinator's scatter-gather (ShardGather) and the peers' fan-out."
-  - module: drishti-server
+  - module: drishti-cap-cluster
     title: "Sharded measures"
     summary: "ShardedMeasure, what one measure brings to the sharding machinery, and the members' view (ShardMembership, ShardPeers)."
 python:

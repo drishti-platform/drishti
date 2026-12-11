@@ -79,6 +79,8 @@ REFUSED = re.compile(r"switched off|turned off|not enabled|is off|disabled|not a
                      r"verified by the console only|is for people who may edit|no official|declares no settings|service (role|identity)|embedding is off", re.I)
 #: a route the console does not mount (embedding, a module) answers its own "no page" 404; one a module of the source tree owns may be absent
 NOT_MOUNTED = re.compile(r"has no page at|\"error\":\"Not Found\"")
+#: the BI product's API prefix (the rupaka module's): a bare 404 under it means the module is not installed
+BI_PREFIX = re.compile(r"/api/v1/bi/")
 #: the server says what input the call lacks
 #: an answer's error code: Drishti's (DRS- and four digits) or the live tables protocol's (rdp.query.invalid)
 ERROR_CODE = re.compile(r"DRS-\d+|\brdp\.[a-z]+\.[a-z]+\b")
@@ -494,6 +496,8 @@ def check(t: Target, e: dict, res: Resolver) -> dict:
             return done("not served", "HTTP 404: GenUI is switched off here (drishti.genui.enabled), its routes are not mounted")
         if NOT_MOUNTED.search(text) and status == 404 and (e["path"].startswith(("/embed", "/m/")) or e["source"].startswith("modules/")):
             return done("not served", f"HTTP 404: the route is not mounted here (embedding or a module that is not installed)")
+        if status == 404 and NOT_MOUNTED.search(text) and BI_PREFIX.search(text):     # the BI product's API is the rupaka module's: where it is not installed the server has no such route
+            return done("not served", "HTTP 404: the BI API (/api/v1/bi) is the rupaka module's and it is not installed here")
         unsupplied = any(k not in q for k in e["params"])
         if status in (400, 404, 422) and (unsupplied or (ERROR_CODE.search(text) and (INPUT_HINT.search(text) or q or guessed))):
             return done("needs input", f"HTTP {status}: the call needs input the sweep cannot know: {text[:130]}")

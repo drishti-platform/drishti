@@ -72,7 +72,7 @@ class AdmissionLoop(unittest.TestCase):
         self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
         # the drill takes every folder from the environment only (tools/drill-i9b.env names none): give it folders of its own
         env = {"DRISHTI_RISK_HOME": "risk", "DRISHTI_ENGINES_HOME": "engines", "DRISHTI_LOCAL_MAVEN_REPO": "m2", "DRISHTI_TOOLS_HOME": "tools",
-               "DRISHTI_ENGINE_REPO": "engine", "DRISHTI_LAKE_CACHE": "lakecache", "PLAYWRIGHT_BROWSERS_PATH": "browsers", "DRILL_PYOVERLAY": "pyoverlay"}
+               "DRISHTI_API_REPO": "engine", "DRISHTI_LAKE_CACHE": "lakecache", "PLAYWRIGHT_BROWSERS_PATH": "browsers", "DRILL_PYOVERLAY": "pyoverlay"}
         for k, v in env.items():
             (d / v).mkdir()
             env[k] = str(d / v)

@@ -38,6 +38,9 @@ from alerts_stack import REPORT, AlertsStack  # noqa: E402
 from bi_report_helpers import clean, open_report, settled, sign_in  # noqa: E402
 from bi_report_stack import CONSOLE_URL  # noqa: E402
 from fake_smtp import FakeSmtp  # noqa: E402
+import rupaka_assets as RA  # noqa: E402
+
+pytestmark = RA.requires_rupaka_pages  # the BI product's pages are the rupaka console part's: deselected where it is not served (tests/rupaka_assets.py)
 
 
 @pytest.fixture(scope="module")

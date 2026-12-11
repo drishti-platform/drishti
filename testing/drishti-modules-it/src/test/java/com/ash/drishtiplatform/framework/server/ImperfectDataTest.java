@@ -64,6 +64,9 @@ class ImperfectDataTest {
         try (Stream<Path> packs = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDirs().stream()) {
             dirs = packs.filter(p -> Files.isDirectory(p.resolve("sutras"))).sorted().map(p -> p.resolve("sutras").toString()).toList();
         }
+        // the packs' own format names (config/formats.yaml), as the server reads them: a Sutra at level 1.4 or later names only known formats
+        com.ash.drishtiplatform.framework.rachana.DrishtiRachana.prepareFormats(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDirs().stream()
+                .map(p -> p.resolve("config").resolve("formats.yaml")).filter(Files::isRegularFile).map(Path::toString).toList()).run();
         try (SutraRegistry r = new SutraRegistry(new RachanaProperties(dirs, false,
                 null, null, null, null, null, null, null, null), com.ash.drishtiplatform.framework.rachana.LiveCompiler.current())) {
             return new ArrayList<>(r.all());

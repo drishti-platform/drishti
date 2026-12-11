@@ -52,7 +52,9 @@ from fake_smtp import FakeSmtp  # noqa: E402
 SECRET = HOOK_SECRET
 
 #: one own stack with test_dist_browser.py (dist_stack.GROUP: one worker, one start)
-pytestmark = pytest.mark.xdist_group(GROUP)
+import rupaka_assets as RA  # noqa: E402
+
+pytestmark = [pytest.mark.xdist_group(GROUP), RA.requires_rupaka_pages]  # the BI product's pages are the rupaka console part's: deselected where it is not served (tests/rupaka_assets.py)
 
 
 @pytest.fixture(scope="module")

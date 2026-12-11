@@ -43,12 +43,14 @@ class ReferenceSutrasTest {
 
     @BeforeAll
     static void load() {
+        com.ash.drishtiplatform.framework.rachana.DrishtiRachana.prepareFormats(java.util.List.of("../../examples/packs/finance/config/formats.yaml")).run();   // the pack's format names, as the server reads them
         registry = new SutraRegistry(new RachanaProperties(List.of("../../examples/packs/finance/sutras"), false, null, null, null, null, null, null, null, null), com.ash.drishtiplatform.framework.rachana.LiveCompiler.current());
         matcher = new SutraMatcher(registry, com.ash.drishtiplatform.framework.rachana.LiveCompiler.current(), F);
     }
 
     @AfterAll
     static void close() {
+        com.ash.drishtiplatform.framework.rachana.DrishtiRachana.prepareFormats(java.util.List.of()).run();
         registry.close();
     }
 

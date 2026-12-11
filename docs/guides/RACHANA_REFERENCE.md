@@ -235,7 +235,7 @@ The fragment of the document that the Sutra reads looks like this (abridged; the
 ```
 
 ```yaml
-rachana: 1.3
+rachana: 1.6
 # ---- Identity -----------------------------------------------------------------------------------------
 sutra: economy                   # the name: lower-case kebab, 2-64 characters
 version: 1                       # name@version is unique; old versions stay loadable, so saved views reproduce
@@ -381,7 +381,7 @@ Rachana ships typed fragment libraries: **core** (figures, records, tables, basi
 their fragments qualified, with the major:
 
 ```yaml
-rachana: 1.3
+rachana: 1.6
 sutra: record-card-example
 version: 1
 libraries: [core@1]
@@ -5359,7 +5359,7 @@ in the Build home, My drafts, personal until you share it.
 
 ```yaml
 # My screen, written by the Sutra designer (Describe). Edit it in Build, or describe it again.
-rachana: 1.3
+rachana: 1.6
 sutra: my-economy-econ-usa
 version: 1
 description: ECON ECON-USA · refresh 30s

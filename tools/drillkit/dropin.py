@@ -96,15 +96,19 @@ class Report:
 # ---- the engine JAR: built from drishti-engine at the pin, and the incompatible one made from it -------------------------------------
 
 def build_engine_jar(work: Path, override: Path | None = None) -> Path:
-    """The sample engine's JAR. ``override`` (or DRISHTI_ENGINE_JAR) names a built one; else drishti-engine is cloned at the pinned ref
-    (DRISHTI_ENGINE_REPO: a local clone to read instead of GitHub) and built with its own wrapper, tests skipped (the engine repository's drill proves it)."""
+    """The sample engine's JAR. ``override`` (or DRISHTI_ENGINE_JAR) names a built one; else drishti-api is cloned at the pinned ref
+    (DRISHTI_API_REPO, else the drishti-api checkout of DRISHTI_API_HOME: a local clone to read instead of GitHub) and its engine-sample module is
+    built with its own wrapper, tests skipped (the API repository's drill proves it)."""
     given = override or (Path(os.environ["DRISHTI_ENGINE_JAR"]) if os.environ.get("DRISHTI_ENGINE_JAR") else None)
     if given:
         if not given.is_file():
             raise SystemExit(f"dropin: the engine JAR {given} does not exist")
         return given
-    src = work / "drishti-engine"
-    repo = os.environ.get("DRISHTI_ENGINE_REPO") or PIN["engineRepo"]
+    src = work / "drishti-api"
+    sys.path.insert(0, str(HERE.parent))
+    import api_home                                  # tools/api_home.py: the one named root of the drishti-api checkout
+    home = api_home.home()
+    repo = os.environ.get("DRISHTI_API_REPO") or (str(home) if (home / ".git").exists() else PIN["engineRepo"])
     subprocess.run(["git", "clone", "-q", repo, str(src)], check=True)
     subprocess.run(["git", "-C", str(src), "checkout", "-q", PIN["engineRef"]], check=True)
     mvnw = src / "java" / ("mvnw.cmd" if os.name == "nt" else "mvnw")

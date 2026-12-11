@@ -51,6 +51,11 @@ class DocumentedSutrasTest {
         // the framework's fragment block files and the news-and-markets pack's, so the examples written with use: fragments compile
         assertThat(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().load(List.of(Path.of(TestRoots.repo(), "config", "ui-kit", "fragments"),
                 Path.of(TestRoots.repo(), "modules", "news_and_events", "packs", "news-and-markets", "sutras")))).isEmpty();
+        // the packs' own format names (config/formats.yaml), as the server reads them: a Sutra at level 1.4 or later names only known formats
+        try (Stream<Path> packs = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDirs().stream()) {
+            com.ash.drishtiplatform.framework.rachana.DrishtiRachana.prepareFormats(packs.map(p -> p.resolve("config").resolve("formats.yaml")).filter(Files::isRegularFile)
+                    .map(Path::toString).toList()).run();
+        }
         try {
         SutraParser parser = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.parser();
         SutraExpressions check = new SutraExpressions(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler());
@@ -73,6 +78,7 @@ class DocumentedSutrasTest {
         assertThat(checked).isGreaterThanOrEqualTo(2);
         } finally {
             com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().load(List.of());
+            com.ash.drishtiplatform.framework.rachana.DrishtiRachana.prepareFormats(List.of()).run();
         }
     }
 }

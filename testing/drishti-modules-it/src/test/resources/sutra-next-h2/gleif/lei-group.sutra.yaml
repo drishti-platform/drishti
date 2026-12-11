@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Hand-written from the Drishti UI kit (config/ui-kit/fragments) and the pack's own fragments (sutras/common).
-rachana: 1.3
+rachana: 1.6
 sutra: lei-group
 version: 99
 description: "An ownership group, computed from the entities when asked: the ultimate parent with its whole tree, every member, and counts by country and legal form."

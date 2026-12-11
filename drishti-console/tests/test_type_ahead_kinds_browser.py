@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The command line's type-ahead for EVERY kind, in a real browser, one generic path: typing ``<CODE> <id prefix>`` character by character shows the
-ids of that kind that match, and the list narrows with each character (TRD 1, TRD 12, TRD 122; CPTY CP-H, ...; NSET NS-AUR ...). A stand-in server
+ids of that kind that match, and the list narrows with each character (TRD 1, TRD 12, TRD 122; CPTY CP-H, ...; BNDL BN-AUR ...). A stand-in server
 answers as the real one does (the ids of the kind that contain what follows the mnemonic). Playwright through the shared browser fixture."""
 import socket
 import threading
@@ -29,7 +29,7 @@ from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared brows
 
 KINDS = {"TRD": ("trade", [f"{p}{n}" for p in ("1000", "CLY-3000", "MX-2000") for n in range(100, 140)] + ["1001220", "1001221"]),
          "CPTY": ("counterparty", ["CP-ALDERSHOT", "CP-AURORA", "CP-HALCYON", "CP-HARBORPT", "CP-HARBOURLINE-LDN", "CP-HOUSE", "CP-NORTHBRIDGE"]),
-         "NSET": ("netting-set", ["NS-ALDERSHOT-FRA", "NS-ALDERSHOT-LDN", "NS-AURORA-FRA", "NS-AURORA-LDN", "NS-AURORA-NY", "NS-HOUSE-NY"]),
+         "BNDL": ("bundle", ["BN-ALDERSHOT-FRA", "BN-ALDERSHOT-LDN", "BN-AURORA-FRA", "BN-AURORA-LDN", "BN-AURORA-NY", "BN-HOUSE-NY"]),
          "BOOK": ("book", ["BOOK-RATES-1", "BOOK-RATES-2", "BOOK-FX-1"])}
 
 
@@ -81,11 +81,11 @@ def _shown(page, code, prefix):
     want = f"{code} {prefix}".strip().lower()
     page.wait_for_function("""(w) => { const i = document.querySelector('[data-command] .cmd-input'); const l = document.querySelector('[data-command] .cmd-list');
         return i && i.value.trim().toLowerCase() === w && !l.hidden && l.querySelector('[role=option]'); }""", arg=want, timeout=5000)
-    page.wait_for_timeout(250)          # the debounce: a later answer for the same text would replace this one
+    page.wait_for_timeout(250)          # wait-ok: the debounce window of the suggest call: a later answer for the same text would replace this one (no page signal marks it)
     return [t.split("\n")[1].strip() for t in page.locator("[data-command] .cmd-list [role=option]").all_inner_texts() if "\n" in t]
 
 
-@pytest.mark.parametrize("code,steps", [("TRD", ["1", "12", "122"]), ("CPTY", ["CP-", "CP-H", "CP-HAR"]), ("NSET", ["NS-", "NS-A", "NS-AUR"]), ("BOOK", ["BOOK-", "BOOK-R"])])
+@pytest.mark.parametrize("code,steps", [("TRD", ["1", "12", "122"]), ("CPTY", ["CP-", "CP-H", "CP-HAR"]), ("BNDL", ["BN-", "BN-A", "BN-AUR"]), ("BOOK", ["BOOK-", "BOOK-R"])])
 def test_typing_a_mnemonic_and_an_id_prefix_shows_ids_that_narrow(browser, kinds_console, code, steps):
     page = browser.new_page()
     page.goto(kinds_console + "/admin/connectors")

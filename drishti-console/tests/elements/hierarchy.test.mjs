@@ -20,7 +20,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import * as T from '../../../vendor/drishti-elements/3.8.0/elements/drishti-tree/src/drishti_index.js';
+import * as T from '../../../vendor/drishti-elements/3.8.1/elements/drishti-tree/src/drishti_index.js';
 import { ROOT as ELEMENTS_ROOT } from './pin.mjs';
 
 const MEASURES = [{ field: 'n', label: 'Count' }, { field: 'v', label: 'Risk', additive: false, childSum: true }, { field: 'u', label: 'Use', additive: false, bar: { max: 1, status: 'us', tones: { within: 'good', near: 'warn', breach: 'bad' } } }];
@@ -201,7 +201,7 @@ test('the outline: a filter keeps the matches and the nodes above them; Enter op
 });
 
 test('one outline: drishti-designer\'s Outline is drishti-tree\'s TreeOutline; nested nodes read as rows with their own fields', async () => {
-  const K = await import('../../../vendor/drishti-elements/3.8.0/elements/drishti-designer/src/drishti_index.js');
+  const K = await import('../../../vendor/drishti-elements/3.8.1/elements/drishti-designer/src/drishti_index.js');
   assert.equal(K.Outline, T.TreeOutline);
   assert.equal(K.moveNode, T.moveNode);
   const src = T.nodesSource([{ id: 's', label: 'Section', fixed: true, cls: 'ol-sec', attrs: { 'data-ol-sec': 'a' }, children: [{ id: 'p', label: 'Trades', detail: 'A table' }] }]);

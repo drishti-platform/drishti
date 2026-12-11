@@ -27,7 +27,7 @@ on one machine or a cluster. Drishti never invents a number: it shows what its s
 plain JavaScript libraries for a grid with a pivot, charts, maps, forms and live tables. Together they give BI-style dashboards and
 reports, and they make GenUI safe: an AI assistant writes a Sutra through MCP tools, Rachana checks and compiles it, Elements draws it,
 with no generated code to trust. The same parts work outside Drishti: Rachana and Elements in your own Flask or FastAPI application
-([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
+([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.7.0/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
 Lake as a Delta and Iceberg library in Java or Python, Tools as shared Java utilities.
 
 **Ask.** Type a question on the command line (`ask <question>`) and the answer opens as a generated board that you can keep and save as a Sutra
@@ -77,17 +77,20 @@ PIVOT <GO>                                     →  any table or measure as a pi
 
 ## Version and pins
 
-This is **Drishti** (tag `v2.9.11.i_9f`), the domain-free framework, built after **v2.9.11.i_9e**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+This is **Drishti** (tag `v2.9.11.i_10a`), the domain-free framework, built after **v2.9.11.i_9f**. i10a is the structure release: the extension API (`drishti-api`), Drishti AI (`drishti-ai`) and the platform engines are products of their own, the server is carved into capability jars, Rūpaka (BI and GenBI) is a module, and every product's coordinates are `com.ash.drishtiplatform.<product>`. The products it is built from, with the versions that go together (the pins are in `pom.xml`; all are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
 
 | Product | Version |
 |---|---|
-| Rachana (the Sutra language, language level 1.5; Drishti compiles at 1.4) | 1.6.1 |
-| Drishti Elements (JavaScript libraries) | 3.8.0 |
-| Drishti Lake | 0.9.4 |
-| Drishti Tools | 1.1.0 |
-| Drishti Engine (engine API and kit) | 0.1.3 |
-| Drishti Engines (the four platform engines) | 0.1.0 |
-| GenUI sample | 1.2.1 |
+| Rachana (the Sutra language, language level 1.6) | 1.7.0 |
+| Drishti Elements (JavaScript libraries) | 3.8.1 |
+| Drishti Lake | 0.9.5 |
+| Drishti Tools | 1.2.0 |
+| Drishti API (module API, engine API and kit, HTTP spec, Python SDK; engine API contract 0.1.3) | 0.9.0 |
+| Drishti AI (optional add-on: providers, guards, MCP client, tool packs) | 0.9.0 |
+| Drishti Platform Engines | 0.2.0 |
+| GenUI sample | 1.2.2 |
+
+Applications are separate repositories on top of this release; the index repository's `COMPATIBILITY.md` lists them with their versions.
 
 ## What is in this repository
 

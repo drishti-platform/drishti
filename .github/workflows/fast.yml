@@ -22,8 +22,8 @@ on:
 concurrency: { group: 'fast-${{ github.ref }}', cancel-in-progress: true }
 env:
   TOOLS_TAG: v1.1.0-ide2        # the product tags of the platform release (platform.yaml / COMPATIBILITY.md in drishti-platform/drishti-platform)
-  RACHANA_TAG: v1.6.1
-  LAKE_TAG: v0.9.4
+  RACHANA_TAG: v1.7.0
+  LAKE_TAG: v0.9.5
   ENGINE_REF: i10/api-split     # Drishti API (was Drishti Engine): the branch until the first tag (platform.yaml)
   ENGINES_REF: v0.1.0            # drishti-platform-engines (the five platform engines), the released tag
 jobs:

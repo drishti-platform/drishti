@@ -23,13 +23,12 @@ prove it. Every command is PowerShell. **No `.exe` is placed on the machine**: o
 
 | Application | Walkthrough |
 |---|---|
-| Drishti Banking, with the Rūpaka it requires | [WINDOWS_DEPLOYMENT_1.1.0.md](https://github.com/drishti-platform/drishti-banking/blob/main/docs/WINDOWS_DEPLOYMENT_1.1.0.md) |
 | Drishti Rūpaka (the `rupaka` module on its own) | [WINDOWS_DEPLOYMENT_0.9.0.md](https://github.com/drishti-platform/drishti-rupaka/blob/main/docs/WINDOWS_DEPLOYMENT_0.9.0.md) |
-| Drishti Genomics | [WINDOWS_DEPLOYMENT_0.1.2.md](https://github.com/drishti-platform/drishti-genomics/blob/main/docs/WINDOWS_DEPLOYMENT_0.1.2.md) |
+| Each domain application (listed in the row `i10a` of [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md)) | `docs/WINDOWS_DEPLOYMENT_<version>.md` in its repository |
 | The GenUI sample | [WINDOWS_DEPLOYMENT_1.2.2.md](https://github.com/drishti-platform/drishti-genui-sample/blob/main/docs/WINDOWS_DEPLOYMENT_1.2.2.md) |
 
-**What is released when.** The framework is `v2.9.11.i_10a`; with it come Drishti API, Drishti AI and Rūpaka 0.9.0, Rachana 1.7.0, Elements 3.8.1 and the tools, Banking 1.1.0,
-Genomics 0.1.2 and the GenUI sample 1.2.2; the exact tag of each repository is the row `i10a` of
+**What is released when.** The framework is `v2.9.11.i_10a`; with it come Drishti API, Drishti AI and Rūpaka 0.9.0, Rachana 1.7.0, Elements 3.8.1 and the tools, the domain
+applications and the GenUI sample 1.2.2; the exact tag of each repository is the row `i10a` of
 [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md). A step that needs a tag says **After the release is tagged**:
 before that, the same step works on the `i10/develop` branches (a build of unreleased source), and the tag changes nothing else in the step.
 
@@ -125,7 +124,7 @@ dir C:\drishti-platform\drishti\modules
 (`external_data`, `market_data`, `news_and_events`, `reference_data`) with `first-party.yaml`. If Maven stops, the last `[ERROR]` line says why; a window that still runs the server of an
 earlier build locks its jar: stop it first (`py -3.13 tools\drishti.py stop all`).
 
-### 4a. The module SDK (only for an application: Banking, Rūpaka, Genomics)
+### 4a. The module SDK (only for an application)
 
 An application is built against this exact framework through its SDK folder, made once from the build above. Skip this step for the framework alone.
 
@@ -207,8 +206,8 @@ py -3.13 tools\drishti.py --settings $S doctor --acceptance
 ```
 
 *You should see* one line, `PASS  Drishti acceptance: about product Drishti and about version … and home /t answers; http://<host>:18480 is UP, console http://<host>:17480 answers, signed in as drishti-dev-admin`, and exit code 0.
-That is the framework's stock check, and it is all a framework with no application installed has. With an application installed (Banking), its own check runs too; when its modules are loaded but `DRISHTI_TOKEN_SECRET` is not set in
-this window, the line says `PASS (kernel only; application check skipped)` and names the missing variable: the Banking walkthrough sets it.
+That is the framework's stock check, and it is all a framework with no application installed has. With an application installed, its own check runs too; when its modules are loaded but `DRISHTI_TOKEN_SECRET` is not set in
+this window, the line says `PASS (kernel only; application check skipped)` and names the missing variable: the application's walkthrough sets it.
 
 ## 11. The QA checklist (short)
 
@@ -235,7 +234,7 @@ py -3.13 tools\drishti.py --settings $S status --cluster deploy\stack\stack.yaml
 ```
 
 *You should see* each node `UP` and each seeing the others as members. Stop it with `py -3.13 tools\drishti.py --settings $S stop cluster`. The
-stock file runs the stock modules only (no `lakes:`); an application that needs lakes on every node brings its own cluster file, which you name with `--cluster <file>` (Banking's walkthrough shows it). Run
+stock file runs the stock modules only (no `lakes:`); an application that needs lakes on every node brings its own cluster file, which you name with `--cluster <file>` (the application's walkthrough shows it). Run
 **either** `start all` **or** `start cluster`, not both: they share the ports 18480 and 17480.
 
 ## 13. Stop, and upgrade

@@ -79,7 +79,7 @@ public record NewsSettings(String baseUrl, String language, String country, int 
                 integer(s, "cache-max-entities", 200, 1, 100000), integer(s, "max-bytes", 2_000_000, 1000, 50_000_000),
                 pick(s, "user-agent", "Mozilla/5.0 (compatible; drishti-news-connector)"), pick(s, "query-template", "{name}"), relevance.equals("title"),
                 lowerSet(s.get("allow-sources")), lowerSet(s.get("deny-sources")), Map.copyOf(aliases), integer(s, "retries", 2, 0, 10),
-                RetryPolicy.of(retry::get, null), pick(s, "id-prefix", "NEWS-"), pick(s, "kind", "news"), pick(s, "source-name", "news"));
+                RetryPolicy.of("drishti.retry", retry::get, null), pick(s, "id-prefix", "NEWS-"), pick(s, "kind", "news"), pick(s, "source-name", "news"));
     }
 
     /** The key aliases are stored under: lower case, spaces as underscores. */

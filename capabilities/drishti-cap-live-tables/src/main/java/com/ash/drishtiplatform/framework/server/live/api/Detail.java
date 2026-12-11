@@ -206,6 +206,9 @@ public final class Detail {
             List<double[]> pts = m4.points();
             out.put("points", pts);
             out.put("pointCount", pts.size());
+            // the same marks as every chart ask (ChartAsk): thinned, how many rows in and points out, the method and the rule in words
+            out.put("marks", com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.of().series(new com.ash.drishtiplatform.engines.analytics.scale.ChartThinning.Thinned(
+                    used[0], pts.size(), "m4", com.ash.drishtiplatform.engines.analytics.scale.ChartThinning.rule("m4", used[0], pts.size()))).toMap());
         } else {
             out.put("bins", r.buckets());
             out.put("edges", bins.edges());

@@ -41,22 +41,31 @@ public final class BiAccess {
     /** Workspace roles, lowest first. */
     public static final List<String> ROLES = List.of("viewer", "contributor", "member", "admin");
 
-    /** The permission names modules give to the powers ({@code rupaka:author} is {@code bi-author}): registered while the module is on. */
-    private static final java.util.Map<String, String> ALIASES = new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * The permission names modules give to the powers ({@code rupaka:author} is {@code bi-author}): registered while a module is on. The registry is
+     * per JVM, so each registration is counted: a name stays known until every application context that registered it has withdrawn it (closing one
+     * of several contexts in a JVM, as a test run's context cache does, must not remove the names for the others).
+     */
+    private static final java.util.Map<String, Registration> ALIASES = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** A module's permission name for a stored power; a check naming the permission asks for the power. */
-    public static void alias(String permission, String power) {
-        ALIASES.put(permission, power);
+    /** A registered name: the power it stands for and how many registrations hold it. */
+    private record Registration(String power, int holders) {
     }
 
-    /** Withdraws a module's permission name (the module is removed). */
+    /** A module's permission name for a stored power; a check naming the permission asks for the power. Every call is matched by one {@link #unalias}. */
+    public static void alias(String permission, String power) {
+        ALIASES.merge(permission, new Registration(power, 1), (old, added) -> new Registration(power, old.holders() + 1));
+    }
+
+    /** Withdraws one registration of a module's permission name; the name goes when the last holder withdraws it. */
     public static void unalias(String permission) {
-        ALIASES.remove(permission);
+        ALIASES.computeIfPresent(permission, (k, r) -> r.holders() <= 1 ? null : new Registration(r.power(), r.holders() - 1));
     }
 
     private static String power(String name) {
         String platform = AnalyticsAccess.powerOf(name);
-        return ALIASES.getOrDefault(platform, platform);
+        Registration r = ALIASES.get(platform);
+        return r == null ? platform : r.power();
     }
 
     private final SecurityProperties props;

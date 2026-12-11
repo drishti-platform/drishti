@@ -485,7 +485,8 @@ As in the Bloomberg terminal, the command line suggests while the user types, in
   - recently viewed entities (`drishti.commands.recent-size`, 20 per user) rank first.
 - **Engine:** `SuggestionService` merges the mnemonic table, the per-user recent list and `SourcePlugin.search`.
   Plugins are queried in parallel on virtual threads within `drishti.commands.suggest-budget` (30 ms); late answers
-  are dropped. Each plugin answers from an in-memory `HitIndex` (`drishti-api`), so most queries take microseconds.
+  are dropped, except that an answer is never empty while a source is still warming: with no hit at the budget, the first source
+  that has one is waited for, up to `drishti.commands.suggest-grace` (400 ms) more. Each plugin answers from an in-memory `HitIndex` (`drishti-api`), so most queries take microseconds.
 - **API:** `GET /api/v1/command/suggest?q=QUOTE%20QUOTE-M&limit=10` →
   `[{type, mnemonic, kind, id, title, subtitle, complete}]` (see section 5 for a real answer).
 - **Console:** `drishti_command.js` debounces by 60 ms and cancels stale requests with `AbortController`. ↑/↓ move, `Tab`

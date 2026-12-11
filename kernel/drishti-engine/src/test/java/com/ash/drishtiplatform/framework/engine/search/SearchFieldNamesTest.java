@@ -108,7 +108,7 @@ class SearchFieldNamesTest {
         var props = new SourcesProperties(Map.of(), null, Map.of(), Duration.ofSeconds(2), null, null);
         var router = new SourceRouter(new SourceRegistry(List.of(new Trades(columns)), props, new JsonCodec()), props,
                 Executors.newVirtualThreadPerTaskExecutor());
-        var mnemonics = new Mnemonics(new CommandsProperties(Map.of("TRD", new CommandsProperties.Mnemonic("trade", "Trade")), null, null, null));
+        var mnemonics = new Mnemonics(new CommandsProperties(Map.of("TRD", new CommandsProperties.Mnemonic("trade", "Trade")), null, null, null, null));
         return new StructuredSearch(router, mnemonics, com.ash.drishtiplatform.framework.rachana.LiveCompiler.current(), Formats.defaults(), new SearchProperties(1000, Duration.ofSeconds(2)));
     }
 

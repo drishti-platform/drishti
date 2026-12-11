@@ -1278,6 +1278,7 @@ drishti:
     # Mnemonics come from the enabled packs; add or override site mnemonics under `mnemonics:`.
     suggest-limit: ${DRISHTI_SUGGEST_LIMIT:25}   # entries in the command line's dropdown (the list scrolls)
     suggest-budget: 30ms            # type-ahead answers with what the sources returned by then
+    suggest-grace: 400ms            # ... but never with an empty list while a source is still warming: it waits for the first source with a hit, at most this much longer
     recent-size: 20  # recently opened entities remembered per user
   data-view:                         # the Data view, DATA (docs/guides/DATA_GUIDE.md "The Data view"): every dataset, a simple selection, a day as .jsonl.gz
     enabled: true                    # false: /api/v1/data refuses every call (DRS-5002) and the console hides the view

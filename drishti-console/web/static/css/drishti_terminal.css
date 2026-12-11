@@ -29,9 +29,9 @@ body.terminal { font-size: var(--d-fs-14); }
   padding: var(--d-sp-6_08) var(--d-sp-11_2); font: 500 var(--d-fs-15_68) var(--d-font-mono); letter-spacing: .02em; }
 .cmd-input::placeholder { color: var(--d-faint); }
 .cmd-input:focus { outline: none; box-shadow: 0 0 0 3px var(--d-accent-tint); }
-.cmd-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: var(--d-sp-4) 0; list-style: none; z-index: var(--d-z-dropdown);
+.cmd-list { position: absolute; left: 0; right: auto; min-width: 100%; width: min(36rem, 94vw); top: calc(100% + 4px); margin: 0; padding: var(--d-sp-4) 0; list-style: none; z-index: var(--d-z-dropdown);
   background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-6); box-shadow: var(--d-shadow); max-height: 60vh; overflow: auto; }
-.cmd-list li { display: grid; grid-template-columns: 4.2rem 9.5rem 1fr; gap: var(--d-sp-9_6); align-items: baseline; padding: var(--d-sp-6_08) var(--d-sp-12); cursor: pointer; }
+.cmd-list li { display: grid; grid-template-columns: 4.2rem 12rem 1fr; gap: var(--d-sp-9_6); align-items: baseline; padding: var(--d-sp-6_08) var(--d-sp-12); cursor: pointer; }
 .cmd-list li[aria-selected="true"], .cmd-list li:hover { background: var(--d-accent-tint); }
 .cmd-list .sg-range { color: var(--d-accent); font-weight: 700; margin-left: var(--d-sp-4_8); }   /* a history range after the id */
 .cmd-list .sg-m { color: var(--d-accent); font: 600 var(--d-fs-13_6) var(--d-font-mono); }

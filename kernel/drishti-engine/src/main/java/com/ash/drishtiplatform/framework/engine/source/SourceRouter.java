@@ -916,13 +916,28 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
     }
 
     /**
+     * As {@link #search}, for a type-ahead: the sources ready within {@code budget} answer, and when none of them has a hit yet (sources
+     * still warming after a start, a cold cache) the search waits for the FIRST source that does, for at most {@code grace} more, so a list is
+     * never empty only because the budget was shorter than the first read. A source that is slower than that is left out, as in {@link #search}.
+     */
+    public List<EntityHit> search(String kind, String text, int limit, Duration budget, Duration grace, AsOf asOf) {
+        return list(kind, text, limit, budget, grace, asOf, new SourceFailures()).hits();
+    }
+
+    /**
      * Searches as {@link #search} does and says which sources could not answer: one that failed, one still searching
      * after {@code budget}, and one whose listing of the kind is incomplete ({@link SourcePlugin#listingProblem}) are
      * added to {@code failures} with why, so a caller that lists a kind (a structured search) reports its answer as
      * partial, and why, instead of exact and empty.
      */
     public Listing list(String kind, String text, int limit, Duration budget, AsOf asOf, SourceFailures failures) {
+        return list(kind, text, limit, budget, Duration.ZERO, asOf, failures);
+    }
+
+    /** As {@link #list(String, String, int, Duration, AsOf, SourceFailures)}; with a {@code grace}, an answer with no hit waits for the first hit (see {@link #search(String, String, int, Duration, Duration, AsOf)}). */
+    public Listing list(String kind, String text, int limit, Duration budget, Duration grace, AsOf asOf, SourceFailures failures) {
         List<CompletableFuture<List<EntityHit>>> parts = new ArrayList<>();
+        List<String> names = new ArrayList<>();
         java.util.Set<String> asked = kind == null ? null : listed(kind, asOf, failures);
         String routed = kind == null ? null : routes.get(kind);
         if (routed != null && registry.plugin(routed).isEmpty() && registry.connectorStatuses().get(routed) != null
@@ -940,6 +955,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
                 if (demo && ownLake(kind) != null) {
                     continue;                                   // demo and real never mix: the kind reads your lake
                 }
+                names.add(name);
                 parts.add(CompletableFuture.supplyAsync(() -> {
                     List<EntityHit> found = dated ? p.search(kind, text, limit, asOf) : p.search(kind, text, limit);
                     List<EntityHit> hits = !demo || kind != null ? found
@@ -948,13 +964,67 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
                         p.listingProblem(kind).ifPresent(why -> failures.add(name, why));
                     }
                     return hits;
-                }, executor).orTimeout(budget.toMillis(), TimeUnit.MILLISECONDS).exceptionally(e -> {
+                }, executor).exceptionally(e -> {
                     failures.add(name, SourceFailure.reason(e, budget));
                     return List.of();
                 }));
             }
         }
-        return new Listing(interleave(parts.stream().map(CompletableFuture::join).toList(), limit), failures.asMap());
+        return new Listing(interleave(within(parts, names, budget, grace, failures), limit), failures.asMap());
+    }
+
+    /**
+     * What the searches gave by {@code budget}; a search not finished then is left out and named in {@code failures}. When none of those
+     * had a hit and one is still running, the first to finish with a hit is waited for, up to {@code grace} more (a warming source is slow
+     * once, not empty): the answer is then that source's hits and those of the others that finished by then.
+     */
+    private static List<List<EntityHit>> within(List<CompletableFuture<List<EntityHit>>> parts, List<String> names, Duration budget, Duration grace,
+            SourceFailures failures) {
+        long start = System.nanoTime();
+        long budgetEnd = start + budget.toNanos();
+        waitUntil(parts, budgetEnd, false);
+        boolean hit = parts.stream().anyMatch(f -> f.isDone() && !f.join().isEmpty());
+        long end = budgetEnd;
+        if (!hit && grace != null && !grace.isZero() && parts.stream().anyMatch(f -> !f.isDone())) {
+            end = budgetEnd + grace.toNanos();
+            waitUntil(parts, end, true);
+        }
+        List<List<EntityHit>> out = new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) {
+            CompletableFuture<List<EntityHit>> f = parts.get(i);
+            if (f.isDone()) {
+                out.add(f.join());
+            } else {
+                failures.add(names.get(i), "did not answer within " + Duration.ofNanos(end - start).toMillis() + " ms");
+                out.add(List.of());
+            }
+        }
+        return out;
+    }
+
+    /** Blocks until every search is done, or (firstHit) one is done with a hit, or {@code deadline} (System.nanoTime) passes. */
+    private static void waitUntil(List<CompletableFuture<List<EntityHit>>> parts, long deadline, boolean firstHit) {
+        CompletableFuture<Object> gate = new CompletableFuture<>();
+        if (firstHit) {
+            parts.forEach(f -> f.thenAccept(hits -> {
+                if (!hits.isEmpty()) {
+                    gate.complete(null);
+                }
+            }));
+        }
+        CompletableFuture.allOf(parts.toArray(CompletableFuture[]::new)).whenComplete((v, e) -> gate.complete(null));
+        long left = deadline - System.nanoTime();
+        if (left > 0) {
+            try {
+                gate.get(left, TimeUnit.NANOSECONDS);
+            } catch (java.util.concurrent.TimeoutException late) {
+                // the time is up: what finished is taken
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (java.util.concurrent.ExecutionException e) {
+                // the gate is only ever completed normally
+            }
+        }
     }
 
     /**

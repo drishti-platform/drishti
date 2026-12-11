@@ -25,15 +25,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param mnemonics mnemonic ({@code TRD}) to the kind it opens and a label for the suggestion dropdown
  * @param suggestLimit most suggestions returned
  * @param suggestBudget how long type-ahead waits for sources before answering with what it has
+ * @param suggestGrace the longest type-ahead waits beyond the budget when no source has answered with a hit yet (sources warming after a start)
  * @param recentSize recently opened entities remembered per user
  */
 @ConfigurationProperties("drishti.commands")
-public record CommandsProperties(Map<String, Mnemonic> mnemonics, Integer suggestLimit, Duration suggestBudget, Integer recentSize) {
+public record CommandsProperties(Map<String, Mnemonic> mnemonics, Integer suggestLimit, Duration suggestBudget, Duration suggestGrace, Integer recentSize) {
 
     public CommandsProperties {
         mnemonics = mnemonics == null ? Map.of() : Map.copyOf(mnemonics);
         suggestLimit = suggestLimit == null ? 25 : suggestLimit;
         suggestBudget = suggestBudget == null ? Duration.ofMillis(30) : suggestBudget;
+        suggestGrace = suggestGrace == null ? Duration.ofMillis(400) : suggestGrace;
         recentSize = recentSize == null ? 20 : recentSize;
     }
 

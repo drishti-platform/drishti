@@ -31,7 +31,8 @@ import java.util.Map;
  *   <li>one partial word: matching mnemonics, recent entities and entities of any kind;</li>
  *   <li>a mnemonic and more: entities of that mnemonic's kind matching the rest.</li>
  * </ul>
- * Sources are searched in parallel under a time budget; slow ones are left out rather than waited for.
+ * Sources are searched in parallel under a time budget; slow ones are left out rather than waited for, except that a list never stays
+ * empty while sources are still warming: with no hit by the budget, the first source that has one is waited for (a short grace).
  */
 public final class SuggestionService {
 
@@ -39,6 +40,7 @@ public final class SuggestionService {
     private final SourceRouter router;
     private final RecentEntities recents;
     private final Duration budget;
+    private final Duration grace;
     private final int defaultLimit;
 
     public SuggestionService(Mnemonics mnemonics, SourceRouter router, RecentEntities recents, CommandsProperties props) {
@@ -46,6 +48,7 @@ public final class SuggestionService {
         this.router = router;
         this.recents = recents;
         this.budget = props.suggestBudget();
+        this.grace = props.suggestGrace();
         this.defaultLimit = props.suggestLimit();
     }
 
@@ -71,7 +74,7 @@ public final class SuggestionService {
             ranges(parts[0].toUpperCase(Locale.ROOT), kind, rest, q.endsWith(" "), user, asOf).forEach(s -> add(out, s));
             recents.of(user).stream().filter(h -> h.ref().kind().equals(kind) && matches(h, rest))
                     .forEach(h -> add(out, entity("recent", h)));
-            router.search(kind, rest, max, budget, asOf).forEach(h -> add(out, entity("entity", h)));
+            router.search(kind, rest, max, budget, grace, asOf).forEach(h -> add(out, entity("entity", h)));
             return cap(out, max);
         }
         String word = parts[0].toUpperCase(Locale.ROOT);
@@ -83,11 +86,11 @@ public final class SuggestionService {
         if (m.isPresent()) {                    // TRD alone: trades, not every id that happens to contain "trd"
             String kind = m.get().kind();
             recents.of(user).stream().filter(h -> h.ref().kind().equals(kind)).forEach(h -> add(out, entity("recent", h)));
-            router.search(kind, "", max, budget, asOf).forEach(h -> add(out, entity("entity", h)));
+            router.search(kind, "", max, budget, grace, asOf).forEach(h -> add(out, entity("entity", h)));
             return cap(out, max);
         }
         recents.of(user).stream().filter(h -> matches(h, trimmed)).forEach(h -> add(out, entity("recent", h)));
-        router.search(null, trimmed, max, budget, asOf).forEach(h -> add(out, entity("entity", h)));
+        router.search(null, trimmed, max, budget, grace, asOf).forEach(h -> add(out, entity("entity", h)));
         return cap(out, max);
     }
 
@@ -149,7 +152,7 @@ public final class SuggestionService {
                 return h.ref().id();
             }
         }
-        for (EntityHit h : router.search(kind, word, 5, budget, asOf)) {
+        for (EntityHit h : router.search(kind, word, 5, budget, grace, asOf)) {
             if (h.ref().id().equalsIgnoreCase(word)) {
                 return h.ref().id();
             }

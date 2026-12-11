@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 class CommandParserTest {
 
     private static CommandParser parser(Map<String, CommandsProperties.Mnemonic> mnemonics) {
-        return new CommandParser(new Mnemonics(new CommandsProperties(mnemonics, null, null, null)),
+        return new CommandParser(new Mnemonics(new CommandsProperties(mnemonics, null, null, null, null)),
                 new ReferenceCatalog(new GraphProperties(null, null, null, null, null)));
     }
 

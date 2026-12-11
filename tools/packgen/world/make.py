@@ -40,8 +40,9 @@ def _half(name: str):
 
 ECO = _half("economics")
 POL = _half("politics")
-PB, T, PR = ECO.PB, ECO.T, ECO.PR
+PB, PR = ECO.PB, ECO.PR
 sys.path.insert(0, str(HERE.parent / "common"))
+import graphfields as GF  # noqa: E402  (the shared reference-field mechanism: a field name means one kind)
 import upper as U  # noqa: E402  (the pack writes UPPER_SNAKE names; the two halves build with their short ones)
 
 
@@ -81,4 +82,6 @@ def spec() -> PB.PackSpec:
 
 
 if __name__ == "__main__":
-    PR.run(PB, "world", spec(), build(), T.graph_fields())
+    # the pack's own link fields must each mean one kind; the fields of other packs are not this generator's to know (a domain checks its own)
+    GF.graph_fields(GF.link_claims(spec().kinds))
+    PR.run(PB, "world", spec(), build(), {})

@@ -53,7 +53,7 @@ BASELINE: dict[str, tuple[int, int]] = {
     "test_embed_frameworks_browser.py": (1, 0), "test_help_configuration_browser.py": (2, 0),
     "test_help_hub_browser.py": (1, 0), "test_history_browser.py": (1, 0), "test_live_tabs_browser.py": (3, 0),
     "test_live_toggle_browser.py": (1, 0), "test_maps_browser.py": (9, 0), "test_news_browser.py": (0, 4),
-    "test_panel_polish_browser.py": (1, 0), "test_phone_browser.py": (1, 0), "test_refresh_browser.py": (4, 0),
+    "test_panel_polish_browser.py": (1, 0), "test_phone_browser.py": (1, 0), "test_refresh_browser.py": (3, 0),
     "test_render_behaviours_browser.py": (1, 0), "test_render_sign_in_browser.py": (3, 0), "test_screen_grid_browser.py": (1, 0),
     "test_server_watch_browser.py": (2, 0), "test_slider_browser.py": (1, 0), "test_table_chart_browser.py": (1, 0),
     "test_wave_b_browser.py": (1, 0),

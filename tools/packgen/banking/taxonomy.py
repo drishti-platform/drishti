@@ -23,7 +23,7 @@ import products_credit_equity_cmd
 import products_other
 import products_rates_fx
 import risk_data
-from risk_model import Kind
+from kindspec import Kind
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import upper as U  # noqa: E402  (every name a pack writes is UPPER_SNAKE; the specifications keep the generator's short names)

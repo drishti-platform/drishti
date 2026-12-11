@@ -35,7 +35,7 @@ import data_market as M  # noqa: E402
 import data_names as N  # noqa: E402
 import taxonomy as T  # noqa: E402
 import trade_shape as S  # noqa: E402
-from risk_model import parse_gen  # noqa: E402
+from kindspec import parse_gen  # noqa: E402
 
 DESK_OF = {"Rates": "DESK-RATES", "FX": "DESK-FX", "Credit": "DESK-CREDIT", "Equity": "DESK-EQD", "Commodity": "DESK-COMM",
            "Inflation": "DESK-INFL", "Fixed income": "DESK-FI", "Securities financing": "DESK-SFT", "Money market": "DESK-MM",

@@ -36,7 +36,7 @@ import packbuild as PB  # noqa: E402
 import taxonomy as T  # noqa: E402
 import build_docs as BD  # noqa: E402
 import packrun as PR  # noqa: E402
-from risk_model import Kind, Panel as P  # noqa: E402
+from kindspec import Kind, Panel as P  # noqa: E402
 
 G = "Politics and society"
 SRC = P("kv", "source", "Data source and licence", "$.provenance", area="right")

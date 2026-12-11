@@ -13,7 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Rates and FX products for the risk pack taxonomy."""
-from risk_model import MD, Product, fields
+from kindspec import fields
+from risk_model import MD, Product
 
 R, X = "Rates", "FX"
 SWAP_TERMS = "fixedRate:Fixed rate:pct4:rate(0.01,0.055); payFrequency:Pay frequency::choice(Annual|Semi-annual|Quarterly); dayCount:Day count::choice(ACT/360|30/360|ACT/365F); businessDay:Business day::choice(Mod. following|Following)"

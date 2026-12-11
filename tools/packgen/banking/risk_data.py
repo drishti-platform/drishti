@@ -13,7 +13,11 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Counterparty, collateral, exposure, capital, market-risk and organisation kinds for the risk pack taxonomy."""
-from risk_model import Kind, Panel as P
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+from kindspec import Kind, Panel as P  # noqa: E402
 
 CP, COL, EXP, MR, ORG = "Counterparty and legal", "Collateral and margin", "Exposure and capital", "Market risk", "Organisation"
 TRADE_COLS = [("Trade", "@.tradeId", None, None, False), ("Product", "@.product", None, None, False), ("Notional", "@.notional", "compact", None, False),

@@ -23,3 +23,17 @@
 {"kind":"budget","id":"BUD-DUNMORE","title":"BUD-DUNMORE","subtitle":"Budget · Dunmore Logistics · VND-DUNMORE"}
 {"kind":"project-tasks","id":"PRJ-ATLAS","title":"PRJ-ATLAS","subtitle":"Project · tasks"}
 {"kind":"project-tasks","id":"PRJ-BORNEO","title":"PRJ-BORNEO","subtitle":"Project · tasks"}
+{"kind":"work-package","id":"WP-ATLAS-NY","title":"WP-ATLAS-NY","subtitle":"Work package · VND-ACME · 6 tasks"}
+{"kind":"work-package","id":"WP-ATLAS-LDN","title":"WP-ATLAS-LDN","subtitle":"Work package · VND-ACME · 6 tasks"}
+{"kind":"task-cost","id":"COST-TSK-1001","title":"COST-TSK-1001","subtitle":"Task cost · TSK-1001 · VND-ACME"}
+{"kind":"task-cost","id":"COST-TSK-1002","title":"COST-TSK-1002","subtitle":"Task cost · TSK-1002 · VND-BRIGHT"}
+{"kind":"task-cost","id":"COST-TSK-1003","title":"COST-TSK-1003","subtitle":"Task cost · TSK-1003 · VND-CEDAR"}
+{"kind":"task-cost","id":"COST-TSK-1004","title":"COST-TSK-1004","subtitle":"Task cost · TSK-1004 · VND-DUNMORE"}
+{"kind":"task-cost","id":"COST-TSK-1005","title":"COST-TSK-1005","subtitle":"Task cost · TSK-1005 · VND-ACME"}
+{"kind":"task-cost","id":"COST-TSK-1006","title":"COST-TSK-1006","subtitle":"Task cost · TSK-1006 · VND-BRIGHT"}
+{"kind":"task-cost","id":"COST-TSK-1007","title":"COST-TSK-1007","subtitle":"Task cost · TSK-1007 · VND-CEDAR"}
+{"kind":"task-cost","id":"COST-TSK-1008","title":"COST-TSK-1008","subtitle":"Task cost · TSK-1008 · VND-DUNMORE"}
+{"kind":"task-cost","id":"COST-TSK-1009","title":"COST-TSK-1009","subtitle":"Task cost · TSK-1009 · VND-ACME"}
+{"kind":"task-cost","id":"COST-TSK-1010","title":"COST-TSK-1010","subtitle":"Task cost · TSK-1010 · VND-BRIGHT"}
+{"kind":"task-cost","id":"COST-TSK-1011","title":"COST-TSK-1011","subtitle":"Task cost · TSK-1011 · VND-CEDAR"}
+{"kind":"task-cost","id":"COST-TSK-1012","title":"COST-TSK-1012","subtitle":"Task cost · TSK-1012 · VND-DUNMORE"}

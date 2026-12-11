@@ -174,16 +174,16 @@ class DraftsTest {
         String body = send("POST", "/api/v1/drafts", as("max", "masked"),
                 edit("T-1", Map.of("vendor", "CP-X"), Map.of("estimate", 1)), 403);
         assertThat(body).contains("Vendor is hidden for you");
-        assertThat(send("POST", "/api/v1/drafts", as("tia", "planner"), edit("T-1", Map.of("status", "VALIDATED"), Map.of("status", "PENDING")), 403))
+        assertThat(send("POST", "/api/v1/drafts", as("tia", "planner"), edit("T-1", Map.of("status", "DONE"), Map.of("status", "PLANNED")), 403))
                 .contains("locked: you can view, not change");
-        send("POST", "/api/v1/drafts", as("mo", "reviewer"), edit("T-1", Map.of("status", "VALIDATED"), Map.of("status", "PENDING")), 201);
+        send("POST", "/api/v1/drafts", as("mo", "reviewer"), edit("T-1", Map.of("status", "DONE"), Map.of("status", "PLANNED")), 201);
         assertThat(send("POST", "/api/v1/drafts", as("tia", "planner"), edit("T-1", Map.of("task_id", "T-2"), Map.of("task_id", "T-1")), 403))
                 .contains("read-only");
     }
 
     @Test
     void aNewRecordFromTheDrawer() throws Exception {
-        Map<String, Object> values = new java.util.HashMap<>(Map.of("vendor", "VND-ACME", "task_type", "FEATURE", "estimate", 10_000_000,
+        Map<String, Object> values = new java.util.HashMap<>(Map.of("vendor", "VND-ACME", "task_type", "FEATURE", "estimate", 10_000,
                 "currency", "USD", "due_date", "2031-01-15"));
         Map<String, Object> draft = Map.of("kind", "project-tasks", "id", "PRJ-ATLAS", "sutra", "project-desk", "panel", "trades", "mode", "new",
                 "step", "what", "records", List.of(Map.of("values", values)));
@@ -211,18 +211,18 @@ class DraftsTest {
         assertThat(le.path("options").get(0).path("label").asText()).doesNotStartWith("TM-");
         assertThat(form.path("rows").get(0).path("values").path("team").asText()).startsWith("TM-");
         String tia = as("tia", "planner");
-        assertThat(send("POST", "/api/v1/drafts", tia, edit("T-1", Map.of("estimate", "25m"), Map.of("estimate", 20_000)), 201)).contains("\"25m\"");
+        assertThat(send("POST", "/api/v1/drafts", tia, edit("T-1", Map.of("estimate", "25k"), Map.of("estimate", 20_000)), 201)).contains("\"25k\"");
         JsonNode e = json.readTree(send("POST", "/api/v1/drafts", tia, edit("T-1", Map.of("estimate", "lots"), Map.of("estimate", 1)), 422));
         assertThat(e.path("issues").get(0).path("message").asText()).isEqualTo("Estimate is an amount (1,000,000, 1.5m or 250k)");
         e = json.readTree(send("POST", "/api/v1/drafts", tia, edit("T-1", Map.of("started_at", "tomorrow"), Map.of()), 422));
-        assertThat(e.path("issues").get(0).path("message").asText()).isEqualTo("Executed is a date and time (2026-12-31T17:00)");
-        Map<String, Object> values = new java.util.HashMap<>(Map.of("vendor", "VND-ACME", "task_type", "FEATURE", "estimate", "10m",
+        assertThat(e.path("issues").get(0).path("message").asText()).isEqualTo("Started is a date and time (2026-12-31T17:00)");
+        Map<String, Object> values = new java.util.HashMap<>(Map.of("vendor", "VND-ACME", "task_type", "FEATURE", "estimate", "10k",
                 "currency", "USD", "due_date", "2031-01-15", "started_at", "2026-10-23T14:05", "team", "TM-NY"));
         Map<String, Object> draft = Map.of("kind", "project-tasks", "id", "PRJ-ATLAS", "sutra", "project-desk", "panel", "trades", "mode", "new",
                 "step", "check", "records", List.of(Map.of("values", values)));
         JsonNode d = json.readTree(send("POST", "/api/v1/drafts", tia, draft, 201));
-        assertThat(d.path("records").get(0).path("values").path("setup_fee").decimalValue()).as("the default worked out: 10m * 0.001")
-                .isEqualByComparingTo("10000");
+        assertThat(d.path("records").get(0).path("values").path("setup_fee").decimalValue()).as("the default worked out: 10k * 0.001")
+                .isEqualByComparingTo("10");
         values.put("setup_fee", 2_500);
         d = json.readTree(send("POST", "/api/v1/drafts", tia, draft, 201));
         assertThat(d.path("records").get(0).path("values").path("setup_fee").asInt()).as("a value given stays").isEqualTo(2_500);
@@ -242,15 +242,15 @@ class DraftsTest {
         JsonNode found = lookup(tia, "kind=team&pack=workplan&q=" + java.net.URLEncoder.encode(first.substring(0, Math.min(6, first.length())), StandardCharsets.UTF_8));
         assertThat(found).isNotEmpty();
         assertThat(found.get(0).path("id").asText()).startsWith("TM-");
-        assertThat(lookup(tia, "kind=team&q=LE-&limit=1")).hasSize(1);
-        assertThat(lookup(tia, "kind=team&q=LE-&limit=9999").size()).isLessThanOrEqualTo(50);
+        assertThat(lookup(tia, "kind=team&q=TM-&limit=1")).hasSize(1);
+        assertThat(lookup(tia, "kind=team&q=TM-&limit=9999").size()).isLessThanOrEqualTo(50);
         assertThat(lookup(tia, "kind=team&q=")).isEmpty();
         assertThat(lookup(tia, "kind=team&q=no-such-entity-anywhere")).isEmpty();
         // a masked value is never offered nor matched: VENDOR is masked for the masked role, not for the trader
         assertThat(lookup(tia, "kind=budget&q=ACME&value=VENDOR&label=VENDOR_NAME")).isNotEmpty();
         assertThat(lookup(as("max", "masked"), "kind=budget&q=ACME&value=VENDOR&label=VENDOR_NAME")).isEmpty();
         mvc.perform(get("/api/v1/forms/lookup?kind=Bad Kind&q=x").header("Authorization", tia)).andExpect(status().isBadRequest());
-        Map<String, Object> values = new java.util.HashMap<>(Map.of("vendor", "VND-ACME", "task_type", "FEATURE", "estimate", "10m",
+        Map<String, Object> values = new java.util.HashMap<>(Map.of("vendor", "VND-ACME", "task_type", "FEATURE", "estimate", "10k",
                 "currency", "USD", "due_date", "2031-01-15", "team", "TM-NOWHERE"));
         Map<String, Object> draft = Map.of("kind", "project-tasks", "id", "PRJ-ATLAS", "sutra", "project-desk", "panel", "trades", "mode", "new",
                 "step", "check", "records", List.of(Map.of("values", values)));

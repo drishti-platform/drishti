@@ -18,7 +18,7 @@
    green, crimson and crimson-dark (the Maya palette), terminal-green, terminal-crimson and terminal-blue (the Terminal
    look in one dominant hue), and simple and simple-dark (flat, one blue accent, hairlines; chart series --d-series-1..8).
    Each theme block is preceded by `@theme <id> "<label>" <menu position>`: the build reads those lines into the one list of themes
-   (elements/drishti-kernel/src/drishti_themes.json) that every host's menu, allow-list and tests read.
+   (elements/drishti-kernel/drishti_themes.json, shipped as themes/drishti-themes.json) that every host's menu, allow-list and tests read.
    Selected by data-theme on <html>; "terminal" also answers prefers-color-scheme: dark.
    Every colour used for text (ink, muted, faint, link, accent, accent-strong, pos, neg, ok, warn, bad) reads at 4.5:1 or
    more on every ground of its theme (bg, bg-2, surface, surface-2), and --d-on-accent on the accent fills (WCAG AA;

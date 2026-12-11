@@ -18,7 +18,7 @@
 ## Unreleased (branch i10b/theme-simple)
 
 - **Two new themes: Simple and Simple dark** (`simple`, `simple-dark`; the look of the Rūpaka studio mock-up: cool grey page, white panels, one blue accent, 1px hairlines, flat chrome, 8px panels). Their colours are in Elements' `css/drishti_tokens.css` only (Elements 3.9.0, re-vendored); the console's gradients are 0% for them; a saved Simple is accepted by `PATCH /api/v1/me/settings`. `terminal` stays the default.
-- **One generated list of themes.** Elements writes `drishti_themes.json` (id, label, light or dark, menu order) from its token sheet; the console's menu and account page, the server's settings allow-list (a jar resource copied from the vendored tree) and every test read it. The hand-written lists in `shell_model.py`, `drishti_app.js`, `SettingsController.java`, the contrast, landing and browser tests, `render_harness.py` and `css_visual_check.py` are gone, and `tests/test_theme_list_guard.py` fails when one reappears.
+- **One generated list of themes.** Elements writes `drishti-themes.json` (id, label, light or dark, menu order) from its token sheet; the console's menu and account page, the server's settings allow-list (a jar resource copied from the vendored tree) and every test read it. The hand-written lists in `shell_model.py`, `drishti_app.js`, `SettingsController.java`, the contrast, landing and browser tests, `render_harness.py` and `css_visual_check.py` are gone, and `tests/test_theme_list_guard.py` fails when one reappears.
 
 ## 2.9.11.i10a (2026-12-11)
 

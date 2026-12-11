@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""One list of themes, guarded. The ids and labels come from Drishti Elements' ``drishti_themes.json`` (generated from its token sheet) and
+"""One list of themes, guarded. The ids and labels come from Drishti Elements' ``drishti-themes.json`` (generated from its token sheet) and
 are read from the pinned tree by the console (core/themes.py), by the server (a jar resource) and by the tests; none writes its own.
 This guard fails when a hand-written list of theme names (four or more theme ids quoted on one line) reappears in source, and checks
 that the console, the server and the swatches agree with the list."""
@@ -33,7 +33,7 @@ SELF = Path(__file__).resolve()
 
 
 def _ids():
-    raw = json.loads((elements_pin.ROOT / "elements" / "drishti-kernel" / "src" / "drishti_themes.json").read_text(encoding="utf-8"))
+    raw = json.loads((elements_pin.ROOT / "themes" / "drishti-themes.json").read_text(encoding="utf-8"))
     return [t["id"] for t in raw["themes"]]
 
 
@@ -63,4 +63,4 @@ def test_no_hand_written_list_of_theme_names_in_source():
         for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             if len({m for m in quoted.findall(line) if m in ids}) >= 4:
                 found.append(f"{path.relative_to(REPO)}:{n}")
-    assert not found, "a list of theme names written by hand (read Elements' drishti_themes.json instead): " + ", ".join(found)
+    assert not found, "a list of theme names written by hand (read Elements' drishti-themes.json instead): " + ", ".join(found)

@@ -234,7 +234,7 @@ Components that draw something carry a `@media print` block and a `@media (force
 ### Choosing a theme
 
 - **Every theme, switched at run time**: load `css/drishti_tokens.css` and set `data-theme` on `<html>`: `terminal` (the default, dark), `light`,
-  `blue`, `green`, `wallstreet`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson`, `terminal-blue`, `simple` (light) or `simple-dark` (flat, one blue accent, hairlines; chart colours `--d-series-1..8`). The list of themes is generated from the sheet: `elements/drishti-kernel/src/drishti_themes.json` (id, label, light or dark, menu order); a host reads it instead of keeping a list. Without the attribute the default
+  `blue`, `green`, `wallstreet`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson`, `terminal-blue`, `simple` (light) or `simple-dark` (flat, one blue accent, hairlines; chart colours `--d-series-1..8`). The list of themes is generated from the sheet: `themes/drishti-themes.json` in the release tree (`elements/drishti-kernel/drishti_themes.json` in the repository) (id, label, light or dark, menu order); a host reads it instead of keeping a list. Without the attribute the default
   theme is used, and the light one when the reader's system prefers light. `Drishti.elements.kernel.setTheme('light')` does the same from code.
 - **One theme, fixed**: `themes/drishti-theme-<name>.css`, or `python3 tools/elements/cli.py pack --theme <name>` (`dark` and `light` name the
   default dark and the first light theme): every token on `:root`, no attribute needed.

@@ -843,7 +843,7 @@ Python 3.12, FastAPI + Jinja2: `core/` (app, settings, auth, backend client, bus
 distributions, lenses, engines, access) is planned to move behind server answers in i5:
 [THIN_CONSOLE_DESIGN.md](THIN_CONSOLE_DESIGN.md) has the inventory, the answers and the steps.
 
-**Themes** — tokens only in `web/static/css/drishti_tokens.css` (gradient chrome in `drishti_gradients.css`); twelve themes (the one list is Elements' `drishti_themes.json`, generated from its token sheet; the console, the server and the tests read it) selected by
+**Themes** — tokens only in `web/static/css/drishti_tokens.css` (gradient chrome in `drishti_gradients.css`); twelve themes (the one list is Elements' `drishti-themes.json`, generated from its token sheet; the console, the server and the tests read it) selected by
 `data-theme` on `<html>`: `terminal` (default, the navy/amber of the mockups), `light` (parchment), `wallstreet`
 (Bloomberg Terminal colours: black ground, amber data, yellow commands, green/red ticks, blue highlight — colours
 only, not fonts), `blue`, `green`, `crimson`, `crimson-dark`, and `terminal-green`, `terminal-crimson` and `terminal-blue` (the Terminal

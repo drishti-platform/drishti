@@ -23,13 +23,13 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * The one list of themes: the file Drishti Elements generates from its token sheet ({@code drishti_themes.json}, copied from the
+ * The one list of themes: the file Drishti Elements generates from its token sheet ({@code themes/drishti-themes.json}, copied from the
  * vendored Elements tree into this jar's {@code elements/} folder by the build). The settings allow-list reads it; no theme name is
  * written in Java.
  */
 final class ThemeList {
 
-    private static final String RESOURCE = "elements/drishti_themes.json";
+    private static final String RESOURCE = "elements/drishti-themes.json";
 
     private ThemeList() { }
 

@@ -30,7 +30,7 @@ from bi_runs_backend import REPORT_ID, RunsBackend, serve  # noqa: E402
 
 pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
-from core.themes import IDS as THEMES  # noqa: E402  (the one list of themes: Elements' drishti_themes.json, read by the console)
+from core.themes import IDS as THEMES  # noqa: E402  (the one list of themes: Elements' drishti-themes.json, read by the console)
 REPORT = f"/bi/r/{REPORT_ID}"
 HEAVY = '[data-visual="mtm-by-desk-month"]'
 

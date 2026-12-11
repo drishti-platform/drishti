@@ -140,7 +140,7 @@ document.addEventListener('click', function (e) {
 (function () {
   'use strict';
   var root = document.documentElement;
-  // the themes are the menu's own entries (rendered from the one list of Elements' drishti_themes.json); a page with no menu takes the server's word
+  // the themes are the menu's own entries (rendered from the one list of Elements' drishti-themes.json); a page with no menu takes the server's word
   function known(theme) {
     var choices = document.querySelectorAll('[data-theme-choice]');
     return !!theme && (!choices.length || Array.prototype.some.call(choices, function (b) { return b.getAttribute('data-theme-choice') === theme; }));

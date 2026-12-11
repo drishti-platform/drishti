@@ -33,7 +33,7 @@ from core import menus, themes
 
 #: the chrome modes: full (the console's chrome), bare (no chrome, a page alone), embed (inside another application), print
 MODES = ("full", "bare", "embed", "print")
-#: the themes the theme menu offers: (id, label); a swatch class is ``swatch-<id>``. The one list is Elements' (``drishti_themes.json``,
+#: the themes the theme menu offers: (id, label); a swatch class is ``swatch-<id>``. The one list is Elements' (``drishti-themes.json``,
 #: generated from its token sheet, in the pinned tree); nothing here names a theme
 THEMES = themes.THEMES
 #: the public navigation (the signed-out top bar): (path with anchor, label, hidden on a narrow screen)

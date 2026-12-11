@@ -72,7 +72,7 @@ def test_waterfall_bars_stand_out_in_every_theme():
         assert t["ok"].lower() != t["bad"].lower() and t["pos"].lower() != t["neg"].lower(), name
 
 
-from core.themes import IDS as THEMES  # noqa: E402  (the one list of themes: Elements' drishti_themes.json, read by the console)
+from core.themes import IDS as THEMES  # noqa: E402  (the one list of themes: Elements' drishti-themes.json, read by the console)
 # Every token the console's CSS sets as a text colour, and every ground text sits on: the page, the second ground
 # (inputs, the command line), panels and the second surface (code, headers).
 TEXT_TOKENS = ("ink", "muted", "faint", "link", "accent", "accent-strong", "pos", "neg", "ok", "warn", "bad")

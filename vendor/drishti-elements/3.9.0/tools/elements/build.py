@@ -697,7 +697,7 @@ def outputs() -> dict[Path, str]:
     out: dict[Path, str] = {}
     if "drishti-kernel" in m["libraries"]:               # a host's own libraries have no generated modules: only this project's kernel, values and chart do
         out = {kernel / "drishti_manifest.js": gen_manifest(m), values / "drishti_formats-table.js": gen_formats(), kernel / "drishti_theme-table.js": gen_themes(),
-               kernel / "drishti_themes.json": gen_theme_list()}
+               ELEMENTS / "drishti-kernel" / "drishti_themes.json": gen_theme_list()}
         out[ELEMENTS / "drishti-maps" / "src" / "drishti_world-regions.js"] = gen_world_regions()
     if "drishti-views-spec" in m["libraries"] and ELEMENTS == OWN_ELEMENTS:
         views = gen_views()

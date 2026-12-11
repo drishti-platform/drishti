@@ -359,7 +359,7 @@ DEMO_LAKE = "demo"      # the reserved lake name: the data folder's own demo lak
 
 
 def lake_dir(name: str) -> Path:
-    return at.data / "delta" / "demo" if name == DEMO_LAKE else at.stack_data / "lakes" / name
+    return lakeconfig.default_root(DEMO_LAKE, at.data) if name == DEMO_LAKE else at.stack_data / "lakes" / name
 
 
 def build_lake(stack: dict, name: str) -> None:

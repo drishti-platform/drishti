@@ -143,7 +143,7 @@ public final class PackReloader implements AutoCloseable {
         this.pollMs = duration(env.getProperty("drishti.packs.poll", "5s")).toMillis();
         this.debounceMs = duration(env.getProperty("drishti.packs.reload-debounce", "750ms")).toMillis();
         this.seen = fingerprints();
-        this.retry = new com.ash.drishtiplatform.tools.concurrent.RetryBoard("pack", com.ash.drishtiplatform.tools.concurrent.RetryPolicy.of(env::getProperty, "packs"));
+        this.retry = new com.ash.drishtiplatform.tools.concurrent.RetryBoard("pack", com.ash.drishtiplatform.tools.concurrent.RetryPolicy.of("drishti.retry", env::getProperty, "packs"));
         this.retry.listener(new com.ash.drishtiplatform.tools.concurrent.RetryBoard.Listener() {
             @Override
             public void failed(String area, String key, com.ash.drishtiplatform.tools.concurrent.RetryTracker.Status s, boolean logged) {

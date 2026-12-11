@@ -13,6 +13,86 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i10a: release notes
+
+Release date: 2026-12-11. Tag: `v2.9.11.i_10a`.
+
+*The structure release.* i10a changes where things live, not what the answers are. The extension API, Drishti AI, the platform engines and Rūpaka (BI and GenBI) are products
+with their own repositories and versions; the server is carved into capability jars; every product's Maven coordinates are `com.ash.drishtiplatform.<product>`. The figures are
+held: Drishti Banking on this release answers VaR 99% 167,372,692 and expected shortfall 97.5% 210,131,972 on the stack's data, on one node and on three, as on i9f.
+i10a is a pre-1.0 line for the new products (Drishti API, Drishti AI and Rūpaka 0.9.0); API 1.0.0 is the final i10 release.
+
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (this framework) | 2.9.11.i10a | `v2.9.11.i_10a` |
+| Drishti API (module API, engine API and kit, HTTP spec, Python SDK; engine API contract 0.1.3) | 0.9.0 | `v0.9.0` |
+| Drishti AI (optional add-on) | 0.9.0 | `v0.9.0` |
+| Drishti Platform Engines | 0.2.0 | `v0.2.0` |
+| Rachana (language level 1.6) | 1.7.0 | `v1.7.0` |
+| Drishti Elements | 3.8.1 | `v3.8.1` |
+| Drishti Lake | 0.9.5 (only the coordinates change: the group id rename of wave 0) | `v0.9.5` |
+| Drishti Tools | 1.2.0 | `v1.2.0` |
+| GenUI sample | 1.2.2 | `v1.2.2` |
+| Drishti Rūpaka (the `rupaka` module) | 0.9.0 | `v0.9.0` |
+| Drishti Banking (requires Drishti Risk 0.2.5 and Rūpaka 0.9) | 1.1.0 | `v1.1.0` |
+| Drishti Risk | 0.2.5 | `v0.2.5` |
+| Drishti Genomics | 0.1.2 | `v0.1.2` |
+
+The index repository's `COMPATIBILITY.md` row `i10a` lists the same tags.
+
+## What changes for users
+
+- **A click on an entity id opens its full page at once.** In a records grid the id is a real link (a click, Ctrl/Cmd-click and middle click); the record panel is the quick card of the same link
+  (hover, keyboard focus or a long press on a phone). Drishti Elements 3.8.1.
+- **The command line's type-ahead is never empty while a source is warming** (`drishti.commands.suggest-grace`, 400 ms), and the drop-down is never narrower than its ids.
+- **A module that is off answers in words** (`404 DRS-1025`, "the <id> module is off on this site: ask an administrator to turn it on") instead of a bare 404.
+- **Without Rūpaka the console shows no report page** (catalogue, workspace, runs, designer, environments) and meets no 404; the platform's pages (Models, Datasets, Tables, Notebook, Data prep, Pivot) stay.
+  BI and GenBI are the `rupaka` module (Rūpaka 0.9.0); Banking requires it.
+
+## What changes for operators
+
+- **The server is carved.** `kernel/drishti-server` keeps the doors and wiring; its capabilities are jars under `capabilities/drishti-cap-<name>` (entitlements, cluster, collab, links, lake-access, module-host,
+  rachana-host, model, live-tables, analytics-items, pivot, genui and others), assembled by the thin `packaging/drishti-app`. Package names and settings are unchanged. `drishti-cap-bi` is `drishti-cap-analytics-items`.
+- **Drishti AI is an optional jar** (`drishti-ai` 0.9.0): the server's executable jar carries it unless built with `-Ddrishti.ai.skip=true`; without it AI answers `DRS-4019` ("AI is not configured") and nothing else changes.
+- **Engines.** `lib/engines` holds three engine JARs (capacity, indicators, python); the pivot engine is the Analytics engine (`engine-analytics`, id `analytics`) of Drishti Platform Engines 0.2.0, read from the server's class path.
+  The retired `query` engine is gone and `drishti-bicompute` is deleted. The platform engines repository is `drishti-platform-engines` (it was `drishti-engines`); a mirror folder keeps its old name until you re-clone.
+- **A cluster node's `lake: demo`** is the data folder's own demo lake, shared by every node that names it. An application's cluster file (Banking's `deploy/stack/banking-stack.yaml`) uses it.
+- **A module install merges into the site's distribution** (`tools/distmerge.py`), never replacing the base set; Banking's and Rūpaka's `tools/app.py install` call it.
+- **New settings**: `drishti.commands.suggest-grace`. Coordinates, not settings, changed: every product's Maven group id now starts with `com.ash.drishtiplatform` (for example `com.ash.drishtiplatform.lake`) (a build that names the old ones stops with the artefact it cannot find).
+- **Windows**: `docs/WINDOWS_DEPLOYMENT_i10a.md` (and PDF) is the numbered, PowerShell-only walkthrough with no `.exe`; each application has its own (Banking 1.1.0, Rūpaka 0.9.0, Genomics 0.1.2, GenUI sample 1.2.2). The files it unpacks are
+  the release assets of the platform release (the index repository's `make_bundle.py` makes them): `drishti-platform-i10a-source.zip` (the framework), `drishti-banking-1.1.0-source.zip`, `drishti-rupaka-0.9.0-source.zip`,
+  `drishti-genomics-0.1.2-source.zip`, and `drishti-platform-i10a-wheels-windows-x64-py313.zip` (the offline wheel pack for Python 3.13 on Windows x64), with `SHA256SUMS.txt`.
+
+## What changes for developers
+
+- **The extension API is `drishti-api`** (one repository: kernel API, plugin API and kit, analytics API, engine API and TCK, Module SDK parent and archetype, HTTP spec, Python SDK); artefacts `drishti-plugin-api`, `drishti-kernel-api`, `drishti-analytics-api`, `drishti-plugin-kit`, `drishti-api-bom`. 0.9.0 is pre-1.0:
+  names may still move before 1.0.0.
+- **The plugin API is the contract only**; its helpers are in `kernel/drishti-common`, and the helpers a plugin author may use are in `drishti-plugin-kit` (outside the 1.0 promise).
+- **`drishti-analytics-api`** holds the pivot and model-query types the kernel API used to carry (`api.analytics`).
+- **An application is a module** on an exact framework revision (`-Drevision=2.9.11.i10a` in its `.mvn/maven.config`); the framework names no application.
+
+## Known issues
+
+- **Load-sensitive tools tests.** A handful of the Python tools tests that start a JVM (the one-command tests, pack make, the Iceberg load) fail on a loaded machine and pass alone; run them one at a time.
+- **The Rūpaka standalone host is not in i10a.** Rūpaka 0.9.0 is the `rupaka` module on a framework (and Banking requires it); the application that hosts Rūpaka by itself on files, JDBC and REST comes later.
+- **Twelve framework mechanisms are covered only through Banking.** Their tests need form-bearing, trading data and run against Banking's packaged server (`tests/framework-bound` copies are in the Banking repository's `tests/DECISIONS.tsv`); a framework-only checkout does not run them until a neutral form-bearing pack exists.
+- **The Analytics engine is off by default until it is measured** at scale. The pivot path already uses it in process (its answers are proven equal to i9f's on the goldens and ~2,100 renders); only the engine door (`Engine.run`, `config/engines/analytics.yaml`) is off.
+- **The cluster Net tests are parked for Drill B** (the release drill of the final i10): the cluster leg of Drill A (three nodes, forwarding, scatter) passed; the automated Net suite is not run for i10a.
+- **`python3 tools/testdata/make_testdata.py --check` fails on a framework-only checkout** (it reads a file of Banking); `Delta`'s `DeltaSourcePlugin.start` logs a non-fatal NPE (`SourceContext.settings()` null, retried) that predates i10.
+- **The Rūpaka-off admin snapshot goldens are skipped.** The admin snapshot goldens include the BI settings item, so with the `rupaka` module off they have nothing to compare; recording an off-set is open. The Rūpaka-off answers themselves (`DRS-1025`, pivots, model queries) were proven on the release build.
+- **The extension API's Javadoc check does not pass yet.** `python3 tools/api_docs.py check-java` needs the Javadoc of `drishti-api` (`DRISHTI_API_HOME`), and the `drishti-api` repository has no `api-docs` profile of its own (the profile is the framework's). Built with that profile, Javadoc stops on four `{@link}` references to types that now live in the framework (`ColumnScans`, `BrokerWaiting`, `HealthCalls`; in `SourcePlugin`, `HistoryReads`, `Lifecycle`), and the check then names two packages without a description (`com.ash.drishtiplatform.api.extension`, `...api.text`). No public member is otherwise uncommented. The fix is open for the next API release; without `DRISHTI_API_HOME` the check stops with an error instead of a message.
+- **Drishti Risk 0.2.5:** when two requests for different currencies need a book at the same moment and the 256 MB market-risk budget is full, the second is refused with HTTP 503 (`DRS-1022`); retry.
+
+## Upgrade steps from i9f
+
+1. Back up the data folder, stop the server, put the new release beside the old, start it on the same data folder. No migration step is run.
+2. Read the [Deployment and QA guide](docs/DEPLOYMENT_AND_QA_GUIDE.md) section 4.1 (starting from a clean state) and, on Windows, [WINDOWS_DEPLOYMENT_i10a.md](docs/WINDOWS_DEPLOYMENT_i10a.md).
+3. Build or install the products in this order: Tools, Rachana, Lake, Drishti API, Drishti AI, Drishti Platform Engines, then this framework (the index repository's `build_all.py` and `clone_all.py --release i10a` do it from the tags; `clone_all.py --mirror` updates the whole folder).
+4. **Engines.** Re-clone `drishti-platform-engines` (the repository was renamed; GitHub redirects the old address). Put `DRISHTI_API_HOME`, `DRISHTI_AI_HOME` and `DRISHTI_ENGINES_HOME` where the guide's variable table says.
+5. **Rūpaka.** If your site used the BI pages, install the `rupaka` module (`python3 tools/app.py install` of the Drishti Rūpaka repository, or Banking's, which installs it): without it the report pages are not offered.
+6. **Applications.** Rebuild Banking 1.1.0 or Genomics 0.1.2 on this revision (the revision is the line `-Drevision=` of their `.mvn/maven.config`); an application built on i9f does not load on i10a.
+7. Check Admin -> Modules (every node booted the same modules, nothing refused) and `python3 tools/drishti.py doctor`.
+
 # Drishti 2.9.11.i9f: release notes
 
 <!-- Release lead: the COMPATIBILITY row (below) goes into the index repository's platform.yaml, with the real tags.

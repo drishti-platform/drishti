@@ -67,7 +67,7 @@ public record YFinanceSettings(String baseUrl, String range, String interval, Du
                 Duration.ofSeconds(integer(s, "timeout-seconds", 10, 1, 120)), Duration.ofSeconds(integer(s, "cache-ttl-seconds", 60, 0, 86400)),
                 integer(s, "cache-max-symbols", 100, 1, 100000), integer(s, "max-bytes", 2_000_000, 1000, 50_000_000),
                 pick(s, "user-agent", "Mozilla/5.0 (compatible; drishti-yfinance-connector)"), integer(s, "retries", 2, 0, 10),
-                RetryPolicy.of(retry::get, null), pick(s, "id-prefix", "QUOTE-"), pick(s, "kind", "quote"), pick(s, "source-name", "yfinance"));
+                RetryPolicy.of("drishti.retry", retry::get, null), pick(s, "id-prefix", "QUOTE-"), pick(s, "kind", "quote"), pick(s, "source-name", "yfinance"));
     }
 
     private static String pick(Map<String, String> s, String k, String d) {

@@ -97,7 +97,7 @@ public class DistConfiguration {
         };
         SubscriptionService s = new SubscriptionService(store, exports::render, exports::check, directory, audit,
                 new MailRenderer(new MailTemplates(collab.email().templatesDir()), product, host), transport, from, collab.consoleUrl(), props.subscriptions(),
-                RetryPolicy.of(env::getProperty, "distribution"), dates, Clock.systemUTC(), true);
+                RetryPolicy.of("drishti.retry", env::getProperty, "distribution"), dates, Clock.systemUTC(), true);
         s.with(narrator, new SubscriptionService.Outbound() {
             @Override
             public List<String> webhookNames() {

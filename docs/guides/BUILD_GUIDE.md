@@ -2859,7 +2859,7 @@ Preview it against another economy (`ECON-USA`): the same layout serves every ec
 
 ## 13. Rachana-EL step by step
 
-Every `bind`, `rows`, `where` and `highlight` is a Rachana-EL expression. The step-by-step build-up (paths, `@` and `#index`, filters and projection, functions, formats and tones, conditions) is [Rachana, Writing Sutras, 13. Rachana-EL, step by step](https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/docs/WRITING_SUTRAS.md#13-rachana-el-step-by-step), on a small order document. In Drishti the document to try it on is the economy `ECON-ABW`: look at it with `curl -s -H "$AUTH" $DRISHTI/entities/economy/ECON-ABW/raw | python3 -m json.tool` (its shape is in [section 6.1](#61-the-shape-of-the-document)). Every function is in [FUNCTIONS.md](FUNCTIONS.md) and the [reference](RACHANA_REFERENCE.md#functions).
+Every `bind`, `rows`, `where` and `highlight` is a Rachana-EL expression. The step-by-step build-up (paths, `@` and `#index`, filters and projection, functions, formats and tones, conditions) is [Rachana, Writing Sutras, 13. Rachana-EL, step by step](https://github.com/drishti-platform/drishti-rachana/blob/v1.7.0/docs/WRITING_SUTRAS.md#13-rachana-el-step-by-step), on a small order document. In Drishti the document to try it on is the economy `ECON-ABW`: look at it with `curl -s -H "$AUTH" $DRISHTI/entities/economy/ECON-ABW/raw | python3 -m json.tool` (its shape is in [section 6.1](#61-the-shape-of-the-document)). Every function is in [FUNCTIONS.md](FUNCTIONS.md) and the [reference](RACHANA_REFERENCE.md#functions).
 
 ## 14. A fuller economy view, built step by step
 
@@ -2915,7 +2915,7 @@ when it is not true the panel is left out, with no empty box:
 
 ### 14.3 Placing panels: `layout:` and phones
 
-Without `layout:` panels flow (main column, `area: right` column, `span` and `height`); to place them yourself draw the screen as named areas, or group panels in folding sections, and give each heavy panel a phone tier: see [Rachana, Writing Sutras, 9. Layout](https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/docs/WRITING_SUTRAS.md) and [section 32](#32-designing-for-phones).
+Without `layout:` panels flow (main column, `area: right` column, `span` and `height`); to place them yourself draw the screen as named areas, or group panels in folding sections, and give each heavy panel a phone tier: see [Rachana, Writing Sutras, 9. Layout](https://github.com/drishti-platform/drishti-rachana/blob/v1.7.0/docs/WRITING_SUTRAS.md) and [section 32](#32-designing-for-phones).
 
 Put the blocks of 14.1 and 14.2 under one `panels:` and you have a complete view. The [reference's annotated example](RACHANA_REFERENCE.md#a-complete-example-annotated)
 is a layout with every line commented, and `modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` is the one the server uses,
@@ -3302,7 +3302,7 @@ You rarely need to write these by hand: the **Sutra designer** ([section 25](#25
 
 ## 21. Expandable row groups: pivot `by` lists and tree tables
 
-Two opt-in features let rows hold rows: a **pivot** with a `by` list (nested groups with subtotals) and a **tree table** (`children`); `expand` sets how many levels open first. How to write them, with an example of each: [Rachana, Panel kinds, Row groups](https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/docs/PANEL_KINDS.md#row-groups-pivot-by-lists-and-tree-tables). In Drishti, when each level is a different thing use `levels`
+Two opt-in features let rows hold rows: a **pivot** with a `by` list (nested groups with subtotals) and a **tree table** (`children`); `expand` sets how many levels open first. How to write them, with an example of each: [Rachana, Panel kinds, Row groups](https://github.com/drishti-platform/drishti-rachana/blob/v1.7.0/docs/PANEL_KINDS.md#row-groups-pivot-by-lists-and-tree-tables). In Drishti, when each level is a different thing use `levels`
 ([levels](RACHANA_REFERENCE.md#levels-drill-down-level-by-level)); runnable versions: [pivot-row-groups](examples/README.md#pivot-row-groups) and [tree-table](examples/README.md#tree-table). Do not confuse the **`pivot` panel kind** with the **`pivot:` option** that gives a table a user-driven Pivot.
 
 ## 22. Dates, live data, imperfect data and controls
@@ -3352,7 +3352,7 @@ panels:
     value: GDP_USD_BN
 ```
 
-Declaring controls, reading `ctl.<id>` in `where`, `limit`, `rows` and `title`, the value of each kind and `on-select` (a click on a bar or row sets a control): [Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). A reference to a control the Sutra does not declare is `DRS-2036`; a default that does not fit the kind is `DRS-2039`.
+Declaring controls, reading `ctl.<id>` in `where`, `limit`, `rows` and `title`, the value of each kind and `on-select` (a click on a bar or row sets a control): [Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.7.0/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). A reference to a control the Sutra does not declare is `DRS-2036`; a default that does not fit the kind is `DRS-2039`.
 
 **Try it.** Open `ECG ECG-WLD <GO>`: the table lists the member economies; choose a year and set the slider, and the title gains `· <year>` and the
 rows narrow. From the command line, with the values in the address:
@@ -3772,7 +3772,7 @@ masked is not offered, and a carried value that is masked makes the hint say *Hi
 
 ### 28.5 The expressions
 
-Rules and hints use a small expression language, the same in the browser and on the server: [Rachana, Writing Sutras, 11. Forms, the rule language](https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/docs/WRITING_SUTRAS.md#11-forms-letting-people-edit-records). A rule that reads a lookup's carried value is checked in the browser only; the server checks it again when it writes.
+Rules and hints use a small expression language, the same in the browser and on the server: [Rachana, Writing Sutras, 11. Forms, the rule language](https://github.com/drishti-platform/drishti-rachana/blob/v1.7.0/docs/WRITING_SUTRAS.md#11-forms-letting-people-edit-records). A rule that reads a lookup's carried value is checked in the browser only; the server checks it again when it writes.
 
 ### 28.6 Checking a form
 
@@ -4477,7 +4477,7 @@ On a phone a page does not get every panel. Each panel has a **phone tier**, set
 
 ### 32.1 Phone tiers: must, glance, more, desk
 
-The four tiers (`must`, `glance`, `more`, `desk`), the compact options and the kind defaults: [Rachana, Writing Sutras, Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/docs/WRITING_SUTRAS.md#phone-tiers).
+The four tiers (`must`, `glance`, `more`, `desk`), the compact options and the kind defaults: [Rachana, Writing Sutras, Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.7.0/docs/WRITING_SUTRAS.md#phone-tiers).
 
 - A page always has a **must** panel: with none configured, its first panel is must.
 - A **tablet** (640 to 1000 px) keeps the page's layout less the desk panels, which wait under *More on this page*. A **desktop** is unchanged, and *Show

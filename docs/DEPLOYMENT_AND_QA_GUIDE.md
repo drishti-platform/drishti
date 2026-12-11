@@ -24,7 +24,7 @@ This guide is the one place for the deployment and QA steps; the details behind 
 [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md) (installing, services, monitoring, troubleshooting), [CLUSTER_GUIDE.md](guides/CLUSTER_GUIDE.md)
 (Drishti\*net in depth), [CONFIGURATION.md](admin/CONFIGURATION.md) (every setting), [CLI_REFERENCE.md](guides/CLI_REFERENCE.md) (every command),
 [DATA_LAKE_GUIDE.md](guides/DATA_LAKE_GUIDE.md) (lakes and loads). Developers building from source start with
-[QUICKSTART_DEVELOPERS.md](QUICKSTART_DEVELOPERS.md). **On Windows, one numbered walkthrough**, PowerShell only, with no `.exe` placed, is [WINDOWS_DEPLOYMENT_i10a.md](WINDOWS_DEPLOYMENT_i10a.md); each application has its own beside its code (Banking, Rūpaka, Genomics, the GenUI sample), linked there. **A production server on Linux** (systemd services, `/etc/drishti` settings and
+[QUICKSTART_DEVELOPERS.md](QUICKSTART_DEVELOPERS.md). **On Windows, one numbered walkthrough**, PowerShell only, with no `.exe` placed, is [WINDOWS_DEPLOYMENT_i10a.md](WINDOWS_DEPLOYMENT_i10a.md); each application has its own beside its code (Rūpaka, the GenUI sample and every domain application), linked there. **A production server on Linux** (systemd services, `/etc/drishti` settings and
 secrets, PostgreSQL, TLS, backups, upgrades): [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#production-deployment-linux).
 
 **Conventions.** `<drishti>` is the install folder (a clone, or the unpacked release), `DRISHTI_HOME`, always written out in full: for
@@ -216,7 +216,7 @@ None is required on a developer machine: the install folder is where `tools/dris
 | `DRISHTI_LOCAL_MAVEN_REPO` | the SDK build and an application's tools | the Maven local repository the build uses; unset, `build sdk` and Maven keep Maven's own default |
 
 Drishti AI is an **optional jar**: the server compiles against `drishti-ai-api`, and the exec jar carries the implementation `drishti-ai` unless it was built with `-Ddrishti.ai.skip=true`, which gives a server that starts with "AI not configured" (every AI feature off, nothing else changes).
-Rūpaka (BI) is **a module**, not part of the framework: `modules/` holds the four stock modules only, and an application that needs BI (Banking) installs the `rupaka` package beside its own (Banking's guide names the variable that points its tools at the Rūpaka checkout).
+Rūpaka (BI) is **a module**, not part of the framework: `modules/` holds the four stock modules only, and an application that needs BI installs the `rupaka` package beside its own (the application's guide names the variable that points its tools at the Rūpaka checkout).
 
 **The one order** each command follows (every line `setup`, `start` and `status` print says which one won):
 
@@ -1538,8 +1538,8 @@ Optional. Several servers act as one (**Drishti\*net**): each holds its packs an
 for something one node holds is forwarded to it, and the console moves to another server when its own stops. How it works inside, at
 depth: [CLUSTER_GUIDE.md](guides/CLUSTER_GUIDE.md) (the one home for the internals). This section is the complete deployment and QA path.
 
-**An application's cluster.** `start cluster` reads `deploy/stack/stack.yaml` unless `--cluster <file>` names another; the application on top of the framework (Banking) ships its own cluster file with the lakes its members read, and starts with the layered settings files:
-`python3 tools/drishti.py --settings <settings>/base.ini,<settings>/banking.ini start cluster --cluster <settings>/stack/banking-stack.yaml` (`<settings>` is the full path of the settings folder; Windows `$env:USERPROFILE\drishti-envs` with `\`). **`~` is not expanded inside `--settings`**: let the shell expand `$HOME` for you, or write the full path.
+**An application's cluster.** `start cluster` reads `deploy/stack/stack.yaml` unless `--cluster <file>` names another; the application on top of the framework ships its own cluster file with the lakes its members read, and starts with the layered settings files:
+`python3 tools/drishti.py --settings <settings>/base.ini,<settings>/<application>.ini start cluster --cluster <settings>/stack/<application>-stack.yaml` (`<settings>` is the full path of the settings folder; Windows `$env:USERPROFILE\drishti-envs` with `\`). **`~` is not expanded inside `--settings`**: let the shell expand `$HOME` for you, or write the full path.
 A node entry's `lake: demo` is the reserved name of the data folder's own demo lake (`<data>/delta/demo`, which `lake demo` builds): every node that names it reads the same lake, and a missing one stops the start naming the command that builds it.
 Any other `lake:` name is a synthetic lake of the file's `lakes:` section (`kinds:`, `per-day:`, `days:`), built into `<data>/stack/lakes/<name>`. The framework's stock file runs the stock modules only.
 

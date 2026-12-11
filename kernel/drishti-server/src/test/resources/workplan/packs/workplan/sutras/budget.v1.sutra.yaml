@@ -1,0 +1,63 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+rachana: 1.3
+sutra: budget
+version: 1
+description: "A vendor's budget by phase bucket, with utilisation; the buckets are edited in the cells."
+doc:
+  summary: "A vendor's budget by phase, with utilisation"
+  description: >-
+    One page per budget: its buckets by phase, edited in the cells of the table (a form with edit: cells), the utilisation bars, and the
+    headroom checks.
+  params: {}
+  emits: []
+  expects: []
+  examples:
+    - "/v/budget/BUD-ACME"
+  since: "2.9.11"
+match: { kind: budget, priority: 10 }
+title: { pill: Budget, id: $.BUDGET_ID }
+strip:
+  - { label: Vendor, bind: $.VENDOR_NAME }
+  - { label: Measure, bind: $.MEASURE }
+  - { label: Limit, bind: $.LIMIT, fmt: compact }
+  - { label: Used, bind: $.USED, fmt: compact }
+  - { label: Utilisation, bind: $.UTILISATION, fmt: pct0, emphasis: true }
+  - { label: Status, bind: $.STATUS, tone: status }
+panels:
+  - id: buckets
+    kind: table
+    title: By phase
+    key: F2
+    rows: $.BUCKETS
+    form:
+      title: Bucket limits
+      key: bucket
+      edit: cells
+      fields:
+        - { id: bucket, label: Bucket, bind: BUCKET, readonly: true, reason: "the phase buckets are set by the planning policy" }
+        - { id: limit, label: Limit, bind: LIMIT, type: number, min: 0, required: true, fmt: amount0 }
+        - { id: used, label: Used, bind: USED, type: number, readonly: true, reason: "measured from the tasks" }
+      rules:
+        - { rule: "limit >= used", fields: [limit], message: "The new limit is below what's already used: raise it, or ask the owner first." }
+        - { rule: "limit <= used * 3", severity: warn, fields: [limit], message: "More than three times what's used: the planning board reviews it." }
+    columns:
+      - { label: Bucket, bind: "@.BUCKET" }
+      - { label: Limit, bind: "@.LIMIT", fmt: compact }
+      - { label: Used, bind: "@.USED", fmt: compact }
+      - { label: Utilisation, bind: "@.UTILISATION", fmt: pct0 }
+  - { use: ranked-bars@1, with: { id: util, title: Utilisation, area: right, rows: $.BUCKETS, label: BUCKET, value: UTILISATION, fmt: pct0 } }
+  - { use: data-provenance@1 }
+  - { use: linked-entities@1 }
+keys: { F7: "link($.VENDOR, 'vendor')", F8: impact, F9: raw }

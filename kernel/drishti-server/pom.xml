@@ -174,7 +174,7 @@
             <drishti.ui-kit.site-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/ui-kit</drishti.ui-kit.site-dir>
             <!-- the retired example packs stay loadable for the tests that use them as fixtures (finance, logistics…);
                  tests that name no packs keep finance, the fixture most of them were written against -->
-            <drishti.packs.extra-dirs>${project.basedir}/../../examples/packs</drishti.packs.extra-dirs>
+            <drishti.packs.extra-dirs>${project.basedir}/../../examples/packs,${project.basedir}/src/test/resources/workplan/packs</drishti.packs.extra-dirs>
             <drishti.packs.enabled>finance</drishti.packs.enabled>
             <drishti.rachana.dirs>${project.build.directory}/test-run/fork${surefire.forkNumber}/no-site-sutras</drishti.rachana.dirs>
             <drishti.identity.preferences-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/preferences</drishti.identity.preferences-dir>

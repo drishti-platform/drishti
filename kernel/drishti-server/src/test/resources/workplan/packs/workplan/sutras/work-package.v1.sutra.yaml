@@ -1,0 +1,72 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+rachana: 1.3
+sutra: work-package
+version: 1
+description: "A work package: its member tasks with controls (status, area, estimate at least) and its cost by area."
+doc:
+  summary: "A work package: its tasks, filterable by status, area and estimate, and its cost by area"
+  description: >-
+    The work package page of the workplan test pack: every member task is listed; four controls (area, type, estimate slider and status)
+    filter the rows on the server with the same expression; the cost by area bars select the area.
+  params: {}
+  emits: []
+  expects: []
+  examples:
+    - "/v/work-package/WP-ATLAS-NY"
+  since: "2.9.11"
+match: { kind: work-package, priority: 10 }
+title: { pill: Work package, id: $.WORK_PACKAGE_ID, with: "link($.VENDOR, 'vendor')" }
+strip:
+  - { label: Tasks, bind: $.TASK_COUNT }
+  - { label: Net cost, bind: $.NET_COST, fmt: signed0, tone: sign }
+controls:
+  - { id: asset, kind: dropdown, label: Area, options: "$.BY_AREA[*].AREA", placement: header, panel: trades }
+  - { id: product, kind: multi-select, label: Type, options: "$.TASKS[*].TASK_TYPE", placement: header, panel: trades }
+  - { id: minNotional, kind: slider, label: Estimate at least, min: 0, max: "max($.TASKS[*].ESTIMATE)", step: 1000, placement: header, panel: trades }
+  - { id: status, kind: multi-select, label: Status, options: "$.TASKS[*].STATUS", default: all, placement: header, panel: trades }
+panels:
+  - id: trades
+    kind: table
+    title: "Member tasks (${size($.TASKS)} of ${$.TASK_COUNT})${ctl.asset ? ' · ' + ctl.asset : ''}"
+    code: TSK
+    key: F3
+    rows: $.TASKS
+    where: "(ctl.asset == '' || @.AREA == ctl.asset) && oneOf(@.TASK_TYPE, ctl.product) && oneOf(@.STATUS, ctl.status) && (ctl.minNotional == '' || @.ESTIMATE >= ctl.minNotional)"
+    pivot:
+      fields: [TASK_TYPE, AREA, TEAM, { field: DUE, label: Due date }, { field: ESTIMATE, fmt: compact }, { field: COST, label: Cost (USD), fmt: signed0 }, TASK_ID]
+      rows: [TASK_TYPE]
+      columns: [AREA]
+      values: [{ field: ESTIMATE, agg: sum }]
+      filters: [AREA]
+    columns:
+      - { label: Task, bind: "@.TASK_ID" }
+      - { label: Status, bind: "@.STATUS", tone: status }
+      - { label: Type, bind: "@.TASK_TYPE" }
+      - { label: Estimate, bind: "@.ESTIMATE", fmt: compact }
+      - { label: Due, bind: "@.DUE", fmt: date }
+      - { label: Cost, bind: "@.COST", fmt: signed0, tone: sign, total: true }
+  - id: byAsset
+    kind: hbar
+    title: Net cost by area
+    area: right
+    rows: $.BY_AREA
+    on-select: { by: asset, field: AREA, filter: [trades] }
+    label: AREA
+    value: COST
+    fmt: signed0
+    tone: sign
+  - { use: data-provenance@1 }
+  - { use: linked-entities@1 }
+keys: { F8: impact, F9: raw }

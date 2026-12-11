@@ -125,6 +125,7 @@ public class EngineConfiguration {
             org.springframework.core.env.Environment env, com.ash.drishtiplatform.framework.engine.time.BusinessDates dates) {
         registry.businessToday(dates::current);
         SourceRouter router = new SourceRouter(registry, props, drishtiVirtualExecutor);
+        dates.heldNewest(() -> router.latestHeld());           // no configured today: the newest date the sources hold, not the wall clock
         router.prepare(env).run();                              // the packs' routes and their templates' default connectors of each kind
         return router;
     }

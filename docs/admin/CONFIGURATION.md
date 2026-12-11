@@ -653,7 +653,7 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_RABBITMQ_ENABLED` | `drishti.sources.plugins.rabbitmq.enabled` | `false` | Run the `rabbitmq` source as itself. |
 | `DRISHTI_S3_ENABLED` | `drishti.sources.plugins.s3.enabled` | `false` | Run the `s3` source as itself. |
 | `DRISHTI_CALENDAR` | `drishti.business-date.calendar` | `USNY` | The holiday calendar that rolls the business date back (`USNY`, `GBLO`, `EUTA`, `JPTO`, `CATO` (Toronto), or joined with `+`). |
-| `DRISHTI_BUSINESS_TODAY` | `drishti.business-date.today` | blank | A fixed today (`yyyy-MM-dd`) for data that ends on a known date; blank: the clock's. |
+| `DRISHTI_BUSINESS_TODAY` | `drishti.business-date.today` | blank | A fixed today (`yyyy-MM-dd`) for data that ends on a known date; blank: the newest date the data holds, never later than the clock's today. |
 | `DRISHTI_SECURITY_ENABLED` | `drishti.security.enabled` | `false` | Turn sign-in and role checks on. |
 | `DRISHTI_TOKEN_SECRET` | `drishti.security.secret` | empty | The token signing secret (at least 32 bytes), shared with the console. |
 | `DRISHTI_METRICS_TOKEN` | `drishti.security.metrics-token` | empty | A bearer token for Prometheus to scrape `/actuator/prometheus` with security on. |
@@ -1148,7 +1148,7 @@ holidays of `calendar`. Users can pick another date in the top bar.
 | `calendar` | `USNY` (`DRISHTI_CALENDAR`) | `USNY`, `GBLO`, `EUTA`, `JPTO`, `CATO` (Toronto: a weekend holiday is kept the Monday after), `WEEKENDS` (weekends only), or a joint calendar such as `USNY+GBLO`. An unknown name stops start-up with `unknown calendar …`. |
 | `zone` | `America/New_York` | Whose clock decides what "today" is. Any Java zone id (`Europe/London`). |
 | `history` | `P5Y` | How far back users may pick a date. |
-| `today` | blank (`DRISHTI_BUSINESS_TODAY`) | A fixed "today" (`yyyy-MM-dd`) in place of the clock's, for data that ends on a known date: a frozen demo, or the test servers over the shared test lake. Live reads are for that date (rolled back to a business day) and a later date is refused as in the future. Blank: the clock's today. A value that is no date stops start-up. |
+| `today` | blank (`DRISHTI_BUSINESS_TODAY`) | A fixed "today" (`yyyy-MM-dd`) in place of the clock's, for data that ends on a known date: a frozen demo, or the test servers over the shared test lake. Live reads are for that date (rolled back to a business day) and a later date is refused as in the future. Blank: the newest date the data holds, never later than the clock's today (the clock's when the data holds none). A value that is no date stops start-up. |
 
 Example: a London desk.
 
@@ -3219,7 +3219,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.business-date.calendar` | string | `USNY` | `DRISHTI_CALENDAR` | server | Every read is for a business date. The default is today in `zone`, rolled back to a business day of `calendar` (weekends and holidays roll to the previous business day). Users pick another date in the top bar; dated sources (Delta Lake, dated folders, databases with a date column) then read that date. USNY, GBLO, EUTA, JPTO, CATO or joint, e.g. USNY+GBLO | restart |  | admin |
 | `drishti.business-date.zone` | string | `America/New_York` |  | server | whose clock decides what today is (any Java zone id: Europe/London) | restart |  | admin |
 | `drishti.business-date.history` | duration | `P5Y` |  | server | how far back users may go | restart |  | admin |
-| `drishti.business-date.today` | string | empty | `DRISHTI_BUSINESS_TODAY` | server | a fixed today (yyyy-MM-dd) for data that ends on a known date (a frozen demo, the test lake); blank: the clock's | restart |  | admin |
+| `drishti.business-date.today` | string | empty | `DRISHTI_BUSINESS_TODAY` | server | a fixed today (yyyy-MM-dd) for data that ends on a known date (a frozen demo, the test lake); blank: the newest date the data holds, never later than the clock's today | restart |  | admin |
 
 #### `drishti.history`
 
@@ -5997,7 +5997,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_BI_STORE` | `drishti.bi.query.store-dir` | `<data>/bi-store` | server | the BI store: typed Parquet layers (columns, rollups) written here; never under the repository |
 | `DRISHTI_BI_TRANSFORM_PREVIEW_ROWS` | `bi.transform.preview_rows` | `1000` | console | rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000 |
 | `DRISHTI_BROWSER_TEST_TIMEOUT_S` | the per-test time limit of a browser test | `120` | tools | Seconds one browser test body may run before it fails with a stack dump (tools/testlimits.py); a slower test carries @pytest.mark.slow\_test with a reason; 0 = off; no effect on Windows |
-| `DRISHTI_BUSINESS_TODAY` | `drishti.business-date.today` | empty | server | a fixed today (yyyy-MM-dd) for data that ends on a known date (a frozen demo, the test lake); blank: the clock's |
+| `DRISHTI_BUSINESS_TODAY` | `drishti.business-date.today` | empty | server | a fixed today (yyyy-MM-dd) for data that ends on a known date (a frozen demo, the test lake); blank: the newest date the data holds, never later than the clock's today |
 | `DRISHTI_CACHE_ROOT` | trading-stream cache root | `<data>/cache` | packs | Disk cache root (one folder per connector) |
 | `DRISHTI_CALENDAR` | `drishti.business-date.calendar` | `USNY` | server | Every read is for a business date. The default is today in `zone`, rolled back to a business day of `calendar` (weekends and holidays roll to the previous business day). Users pick another date in the top bar; dated sources (Delta Lake, dated folders, databases with a date column) then read that date. USNY, GBLO, EUTA, JPTO, CATO or joint, e.g. USNY+GBLO |
 | `DRISHTI_COLLAB_DIR` | `drishti.collab.dir` | `<data>/collab` | server | the file store, and exports |

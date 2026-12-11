@@ -15,6 +15,12 @@
 -->
 # Changelog
 
+## i10b (unreleased)
+
+- **Behaviour change: with no business date configured, the default is the newest date the data holds, not the wall clock.** A fresh install no longer answers 404 for VaR because the demo lake ends in the past. `BusinessDates.current()` (the one place the business date is decided) follows the newest business date any source holds for any kind (`SourceRouter.latestHeld()`, asked at most every 15 seconds), never later than the clock's today and rolled back to a business day; `drishti.business-date.today` / `DRISHTI_BUSINESS_TODAY` still wins when set, and a picked date is unchanged. A date with no VaR data says in words which dates the lake holds. A site whose data is current sees no difference.
+- **A cluster file that still says `systems:` under a lake is refused with a message naming `kinds:`** (it crashed the start with `KeyError: 'kinds'`). Not migrated: the file is renamed by hand.
+- **A console given its distribution as a file path stops once at start, with a message**, instead of the server answering 409 and a warning repeating every second. The file is given to the server; the console's own distribution is a name, or empty to follow the server. The 409 warning, for a name the server does not compile, is logged once.
+
 ## 2.9.11.i10a (2026-12-11)
 
 The structure release; pins: Rachana 1.7.0, Elements 3.8.1, Lake 0.9.5, Tools 1.2.0, Drishti API 0.9.0, Drishti AI 0.9.0, Drishti Platform Engines 0.2.0, GenUI sample 1.2.2 (the notes are [RELEASE_NOTES.md](RELEASE_NOTES.md)). Elements 3.8.1 is re-vendored at `vendor/drishti-elements/3.8.1/` (3.8.0 removed), the renderer's folder is `render/3.8.1`, the product documents are copied from Rachana v1.7.0 and Elements v3.8.1.

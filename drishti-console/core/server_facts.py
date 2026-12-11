@@ -69,6 +69,7 @@ class _Held:
     older: bool = False                        # the server gives no stamps: older than this console
     refused: int = 0                           # 401/403 answers in a row: logged once, then asked again only after a growing wait
     retry_at: float = 0.0                      # no ask before this time while refused
+    refused_distribution: bool = False         # the server answered 409 to the console's distribution: logged once
 
 
 #: the one line logged when the server refuses the console's service identity (a different token secret): once, not at every check
@@ -147,8 +148,11 @@ class ServerFacts:
         if status == 409:
             held.problem = (f"the server does not compile this console's distribution '{self.distribution}' (--distribution): "
                             "name one of its distributions, or none to follow the server's")
-            LOG.warning(held.problem)
+            if not held.refused_distribution:         # said once, not at every check
+                LOG.warning(held.problem)
+            held.refused_distribution = True
             return False
+        held.refused_distribution = False
         if status != 200 or not isinstance(body, dict) or not body.get("digest"):
             held.problem = f"the installation's answer did not read (HTTP {status})"
             return False

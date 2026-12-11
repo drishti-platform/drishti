@@ -471,7 +471,12 @@ def retired(settings) -> list[str]:
 
 
 def refuse_retired(settings) -> None:
-    """Stops the console's start when a retired key is set, naming the new key of each."""
+    """Stops the console's start when a retired key is set, naming the new key of each, or when the distribution is given as a file path."""
+    name, _ = selected(settings)
+    if "/" in name or "\\" in name or name.lower().endswith((".yaml", ".yml")):
+        raise SystemExit(f"the console cannot start: its distribution '{name}' is a file path. The console names a distribution "
+                         "(risk, finance, public-sector, all) and the server compiles it; give the file to the server "
+                         "(--distribution <path> on its start, DRISHTI_DISTRIBUTION) and leave the console's distribution empty to follow it")
     lines = retired(settings)
     if lines:
         raise SystemExit("the console cannot start: settings names that were retired are still set; rename each one:\n  " + "\n  ".join(lines))

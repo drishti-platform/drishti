@@ -142,3 +142,10 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_a_lake_entry_with_the_old_systems_key_is_refused_naming_the_new_key():
+    with pytest.raises(SystemExit) as e:
+        clusterlakes.read_stack("lakes:\n  shared: { systems: alpha, per-day: 10 }\n")
+    assert "'systems:'" in str(e.value) and "'kinds:'" in str(e.value) and "shared" in str(e.value)
+    assert clusterlakes.read_stack("lakes:\n  shared: { kinds: alpha }\n")["lakes"]["shared"]["kinds"] == "alpha"

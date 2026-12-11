@@ -55,4 +55,48 @@ class BusinessDatesTest {
         assertThatThrownBy(() -> new BusinessDateProperties("USNY", "UTC", null, "6 Nov")).hasMessageContaining("use yyyy-MM-dd");
         assertThat(new BusinessDateProperties("USNY", "UTC", null, " ").today()).isNull();
     }
+
+    @Test
+    void aLakeThatEndsBeforeTodayMovesTheDefaultBackToItsLastDate() {
+        Clock later = Clock.fixed(Instant.parse("2026-12-11T15:00:00Z"), ZoneOffset.UTC);
+        BusinessDates d = new BusinessDates(new BusinessDateProperties("USNY", "America/New_York", null, null), later);
+        d.heldNewest(() -> java.util.Optional.of(LocalDate.of(2026, 11, 20)));
+        assertThat(d.current()).isEqualTo(LocalDate.of(2026, 11, 20));
+        assertThat(d.parse(null, null).businessDate()).isEqualTo(LocalDate.of(2026, 11, 20));
+        // a weekend last date rolls back; a lake that holds nothing, or cannot say, leaves the clock's day
+        d.heldNewest(() -> java.util.Optional.of(LocalDate.of(2026, 11, 22)));
+        assertThat(d.current()).isEqualTo(LocalDate.of(2026, 11, 20));
+        d.heldNewest(java.util.Optional::empty);
+        assertThat(d.current()).isEqualTo(LocalDate.of(2026, 12, 11));
+        d.heldNewest(() -> { throw new IllegalStateException("starting"); });
+        assertThat(d.current()).isEqualTo(LocalDate.of(2026, 12, 11));
+    }
+
+    @Test
+    void dataDatedAfterTheClocksTodayNeverMovesTheDefaultPastIt() {
+        BusinessDates d = new BusinessDates(new BusinessDateProperties("USNY", "America/New_York", null, null), TUESDAY);
+        d.heldNewest(() -> java.util.Optional.of(LocalDate.of(2026, 11, 20)));
+        assertThat(d.current()).isEqualTo(LocalDate.of(2026, 11, 17));
+    }
+
+    @Test
+    void anExplicitTodayWinsOverTheLakeAndAPickedDateStaysAsPicked() {
+        Clock later = Clock.fixed(Instant.parse("2026-12-11T15:00:00Z"), ZoneOffset.UTC);
+        BusinessDates d = new BusinessDates(new BusinessDateProperties("USNY", "America/New_York", null, "2026-12-02"), later);
+        d.heldNewest(() -> java.util.Optional.of(LocalDate.of(2026, 11, 20)));
+        assertThat(d.current()).isEqualTo(LocalDate.of(2026, 12, 2));
+        BusinessDates free = new BusinessDates(new BusinessDateProperties("USNY", "America/New_York", null, null), later);
+        free.heldNewest(() -> java.util.Optional.of(LocalDate.of(2026, 11, 20)));
+        assertThat(free.parse("2026-12-03", null).businessDate()).isEqualTo(LocalDate.of(2026, 12, 3));
+    }
+
+    @Test
+    void aSourceThatAsksForTodayWhileTheLakeIsAskedGetsTheClocksDayNotALoop() {
+        Clock later = Clock.fixed(Instant.parse("2026-12-11T15:00:00Z"), ZoneOffset.UTC);
+        BusinessDates d = new BusinessDates(new BusinessDateProperties("USNY", "America/New_York", null, null), later);
+        LocalDate[] seen = new LocalDate[1];
+        d.heldNewest(() -> { seen[0] = d.current(); return java.util.Optional.of(LocalDate.of(2026, 11, 20)); });
+        assertThat(d.current()).isEqualTo(LocalDate.of(2026, 11, 20));
+        assertThat(seen[0]).isEqualTo(LocalDate.of(2026, 12, 11));
+    }
 }

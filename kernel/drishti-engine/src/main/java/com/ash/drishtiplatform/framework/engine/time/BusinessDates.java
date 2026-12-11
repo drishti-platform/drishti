@@ -24,11 +24,15 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
- * Turns what a user asked for into the concrete business date every source read uses. The default is today in
- * the configured zone, rolled back to a business day of the configured calendar (weekends and holidays roll to
- * the previous business day). A requested date is rolled back the same way; dates in the future or beyond the
+ * Turns what a user asked for into the concrete business date every source read uses. The default is a fixed today
+ * when one is configured ({@code drishti.business-date.today}), else the newest business date the sources hold
+ * data for (once {@link #heldNewest} is set), else today in the configured zone; always rolled back to a business
+ * day of the configured calendar (weekends and holidays roll to the previous business day). Data dated after the
+ * clock's today never moves the default past it. A requested date is rolled back the same way; dates in the future or beyond the
  * history window are refused. Thread-safe.
  */
 public final class BusinessDates {
@@ -54,9 +58,54 @@ public final class BusinessDates {
         return calendar;
     }
 
-    /** Today's business date. */
+    /** How long the newest held date is remembered before the sources are asked again. */
+    private static final long HELD_TTL_MS = 15_000;
+
+    private volatile Supplier<Optional<LocalDate>> heldNewest = Optional::empty;
+    private volatile long heldAt;
+    private volatile LocalDate heldCached;
+
+    /**
+     * Says where the newest business date the sources hold is found, so that a site with no configured today defaults to the data it has
+     * (a frozen demo lake ends on a past date) rather than to a wall clock its data never reaches. Asked at most every 15 seconds.
+     */
+    public void heldNewest(Supplier<Optional<LocalDate>> newest) {
+        this.heldNewest = newest == null ? Optional::empty : newest;
+        this.heldAt = 0;
+    }
+
+    /** Today's business date: the fixed one, else the newest date held (never after the clock's today), else the clock's. */
     public LocalDate current() {
-        return calendar.onOrBefore(today());
+        LocalDate day = today();
+        if (props.fixedToday() == null) {
+            LocalDate held = held();
+            if (held != null && held.isBefore(day)) {
+                day = held;
+            }
+        }
+        return calendar.onOrBefore(day);
+    }
+
+    /** True on a thread that is asking the sources: a source that asks for today meanwhile gets the clock's, never a loop. */
+    private final ThreadLocal<Boolean> asking = new ThreadLocal<>();
+
+    private LocalDate held() {
+        if (asking.get() != null) {
+            return null;
+        }
+        long now = clock.millis();
+        if (now - heldAt >= HELD_TTL_MS || heldAt == 0) {
+            asking.set(Boolean.TRUE);
+            try {
+                heldCached = heldNewest.get().orElse(null);
+            } catch (RuntimeException e) {
+                heldCached = null;                             // sources not ready, or one that cannot say: the clock's today
+            } finally {
+                asking.remove();
+            }
+            heldAt = now;
+        }
+        return heldCached;
     }
 
     /** Today's calendar date in the zone, or the fixed one ({@code drishti.business-date.today}). */

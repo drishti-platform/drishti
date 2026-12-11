@@ -151,9 +151,9 @@ def md_table(head: list[str], rows: list[list[str]]) -> list[str]:
     return out + [""]
 
 
-def sutra_file(yaml: str) -> str:
-    """A Sutra file: the licence header, the generated note, the language level (LEVEL), then the layout."""
-    return HEADER + "\n" + GENERATED + "\nrachana: " + LEVEL + "\n" + yaml.rstrip() + "\n"
+def sutra_file(yaml: str, generated: str | None = None) -> str:
+    """A Sutra file: the licence header, the generated note (`generated`: the domain generator's own note, else GENERATED), the language level (LEVEL), then the layout."""
+    return HEADER + "\n" + (generated or GENERATED) + "\nrachana: " + LEVEL + "\n" + yaml.rstrip() + "\n"
 
 
 # ---- kinds ---------------------------------------------------------------------------------------------------
@@ -206,5 +206,6 @@ def kind_yaml(k: Kind, kit: bool = False, sample: str | None = None, controlled:
     return w.text()
 
 
-def kind_doc(k: Kind, kit: bool = False, sample: str | None = None, controlled: dict | None = None, docs: dict | None = None) -> str:
-    return sutra_file(kind_yaml(k, kit, sample, controlled, docs))
+def kind_doc(k: Kind, kit: bool = False, sample: str | None = None, controlled: dict | None = None, docs: dict | None = None,
+             generated: str | None = None) -> str:
+    return sutra_file(kind_yaml(k, kit, sample, controlled, docs), generated)

@@ -143,6 +143,12 @@ export declare function scheme(name: string): ('light' | 'dark');
 export declare function currentTheme(doc?: Document): string;
 /** Puts a theme in force: data-theme on <html>, kept in this browser unless persist is false; tells the page (event drishti:theme). */
 export declare function setTheme(name: string, o?: { persist: boolean; document: Document }): void;
+/** The theme to show, by ONE rule: an explicit pick now, else the person's preference the host provided (data-user-theme on <html>), else the pick this browser kept, else the host's default (data-default-theme on <html>), else the default of the sheet. A name Elements does not know (or the caller's offered list does not hold) is passed over. */
+export declare function chooseTheme(o?: { document: Document; explicit: string; offered: string[] }): string;
+/** Registers the ONE optional host hook, called with the theme's name after a person picked it (not when a theme is put in force at page load): the host stores the person's preference (the console calls its settings API). A second registration replaces the first. */
+export declare function onThemeSaved(fn: ((a0: string) => any) | null): void;
+/** Starts the theme in a page: the menu's marks follow the theme in force (put in force before first paint by drishti_theme-boot.js, or by the Shell), and every element with data-theme-choice="<name>" switches theme when pressed. Nothing changes the theme by itself here. */
+export declare function startTheme(doc?: Document): void;
 /** A token's value: in a page, as the page's style computes it (on the element given, else <html>); otherwise from the theme table. */
 export declare function token(token: string, o?: { theme: string; element: Element }): string;
 /** Every token of a theme. */

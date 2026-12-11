@@ -399,7 +399,7 @@
   })();
   /* ---- src/drishti_shell-view.js ---- */
   __m["src/drishti_shell-view.js"] = (function () {
-    var h = __lib("drishti-kernel").h, buttonEl = __lib("drishti-kernel").buttonEl, safeUrl = __lib("drishti-kernel").safeUrl, url = __lib("drishti-kernel").url, setTheme = __lib("drishti-kernel").setTheme, themes = __lib("drishti-kernel").themes, THEME_STORAGE_KEY = __lib("drishti-kernel").THEME_STORAGE_KEY, openDialog = __lib("drishti-kernel").openDialog, closeDialog = __lib("drishti-kernel").closeDialog, need = __lib("drishti-kernel").need, loaded = __lib("drishti-kernel").loaded;
+    var h = __lib("drishti-kernel").h, buttonEl = __lib("drishti-kernel").buttonEl, safeUrl = __lib("drishti-kernel").safeUrl, url = __lib("drishti-kernel").url, setTheme = __lib("drishti-kernel").setTheme, chooseTheme = __lib("drishti-kernel").chooseTheme, themes = __lib("drishti-kernel").themes, openDialog = __lib("drishti-kernel").openDialog, closeDialog = __lib("drishti-kernel").closeDialog, need = __lib("drishti-kernel").need, loaded = __lib("drishti-kernel").loaded;
     var say = __lib("drishti-views-core").say;
     var Menus = __m["src/drishti_shell-menus.js"].Menus;
     var slotIcon = __m["src/drishti_shell-icons.js"].slotIcon, fillIcons = __m["src/drishti_shell-icons.js"].fillIcons;
@@ -496,11 +496,9 @@
         });
       }
       remembered() {
-        const de = this.doc.documentElement, offered = (this.m.themes || []).map((t) => t.id), known = themes().map((t) => t.name);
-        let kept = de.getAttribute('data-user-theme');
-        if (!kept) { try { kept = this.doc.defaultView.localStorage.getItem(THEME_STORAGE_KEY); } catch (e) { kept = null; } }
-        kept = kept || de.getAttribute('data-theme') || (this.m.brand || {}).default_theme;
-        if (kept && offered.indexOf(kept) >= 0 && known.indexOf(kept) >= 0 && de.getAttribute('data-theme') !== kept) { setTheme(kept, { document: this.doc, persist: false }); }
+        const de = this.doc.documentElement, offered = (this.m.themes || []).map((t) => t.id);
+        const kept = chooseTheme({ document: this.doc, offered: offered });
+        if (offered.indexOf(kept) >= 0 && de.getAttribute('data-theme') !== kept) { setTheme(kept, { document: this.doc, persist: false }); }
       }
       theme(name) {
         if (!(this.m.themes || []).some((t) => t.id === name) || themes().every((t) => t.name !== name)) { return false; }

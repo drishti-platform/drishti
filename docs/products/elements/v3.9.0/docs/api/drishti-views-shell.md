@@ -18,7 +18,7 @@
 
 The page chrome (the Shell and &lt;elements-shell&gt;) drawn from a host's shell model and a view's page asks
 
-Bundle `elements/drishti-views-shell/drishti_views_shell.js`, global `Drishti.elements.views_shell`, declarations `elements/drishti-views-shell/drishti-views-shell.d.ts`; layer 4, stability stable, since 3.7.0, bundle 47,907 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-views-shell/drishti_views_shell.js`, global `Drishti.elements.views_shell`, declarations `elements/drishti-views-shell/drishti-views-shell.d.ts`; layer 4, stability stable, since 3.7.0, bundle 47,624 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

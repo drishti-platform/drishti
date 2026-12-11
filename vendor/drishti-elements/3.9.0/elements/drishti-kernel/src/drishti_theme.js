@@ -52,19 +52,89 @@ export function currentTheme(doc) {
   return t && THEME_TABLE[t] ? t : DEFAULT_THEME;
 }
 
+/** @private the host's one optional hook: a pick is handed to it (name) so the host can keep it for the person. */
+let savedHook = null;
+
+/**
+ * Registers the ONE optional host hook, called with the theme's name after a person picked it (not when a theme is put in force at page
+ * load): the host stores the person's preference (the console calls its settings API). A second registration replaces the first.
+ * @param {?function(string): *} fn null removes it; a returned promise that rejects is ignored (the browser still remembers the pick)
+ * @returns {void}
+ */
+export function onThemeSaved(fn) { savedHook = typeof fn === 'function' ? fn : null; }
+
+/**
+ * The theme to show, by ONE rule: an explicit pick now, else the person's preference the host provided (data-user-theme on <html>), else the
+ * pick this browser kept, else the host's default (data-default-theme on <html>), else the default of the sheet. A name Elements does not know
+ * (or the caller's offered list does not hold) is passed over.
+ * @param {{document: Document, explicit: string, offered: string[]}} [o]
+ * @returns {string}
+ */
+export function chooseTheme(o) {
+  o = o || {};
+  const doc = o.document || (typeof document !== 'undefined' ? document : null);
+  const de = doc && doc.documentElement;
+  const ok = (t) => !!t && !!THEME_TABLE[t] && (!o.offered || o.offered.indexOf(t) >= 0);
+  const stored = () => { try { return doc.defaultView.localStorage.getItem(THEME_STORAGE_KEY); } catch (e) { return null; } };
+  const tries = [o.explicit, de && de.getAttribute('data-user-theme'), doc && stored(), de && de.getAttribute('data-default-theme')];
+  for (const t of tries) { if (ok(t)) { return t; } }
+  return DEFAULT_THEME;
+}
+
+/** @private the menu's marks: the entry of the theme in force is pressed. */
+function mark(doc, name) {
+  doc.querySelectorAll('[data-theme-choice]').forEach((b) => {
+    const on = b.getAttribute('data-theme-choice') === name;
+    b.classList.toggle('active', on);
+    b.classList.toggle('dsh-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/** @private data-theme (and, where the host has it, Bootstrap's data-bs-theme: the scheme) on <html>, the menu's marks; the ONE writer of the attribute. */
+function put(doc, name) {
+  const de = doc.documentElement;
+  de.setAttribute('data-theme', name);
+  if (de.hasAttribute('data-bs-theme')) { de.setAttribute('data-bs-theme', scheme(name)); }   // a host that uses Bootstrap's colour modes puts the attribute on <html>; Elements keeps it true
+  mark(doc, name);
+}
+
+/* A pick (persist not false) is the person's choice, so it also calls the host's hook, onThemeSaved. */
 /**
  * Puts a theme in force: data-theme on <html>, kept in this browser unless persist is false; tells the page (event drishti:theme).
  * @param {string} name a theme (themes())
- * @param {{persist: boolean, document: Document}} [o]
+ * @param {{persist: boolean, document: Document}} [o] persist false: a theme put in force for the page only (not kept, not saved)
  * @returns {void}
  */
 export function setTheme(name, o) {
   if (!THEME_TABLE[name]) { throw new Error('setTheme: no theme ' + name + ' (' + Object.keys(THEME_TABLE).join(', ') + ')'); }
   o = o || {};
   const doc = o.document || document;
-  doc.documentElement.setAttribute('data-theme', name);
+  put(doc, name);
   if (o.persist !== false) { try { doc.defaultView.localStorage.setItem(THEME_STORAGE_KEY, name); } catch (e) { /* not kept */ } }
   doc.dispatchEvent(new CustomEvent('drishti:theme', { detail: { theme: name, scheme: scheme(name) } }));
+  if (o.persist !== false && savedHook) {
+    try { Promise.resolve(savedHook(name)).catch(() => { /* the browser still remembers */ }); } catch (e) { /* a hook that throws never blocks the switch */ }
+  }
+}
+
+/**
+ * Starts the theme in a page: the menu's marks follow the theme in force (put in force before first paint by drishti_theme-boot.js, or by the
+ * Shell), and every element with data-theme-choice="<name>" switches theme when pressed. Nothing changes the theme by itself here.
+ * @param {Document} [doc]
+ * @returns {void}
+ */
+export function startTheme(doc) {
+  doc = doc || document;
+  const now = () => { const t = doc.documentElement.getAttribute('data-theme'); return THEME_TABLE[t] ? t : null; };
+  if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', () => mark(doc, now())); } else { mark(doc, now()); }   // the menu is drawn after the head
+  if (doc.__drishtiThemeMenu) { return; }
+  doc.__drishtiThemeMenu = true;
+  doc.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-theme-choice]') : null;
+    const name = b && b.getAttribute('data-theme-choice');
+    if (name && THEME_TABLE[name] && !b.closest('.dsh')) { setTheme(name, { document: doc }); }
+  });
 }
 
 /**

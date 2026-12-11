@@ -19,6 +19,7 @@
    In a page the bundle registers it as window.Drishti.elements.kernel and runs install(): the console's URL sub-path and Drishti.elements.load. */
 import { load } from './drishti_loader.js';
 import { installBase } from './drishti_base.js';
+import { setTheme, chooseTheme, onThemeSaved, startTheme, themes, currentTheme } from './drishti_theme.js';
 
 export { basePath, setBase, url, routePath, installBase } from './drishti_base.js';
 export { isObject, clamp, pad, copyText, fetcher, now } from './drishti_util.js';
@@ -31,7 +32,7 @@ export {
 } from './drishti_topics.js';
 export { linkGrid, publishSelection } from './drishti_link.js';
 export {
-  DEFAULT_THEME, THEME_STORAGE_KEY, TEXT_TOKENS, GROUND_TOKENS, themes, scheme, currentTheme, setTheme, token, tokens, parseColor,
+  DEFAULT_THEME, THEME_STORAGE_KEY, TEXT_TOKENS, GROUND_TOKENS, themes, scheme, currentTheme, setTheme, chooseTheme, onThemeSaved, startTheme, token, tokens, parseColor,
   luminance, contrastRatio, readableOn, contrastProblems
 } from './drishti_theme.js';
 export { TRUSTED_POLICY, useHtmlSanitizer, trustedHtml, trustedScriptUrl } from './drishti_trusted.js';
@@ -56,4 +57,6 @@ export function install(root) {
   installBase(root);                  // window.drishti_url: the console's URL sub-path (drishti_base.js)
   D.elements = D.elements || {};
   D.elements.load = load;
+  D.theme = { set: setTheme, choose: chooseTheme, onThemeSaved: onThemeSaved, themes: themes, current: currentTheme };   // the ONE theme switch: hosts call this, never write data-theme
+  if (root.document) { startTheme(root.document); }
 }

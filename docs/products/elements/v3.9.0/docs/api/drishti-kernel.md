@@ -18,7 +18,7 @@
 
 What every library stands on: the base path, the element maker and escape, accessibility helpers, the event bus and topics, selection links, the theme and its tokens, dialogs, drawers and toasts, the pointer tracker, the loader and the table of libraries, the registry and the words hook
 
-Bundle `elements/drishti-kernel/drishti_kernel.js`, global `Drishti.elements.kernel`, declarations `elements/drishti-kernel/drishti-kernel.d.ts`; layer 0, stability stable, since 3.7.0, bundle 97,925 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-kernel/drishti_kernel.js`, global `Drishti.elements.kernel`, declarations `elements/drishti-kernel/drishti-kernel.d.ts`; layer 0, stability stable, since 3.7.0, bundle 101,097 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 ## drishti_base.js
 
@@ -542,7 +542,37 @@ Puts a theme in force: data-theme on &lt;html&gt;, kept in this browser unless p
 | Parameter | Type | Meaning |
 |---|---|---|
 | `name` | `string` | a theme (themes()) |
-| `[o]` | `{persist: boolean, document: Document}` |  |
+| `[o]` | `{persist: boolean, document: Document}` | persist false: a theme put in force for the page only (not kept, not saved) |
+
+Returns `void`.
+
+### `chooseTheme(o)`
+
+The theme to show, by ONE rule: an explicit pick now, else the person's preference the host provided (data-user-theme on &lt;html&gt;), else the pick this browser kept, else the host's default (data-default-theme on &lt;html&gt;), else the default of the sheet. A name Elements does not know (or the caller's offered list does not hold) is passed over.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `{document: Document, explicit: string, offered: string[]}` |  |
+
+Returns `string`.
+
+### `onThemeSaved(fn)`
+
+Registers the ONE optional host hook, called with the theme's name after a person picked it (not when a theme is put in force at page load): the host stores the person's preference (the console calls its settings API). A second registration replaces the first.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `fn` | `?function(string): *` | null removes it; a returned promise that rejects is ignored (the browser still remembers the pick) |
+
+Returns `void`.
+
+### `startTheme(doc)`
+
+Starts the theme in a page: the menu's marks follow the theme in force (put in force before first paint by drishti_theme-boot.js, or by the Shell), and every element with data-theme-choice="&lt;name&gt;" switches theme when pressed. Nothing changes the theme by itself here.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[doc]` | `Document` |  |
 
 Returns `void`.
 

@@ -64,3 +64,21 @@ def test_no_hand_written_list_of_theme_names_in_source():
             if len({m for m in quoted.findall(line) if m in ids}) >= 4:
                 found.append(f"{path.relative_to(REPO)}:{n}")
     assert not found, "a list of theme names written by hand (read Elements' drishti-themes.json instead): " + ", ".join(found)
+
+
+def test_only_elements_writes_the_theme():
+    """Drishti Elements (Drishti.theme, and its drishti-theme-boot.js before first paint) is the ONE place that puts a theme in force. No console
+    page, script or route writes data-theme: no setAttribute('data-theme', ...), no dataset.theme =, no template that renders data-theme=. The
+    server passes the person's preference as data-user-theme and the default as data-default-theme; Elements decides. (The vendored Elements trees
+    are Elements; tests that drive a page into a theme are not hosts.)"""
+    write = re.compile(r"""setAttribute\(\s*['"]data-theme['"]|dataset\.theme\s*=[^=]""")
+    rendered = re.compile(r"""\bdata-theme\s*=\s*["'{]""")                                   # a template that renders the attribute
+    skip = {".git", "node_modules", "__pycache__", "vendor", "render", "elements", "tests", "snapshots", "fixtures", ".venv", "build", "docs", "data"}
+    found = []
+    for path in (REPO / "drishti-console").rglob("*"):
+        if path.suffix not in {".js", ".html", ".py"} or not path.is_file() or skip & set(path.relative_to(REPO / "drishti-console").parts):
+            continue
+        for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if write.search(line) or (path.suffix == ".html" and rendered.search(line)):
+                found.append(f"{path.relative_to(REPO)}:{n}")
+    assert not found, "the theme is Elements' (Drishti.theme.set, drishti-theme-boot.js): " + ", ".join(found)

@@ -678,6 +678,27 @@ def gen_themes() -> str:
             f"export const THEME_TABLE = Object.freeze({body});\n")
 
 
+def gen_theme_boot() -> str:
+    """The no-flash start of every page (``drishti_theme-boot.js``, a classic script a host includes in its <head>, before the stylesheet
+    paints; no inline script, so a strict CSP allows it). It makes the one rule of drishti-kernel's chooseTheme before first paint: the
+    person's preference the host put on <html> (data-user-theme), else the pick this browser kept, else the host's default
+    (data-default-theme), else the sheet's default. It is the only other writer of data-theme besides setTheme; it is generated from the
+    theme list, never edited."""
+    table = json.loads(re.search(r"THEME_TABLE = Object\.freeze\((.*)\);\n", gen_themes(), re.S).group(1))
+    schemes = {t: ("light" if v["scheme"] == "light" else "dark") for t, v in table.items()}
+    return (gen_header("The theme at first paint", "css/drishti_tokens.css, the one home of every colour")
+            + "(function () {\n  'use strict';\n"
+            f"  var S = {json.dumps(schemes)}, D = {json.dumps(next(iter(table)))}, de = document.documentElement;\n"
+            "  function ok(t) { return !!t && Object.prototype.hasOwnProperty.call(S, t); }\n"
+            "  var t = de.getAttribute('data-user-theme');\n"
+            "  if (!ok(t)) { try { t = localStorage.getItem('drishti.theme'); } catch (e) { t = null; } }\n"
+            "  if (!ok(t)) { t = de.getAttribute('data-default-theme'); }\n"
+            "  if (!ok(t)) { t = D; }\n"
+            "  de.setAttribute('data-theme', t);\n"
+            "  if (de.hasAttribute('data-bs-theme')) { de.setAttribute('data-bs-theme', S[t]); }\n"
+            "})();\n")
+
+
 def gen_views():
     """tools/views/gen.py: drishti-views-spec's compact ViewModel schema, from the pinned copy of drishti-rachana's specification."""
     import importlib.util
@@ -697,7 +718,8 @@ def outputs() -> dict[Path, str]:
     out: dict[Path, str] = {}
     if "drishti-kernel" in m["libraries"]:               # a host's own libraries have no generated modules: only this project's kernel, values and chart do
         out = {kernel / "drishti_manifest.js": gen_manifest(m), values / "drishti_formats-table.js": gen_formats(), kernel / "drishti_theme-table.js": gen_themes(),
-               ELEMENTS / "drishti-kernel" / "drishti_themes.json": gen_theme_list()}
+               ELEMENTS / "drishti-kernel" / "drishti_themes.json": gen_theme_list(),
+               ELEMENTS / "drishti-kernel" / "drishti_theme-boot.js": gen_theme_boot()}
         out[ELEMENTS / "drishti-maps" / "src" / "drishti_world-regions.js"] = gen_world_regions()
     if "drishti-views-spec" in m["libraries"] and ELEMENTS == OWN_ELEMENTS:
         views = gen_views()

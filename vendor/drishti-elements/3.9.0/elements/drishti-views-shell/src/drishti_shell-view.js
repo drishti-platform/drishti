@@ -18,7 +18,7 @@
    title, breadcrumb, current section, notices, head tools and chrome mode). The chrome is the host's, never the page's: an embedded view, a streamed fragment
    and a generated answer ignore page. The Shell builds no address of its own: a link is the model's, a tool's address is the host's (options.routes), and
    everything else is an event the host answers. Colours and spacing are drishti_views-shell.css, tokens only. */
-import { h, buttonEl, safeUrl, url, setTheme, themes, THEME_STORAGE_KEY, openDialog, closeDialog, need, loaded } from '../../drishti-kernel/src/drishti_index.js';
+import { h, buttonEl, safeUrl, url, setTheme, chooseTheme, themes, openDialog, closeDialog, need, loaded } from '../../drishti-kernel/src/drishti_index.js';
 import { say } from '../../drishti-views-core/src/drishti_index.js';
 import { Menus } from './drishti_shell-menus.js';
 import { slotIcon, fillIcons } from './drishti_shell-icons.js';
@@ -181,13 +181,11 @@ export class Shell {
     });
   }
 
-  /** @private The theme this browser kept (or the person's) put in force, when the model offers it. */
+  /** @private The theme the one rule of drishti-kernel chooses (the person's, this browser's, the model's default), when the model offers it. */
   remembered() {
-    const de = this.doc.documentElement, offered = (this.m.themes || []).map((t) => t.id), known = themes().map((t) => t.name);
-    let kept = de.getAttribute('data-user-theme');
-    if (!kept) { try { kept = this.doc.defaultView.localStorage.getItem(THEME_STORAGE_KEY); } catch (e) { kept = null; } }
-    kept = kept || de.getAttribute('data-theme') || (this.m.brand || {}).default_theme;
-    if (kept && offered.indexOf(kept) >= 0 && known.indexOf(kept) >= 0 && de.getAttribute('data-theme') !== kept) { setTheme(kept, { document: this.doc, persist: false }); }
+    const de = this.doc.documentElement, offered = (this.m.themes || []).map((t) => t.id);
+    const kept = chooseTheme({ document: this.doc, offered: offered });
+    if (offered.indexOf(kept) >= 0 && de.getAttribute('data-theme') !== kept) { setTheme(kept, { document: this.doc, persist: false }); }
   }
 
   /**

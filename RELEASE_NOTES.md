@@ -74,7 +74,7 @@ The index repository's `COMPATIBILITY.md` row `i10a` lists the same tags.
   The retired `query` engine is gone and `drishti-bicompute` is deleted. The platform engines repository is `drishti-platform-engines` (it was `drishti-engines`); a mirror folder keeps its old name until you re-clone.
 - **A cluster node's `lake: demo`** is the data folder's own demo lake, shared by every node that names it. An application's cluster file (Banking's `deploy/stack/banking-stack.yaml`) uses it.
 - **A module install merges into the site's distribution** (`tools/distmerge.py`), never replacing the base set; Banking's and Rūpaka's `tools/app.py install` call it.
-- **New settings**: `drishti.commands.suggest-grace`. Coordinates, not settings, changed: every `com.ash.<product>` group id is `com.ash.drishtiplatform.<product>` (a build that names the old ones stops with the artefact it cannot find).
+- **New settings**: `drishti.commands.suggest-grace`. Coordinates, not settings, changed: every product's Maven group id now starts with `com.ash.drishtiplatform` (for example `com.ash.drishtiplatform.lake`) (a build that names the old ones stops with the artefact it cannot find).
 - **Windows**: `docs/WINDOWS_DEPLOYMENT_i10a.md` (and PDF) is the numbered, PowerShell-only walkthrough with no `.exe`; each application has its own (Banking 1.1.0, Rūpaka 0.9.0, Genomics 0.1.2, GenUI sample 1.2.2). The source bundles
   the walkthroughs unpack (`drishti-<release>-source.zip`, `drishti.banking-i10a-source.zip`, `drishti.rupaka-i10a-source.zip`) come from the index repository's `make_bundle.py`.
 

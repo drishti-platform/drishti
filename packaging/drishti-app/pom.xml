@@ -48,6 +48,7 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-analytics-items</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-pivot</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-genui</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-api</artifactId></dependency>
     <!-- the analytics engine: one copy, on the class path (never in lib/engines) -->
     <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engine-analytics</artifactId></dependency>
   </dependencies>

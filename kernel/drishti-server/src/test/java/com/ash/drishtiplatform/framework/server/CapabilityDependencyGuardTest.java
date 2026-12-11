@@ -156,7 +156,7 @@ class CapabilityDependencyGuardTest {
     @Test
     void theModuleGraphIsAnAcyclicDag() throws IOException {
         Spec spec = spec();
-        assertThat(spec.allowed()).hasSize(15);
+        assertThat(spec.allowed()).hasSize(16);
         for (String m : spec.allowed().keySet()) {
             assertThat(spec.allowed().get(m)).as("%s depends on a module that is not listed", m).isSubsetOf(spec.allowed().keySet());
             assertThat(reach(spec, m, new HashSet<>())).as("%s reaches itself: a cycle", m).doesNotContain(m);

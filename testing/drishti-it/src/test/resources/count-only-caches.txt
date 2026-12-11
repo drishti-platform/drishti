@@ -10,8 +10,8 @@ kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/exp
 kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/derived/DerivedSourcePlugin.java#recent  32 recent grouped pages' keys
 kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/ViewPipeline.java#fingerprints  fingerprints of fixed small size (a hash a key)
 kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/ViewPipeline.java#layouts  layouts: to weigh with the benchmark's histogram (3.9 item 13)
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/FormController.java#parentValues  a form's value lists, 12 h
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/FormController.java#specs  form specs, 500, small
+capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/FormController.java#parentValues  a form's value lists, 12 h
+capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/FormController.java#specs  form specs, 500, small
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/DatasetService.java#parsed  parsed dataset definitions, 5,000, idle a day (A6)
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/Layers.java#bounded()  per-date generation counters: one AtomicLong each (A6)
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/plan/ResultCache.java#ResultCache()  BI plan answers, TTL and idle; to weigh (3.9 item 12)

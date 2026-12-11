@@ -144,6 +144,10 @@ def start(tmp: Path, server: str, extra: dict | None = None, seconds: float = 12
            "DRISHTI_AUDIT_LOG": str(log), "DRISHTI_AUDIT_CODE": str(copy),
            "DRISHTI_AUDIT_ALLOW": os.pathsep.join([str(copy), str(data), str(hook), *[str(tmp / n) for n in SHIPPED]]),
            "DRISHTI_AUDIT_WATCH": os.pathsep.join([str(tmp), str(REPO)])}
+    plugins = os.environ.get("DRISHTI_CONSOLE__PLUGINS__DIRS", "")     # the module console parts the test run serves (conftest.py: APP_TEST_RUPAKA): the thin console serves them too, and may read them
+    if plugins:
+        env["DRISHTI_CONSOLE__PLUGINS__DIRS"] = plugins
+        env["DRISHTI_AUDIT_ALLOW"] += os.pathsep + os.pathsep.join(os.path.realpath(p) for d in plugins.split(os.pathsep) for p in [d, *map(str, Path(d).glob("*"))] if p)
     args = [sys.executable, str(copy / "run_drishti_web.py"), f"--server.port={port}", "--server.host=127.0.0.1", f"--backend.url={server}",
             *[f"--{k}={v}" for k, v in (extra or {}).items()]]
     out = (tmp / "console.log").open("w")

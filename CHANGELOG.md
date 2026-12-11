@@ -17,6 +17,7 @@
 
 ## Unreleased
 
+- **`sutra lint|test|shape|design|preview` starts in about 5 s, not 12.7 s.** A separate application, `SutraCliApplication`, with an explicit allow-list of configurations (engine, packs) replaces the server's whole-application scan for the command line; the server application is unchanged. `PackRegistryConfiguration` holds the pack registry bean (moved out of `JsonConfiguration`). A guard test keeps the web, security, engine-host, Flight and identity configurations off the list. The us-equities pack is linted again in `SutraCliTest` (it was left out only because the test JVM enables `finance`).
 - **A connector with no settings starts with none (behaviour change).** `SourceContext.settings()` is an empty map, never null, when `drishti.sources.plugins.<name>.settings` is absent; the server logs one line naming the connector. Before, the Delta connector's start failed with a `NullPointerException` (since i9a), was retried and then succeeded, with a stack trace in the log.
 
 ## 2.9.11.i10a (2026-12-11)

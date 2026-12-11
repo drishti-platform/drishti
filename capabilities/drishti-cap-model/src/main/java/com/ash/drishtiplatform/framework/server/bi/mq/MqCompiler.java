@@ -27,7 +27,7 @@ import java.util.function.Function;
 /**
  * The model query's compiler front end (docs/architecture/ARCHITECTURE.md §28 › The model layer: the specification of wave W1, section 5.4, steps 4 to 10): a checked MQ becomes the engine's
  * {@link com.ash.drishtiplatform.api.analytics.ModelQuery}s, which today's planner (per-grain parts, the meeting of facts, layers, rollups, live tables) answers unchanged. Relative windows are
- * computed from the as-of date and the calendar; each {@code top} is asked as its own grouped request in the context of the other filters, as the reader,
+ * computed from the as-of date and the calendar; each {@code top} is asked as its own grouped request in the context of the other filters (the {@code having} conditions included), as the reader,
  * and becomes an {@code in} filter ({@code "\u0000none"} when nothing qualifies); a drill was already turned into a field and {@code eq} filters; {@code having}
  * becomes the engine's measure filters; the currency guard adds a distinct count of the currency per group; totals add one request per level for the
  * measures that do not add up (declared additivity, not a guess from the expression).
@@ -78,7 +78,14 @@ public final class MqCompiler {
                 filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(ts, "ge", List.of(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).minus(q.time().last()).toString())));
             }
         }
-        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> context = List.copyOf(filters);
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> havingFilters = new ArrayList<>();
+        for (ModelQuery.Having h : q.having()) {
+            havingFilters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(h.measure(), h.op(), h.values()));
+        }
+        // the context of a top is every other filter, the having conditions included (applied at the top field's grain), so groups failing a having cannot take a slot
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> context = new ArrayList<>(filters);
+        context.addAll(havingFilters);
+        context = List.copyOf(context);
         for (ModelQuery.Where w : q.where()) {
             if ("top".equals(w.op())) {
                 com.ash.drishtiplatform.api.analytics.ModelQuery tq = new com.ash.drishtiplatform.api.analytics.ModelQuery(List.of(w.field()), List.of(w.by()), context, from, to, List.of(new com.ash.drishtiplatform.api.analytics.ModelQuery.Sort(w.by(), !"asc".equalsIgnoreCase(w.dir()))),
@@ -88,9 +95,7 @@ public final class MqCompiler {
                 filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(w.field(), "in", values.isEmpty() ? List.of("\u0000none") : values));
             }
         }
-        for (ModelQuery.Having h : q.having()) {
-            filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(h.measure(), h.op(), h.values()));
-        }
+        filters.addAll(havingFilters);
         Dataset ds = c.dataset();
         List<String> measures = new ArrayList<>(q.measures());
         Map<String, String> guards = new LinkedHashMap<>();

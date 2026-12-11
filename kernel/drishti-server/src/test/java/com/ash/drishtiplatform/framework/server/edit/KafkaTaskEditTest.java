@@ -61,6 +61,7 @@ import org.springframework.test.web.servlet.MockMvc;
         "WORKPLAN_STREAM_TRACKER=true", "logging.level.org.apache.kafka=ERROR", "logging.level.kafka=ERROR",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.edit.file=${user.dir}/../../config/edit/edit.yaml", "DRISHTI_EDIT_ENABLED=true",
+        "drishti.live-sets.dir=${user.dir}/src/test/resources/workplan/blotters",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/kafka-edit-${random.uuid}.db",
         "drishti.security.roles.planner.kinds[0]=*", "drishti.security.roles.planner.raw=true", "drishti.security.roles.planner.edit=true",
         "drishti.security.roles.checker.kinds[0]=*", "drishti.security.roles.checker.raw=true", "drishti.security.roles.checker.approve=true",

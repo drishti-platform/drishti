@@ -92,7 +92,8 @@ public class AlertConfiguration {
     public AlertService alertService(PreferenceStore store, BiValueReader bi, FieldValueReader fields, ServerAlertSources sources, AlertEnvironment.Boards boards,
             AlertChannels channels, UserService users, Principals principals, SecurityProperties security, AuditLog audit, AlertProperties props, BusinessDates dates, LoadService loads,
             ObjectProvider<BridgeItemRenderer> renderer, CollabProperties collab, org.springframework.core.env.Environment env, @Value("${drishti.branding.product:}") String product,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog> models, ObjectProvider<com.ash.drishtiplatform.framework.server.metrics.PlatformAlerts> platform) {
+            ObjectProvider<com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog> models, ObjectProvider<com.ash.drishtiplatform.framework.server.metrics.PlatformAlerts> platform,
+            ObjectProvider<com.ash.drishtiplatform.framework.server.bi.BiFolder> folder) {
         ValueReader reader = (spec, who, date) -> spec.source().type().equals("field") ? fields.read(spec, who, date) : bi.read(spec, who, date);
         // with security off the signed-in name need not be a user of the directory: it is still a person to alert (no email address, the rights security-off gives)
         AlertEnvironment.People people = name -> users.find(name)
@@ -100,6 +101,7 @@ public class AlertConfiguration {
                         principals.of(u.username())))
                 .or(() -> security.enabled() ? Optional.empty() : Optional.of(new Person(name, name, "", true, principals.of(name))));
         AlertService s = new AlertService(store, reader, sources, people, sources, boards, channels, audit, props, dates, Clock.systemUTC(), true);
+        folder.ifAvailable(f -> f.onChange(s::boardsChanged));              // a board file read again (a module's hook arrived) is seen at once, not after the index's lifetime
         s.retryWith(com.ash.drishtiplatform.tools.concurrent.RetryPolicy.of(env::getProperty, "alerts"));       // drishti.retry.alerts.*
         loads.onReady(r -> s.onLoad(r.kind(), r.businessDate()));                      // the data-load signal: every ready load
         loads.alertsOnLoad(s::onLoad);                                                  // and a verified load's alerts step says how many look (the same, idempotent)

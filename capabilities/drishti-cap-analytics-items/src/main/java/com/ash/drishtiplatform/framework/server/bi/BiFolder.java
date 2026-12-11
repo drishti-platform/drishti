@@ -89,6 +89,7 @@ public final class BiFolder implements AutoCloseable {
     private final Duration refresh;
     private final String watchMode;
     private final AtomicBoolean loading = new AtomicBoolean();
+    private final List<Runnable> changeListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile Map<String, Entry> entries = Map.of();
     /** The files refused because another file holds their id (file key: the problem naming every such file). */
     private volatile Map<String, String> duplicates = Map.of();
@@ -461,13 +462,28 @@ public final class BiFolder implements AutoCloseable {
                 }
                 byId.put(e.item().id(), e.item());                             // a 2.3 board file read as a report (R7) gives way to a report file of its name
             });
+            List<BiStore.Item> before = everything;
             everything = List.copyOf(byId.values());
             moduleOfItem = Map.copyOf(modulesOf);
             items = visible(everything, hidden);
             loadedAt = System.nanoTime();
+            if (!before.equals(everything)) {
+                changeListeners.forEach(l -> {
+                    try {
+                        l.run();
+                    } catch (RuntimeException e) {
+                        LOG.warn("BI folder: a change listener failed: {}", e.toString());
+                    }
+                });
+            }
         } finally {
             loading.set(false);
         }
+    }
+
+    /** Runs {@code l} after a pass that changed what the folder holds (a file added, changed or removed, or read again because a module's hook arrived). */
+    public void onChange(Runnable l) {
+        changeListeners.add(l);
     }
 
     private boolean isUploadRoot(Path root) {
@@ -483,8 +499,9 @@ public final class BiFolder implements AutoCloseable {
         } catch (IOException e) {
             return before != null ? before : new Entry(0, 0, null, e.getMessage(), Instant.now());
         }
-        if (before != null && before.modified() == modified && before.size() == size) {
-            return before;                                                    // unchanged
+        if (before != null && before.modified() == modified && before.size() == size
+                && !(before.item() != null && "board".equals(before.item().kind()) && BiItemHooks.current() != BiItemHooks.NONE)) {
+            return before;                                                    // unchanged (a 2.3 board kept as a board was read before the BI product's hook was there: read it again once it is)
         }
         try {
             String text = Files.readString(file, StandardCharsets.UTF_8);

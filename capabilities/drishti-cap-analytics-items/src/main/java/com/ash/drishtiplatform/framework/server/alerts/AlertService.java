@@ -229,6 +229,11 @@ public final class AlertService implements AutoCloseable {
         }
     }
 
+    /** The boards may read differently now (a module loaded: a 2.3 board file read as the report it is, or a board that went with its module): the next look reads them again. */
+    public void boardsChanged() {
+        boardSpecsAt = 0;
+    }
+
     private List<AlertSpec> boardSpecs() {
         long now = clock.millis();
         if (now - boardSpecsAt > BOARD_INDEX_TTL_MS || now < boardSpecsAt) {

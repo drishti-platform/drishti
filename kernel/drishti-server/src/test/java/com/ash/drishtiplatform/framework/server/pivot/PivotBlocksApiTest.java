@@ -185,6 +185,25 @@ class PivotBlocksApiTest {
         assertThat(set.path("totals").path("childCount").asDouble()).isEqualTo(top);
     }
 
+    /** The Rows view's "is in a list" / "is not in a list": a pasted list is a set filter (values / excluded), answered before aggregation. */
+    @Test
+    void aPastedListIsInOrNotInOnTheServer() throws Exception {
+        String num = numberField();
+        Map<String, Object> base = req("rowGroupCols", List.of("productType"), "groupKeys", List.of(), "valueCols", List.of(sum(num)));
+        JsonNode all = blocks(with(base, "startRow", 0, "endRow", 500));
+        int n = all.path("rowCount").asInt();
+        assertThat(n).isGreaterThan(2);
+        List<String> two = List.of(all.path("rows").get(0).path("productType").asText(), all.path("rows").get(1).path("productType").asText());
+        JsonNode in = blocks(with(base, "startRow", 0, "endRow", 500, "filterModel", Map.of("productType", Map.of("type", "set", "values", two))));
+        assertThat(in.path("rowCount").asInt()).isEqualTo(2);
+        JsonNode out = blocks(with(base, "startRow", 0, "endRow", 500, "filterModel", Map.of("productType", Map.of("type", "set", "excluded", two))));
+        assertThat(out.path("rowCount").asInt()).isEqualTo(n - 2);
+        out.path("rows").forEach(r -> assertThat(two).doesNotContain(r.path("productType").asText()));
+        // in and not in of the same list split the level: the totals add up to the whole
+        assertThat(in.path("totals").path("childCount").asDouble() + out.path("totals").path("childCount").asDouble())
+                .isEqualTo(all.path("totals").path("childCount").asDouble());
+    }
+
     /** A text column of the table whose values are plain text (a structured column groups by its document, not by a word). */
     private String textField(String not) throws Exception {
         JsonNode cat = ok(get("/api/v1/pivot/catalogue").param("source", "trade"), null);

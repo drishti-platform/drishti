@@ -15,6 +15,9 @@
 -->
 # Changelog
 
+## Unreleased (i10b)
+- **A neutral synthetic data generator for the benchmarks (i10b item 15).** `tools/bench/schemagen.py` reads a small JSON schema (kinds, columns with types and `gen` expressions, keys, relations, params, a `bench` section) and writes seeded JSON Lines to an output folder you name (`--parquet` through `schemagen_parquet.py`, `--check` for keys and relations); the framework ships the `workplan` schema (tasks, projects, teams, vendors), `pivot_bench.py` takes `--schema` and no longer holds trade rows, and Banking ships the `trades` schema, which reproduces the old `trade_row` byte for byte. Tests: `tools/bench/test_schemagen.py`.
+
 ## 2.9.11.i10a (2026-12-11)
 
 The structure release; pins: Rachana 1.7.0, Elements 3.8.1, Lake 0.9.5, Tools 1.2.0, Drishti API 0.9.0, Drishti AI 0.9.0, Drishti Platform Engines 0.2.0, GenUI sample 1.2.2 (the notes are [RELEASE_NOTES.md](RELEASE_NOTES.md)). Elements 3.8.1 is re-vendored at `vendor/drishti-elements/3.8.1/` (3.8.0 removed), the renderer's folder is `render/3.8.1`, the product documents are copied from Rachana v1.7.0 and Elements v3.8.1.

@@ -30,7 +30,7 @@ import pytest
 pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it (TEST_HARNESS.md, "Quick file checks")
 
 ROOT = Path(__file__).resolve().parents[1]
-_SERVER_ROOTS = [ROOT / "kernel/drishti-server" / "src" / "main" / "java" / "com" / "ash" / "drishtiplatform" / "framework" / "server",
+_SERVER_ROOTS = [ROOT / "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server",
                  *sorted(ROOT.glob("capabilities/*/src/main/java/com/ash/drishtiplatform/framework/server"))]     # the server and its capability jars
 
 

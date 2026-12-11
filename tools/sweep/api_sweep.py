@@ -78,7 +78,7 @@ REFUSED = re.compile(r"switched off|turned off|not enabled|is off|disabled|not a
                      r"not running|engine off|keeps no daily history|DRS-1012|compliance power|another Drishti.?net member|on-behalf-of|embed token|"
                      r"verified by the console only|is for people who may edit|no official|declares no settings|service (role|identity)|embedding is off", re.I)
 #: a route the console does not mount (embedding, a module) answers its own "no page" 404; one a module of the source tree owns may be absent
-NOT_MOUNTED = re.compile(r"has no page at|\"error\":\"Not Found\"")
+NOT_MOUNTED = re.compile(r"has no page at|\\?\"error\\?\":\\?\"Not Found\\?\"")      # the console wraps the server's body inside its own JSON: the quotes arrive escaped
 #: the BI product's API prefix (the rupaka module's): a bare 404 under it means the module is not installed
 BI_PREFIX = re.compile(r"/api/v1/bi/")
 #: the server says what input the call lacks

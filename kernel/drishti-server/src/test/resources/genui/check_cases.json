@@ -4,7 +4,7 @@
   {
    "id": "path-ok",
    "description": "a plain path with real columns",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -24,7 +24,7 @@
   {
    "id": "path-wrong-column",
    "description": "a mapped column the table lacks",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits\", columns: { label: HOSPITAL, value: MINUTES } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits\", columns: { label: HOSPITAL, value: MINUTES } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -49,7 +49,7 @@
   {
    "id": "sort-ok",
    "description": "an expression source that sorts a declared table",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.waits, @.WAIT_MINUTES, true)\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.waits, @.WAIT_MINUTES, true)\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -69,7 +69,7 @@
   {
    "id": "sort-wrong-mapped-column",
    "description": "the same source with a mapped column the table lacks",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.waits, @.WAIT_MINUTES, true)\", columns: { label: HOSPITAL, value: WAIT } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.waits, @.WAIT_MINUTES, true)\", columns: { label: HOSPITAL, value: WAIT } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -94,7 +94,7 @@
   {
    "id": "sort-wrong-expression-column",
    "description": "the sort key is a column the table lacks",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.waits, @.WAIT, true)\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.waits, @.WAIT, true)\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -119,7 +119,7 @@
   {
    "id": "filter-ok",
    "description": "a filter source over real columns",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits[?@.WAIT_MINUTES > 60]\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits[?@.WAIT_MINUTES > 60]\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -139,7 +139,7 @@
   {
    "id": "filter-wrong-column",
    "description": "a filter on a column the table lacks",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits[?@.MINUTES > 60]\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits[?@.MINUTES > 60]\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -164,7 +164,7 @@
   {
    "id": "undeclared-table-in-source",
    "description": "a source naming a table data: does not declare",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.hospitals\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.hospitals\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -189,7 +189,7 @@
   {
    "id": "undeclared-table-in-sort",
    "description": "an expression source naming an undeclared table",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.hospitals, @.WAIT_MINUTES, true)\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.hospitals, @.WAIT_MINUTES, true)\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -214,7 +214,7 @@
   {
    "id": "undeclared-table-in-a-value",
    "description": "a value reading a column of an undeclared table",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/key-figure@1, with: { value: \"sum($.hospitals, 'WAIT_MINUTES')\", label: Total } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/key-figure@1, with: { value: \"sum($.hospitals, 'WAIT_MINUTES')\", label: Total } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -239,7 +239,7 @@
   {
    "id": "derived-rows-are-not-judged",
    "description": "a map() source builds its own columns: the kit does not guess them",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"map($.waits, {name: @.HOSPITAL, mins: @.WAIT_MINUTES})\", columns: { label: name, value: mins } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"map($.waits, {name: @.HOSPITAL, mins: @.WAIT_MINUTES})\", columns: { label: name, value: mins } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -259,7 +259,7 @@
   {
    "id": "not-offered",
    "description": "a data entry for a table the caller was not offered",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: beds }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: beds }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
    "tables": {
     "waits": {
      "columns": [
@@ -284,7 +284,7 @@
   {
    "id": "group-builds-its-own-rows",
    "description": "group() builds label/value rows: the kit does not judge them",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"group($.sales, @.REGION, sum(@.REVENUE))\", columns: { label: label, value: value } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"group($.sales, @.REGION, sum(@.REVENUE))\", columns: { label: label, value: value } } } }\n",
    "tables": {
     "sales": {
      "columns": [
@@ -304,7 +304,7 @@
   {
    "id": "group-with-names-builds-its-own-rows",
    "description": "group() with column names builds label/value rows",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"group($.sales, 'REGION', 'REVENUE')\", columns: { label: label, value: value } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"group($.sales, 'REGION', 'REVENUE')\", columns: { label: label, value: value } } } }\n",
    "tables": {
     "sales": {
      "columns": [
@@ -324,7 +324,7 @@
   {
    "id": "nested-filter-is-not-judged",
    "description": "a filter inside a filter reads a nested list, not the table's row",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.sales[?@.legs[?@.ccy == 'USD']]\", columns: { label: REGION, value: REVENUE } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.sales[?@.legs[?@.ccy == 'USD']]\", columns: { label: REGION, value: REVENUE } } } }\n",
    "tables": {
     "sales": {
      "columns": [
@@ -348,7 +348,7 @@
   {
    "id": "group-over-a-wrong-source-column",
    "description": "a group() over a column the table lacks is left to the compiler",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"group($.sales, @.NOPE, sum(@.REVENUE))\", columns: { label: label, value: value } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"group($.sales, @.NOPE, sum(@.REVENUE))\", columns: { label: label, value: value } } } }\n",
    "tables": {
     "sales": {
      "columns": [
@@ -368,7 +368,7 @@
   {
    "id": "reference-inside-quoted-prose",
    "description": "a $.word inside a quoted literal is prose, not a data reference",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.sales[?@.REGION == 'see $.budget']\", columns: { label: REGION, value: REVENUE } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.sales[?@.REGION == 'see $.budget']\", columns: { label: REGION, value: REVENUE } } } }\n",
    "tables": {
     "sales": {
      "columns": [
@@ -388,7 +388,7 @@
   {
    "id": "real-reference-beside-quoted-prose",
    "description": "a real $.nope beside quoted prose is still refused",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.nope[?@.REGION == 'see $.budget']\", columns: { label: REGION, value: REVENUE } } } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.nope[?@.REGION == 'see $.budget']\", columns: { label: REGION, value: REVENUE } } } }\n",
    "tables": {
     "sales": {
      "columns": [
@@ -413,7 +413,7 @@
   {
    "id": "link-call-with-a-kind",
    "description": "a link(...) call writes a link and its kind by hand (RGK-135)",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { rows: \"$.t\", columns: [{ label: Id, bind: \"link(@.TRADE_ID, 'trade')\" }] } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { rows: \"$.t\", columns: [{ label: Id, bind: \"link(@.TRADE_ID, 'trade')\" }] } }\n",
    "tables": {
     "t": {
      "columns": [
@@ -438,7 +438,7 @@
   {
    "id": "link-written-as-kind-and-id",
    "description": "link: as a mapping with a kind and an id (RGK-135, said at the link and at its mapping)",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { rows: \"$.t\", columns: [{ label: Id, bind: \"@.TRADE_ID\", link: { kind: trade, id: \"@.TRADE_ID\" } }] } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { rows: \"$.t\", columns: [{ label: Id, bind: \"@.TRADE_ID\", link: { kind: trade, id: \"@.TRADE_ID\" } }] } }\n",
    "tables": {
     "t": {
      "columns": [
@@ -467,7 +467,7 @@
   {
    "id": "address-built-from-a-column",
    "description": "an address built from a column (RGK-135)",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { rows: \"$.t\", columns: [{ label: Id, bind: \"'https://drishti.example/v/trade/' + @.TRADE_ID\" }] } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { rows: \"$.t\", columns: [{ label: Id, bind: \"'https://drishti.example/v/trade/' + @.TRADE_ID\" }] } }\n",
    "tables": {
     "t": {
      "columns": [
@@ -492,7 +492,7 @@
   {
    "id": "literal-address-in-prose-is-left-alone",
    "description": "a literal https address in a title is left alone",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { title: \"'See https://example.org/help for the policy'\", rows: \"$.t\", columns: [{ label: Id, bind: \"@.LABEL\" }] } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { title: \"'See https://example.org/help for the policy'\", rows: \"$.t\", columns: [{ label: Id, bind: \"@.LABEL\" }] } }\n",
    "tables": {
     "t": {
      "columns": [
@@ -512,7 +512,7 @@
   {
    "id": "a-ref-column-links-by-itself",
    "description": "link: true on a column: the host's link map decides, nothing is written by hand",
-   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { rows: \"$.t\", columns: [{ label: Id, bind: \"@.TRADE_ID\", link: true }] } }\n",
+   "sutra": "rachana: 1.6\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  t: { table: t }\npanels:\n  - { use: core/data-table@1, with: { rows: \"$.t\", columns: [{ label: Id, bind: \"@.TRADE_ID\", link: true }] } }\n",
    "tables": {
     "t": {
      "columns": [

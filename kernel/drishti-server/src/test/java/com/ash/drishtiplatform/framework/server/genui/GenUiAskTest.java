@@ -70,13 +70,13 @@ class GenUiAskTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String QUESTION = "show me the limits";
-    private static final String LIMITS = "rachana: 1.3\nsutra: limits-board\nversion: 1\ndoc:\n  summary: Limit use across the firm, breaches first.\n"
+    private static final String LIMITS = "rachana: 1.6\nsutra: limits-board\nversion: 1\ndoc:\n  summary: Limit use across the firm, breaches first.\n"
             + "  description: \"Answers the question: show me the limits\"\nlibraries: [finance@1]\ndata:\n  limit_use: { table: limit_use }\npanels:\n"
             + "  - use: finance/limit-table@1\n    with: { rows: { from: \"$.limit_use\", columns: { name: LIMIT_NAME, limit: LIMIT_USD, used: USED_USD } } }\n";
-    private static final String ROWS = "rachana: 1.3\nsutra: rows-board\nversion: 1\ndoc:\n  summary: Made-up limits.\n  description: \"Answers the question: show me the limits\"\n"
+    private static final String ROWS = "rachana: 1.6\nsutra: rows-board\nversion: 1\ndoc:\n  summary: Made-up limits.\n  description: \"Answers the question: show me the limits\"\n"
             + "libraries: [core@1]\ndata:\n  limit_use: { rows: [{ LIMIT_NAME: Invented, LIMIT_USD: 1 }] }\npanels:\n  - use: core/data-table@1\n    with:\n"
             + "      title: Limits\n      rows: \"$.limit_use\"\n      columns: [{ label: Limit, bind: \"@.LIMIT_NAME\" }]\n";
-    private static final String MASKED_FILTER = "rachana: 1.3\nsutra: owner-board\nversion: 1\ndoc:\n  summary: Limits of one owner.\n"
+    private static final String MASKED_FILTER = "rachana: 1.6\nsutra: owner-board\nversion: 1\ndoc:\n  summary: Limits of one owner.\n"
             + "  description: \"Answers the question: show me the limits of Rates\"\nlibraries: [core@1]\ndata:\n  limit_use: { table: limit_use }\npanels:\n"
             + "  - use: core/data-table@1\n    with:\n      title: Limits\n      rows: \"$.limit_use[?@.OWNER == 'Rates']\"\n      columns: [{ label: Limit, bind: \"@.LIMIT_NAME\" }]\n";
 

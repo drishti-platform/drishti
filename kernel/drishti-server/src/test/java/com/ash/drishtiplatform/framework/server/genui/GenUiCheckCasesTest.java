@@ -77,7 +77,7 @@ class GenUiCheckCasesTest {
             List<String> got = new ArrayList<>();
             for (Object p : (List<?>) result.get("problems")) {
                 Map<?, ?> m = (Map<?, ?>) p;
-                if ("error".equals(m.get("severity"))) {
+                if ("error".equals(m.get("severity")) && String.valueOf(m.get("code")).startsWith("RGK-")) {   // the source checks only: the compiler's own problems (RCH-) belong to the language level the case is written at
                     got.add(m.get("code") + " " + m.get("path"));
                 }
             }

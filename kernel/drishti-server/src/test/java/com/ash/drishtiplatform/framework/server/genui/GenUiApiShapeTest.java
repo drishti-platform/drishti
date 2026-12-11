@@ -317,7 +317,7 @@ class GenUiApiShapeTest {
         };
     };
 
-    private static final String LIMITS_SUTRA = "rachana: 1.3\nsutra: limits-board\nversion: 1\ndoc:\n  summary: Limit use across the firm, breaches first.\n"
+    private static final String LIMITS_SUTRA = "rachana: 1.6\nsutra: limits-board\nversion: 1\ndoc:\n  summary: Limit use across the firm, breaches first.\n"
             + "  description: The limits of the day with what is used, the headroom and the share used.\nlibraries: [finance@1]\ntitle: { id: \"'Limits'\" }\n"
             + "data:\n  limit_use: { table: limit_use }\npanels:\n  - use: finance/limit-table@1\n    with: { rows: { from: $.limit_use, columns:"
             + " { name: LIMIT_NAME, limit: LIMIT_USD, used: USED_USD } } }\n";
@@ -500,7 +500,7 @@ class GenUiApiShapeTest {
         assertThat(codes(check(m, "banker", grouped))).contains("RGK-114");
         String count = LIMITS_SUTRA.replace("title: { id: \"'Limits'\" }", "title: { id: \"'Limits: ' & text(count($.limit_use))\" }");
         assertThat(codes(check(m, "banker", count))).as("a count is not a sum").doesNotContain("RGK-114");
-        String additive = "rachana: 1.2\nsutra: news-board\nversion: 1\nlibraries: []\ntitle: { id: \"'News ' & text(sum($.news_items, @.SCORE))\" }\n"
+        String additive = "rachana: 1.6\nsutra: news-board\nversion: 1\nlibraries: []\ntitle: { id: \"'News ' & text(sum($.news_items, @.SCORE))\" }\n"
                 + "data:\n  news_items: { table: news_items }\npanels: []\n";
         assertThat(codes(check(m, "banker", additive))).as("a figure the contract calls additive, in a table that is not risk").doesNotContain("RGK-114");
     }

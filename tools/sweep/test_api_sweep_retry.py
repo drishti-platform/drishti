@@ -75,6 +75,16 @@ class TimeoutRetry(unittest.TestCase):
         self.assertEqual((row["result"], t.calls), ("FAIL", 1))
 
 
+class BiNotInstalled(unittest.TestCase):
+    """The console wraps the server's Spring 404 inside its own JSON (the quotes arrive escaped): still "not served" under /api/v1/bi."""
+
+    def test_an_escaped_bare_404_under_the_bi_prefix_is_not_served(self):
+        body = '{"code":"HTTP-404","detail":"{\\"timestamp\\":\\"2026-12-11T05:43:53.862+00:00\\",\\"status\\":404,\\"error\\":\\"Not Found\\",\\"path\\":\\"/api/v1/bi/python/runtime\\"}"}'
+        t = Fake(ans(404, body, 0.1))
+        row = S.check(t, {"side": "console", "path": "/bi/python/status", "params": {}, "source": "t"}, Resolve())
+        self.assertEqual(row["result"], "not served")
+
+
 if __name__ == "__main__":
     unittest.main()
 

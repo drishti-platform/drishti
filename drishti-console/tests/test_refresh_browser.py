@@ -145,10 +145,10 @@ def test_pause_resume_a_slower_interval_and_pause_all_are_remembered(stack, brow
     pg.select_option(box + " [data-refresh-every]", "10")
     assert pg.evaluate("Drishti.refresh.state().members.chosen") == 10
     pg.click(box + " [data-refresh-toggle]")
-    pg.click(".fresh-bar [data-refresh-all]")
+    with pg.expect_response(lambda r: r.url.endswith("/api/settings") and r.request.method == "PATCH", timeout=15000):   # the choices are saved (debounced): wait for the answer, never a fixed time
+        pg.click(".fresh-bar [data-refresh-all]")
     assert pg.locator(".fresh-bar [data-refresh-said]").inner_text() == "Refresh paused on this page"
     assert pg.locator("[data-view][data-refresh-paused]").count() == 1
-    pg.wait_for_timeout(800)                                  # the choices are saved (debounced)
     pg.screenshot(path=str(IMG / "refresh-controls.jpg"), type="jpeg", quality=84, clip={"x": 0, "y": 0, "width": 1500, "height": 700})
     pg.reload()
     wait(pg, "window.Drishti.refresh && document.querySelector('[data-fresh=\"members\"] [data-refresh-every]')")

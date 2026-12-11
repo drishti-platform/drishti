@@ -42,7 +42,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
-        "drishti.security.oidc.enabled=true", "drishti.security.oidc.client-id=drishti",
+        "drishti.admission.enabled=false", "drishti.security.oidc.enabled=true", "drishti.security.oidc.client-id=drishti",
         "drishti.security.oidc.role-map.desk-rates[0]=trader", "drishti.security.oidc.role-map.market-risk[0]=risk",
         "drishti.security.oidc.role-map.platform[0]=admin"})
 @AutoConfigureMockMvc

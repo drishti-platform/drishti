@@ -140,10 +140,21 @@ class ViewModelSchemaTest {
                 "level-1-3-panels.sutra.yaml", "test");
         ViewModel x = pipeline.preview(Optional.of(level13), new EntityDocument(EntityRef.of("deploy", "DEP-1"),
                 codec.read(Files.readString(flow.resolve("level-1-3-panels.json"))), new Provenance("test", 1, Instant.now(), true)));
-        Sutra level14 = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.parser().parse(Files.readString(flow.resolve("level-1-4-panels.sutra.yaml")),
-                "level-1-4-panels.sutra.yaml", "test");
-        ViewModel y = pipeline.preview(Optional.of(level14), new EntityDocument(EntityRef.of("notice", "NTC-1"),
-                codec.read(Files.readString(flow.resolve("level-1-4-panels.json"))), new Provenance("test", 1, Instant.now(), true)));
+        // the showcase's host kind is this test's own (a host kind is a module's, joined while it runs): the test does not lean on which kernel or module
+        // kinds happen to be in the process when it runs (a full run of the module closes cached servers and takes theirs out)
+        boolean joined = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.hostKinds().stream().anyMatch(k -> "bi.report".equals(k.kind()));
+        Runnable leave = joined ? () -> { } : com.ash.drishtiplatform.framework.rachana.DrishtiRachana.addHostKinds("bi", List.of(Map.of("kind", "bi.report", "label", "BI report",
+                "doc", "A saved report drawn in place.", "options", Map.of("report", Map.of("type", "text", "required", true, "doc", "The id of the saved report")),
+                "alt", "A report: ${report}")));
+        ViewModel y;
+        try {
+            Sutra level14 = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.parser().parse(Files.readString(flow.resolve("level-1-4-panels.sutra.yaml")),
+                    "level-1-4-panels.sutra.yaml", "test");
+            y = pipeline.preview(Optional.of(level14), new EntityDocument(EntityRef.of("notice", "NTC-1"),
+                    codec.read(Files.readString(flow.resolve("level-1-4-panels.json"))), new Provenance("test", 1, Instant.now(), true)));
+        } finally {
+            leave.run();
+        }
         Set<String> shown = new TreeSet<>(kinds(v.panels()));
         shown.addAll(kinds(w.panels()));
         shown.addAll(kinds(x.panels()));

@@ -321,6 +321,10 @@ class EngineFaultsTest {
 
     private static synchronized PackagedServer small() throws Exception {
         if (small == null) {
+            if (stuck != null) {                       // its cases (orders 1 to 3) are done: let its own-server slot go, so the class never holds all three
+                stuck.close();                         // while the drill's other parts hold the rest (the third slot was waited for 5 minutes)
+                stuck = null;
+            }
             Path work = FOLDER.resolve("small-heap");
             PackagedServer.deleteTree(work);
             home(work, 30, false);

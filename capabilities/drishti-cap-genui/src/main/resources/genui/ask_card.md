@@ -48,14 +48,14 @@ Decline sentences (fill the brackets, add nothing else):
 
 Drop the "I can show ... instead" half when no table is close. Never apologise twice, never explain the tools.
 
-## 2. Grammar card (Sutra, level 1.4)
+## 2. Grammar card (Sutra, level 1.6)
 
 A Sutra is YAML: a header, `data:` (tables by name), `panels:` (fragment uses). The four examples below are everything you need; copy their shape.
 
 **A. One table as supplied (the floor).** A `columns:` list of `label`, `bind: "@.COLUMN"`, optional `fmt`.
 
 ```yaml sutra
-rachana: 1.4
+rachana: 1.6
 sutra: ask-plain-table
 version: 1
 doc:
@@ -78,7 +78,7 @@ panels:
 **B. A table parameter: map your columns onto the fragment's.** `rows: { from: <source>, columns: { <fragment column>: <YOUR_COLUMN> } }`. A source may sort: `sort($.t, @.COLUMN, true)` (`true` = largest first).
 
 ```yaml sutra
-rachana: 1.4
+rachana: 1.6
 sutra: ask-ranked
 version: 1
 doc:
@@ -98,7 +98,7 @@ panels:
 **C. A one-row table as a record, value parameters, a filter.** `as: record` makes `$.name.COLUMN` a single value. A filter source is `$.t[?@.COLUMN != 0]`.
 
 ```yaml sutra
-rachana: 1.4
+rachana: 1.6
 sutra: ask-two-panels
 version: 1
 doc:
@@ -125,7 +125,7 @@ panels:
 **D. A total, only over an additive column.** `group($.t, @.KEY, sum(@.COLUMN))` gives rows with the columns `label` and `value`. Allowed here only because `EXPOSURE_USD` is `additive: true`.
 
 ```yaml sutra
-rachana: 1.4
+rachana: 1.6
 sutra: ask-additive-total
 version: 1
 doc:
@@ -149,12 +149,12 @@ panels:
 
 The rest of the grammar, in six lines:
 
-- Header: `rachana: 1.4`, `sutra: <lower-case-name>`, `version: 1`, `doc: { summary, description }`. Always all four.
+- Header: `rachana: 1.6`, `sutra: <lower-case-name>`, `version: 1`, `doc: { summary, description }`. Always all four.
 - `libraries:` lists `<library>@<major>` for every library a `use:` names (`core@1`, `ops@1`, `ai@1`). A fragment of a pack or the kit is named exactly as its `use` says and needs no entry.
 - `data:` has one entry per table, the entry named like the table. `$.<entry>` is its rows; with `as: record`, `$.<entry>.<COLUMN>` is a value.
 - Put every expression in double quotes; text inside an expression in single quotes; equality is `==`; a row's column is `@.COLUMN`.
 - Formats: `amount0`, `amount2`, `signed0`, `signed2`, `pct0`, `pct2`, `price2`, `compact`, `date`, `text`.
-- Level 1.4 also allows the panels `group`, `prose`, `alert`, row `actions` and `args:`; use them only when no fragment fits, and never a `page:`, overlay, chrome, link or host component.
+- Level 1.6 also allows the panels `group`, `prose`, `alert`, row `actions` and `args:`; use them only when no fragment fits, and never a `page:`, overlay, chrome, link or host component.
 - Parameters you are unsure of: `get_fragment`. Never invent a parameter.
 
 ## 3. Fix guide
@@ -172,7 +172,7 @@ After a failed check, change **only** the lines each problem's `path` names, usi
 | `RGK-114` | an aggregate over a non-additive figure | remove the `sum`/`avg`/`group`/`agg:`; show the rows as supplied, or decline with the non-additive sentence |
 | `RGK-121` | a fragment that is not in the catalogue | take the `use` of a `search_fragments` result, unchanged |
 | `RCH-2048` | a fragment whose library is missing from `libraries:` | add `<library>@<major>` |
-| `RCH-2008` | a level mix | set `rachana: 1.4` |
+| `RCH-2008` | a level mix | set `rachana: 1.6` |
 | `RCH-2114` | a parameter or mapped column the fragment does not have | delete it, or rename it to one in `expected` |
 | `RCH-2115` | a required parameter is missing | add it; `get_fragment` shows its shape |
 | `RCH-2116` | a parameter of the wrong type | a table parameter takes `{ from, columns }`, a value takes `"$.rec.COL"`; map a column of the type the fragment asks for |

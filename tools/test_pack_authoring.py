@@ -295,12 +295,13 @@ def jar_available() -> bool:
     try:
         javacmd.server_jar(None)
         javacmd.find_java(None)
-        return True
     except Exception:  # CliError: no jar / no java in this checkout
         return False
+    # sutra design loads the built module packages (<home>/modules/*.dmod, or DRISHTI_MODULES_HOME): a source checkout has none until `build modules`
+    return any(pathlib.Path(os.environ.get("DRISHTI_MODULES_HOME") or pathlib.Path(__file__).resolve().parent.parent / "modules").glob("*.dmod"))
 
 
-@unittest.skipUnless(jar_available(), "needs the drishti-server exec jar and a JDK")
+@unittest.skipUnless(jar_available(), "needs the drishti-server exec jar, a JDK and the built module packages (modules/*.dmod: python tools/drishti.py build modules)")
 class RegenerateEndToEnd(unittest.TestCase):
     @pytest.mark.slow_test(seconds=900, reason="pack new, an edit, pack regenerate and a conflict list: each step starts the server jar's JVM for sutra lint and sutra test (measured 346 s with four such jobs side by side on a loaded 24-thread machine)")
     def test_edit_kept_new_group_added_conflict_listed(self):

@@ -843,11 +843,11 @@ Python 3.12, FastAPI + Jinja2: `core/` (app, settings, auth, backend client, bus
 distributions, lenses, engines, access) is planned to move behind server answers in i5:
 [THIN_CONSOLE_DESIGN.md](THIN_CONSOLE_DESIGN.md) has the inventory, the answers and the steps.
 
-**Themes** — tokens only in `web/static/css/drishti_tokens.css` (gradient chrome in `drishti_gradients.css`); ten themes selected by
+**Themes** — tokens only in `web/static/css/drishti_tokens.css` (gradient chrome in `drishti_gradients.css`); twelve themes (the one list is Elements' `drishti_themes.json`, generated from its token sheet; the console, the server and the tests read it) selected by
 `data-theme` on `<html>`: `terminal` (default, the navy/amber of the mockups), `light` (parchment), `wallstreet`
 (Bloomberg Terminal colours: black ground, amber data, yellow commands, green/red ticks, blue highlight — colours
 only, not fonts), `blue`, `green`, `crimson`, `crimson-dark`, and `terminal-green`, `terminal-crimson` and `terminal-blue` (the Terminal
-look in one dominant hue: phosphor green with lime, crimson with blush, azure with periwinkle). The choice is saved to the user's account and
+look in one dominant hue: phosphor green with lime, crimson with blush, azure with periwinkle), and `simple` and `simple-dark` (flat, one blue accent, hairlines). The choice is saved to the user's account and
 mirrored in `localStorage['drishti.theme']` for first paint. Contrast is checked by `drishti-console/tests/test_contrast.py`
 (≥ 4.5:1 for every token used as text — ink, muted, faint, link, accent, accent-strong, pos, neg, ok, warn, bad — on
 bg, bg-2, surface and surface-2, and for `--d-on-accent` on accent fills; ≥ 3:1 non-text). Layout is checked at 390,
@@ -2284,7 +2284,7 @@ Every path is under the data folder (no `%TEMP%`).
 
 How other web applications show Drishti screens without an iframe, and how the code that draws them is built. The how-to for host
 developers (the elements, tokens, the sign-in window, the render API, theming, versions) is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md);
-the screen contract both renderers draw is [VIEWMODEL.md](VIEWMODEL.md); the JavaScript component libraries are [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.8.1/docs/DESIGN.md).
+the screen contract both renderers draw is [VIEWMODEL.md](VIEWMODEL.md); the JavaScript component libraries are [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.9.0/docs/DESIGN.md).
 Decisions: [ADR-021](DECISIONS.md) (embedding, the token, served versions) and
 [ADR-022](DECISIONS.md) (one renderer in the browser).
 
@@ -2453,7 +2453,7 @@ against every renderer version before it ships, and a hostile ViewModel (markup 
 Drishti Elements is two things with one name: the **embedding elements** above, and the **component libraries** (drishti-core,
 -inputs, -grid, -chart, -data, -insight, -renderer, -risk) that the console, the renderer and outside applications all draw with. The
 libraries' design (their APIs, the grid and its pivot, the AG Grid-style adapter, the chart spec and maps, packaging and licensing, the
-guards) is [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.8.1/docs/DESIGN.md); using them in another application is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md) chapters 13 and 14.
+guards) is [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.9.0/docs/DESIGN.md); using them in another application is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md) chapters 13 and 14.
 The renderer is library 7, so "no bespoke UI" holds for embeds too: a fix in a component reaches the console, the renderer and every host
 at once.
 

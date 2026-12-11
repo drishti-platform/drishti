@@ -140,12 +140,16 @@ document.addEventListener('click', function (e) {
 (function () {
   'use strict';
   var root = document.documentElement;
-  var THEMES = ['terminal', 'light', 'wallstreet', 'blue', 'green', 'crimson', 'crimson-dark', 'terminal-green', 'terminal-crimson', 'terminal-blue'];
+  // the themes are the menu's own entries (rendered from the one list of Elements' drishti_themes.json); a page with no menu takes the server's word
+  function known(theme) {
+    var choices = document.querySelectorAll('[data-theme-choice]');
+    return !!theme && (!choices.length || Array.prototype.some.call(choices, function (b) { return b.getAttribute('data-theme-choice') === theme; }));
+  }
 
   function apply(theme) {
-    if (THEMES.indexOf(theme) < 0) { return; }
+    if (!known(theme)) { return; }
     root.setAttribute('data-theme', theme);
-    root.setAttribute('data-bs-theme', theme === 'light' || theme === 'crimson' ? 'light' : 'dark');
+    root.setAttribute('data-bs-theme', getComputedStyle(root).colorScheme === 'light' ? 'light' : 'dark');   // the theme's own colour-scheme (the sheet)
     try { localStorage.setItem('drishti.theme', theme); } catch (e) { /* ignore */ }
     if (root.hasAttribute('data-signed-in') && root.getAttribute('data-user-theme') !== theme) {   // follow the user to other browsers
       root.setAttribute('data-user-theme', theme);

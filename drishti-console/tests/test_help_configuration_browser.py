@@ -29,7 +29,7 @@ sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (
 
 from test_live_tabs_browser import _free_port  # noqa: E402
 
-THEMES = ["terminal", "light", "wallstreet", "blue", "green", "crimson", "crimson-dark", "terminal-green", "terminal-crimson", "terminal-blue"]
+from core.themes import IDS as THEMES  # noqa: E402  (the one list of themes: Elements' drishti_themes.json, read by the console)
 SETTINGS = {"settings": [
     {"key": "drishti.history.max-days", "value": "90", "origin": "argument", "source": "--drishti.history.max-days", "secret": False},
     {"key": "drishti.security.secret", "value": "••••", "origin": "env", "source": "DRISHTI_TOKEN_SECRET", "secret": True},

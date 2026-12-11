@@ -30,7 +30,7 @@ sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (
 
 from test_live_tabs_browser import _free_port  # noqa: E402
 
-THEMES = ("terminal", "light", "wallstreet", "blue", "green", "crimson", "crimson-dark", "terminal-green", "terminal-crimson", "terminal-blue")
+from core.themes import IDS as THEMES  # noqa: E402  (the one list of themes: Elements' drishti_themes.json, read by the console)
 VIEW = "/v/trade/IRS-48213"
 DOC = {"tradeId": "IRS-48213", "SLOPE_2S_10S": 42.5, "counterparty": {"name": "•••", "lei": "•••"},
        "legs": [{"leg": i, "notional": 1000000 + i} for i in range(120)], "live": True, "note": None}

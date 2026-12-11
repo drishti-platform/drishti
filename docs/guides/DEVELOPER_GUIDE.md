@@ -3501,7 +3501,7 @@ locale: { language: en }               # informational
 ```
 
 **Themes** (`theme.tokens`; the console's theme menu shows the same): `terminal` (Terminal), `light` (Parchment), `blue`, `wallstreet`
-(Wall Street), `green`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson`, `terminal-blue`.
+(Wall Street), `green`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson`, `terminal-blue`, `simple`, `simple-dark` (the one list is Elements' `drishti_themes.json`, generated from its token sheet; the console, the server and the tests read it, none keeps a list).
 
 **Logo and favicon.** Each is a URL the console serves itself (its content policy allows images only from itself and `data:` URLs): put
 the file in the console's static folder, `drishti-console/web/static/img/`, named `drishti_<name>` like every static file of the console,

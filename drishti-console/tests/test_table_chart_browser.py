@@ -28,7 +28,7 @@ sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (
 import select_helpers  # noqa: E402
 from table_chart_backend import serve  # noqa: E402
 
-THEMES = ("terminal", "light", "wallstreet", "blue", "green", "crimson", "crimson-dark", "terminal-green", "terminal-crimson", "terminal-blue")
+from core.themes import IDS as THEMES  # noqa: E402  (the one list of themes: Elements' drishti_themes.json, read by the console)
 VIEW = "/v/trade/CHART-1"
 DLG = "dialog.tc-dlg[open]"
 

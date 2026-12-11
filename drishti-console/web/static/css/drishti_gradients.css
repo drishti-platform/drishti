@@ -107,6 +107,7 @@ body {
 :root[data-theme="crimson-dark"] { --g-page: 36%; --g-bar: 42%; --g-head: 32%; --g-pnl: 26%; }
 :root[data-theme="terminal-green"] { --g-page: 32%; --g-bar: 38%; --g-head: 28%; --g-pnl: 24%; }   /* terminal-crimson and terminal-blue keep the defaults */
 :root[data-theme="wallstreet"] { --g-page: 22%; --g-bar: 28%; --g-head: 22%; --g-pnl: 18%; }
+:root[data-theme^="simple"] { --g-page: 0%; --g-bar: 0%; --g-head: 0%; --g-pnl: 0%; }   /* Simple is flat: hairlines, no gradient wash */
 
 
 /* Links inside tables are underlined (dotted), so an id that opens its entity reads as a link in every theme, also

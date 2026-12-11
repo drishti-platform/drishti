@@ -40,7 +40,8 @@ ORIGIN = "http://render.test"
 # (browser_harness.Browsers), so its pages load without a round trip to Python per request and with the browser's cache
 SITE_PORT = worker_port(17760)
 AFFORDANCES = re.compile(r'<details class="pnl-dl" data-export-menu.*?</details>', re.S)
-THEMES = ["", "light", "terminal", "blue", "green", "crimson", "crimson-dark", "wallstreet", "terminal-blue", "terminal-green", "terminal-crimson"]
+from core.themes import IDS as _IDS  # noqa: E402  (the one list of themes)
+THEMES = [""] + list(_IDS)           # "" = no theme chosen (the default)
 CONSOLE_SHEETS = ["vendor/bootstrap/css/bootstrap.min.css", "vendor/bootstrap-icons/bootstrap-icons.css"] + [s for s in render_dist.SHEETS]
 LIB = f"/static/render/{render_dist.VERSION}/drishti-render.js"
 

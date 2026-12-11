@@ -17,6 +17,13 @@
 
 Each release lists what changed, by library. One version for every library: the `elements` key of `elements/drishti_elements.json`.
 
+## Unreleased
+
+**Entity ids open the full page at once.** `drishti-grid-live`: with the host's `hrefOf` hook the id column of a record grid is a real link (a click, a Ctrl/Cmd-click
+and a middle click all go to the full page); the record panel stays as the quick card of the same link: on hover after a short delay, on keyboard focus, on a
+touch screen by a long press (a tap follows the link). The card floats over the grid (the grid does not move) and goes when the pointer or focus leaves; using
+it, or clicking any other cell, docks it as before. `gridColumns(spec, hrefOf)`, `LiveSetGrid.peek(row)`, `tests/elements/live-set.test.mjs`.
+
 ## 3.8.0 (2026-12-08)
 
 The nine old names stay for one more release; 3.9.0 removes them.

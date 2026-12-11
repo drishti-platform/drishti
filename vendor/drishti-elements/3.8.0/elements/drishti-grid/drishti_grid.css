@@ -373,6 +373,11 @@
 .dg-live-grid { min-width: 0; min-height: 280px; }
 .dg-live-panel { min-width: 0; overflow: auto; padding: 10px 14px; background: var(--d-surface); border-left: 1px solid var(--d-border); }
 .dg-live-panel[hidden], .dg-live-tray[hidden], .dg-live-changed[hidden] { display: none; }
+/* the quick card (hover, focus or long press of a record's id): the panel floats over the right of the grid, which does not move; a phone gets a sheet at the bottom */
+.dg-live-split { position: relative; }
+.dg-liveset[data-peeked] .dg-live-split { grid-template-columns: minmax(0, 1fr); }
+.dg-liveset[data-peeked] .dg-live-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(420px, 90%); z-index: 5; box-shadow: -4px 0 16px rgba(0, 0, 0, 0.18); border-left: 1px solid var(--d-border); }
+a.dg-live-id { -webkit-touch-callout: none; }
 .dg-live-phead { display: flex; align-items: center; gap: 8px; }
 .dg-live-ptitle { margin: 0; flex: 1; font-size: 1.05em; }
 .dg-live-pver { font-family: var(--d-font-mono); color: var(--d-muted); font-weight: 500; }
@@ -417,7 +422,9 @@
 
 /* a source system switched off: the live set's banner */
 .dg-live-banner { padding: 4px 8px; margin: 2px 0; border-left: 3px solid var(--dg-warn, #b7791f); background: var(--dg-warn-bg, rgba(183, 121, 31, .08)); font-size: 12px; }
-
+@media (max-width: 899px) {
+  .dg-liveset[data-peeked] .dg-live-panel { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 60vh; border-left: 0; border-top: 1px solid var(--d-border); box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.18); }
+}
 /* cell drawings (drishti_cells.js): sparkline, bar, bullet */
 .dg-cell-draw { display: inline-flex; align-items: center; gap: var(--d-sp-4); width: 100%; min-width: 0; }
 .dg-cell-draw > svg { flex: 1 1 auto; min-width: 40px; }

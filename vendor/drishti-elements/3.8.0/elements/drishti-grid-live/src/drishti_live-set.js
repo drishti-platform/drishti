@@ -34,6 +34,7 @@ export const LIVE_STATES = Object.freeze(['connecting', 'live', 'reconnecting', 
 
 const SNAPSHOT_ROWS = 5000;
 const WINDOW_DELAY_MS = 200;
+const PEEK_HOVER_MS = 450, PEEK_LEAVE_MS = 400, PEEK_PRESS_MS = 500;      // the quick card: the hover delay, the grace after leaving, the long press
 
 /**
  * @typedef {Object} LiveSetOptions
@@ -140,7 +141,7 @@ export class LiveSetGrid {
   start() {
     return this.snapshot().then((rows) => {
       const spec = this.spec;
-      this.grid = new Grid(this.gridHost, { columns: gridColumns(spec), rows: rows, getRowId: (r) => r[ROW_KEY], rowModel: 'window', windowKey: ROW_KEY, windowVersion: ROW_VERSION,
+      this.grid = new Grid(this.gridHost, { columns: gridColumns(spec, this.o.hrefOf), rows: rows, getRowId: (r) => r[ROW_KEY], rowModel: 'window', windowKey: ROW_KEY, windowVersion: ROW_VERSION,
         windowRow: gridRow, windowTotal: this.first.total, windowSeq: this.first.seq, layout: this.o.layout || 'wells', density: 'compact', title: spec.title || spec.id,
         label: spec.title || spec.id, rowSelection: 'single', clientAggregation: true, live: { flashMs: 1200 }, toolbarItems: this.items, pivotToggle: false, ribbon: false, quietStatus: true,
         getRowData: (r) => ({ key: r[ROW_KEY] }) });
@@ -151,6 +152,7 @@ export class LiveSetGrid {
       if (spec.sort && spec.sort.field) { this.grid.model.setSortModel([{ colId: spec.sort.field, sort: spec.sort.descending ? 'desc' : 'asc' }]); }
       this.grid.on('sortChanged', () => this.sendWindow());
       this.grid.on('cellClicked', (c) => { if (c && c.kind === 'leaf' && c.data) { this.open(c.data); } });
+      this.wirePeek();
       this.gridHost.addEventListener('scroll', () => this.windowSoon(), true);
       this.off = this.o.channel.subscribe({ hello: (m) => this.onHello(m || {}), rows: (m) => this.onRows(m || {}), resync: () => this.resync('the server asked'),
         gone: (m) => this.setState('ended', (m && m.detail) || 'the stream ended'), error: () => { if (this.state !== 'paused') { this.setState('reconnecting'); } } });
@@ -305,17 +307,91 @@ export class LiveSetGrid {
   group(field) { this.grid.model.setRowGroups(field ? [field] : []); this.grid.refresh(); }
 
   /**
-   * Opens a row's record panel.
+   * Opens a row's record panel (pinned: it docks beside the grid and stays until it is closed).
    * @param {Object} row the grid's row
+   * @param {boolean} [peeked] the quick card of a hover, a focus or a long-press of the id: it floats over the grid (the grid does not move) and goes
+   *   away when the pointer or the focus leaves; any use of it, or a click on a cell, pins it
    * @returns {void}
    */
-  open(row) {
-    if (this.panel && this.panel.key === row[ROW_KEY]) { return; }
+  open(row, peeked) {
+    if (this.panel && this.panel.key === row[ROW_KEY]) { if (!peeked) { this.setPeeked(false); } return; }
     if (this.panel) { this.panel.destroy(); }
     this.panelHost.hidden = false;
     this.host.setAttribute('data-panel', 'open');
+    this.setPeeked(!!peeked);
     this.panel = new RecordPanel(this.panelHost, { spec: this.spec, api: this.api, row: row, copy: this.o.copy || ((t) => navigator.clipboard.writeText(t)),
       actions: this.o.rowActions, hrefOf: this.o.hrefOf, onSaved: () => this.loadTray(), onClose: () => this.close() });
+  }
+
+  /**
+   * The quick card of a row: its record panel as a floating card. A panel the person pinned (clicked a cell, used the panel) is never replaced by a hover.
+   * @param {Object} row the grid's row
+   * @returns {void}
+   */
+  peek(row) {
+    if (this.panel && !this.peeked && this.panel.key !== row[ROW_KEY]) { return; }
+    this.open(row, true);
+  }
+
+  /** @private */
+  setPeeked(on) {
+    this.peeked = on;
+    if (on) { this.host.setAttribute('data-peeked', ''); } else { this.host.removeAttribute('data-peeked'); }
+  }
+
+  /** @private closes a quick card a moment after the pointer or the focus left its id and the card (a pinned panel stays) */
+  peekLeave() {
+    clearTimeout(this.leaveT);
+    if (!this.peeked) { return; }
+    this.leaveT = setTimeout(() => {
+      if (this.peeked && !this.panelHost.matches(':hover') && !this.panelHost.contains(this.doc.activeElement)) { this.close(); }
+    }, PEEK_LEAVE_MS);
+  }
+
+  /**
+   * @private The id of a record is a link (gridColumns): a click goes to the full page. The same link shows the quick card: on hover after a short
+   * delay, on keyboard focus at once, and on a touch screen by a long press (a plain tap follows the link).
+   */
+  wirePeek() {
+    const host = this.gridHost, SEL = 'a[data-peek]', doc = this.doc;
+    let hover = null, press = null, pressed = false;
+    const link = (e) => (e.target && e.target.closest ? e.target.closest(SEL) : null);
+    const show = (a) => { const row = this.rows.byId.get(a.getAttribute('data-peek')); if (row) { this.peek(row); } };
+    host.addEventListener('mouseover', (e) => {
+      const a = link(e);
+      if (!a || (e.relatedTarget && a.contains(e.relatedTarget))) { return; }
+      clearTimeout(this.leaveT); clearTimeout(hover);
+      hover = setTimeout(() => show(a), PEEK_HOVER_MS);
+    });
+    host.addEventListener('mouseout', (e) => {
+      const a = link(e);
+      if (!a || (e.relatedTarget && a.contains(e.relatedTarget))) { return; }
+      clearTimeout(hover); this.peekLeave();
+    });
+    host.addEventListener('focusin', (e) => {
+      const a = link(e);
+      let visible = true;
+      try { visible = !!a && a.matches(':focus-visible'); } catch (x) { visible = true; }
+      if (a && visible) { clearTimeout(this.leaveT); show(a); }
+    });
+    host.addEventListener('focusout', (e) => { if (link(e) && !(e.relatedTarget && this.panelHost.contains(e.relatedTarget))) { this.peekLeave(); } });
+    host.addEventListener('pointerdown', (e) => {
+      pressed = false; clearTimeout(press); press = null;
+      const a = e.pointerType === 'touch' ? link(e) : null;
+      if (!a) { return; }
+      press = setTimeout(() => { pressed = true; show(a); }, PEEK_PRESS_MS);
+    });
+    ['pointerup', 'pointercancel', 'pointermove'].forEach((t) => host.addEventListener(t, (e) => {
+      if (e.pointerType !== 'touch') { return; }
+      if (t === 'pointermove' && (e.movementX || e.movementY) && Math.abs(e.movementX) + Math.abs(e.movementY) < 3) { return; }
+      clearTimeout(press);
+    }, true));
+    host.addEventListener('click', (e) => { if (pressed && link(e)) { pressed = false; e.preventDefault(); } }, true);      // the long press showed the card: its release follows nothing
+    host.addEventListener('contextmenu', (e) => { if (link(e) && (pressed || press)) { e.preventDefault(); } });
+    this.panelHost.addEventListener('mouseenter', () => clearTimeout(this.leaveT));
+    this.panelHost.addEventListener('mouseleave', () => this.peekLeave());
+    ['pointerdown', 'focusin'].forEach((t) => this.panelHost.addEventListener(t, () => { if (this.peeked) { this.setPeeked(false); } }));
+    host.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.peeked) { this.close(); } });
   }
 
   /**
@@ -326,6 +402,7 @@ export class LiveSetGrid {
     if (this.panel) { this.panel.destroy(); this.panel = null; }
     this.panelHost.hidden = true;
     this.host.removeAttribute('data-panel');
+    this.setPeeked(false);
   }
 
   /** @private the open panel's row after a snapshot */

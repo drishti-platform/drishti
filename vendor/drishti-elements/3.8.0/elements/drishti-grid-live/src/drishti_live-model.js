@@ -49,9 +49,10 @@ export function gridRow(r) {
 /**
  * The declaration's columns as the grid's: the key pinned, a status drawn by its value, a list joined, the subtotal columns summed in groups.
  * @param {Object} spec the declaration as GET /live describes it
+ * @param {function({kind: string, id: string}): ?string} [hrefOf] the host's link hook: with it the id column is a link to the record's full page
  * @returns {Object[]}
  */
-export function gridColumns(spec) {
+export function gridColumns(spec, hrefOf) {
   const sums = new Set(spec.subtotals || []);
   return (spec.columns || []).map((c) => {
     const type = TYPES[c.type] || 'text';
@@ -79,6 +80,15 @@ export function gridColumns(spec) {
         const to = c.hrefField ? p.row && p.row[c.hrefField] : String(c.href).replace(/\{([A-Za-z0-9_]+)\}/g, (m, f) => encodeURIComponent(p.row && p.row[f] !== undefined && p.row[f] !== null ? p.row[f] : ''));
         if (!to || !/^\/(?!\/)/.test(String(to))) { return null; }
         const a = p.doc.createElement('a'); a.className = 'lnk'; a.setAttribute('href', drishtiUrl(String(to))); a.textContent = p.text; return a;
+      };
+    }
+    // the record's id is a real link to the full entity page (the host's link hook, never an address of the library's own): a click goes there, a new-tab click
+    // and a middle click work as on any link, and the quick card (the record panel) is the hover, focus and long-press of the same link (LiveSetGrid.peek)
+    if (typeof hrefOf === 'function' && spec.kind && !spec.static && !col.cellRenderer && c.type === 'id') {
+      col.cellRenderer = (p) => {
+        const key = p.row && p.row[ROW_KEY], to = key === undefined || key === null ? null : hrefOf({ kind: spec.kind, id: String(key) });
+        if (typeof to !== 'string' || !to || !p.text) { return null; }
+        const a = p.doc.createElement('a'); a.className = 'lnk dg-live-id'; a.setAttribute('href', drishtiUrl(to)); a.setAttribute('data-peek', String(key)); a.textContent = p.text; return a;
       };
     }
     return col;

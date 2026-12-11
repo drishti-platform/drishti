@@ -7727,7 +7727,7 @@
       row[ROW_VERSION] = r.version === undefined || r.version === null ? -1 : r.version;
       return row;
     }
-    function gridColumns(spec) {
+    function gridColumns(spec, hrefOf) {
       const sums = new Set(spec.subtotals || []);
       return (spec.columns || []).map((c) => {
         const type = TYPES[c.type] || 'text';
@@ -7753,6 +7753,13 @@
             const to = c.hrefField ? p.row && p.row[c.hrefField] : String(c.href).replace(/\{([A-Za-z0-9_]+)\}/g, (m, f) => encodeURIComponent(p.row && p.row[f] !== undefined && p.row[f] !== null ? p.row[f] : ''));
             if (!to || !/^\/(?!\/)/.test(String(to))) { return null; }
             const a = p.doc.createElement('a'); a.className = 'lnk'; a.setAttribute('href', drishtiUrl(String(to))); a.textContent = p.text; return a;
+          };
+        }
+        if (typeof hrefOf === 'function' && spec.kind && !spec.static && !col.cellRenderer && c.type === 'id') {
+          col.cellRenderer = (p) => {
+            const key = p.row && p.row[ROW_KEY], to = key === undefined || key === null ? null : hrefOf({ kind: spec.kind, id: String(key) });
+            if (typeof to !== 'string' || !to || !p.text) { return null; }
+            const a = p.doc.createElement('a'); a.className = 'lnk dg-live-id'; a.setAttribute('href', drishtiUrl(to)); a.setAttribute('data-peek', String(key)); a.textContent = p.text; return a;
           };
         }
         return col;
@@ -8105,6 +8112,7 @@
     const LIVE_STATES = Object.freeze(['connecting', 'live', 'reconnecting', 'paused', 'ended', 'failed']);
     const SNAPSHOT_ROWS = 5000;
     const WINDOW_DELAY_MS = 200;
+    const PEEK_HOVER_MS = 450, PEEK_LEAVE_MS = 400, PEEK_PRESS_MS = 500;      // the quick card: the hover delay, the grace after leaving, the long press
     class LiveSetGrid {
       constructor(host, o) {
         this.host = host;
@@ -8169,7 +8177,7 @@
       start() {
         return this.snapshot().then((rows) => {
           const spec = this.spec;
-          this.grid = new Grid(this.gridHost, { columns: gridColumns(spec), rows: rows, getRowId: (r) => r[ROW_KEY], rowModel: 'window', windowKey: ROW_KEY, windowVersion: ROW_VERSION,
+          this.grid = new Grid(this.gridHost, { columns: gridColumns(spec, this.o.hrefOf), rows: rows, getRowId: (r) => r[ROW_KEY], rowModel: 'window', windowKey: ROW_KEY, windowVersion: ROW_VERSION,
             windowRow: gridRow, windowTotal: this.first.total, windowSeq: this.first.seq, layout: this.o.layout || 'wells', density: 'compact', title: spec.title || spec.id,
             label: spec.title || spec.id, rowSelection: 'single', clientAggregation: true, live: { flashMs: 1200 }, toolbarItems: this.items, pivotToggle: false, ribbon: false, quietStatus: true,
             getRowData: (r) => ({ key: r[ROW_KEY] }) });
@@ -8179,6 +8187,7 @@
           if (spec.sort && spec.sort.field) { this.grid.model.setSortModel([{ colId: spec.sort.field, sort: spec.sort.descending ? 'desc' : 'asc' }]); }
           this.grid.on('sortChanged', () => this.sendWindow());
           this.grid.on('cellClicked', (c) => { if (c && c.kind === 'leaf' && c.data) { this.open(c.data); } });
+          this.wirePeek();
           this.gridHost.addEventListener('scroll', () => this.windowSoon(), true);
           this.off = this.o.channel.subscribe({ hello: (m) => this.onHello(m || {}), rows: (m) => this.onRows(m || {}), resync: () => this.resync('the server asked'),
             gone: (m) => this.setState('ended', (m && m.detail) || 'the stream ended'), error: () => { if (this.state !== 'paused') { this.setState('reconnecting'); } } });
@@ -8280,18 +8289,76 @@
         return this.resync();
       }
       group(field) { this.grid.model.setRowGroups(field ? [field] : []); this.grid.refresh(); }
-      open(row) {
-        if (this.panel && this.panel.key === row[ROW_KEY]) { return; }
+      open(row, peeked) {
+        if (this.panel && this.panel.key === row[ROW_KEY]) { if (!peeked) { this.setPeeked(false); } return; }
         if (this.panel) { this.panel.destroy(); }
         this.panelHost.hidden = false;
         this.host.setAttribute('data-panel', 'open');
+        this.setPeeked(!!peeked);
         this.panel = new RecordPanel(this.panelHost, { spec: this.spec, api: this.api, row: row, copy: this.o.copy || ((t) => navigator.clipboard.writeText(t)),
           actions: this.o.rowActions, hrefOf: this.o.hrefOf, onSaved: () => this.loadTray(), onClose: () => this.close() });
+      }
+      peek(row) {
+        if (this.panel && !this.peeked && this.panel.key !== row[ROW_KEY]) { return; }
+        this.open(row, true);
+      }
+      setPeeked(on) {
+        this.peeked = on;
+        if (on) { this.host.setAttribute('data-peeked', ''); } else { this.host.removeAttribute('data-peeked'); }
+      }
+      peekLeave() {
+        clearTimeout(this.leaveT);
+        if (!this.peeked) { return; }
+        this.leaveT = setTimeout(() => {
+          if (this.peeked && !this.panelHost.matches(':hover') && !this.panelHost.contains(this.doc.activeElement)) { this.close(); }
+        }, PEEK_LEAVE_MS);
+      }
+      wirePeek() {
+        const host = this.gridHost, SEL = 'a[data-peek]', doc = this.doc;
+        let hover = null, press = null, pressed = false;
+        const link = (e) => (e.target && e.target.closest ? e.target.closest(SEL) : null);
+        const show = (a) => { const row = this.rows.byId.get(a.getAttribute('data-peek')); if (row) { this.peek(row); } };
+        host.addEventListener('mouseover', (e) => {
+          const a = link(e);
+          if (!a || (e.relatedTarget && a.contains(e.relatedTarget))) { return; }
+          clearTimeout(this.leaveT); clearTimeout(hover);
+          hover = setTimeout(() => show(a), PEEK_HOVER_MS);
+        });
+        host.addEventListener('mouseout', (e) => {
+          const a = link(e);
+          if (!a || (e.relatedTarget && a.contains(e.relatedTarget))) { return; }
+          clearTimeout(hover); this.peekLeave();
+        });
+        host.addEventListener('focusin', (e) => {
+          const a = link(e);
+          let visible = true;
+          try { visible = !!a && a.matches(':focus-visible'); } catch (x) { visible = true; }
+          if (a && visible) { clearTimeout(this.leaveT); show(a); }
+        });
+        host.addEventListener('focusout', (e) => { if (link(e) && !(e.relatedTarget && this.panelHost.contains(e.relatedTarget))) { this.peekLeave(); } });
+        host.addEventListener('pointerdown', (e) => {
+          pressed = false; clearTimeout(press); press = null;
+          const a = e.pointerType === 'touch' ? link(e) : null;
+          if (!a) { return; }
+          press = setTimeout(() => { pressed = true; show(a); }, PEEK_PRESS_MS);
+        });
+        ['pointerup', 'pointercancel', 'pointermove'].forEach((t) => host.addEventListener(t, (e) => {
+          if (e.pointerType !== 'touch') { return; }
+          if (t === 'pointermove' && (e.movementX || e.movementY) && Math.abs(e.movementX) + Math.abs(e.movementY) < 3) { return; }
+          clearTimeout(press);
+        }, true));
+        host.addEventListener('click', (e) => { if (pressed && link(e)) { pressed = false; e.preventDefault(); } }, true);      // the long press showed the card: its release follows nothing
+        host.addEventListener('contextmenu', (e) => { if (link(e) && (pressed || press)) { e.preventDefault(); } });
+        this.panelHost.addEventListener('mouseenter', () => clearTimeout(this.leaveT));
+        this.panelHost.addEventListener('mouseleave', () => this.peekLeave());
+        ['pointerdown', 'focusin'].forEach((t) => this.panelHost.addEventListener(t, () => { if (this.peeked) { this.setPeeked(false); } }));
+        host.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.peeked) { this.close(); } });
       }
       close() {
         if (this.panel) { this.panel.destroy(); this.panel = null; }
         this.panelHost.hidden = true;
         this.host.removeAttribute('data-panel');
+        this.setPeeked(false);
       }
       refreshPanel() {
         if (!this.panel) { return; }

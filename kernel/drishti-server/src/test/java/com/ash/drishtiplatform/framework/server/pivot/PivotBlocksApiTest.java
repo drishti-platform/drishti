@@ -152,6 +152,23 @@ class PivotBlocksApiTest {
     }
 
     @Test
+    void firstAndLastByAnOrderColumnAreTheServersAndEqualTheOrderedFigure() throws Exception {
+        String num = numberField();
+        // ordered by the figure itself, first is the group's smallest and last its largest (equal orders give the smaller value)
+        JsonNode q = ok(post("/api/v1/pivot/query"), Map.of("source", "trade", "rows", List.of("productType"), "values",
+                List.of(Map.of("measure", "min(" + num + ")", "as", "lo"), Map.of("measure", "max(" + num + ")", "as", "hi"))));
+        for (String agg : List.of("first", "last")) {
+            JsonNode a = blocks(req("rowGroupCols", List.of("productType"), "groupKeys", List.of(), "startRow", 0, "endRow", 500,
+                    "valueCols", List.of(Map.of("colId", num, "aggFunc", agg, "by", num))));
+            assertThat(a.path("rows").size()).isGreaterThan(1);
+            for (JsonNode row : a.path("rows")) {
+                JsonNode cell = q.path("cells").path("productType=" + row.path("productType").asText() + "|*").path("values");
+                assertThat(row.path(num).asDouble()).as(agg + " " + row).isEqualTo(cell.path("first".equals(agg) ? "lo" : "hi").asDouble());
+            }
+        }
+    }
+
+    @Test
     void blocksPageSortAndFilterOnTheServer() throws Exception {
         String num = numberField();
         Map<String, Object> base = req("rowGroupCols", List.of("productType"), "groupKeys", List.of(), "valueCols", List.of(sum(num)));
@@ -272,8 +289,11 @@ class PivotBlocksApiTest {
         call(post("/api/v1/pivot/blocks"), req("startRow", 0, "endRow", 99_999), 400, null);
         call(post("/api/v1/pivot/blocks"), req("pivotMode", true), 400, null);
         call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "aggFunc", "wat"))), 400, null);
-        // the engine has no first or last (no order a group's rows keep): said so, and a list filter is answered (it holds no row of a text column)
-        call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "aggFunc", "first"))), 400, null);
+        // first and last need an order column ("by"): said in words; "by" belongs to them only; a list filter is answered (it holds no row of a text column)
+        assertThat(call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "aggFunc", "first"))), 400, null)
+                .getResponse().getContentAsString()).contains("needs an order").contains("by");
+        assertThat(call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "aggFunc", "sum", "by", "y"))), 400, null)
+                .getResponse().getContentAsString()).contains("first and last only");
         call(post("/api/v1/pivot/blocks"), req("filterModel", Map.of("productType", Map.of("type", "wat"))), 400, null);
         assertThat(blocks(req("startRow", 0, "endRow", 3, "filterModel", Map.of("productType", Map.of("type", "list", "op", "has", "value", "IRS")))).path("rowCount").asLong())
                 .isGreaterThan(0);

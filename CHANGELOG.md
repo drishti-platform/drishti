@@ -17,6 +17,7 @@
 
 ## Unreleased (i10b)
 
+- **`first` / `last` by an order column.** `first(MTM by TRADE_DATE)` is the MTM of each group's earliest row, `last(...)` of its latest; the server computes it (PIVOT.md, FUNCTION_CATALOGUE.md). Rows view value columns take `"aggFunc": "first"` with `"by"`; without `by` the request is refused in words. Equal orders give the smaller value; null orders and values are ignored. A model measure cannot use them yet (refused in words).
 - **`SqlAggFunction` split.** The analytics host reads a function's SQL form through `SqlForm` (a function with none is said so in words); the API's `AggFunction` no longer carries `sqlState`/`fromSql`. No behaviour change.
 
 ## 2.9.11.i10a (2026-12-11)

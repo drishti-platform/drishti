@@ -377,8 +377,17 @@ for that group's level only, a sort or filter is asked of the server for the ope
 and sorted on the page. A block comes as Arrow where the server can write it and as JSON where it cannot (a group level that carries
 members). Tick rows by clicking them; **Select all rows** is kept as "all except these rows", so rows not yet on the page count
 (`all except 2 (58 rows)`); **Hide ticked rows** takes ticked rows off the screen only. Values are the pivot's `sum`, `avg`, `min`, `max`,
-`count`, `count_distinct` and `median` figures; there is no `first` or `last` (a group has no order). The pivot's own column axis,
+`count`, `count_distinct`, `median`, `first` and `last` figures; `first` and `last` take an order column (`"by"`, below). The pivot's own column axis,
 totals, compare and Explain stay in the pivot.
+
+**First and last by an order column.** A group has no order of its own, so `first` and `last` always name one: `first(MTM by TRADE_DATE)`
+is the `MTM` of the group's earliest row, `last(MTM by TRADE_DATE)` of its latest. In a pivot view write it as the measure
+`first(MTM by TRADE_DATE)`; in the Rows view's value column write `{"colId": "MTM", "aggFunc": "first", "by": "TRADE_DATE"}`. The server computes
+it (a `min`/`max` of the order and `arg_min`/`arg_max` over the order and the value on the lake's tables, the same answer from the rows on any
+other route). Order values are numbers or text (a date or a timestamp as ISO text orders right; number-like text counts as a number). Two rows
+with the **same order value give the smaller value** (for `first` and for `last`), so the answer never depends on row order or on how a cluster
+split the rows. A row with a null order or a null value is ignored; a group with none has no figure. Without `by` the request is refused:
+`first needs an order, a group has none of its own: write it with by, first(MTM by TRADE_DATE)`. A model measure cannot use them yet.
 
 ### 6. Top N, Others and sorting
 

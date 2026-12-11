@@ -1,0 +1,54 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+rachana: 1
+live-table: task
+title: Task blotter
+kind: task
+snapshot: task
+stream: task
+where: "@.STATUS != 'CANCELLED'"
+key: TASK_ID
+version: TASK_VERSION                   # the guard: an edit made on an older version is refused, naming the version and when it was made
+changed-by: UPDATED_BY
+changed-at: UPDATED_AT
+columns:
+- { name: TASK_ID, label: Task, width: 120 }
+- { name: TASK_VERSION, label: V, type: integer, width: 48 }
+- { name: STATUS, label: Status }
+- { name: PROJECT, label: Project }
+- { name: OWNER_ID, label: Owner }
+- { name: VENDOR, label: Vendor }
+- { name: TASK_TYPE, label: Type }
+- { name: QUANTITY, label: Quantity, type: number, fmt: amount0 }
+- { name: ESTIMATE, label: Estimate, type: number, fmt: amount0 }
+- { name: CURRENCY, label: Ccy, width: 56 }
+- { name: DUE_DATE, label: Due, type: date }
+- { name: UPDATED_AT, label: Updated, type: timestamp }
+- { name: UPDATED_BY, label: Changed by }
+sort: { col: UPDATED_AT, dir: desc }
+retention: { ttl: 1d, on: UPDATED_AT }
+tray: true
+edit:
+  edit: cells
+  roles: [planner, reviewer, admin]
+  fields:
+  - { id: project, label: Project, bind: PROJECT, required: true, pattern: "PRJ-[A-Z0-9-]+" }
+  - { id: estimate, label: Estimate, bind: ESTIMATE, type: number, min: 0 }
+  - { id: quantity, label: Quantity, bind: QUANTITY, type: number, min: 0 }
+  - { id: status, label: Status, bind: STATUS, type: enum, options: [PLANNED, ACTIVE, REVIEW, DONE, CANCELLED], editable-by: [reviewer, admin] }
+  save:
+    target: source
+    command: amend-task
+    approval: none
+    reason: optional

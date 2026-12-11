@@ -1,0 +1,113 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# Workplan: the framework's neutral, form-bearing TEST pack (not shipped; domain-free): projects, their tasks and vendors. It carries
+# what the framework's mechanism tests need: kinds with ids, links and masks; screens with forms (edit beside, new in a drawer, edit in
+# cells), controls and events; a derived kind of the tasks per project; a live connector with a write-back command.
+pack: workplan
+version: 1.0.0
+code: WKP
+title: Workplan (test pack)
+description: Projects, tasks, vendors, budgets and work packages; a neutral pack the framework tests use for forms, drafts, write-back, controls and masks.
+kinds: [task, project-tasks, vendor, team, budget, task-cost, work-package]
+sutras: sutras
+formats: config/formats.yaml
+mnemonics:
+  TSK:   { kind: task, label: Task }
+  PTSK:  { kind: project-tasks, label: Project tasks (derived from tasks) }
+  VND:   { kind: vendor, label: Vendor }
+  TEAM:  { kind: team, label: Team }
+  BUD:   { kind: budget, label: Budget }
+  COST:  { kind: task-cost, label: Task cost }
+  WPK:   { kind: work-package, label: Work package }
+graph:
+  id-patterns:
+    - { pattern: "^TSK-", kind: task }
+    - { pattern: "^PRJ-", kind: project-tasks }
+    - { pattern: "^VND-", kind: vendor }
+    - { pattern: "^TM-", kind: team }
+    - { pattern: "^BUD-", kind: budget }
+    - { pattern: "^COST-", kind: task-cost }
+    - { pattern: "^WP-", kind: work-package }
+  fields:
+    TASK_ID:        { kind: task, label: Task }
+    TASK_IDS:       { kind: task, label: Task }
+    VENDOR:         { kind: vendor, label: Vendor }
+    TEAM:           { kind: team, label: Team }
+    BUDGET_ID:      { kind: budget, label: Budget }
+    WORK_PACKAGE:   { kind: work-package, label: Work package }
+    COST_ID:        { kind: task-cost, label: Task cost }
+    COST_IDS:       { kind: task-cost, label: Task cost }
+  impact:
+    follow: [WORK_PACKAGE, BUDGET_ID]
+    measures: { work-package: "$.NET_COST", budget: "$.LIMIT", task-cost: "$.COST" }
+    formats: { work-package: signed0, budget: compact, task-cost: signed0 }
+roles:
+  planner: { kinds: [task, project-tasks, vendor, team, budget, task-cost, work-package], edit: true, edit-systems: [TRACKER] }
+connectors:
+  task-tracker-live:                       # the tasks of the tracker as a stream, and the write-back of an amended task (the live variant)
+    plugin: kafka
+    enabled: ${WORKPLAN_STREAM_TRACKER:false}
+    kinds: [task]
+    description: The tracker's live tasks, and the amendments written back to them
+    settings:
+      broker: default
+      topics: "${WORKPLAN_TRACKER_TOPIC:workplan.tracker.tasks}"
+      kind: task
+      id-field: TASK_ID
+      stale-after: 15m
+      source-name: task-tracker-live
+      set:
+        SOURCE_SYSTEM: TRACKER
+    writes:
+      amend-task:
+        kind: task
+        kafka:
+          topic: ${WORKPLAN_TRACKER_TOPIC:workplan.tracker.tasks}
+          shape: document
+          version-field: TASK_VERSION
+          changed-by: UPDATED_BY
+          changed-at: UPDATED_AT
+          change-id-field: DRISHTI_CHANGE_ID
+        confirm: reply
+  task-pages:
+    plugin: derived
+    kinds: [project-tasks]
+    settings:
+      refresh: 60s
+      store: heap
+      project-tasks:
+        from: task
+        group-by: $.PROJECT
+        id-field: PROJECT
+        members: TASK_IDS
+        max-members: 1000
+        rows-field: TASKS
+        fields:
+          TASK_COUNT: count
+          ESTIMATE: sum $.ESTIMATE
+          TASK_TYPES: distinct $.TASK_TYPE
+          CURRENCIES: distinct $.CURRENCY
+          LAST_DUE: max $.DUE_DATE
+        rows:
+          TASK_ID: $.TASK_ID
+          TASK_TYPE: $.TASK_TYPE
+          STATUS: $.STATUS
+          CURRENCY: $.CURRENCY
+          ESTIMATE: $.ESTIMATE
+          DUE_DATE: $.DUE_DATE
+          VENDOR: $.VENDOR
+          TEAM: $.TEAM
+          STARTED_AT: $.STARTED_AT
+          STEPS: $.STEPS

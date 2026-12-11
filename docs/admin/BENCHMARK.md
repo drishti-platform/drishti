@@ -190,6 +190,40 @@ Read the extrapolations as section 10 says: straight lines through three points,
 memory hold, other effects (spill, object-store bandwidth, more files than the disk cache) bend the line; the decision on a distributed
 SQL backend (ARCHITECTURE.md section 26) waits for measured common views over 5 minutes on three nodes, not for an extrapolation.
 
+### 4.5 Server-side scale: a pivot and a thinned chart ask over 10,000,000 rows
+
+**Measured**, one run, 2026-12-11, on the reference workstation of section 6.2 (12 cores / 24 threads, 61 GB; Java 21) with two other lanes
+running beside it (load average 3 to 5). The question: what does one server need to answer a pivot and a chart of it over 10 million
+trades, with the chart thinned on the server (`ChartAsk`, [PIVOT_SCALE_AND_CUBES.md section 7](../guides/bi/PIVOT_SCALE_AND_CUBES.md#7-large-answers-thinned-charts-partial-marks-and-a-fixed-order))?
+
+**Data.** 10,000,000 rows of the synthetic `bench_trade` table of 4.2 (`trade_row` of `tools/bench/pivot_bench.py`, 40 columns, 1,260
+business dates, 250,000 counterparties), written as one zstd Parquet file of 882 MB in 288 s, outside any repository, deleted after the run.
+
+**Route.** The direct lake route (DuckDB `read_parquet`, 6 of the 40 columns read), one node, no rollup, no result cache; the engine's own
+`ScaleBenchmark` test (`engine-analytics`, runs only with `-Ddrishti.bench.parquet=<file>`), 2 connections, 4 DuckDB threads, DuckDB memory limit
+1,024 MB, **Java heap capped at 384 MB** (`-Xmx384m`).
+
+```bash
+JAVA_TOOL_OPTIONS=-Xmx384m ~/.cache/drishti-lanes/heavy.sh ./mvnw -o clean test -pl engine-analytics -Dtest=ScaleBenchmark \
+    -Dengine.test.forks=1 -Ddrishti.bench.parquet=<file> -Ddrishti.bench.spill=<folder> -Ddrishti.bench.out=<report>
+```
+
+| Ask | Cells / points in | Points out | Cold | Warm (median of 3) |
+|---|---:|---:|---:|---:|
+| Pivot: `sum(NOTIONAL_USD)` by `TRADE_DATE` x `REGION` | 9,936 cells | 9,936 | 941 ms | 582 ms |
+| Line chart of it, budget 500 a series (LTTB) | 7,449 points in 3 series | 1,500 | 612 ms | 561 ms |
+| Area chart of it, budget 500 a series (lowest and highest of each slice) | 7,449 | 1,500 | 573 ms | 589 ms |
+| Pivot: `sum(NOTIONAL_USD)` by `INSTRUMENT` | 705 cells | 705 | 127 ms | 91 ms |
+| Bar chart of it, top 20 and `other` | 704 categories | 21 | 90 ms | 93 ms |
+
+Each chart row is the pivot and the thinning together (the pivot is asked again, nothing is cached); the thinning itself is within the noise
+of the pivot's time (about 5 to 25 ms). **Peak memory of the whole run: 601 MB resident (process peak, DuckDB included); Java heap 327 MB used of 402 MB.** Every
+chart answer carried `marks` (`thinned: true`, the points in and out, the method, the rule in words); none was `partial`.
+
+Read it with its limits: one run, one machine, a local NVMe disk, a table that fits the disk cache after the first ask (the cold column is the
+first ask, not a dropped page cache), and views of a few thousand cells (a view of more than 20,000 cells is refused, not cut). Larger tables
+and clusters are section 4; this row is what one node needs for the thinned chart path.
+
 ## 5. The browser test lane
 
 The console's browser tests as the release drill runs them (the design, its rules and how each number is taken:

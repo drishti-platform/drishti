@@ -35,6 +35,7 @@ Sketches, rollups, progressive answers and the cluster; the screen's switches, l
   - [5.1 At a glance](#51-at-a-glance)
   - [5.2 A stored kind: a table source](#52-a-stored-kind-a-table-source)
   - [6. Presets](#6-presets)
+  - [7. Large answers: thinned charts, partial marks and a fixed order](#7-large-answers-thinned-charts-partial-marks-and-a-fixed-order)
 
 ## Guide
 
@@ -311,3 +312,34 @@ asking, exactly as on `PIVOT <GO>`. The presets are defined in `drishti-console/
 (`presets: {}`): a module names its own and brings its own engine and guide.
 
 A preset whose engine runs on no server of the cluster is refused in words (`DRS-1020`), like its word.
+
+### 7. Large answers: thinned charts, partial marks and a fixed order
+
+A chart draws at most a few thousand points; the server makes sure it is never sent more, and says so when it cut anything. One
+implementation (`ChartAsk`, in the pivot engine) serves every visual kind; no visual keeps its own.
+
+`POST /api/v1/pivot/chart` takes a view and `chart: {kind, measure, budget, topN}` and answers the pivot's series:
+
+| Visual kind | Thinned by | Budget |
+|---|---|---|
+| line, timeline, sparkline | LTTB (largest-triangle-three-buckets): keeps the shape the eye follows | `budget` points a series (default 2,000) |
+| area, scatter | the lowest and highest point of each slice, plus the first and last: keeps the envelope | `budget` |
+| bar, column, pie, treemap, funnel and every other categorical kind | the `topN` categories by absolute value (default 50) and one `other` | `topN` |
+
+`other` is the sum of the categories left out, and only for a measure that adds up (sum, count); for any other measure it has no figure
+and says so. Equal values rank by label, so the same ask always draws the same chart.
+
+Every answer that was cut or thinned carries `marks`:
+
+```json
+{"partial": false, "thinned": true, "thinnedIn": 7344, "thinnedOut": 1500, "method": "lttb", "rule": "3 series thinned (lttb): 7344 points to 1500"}
+{"partial": true, "cap": 10000, "rowsSeen": 25000, "cut": "only the first 10000 of 25000 rows are shown", "reason": "row-cap",
+ "why": "a request returns at most 10000 rows (the row cap)", "order": "all columns left to right, nulls last", "thinned": false}
+```
+
+`partial` says a row cap or a time budget cut the answer, and `cut` and `why` say what and why in words; `thinned` says points were left
+out of a series, how many came in and went out, and by which method. The `m4` level of detail of a lake table carries the same marks
+(`method: "m4"`). An official or sign-off figure is never cut: a request over its limit is refused in words instead.
+
+A cut with no order in the query is in one fixed order, all columns left to right with nulls last, on both routes (lake and held rows), so a
+repeated ask, a following page and a side-by-side compare see the same rows.

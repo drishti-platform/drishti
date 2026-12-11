@@ -21,11 +21,14 @@ import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewh
 import os
 
 import pytest
+import rupaka_assets as RA
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
 from bi_runs_backend import RunsBackend, serve  # noqa: E402
 from select_helpers import labels
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 THEMES = ("terminal", "light", "wallstreet", "blue", "green", "crimson", "crimson-dark", "terminal-green", "terminal-crimson", "terminal-blue")
 SHOTS = os.environ.get("DRISHTI_SHOTS")

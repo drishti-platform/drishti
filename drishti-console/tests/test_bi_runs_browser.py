@@ -21,11 +21,14 @@ shows the viewer's mask; the tabs, rows and drawer work by keyboard and say each
 gutters. Skipped when Playwright's Chromium is not installed."""
 import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
+import rupaka_assets as RA
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 expect = sync_api.expect
 
 from bi_runs_backend import REPORT_ID, RunsBackend, serve  # noqa: E402
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 THEMES = ("terminal", "light", "wallstreet", "blue", "green", "crimson", "crimson-dark", "terminal-green", "terminal-crimson", "terminal-blue")
 REPORT = f"/bi/r/{REPORT_ID}"

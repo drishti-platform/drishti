@@ -28,11 +28,14 @@ import re
 from pathlib import Path
 
 import pytest
+import rupaka_assets as RA
 
 import yaml
 
 
 import bi_report_stack as rs  # noqa: E402
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 RECIPES = Path(__file__).resolve().parent / "resources" / "expression_recipes.yaml"
 MODEL = "test-recipes"

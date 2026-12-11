@@ -27,6 +27,7 @@ import os
 from collections import defaultdict
 
 import pytest
+import rupaka_assets as RA
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
@@ -35,6 +36,8 @@ import bi_report_stack  # noqa: E402
 from bi_report_helpers import chart, clean, settled, sign_in  # noqa: E402
 from bi_report_stack import trade  # noqa: E402
 import select_helpers  # noqa: E402
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 DAY = "2026-10-08"
 STATE = {}

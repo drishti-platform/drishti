@@ -19,12 +19,15 @@ only the not-found message; a value that rounds to zero is never signed.
 
 Skipped when Playwright, Chromium, the built server jar or pandas and pyarrow are missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
 import pytest
+import rupaka_assets as RA
 from playwright.sync_api import expect
 
 from test_bi_notebook_browser import browser, open_extract, stack  # noqa: F401  (the module's stack and browser fixtures)
 from bi_report_helpers import code_text, sign_in, type_code
 import bi_report_stack  # noqa: E402
 from bi_report_stack import PASSWORD, admin
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 REPORT = 'rachana: 1\nreport: pr\ntitle: "Private report"\nmodel: test-trades-basic@1\npages:\n  - id: page1\n    title: Page 1\n    visuals: []\n'
 BOARD = 'rachana: 1\nboard: pb\ntitle: "Private board"\npages:\n  - id: page1\n    title: Page 1\n    tiles: []\n'

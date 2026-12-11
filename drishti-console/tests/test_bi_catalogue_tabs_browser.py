@@ -20,11 +20,14 @@ import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewh
 import os
 
 import pytest
+import rupaka_assets as RA
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
 from bi_runs_backend import serve  # noqa: E402
 from test_bi_catalogue_tabs import CatalogueBackend  # noqa: E402
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 THEMES = ("terminal", "light", "wallstreet", "blue", "green", "crimson", "crimson-dark", "terminal-green", "terminal-crimson", "terminal-blue")
 SHOTS = os.environ.get("DRISHTI_SHOTS")          # a folder: the dark-theme screenshot is saved there

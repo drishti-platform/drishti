@@ -21,6 +21,7 @@ Skipped when Playwright, Chromium or the built server jar is missing, or a scrat
 import json
 
 import pytest
+import rupaka_assets as RA
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect  # noqa: E402
@@ -30,7 +31,7 @@ from bi_live_stack import CONSOLE_URL, PASSWORD, REPORT  # noqa: E402
 from test_bi_live_browser import GROUP, browser, clean, sign_in, stack  # noqa: E402,F401  (the module's stack and browser fixtures)
 
 #: one own server with test_bi_live_browser.py (its group: one worker, one start)
-pytestmark = pytest.mark.xdist_group(GROUP)
+pytestmark = [pytest.mark.xdist_group(GROUP), RA.requires_rupaka_pages]     # the product's pages are the rupaka console part's (tests/rupaka_assets.py)
 import select_helpers  # noqa: E402
 
 BOARD_REPORT = "file:report:live-bond-desk"

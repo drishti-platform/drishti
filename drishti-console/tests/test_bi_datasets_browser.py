@@ -20,12 +20,15 @@ scroll, and no policy violation occurs.
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
 import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
+import rupaka_assets as RA
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_stack import PASSWORD, trade  # noqa: E402
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 DATASET = "file:table:" + bi_report_stack.TABLE      # the lane's fixture table: the shipped trades-basic table over the fixture's 60 trades a day
 MODEL = bi_report_stack.MODEL + "@1"

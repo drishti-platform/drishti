@@ -28,12 +28,15 @@ import sys
 from pathlib import Path
 
 import pytest
+import rupaka_assets as RA
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import test_w1_model_designer_browser as w1  # noqa: E402
 from bi_stack import listening  # noqa: E402
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 PORTS = w1.worker_ports(18916, 17916)       # this file's own ports (plus the pytest-xdist worker offset): the stack fixture switches w1 to them
 CONSOLE_URL = f"http://127.0.0.1:{PORTS[1]}"

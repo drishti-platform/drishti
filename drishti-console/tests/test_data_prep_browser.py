@@ -30,6 +30,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import pytest
+import rupaka_assets as RA
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 pytest.importorskip("pandas")
@@ -40,6 +41,8 @@ import bi_report_stack  # noqa: E402
 from bi_report_helpers import clean, sign_in  # noqa: E402
 from bi_report_stack import ROOT  # noqa: E402
 from select_helpers import has_option
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 DAY = "2026-10-08"
 SECTORS = ["SECT-A", "SECT-B", "SECT-C"]

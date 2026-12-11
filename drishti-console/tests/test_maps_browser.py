@@ -36,6 +36,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
+import rupaka_assets
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import sync_playwright  # noqa: E402
@@ -202,6 +203,7 @@ def test_the_economy_page_shades_the_countries_with_a_legend_and_says_by_what(br
     assert not page.problems, page.problems
 
 
+@rupaka_assets.requires_rupaka_pages
 def test_the_report_map_drills_from_the_world_to_australia_and_its_regions_and_back(browser):
     page = new_page(browser)
     page.goto(REPORT)
@@ -223,6 +225,7 @@ def test_the_report_map_drills_from_the_world_to_australia_and_its_regions_and_b
     assert not [p for p in page.problems if "OUTSIDE" in p or "Refused" in p or "Content Security" in p], page.problems
 
 
+@rupaka_assets.requires_rupaka_pages
 def test_on_a_phone_nothing_scrolls_sideways_and_the_way_in_is_a_list_of_big_links(browser):
     page = new_page(browser, 390, 844)
     page.goto(BASE + "/v/jurisdiction/JUR-AUS")

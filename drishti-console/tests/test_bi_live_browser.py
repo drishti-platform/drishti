@@ -23,6 +23,7 @@ import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewh
 import re
 
 import pytest
+import rupaka_assets as RA
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
@@ -38,7 +39,7 @@ TIME = re.compile(r"Last update \d\d:\d\d:\d\d")
 #: the LiveStack files (this one, test_wave_b_browser.py) share one own server (the demo ticker every 200 ms, fixed at start, would tick for
 #: every file on the lane's common server): one xdist group, one worker, one start (wb_live.own_group_stack)
 GROUP = "own-livestack"
-pytestmark = pytest.mark.xdist_group(GROUP)
+pytestmark = [pytest.mark.xdist_group(GROUP), RA.requires_rupaka_pages]     # the product's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 
 @pytest.fixture(scope="module")

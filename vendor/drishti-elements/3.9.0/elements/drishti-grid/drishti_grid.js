@@ -4666,7 +4666,7 @@
   })();
   /* ---- src/drishti_grid-body.js ---- */
   __m["src/drishti_grid-body.js"] = (function () {
-    var h = __lib("drishti-kernel").h;
+    var h = __lib("drishti-kernel").h, need = __lib("drishti-kernel").need, provided = __lib("drishti-kernel").provided;
     var stateBlock = __lib("drishti-values").stateBlock, showState = __lib("drishti-values").showState, chipList = __lib("drishti-values").chipList, isListValue = __lib("drishti-values").isListValue, isMasked = __lib("drishti-values").isMasked, maskChip = __lib("drishti-values").maskChip;
     var GridPointer = __m["src/drishti_grid-pointer.js"].GridPointer;
     var DENSITIES = __lib("drishti-grid-model").DENSITIES;
@@ -4694,7 +4694,9 @@
         this.empty = stateBlock(doc, 'empty', { overlay: true });
         this.empty.hidden = true;
         this.area.appendChild(this.rows);
-        this.canvas.append(this.head, this.area);
+        this.sticky = h(doc, 'div', { cls: 'dg-sticky', attrs: { 'aria-hidden': 'true' } });      // the group rows above the first row in view (stickyGroups), drawn over the body
+        this.foot = h(doc, 'div', { cls: 'dg-foot', attrs: { role: 'rowgroup' } });               // the rows pinned under the body (pinnedBottomRows)
+        this.canvas.append(this.head, this.area);                      // the sticky and bottom layers join the canvas only when an option asks (a grid without them is as it was)
         this.scroller.append(this.canvas, this.empty);
         this.cfCache = new Map();
         this.openDetails = new Set();    // row indexes whose detail panel is open (closed with the lists when the rows change)
@@ -4821,11 +4823,15 @@
         const rh = vp.rowHeight, hrh = touch ? Math.max(44, rh + 4) : rh + 4;   // a heading is a target a finger can hit on a touch screen (44 px)
         const sp = this.paneSpans(disp);
         const pinned = v.o.pinnedTopRows || [];
+        const bottom = v.o.pinnedBottomRows || [];
         const headH = sp.levels * hrh + pinned.length * rh;
+        const footH = bottom.length * rh;
+        if (bottom.length && !this.foot.parentNode) { this.canvas.appendChild(this.foot); } else if (!bottom.length && this.foot.parentNode) { this.foot.remove(); }
+        if (v.o.stickyGroups && !this.sticky.parentNode) { this.canvas.insertBefore(this.sticky, this.area); } else if (!v.o.stickyGroups && this.sticky.parentNode) { this.sticky.remove(); }
         const W = disp.leftW + disp.centerW + disp.rightW;
         const fitN = v.o.fitRows || (v.o.autoHeight ? (typeof v.o.autoHeight === 'number' ? v.o.autoHeight : 40) : 0);
         if (fitN) { this.fit(headH, rh, W, fitN); }
-        vp.resize(Math.max(1, this.scroller.clientWidth), Math.max(rh, this.scroller.clientHeight - headH));
+        vp.resize(Math.max(1, this.scroller.clientWidth), Math.max(rh, this.scroller.clientHeight - headH - footH));
         vp.setRowCount(m.rowCount());
         vp.scrollTo(this.scroller.scrollTop, this.scroller.scrollLeft);
         this.canvas.style.width = W + 'px';
@@ -4837,7 +4843,7 @@
         const centerShown = disp.center.slice(Math.max(0, cr.first), cr.last + 1);
         const lead = disp.center.length && cr.first > 0 ? disp.offs[cr.first] : 0;
         const trail = disp.center.length ? disp.centerW - disp.offs[Math.min(disp.center.length, cr.last + 1)] : 0;
-        const pkey = [W, lead, trail, cr.first, cr.last, headH, rh, sp.levels, pinned.length, this.version].join('|');
+        const pkey = [W, lead, trail, cr.first, cr.last, headH, rh, sp.levels, pinned.length, bottom.length, this.version].join('|');
         const keep = scrollOnly === true && pkey === this.paintKey && !!this.rowEls;
         this.paintKey = pkey;
         if (!keep) { this.head.textContent = ''; }
@@ -4853,6 +4859,12 @@
           this.head.appendChild(row);
         }
         if (!keep) { pinned.forEach((data, k) => this.head.appendChild(this.pinnedRowEl(data, k, disp, centerShown, lead, trail, rh))); }
+        if (!keep) {
+          this.foot.textContent = '';
+          this.foot.style.height = footH + 'px';
+          bottom.forEach((data, k) => this.foot.appendChild(this.pinnedRowEl(data, k, disp, centerShown, lead, trail, rh, 'bottom')));
+        }
+        this.stickyRows(rows, headH, disp, centerShown, lead, trail, rh, keep);
         this.rows.style.top = rows.offset + 'px';
         this.rows.style.width = W + 'px';
         const focus = m.navigator.focus;
@@ -4886,6 +4898,51 @@
         this.empty.hidden = !why;
         if (why) { showState(this.empty, 'empty', { text: why, overlay: true }); }
         if (v.editor) { v.editor.place(); }
+      }
+      stickyRows(rows, headH, disp, centerShown, lead, trail, rh, keep) {
+        const v = this.view, m = this.model, vp = m.viewport, el = this.sticky;
+        const part = v.o.stickyGroups ? provided('grid.band', 'groups') : null;
+        if (v.o.stickyGroups && !part && !this.bandAsked) {
+          this.bandAsked = true;
+          need('grid.band', 'groups').then(() => this.schedule(), () => {});     // the part loads on first use; a page without it keeps the grid as it was
+        }
+        const top = part && !m.pivotMode ? vp.indexAt(vp.scrollTop) : -1;
+        const chain = part && top > 0 ? part.stickyChain(m, top) : [];
+        const key = chain.join(',') + '|' + this.paintKey + '|' + this.version;
+        if (key === this.stickyKey && keep) { return; }
+        this.stickyKey = key;
+        el.textContent = '';
+        el.style.top = headH + 'px';
+        chain.forEach((i, k) => {
+          const row = this.rowOfIndexEl(i, k, disp, centerShown, lead, trail, rh);
+          el.appendChild(row);
+        });
+        el.style.height = chain.length * rh + 'px';
+      }
+      rowOfIndexEl(i, k, disp, centerShown, lead, trail, rh) {
+        const doc = this.doc, m = this.model;
+        const row = h(doc, 'div', { cls: 'dg-row dg-k-group dg-sticky-row', data: { sticky: String(i) }, style: { height: rh + 'px', top: (k * rh) + 'px' } });
+        const cellOf = (d) => {
+          const num = d.col.type === 'number' && !d.col.rowHeader;
+          const style = { width: d.width + 'px' };
+          if (d.pane === 'left') { style.left = disp.leftOffset[d.i] + 'px'; }
+          if (d.pane === 'right') { style.right = disp.rightOffset[d.i] + 'px'; }
+          return h(doc, 'div', { cls: 'dg-cell dg-' + d.pane + (num ? ' dg-num dg-total' : ''), data: { c: String(d.i) }, style: style },
+            [h(doc, 'span', { cls: 'dg-text', text: m.cellText(i, d.i) })]);
+        };
+        disp.left.forEach((d) => row.appendChild(cellOf(d)));
+        if (lead) { row.appendChild(h(doc, 'div', { cls: 'dg-gap', style: { width: lead + 'px' } })); }
+        centerShown.forEach((d) => row.appendChild(cellOf(d)));
+        if (trail > 0) { row.appendChild(h(doc, 'div', { cls: 'dg-gap', style: { width: trail + 'px' } })); }
+        disp.right.forEach((d) => row.appendChild(cellOf(d)));
+        ['mousedown', 'mouseover', 'dblclick', 'contextmenu'].forEach((t) => row.addEventListener(t, (e) => e.stopPropagation()));    // the grid's pointer work is for its own cells
+        row.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const vp = this.model.viewport;
+          this.scroller.scrollTop = Math.min(vp.rowTop(i), this.scroller.scrollHeight);     // the group's own row comes to the top
+          this.schedule(true);
+        });
+        return row;
       }
       recycle(el) {
         if (this.pool.length < POOL_MAX && el.classList && !el.classList.contains('dg-has-detail')) { this.pool.push(el); }
@@ -4952,9 +5009,9 @@
         box.indeterminate = n > 0 && n < all;
         cell.appendChild(box);
       }
-      pinnedRowEl(data, k, disp, centerShown, lead, trail, rh) {
+      pinnedRowEl(data, k, disp, centerShown, lead, trail, rh, where) {
         const doc = this.doc;
-        const row = h(doc, 'div', { cls: 'dg-row dg-pinned-top', attrs: { role: 'row' }, data: { pinned: String(k) }, style: { height: rh + 'px' } });
+        const row = h(doc, 'div', { cls: 'dg-row dg-pinned-' + (where || 'top'), attrs: { role: 'row' }, data: { pinned: String(k) }, style: { height: rh + 'px' } });
         const cellOf = (d) => {
           const col = d.col, value = getValue(data, col), text = formatValue(value, col, data);
           const style = { width: d.width + 'px' };
@@ -4974,7 +5031,7 @@
         disp.right.forEach((d) => row.appendChild(cellOf(d)));
         row.addEventListener('pointerdown', (e) => {
           const c = e.target.closest('.dg-cell');
-          if (c) { this.model.live.emit('pinnedCellClicked', { pinned: k, col: +c.dataset.c, columnId: this.model.shownColumns()[+c.dataset.c].id, data: data }); }
+          if (c) { this.model.live.emit('pinnedCellClicked', { pinned: k, where: where || 'top', col: +c.dataset.c, columnId: this.model.shownColumns()[+c.dataset.c].id, data: data }); }
         });
         return row;
       }
@@ -5176,7 +5233,8 @@
         const top = this.scroller.scrollTop, room = vp.height;
         const real = vp.rowTop(f.row), tall = vp.heightOf(f.row);
         if (vp.contentHeight() <= vp.maxScrollHeight) {
-          if (real < top) { this.scroller.scrollTop = real; } else if (real + tall > top + room) { this.scroller.scrollTop = real + tall - room; }
+          const x = this.view.o.stickyGroups && !m.pivotMode ? m.rowAt(f.row) : null, cover = x && typeof x.depth === 'number' ? x.depth * rh : 0;
+          if (real - cover < top) { this.scroller.scrollTop = Math.max(0, real - cover); } else if (real + tall > top + room) { this.scroller.scrollTop = real + tall - room; }
         } else if (vp.scrollToRow(f.row) !== null) { this.scroller.scrollTop = vp.scrollTop; }
         const disp = this.view.displayColumns(), d = disp.byIndex[f.col];
         if (d && d.pane === 'center') {

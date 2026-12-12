@@ -3071,11 +3071,21 @@
       const w = o.window || (typeof window !== 'undefined' ? window : null), tag = o.tag || VIEW_ELEMENT;
       if (!w || !w.customElements || !w.HTMLElement || w.customElements.get(tag)) { return false; }
       class ElementsView extends w.HTMLElement {
-        static get observedAttributes() { return VIEW_ATTRIBUTES.slice(); }
+        static get observedAttributes() { return VIEW_ATTRIBUTES.concat(['selected']); }
         constructor() { super(); this._vm = null; this._options = {}; this.handle = null; this._queued = false; }
         connectedCallback() { this.repaint(); }
         disconnectedCallback() { if (this.handle) { this.handle.dispose(); this.handle = null; } }
-        attributeChangedCallback(name, old, value) { if (old !== value && this.isConnected) { this.repaint(); } }
+        attributeChangedCallback(name, old, value) {
+          if (name === 'selected') { this.markSelected(); } else if (old !== value && this.isConnected) { this.repaint(); }
+        }
+        markSelected() {
+          const ids = (this.getAttribute('selected') || '').split(',').map((s) => s.trim()).filter(Boolean), roots = [this.shadowRoot, this].filter(Boolean);
+          roots.forEach((r) => r.querySelectorAll('[data-panel]').forEach((n) => {
+            const on = ids.indexOf(n.getAttribute('data-panel')) >= 0;
+            n.toggleAttribute('data-selected', on);
+            if (on) { n.setAttribute('aria-current', 'true'); } else { n.removeAttribute('aria-current'); }
+          }));
+        }
         set viewModel(vm) { this._vm = vm || null; if (this.isConnected) { this.repaint(); } }
         get viewModel() { return this.handle && this.handle.viewModel ? this.handle.viewModel : this._vm; }
         set options(o) { this._options = o || {}; if (this.isConnected) { this.repaint(); } }
@@ -3097,7 +3107,7 @@
           if (this.hasAttribute('panels')) { o.panels = this.getAttribute('panels').split(',').map((s) => s.trim()).filter(Boolean); }
           if (this.getAttribute('live')) { o.live = Object.assign({}, o.live || {}, { url: this.getAttribute('live') }); }
           this.handle = paint(this, source, o);
-          this.handle.ready.then(() => this.dispatchEvent(new w.CustomEvent('elements-view:painted', { detail: { handle: this.handle }, bubbles: true, composed: true })));
+          this.handle.ready.then(() => this.markSelected()).then(() => this.dispatchEvent(new w.CustomEvent('elements-view:painted', { detail: { handle: this.handle }, bubbles: true, composed: true })));
         }
         inline() {
           const s = this.querySelector('script[type="application/json"]');

@@ -58,6 +58,10 @@ let seq = 0;
  * @property {number} [fitRows] the host as tall as its rows, up to this many (then it scrolls): a screen's small table
  * @property {Object[]} [pinnedTopRows] rows kept under the headings as the others scroll (a spreadsheet's header rows): drawn by the
  *   columns' formats, classes and renderers, not sorted, filtered or counted; a click is pinnedCellClicked
+ * @property {Object[]} [pinnedBottomRows] rows kept under the body as the others scroll (a grand total the server computed, a footer note): drawn as
+ *   pinnedTopRows are, in the same columns, not sorted, filtered or counted; a click is pinnedCellClicked with where 'bottom'
+ * @property {boolean} [stickyGroups] a grouped grid keeps the group rows above the first row in view under the headings (one per level; the grid's own
+ *   rows, no figure computed; a click scrolls to the group): the part drishti-grid-groups is loaded on first use
  * @property {function(Object): ?string} [getRowClass] more classes for a leaf's row from its data
  * @property {function(Object): ?Object<string, *>} [getRowData] data-* attributes for a leaf's row ({key: 'A-1'}: data-key)
  * @property {boolean} [chrome=true] false: the grid without its layout's chrome (no command line, toolbar, wells or function keys; the

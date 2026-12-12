@@ -96,6 +96,13 @@ public class LiveTablesController {
     private final ReadFailures failures;
 
     private final com.ash.drishtiplatform.framework.server.links.EntityLinks links;
+    private volatile com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry;
+
+    /** The registry whose {@code staleSince} (the one rule the answers' marks use) the stream reports; none: the stream never says stale. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void staleSource(com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry) {
+        this.registry = registry;
+    }
 
     public LiveTablesController(LiveTables tables, FormResults forms, com.ash.drishtiplatform.framework.engine.command.Mnemonics mnemonics,
             com.ash.drishtiplatform.framework.engine.source.SourceRouter router, KindBindings bindings, ObjectMapper json) {
@@ -272,8 +279,13 @@ public class LiveTablesController {
             return answer;
         }
         long quiet = heartbeatMs;
+        String kind = spec == null ? name : DrishtiAuthoriser.kind(spec);
+        java.util.concurrent.atomic.AtomicReference<Long> told = new java.util.concurrent.atomic.AtomicReference<>();
+        Runnable staleMark = () -> tellStale(stream, kind, told);
+        staleMark.run();                                              // a source already past its stale-after says so at once
         beat.set(HEARTBEATS.scheduleWithFixedDelay(() -> {
             try {
+                staleMark.run();
                 stream.beatIfQuiet(quiet);
             } catch (RuntimeException e) {
                 done.run();                                           // the reader has gone
@@ -288,6 +300,27 @@ public class LiveTablesController {
             stream.send(subd);
         }
         return answer;
+    }
+
+    /**
+     * The stale mark of the stream: when the table's source is past its {@code stale-after} an event {@code stale} carries {@code staleSince}
+     * (epoch ms, the same {@code SourceRegistry.staleSince} the answers' marks use); when it is fresh again, {@code staleSince: null}. Said only
+     * when it changes, so a quiet healthy stream carries nothing.
+     */
+    private void tellStale(Stream stream, String kind, java.util.concurrent.atomic.AtomicReference<Long> told) {
+        com.ash.drishtiplatform.framework.engine.source.SourceRegistry r = registry;
+        if (r == null || kind == null) {
+            return;
+        }
+        Long now = r.staleSince(kind).map(java.time.Instant::toEpochMilli).orElse(null);
+        if (java.util.Objects.equals(now, told.get())) {
+            return;
+        }
+        Map<String, Object> f = new LinkedHashMap<>();
+        f.put("t", "stale");
+        f.put("staleSince", now);
+        stream.send(f);
+        told.set(now);
     }
 
     /**

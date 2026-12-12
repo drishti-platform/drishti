@@ -433,6 +433,9 @@
       "entry": "src/drishti_index.js",
       "elements": [
         "drishti-grid"
+      ],
+      "needs": [
+        "grid.band"
       ]
     },
     "drishti-tables": {
@@ -662,6 +665,20 @@
       "css": [
         "elements/drishti-designer/drishti_designer.css"
       ]
+    },
+    "drishti-grid-groups": {
+      "title": "The group display of a grouped grid: sticky group rows (the group rows above the first row in view, one per level, kept under the headings; the grid's own rows, no figure computed here), a lazy part loaded by a grid whose stickyGroups option is on",
+      "summary": "Sticky group rows of a grouped grid (a lazy part)",
+      "requires": [
+        "drishti-kernel"
+      ],
+      "css": [],
+      "entry": "src/drishti_index.js",
+      "provides": {
+        "grid.band": [
+          "groups"
+        ]
+      }
     },
     "drishti-linked": {
       "title": "Linked and live: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels' brushes and asks the server for every figure again, the page clock (as-of follow, fixed or a date), the partial, thinned and stale marks, and the marks drawn as pills with popovers (the linked painter a view takes)",

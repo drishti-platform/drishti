@@ -1621,6 +1621,7 @@ view into it either. The name `personal` is reserved (no root may take it, and n
   spaces and `. _ ( ) -`, up to 120, ending in `.parquet`, `.csv`, `.tsv`, `.json`, `.jsonl` or `.ndjson`, each optionally `.gz`); a path, `..`, a look-alike
   of one or a hidden name is refused in words. The type is checked from the first bytes (Parquet starts `PAR1`, gzip `1f 8b`, text has no NUL byte and is
   not a program or an archive), not from the extension. A name already in the space is refused; delete it first.
+* **Who may upload.** The grantable permission **`sources:upload`** (Admin, Roles, Permissions): a role without it is refused (`403`, naming the permission) and the Add data drawer shows why; every administrator holds it. Listing and deleting one's own files need no permission, so a person whose role loses it can still tidy up.
 * **Limits.** `drishti.sources.max-file-mb` (200) caps one file and `drishti.sources.max-user-mb` (2048) caps a person's space; 0 is no limit. A file past
   either is refused in words (`413`) and nothing of it stays. `drishti.sources.uploads-enabled: false` switches the upload space off site-wide.
 * **Retention.** A file that no table of its owner reads for `drishti.sources.retention-unused-days` (90) gets a **notice**: the person's list shows

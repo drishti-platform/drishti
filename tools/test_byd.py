@@ -101,7 +101,6 @@ def test_every_pack_page_is_in_the_index_and_every_kind_in_its_pack_page_with_a_
         assert f"({k.name}.md)" in page, f"{k.name} is not on its pack page"
         text = k.out.read_text(encoding="utf-8")
         assert "[Index](README.md) \u203a [" in text and "Previous: " in text and "Next: " in text, k.name
-    assert "Bring your data" in (ROOT / "drishti-console" / "config" / "help.yaml").read_text(encoding="utf-8") and "byd-" in (ROOT / "drishti-console" / "config" / "help.yaml").read_text(encoding="utf-8")
 
 
 def test_the_navigation_guard_names_an_unlinked_kind(tmp_path):

@@ -178,6 +178,8 @@ export interface GridViewOptions {
   autoHeight?: (boolean | number);
   fitRows?: number;
   pinnedTopRows?: Record<string, any>[];
+  pinnedBottomRows?: Record<string, any>[];
+  stickyGroups?: boolean;
   getRowClass?: ((a0: Record<string, any>) => string | null);
   getRowData?: ((a0: Record<string, any>) => Record<string, any> | null);
   chrome?: boolean;

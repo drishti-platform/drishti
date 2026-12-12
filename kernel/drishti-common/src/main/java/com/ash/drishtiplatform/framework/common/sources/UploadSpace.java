@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.common.sources;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -27,7 +28,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.security.MessageDigest;
 import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Duration;
@@ -41,6 +41,7 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BiPredicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -81,7 +82,7 @@ public final class UploadSpace {
     private final Path base;
     private final Limits limits;
     private final Clock clock;
-    private final ConcurrentHashMap<String, Object> locks = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     public UploadSpace(Path base, Limits limits, Clock clock) {
         this.base = base.toAbsolutePath().normalize();
@@ -118,12 +119,8 @@ public final class UploadSpace {
         if (safe.length() > 40) {
             safe = safe.substring(0, 40);
         }
-        try {
-            byte[] h = MessageDigest.getInstance("SHA-256").digest(user.getBytes(StandardCharsets.UTF_8));
-            return safe + "-" + HexFormat.of().formatHex(h, 0, 4);
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        byte[] h = Hashes.of(Hashes.SHA_256, user);
+        return safe + "-" + HexFormat.of().formatHex(h, 0, 4);
     }
 
     private Path home(String user) {
@@ -212,7 +209,9 @@ public final class UploadSpace {
             if (n == 0) {
                 throw bad("'" + show(name) + "' is empty");
             }
-            synchronized (locks.computeIfAbsent(id(user), k -> new Object())) {
+            ReentrantLock lock = lockOf(user);
+            lock.lock();
+            try {
                 if (limits.maxUserBytes() > 0 && used(user) + n > limits.maxUserBytes()) {
                     throw tooMuch(user, name);
                 }
@@ -223,6 +222,8 @@ public final class UploadSpace {
                 Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
                 Instant now = clock.instant();
                 writeMeta(user, name, now, now, null);
+            } finally {
+                lock.unlock();
             }
         } catch (IOException e) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the upload could not be written: " + e.getClass().getSimpleName());
@@ -309,7 +310,9 @@ public final class UploadSpace {
     /** Removes a file and its metadata. Only the owner's space is ever reached: the user is part of the path. */
     public void delete(String user, String name) {
         checkName(name);
-        synchronized (locks.computeIfAbsent(id(user), k -> new Object())) {
+        ReentrantLock lock = lockOf(user);
+        lock.lock();
+        try {
             Path p = folder(user).resolve(name);
             if (!Files.isRegularFile(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
                 throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no file '" + show(name) + "' in your upload space");
@@ -320,7 +323,14 @@ public final class UploadSpace {
             } catch (IOException e) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + show(name) + "' could not be deleted: " + e.getClass().getSimpleName());
             }
+        } finally {
+            lock.unlock();
         }
+    }
+
+    /** One lock for each person: file work under it blocks, so it is a lock and never a synchronized block (virtual threads). */
+    private ReentrantLock lockOf(String user) {
+        return locks.computeIfAbsent(id(user), k -> new ReentrantLock());
     }
 
     // ---- retention -------------------------------------------------------------------------------------------------------

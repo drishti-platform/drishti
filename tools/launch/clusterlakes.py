@@ -62,7 +62,13 @@ StackLoader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:tru
 
 
 def read_stack(text: str) -> dict:
-    return yaml.load(text, Loader=StackLoader) or {}
+    """The cluster file as a dict. A lake entry still naming its kinds with ``systems:`` (the key before i10a) is refused in words."""
+    doc = yaml.load(text, Loader=StackLoader) or {}
+    for name, spec in ((doc.get("lakes") or {}) if isinstance(doc, dict) else {}).items():
+        if isinstance(spec, dict) and "systems" in spec:
+            raise SystemExit(f"the cluster file's lake '{name}' says 'systems:': that key is now 'kinds:' (the kinds of records the lake holds); "
+                             "rename it in the file, nothing else changes")
+    return doc
 
 
 # -- the lake's days ---------------------------------------------------------------------------------------------------------------

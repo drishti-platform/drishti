@@ -136,8 +136,21 @@ def test_a_refused_secret_is_logged_once_and_asked_again_only_after_a_growing_wa
     assert any("accepts this console's secret again" in r.getMessage() for r in caplog.records)
 
 
+def test_a_409_on_the_distribution_is_logged_once_not_at_every_check(caplog):
+    import logging
+    import core.server_facts as sf
+    f = Facts([(409, None)] * 5)
+    f.distribution = "nowhere"
+    with caplog.at_level(logging.WARNING, logger=sf.LOG.name):
+        for _ in range(5):
+            follow(f)
+    assert len(f.asks) == 5
+    assert len([r for r in caplog.records if "does not compile" in r.getMessage()]) == 1
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+

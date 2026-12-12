@@ -363,3 +363,15 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_a_distribution_given_as_a_path_stops_the_console_once_with_words():
+    import pytest
+    from core.config import load_settings
+    from core.edition import refuse_retired
+    from conftest import CONSOLE
+    for v in ("/opt/dist/finance.yaml", "C:\\dist\\finance.yaml", "finance.yml"):
+        with pytest.raises(SystemExit) as e:
+            refuse_retired(load_settings(CONSOLE / "config", [f"--distribution={v}"]))
+        assert "file path" in str(e.value) and "server" in str(e.value)
+    refuse_retired(load_settings(CONSOLE / "config", ["--distribution=finance"]))

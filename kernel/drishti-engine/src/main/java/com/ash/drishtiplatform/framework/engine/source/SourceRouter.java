@@ -1453,6 +1453,18 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
         return first == null ? Optional.empty() : Optional.of(new java.time.LocalDate[] {first, last});
     }
 
+    /** The newest business date any source holds for any kind it names (what the default business date follows), or empty when none can say. */
+    public Optional<java.time.LocalDate> latestHeld() {
+        java.time.LocalDate out = null;
+        for (String kind : declaredKinds()) {
+            java.time.LocalDate d = latestDate(kind).orElse(null);
+            if (d != null && (out == null || d.isAfter(out))) {
+                out = d;
+            }
+        }
+        return Optional.ofNullable(out);
+    }
+
     public Optional<java.time.LocalDate> latestDate(String kind) {
         Optional<java.time.LocalDate> out = Optional.empty();
         for (SourcePlugin p : candidates(kind)) {

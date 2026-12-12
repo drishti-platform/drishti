@@ -13,6 +13,14 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i10b (unreleased): release notes
+
+## What changes for operators
+
+- **A fresh install answers for the newest date the data holds.** With no business date configured (`DRISHTI_BUSINESS_TODAY`, `drishti.business-date.today`), the default business date is the newest date any source holds, never later than the clock's today. Set the variable to pin another date; it always wins. A date with no VaR data names the dates the lake holds.
+- **Old cluster file key.** A lake entry that says `systems:` is refused with a message naming `kinds:`.
+- **A console distribution given as a file path** stops the console at start with a message; give the file to the server.
+
 # Drishti 2.9.11.i10a: release notes
 
 Release date: 2026-12-11. Tag: `v2.9.11.i_10a`.

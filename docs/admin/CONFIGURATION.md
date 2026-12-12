@@ -673,6 +673,8 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | (no variable) | `drishti.embed.store` | `content` | Embed applications: `content` (`admin/embed-apps/`) or `jpa`. |
 | (no variable) | `drishti.loads.store` | `content` | Load history: `content` (`loads/<pack>.json`, each pack's `drishti.loads.dir` file imported on first read) or `file` (one node). |
 | (no variable) | `drishti.loads.config-store` | `content` | Per-pack data loads overrides saved through Admin: `content` (`loads/config/<pack>.yaml` in the content store, every node) or `file` (one node). |
+| (no variable) | `drishti.sources.max-file-mb` | `200` | The largest file one declared table may point at (megabytes; 0 is no limit). |
+| (no variable) | `drishti.sources.max-user-mb` | `2048` | The most bytes of files one person's personal declared tables may point at together (megabytes; 0 is no limit). |
 | (no variable) | `drishti.store.watch-ms` | `2000` | How often each node asks the content store what changed, to apply another node's shared edits (connectors, load overrides, pack state). |
 | (no variable) | `drishti.governance.store` | `content` | Sutra proposals: `content` (`governance/proposals/`) or `file` (one node). |
 | `DRISHTI_CONSOLE_URL` | `drishti.collab.console-url` | empty | The console's address, put in front of `/share/sh_…` in the links shares carry; email stays off while it is empty. |

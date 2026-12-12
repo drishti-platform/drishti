@@ -1,0 +1,50 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.sources;
+
+import com.ash.drishtiplatform.framework.common.sources.SourceRoots;
+import com.ash.drishtiplatform.framework.identity.content.ContentStore;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.Map;
+import java.util.function.Function;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+
+/**
+ * The declared-entry store as the server's {@link com.ash.drishtiplatform.framework.tables.catalog.PersonalTables}: the tables service takes it
+ * from here, so a person's declared tables are in their catalogue and nobody else's. Limits (decision D8, in megabytes):
+ * {@code drishti.sources.max-file-mb} (200) and {@code drishti.sources.max-user-mb} (2048); 0 is no limit.
+ */
+@Configuration(proxyBeanMethods = false)
+public class DeclaredTablesConfiguration {
+
+    @Bean
+    public DeclaredTables declaredTables(ContentStore content, Environment env) {
+        long file = env.getProperty("drishti.sources.max-file-mb", Long.class, 200L) * 1_048_576L;
+        long user = env.getProperty("drishti.sources.max-user-mb", Long.class, 2048L) * 1_048_576L;
+        return new DeclaredTables(content, () -> roots(env), Clock.systemUTC(), file, user);
+    }
+
+    private static SourceRoots roots(Environment springEnv) {
+        Path dir = com.ash.drishtiplatform.lake.config.Lakes.dir(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
+        Map<String, String> settings = com.ash.drishtiplatform.lake.config.Lakes.environment(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
+        Function<String, String> env = k -> settings.getOrDefault(k, System.getenv(k));
+        String data = springEnv.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data());
+        return SourceRoots.read(dir, env, SourceRoots.Reserved.standard(Path.of(data), dir, springEnv.getProperty("drishti.identity.database-url")));
+    }
+}

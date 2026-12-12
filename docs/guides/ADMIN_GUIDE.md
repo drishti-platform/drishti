@@ -1579,7 +1579,17 @@ storage:
   and the lake files that look like roots but were refused, with the words. `POST` to the same address (name, root, description, storage) adds a root;
   an administrator only, it never overwrites a file and refuses before writing. `GET /api/v1/sources/roots` lists the roots the caller may use (name and
   description only, no folder).
-* **Not in this release.** S3 roots come with the S3 piece; a root has no `tables:` (declarations are kept as rows by the tables piece).
+* **Declared tables.** A declaration is a row in the content store (`declared/personal/<user>/<name>`, `declared/shared/<name>`), so every node sees it.
+  A person with the permission declares a **personal** table (`personal:<name>`) over one file under the root: Parquet, CSV, JSON Lines, each
+  optionally `.gz`. Drishti reads a sample, proposes a type per column and shows a typed preview; the types the person keeps are stored and nothing is
+  inferred at query time. A shared table is published by an administrator only. A personal table is in its owner's catalogue and nobody else's.
+  Limits: `drishti.sources.max-file-mb` (200) per file, `drishti.sources.max-user-mb` (2048) per person.
+* **Fingerprint, refresh and drift.** A declaration keeps the file's size, its modification time and a hash of its columns. A refresh reads the file
+  again: a **new** column is offered and never added silently; a **removed** or **retyped** column marks the table drifted, the column leaves the
+  table's definition (a query that uses it is refused as unknown) and the words name the column and the file; the other columns still run. The owner
+  accepts the change, or restores the file.
+* **Not in this release.** S3 roots come with the S3 piece; a root has no `tables:` (declarations are rows, above); sharing a personal table with
+  others is Rūpaka 1.1.
 
 ## 24. White label: distributions
 

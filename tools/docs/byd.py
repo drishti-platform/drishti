@@ -395,7 +395,9 @@ def render(repo: Path, k: Kind) -> str:
     eid = _example_id(c)
     anchor = github_slug(f"{mn}: {title} (`{k.name}`)") if mn else github_slug(f"{title} (`{k.name}`)")
     contract_link = f"[the {mn or k.name} contract]({ctx.rel(k.page)}#{anchor})"
-    example_link = f"[its example]({ctx.rel(k.page)}#example-{k.pack.name}-{k.name})"
+    has_example = f'id="example-{k.pack.name}-{k.name}"' in (k.page.read_text(encoding="utf-8") if k.page.is_file() else "")
+    example_link = f"[its example]({ctx.rel(k.page)}#example-{k.pack.name}-{k.name})" if has_example else ""
+    full = f" A complete record from the test data is {example_link} in the contract." if has_example else ""
     readme_heads = {github_slug(x) for x in headings(rpath)}
     readme_link = f"[the {k.pack.name} pack's README]({ctx.rel(rpath)}" + (f"#{github_slug('`' + k.name + '`')})" if github_slug(f"`{k.name}`") in readme_heads else ")")
     required = [f["name"] for f in c.get("fields") or [] if f.get("presence") == "required"]
@@ -438,10 +440,10 @@ def render(repo: Path, k: Kind) -> str:
     if s:
         f, n, how, text = s
         L.append(f"The first record{'s' if text.count(chr(10)) and not text.startswith('{' + chr(10)) else ''} of the pack's sample file `{f.relative_to(repo).as_posix()}` ({n} records), as you would send "
-                 f"{'them' if text.count(chr(10)) and not text.startswith('{' + chr(10)) else 'it'}: the fields Drishti computes and the `_` fields left out, {how}. A complete record from the test data is {example_link} in the contract.")
+                 f"{'them' if text.count(chr(10)) and not text.startswith('{' + chr(10)) else 'it'}: the fields Drishti computes and the `_` fields left out, {how}.{full}")
         L += ["", "```json", text, "```", ""]
     else:
-        L += [f"The pack ships no sample file of this kind; a complete record is {example_link} in the contract.", ""]
+        L += [f"The pack ships no sample file of this kind; a complete record is {example_link} in the contract." if has_example else "The pack ships no sample file of this kind.", ""]
     if h.get("example"):
         L += ["**Worked example.**", "", str(h["example"]).strip(), ""]
 

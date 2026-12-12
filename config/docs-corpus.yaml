@@ -130,6 +130,74 @@ files:
   - {path: 'docs/architecture/kernel-and-modules/examples/console/route-groups.md', class: merge, lane: B}
   - {path: 'docs/architecture/kernel-and-modules/mockups/README.md', class: merge, lane: B}
   - {path: 'docs/architecture/mockups/capacity/README.md', class: delete, lane: B}
+  - {path: 'docs/bring-your-data/README.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/bond.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/book.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/calendar.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/cap-vol-surface.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/ccp.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/central-bank.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/clearing-account.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/commodity-curve.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/commodity-vol-surface.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/commodity.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/correlation-matrix.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/counterparty-group.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/counterparty.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/credit-curve.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/desk.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/development-profile.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/development-series.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/dividend-curve.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/economic-forecast.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/economy.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/election.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/equity-index.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/equity-vol-surface.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/equity.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/event-country.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/filing-feed.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/filing.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/financial-fact.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/fiscal-position.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/fund-holder.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/fund.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/fx-forward-curve.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/fx-spot.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/fx-vol-surface.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/index-funds.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/index-membership.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/inflation-curve.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/inflation-index.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/ir-curve.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/ir-vol-cube.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/issuer.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/jurisdiction.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/labour-market.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/legal-entity.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/lei-entity.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/lei-mapping.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/lei-relationship.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/listed-company.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/macro-indicator.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/news-topic.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/news.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/oecd-country.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/oecd-series.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/office-holder.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/party.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/press-release.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/quote.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/rate-fixing.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/rate-series.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/region-economy.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/region.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/release-source.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/repo-curve.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/social-indicator.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/statistics-series.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/trader.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/us-company.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/connectors/types/demo/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/derived/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/feed/README.md', class: connector, lane: C}

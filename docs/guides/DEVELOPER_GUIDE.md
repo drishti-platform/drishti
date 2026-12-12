@@ -1408,6 +1408,17 @@ to a bundled tag and path into the local page and keeps its anchor, leaves every
 to a file that was not copied to GitHub at that tag. To move to a new pin, change `tag:` (and the pom's version) in the YAML, run the generator,
 and update the `doc:` paths in the console's `help.yaml`.
 
+**A Bring your data guide for a new kind.** Every loadable kind has a guide, `bring-your-data/<kind>.md` beside its pack's contract page
+(`docs/` of a repository, or `modules/<module>/docs/` of a module that keeps its own contract pages). Nobody writes it whole:
+`tools/docs/byd.py` (a generator in `docs generate`) builds it from the kind's contract, its pack (connectors, README front matter, samples,
+inbox rules, field maps) and the feeds that name the kind, and `--check` fails for a guide that is missing, stale or left over. A folder opts
+in by having a `bring-your-data/` folder: a module without one is listed as pending (`byd.py --list`), never failed. For a new kind, add the
+contract and the pack's sample, then run `python3 tools/docs/byd.py` (add `--repo DIR` for an application or module repository). What
+generation cannot know goes in the optional hand file `bring-your-data/<kind>.yaml` (keys `format`, `kind`, `pack`, `for`, `example`, `screens`,
+`daily`, `errors`; unknown keys fail): what the data is for, a worked example, where it shows on the screens, the daily routine and the
+errors in words. Fields are never copied by hand; the guide links the contract. A generated command that is wrong is fixed in the template
+in `byd.py`, never in the page.
+
 ### 5.6 Add a table to the identity database
 
 **Goal:** a `drishti_notice` table: site-wide notices that administrators switch on and off.

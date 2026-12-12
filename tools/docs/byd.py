@@ -399,7 +399,8 @@ def render(repo: Path, k: Kind) -> str:
     key = r0.key
     eid = _example_id(c)
     anchor = github_slug(f"{mn}: {title} (`{k.name}`)") if mn else github_slug(f"{title} (`{k.name}`)")
-    contract_link = f"[the {mn or k.name} contract]({ctx.rel(k.page)}#{anchor})"
+    contract_link = (f"[the {mn or k.name} contract]({ctx.rel(k.page)}#{anchor})" if k.page.is_file()
+                     else f"[the {mn or k.name} contract]({ctx.rel(k.contract_path)})")   # a pack without commands has no contract page: the contract file itself
     has_example = f'id="example-{k.pack.name}-{k.name}"' in (k.page.read_text(encoding="utf-8") if k.page.is_file() else "")
     example_link = f"[its example]({ctx.rel(k.page)}#example-{k.pack.name}-{k.name})" if has_example else ""
     full = f" A complete record from the test data is {example_link} in the contract." if has_example else ""

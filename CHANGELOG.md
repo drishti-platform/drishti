@@ -17,6 +17,8 @@
 
 ## Unreleased (i10b)
 
+- **Bring your data: a pack without commands links its contract file.** A kind of a pack that has no commands (so no contract page) links its `<kind>.contract.yaml` instead of a page that does not exist.
+
 - **CONFIGURATION.md lists `DRISHTI_BENCH_SCHEMA`** (the pivot benchmark's schema) and the new `DRISHTI_ENGINES_HOME`; `DRISHTI_LOCAL_MAVEN_REPO` now says it serves every `drishti.py build`. Regenerated with `tools/settings_catalogue.py`.
 - **`lake build <kind>` and `lake delete` find the pack of a module.** A feed named by its kind or table alone was looked up in the site's packs folder only, which holds none of a module's packs on an install (`no pack, kind or table of that name`); the one lookup (`build.packs_root`) now asks the resolver for every pack of this process (the site's, the modules that are on, the kernel's), as the server sees them.
 - **`sutra lint|test|preview` read the format names of the pack they check.** The headless tool ignored the pack's `config/formats.yaml` (and its parents'), so `fx-spot` and `fx-forward-curve` of `market_data` failed with RCH-2020 (`rate5`, `pips1`) although the pack names them; the server always read them. `sutra lint --strict` on `market_data` now exits 0 apart from the DRS-2047 glossary warnings.

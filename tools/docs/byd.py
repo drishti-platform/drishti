@@ -603,6 +603,7 @@ def render(repo: Path, k: Kind) -> str:
           "| `failed/`: *... is neither a date ... nor an extension* | a word sits between the table and the date | " + f"use `{f0}` |",
           "| `failed/`: a kind of this name is in two packs | the name alone cannot route it | write `pack:` and `kind:` in the `.ready` |",
           "| `failed/`: *its .ready file says N rows, the file holds M* | the file was cut short, or `rows:` is wrong | resend it, then `dataload retry <file>` |",
+          f"| *loaded into ..., but no connector reads it: the connector of {k.name} reads {r0.lake}* | the file named another lake, or the kind has several connectors | remove `lake:` from the `.ready` file and the rule (a kind with one connector loads into its lake by itself), or write `lake: {r0.lake}` |",
           f"| *lake {r0.lake} has no table for ...* | the lake file has no entry for the table | add it to `config/lakes/{r0.lake}.yaml` |",
           "| rejected: *not JSON (...)* or *not a JSON object* | a line is not one JSON object | write one object per line |"]
     if key:

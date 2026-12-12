@@ -1157,25 +1157,62 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
 
     public java.util.Set<String> lakesRead() {
         java.util.Set<String> out = new java.util.TreeSet<>();
+        java.util.Map<String, String> byRoot = lakesByRoot();
+        applied.forEach((name, c) -> {
+            if (isLakeConnector(c) && !Boolean.FALSE.equals(c.enabled())) {
+                String lake = lakeOfConnector(c, byRoot);
+                if (lake != null) {
+                    out.add(lake);
+                }
+            }
+        });
+        return out;
+    }
+
+    /**
+     * The enabled Delta or Iceberg connectors that serve {@code kind}, one entry each, in connector-name order: the lake it reads (its
+     * {@code lake:}, or the lake whose root is its {@code root:}), or null when that is not known. The data inbox loads into the lake of a
+     * kind that has exactly one such connector and a known lake (DATA_LAKE_GUIDE.md section 4).
+     */
+    public java.util.List<String> lakesServing(String kind) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (kind == null) {
+            return out;
+        }
+        java.util.Map<String, String> byRoot = lakesByRoot();
+        new java.util.TreeMap<>(applied).forEach((name, c) -> {
+            if (!isLakeConnector(c) || Boolean.FALSE.equals(c.enabled())) {
+                return;
+            }
+            SourcePlugin p = plugins.get(name);
+            boolean serves = !c.kinds().isEmpty() ? c.kinds().contains(kind) : p != null && p.manifest().kinds().contains(kind);
+            if (serves) {
+                out.add(lakeOfConnector(c, byRoot));
+            }
+        });
+        return out;
+    }
+
+    private static boolean isLakeConnector(SourcesProperties.ConnectorSettings c) {
+        return c != null && com.ash.drishtiplatform.lake.config.ConnectorLake.PLUGINS.contains(c.plugin()) && c.settings() != null;
+    }
+
+    private static String lakeOfConnector(SourcesProperties.ConnectorSettings c, java.util.Map<String, String> byRoot) {
+        String lake = c.settings().get(com.ash.drishtiplatform.lake.config.ConnectorLake.LAKE);
+        if (lake != null && !lake.isBlank()) {
+            return lake.strip();
+        }
+        return c.settings().get("root") != null ? byRoot.get(normal(c.settings().get("root"))) : null;
+    }
+
+    private static java.util.Map<String, String> lakesByRoot() {
         java.util.Map<String, String> byRoot = new java.util.HashMap<>();
         try {
             com.ash.drishtiplatform.lake.config.Lakes.current(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime()).all().values().forEach(l -> byRoot.putIfAbsent(normal(l.root()), l.name()));
         } catch (IllegalArgumentException | java.io.UncheckedIOException e) {
             LOG.debug("the lakes cannot be read for the connectors' lakes: {}", e.getMessage());
         }
-        applied.forEach((name, c) -> {
-            if (c == null || !com.ash.drishtiplatform.lake.config.ConnectorLake.PLUGINS.contains(c.plugin()) || Boolean.FALSE.equals(c.enabled())
-                    || c.settings() == null) {
-                return;
-            }
-            String lake = c.settings().get(com.ash.drishtiplatform.lake.config.ConnectorLake.LAKE);
-            if (lake != null && !lake.isBlank()) {
-                out.add(lake.strip());
-            } else if (c.settings().get("root") != null && byRoot.containsKey(normal(c.settings().get("root")))) {
-                out.add(byRoot.get(normal(c.settings().get("root"))));
-            }
-        });
-        return out;
+        return byRoot;
     }
 
     private static String normal(String root) {

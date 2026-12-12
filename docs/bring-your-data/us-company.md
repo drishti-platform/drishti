@@ -252,6 +252,7 @@ schtasks /Create /F /TN "Drishti load us-company" /SC WEEKLY /D MON,TUE,WED,THU,
 | `failed/`: *... is neither a date ... nor an extension* | a word sits between the table and the date | use `us-company.2026-11-27.jsonl.gz` |
 | `failed/`: a kind of this name is in two packs | the name alone cannot route it | write `pack:` and `kind:` in the `.ready` |
 | `failed/`: *its .ready file says N rows, the file holds M* | the file was cut short, or `rows:` is wrong | resend it, then `dataload retry <file>` |
+| *loaded into ..., but no connector reads it: the connector of us-company reads demo* | the file named another lake, or the kind has several connectors | remove `lake:` from the `.ready` file and the rule (a kind with one connector loads into its lake by itself), or write `lake: demo` |
 | *lake demo has no table for ...* | the lake file has no entry for the table | add it to `config/lakes/demo.yaml` |
 | rejected: *not JSON (...)* or *not a JSON object* | a line is not one JSON object | write one object per line |
 | rejected: *no id (field 'TICKER' is missing or empty)* | a line has no key | fill `TICKER` on every line |

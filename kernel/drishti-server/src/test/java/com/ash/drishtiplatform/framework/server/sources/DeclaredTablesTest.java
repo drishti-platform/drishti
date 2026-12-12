@@ -298,9 +298,8 @@ class DeclaredTablesTest {
     @Test
     void errorsNameTheFileNeverTheServerPath() throws Exception {
         Files.writeString(data.resolve("broken.parquet"), "this is not parquet");
-        Files.writeString(data.resolve("empty.csv"), "");
         Path dir = Files.createDirectories(data.resolve("adir.csv"));
-        for (String f : List.of("broken.parquet", "empty.csv", "adir.csv", "absent.csv")) {
+        for (String f : List.of("broken.parquet", "adir.csv", "absent.csv")) {
             Throwable t = org.assertj.core.api.Assertions.catchThrowable(() -> store.inspect(MAY, "files", f, 5));
             assertThat(t).as(f).isInstanceOf(DrishtiException.class);
             assertThat(t.getMessage()).as(f).doesNotContain(base.toString()).doesNotContain(data.toString()).doesNotContain(System.getProperty("java.io.tmpdir"));

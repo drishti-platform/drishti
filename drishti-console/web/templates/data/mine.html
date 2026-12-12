@@ -1,0 +1,39 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{% extends "base.html" %}
+{% block title %}My data · {{ PRODUCT }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_adddata.css?v={{ ASSET_V }}">{% endblock %}
+{% block screen %}mydata{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+{# My data (routes/mydata_routes.py; docs/guides/DATA_GUIDE.md "Declared tables"). A shell: static/js/drishti_mydata.js asks /data/mine/api/tables and draws the list; the Add data
+   drawer is static/js/drishti_adddata.js, the same one the Rupaka designer's Fields pane opens. #}
+<div class="adm mydata" data-mydata data-admin="{{ 'yes' if is_admin else '' }}">
+  <h1 class="ws-h">My data</h1>
+  <p class="text-muted-d md-lede">Tables you declared over files under a folder your administrator approved. The file stays where it is and is read in place; a personal table
+    is yours alone. Refresh reads the file again and says in words what changed; Delete removes the declaration and never touches the file.</p>
+  <p class="md-actions"><button type="button" class="btn-pill btn-accent" data-add-data><i class="bi bi-plus-lg" aria-hidden="true"></i> Add data</button></p>
+  <p class="md-msg" data-msg role="status" aria-live="polite"></p>
+  <div class="tbl-wrap"><table class="tbl adm-tbl" data-tables>
+    <caption class="visually-hidden">Your declared tables and the shared ones you may read</caption>
+    <thead><tr><th scope="col">Name</th><th scope="col">Scope</th><th scope="col">File</th><th scope="col">Columns</th><th scope="col">Refreshed</th><th scope="col">Drift</th><th scope="col">Actions</th></tr></thead>
+    <tbody data-rows><tr data-loading><td colspan="7" class="text-muted-d">Reading your tables&hellip;</td></tr></tbody>
+  </table></div>
+</div>
+{% endblock %}
+{% block footer %}{% include "_footer.html" %}{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_adddata.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_mydata.js?v={{ ASSET_V }}"></script>{% endblock %}

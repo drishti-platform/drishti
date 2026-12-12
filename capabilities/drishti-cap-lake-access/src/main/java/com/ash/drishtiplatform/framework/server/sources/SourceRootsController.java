@@ -56,6 +56,7 @@ public class SourceRootsController {
     private final Supplier<Function<String, String>> environment;
     private final Supplier<SourceRoots.Reserved> reserved;
 
+    @org.springframework.beans.factory.annotation.Autowired
     SourceRootsController(Entitlements entitlements) {
         this(entitlements, SourceRootsController::runtimeDir, SourceRootsController::runtimeEnv, null);
     }

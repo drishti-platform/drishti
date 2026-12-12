@@ -208,11 +208,13 @@ public final class Detail {
             out.put("pointCount", pts.size());
             // the same marks as every chart ask (ChartAsk): thinned, how many rows in and points out, the method and the rule in words
             out.put("marks", com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.of().series(new com.ash.drishtiplatform.engines.analytics.scale.ChartThinning.Thinned(
-                    used[0], pts.size(), "m4", com.ash.drishtiplatform.engines.analytics.scale.ChartThinning.rule("m4", used[0], pts.size()))).toMap());
+                    used[0], pts.size(), "m4", com.ash.drishtiplatform.engines.analytics.scale.ChartThinning.rule("m4", used[0], pts.size())))
+                    .asOf(r.date()).count(used[0]).toMap());
         } else {
             out.put("bins", r.buckets());
             out.put("edges", bins.edges());
             out.put("counts", bins.counts());
+            out.put("marks", com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.of().asOf(r.date()).count(used[0]).toMap());
         }
         return out;
     }

@@ -76,9 +76,12 @@ public class PivotController implements PivotSessions {
     private final PivotInline door;
     private final KindSources kinds;
     private final com.ash.drishtiplatform.framework.server.security.Entitlements entitlements;
+    private final com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry;
 
     public PivotController(PivotCore core, PivotViews views, PivotProperties props, AuditLog audit, PivotInline door, KindSources kinds,
-            com.ash.drishtiplatform.framework.server.security.Entitlements entitlements) {
+            com.ash.drishtiplatform.framework.server.security.Entitlements entitlements,
+            com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry) {
+        this.registry = registry;
         this.door = door;
         this.kinds = kinds;
         this.entitlements = entitlements;
@@ -154,6 +157,8 @@ public class PivotController implements PivotSessions {
                 body.get("chart") instanceof Map<?, ?> c ? (Map<String, Object>) c : Map.of());
         out.put("exactness", a.get("exactness"));
         out.put("provenance", a.get("provenance"));
+        // the data is behind its stale-after (the connector's own rule): the marks say since when
+        com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.stampStale((Map<String, Object>) out.get("marks"), registry.staleSince(view.source()).orElse(null));
         audited(p, "pivot.chart", view, "; kind=" + out.get("kind") + "; marks=" + out.get("marks"));
         return out;
     }
@@ -299,7 +304,8 @@ public class PivotController implements PivotSessions {
         out.put("note", r.note());
         // a request over the page cap is cut, and the answer says so in words; the rows are always in one fixed order
         com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks marks = com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.of()
-                .order(com.ash.drishtiplatform.engines.analytics.scale.CutOrder.WORDS);
+                .order(com.ash.drishtiplatform.engines.analytics.scale.CutOrder.WORDS).asOf(view.date()).count(r.total())
+                .staleSince(registry.staleSince(view.source()).orElse(null));
         if (limit > PivotCore.DRILL_PAGE_MAX && r.total() - offset > PivotCore.DRILL_PAGE_MAX) {
             marks.cut(com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.Partial.rowCap(PivotCore.DRILL_PAGE_MAX, r.total() - offset, "rows"));
         }

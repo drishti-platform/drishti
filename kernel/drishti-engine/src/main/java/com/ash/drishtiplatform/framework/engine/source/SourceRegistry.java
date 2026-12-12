@@ -1198,6 +1198,28 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         return Map.copyOf(statuses);
     }
 
+    /**
+     * Since when the data of a kind (or of a source by its name) has been behind: the oldest last update among the sources that serve it and
+     * are past their {@code stale-after}, by the same rule as {@link #freshness}; empty when none is stale (or none says).
+     */
+    public java.util.Optional<java.time.Instant> staleSince(String kindOrSource) {
+        if (kindOrSource == null) {
+            return java.util.Optional.empty();
+        }
+        java.time.Instant oldest = null;
+        for (SourcePlugin p : plugins.values()) {
+            String name = p.manifest().name();
+            if (!name.equals(kindOrSource) && !p.manifest().kinds().contains(kindOrSource)) {
+                continue;
+            }
+            Freshness f = freshness(name);
+            if (f.stale() && f.lastUpdate() != null && (oldest == null || f.lastUpdate().isBefore(oldest))) {
+                oldest = f.lastUpdate();
+            }
+        }
+        return java.util.Optional.ofNullable(oldest);
+    }
+
     /** Freshness of the source a document names ({@code provenance.source}), as of now. */
     public Freshness freshness(String source) {
         SourcePlugin p = source == null ? null : bySource.get(source);

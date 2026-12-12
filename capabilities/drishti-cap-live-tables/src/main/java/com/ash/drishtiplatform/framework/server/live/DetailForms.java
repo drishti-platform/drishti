@@ -29,8 +29,11 @@ public class DetailForms {
 
     private final List<DetailForm> forms;
 
-    public DetailForms(List<DetailForm> forms) {
+    private final com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry;
+
+    public DetailForms(List<DetailForm> forms, com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry) {
         this.forms = List.copyOf(forms);
+        this.registry = registry;
     }
 
     /** The answer of the first module that holds the table; refused in words when the form is unknown or no module holds the table. */
@@ -41,7 +44,14 @@ public class DetailForms {
         }
         for (DetailForm f : forms) {
             if (f.form().equals(form) && f.can(table)) {
-                return f.answer(table, request, person);
+                Map<String, Object> out = f.answer(table, request, person);
+                // a live source behind its stale-after: the marks say since when (the connector's own rule)
+                if (out.get("marks") instanceof Map<?, ?>) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> marks = (Map<String, Object>) out.get("marks");
+                    com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.stampStale(marks, registry.staleSince(table).orElse(null));
+                }
+                return out;
             }
         }
         throw new DrishtiException(ErrorCode.PIVOT_NOT_FOUND, "no table '" + table + "' to draw here (GET /api/v1/rdp/tables lists the tables)");

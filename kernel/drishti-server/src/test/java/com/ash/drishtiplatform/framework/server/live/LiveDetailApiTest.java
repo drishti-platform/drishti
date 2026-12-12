@@ -133,6 +133,20 @@ class LiveDetailApiTest {
     }
 
     @Test
+    void bothFormsCarryTheCountOfTheRowsLeftAndTheAsOfInTheirMarks() throws Exception {
+        String num = field("number", null);
+        long numeric = download(num).stream().filter(r -> r.path(num).isNumber()).count();
+        JsonNode bins = detail(m("form", "bins", "x", num, "bins", 4));
+        assertThat(bins.path("marks").path("count").asLong()).isEqualTo(numeric);
+        assertThat(bins.path("marks").has("asOf")).isFalse();
+        assertThat(bins.path("marks").has("staleSince")).isFalse();                      // the demo source is not behind
+        String x = field("number", num);
+        JsonNode m4 = detail(m("form", "m4", "x", x, "y", num, "buckets", 3, "date", "2026-01-02"));
+        assertThat(m4.path("marks").path("count").asLong()).isEqualTo(m4.path("rows").asLong());
+        assertThat(m4.path("marks").path("asOf").asText()).isEqualTo("2026-01-02");
+    }
+
+    @Test
     void m4IsAtMostFourPointsPerColumnWithTheExtremesOfTheRows() throws Exception {
         String y = field("number", null);
         String x = field("date", null) != null ? field("date", null) : field("number", y);

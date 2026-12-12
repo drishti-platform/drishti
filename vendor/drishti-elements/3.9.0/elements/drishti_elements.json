@@ -1335,7 +1335,8 @@
         "drishti-views-kinds"
       ],
       "uses": [
-        "drishti-grid-columnar"
+        "drishti-grid-columnar",
+        "drishti-chart"
       ],
       "provides": {
         "views.part": [

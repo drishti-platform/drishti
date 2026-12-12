@@ -63,6 +63,7 @@ export function marksOf(panel) {
   if (k === 'line' || k === 'area') {
     return list(d.x).map((x, i) => ({ set: list(d.set)[i] || null, on: list(d.on)[i] || null, ev: list(d.ev)[i] }));
   }
+  if (k === 'host') { return list(d.options && d.options.marks).filter(isObject); }          // a host panel's own marks (contract 1.5: options.marks, each with the server's set and on)
   if (k === 'metric' || k === 'gauge' || k === 'kv' || k === 'status') { return [d]; }
   return [];
 }

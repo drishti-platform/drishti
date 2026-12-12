@@ -242,6 +242,17 @@ function selectedSet(env, spec) {
   const s = env.selected && env.selected.visual === spec.id ? env.selected.values.map(String) : [];
   return s.length ? new Set(s) : null;
 }
+/**
+ * The colour of a mark from the server's tone word (the visual's `tone` field, which a chart panel fills from its `toneBy`, contract 1.7): the theme's colour of the word, else null (the series' own colour).
+ * @param {Object} spec the visual (spec.tone names the field)
+ * @param {ReportEnv} env (env.toneColour: the theme's colour of a tone word)
+ * @param {Object} tb reportTable's answer
+ * @returns {function(Array): (string|null)} a row's colour
+ */
+function toneOf(spec, env, tb) {
+  const i = spec.tone ? tb.at(spec.tone) : -1;
+  return i < 0 || !env.toneColour ? () => null : (row) => (row && typeof row[i] === 'string' ? env.toneColour(row[i]) : null);
+}
 const empty = (text) => ({ empty: text || REPORT_NO_DATA });
 
 /* ---- the kinds ------------------------------------------------------------------------------------------------------------------ */
@@ -260,6 +271,7 @@ function category(spec, res, env) {
   const fixed = typeof f.colour === 'string' && HEX.test(f.colour) ? f.colour : null;
   const count = s.series.length;
   const secondary = type === 'combo' ? new Set(spec.wells.secondary || []) : new Set();
+  const toneColour = toneOf(spec, env, s.tb);
   const styler = percent || !env.styler ? null : env.styler(s.tb);
   const axisField = s.axis;
   const every = labelEvery(f, s.cats.length);
@@ -270,7 +282,7 @@ function category(spec, res, env) {
     const rows = s.tb.rows;
     const data = sr.values.map((v, i) => {
       const row = rows.find((r) => String(r[s.tb.at(axisField)]) === String(s.cats[i])) || null;
-      const cond = styler ? styler.point(sr.measure, v, row) || styler.point(axisField, s.cats[i], row) : null;
+      const cond = (styler ? styler.point(sr.measure, v, row) || styler.point(axisField, s.cats[i], row) : null) || (secondary.has(sr.measure) ? null : toneColour(row));
       const faded = (sel && !sel.has(String(s.cats[i]))) || !!hl;
       return { value: v, itemStyle: { color: cond || base, opacity: faded ? 0.35 : 1 } };
     });
@@ -366,7 +378,9 @@ function pie(spec, res, env) {
   const sel = selectedSet(env, spec);
   const sr = s.series[0];
   const total = sr.values.reduce((a, v) => a + (typeof v === 'number' ? Math.max(v, 0) : 0), 0);
-  const data = s.labels.map((l, i) => ({ name: l, value: sr.values[i], itemStyle: Object.assign({ opacity: sel && !sel.has(String(s.cats[i])) ? 0.35 : 1 }, seriesColour(f, l, l) ? { color: seriesColour(f, l, l) } : {}) }));
+  const toneColour = toneOf(spec, env, s.tb), ai = s.tb.at(s.axis);
+  const colourOf = (l, i) => toneColour(s.tb.rows.find((r) => String(r[ai]) === String(s.cats[i]))) || seriesColour(f, l, l);
+  const data = s.labels.map((l, i) => ({ name: l, value: sr.values[i], itemStyle: Object.assign({ opacity: sel && !sel.has(String(s.cats[i])) ? 0.35 : 1 }, colourOf(l, i) ? { color: colourOf(l, i) } : {}) }));
   const lab = { percent: '{d}%', value: (p) => env.compact(p.value), name: '{b}', 'name-percent': '{b}: {d}%' }[f.labelStyle || 'name-percent'];
   const option = reportBase(spec, env, {
     legend: f.legend !== 'none', extra: {
@@ -434,9 +448,9 @@ function heatmap(spec, res, env) {
   const xf = spec.wells.axis[0], yf = spec.wells.legend[0], m = spec.wells.values[0];
   const xi = tb.at(xf), yi = tb.at(yf), mi = tb.at(m);
   if (!tb.rows.length) { return empty(); }
-  const xs = [], ys = [];
-  tb.rows.forEach((r) => { if (xs.indexOf(String(r[xi])) < 0) { xs.push(String(r[xi])); } if (ys.indexOf(String(r[yi])) < 0) { ys.push(String(r[yi])); } });
-  const vals = tb.rows.map((r) => [xs.indexOf(String(r[xi])), ys.indexOf(String(r[yi])), r[mi]]);
+  const xs = [], ys = [], rowOf = (r) => (yi >= 0 ? String(r[yi]) : '');            // without a second field the grid is one row
+  tb.rows.forEach((r) => { if (xs.indexOf(String(r[xi])) < 0) { xs.push(String(r[xi])); } if (ys.indexOf(rowOf(r)) < 0) { ys.push(rowOf(r)); } });
+  const vals = tb.rows.map((r) => [xs.indexOf(String(r[xi])), ys.indexOf(rowOf(r)), r[mi]]);
   const nums = vals.map((v) => v[2]).filter((v) => typeof v === 'number');
   const t = env.t;
   const option = reportBase(spec, env, {
@@ -454,26 +468,31 @@ function heatmap(spec, res, env) {
 
 function scatter(spec, res, env) {
   const tb = reportTable(res);
-  const d = spec.wells.details[0], xm = spec.wells.x[0], ym = spec.wells.y[0], sm = (spec.wells.size || [])[0];
+  const d = (spec.wells.details || [])[0], xm = spec.wells.x[0], ym = spec.wells.y[0], sm = (spec.wells.size || [])[0], gm = (spec.wells.legend || [])[0];
   if (!tb.rows.length) { return empty(); }
-  const di = tb.at(d), xi = tb.at(xm), yi = tb.at(ym), si = sm ? tb.at(sm) : -1;
+  const di = d ? tb.at(d) : -1, xi = tb.at(xm), yi = tb.at(ym), si = sm ? tb.at(sm) : -1, gi = gm ? tb.at(gm) : -1;
   const sizes = si >= 0 ? tb.rows.map((r) => Math.abs(Number(r[si]) || 0)) : [];
   const maxS = Math.max(1, ...sizes);
   const t = env.t;
   const fx = (v) => env.fmt(v, env.numFmt(xm)), fy = (v) => env.fmt(v, env.numFmt(ym));
-  const data = tb.rows.map((r) => ({ name: String(r[di]), value: [r[xi], r[yi]], symbolSize: si >= 0 ? 8 + 28 * Math.sqrt(Math.abs(Number(r[si]) || 0) / maxS) : 10 }));
+  const nameOf = (r, n) => (di >= 0 ? String(r[di]) : gi >= 0 ? String(r[gi]) : String(n + 1));
+  const groups = [];                                                  // `by`: one series, one palette colour per member, in the order they come
+  if (gi >= 0) { tb.rows.forEach((r) => { if (groups.indexOf(String(r[gi])) < 0) { groups.push(String(r[gi])); } }); }
+  const point = (r, n) => ({ name: nameOf(r, n), value: [r[xi], r[yi]], symbolSize: si >= 0 ? 8 + 28 * Math.sqrt(Math.abs(Number(r[si]) || 0) / maxS) : 10 });
   const lab = { formatter: (v) => env.compact(v), color: t.muted, fontSize: 10 };
+  const series = gi < 0 ? [{ type: 'scatter', data: tb.rows.map(point), itemStyle: { color: env.palette[0], opacity: 0.8 } }]
+    : groups.map((g, k) => ({ type: 'scatter', name: g, data: tb.rows.filter((r) => String(r[gi]) === g).map(point), itemStyle: { color: env.palette[k % env.palette.length], opacity: 0.8 } }));
   const option = reportBase(spec, env, {
-    legend: false, extra: {
+    legend: groups.length > 1, extra: {
       xAxis: Object.assign({ type: 'value', name: xm, nameLocation: 'middle', nameGap: 26 }, reportAxis(t), { axisLabel: lab }),
       yAxis: Object.assign({ type: 'value', name: ym }, reportAxis(t), { axisLabel: lab }),
-      grid: { left: 8, right: 16, top: 24, bottom: 34, containLabel: true },
+      grid: { left: 8, right: 16, top: 24, bottom: groups.length > 1 ? 56 : 34, containLabel: true },
       tooltip: Object.assign(tipOf(spec, env), { formatter: (p) => p.name + '\n' + xm + ': ' + fx(p.value[0]) + '\n' + ym + ': ' + fy(p.value[1]) }),
-      series: [{ type: 'scatter', data, itemStyle: { color: env.palette[0], opacity: 0.8 } }]
+      series: series
     }
   });
-  const items = tb.rows.map((r) => ({ value: r[di], label: String(r[di]), text: String(r[di]) + ': ' + fx(r[xi]) + ', ' + fy(r[yi]) }));
-  return { option, marks: { field: d, items, byName: (n) => items.find((q) => q.label === n) } };
+  const items = tb.rows.map((r, n) => ({ value: di >= 0 ? r[di] : nameOf(r, n), label: nameOf(r, n), text: nameOf(r, n) + ': ' + fx(r[xi]) + ', ' + fy(r[yi]) }));
+  return { option, marks: { field: d || gm || null, items, byName: (n) => items.find((q) => q.label === n) } };
 }
 
 function gauge(spec, res, env) {
@@ -540,12 +559,13 @@ function funnel(spec, res, env) {
   if (!s.cats.length) { return empty(); }
   const sr = s.series[0];
   const sel = selectedSet(env, spec);
-  const data = s.labels.map((l, i) => ({ name: l, value: typeof sr.values[i] === 'number' ? sr.values[i] : 0, itemStyle: { opacity: sel && !sel.has(String(s.cats[i])) ? 0.35 : 1 } }));
+  const toneColour = toneOf(spec, env, s.tb), ai = s.tb.at(s.axis);
+  const data = s.labels.map((l, i) => { const c = toneColour(s.tb.rows.find((r) => String(r[ai]) === String(s.cats[i]))); return { name: l, value: typeof sr.values[i] === 'number' ? sr.values[i] : 0, itemStyle: Object.assign({ opacity: sel && !sel.has(String(s.cats[i])) ? 0.35 : 1 }, c ? { color: c } : {}) }; });
   const t = env.t;
   const option = reportBase(spec, env, {
     legend: false, extra: {
       tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => p.name + ': ' + fmtOf(env, s.tb, sr.measure)(p.value) }),
-      series: [{ type: 'funnel', sort: 'descending', left: '4%', right: '4%', top: 8, bottom: 8, gap: 2, data,
+      series: [{ type: 'funnel', sort: f.sort === 'none' ? 'none' : 'descending', left: '4%', right: '4%', top: 8, bottom: 8, gap: 2, data,
         label: { show: f.labels !== false, color: t.ink, fontSize: 11, position: 'inside', formatter: (p) => p.name + '  ' + env.compact(p.value) }, itemStyle: { borderColor: t.surface, borderWidth: 1 } }]
     }
   });
@@ -591,7 +611,7 @@ function box(spec, res, env) {
   const boxes = tb.rows.map((r) => [r[1], r[2], r[3], r[4], r[5]]);
   const outliers = [];
   tb.rows.forEach((r, i) => String(r[7] || '').split(',').map((x) => x.trim()).filter((x) => x !== '' && !isNaN(Number(x))).forEach((x) => outliers.push([i, Number(x)])));
-  const sel = selectedSet(env, spec);
+  const sel = selectedSet(env, spec), toneColour = toneOf(spec, env, tb);
   const option = reportBase(spec, env, {
     legend: false, extra: {
       xAxis: Object.assign({ type: 'category', data: names, boundaryGap: true }, reportAxis(t)),
@@ -599,21 +619,42 @@ function box(spec, res, env) {
       tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => {
         if (p.seriesType === 'scatter') { return names[p.value[0]] + '\noutlier ' + F(p.value[1]); }
         const r = tb.rows[p.dataIndex];
-        return String(r[0]) + '\nmax ' + F(r[5]) + '\nQ3 ' + F(r[4]) + '\nmedian ' + F(r[3]) + '\nQ1 ' + F(r[2]) + '\nmin ' + F(r[1]) + '\nn ' + r[6];
+        return String(r[0]) + '\nmax ' + F(r[5]) + '\nQ3 ' + F(r[4]) + '\nmedian ' + F(r[3]) + '\nQ1 ' + F(r[2]) + '\nmin ' + F(r[1]) + (r.length > 6 ? '\nn ' + r[6] : '');
       } }),
       series: [
-        { type: 'boxplot', data: boxes.map((b, i) => ({ value: b, itemStyle: { opacity: sel && !sel.has(names[i]) ? 0.35 : 1 } })), itemStyle: { color: t['surface-2'] || t.surface, borderColor: env.palette[0], borderWidth: 2 }, boxWidth: ['20%', '60%'] },
+        { type: 'boxplot', data: boxes.map((b, i) => Object.assign({ value: b, itemStyle: Object.assign({ opacity: sel && !sel.has(names[i]) ? 0.35 : 1 }, toneColour(tb.rows[i]) ? { borderColor: toneColour(tb.rows[i]) } : {}) })), itemStyle: { color: t['surface-2'] || t.surface, borderColor: env.palette[0], borderWidth: 2 }, boxWidth: ['20%', '60%'] },
         { type: 'scatter', data: outliers, symbolSize: 6, itemStyle: { color: env.palette[1] || env.palette[0] } }
       ]
     }
   });
-  const items = names.map((n, i) => ({ value: tb.rows[i][0], label: n, text: n + ': median ' + F(tb.rows[i][3]) + ', ' + F(tb.rows[i][1]) + ' to ' + F(tb.rows[i][5]) + ', ' + tb.rows[i][6] + ' members' }));
+  const items = names.map((n, i) => ({ value: tb.rows[i][0], label: n, text: n + ': median ' + F(tb.rows[i][3]) + ', ' + F(tb.rows[i][1]) + ' to ' + F(tb.rows[i][5]) + (tb.rows[i].length > 6 ? ', ' + tb.rows[i][6] + ' members' : '') }));
   return { option, marks: { field: field && tb.names[0] === field ? field : null, items: field ? items : [], byName: (n) => (field ? items.find((q) => q.label === n) : null) } };
+}
+
+/* A calendar: one cell per day, shaded by the figure (contract 1.7: the chart type calendar; the days and figures are the server's rows, the range is their first and last day). */
+function calendar(spec, res, env) {
+  const tb = reportTable(res);
+  const xf = (spec.wells.axis || [])[0], m = (spec.wells.values || [])[0];
+  const xi = tb.at(xf), mi = tb.at(m), t = env.t;
+  const days = tb.rows.filter((r) => typeof r[xi] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(r[xi])).map((r) => [String(r[xi]).slice(0, 10), r[mi], r]);
+  if (!days.length) { return empty(); }
+  const dates = days.map((d) => d[0]).sort(), sel = selectedSet(env, spec);
+  const nums = days.map((d) => d[1]).filter((v) => typeof v === 'number');
+  const F = (v) => env.fmt(v, env.numFmt(m), tb.isMasked(m));
+  const option = reportBase(spec, env, { legend: false, extra: {
+    tooltip: Object.assign(tipOf(spec, env), { formatter: (p) => p.value[0] + ': ' + F(p.value[1]) }),
+    visualMap: { min: Math.min(0, ...nums), max: Math.max(1, ...nums), calculable: false, orient: 'horizontal', left: 'center', bottom: 0, inRange: { color: [t['surface-2'] || t.surface, t.link] }, textStyle: { color: t.muted, fontSize: 10 } },
+    calendar: { range: [dates[0], dates[dates.length - 1]], top: 24, left: 36, right: 12, bottom: 40, cellSize: ['auto', 14], itemStyle: { borderWidth: 1, borderColor: t.border }, splitLine: { lineStyle: { color: t.border } },
+      yearLabel: { color: t.muted, fontSize: 10 }, monthLabel: { color: t.muted, fontSize: 10 }, dayLabel: { color: t.muted, fontSize: 10, firstDay: 1 } },
+    series: [{ type: 'heatmap', coordinateSystem: 'calendar', data: days.map((d) => ({ value: [d[0], d[1]], itemStyle: sel && !sel.has(d[0]) ? { opacity: 0.35 } : undefined })) }]
+  } });
+  const items = days.map((d) => ({ value: d[0], label: d[0], text: d[0] + ': ' + F(d[1]) }));
+  return { option, marks: { field: xf, items, byName: (n) => items.find((q) => q.label === n) } };
 }
 
 const splitOr = (spec, res, env) => ((spec.wells.split || []).length ? multiples(spec, res, env) : category(spec, res, env));
 const KINDS = { 'live-chart': rolling, bar: splitOr, column: splitOr, line: splitOr, area: splitOr, combo: category, pie, donut: pie, waterfall, treemap, heatmap, scatter,
-  bubble: scatter, funnel, histogram, box, gauge };
+  bubble: scatter, funnel, histogram, box, gauge, calendar };
 /** The report visuals drawn as charts by reportOption (the map is reportMap's). */
 export const REPORT_CHART_KINDS = Object.freeze(Object.keys(KINDS).concat(['map']));
 

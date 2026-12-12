@@ -298,7 +298,7 @@
 .di-names[hidden] { display: none; }
 .di-steps-box { display: flex; flex-direction: column; gap: 4px; }
 .di-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
-.di-step { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--d-border); color: var(--d-muted); }
+.di-step { padding: 2px 10px; border-radius: var(--d-radius-pill); border: 1px solid var(--d-border); color: var(--d-muted); }
 .di-step.di-current { border-color: var(--d-accent); color: var(--d-ink); font-weight: 600; }
 .di-step.di-done { color: var(--d-ok, var(--d-ink)); }
 
@@ -350,7 +350,7 @@ input[data-di-code-upgraded][hidden], textarea[data-di-code-upgraded][hidden] { 
 .di-whatif-value { font-variant-numeric: tabular-nums; color: var(--d-ink); }
 .di-whatif-row { display: flex; gap: var(--d-sp-6); align-items: center; }
 .di-whatif-range { flex: 1 1 auto; accent-color: var(--d-accent); min-height: 44px; }
-.di-whatif-step { border: 1px solid var(--d-border); background: var(--d-surface-2); color: var(--d-ink); border-radius: var(--d-radius-pill); min-width: 44px; min-height: 44px; font: inherit; cursor: pointer; }
+.di-whatif-step { border: 1px solid var(--d-border); background: var(--d-surface-2); color: var(--d-ink); border-radius: var(--d-radius-control); min-width: 44px; min-height: 44px; font: inherit; cursor: pointer; }
 .di-whatif-step:focus-visible, .di-query-x:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
 .di-whatif-answer { margin-top: var(--d-sp-4); color: var(--d-muted); min-height: 1.4em; }
 .di-whatif[aria-busy="true"] .di-whatif-answer { opacity: .6; }

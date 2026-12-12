@@ -246,7 +246,18 @@ export function mountReport(host, built, spec, env) {
 export function drawReport(host, spec, res, env) {
   if (spec.type === 'map') { return reportMap(host, spec, res, env); }
   const built = reportOption(spec, res, env);
-  if (!built) { return null; }
+  return built ? drawBuilt(host, spec, built, env) : null;
+}
+
+/**
+ * Mounts what reportOption built for a visual (its chart, its note, the summary of small multiples): the one drawing of a report visual and of a chart panel.
+ * @param {HTMLElement} host
+ * @param {Object} spec the visual
+ * @param {Object} built reportOption's answer
+ * @param {Object} env
+ * @returns {{dispose: function(): void, resize: function(): void}}
+ */
+export function drawBuilt(host, spec, built, env) {
   if (built.empty) { return reportNote(host, built.empty, env); }
   const handle = mountReport(host, built, spec, env);
   const box = host.querySelector(':scope > .' + clsOf(env, 'chart').split(' ')[0]);

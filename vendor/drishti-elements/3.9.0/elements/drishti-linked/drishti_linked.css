@@ -17,7 +17,7 @@
    glyph and its word. Tokens only, so every theme (Simple and Simple dark included) reads. */
 .dl-marks { display: inline-flex; gap: var(--d-sp-4, 4px); align-items: center; margin-left: auto; min-width: 0; flex-wrap: wrap; }
 .dl-marks[hidden], .dl-note[hidden] { display: none; }
-.dl-pill { display: inline-flex; gap: var(--d-sp-4, 4px); align-items: center; border: 1px solid var(--d-border); border-radius: 999px; padding: 0 var(--d-sp-8, 8px); font: inherit; font-size: 0.85em; line-height: 1.7;
+.dl-pill { display: inline-flex; gap: var(--d-sp-4, 4px); align-items: center; border: 1px solid var(--d-border); border-radius: var(--d-radius-pill); padding: 0 var(--d-sp-8, 8px); font: inherit; font-size: 0.85em; line-height: 1.7;
   background: var(--d-surface-2, var(--d-surface)); color: var(--d-ink); white-space: nowrap; cursor: pointer; }
 h5 > .dl-pill, .dl-pop .dl-pill { cursor: default; }
 .dl-pill:hover { border-color: var(--d-accent); }

@@ -18,7 +18,7 @@
 
 The specification of views: the pinned copy of contract 1.x (drishti-rachana's spec/1/viewmodel.schema.json), its validator (normal and strict, the bounds, the refused keys) and the fluent builders of views and frames. No DOM, no other library: it runs under Node and on a server as in a page
 
-Bundle `elements/drishti-views-spec/drishti_views_spec.js`, global `Drishti.elements.views_spec`, declarations `elements/drishti-views-spec/drishti-views-spec.d.ts`; layer 0, stability stable, since 3.7.0, bundle 59,973 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-views-spec/drishti_views_spec.js`, global `Drishti.elements.views_spec`, declarations `elements/drishti-views-spec/drishti-views-spec.d.ts`; layer 0, stability stable, since 3.7.0, bundle 60,122 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 ## drishti_views-schema.js
 

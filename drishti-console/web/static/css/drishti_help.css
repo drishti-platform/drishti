@@ -19,7 +19,7 @@
 .help-hero h1 { font-size: var(--d-fs-32); font-weight: 800; margin: var(--d-sp-8) 0; }
 .help-hero p { color: var(--d-muted); max-width: 70ch; margin: 0 auto; }
 .help-wrap { max-width: 1240px; margin: 0 auto; padding: var(--d-sp-19_2) var(--d-sp-20) 2.5rem; }
-.help-search { display: flex; align-items: center; gap: var(--d-sp-9_6); background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-pill); padding: var(--d-sp-7_2) var(--d-sp-14_4); }
+.help-search { display: flex; align-items: center; gap: var(--d-sp-9_6); background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-control); padding: var(--d-sp-7_2) var(--d-sp-14_4); }
 .help-search:focus-within { border-color: var(--d-accent); }
 .help-search input { flex: 1; background: none; border: 0; color: var(--d-ink); outline: none; }
 .help-search.small { border-radius: var(--d-radius-6); padding: var(--d-sp-4_8) var(--d-sp-9_6); margin-bottom: var(--d-sp-16); font-size: var(--d-fs-13_6); }

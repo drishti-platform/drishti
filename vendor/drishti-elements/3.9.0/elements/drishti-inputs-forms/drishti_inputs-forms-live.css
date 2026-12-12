@@ -24,7 +24,7 @@
 .di-names[hidden] { display: none; }
 .di-steps-box { display: flex; flex-direction: column; gap: 4px; }
 .di-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
-.di-step { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--d-border); color: var(--d-muted); }
+.di-step { padding: 2px 10px; border-radius: var(--d-radius-pill); border: 1px solid var(--d-border); color: var(--d-muted); }
 .di-step.di-current { border-color: var(--d-accent); color: var(--d-ink); font-weight: 600; }
 .di-step.di-done { color: var(--d-ok, var(--d-ink)); }
 

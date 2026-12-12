@@ -19,6 +19,7 @@ import { h } from '../../drishti-kernel/src/drishti_index.js';
 import { formatCount } from '../../drishti-values/src/drishti_index.js';
 import { say, valueText, rowKey, derive, engineAgg } from '../../drishti-views-core/src/drishti_index.js';
 import { gridColumns, gridChart, chartSpec } from '../../drishti-views-kinds/src/drishti_index.js';
+import { paintChartPanel } from './drishti_makers-chartpanel.js';
 import { asList as list } from '../../drishti-kernel/src/drishti_index.js';
 
 const SEP = '\u001f';
@@ -124,13 +125,25 @@ const tree = maker('drishti-tree', (T, box, panel, ds, ctx) => ds.rows().then((r
 }));
 
 const chart = maker('drishti-chart', (C, box, panel, ds, ctx) => ds.rows().then((rows) => {
-  const d = panel.data, q = { x: d.x, by: d.by, y: list(d.y), limit: d.limit || 0 };
+  const d = panel.data, q = { x: d.x, by: d.by, split: d.split, y: list(d.y).concat(list(d.secondary)).concat(d.highlight ? [{ field: d.highlight, agg: (list(d.y)[0] || {}).agg }] : []),
+    carry: [d.toneBy, d.selected].filter(Boolean), limit: d.limit || 0 };
   const win = ctx.doc.defaultView;
   if (!win.echarts) { throw new Error('no chart engine'); }
+  const derived = () => derive(ds.held || rows, q);
+  // the one option builder is the report part's: it takes the types it draws (R.viaReport); a histogram and a scatter keep drishti-chart's own kinds
+  return ctx.library('drishti-chart:report').then((R) => {
+    if (!R.viaReport(d)) { return drawnByChart(C, box, panel, ds, ctx, d, q, rows); }
+    const p = paintChartPanel(R, C, box, panel, ds, ctx, derived);
+    return Object.assign(p, { change: later(ctx, p.change) });
+  });
+}));
+
+/** A chart drawn by drishti-chart's own kinds (a histogram, a scatter, and the types the report part does not take as written). */
+function drawnByChart(C, box, panel, ds, ctx, d, q, rows) {
   const c = new C.Chart(box, chartSpec(d, ds, derive(ds.held || rows, q)), { density: ctx.density || 'compact', height: (panel.height || 0) > 0 ? Math.max(160, panel.height * 32) : 280 });
   const redraw = later(ctx, () => { c.setSpec(chartSpec(d, ds, derive(ds.held || rows, q))); });
   return { component: c, change: redraw, destroy() { c.destroy(); } };
-}));
+}
 
 /**
  * The live kind (contract 1.2): a grid over a live table of the Data Protocol. The dataset's live reference names the table, the window,

@@ -18,7 +18,7 @@
 .di-whatif-value { font-variant-numeric: tabular-nums; color: var(--d-ink); }
 .di-whatif-row { display: flex; gap: var(--d-sp-6); align-items: center; }
 .di-whatif-range { flex: 1 1 auto; accent-color: var(--d-accent); min-height: 44px; }
-.di-whatif-step { border: 1px solid var(--d-border); background: var(--d-surface-2); color: var(--d-ink); border-radius: var(--d-radius-pill); min-width: 44px; min-height: 44px; font: inherit; cursor: pointer; }
+.di-whatif-step { border: 1px solid var(--d-border); background: var(--d-surface-2); color: var(--d-ink); border-radius: var(--d-radius-control); min-width: 44px; min-height: 44px; font: inherit; cursor: pointer; }
 .di-whatif-step:focus-visible, .di-query-x:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
 .di-whatif-answer { margin-top: var(--d-sp-4); color: var(--d-muted); min-height: 1.4em; }
 .di-whatif[aria-busy="true"] .di-whatif-answer { opacity: .6; }

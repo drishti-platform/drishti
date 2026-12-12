@@ -108,8 +108,11 @@ const metric = {
         const m = p.data || {}, v = box.querySelector('.dv-metric-value'), dl = box.querySelector('.dv-metric-delta');
         panel = p;
         if (!v || !!m.delta !== !!dl || !!box.querySelector('.dv-metric-label') !== !!(m.value && m.value.label) || (m.value && m.value.label)) { draw(m); return; }
-        updateCell(ctx, v, m.value).classList.add('dv-metric-value');
-        if (dl) { updateCell(ctx, dl, m.delta).classList.add('dv-metric-delta'); }
+        const was = v.textContent, wasDelta = dl ? dl.textContent : '';
+        const nv = updateCell(ctx, v, m.value);
+        nv.classList.add('dv-metric-value');
+        if (ctx.flash && nv.textContent !== was) { ctx.flash(nv); }                      // a live tick: the figure that changed flashes once (reduced motion: none)
+        if (dl) { const nd = updateCell(ctx, dl, m.delta); nd.classList.add('dv-metric-delta'); if (ctx.flash && nd.textContent !== wasDelta) { ctx.flash(nd); } }
       },
       dispose() { box.remove(); }
     };

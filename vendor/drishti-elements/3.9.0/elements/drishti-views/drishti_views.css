@@ -36,7 +36,7 @@
 .dv-title > .dv-id { margin: 0; font: inherit; }
 .dv-with-label { color: var(--d-muted); font-size: var(--d-fs-12); font-weight: 400; }
 .dv-with { font-weight: 400; font-size: var(--d-fs-13); }
-.dv-back { border: 1px solid var(--d-border); background: var(--d-surface); color: var(--d-link); border-radius: var(--d-radius-pill); padding: var(--d-sp-1) var(--d-sp-10); font: inherit; cursor: pointer; }
+.dv-back { border: 1px solid var(--d-border); background: var(--d-surface); color: var(--d-link); border-radius: var(--d-radius-control); padding: var(--d-sp-1) var(--d-sp-10); font: inherit; cursor: pointer; }
 .dv-strip { display: flex; flex-wrap: wrap; gap: var(--d-sp-6) var(--d-sp-20); margin: 0; }
 .dv-fig { display: flex; flex-direction: column; min-width: 0; }
 .dv-fig dt { color: var(--d-muted); font-size: var(--d-fs-11_5); }
@@ -117,7 +117,7 @@
 .dv-problem-title { color: var(--d-bad); display: block; margin-bottom: var(--d-sp-4); }
 .dv-problem-detail { margin: 0 0 var(--d-sp-6); color: var(--d-muted); }
 .dv-problem-issues { margin: 0 0 var(--d-sp-8); padding-left: var(--d-sp-18); font-family: var(--d-font-mono); font-size: var(--d-fs-11_5); }
-.dv-retry { border: 1px solid currentColor; background: transparent; color: var(--d-link); font: inherit; border-radius: var(--d-radius-pill); padding: var(--d-sp-2) var(--d-sp-12); cursor: pointer; }
+.dv-retry { border: 1px solid currentColor; background: transparent; color: var(--d-link); font: inherit; border-radius: var(--d-radius-control); padding: var(--d-sp-2) var(--d-sp-12); cursor: pointer; }
 
 /* a tablet: the tablet picture, or the areas one above the other (set from the container's width by the painter) */
 .dv-medium.dv-columns > .dv-area { grid-column: 1; }
@@ -213,6 +213,11 @@
 .dv-tbl tbody tr > :first-child { padding-left: calc(var(--d-sp-8) + var(--dv-depth, 0) * 1.2em); }
 .dv-sort { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 th[aria-sort="ascending"] .dv-sort::after { content: " ▲"; } th[aria-sort="descending"] .dv-sort::after { content: " ▼"; }
+.dv-pivot-tools { display: flex; flex-wrap: wrap; gap: var(--d-sp-4); margin: 0 0 var(--d-sp-4); }
+.dv-pivot-tool { border: 1px solid var(--d-border); background: none; color: var(--d-muted); font: inherit; font-size: var(--d-fs-12, 12px); cursor: pointer; padding: 0 var(--d-sp-6); border-radius: 3px; }
+.dv-pivot-tool[aria-pressed=true] { color: var(--d-ink); border-color: var(--d-accent); }
+.dv-pivot-tool:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dv-path { color: var(--d-muted); }
 .dv-twisty { border: 0; background: none; color: var(--d-muted); font: inherit; cursor: pointer; padding: 0 var(--d-sp-4) 0 0; }
 .dv-hl { background: var(--d-accent-tint); }
 .dv-pick { cursor: pointer; }
@@ -247,7 +252,7 @@ th[aria-sort="ascending"] .dv-sort::after { content: " ▲"; } th[aria-sort="des
 .dv-tree-table { min-width: 0; }
 .dv-hmenu:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
 .dv-tool-btn:focus-visible, .dv-funnel:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
-.dv-more-btn { margin-top: var(--d-sp-6); border: 1px solid var(--d-border); background: var(--d-surface); color: var(--d-link); border-radius: var(--d-radius-pill); font: inherit; padding: var(--d-sp-1) var(--d-sp-10); cursor: pointer; }
+.dv-more-btn { margin-top: var(--d-sp-6); border: 1px solid var(--d-border); background: var(--d-surface); color: var(--d-link); border-radius: var(--d-radius-control); font: inherit; padding: var(--d-sp-1) var(--d-sp-10); cursor: pointer; }
 .dv-more-btn[hidden] { display: none; }
 .dv-sort:focus-visible, .dv-twisty:focus-visible, .dv-more-btn:focus-visible, .dv-pick:focus-visible, .dv-tbl-scroll:focus-visible, .dv-filter:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
 
@@ -259,6 +264,7 @@ th[aria-sort="ascending"] .dv-sort::after { content: " ▲"; } th[aria-sort="des
 
 /* the kinds of charts: a chart and its data table; bars and a gauge as elements */
 .dv-chart { width: 100%; height: calc(var(--dv-rows, 9) * var(--dv-row)); min-height: 180px; }
+.dv-report-chart { width: 100%; height: calc(var(--dv-rows, 9) * var(--dv-row)); min-height: 180px; }      /* a chart the report part draws (a ViewModel chart panel): it has a height of its own (an engine on an empty box draws at 0) */
 .dv-chart-off { color: var(--d-muted); padding: var(--d-sp-8) 0; }
 .dv-data { margin-top: var(--d-sp-4); font-size: var(--d-fs-12); }
 .dv-legend { display: flex; flex-wrap: wrap; gap: var(--d-sp-4) var(--d-sp-10); margin: var(--d-sp-4) 0 0; padding: 0; list-style: none; color: var(--d-muted); font-size: var(--d-fs-12); }

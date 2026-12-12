@@ -244,3 +244,15 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+# ---- radius: no literal outside the token sheet (Simple theme, phase B) ----------------------------------------------------------------
+# A border-radius is a --d-radius* token, 0 or 50%. Buttons and text inputs draw --d-radius-control (a pill in the ten older themes, 6px in
+# Simple and Simple dark); chips, counts and switches draw --d-radius-pill.
+RADIUS_OK = re.compile(r"(?:var\(--d-radius[\w-]*\)|0|50%)(?:\s+(?:var\(--d-radius[\w-]*\)|0|50%))*")
+
+
+def test_a_border_radius_is_a_token_zero_or_a_circle():
+    bad = [f"{f.name}: {v}" for f in _sheets(pending=True) for p, v in _decls(f.read_text(encoding="utf-8"))
+           if p == "border-radius" and not RADIUS_OK.fullmatch(v.replace("!important", "").strip())]
+    assert not bad, "a border-radius literal (use var(--d-radius-N), --d-radius-pill or --d-radius-control):\n" + "\n".join(bad)

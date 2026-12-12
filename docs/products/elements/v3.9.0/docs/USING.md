@@ -223,7 +223,7 @@ Every colour, size, radius, layer and density of every component is a CSS custom
 | Elevation | `--d-shadow` (per theme), `--d-elev-*` | shadows by role: paper, raised, bar, pop, toast, panel, list, menu, sheet, dialog, drawer |
 | Type | `--d-fs-<px>`, `--d-fs-em-<percent>`, `--d-fs-display-<n>` | absolute steps written in px (a component draws the same size whatever the host page's root text size), relative steps, fluid display sizes |
 | Spacing | `--d-sp-<px>`, `--d-space-xs` ... `--d-space-xl` | padding, margin and gap steps |
-| Radius | `--d-radius`, `--d-radius-<px>`, `--d-radius-pill` | corner radii |
+| Radius | `--d-radius`, `--d-radius-<px>`, `--d-radius-pill`, `--d-radius-control` | corner radii (`--d-radius-control`: buttons and text inputs; a pill, 6px in Simple and Simple dark) |
 | Layers | `--d-z-bar` ... `--d-z-confirm` | the stacking order of what floats over the page |
 | Breakpoints | `--d-bp-*` | the only widths an `@media` may use (a media query cannot read a custom property, so it repeats the number) |
 | Densities | `--d-density-data-*`, `--d-density-control-*` | the base text of the three densities (comfortable, compact, terminal) for data (grid, chart) and controls (inputs) |

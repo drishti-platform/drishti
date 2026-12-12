@@ -22,14 +22,14 @@
 .dz-grow { flex: 1 1 auto; }
 .dz-msg { color: var(--d-bad); font-size: var(--d-fs-13_6); overflow-wrap: anywhere; }
 .dz-msg.dz-ok { color: var(--d-muted); }
-.dz-btn { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 var(--d-sp-16); border-radius: var(--d-radius-pill); border: 1px solid var(--d-border);
+.dz-btn { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 var(--d-sp-16); border-radius: var(--d-radius-control); border: 1px solid var(--d-border);
   background: transparent; color: var(--d-ink); font: inherit; cursor: pointer; text-decoration: none; }
 .dz-btn:hover { border-color: var(--d-accent); color: var(--d-ink); }
 .dz-btn:focus-visible, .dz-mini:focus-visible, .dz-card:focus-visible, .dz-pill:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
 .dz-primary { background: var(--d-accent); border-color: var(--d-accent); color: var(--d-on-accent); font-weight: 600; }
 .dz-primary:hover { background: var(--d-accent-strong); color: var(--d-on-accent); }
 .dz-quiet { border-color: transparent; color: var(--d-link); }
-.dz-mini { min-height: 1.75rem; padding: 0 var(--d-sp-10_4); border-radius: var(--d-radius-pill); border: 1px solid var(--d-border); background: transparent; color: var(--d-ink);
+.dz-mini { min-height: 1.75rem; padding: 0 var(--d-sp-10_4); border-radius: var(--d-radius-control); border: 1px solid var(--d-border); background: transparent; color: var(--d-ink);
   font-size: var(--d-fs-12_48); cursor: pointer; }
 .dz-mini:disabled { opacity: .35; cursor: default; }
 
@@ -74,7 +74,7 @@
 .dz-modes [aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
 .dz-first { margin-left: auto; display: flex; gap: var(--d-sp-6_4); align-items: center; font-size: var(--d-fs-13_6); color: var(--d-muted); }
 .dz-line { display: flex; gap: var(--d-sp-9_6); }
-.dz-line input { flex: 1 1 auto; min-width: 0; min-height: 3rem; padding: 0 var(--d-sp-19_2); border-radius: var(--d-radius-pill); border: 1px solid var(--d-accent);
+.dz-line input { flex: 1 1 auto; min-width: 0; min-height: 3rem; padding: 0 var(--d-sp-19_2); border-radius: var(--d-radius-control); border: 1px solid var(--d-accent);
   background: var(--d-surface); color: var(--d-ink); font-family: var(--d-font-mono); font-size: var(--d-fs-15_2); }
 .dz-line .dz-btn { min-height: 3rem; }
 .dz-tokens { display: flex; flex-wrap: wrap; gap: var(--d-sp-8); align-items: center; margin: var(--d-sp-14_4) 0; font-size: var(--d-fs-13_6); }

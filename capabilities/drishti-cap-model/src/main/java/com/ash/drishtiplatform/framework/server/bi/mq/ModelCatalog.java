@@ -83,8 +83,8 @@ public final class ModelCatalog {
     public Map<String, Object> usedBy(Principal p, String ref) {
         Found f = find(p, ref);
         List<Map<String, Object>> all;
-        if (ref.startsWith(ImplicitModels.QUERY_PREFIX)) {
-            all = consumers.find(ModelConsumers.namesImplicit(ref.substring(ImplicitModels.QUERY_PREFIX.length())), "");
+        if (ImplicitModels.isImplicitRef(ref)) {
+            all = consumers.find(ModelConsumers.namesImplicit(ImplicitModels.nameOf(ref).orElse("")), "");
         } else if (f.item() != null && !f.view().compat()) {
             all = consumers.of(f.item());
         } else {
@@ -413,10 +413,11 @@ public final class ModelCatalog {
 
     public Found find(Principal p, String ref) {
         if (ref == null || ref.isBlank()) {
-            throw new MqException(MqException.Problem.of("DRS-9151", "model", "the query names no model (model: <name>@<major>, or dataset:<name> for one dataset)"));
+            throw new MqException(MqException.Problem.of("DRS-9151", "model", "the query names no model (model: <name>@<major>, or table:<name> for one table)"));
         }
-        if (ref.startsWith(ImplicitModels.QUERY_PREFIX)) {
-            return implicit(p, ref.substring(ImplicitModels.QUERY_PREFIX.length()));
+        if (ImplicitModels.isImplicitRef(ref)) {
+            return implicit(p, ImplicitModels.nameOf(ref).orElseThrow(() -> new MqException(MqException.Problem.of("DRS-9151", "model",
+                    "'" + ref + "' names no table (table:<name>)"))));
         }
         Semver.Ref r = Semver.Ref.parse(ref);
         if (r == null) {
@@ -888,8 +889,8 @@ public final class ModelCatalog {
     }
 
     public List<String> publishProblems(String ref) {
-        if (ref.startsWith(ImplicitModels.QUERY_PREFIX)) {
-            String name = ref.substring(ImplicitModels.QUERY_PREFIX.length());
+        if (ImplicitModels.isImplicitRef(ref)) {
+            String name = ImplicitModels.nameOf(ref).orElse("");
             boolean found = resolveDataset(name, Semver.Range.ANY, new LinkedHashSet<>(), new ArrayList<>()).isPresent()
                     || bi.datasetNamed(name).filter(BiStore.Item::isPublished).isPresent();
             return found ? List.of() : List.of("no published dataset '" + name + "' for the report's model: publish the dataset first");
@@ -991,7 +992,7 @@ public final class ModelCatalog {
         Map<String, Object> out = new LinkedHashMap<>();
         List<Map<String, Object>> top = new ArrayList<>();
         String modelRef = ref;
-        if (!ref.startsWith(ImplicitModels.QUERY_PREFIX)) {
+        if (!ImplicitModels.isImplicitRef(ref)) {
             BiStore.Item item;
             try {
                 item = bi.readableItem(p, ref);

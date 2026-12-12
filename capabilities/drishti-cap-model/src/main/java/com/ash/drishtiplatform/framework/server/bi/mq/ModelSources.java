@@ -101,8 +101,8 @@ public final class ModelSources {
             }
             List<Map<String, ResolvedDataset>> targets = new ArrayList<>();
             String target;
-            if (ref.startsWith(ImplicitModels.QUERY_PREFIX)) {
-                String name = ref.substring(ImplicitModels.QUERY_PREFIX.length());
+            if (ImplicitModels.isImplicitRef(ref)) {
+                String name = ImplicitModels.nameOf(ref).orElse("");
                 target = "dataset:" + name;
                 catalog.resolveDataset(name, Semver.Range.ANY, new LinkedHashSet<>(), new ArrayList<>()).ifPresent(d -> targets.add(Map.of(name, d)));
             } else {

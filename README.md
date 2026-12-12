@@ -77,7 +77,7 @@ PIVOT <GO>                                     →  any table or measure as a pi
 
 ## Version and pins
 
-This is **Drishti** (tag `v2.9.11.i_10a`), the domain-free framework, built after **v2.9.11.i_9f**. i10a is the structure release: the extension API (`drishti-api`), Drishti AI (`drishti-ai`) and the platform engines are products of their own, the server is carved into capability jars, Rūpaka (BI and GenBI) is a module, and every product's coordinates are `com.ash.drishtiplatform.<product>`. The products it is built from, with the versions that go together (the pins are in `pom.xml`; all are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+This is **Drishti**, the domain-free framework (its version is the `revision` of `pom.xml`). The extension API (`drishti-api`), Drishti AI (`drishti-ai`) and the platform engines are products of their own, the server is carved into capability jars, Rūpaka (BI and GenBI) is a module, and every product's coordinates are `com.ash.drishtiplatform.<product>`. The products it is built from, with the versions that go together (the pins are in `pom.xml`; all are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
 
 | Product | Version |
 |---|---|
@@ -186,7 +186,7 @@ Details: [IDE_GUIDE.md](docs/guides/IDE_GUIDE.md).
 | learn by doing: your Home, switches and connector edits | [tutorial 26](docs/tutorials/26-your-home.md), [tutorial 27](docs/tutorials/27-switches-and-connector-edits.md) |
 | everything else | [docs/README.md](docs/README.md) |
 
-The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA_GUIDE.pdf), [Windows walkthrough](docs/WINDOWS_DEPLOYMENT_i10a.pdf), [developer quickstart](docs/QUICKSTART_DEVELOPERS.pdf) and [how it fits](HOW_IT_FITS.pdf): the documents handed to someone who has no running Drishti yet. Every other guide is read in Help, and `python3 tools/docs/md_to_pdf.py docs/X.md out.pdf` makes a PDF of any one.
+The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA_GUIDE.pdf), [Windows walkthrough](docs/WINDOWS_DEPLOYMENT.pdf), [developer quickstart](docs/QUICKSTART_DEVELOPERS.pdf) and [how it fits](HOW_IT_FITS.pdf): the documents handed to someone who has no running Drishti yet. Every other guide is read in Help, and `python3 tools/docs/md_to_pdf.py docs/X.md out.pdf` makes a PDF of any one.
 
 ## By the numbers
 

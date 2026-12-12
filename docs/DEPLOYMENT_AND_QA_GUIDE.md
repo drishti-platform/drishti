@@ -24,7 +24,7 @@ This guide is the one place for the deployment and QA steps; the details behind 
 [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md) (installing, services, monitoring, troubleshooting), [CLUSTER_GUIDE.md](guides/CLUSTER_GUIDE.md)
 (Drishti\*net in depth), [CONFIGURATION.md](admin/CONFIGURATION.md) (every setting), [CLI_REFERENCE.md](guides/CLI_REFERENCE.md) (every command),
 [DATA_LAKE_GUIDE.md](guides/DATA_LAKE_GUIDE.md) (lakes and loads). Developers building from source start with
-[QUICKSTART_DEVELOPERS.md](QUICKSTART_DEVELOPERS.md). **On Windows, one numbered walkthrough**, PowerShell only, with no `.exe` placed, is [WINDOWS_DEPLOYMENT_i10a.md](WINDOWS_DEPLOYMENT_i10a.md); each application has its own beside its code (Rūpaka, the GenUI sample and every domain application), linked there. **A production server on Linux** (systemd services, `/etc/drishti` settings and
+[QUICKSTART_DEVELOPERS.md](QUICKSTART_DEVELOPERS.md). **On Windows, one numbered walkthrough**, PowerShell only, with no `.exe` placed, is [WINDOWS_DEPLOYMENT.md](WINDOWS_DEPLOYMENT.md); each application has its own beside its code (Rūpaka, the GenUI sample and every domain application), linked there. **A production server on Linux** (systemd services, `/etc/drishti` settings and
 secrets, PostgreSQL, TLS, backups, upgrades): [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#production-deployment-linux).
 
 **Conventions.** `<drishti>` is the install folder (a clone, or the unpacked release), `DRISHTI_HOME`, always written out in full: for

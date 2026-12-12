@@ -44,7 +44,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "drishti-console"))
 from core.guides import GithubSlugger  # noqa: E402  (the help centre's heading anchors, so a link inside the PDF lands where Help's does)
 
-PDFS = [ROOT / "docs" / "DEPLOYMENT_AND_QA_GUIDE.md", ROOT / "docs" / "QUICKSTART_DEVELOPERS.md", ROOT / "HOW_IT_FITS.md", ROOT / "docs" / "WINDOWS_DEPLOYMENT_i10a.md"]
+PDFS = [ROOT / "docs" / "DEPLOYMENT_AND_QA_GUIDE.md", ROOT / "docs" / "QUICKSTART_DEVELOPERS.md", ROOT / "HOW_IT_FITS.md", ROOT / "docs" / "WINDOWS_DEPLOYMENT.md"]
 # a PDF exists only for a document handed to someone who has no running Drishti yet; --check keeps these current; any other file: md_to_pdf.py docs/X.md out.pdf
 PICTURE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 MARK = "source "                                                    # the PDF's title ends with "source <fingerprint>"

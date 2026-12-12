@@ -73,7 +73,7 @@ files:
   - {path: 'docs/PRODUCTION_DEPLOYMENT.md', class: merge, lane: A}
   - {path: 'docs/QUICKSTART_DEVELOPERS.md', class: keep, lane: A}
   - {path: 'docs/README.md', class: keep, lane: A}
-  - {path: 'docs/WINDOWS_DEPLOYMENT_i10a.md', class: keep, lane: A}
+  - {path: 'docs/WINDOWS_DEPLOYMENT.md', class: keep, lane: A}
   - {path: 'docs/admin/BENCHMARK.md', class: keep, lane: B}
   - {path: 'docs/admin/CONFIGURATION.md', class: generate, lane: B, tool: 'tools/settings_catalogue.py'}
   - {path: 'docs/admin/PRODUCTION_STANDARD.md', class: keep, lane: B}

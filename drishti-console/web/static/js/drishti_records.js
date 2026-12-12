@@ -91,9 +91,9 @@
   function b64url(text) { return btoa(unescape(encodeURIComponent(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   /** One live table of the Data Protocol as the grid's live mode reads it: api (rows, row, edit, window) and channel (hello, rows, resync, gone).
       Rows are {id, version, seq, doc}: the key's values, the row version column (none: -1, every change replaces), the row by column name. A patch's
-      update carries the fields that changed: it is merged into the row held. */
-  function rdpTable(name, query, key, version, live) {
-    var base = drishti_url('/api/rdp'), held = new Map(), total = null;
+      update carries the fields that changed: it is laid over the row held by the live feed (js/drishti_live-feed.js). */
+  function rdpTable(name, query, key, version, live, host, spec) {
+    var base = drishti_url('/api/rdp'), feed = null, feedReady = live && window.Drishti.liveFeed ? window.Drishti.liveFeed.ready() : Promise.resolve(null);   // the live adapter's library, loaded with the first read
     function call(method, path, body) {
       return fetch(base + path, { method: method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
         body: body ? JSON.stringify(body) : undefined }).then(function (r) {
@@ -103,8 +103,11 @@
         });
       });
     }
+    var sub = 'live:' + name + (query.filter ? '~' + b64url(JSON.stringify(query.filter)) : '');
+    function namesOf(sp) { return (sp.columns || []).map(function (c) { return c.field; }).filter(Boolean); }
     function idOf(row) { return key.map(function (k) { return row[k] === null || row[k] === undefined ? '' : String(row[k]); }).join('|'); }
     function asRow(doc) { return { id: idOf(doc), version: version && doc[version] !== null && doc[version] !== undefined ? doc[version] : -1, seq: 0, doc: doc }; }
+    function versionOf(doc) { return version && doc[version] !== null && doc[version] !== undefined ? doc[version] : 0; }    // the adapter: no version column, every change replaces (0)
     function rowsOf(page) {
       var cols = (page.columns || []).map(function (c) { return typeof c === 'string' ? c : c.name; });
       return (page.values || []).map(function (v) { var d = {}; cols.forEach(function (c, i) { d[c] = v[i]; }); return d; });
@@ -119,12 +122,14 @@
         if (query.filter) { body.filter = query.filter; }
         if (p && p.sort) { body.sort = [{ col: p.sort, dir: p.descending ? 'desc' : 'asc' }]; } else if (query.sort) { body.sort = query.sort; }
         if (p && p.offset) { body.offset = p.offset; }
-        return call('POST', '/tables/' + encodeURIComponent(name) + '/query', body).then(function (page) {
+        return feedReady.then(function (lib) {
+          if (lib && !feed) { feed = window.Drishti.liveFeed.create({ sub: sub, stream: name, idOf: idOf, asRow: asRow, versionOf: versionOf, host: host, names: namesOf(spec) }, lib); }
+          return call('POST', '/tables/' + encodeURIComponent(name) + '/query', body);
+        }).then(function (page) {
           var docs = rowsOf(page);
-          held.clear();
-          docs.forEach(function (d) { held.set(idOf(d), d); });
-          total = typeof page.total === 'number' ? page.total : docs.length;
-          return { live: live, total: total, seq: (page.version || {}).seq || 0, rows: docs.map(asRow) };
+          var total = typeof page.total === 'number' ? page.total : docs.length, got = { live: live, total: total, seq: (page.version || {}).seq || 0, rows: docs.map(asRow) };
+          if (feed) { feed.load({ total: total, seq: got.seq, rows: docs.map(function (d) { return { id: idOf(d), version: versionOf(d), doc: d }; }) }); }
+          return got;
         });
       },
       row: function (id) {
@@ -148,27 +153,7 @@
       window: function () { return Promise.resolve({}); }        // the stream sends the table's changes (no window): rows the grid does not hold
                                                                   // move its count and "N new", which reads the newest page again
     };
-    function patch(h, p) {
-      if (Array.isArray(p.reset)) { h.resync(); return; }
-      var upserts = [], removes = [], fresh = true;
-      (p.remove || []).forEach(function (k) { var id = (Array.isArray(k) ? k : [k]).map(function (x) { return x === null || x === undefined ? '' : String(x); }).join('|'); held.delete(id); removes.push(id); });
-      (p.update || []).concat(p.add || []).forEach(function (r) { var id = idOf(r); if (held.has(id)) { fresh = false; } var d = Object.assign({}, held.get(id) || {}, r); held.set(id, d); upserts.push(asRow(d)); });
-      if (typeof p.total === 'number') { total = p.total; }
-      h.rows({ upserts: upserts, removes: removes, countOnly: !removes.length && fresh, top: (p.top || []).map(function (k) { return (Array.isArray(k) ? k : [k]).map(String).join('|'); }), total: total === null ? undefined : total });
-    }
-    var channel = {
-      subscribe: function (h) {
-        var sub = 'live:' + name + (query.filter ? '~' + b64url(JSON.stringify(query.filter)) : '');
-        var off = window.Drishti.Channel.subscribe(sub, {
-          msg: function (m) { patch(h, (m && m.data) || {}); },
-          gap: function () { h.resync(); },
-          gone: function (m) { h.gone(m); },
-          error: function () { h.error(); }
-        });
-        setTimeout(function () { h.hello({ stream: name, live: live }); }, 0);   // the minimal stream has no hello of its own: subscribed is following
-        return off;
-      }
-    };
+    var channel = { subscribe: function (h) { return feed.channel.subscribe(h); } };   // the grid subscribes after its first read, which made the feed
     return { api: api, channel: channel };
   }
 
@@ -181,7 +166,7 @@
     if (o.small) { host.classList.add('rc-small'); }
     var opts = { spec: o.spec || { title: o.title, columns: o.columns }, offset: o.offset || 0, snapshotRows: o.limit || undefined, layout: o.layout || 'wells', onChart: chart, keyField: o.keyField, rowActions: o.rowActions };
     if (o.set) {
-      var spec = opts.spec, t = rdpTable(o.set, spec.query || {}, spec.key && spec.key.length ? spec.key : ['id'], spec.version || null, !!o.live);
+      var spec = opts.spec, t = rdpTable(o.set, spec.query || {}, spec.key && spec.key.length ? spec.key : ['id'], spec.version || null, !!o.live, host, spec);
       opts.api = Object.assign(grid.httpLiveApi({ id: o.set }), t.api);    // the change history and the tray are the write-back's (/api/changes)
       opts.channel = o.live && window.Drishti.Channel ? t.channel : NONE;
     } else {

@@ -99,8 +99,8 @@
     <!-- Drishti Tools (github.com/drishti-platform/drishti-tools): the shared, domain-free utilities (settings and placeholders, TLS and proxy, single-flight,
          the load guard, the xlsx writer, test fixtures); one version for every module, through tools-bom. -->
     <drishti.tools.version>1.2.0</drishti.tools.version>
-    <!-- the pinned Drishti Lake release (DRISHTI_LAKE_DESIGN D1): the tag v0.9.5 (Drishti reads the lake files of the modules that are on through lake.lakes.files, a Lake 0.9.4 API) -->
-    <drishti.lake.version>0.9.5</drishti.lake.version>
+    <!-- the pinned Drishti Lake release (DRISHTI_LAKE_DESIGN D1): the tag v0.9.6 (Drishti reads the lake files of the modules that are on through lake.lakes.files, a Lake 0.9.4 API) -->
+    <drishti.lake.version>0.9.6</drishti.lake.version>
     <!-- Drishti AI (github.com/drishti-platform/drishti-ai): the API the server compiles against; the implementation jar is an optional add-on -->
     <drishti.ai.version>0.9.0</drishti.ai.version>
     <!-- Drishti Engine (github.com/drishti-platform/drishti-engine, docs/architecture/ENGINES_IN_DRISHTI.md): engine-api and engine-host, the

@@ -896,7 +896,7 @@ java -Xmx4g -Dloader.main=com.ash.drishtiplatform.framework.lakehost.DrishtiLake
 | The inbox | `<data>/dataload/inbox/` on the inbox's **owner** node (`drishti.dataload.dir`, default `<data>/dataload`; `<data>` is `DRISHTI_DATA_DIR`). Turn it on: Admin → Engines → **Data inbox**, or `DRISHTI_DATALOAD_ENABLED=true` (section 3.1) |
 | Which table | the `.ready` file's keys, else the first rule of `config/dataload.yaml`, else the name's table (section 5.1) |
 | Which date | the `.ready` file's `business-date:`, else the name's date, else the rows' one date (section 5.2) |
-| Which lake | the `.ready` file's `lake:`, else the rule's, else `drishti.dataload.lake` (`demo`) |
+| Which lake | the `.ready` file's `lake:`, else the rule's, else the lake of the kind's one connector (section 5.1), else `drishti.dataload.lake` (`demo`) |
 | Watch it | **Admin → Data loads → Inbox** (Waiting, Loading, Last cycles, Failures with **Retry**); `drishti.py dataload status`; `GET /api/v1/admin/dataload` |
 | Load now | **Load now** on the Inbox screen; `drishti.py dataload run`; `POST /api/v1/admin/dataload/run` |
 | Its report | `outbox/<day>/<run>/<file>.loaded.json` (tables, dates, Delta versions, rows); a refusal: `failed/<day>/<run>/<file>.failed.json` with the reason in words |
@@ -1003,7 +1003,7 @@ by `drishti-console/tests/test_docs_ready_example.py`, so a renamed key fails th
 #
 # --- Where the rows go -----------------------------------------------------------------------------------------------------------------------
 lake: examplelake               # the lake (its file config/lakes/<lake>.yaml; created at <data>/delta/<lake> when it has none yet).
-                             #   Default: the routing rule's lake:, else drishti.dataload.lake (demo as shipped). Section 5.1
+                             #   Default: the routing rule's lake:, else the lake the kind's one connector reads, else drishti.dataload.lake (demo as shipped). Section 5.1
 pack: world-economy                # the pack whose kind and recommended layout (promoted columns, id, partitions) the table takes.
                              #   Default: the rule's pack:, else the pack that has a kind or table named like the file
 kind: economy                # the pack's kind, when the pack has several. Default: the rule's kind:, else the one the file name names
@@ -1042,7 +1042,7 @@ for a tar only. The table below says the same per key.
 
 | Key | Value | Notes |
 |---|---|---|
-| `lake` | a lake's name (`[a-z0-9][a-z0-9_-]*`) | the data inbox's key: over the rule's `lake:` and `drishti.dataload.lake`. A lake with no file yet gets `config/lakes/<lake>.yaml` written, rooted at `<data>/delta/<lake>`, with the routed pack's recommended entries. `lake build` reads it too; its own `--lake` (`target.lake` for the parallel loader) wins over the `.ready` file, as every command-line option does |
+| `lake` | a lake's name (`[a-z0-9][a-z0-9_-]*`) | the data inbox's key: over the rule's `lake:`, the kind's connector's lake and `drishti.dataload.lake`. A lake with no file yet gets `config/lakes/<lake>.yaml` written, rooted at `<data>/delta/<lake>`, with the routed pack's recommended entries. `lake build` reads it too; its own `--lake` (`target.lake` for the parallel loader) wins over the `.ready` file, as every command-line option does |
 | `pack`, `kind`, `connector` | names | where the table's kind and layout come from |
 | `table` | a table name | over the name's; refused for a tar |
 | `business-date` | `YYYY-MM-DD` | over the name's date; refused for a tar |
@@ -1172,7 +1172,11 @@ dataload:
 Every key of a rule: `match`, `pack`, `kind`, and optionally `connector`, `table`, `date-from` (`auto` or `name`), `date-field`, `key`,
 `lake` (a lake's name; a folder is the older form), `format` (`delta` or `iceberg`), `date-pattern` and `date-format` (below).
 
-**Which lake**: the `.ready` file's `lake:`, else the rule's `lake:`, else `drishti.dataload.lake` (`demo` as shipped). When the lake
+**Which lake**: the `.ready` file's `lake:`, else the rule's `lake:`, else, **when the file names no lake and the kind has exactly one enabled
+Delta or Iceberg connector that reads a known lake** (its `lake:`, or the lake whose root is its `root:`), that connector's lake: the load goes
+where the screens read it, and the report and the cycle's notices say so (*no lake was named: loaded into genomics, the lake the connector of
+study-gene reads*). In every other case (a lake named, no connector, several connectors, or a connector whose lake is not known) the load goes
+to `drishti.dataload.lake` (`demo` as shipped), as before, and the warning of section 6 names the lake(s) the kind's connector(s) read. When the lake
 file has no entry for the table (a kind's, or one of a kind's several tables: `economy`), the pack's recommended entry is copied into it
 first (said in the log), with the kind's key as its `id:` when the entry names none (the `.ready` file's `key:`, else the pack's ingest
 key, else the single `key:` field of the kind's data contract); when the lake has no file at all, `config/lakes/<lake>.yaml` is created. From then on the lake file is the truth: edit it there.
@@ -1393,7 +1397,10 @@ domain: split it otherwise. Then **restart the server** (or let it reload the co
 
 **The warning.** A load into a lake that no connector reads is loaded, and says so on the Inbox screen, in the file's report and in the
 cycle's notices: *loaded into examplelake, but no connector reads it: point world-economy's connectors at it (lake: examplelake) and restart*.
-The rows are in the lake; nothing shows them until a connector names it.
+The rows are in the lake; nothing shows them until a connector names it. When the kind's connector(s) read a lake, the warning names it
+(*loaded into demo, but no connector reads it: the connector of study-gene reads genomics. Name that lake in the .ready file (lake: genomics)
+or in a rule, or point … at demo (lake: demo) and restart*): a file that names no lake goes to the lake of the kind's one connector by
+itself (section 5.1), so this appears for a kind with several connectors or for a lake named that no connector reads.
 
 **Demo and real never mix.** Each lake has its own folder and its own file, and a connector reads one lake. Three rules keep a server
 from showing demo data beside yours:
@@ -1552,7 +1559,7 @@ lake check: 4 lakes, 1 errors
 | *already loaded in run …* | the same SHA-256 was loaded before and the lake still holds its rows | nothing to do; `reload-duplicates: true` to force |
 | *skipped: run … still loading* | the previous run is not finished | wait; runs never overlap |
 | the table locked (exit 3) | another load or build holds it | it is tried again next cycle |
-| *loaded into examplelake, but no connector reads it* | no connector names the lake | section 6 |
+| *loaded into examplelake, but no connector reads it* | no connector names the lake; the text names the lake(s) the kind's connector(s) read, when it has any | `lake:` in the `.ready` file or a rule, or section 6 |
 | loaded, but the page shows the demo's rows | the connector still says `lake: demo` | section 6; restart |
 | `lake check`: *partitioned by … on disk; the lake file says …* | the file was changed after the table was written | put the file back, or rebuild the table |
 | a load refused: *--partition-by … differs* | a command line contradicts the lake file | drop the option; the lake file decides |

@@ -104,6 +104,8 @@ class LiveBackend(ChartBackend):
             if top:
                 data["top"] = [[t] for t in top]
             ev = ("msg", {"t": "msg", "table": "trade", "epoch": "e1", "seq": self.seq, "data": data})
+        elif kind == "stale":                                                    # the source is past its stale-after (upserts[0]: since when, epoch ms; none: fresh again)
+            ev = ("stale", {"t": "stale", "staleSince": upserts[0] if upserts else None})
         else:
             ev = ("gap", {"t": "gap", "table": "trade", "recoverable": False, "reason": "more than 5000 records changed before they could be sent"})
         if self.loop is None:

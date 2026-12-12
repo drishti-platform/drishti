@@ -18,6 +18,7 @@
 ## Unreleased (i10b)
 
 - **Behaviour change, model query:** a `top` filter is now ranked inside the `having` conditions as well as the `where` filters (`MqCompiler`: the top's own grouped request carries the having filters, applied at the top field's grain). Before, the top-N was picked first and the having removed groups afterwards, so a query such as top 10 by exposure with `Trades > 0` could return fewer rows than N, or none. Callers that combined `top` with `having` now get up to N rows from the passing groups; queries without a `having` are unchanged.
+- **A connector with no settings starts with none (behaviour change).** `SourceContext.settings()` is an empty map, never null, when `drishti.sources.plugins.<name>.settings` is absent; the server logs one line naming the connector. Before, the Delta connector's start failed with a `NullPointerException` (since i9a), was retried and then succeeded, with a stack trace in the log.
 
 ## 2.9.11.i10a (2026-12-11)
 

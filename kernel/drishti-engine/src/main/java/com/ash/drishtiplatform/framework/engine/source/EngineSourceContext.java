@@ -27,6 +27,11 @@ import java.util.concurrent.ScheduledExecutorService;
 record EngineSourceContext(Map<String, String> settings, JsonCodec codec, ScheduledExecutorService scheduler, com.ash.drishtiplatform.api.EntityReader reader)
         implements SourceContext {
 
+    /** A connector with no settings gets an empty map, not null (the Delta start's NullPointerException, retried until it was lucky). */
+    EngineSourceContext {
+        settings = settings == null ? Map.of() : settings;
+    }
+
     @Override
     public DataNode parseJson(InputStream in) throws IOException {
         return codec.read(in);

@@ -272,7 +272,13 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 .filter(p -> !this.offline.blocks(p.manifest().name()))
                 .toList());
         Map<SourcePlugin, Map<String, String>> settings = new java.util.IdentityHashMap<>();
-        enabled.forEach(p -> settings.put(p, props.settingsFor(p.manifest().name()).settings()));
+        enabled.forEach(p -> {
+            Map<String, String> own = props.settingsFor(p.manifest().name()).settings();
+            if (own == null) {
+                LOG.warn("connector {} has no settings (drishti.sources.plugins.{}.settings is absent): it starts with none", p.manifest().name(), p.manifest().name());
+            }
+            settings.put(p, own == null ? Map.of() : own);
+        });
         props.connectors().forEach((name, c) -> {
             applied.put(name, c);
             order.add(name);

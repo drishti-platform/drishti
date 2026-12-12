@@ -1,0 +1,139 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+rachana: 1.3
+sutra: project-desk
+version: 1
+libraries: [core@1]
+description: "A project's desk: its tasks; a click opens the task's schedule under its row, with the vendor and its budget beside."
+doc:
+  summary: "A project's tasks; a click opens a task's schedule under its row, its vendor and budget beside"
+  description: >-
+    The tasks of one project. Clicking a task fires open with the task's id and its vendor: the task's schedule opens under the row
+    (read from the task itself), and the vendor and its budget with the spend by phase fill the right column. A new click replaces
+    them; until the first click the right column says what to do. Everything is read as the reader: a vendor masked for the reader
+    stays masked, and the vendor and budget panels that would follow it say "hidden for you".
+  params: {}
+  emits: []
+  expects: []
+  examples:
+    - "/v/project-tasks/PRJ-ATLAS?sutra=project-desk"
+  category: "Project desk"
+  tags: ["project-tasks", "project-desk", "record"]
+  use-when: "You have one project (its id, or a link from another screen) and want to read its tasks."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One project record (kind project-tasks); the page reads PROJECT, TASK_COUNT, ESTIMATE, TASK_TYPES, LAST_DUE, TASKS."
+  example: "/v/project-tasks/PRJ-ATLAS?sutra=project-desk"
+  see-also: []
+  keywords: ["project tasks", "project desk"]
+  since: "2.9.11"
+match: { kind: project-tasks, priority: 1 }
+title: { pill: "Project desk", id: $.PROJECT }
+strip:
+  - { label: Tasks, bind: $.TASK_COUNT, emphasis: true }
+  - { label: Estimate (all currencies), bind: $.ESTIMATE, fmt: compact }
+  - { label: Task types, bind: "size($.TASK_TYPES)" }
+  - { label: Last due, bind: $.LAST_DUE, fmt: date }
+panels:
+  - use: row-picker@1
+    with: { id: trades, title: Tasks of the project, rows: $.TASKS, event: open, key: TASK_ID, key-label: Task, ref: VENDOR,
+            a: TASK_TYPE, a-label: Type, b: VENDOR, b-label: Vendor, amount: ESTIMATE, amount-label: Estimate,
+            date: DUE_DATE, date-label: Due, empty: No tasks in this project, code: TSK }
+    form:                                     # RACHANA_REFERENCE.md 10: edit a task beside the table, start a new one in a drawer
+      title: Edit task
+      key: task_id
+      edit: beside
+      new: drawer
+      new-label: New task
+      save:                                   # write-back (ADMIN_GUIDE.md 18.1): Submit sends a task's correction, kept in Drishti
+        kind: task                            # over the tracker's value (an overlay), after one approver (never the submitter)
+        target: overlay
+        approval: one
+        reason: required
+      steps: [ { id: who, label: Who }, { id: what, label: What }, { id: check, label: Check } ]
+      fields:
+        - { id: task_id, label: Task, bind: TASK_ID, readonly: true, reason: "set by the tracker", new: false }
+        - id: vendor
+          label: Vendor
+          bind: VENDOR
+          type: lookup
+          required: true
+          readonly: true
+          step: who
+          options:
+            source: { pack: workplan, kind: budget, where: "nonblank(@.VENDOR)" }
+            value: VENDOR
+            label: VENDOR_NAME
+            carry: [LIMIT, USED]
+        - { id: task_type, label: Type, bind: TASK_TYPE, type: enum, options: [FEATURE, BUGFIX, RESEARCH, MIGRATION, REVIEW, DOCS], readonly: true,
+            reason: "the type is fixed once created", required: true, step: what }
+        - id: team
+          label: Owned by
+          bind: TEAM
+          type: entity                        # a linked record of another kind: its id kept, its name shown
+          readonly: true
+          reason: "the owning team is fixed once created"
+          step: who
+          options: { source: { pack: workplan, kind: team }, label: NAME }
+        - { id: estimate, label: Estimate, bind: ESTIMATE, type: money, currency: currency, min: 0, required: true, fmt: amount0, step: what }
+        - { id: currency, label: Currency, bind: CURRENCY, type: enum, options: [USD, EUR, GBP, JPY, CHF, CAD, AUD], step: what }
+        - { id: setup_fee, label: Setup fee, bind: SETUP_FEE, type: money, currency: currency, min: 0, default: "=estimate * 0.001",
+            fmt: amount0, step: what }
+        - { id: started_at, label: Started, bind: STARTED_AT, type: datetime, tz: Europe/London, step: what }
+        - { id: due_date, label: Due, bind: DUE_DATE, type: date, min: today, required: true, step: what }
+        - { id: status, label: Status, bind: STATUS, type: enum, options: [PLANNED, ACTIVE, REVIEW, DONE], editable-by: [reviewer],
+            new: false }
+        - { id: comment, label: Comment, bind: COMMENT, type: textarea, max-length: 500, placeholder: Reason for the change, step: check }
+      rules:
+        - { rule: "estimate <= 30000", severity: warn, fields: [estimate],
+            message: "Above the project ceiling of 30,000: a second approver is needed." }
+        - { rule: "not (estimate > 30000 and empty(comment))", fields: [comment],
+            message: "Say why the task is above the project ceiling: the second approver reads it." }
+      hints:
+        - { label: "Spend after this task", value: "vendor.USED + estimate", of: "vendor.LIMIT", fmt: amount0, step: what }
+    children:
+      - place: expand-row
+        source: { pack: workplan, kind: task, id: "@parent.open.id" }
+        waits: Pick a task to see its schedule
+        panels:
+          - use: cashflow-ladder@1
+            with: { id: flows, title: "Schedule of ${@parent.open.id}", rows: $src.STEPS, date: DUE, type: PAYMENT_TYPE, amount: AMOUNT }
+  - id: vendor
+    kind: kv
+    title: Vendor
+    area: right
+    source: { pack: workplan, kind: vendor, id: "@trades.open.ref" }
+    waits: Pick a task to see its vendor and budget
+    columns:
+      - { label: Name, bind: $src.NAME }
+      - { label: Rating, bind: $src.RATING }
+      - { label: Sector, bind: $src.SECTOR }
+      - { label: Country, bind: $src.COUNTRY }
+  - id: limit
+    kind: kv
+    title: Budget
+    area: right
+    source: { pack: workplan, kind: budget, where: "@.VENDOR == @trades.open.ref", limit: 1 }
+    waits: Pick a task to see its vendor and budget
+    columns:
+      - { label: Measure, bind: "$src[0].MEASURE" }
+      - { label: Limit, bind: "$src[0].LIMIT", fmt: compact }
+      - { label: Used, bind: "$src[0].USED", fmt: compact }
+      - { label: Utilisation, bind: "$src[0].UTILISATION", fmt: pct0 }
+      - { label: Status, bind: "$src[0].STATUS", tone: status }
+  - use: ranked-bars@1
+    with: { id: buckets, title: Spend by phase, rows: "$src[0].BUCKETS", label: BUCKET, value: UTILISATION, fmt: pct0, area: right }
+    source: { pack: workplan, kind: budget, where: "@.VENDOR == @trades.open.ref", limit: 1 }
+    waits: Pick a task to see its vendor and budget
+  - { use: data-provenance@1 }

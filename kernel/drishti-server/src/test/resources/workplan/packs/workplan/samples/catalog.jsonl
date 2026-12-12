@@ -1,0 +1,39 @@
+{"kind":"task","id":"TSK-1001","title":"TSK-1001","subtitle":"Task · TRACKER · FEATURE · VND-ACME · OWN-ANA · USD 4,000"}
+{"kind":"task","id":"TSK-1002","title":"TSK-1002","subtitle":"Task · TRACKER · BUGFIX · VND-BRIGHT · OWN-BOB · USD 12,500"}
+{"kind":"task","id":"TSK-1003","title":"TSK-1003","subtitle":"Task · TRACKER · RESEARCH · VND-CEDAR · OWN-CAL · USD 26,000"}
+{"kind":"task","id":"TSK-1004","title":"TSK-1004","subtitle":"Task · TRACKER · MIGRATION · VND-DUNMORE · OWN-ANA · USD 9,000"}
+{"kind":"task","id":"TSK-1005","title":"TSK-1005","subtitle":"Task · TRACKER · REVIEW · VND-ACME · OWN-BOB · USD 18,000"}
+{"kind":"task","id":"TSK-1006","title":"TSK-1006","subtitle":"Task · TRACKER · DOCS · VND-BRIGHT · OWN-CAL · USD 3,500"}
+{"kind":"task","id":"TSK-1007","title":"TSK-1007","subtitle":"Task · TRACKER · FEATURE · VND-CEDAR · OWN-ANA · USD 21,000"}
+{"kind":"task","id":"TSK-1008","title":"TSK-1008","subtitle":"Task · TRACKER · BUGFIX · VND-DUNMORE · OWN-BOB · USD 15,500"}
+{"kind":"task","id":"TSK-1009","title":"TSK-1009","subtitle":"Task · TRACKER · RESEARCH · VND-ACME · OWN-CAL · USD 7,200"}
+{"kind":"task","id":"TSK-1010","title":"TSK-1010","subtitle":"Task · TRACKER · MIGRATION · VND-BRIGHT · OWN-ANA · USD 27,500"}
+{"kind":"task","id":"TSK-1011","title":"TSK-1011","subtitle":"Task · TRACKER · REVIEW · VND-CEDAR · OWN-BOB · USD 6,400"}
+{"kind":"task","id":"TSK-1012","title":"TSK-1012","subtitle":"Task · TRACKER · DOCS · VND-DUNMORE · OWN-CAL · USD 11,800"}
+{"kind":"vendor","id":"VND-ACME","title":"VND-ACME","subtitle":"Vendor · Acme Supplies"}
+{"kind":"vendor","id":"VND-BRIGHT","title":"VND-BRIGHT","subtitle":"Vendor · Brightline Studio"}
+{"kind":"vendor","id":"VND-CEDAR","title":"VND-CEDAR","subtitle":"Vendor · Cedar Analytics"}
+{"kind":"vendor","id":"VND-DUNMORE","title":"VND-DUNMORE","subtitle":"Vendor · Dunmore Logistics"}
+{"kind":"team","id":"TM-NY","title":"TM-NY","subtitle":"Team · New York delivery team"}
+{"kind":"team","id":"TM-LDN","title":"TM-LDN","subtitle":"Team · London design team"}
+{"kind":"team","id":"TM-TOR","title":"TM-TOR","subtitle":"Team · Toronto data team"}
+{"kind":"budget","id":"BUD-ACME","title":"BUD-ACME","subtitle":"Budget · Acme Supplies · VND-ACME"}
+{"kind":"budget","id":"BUD-BRIGHT","title":"BUD-BRIGHT","subtitle":"Budget · Brightline Studio · VND-BRIGHT"}
+{"kind":"budget","id":"BUD-CEDAR","title":"BUD-CEDAR","subtitle":"Budget · Cedar Analytics · VND-CEDAR"}
+{"kind":"budget","id":"BUD-DUNMORE","title":"BUD-DUNMORE","subtitle":"Budget · Dunmore Logistics · VND-DUNMORE"}
+{"kind":"project-tasks","id":"PRJ-ATLAS","title":"PRJ-ATLAS","subtitle":"Project · tasks"}
+{"kind":"project-tasks","id":"PRJ-BORNEO","title":"PRJ-BORNEO","subtitle":"Project · tasks"}
+{"kind":"work-package","id":"WP-ATLAS-NY","title":"WP-ATLAS-NY","subtitle":"Work package · VND-ACME · 6 tasks"}
+{"kind":"work-package","id":"WP-ATLAS-LDN","title":"WP-ATLAS-LDN","subtitle":"Work package · VND-ACME · 6 tasks"}
+{"kind":"task-cost","id":"COST-TSK-1001","title":"COST-TSK-1001","subtitle":"Task cost · TSK-1001 · VND-ACME"}
+{"kind":"task-cost","id":"COST-TSK-1002","title":"COST-TSK-1002","subtitle":"Task cost · TSK-1002 · VND-BRIGHT"}
+{"kind":"task-cost","id":"COST-TSK-1003","title":"COST-TSK-1003","subtitle":"Task cost · TSK-1003 · VND-CEDAR"}
+{"kind":"task-cost","id":"COST-TSK-1004","title":"COST-TSK-1004","subtitle":"Task cost · TSK-1004 · VND-DUNMORE"}
+{"kind":"task-cost","id":"COST-TSK-1005","title":"COST-TSK-1005","subtitle":"Task cost · TSK-1005 · VND-ACME"}
+{"kind":"task-cost","id":"COST-TSK-1006","title":"COST-TSK-1006","subtitle":"Task cost · TSK-1006 · VND-BRIGHT"}
+{"kind":"task-cost","id":"COST-TSK-1007","title":"COST-TSK-1007","subtitle":"Task cost · TSK-1007 · VND-CEDAR"}
+{"kind":"task-cost","id":"COST-TSK-1008","title":"COST-TSK-1008","subtitle":"Task cost · TSK-1008 · VND-DUNMORE"}
+{"kind":"task-cost","id":"COST-TSK-1009","title":"COST-TSK-1009","subtitle":"Task cost · TSK-1009 · VND-ACME"}
+{"kind":"task-cost","id":"COST-TSK-1010","title":"COST-TSK-1010","subtitle":"Task cost · TSK-1010 · VND-BRIGHT"}
+{"kind":"task-cost","id":"COST-TSK-1011","title":"COST-TSK-1011","subtitle":"Task cost · TSK-1011 · VND-CEDAR"}
+{"kind":"task-cost","id":"COST-TSK-1012","title":"COST-TSK-1012","subtitle":"Task cost · TSK-1012 · VND-DUNMORE"}

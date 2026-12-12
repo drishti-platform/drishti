@@ -371,7 +371,13 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
         # the repository's own copy of the parent (a project that names it by version only finds this one) is managed the same way
         pgroup, pver = coordinates(artifact_folder(root, API_MARK + "java/drishti-module-parent"), version)
         rp = repo.joinpath(*pgroup.split("."), "drishti-module-parent", pver, f"drishti-module-parent-{pver}.pom")
-        rp.write_text(manage(rp.read_text(encoding="utf-8"), libs), encoding="utf-8")
+        rp.write_text(manage(stamp_framework_version(rp.read_text(encoding="utf-8"), version), libs), encoding="utf-8")
+    else:
+        # no kernel library list: the repository's copy still carries the framework revision, never 'unset-run-the-sdk-build'
+        pgroup, pver = coordinates(artifact_folder(root, API_MARK + "java/drishti-module-parent"), version)
+        rp = repo.joinpath(*pgroup.split("."), "drishti-module-parent", pver, f"drishti-module-parent-{pver}.pom")
+        if rp.is_file():
+            rp.write_text(stamp_framework_version(rp.read_text(encoding="utf-8"), version), encoding="utf-8")
     if framework and local_repo is not None:
         # the stamped parent also goes into the local Maven repository the build was given: drishti-api's own build installs the same coordinates
         # with drishti.framework.version unset, and a module project that resolves its parent there would fail on it

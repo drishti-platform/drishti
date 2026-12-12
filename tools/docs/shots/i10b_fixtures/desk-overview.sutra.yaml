@@ -1,0 +1,62 @@
+rachana: 1.7
+sutra: desk-overview
+version: 1
+description: "MTM by desk, notional over time and the trades behind them."
+page:
+  title: Desk overview
+model: "trades-basic@1"
+selection: single
+interact: filter
+pages:
+  - id: overview
+    title: Overview
+    layout:
+      grid: placed
+    panels:
+      - id: trades
+        kind: metric
+        title: Trades
+        at: { x: 0, "y": 0, w: 3, h: 2 }
+        wells:
+          values: [Trades]
+      - id: notional
+        kind: metric
+        title: Notional
+        at: { x: 3, "y": 0, w: 3, h: 2 }
+        wells:
+          values: [Notional]
+      - id: mtm
+        kind: metric
+        title: Mark to market
+        at: { x: 6, "y": 0, w: 3, h: 2 }
+        wells:
+          values: [MTM]
+      - id: average
+        kind: metric
+        title: Average MTM per trade
+        at: { x: 9, "y": 0, w: 3, h: 2 }
+        wells:
+          values: [Average MTM per trade]
+      - id: mtm-by-desk
+        kind: chart
+        type: bar
+        horizontal: true
+        title: MTM by desk
+        at: { x: 0, "y": 2, w: 6, h: 5 }
+        wells:
+          axis: [trade.DESK]
+          values: [MTM]
+      - id: notional-by-date
+        kind: chart
+        type: line
+        title: Notional by trade date
+        at: { x: 6, "y": 2, w: 6, h: 5 }
+        wells:
+          axis: [trade.TRADE_DATE]
+          values: [Notional]
+      - id: trades-table
+        kind: table
+        title: Trades by desk and currency
+        at: { x: 0, "y": 7, w: 12, h: 5 }
+        wells:
+          columns: [trade.DESK, trade.CURRENCY, Trades, Notional, MTM]

@@ -104,6 +104,7 @@ sections:
               { slug: bi-groupings, doc: guides/bi/GROUPINGS_AND_ANALYTICS.md, title: "Groupings and analytics", icon: diagram-2, summary: "The groupings and analytics computed instead of stored: LEIG, LEIC, SIC, ECG, PXH and the USEQ ratios, their data contract and how they are computed; with the tutorial." },
           ] }
           - { slug: docs-tutorials-26-your-home, domain: core, doc: tutorials/26-your-home.md, title: "Your Home tutorial", icon: mortarboard, kind: tutorial, summary: "Hands-on steps: open your Home, pick a layout, arrange and hide a panel, read the Home's YAML, add a layout of your own, a panel with requires, and the Home on a phone." }
+          - { slug: docs-tutorials-28-the-phone-top-bar, domain: core, doc: tutorials/28-the-phone-top-bar.md, title: "The phone top bar tutorial", icon: mortarboard, kind: tutorial, summary: "Hands-on steps: read the one-row bar on a narrow window, go to a page, pause live updates, choose a business day, the theme and search, and close a sheet by finger and by key." }
       - title: "World and public data"
         words: [FUND, WDI]
         guides:

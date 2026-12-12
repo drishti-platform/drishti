@@ -461,6 +461,7 @@ files:
   - {path: 'docs/tutorials/25-computed-panels.md', class: keep, lane: A}
   - {path: 'docs/tutorials/26-your-home.md', class: keep, lane: A}
   - {path: 'docs/tutorials/27-switches-and-connector-edits.md', class: keep, lane: A}
+  - {path: 'docs/tutorials/28-the-phone-top-bar.md', class: keep, lane: A}
   - {path: 'docs/tutorials/README.md', class: generate, lane: A, tool: 'tools/docs/help_map.py'}
   - {path: 'drishti-console/README.md', class: note, lane: C}
   - {path: 'drishti-console/web/guides/developer.md', class: merge, lane: A}

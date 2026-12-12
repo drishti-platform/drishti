@@ -310,7 +310,7 @@ $ drishti.py bi catalogue list --q world --kind report
 Open a report from the catalogue (its page has **Open the report**), with `BI <report> <GO>`, or at `/bi/r/<id>` (and `/bi/r/<id>/<page>`).
 The shipped **World economics** and **Region economics** read the two stored sample models; a live report is section 13.
 
-The toolbar holds the **business date** (empty: the latest the data has; section 7), **Bookmarks** (saved states of the report), *Click a
+The toolbar holds the **business date** (empty: the latest the data has; section 7), the **star** (the report's bookmarks: saved states of the report), *Click a
 mark to* **filter the page** or **highlight**, and **Reset**; the filters in force are chips under the page tabs. Every visual has a header
 with its title and the buttons that fit it, and a line under it with the rows that came back, the milliseconds the question took (or "from
 the cache") and the layer that answered (`columns`, `rollup`, `direct`, `live`); *masked* is added when a column was masked for you.
@@ -326,6 +326,8 @@ the cache") and the layer that answered (`columns`, `rollup`, `direct`, `live`);
 
 * **Show the rows** (`r`) replaces the visual with the rows behind it (every column of the table it reads; the selected mark's rows when one
   is selected); **Show as a table** (`t`) shows the visual's own numbers, and is what a screen reader reads. Masked columns read `•••` here too.
+
+* **The card of a mark.** A visual whose report names a tooltip page (`tooltip: <page id>`) opens a **card** when you tap a mark or focus it and press `Enter`; hovering alone opens nothing. On a wide screen the card is anchored to the mark; on a phone it is a sheet from the bottom over a scrim. Its panels are the tooltip page's visuals, each asked of the server with the mark carried as a filter, so every figure is the engine's and yours alone (your masks and row rules apply). The card has **Drill through** (when the visual names a drill-through page), and **Close**; `Esc` closes it and the focus goes back to the mark. There is no *Filter page* button: choosing the mark already filters the page.
 
 * **Drill through.** A visual whose report names a drill-through page offers *Drill through to ...* once a mark is selected: that page
   opens with the value carried as a chip (in the address, `?carry=...`, so the link can be shared) and a **Back** button. A record's key in a
@@ -865,7 +867,7 @@ You should see twelve slices and the title `(top 12)`. The server ranks the econ
 
 **Bookmarks** save a state. **In the UI**, in the designer, select nothing (click the empty canvas) and open **Format**: under **Bookmarks** type a name, set the slicer choices you want kept (a relative-date slicer offers its windows), and press **Save this page as a bookmark**; it keeps the page, the filters of the Filters pane and those slicer choices. Each saved bookmark can be renamed in place, updated from the page's filters again, or removed.
 
-**In the YAML** they are `bookmarks:` (a name, a page, slicer choices and filters). Either way they appear in the **Bookmarks** box of the viewer's toolbar. In your copy of World economics add the bookmark `Europe only`, then choose it:
+**In the YAML** they are `bookmarks:` (a name, a page, slicer choices and filters). Either way they are listed in the **star menu** in the report's header (the star button; the saved view you are on is marked), where a reader also finds **Save current view**. In your copy of World economics add the bookmark `Europe only`, then choose it:
 
 ```yaml
 bookmarks:
@@ -904,6 +906,22 @@ pages:
 $ python3 tools/drishti.py bi mq --model world-economics@1 --select economies.NAME \
     --measures "GDP (USD bn),Population (m)" --where economies.NAME=Australia
 ```
+
+**Check the card and the star.** Give the bar of Step 5 a tooltip page and a bookmark, then open them. **In the UI**: in the designer select the bar, Format, *Tooltip*, **New tooltip page**, and put a card of `Economies` on it; select nothing, Format, *Bookmarks*, name `Europe only`, **Save this page as a bookmark**. **In the YAML**:
+
+```yaml
+pages:
+  - id: world
+    visuals:
+      - { id: bar-1, type: bar, wells: { axis: [economies.REGION_NAME], values: [GDP (USD bn)] }, tooltip: tip1, drillthrough: { page: region, field: economies.REGION_NAME } }
+  - { id: tip1, title: Tooltip 1, tooltip: true, visuals: [ { id: card-1, type: card, at: { x: 0, y: 0, w: 6, h: 2 }, wells: { values: [Economies] } } ] }
+bookmarks:
+  - { name: Europe only, page: world, slicers: {}, filters: [{ field: economies.REGION_NAME, op: in, values: [Europe & Central Asia] }] }
+```
+
+Open the report, tap a bar: you should see a card with the number of economies of that region, with **Drill through** and **Close**. Press `Esc`: it closes and the bar has the focus. Open the star in the header and choose `Europe only`: the page filters as for a slicer. There is no command-line form of the card (it is a screen); the figure it shows is the same as `drishti.py bi mq --model world-economics@1 --select economies.REGION_NAME --measures "Economies"`.
+
+Screenshots needed (`tools/docs/shots/t10.py`, a new shot): the card on a wide screen, the card as a sheet at 390 px, the open star menu.
 
 ### Step 10 · On a phone
 

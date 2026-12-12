@@ -24,7 +24,7 @@
 
 features:
   # Start and analyse (core)
-  - { id: F1, name: Find anything, domain: core, lenses: all, guide: guides/USER_GUIDE.md, budget: 1200, tutorial: tutorials/01-first-15-minutes.md, tutorial-parts: [tutorials/02-look-up-anything.md, tutorials/03-query-by-form.md, tutorials/04-share-and-collaborate.md, tutorials/05-an-entity-over-time.md, tutorials/26-your-home.md], tutorial-budget: 1400 }
+  - { id: F1, name: Find anything, domain: core, lenses: all, guide: guides/USER_GUIDE.md, budget: 1200, tutorial: tutorials/01-first-15-minutes.md, tutorial-parts: [tutorials/02-look-up-anything.md, tutorials/03-query-by-form.md, tutorials/04-share-and-collaborate.md, tutorials/05-an-entity-over-time.md, tutorials/26-your-home.md, tutorials/28-the-phone-top-bar.md], tutorial-budget: 1400 }
   - { id: F2, name: "Business intelligence: pivot, tables, reports, Notebook, groupings", domain: core, lenses: all, guide: guides/bi/README.md, budget: 13000, tutorial: none }
   - { id: F5, name: AI assistant, domain: core, lenses: all, guide: guides/ADMIN_GUIDE.md, budget: 700, tutorial: tutorials/10-ai-assistant.md, tutorial-budget: 400 }
   - { id: F6, name: Corrections and approvals, domain: core, lenses: all, guide: guides/ADMIN_GUIDE.md, budget: 600, tutorial: none }

@@ -85,7 +85,7 @@ _PROCESS = ("subprocess.run", "subprocess.Popen", "subprocess.check_output", "su
 def _walk(base: Path, suffixes: tuple[str, ...]):
     """The files of a tree with these suffixes, folders of ``SKIP_DIRS`` never entered (the tree holds a data lake)."""
     for dp, dns, fns in os.walk(base):
-        dns[:] = sorted(d for d in dns if d not in SKIP_DIRS)
+        dns[:] = sorted(d for d in dns if d not in SKIP_DIRS and not (d == "sdk" and Path(dp) == ROOT))   # /sdk/ at the root is generated build output (git-ignored)
         for n in sorted(fns):
             if n.endswith(suffixes):
                 yield Path(dp) / n

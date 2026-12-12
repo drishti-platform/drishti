@@ -154,15 +154,6 @@ class ViewEquivalenceTest {
             }
         }
         r.add("DRISHTI_DELTA_ROOT", lake::toString);
-        // the public-sector packs read their own lakes (worldlake, newslake: the shipped config/lakes files); each root is the one test lake the packs' tables
-        // were built into, as the demo lake's is (the same arrangement as H2LakePanelEquivalenceTest)
-        Path own = Files.createDirectories(TestRun.root().resolve(Path.of("view-equivalence-lakes", "delta")));
-        for (String named : new String[] {"worldlake", "newslake"}) {
-            Files.deleteIfExists(own.resolve(named));
-            Files.createSymbolicLink(own.resolve(named), lake);
-            String root = own.resolve(named).toString();
-            r.add("lake." + named + ".root", () -> root);
-        }
         r.add("drishti.sources.connectors-dir", connectors::toString);
         r.add("drishti.tables.root", TABLES::toString);
         r.add("drishti.homes.dir", () -> Path.of(TestRoots.repo(), "config", "homes").toString());

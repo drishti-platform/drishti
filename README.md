@@ -27,7 +27,7 @@ on one machine or a cluster. Drishti never invents a number: it shows what its s
 plain JavaScript libraries for a grid with a pivot, charts, maps, forms and live tables. Together they give BI-style dashboards and
 reports, and they make GenUI safe: an AI assistant writes a Sutra through MCP tools, Rachana checks and compiles it, Elements draws it,
 with no generated code to trust. The same parts work outside Drishti: Rachana and Elements in your own Flask or FastAPI application
-([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.7.0/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
+([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
 Lake as a Delta and Iceberg library in Java or Python, Tools as shared Java utilities.
 
 **Ask.** Type a question on the command line (`ask <question>`) and the answer opens as a generated board that you can keep and save as a Sutra
@@ -192,22 +192,22 @@ The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA
 
 <!-- code-volume:begin -->
 
-*Measured 2026-12-10 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
+*Measured 2026-12-12 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
 
 | Language | Lines | Files |
 |---|---|---|
-| Java, product | 331k | 1,739 |
-| Java, tests | 154k | 1,007 |
-| Python, product (console, tools, loaders, feeds) | 145k | 709 |
-| Python, tests | 117k | 714 |
-| JavaScript, product (console and its own Elements libraries) | 213k | 707 |
-| JavaScript, tests | 999 | 10 |
-| CSS | 19k | 159 |
-| HTML (templates and pages) | 32k | 292 |
-| YAML: configuration, Sutras, data contracts | 81k | 985 |
-| Markdown: guides, tutorials, design | 188k | 290 |
+| Java, product | 336k | 1,764 |
+| Java, tests | 160k | 1,045 |
+| Python, product (console, tools, loaders, feeds) | 147k | 722 |
+| Python, tests | 119k | 727 |
+| JavaScript, product (console and its own Elements libraries) | 197k | 799 |
+| JavaScript, tests | 1.0k | 10 |
+| CSS | 18k | 162 |
+| HTML (templates and pages) | 33k | 294 |
+| YAML: configuration, Sutras, data contracts | 82k | 1,001 |
+| Markdown: guides, tutorials, design | 213k | 381 |
 
-About **740k lines of product code** and **272k lines of tests** (37% of the product code), with **188k lines of documentation**.
+About **731k lines of product code** and **281k lines of tests** (38% of the product code), with **213k lines of documentation**.
 
 | What | Count |
 |---|---|
@@ -215,16 +215,16 @@ About **740k lines of product code** and **272k lines of tests** (37% of the pro
 | Modules (`.dmod`) | 4: external_data, market_data, news_and_events, reference_data |
 | Lenses | 5: world, markets, publicsector, cio, oversight |
 | Functions a module declares | 85 (37 external_data, 21 market_data, 10 news_and_events, 17 reference_data); every other command word is the kernel's |
-| Console routes | 595 |
-| Server REST handlers | 687 |
+| Console routes | 598 |
+| Server REST handlers | 702 |
 | Drishti's own Elements libraries (Drishti Elements itself: vendored) | 1 libraries, 10 ES modules |
 | Domain packs | 13: external_data 7, market_data 1, news_and_events 3, reference_data 2 |
 | Sutras in the shipped packs | 87 |
 | Connectors | 13 plugins (a driver or native library each) and 9 built-in types |
 | Feeds | 13 |
 | Lake files | 6 |
-| Test files | 1,555: Java 918, console 287, browser 149, tools 195, JavaScript 6 |
-| Documents under docs/ | 214 (20 guides, 18 tutorials) |
+| Test files | 1,605: Java 956, console 292, browser 152, tools 199, JavaScript 6 |
+| Documents under docs/ | 388 (20 guides, 19 tutorials) |
 
 <!-- code-volume:end -->
 

@@ -19,7 +19,7 @@ Each release lists what changed, by library. One version for every library: the 
 
 ## 4.0.0 (2026-12-12)
 
-**Part of Drishti i10b (2026-12-12).** Elements 4.0.0 is the one pack every product of the release pins (no `-dev` label): Rachana 1.8.0, Rūpaka 0.10.0, Banking 1.2.0, Genomics 0.1.3, the GenUI sample 1.3.0 and the framework (revision 2.9.11.i10b). The versions that go together are the index repository's `COMPATIBILITY.md`, row `i10b`.
+**Part of Drishti i10b (2026-12-12).** Elements 4.0.0 is the one pack every product of the release pins (no `-dev` label). The versions that go together are the index repository's `COMPATIBILITY.md`, row `i10b`.
 
 **Upgrade from 3.8.1.** The nine old library names (`drishti-core`, `drishti-grid`, the rest) are gone: a page names the fine libraries that replaced them (`docs/LIBRARIES.md`, `tools/elements/migrate.py`). A fix after this release is 4.0.1 with a full consumer re-pin.
 

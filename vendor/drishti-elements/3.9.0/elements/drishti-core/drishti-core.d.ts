@@ -222,6 +222,7 @@ export interface NumberOptions {
   grouping?: boolean;
   sign?: ('auto' | 'always' | 'never');
   minus?: string;
+  scaleUpTo?: number;
   scale?: number;
   prefix?: string;
   suffix?: string;

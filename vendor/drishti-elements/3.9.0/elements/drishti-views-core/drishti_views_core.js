@@ -201,11 +201,13 @@
       return h(doc, 'button', { cls: 'dv-link dv-link-button', attrs: Object.assign({ type: 'button' }, attrs), on: { click: () => ctx.open(link) } }, [content]);
     }
     function cellMask(cell) { return cell && isMasked(cell.masked) ? cell.masked : null; }
+    function unit(v) { return typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : null; }
     function drawCell(ctx, cell, tag) {
       cell = cell || {};
       const items = textList(cell), url = items ? null : externalUrl(cell), inactive = cell.tone === 'inactive' && !cellMask(cell);
       const text = typeof cell.text === 'string' && cell.text !== '' ? cell.text : DASH, mask = cellMask(cell);
-      const cls = ['dv-cell', toneClass(cell.tone), cell.emphasis ? 'dv-emph' : '', mask ? 'dv-masked' : ''].filter(Boolean).join(' ');
+      const bar = unit(cell.bar), level = unit(cell.level);      // contract 1.7: the server's data bar and colour scale (0 to 1), never worked out here
+      const cls = ['dv-cell', toneClass(cell.tone), cell.emphasis ? 'dv-emph' : '', mask ? 'dv-masked' : '', bar !== null && !mask ? 'dv-cell-bar' : '', level !== null && !mask ? 'dv-cell-heat' : ''].filter(Boolean).join(' ');
       const doc = ctx.doc;
       let content = text;
       if (mask) { content = maskChip(doc, mask, { compact: true }); }
@@ -217,6 +219,9 @@
       const inner = cell.link && typeof cell.link === 'object' ? linkTo(ctx, cell.link, content, mask ? maskLabel(mask) : undefined) : rhref ? h(doc, 'a', { cls: 'dv-link', text: text, attrs: { href: rhref, 'data-route': ref.route || null }, on: { click: (e) => { if (!ctx.route(ref)) { e.preventDefault(); } } } }) : content;
       const node = h(doc, tag || 'span', { cls: cls }, [inner]);
       if (typeof cell.path === 'string' && cell.path) { node.setAttribute('data-path', cell.path); }      // the explain and lineage hooks of a host read it
+      if (bar !== null && !mask) { node.style.setProperty('--dv-bar', String(bar)); }
+      if (level !== null && !mask) { node.style.setProperty('--dv-level', String(level)); }
+      if (typeof cell.icon === 'string' && cell.icon && !mask) { iconInto(ctx, node, cell.icon); }      // contract 1.7: an icon name of the one icon set; the text beside it names the thing
       if (typeof cell.sub === 'string' && cell.sub) { node.appendChild(h(doc, 'span', { cls: 'dv-sub', text: cell.sub })); }      // contract 1.5: a second, quieter line, never formatted or toned
       if (inactive) {                                  // colour is never the whole signal: the words, hidden visually, and a tooltip
         node.setAttribute('title', say(ctx.messages, 'inactiveTitle'));
@@ -241,7 +246,7 @@
     function updateCell(ctx, node, cell) {
       cell = cell || {};
       const hadLink = !!node.querySelector('.dv-link'), hasLink = !!((cell.link && typeof cell.link === 'object') || (cell.route && typeof cell.route === 'object'));
-      if (hadLink || hasLink || cellMask(cell) || textList(cell) || externalUrl(cell) || cell.tone === 'inactive' || cell.sub || node.querySelector('.drishti-visually-hidden, .dv-chips, .dv-sub') || /(^|\s)dv-masked(\s|$)/.test(node.className)) {      // a link or a mask, before or now: drawn again
+      if (hadLink || hasLink || cellMask(cell) || textList(cell) || externalUrl(cell) || cell.tone === 'inactive' || cell.sub || unit(cell.bar) !== null || unit(cell.level) !== null || cell.icon || node.querySelector('.drishti-visually-hidden, .dv-chips, .dv-sub, .dv-ic') || /(^|\s)dv-cell-(bar|heat)(\s|$)/.test(node.className) || /(^|\s)dv-masked(\s|$)/.test(node.className)) {      // a link or a mask, before or now: drawn again
         const fresh = drawCell(ctx, cell, node.tagName.toLowerCase());
         node.replaceWith(fresh);
         return fresh;
@@ -460,6 +465,7 @@
   __m["src/drishti_views-words.js"] = (function () {
     var h = __lib("drishti-kernel").h;
     var formatCount = __lib("drishti-values").formatCount;
+    var sparkline = __lib("drishti-visual").sparkline;
     var defineKind = __m["src/drishti_views-kinds.js"].defineKind;
     var drawCell = __m["src/drishti_views-cells.js"].drawCell, updateCell = __m["src/drishti_views-cells.js"].updateCell, linkTo = __m["src/drishti_views-cells.js"].linkTo, safeHref = __m["src/drishti_views-cells.js"].safeHref, toneClass = __m["src/drishti_views-cells.js"].toneClass, say = __m["src/drishti_views-cells.js"].say;
     var marksOf = __m["src/drishti_views-state.js"].marksOf, clickable = __m["src/drishti_views-state.js"].clickable;
@@ -522,10 +528,20 @@
           if (vl) { box.append(h(doc, 'span', { cls: 'dv-metric-label', text: vl })); }
           const mv = m.value || {}, md = m.delta && typeof m.delta === 'object' ? m.delta : null;
           box.setAttribute('role', 'group');
+          if (Array.isArray(m.spark) && m.spark.length) { box.setAttribute('data-spark', m.spark.join(',')); } else { box.removeAttribute('data-spark'); }      // contract 1.7: what the series was, to see a change on a live patch
           box.setAttribute('aria-label', (panel.title || panel.id) + ': ' + (typeof mv.text === 'string' ? mv.text : '') + (m.unit ? ' ' + m.unit : '') + (md ? ', ' + say(ctx.messages, 'change') + ' ' + (md.text || '') : ''));
           const line = h(doc, 'div', { cls: 'dv-metric-line' }, [value, typeof m.unit === 'string' && m.unit ? h(doc, 'span', { cls: 'dv-metric-unit', text: m.unit }) : null]);
           box.append(line);
           if (m.delta) { const dl = drawCell(ctx, m.delta, 'span'); dl.classList.add('dv-metric-delta'); box.append(dl); }
+          const series = Array.isArray(m.spark) ? m.spark.filter((x) => typeof x === 'number' && isFinite(x)) : [];      // contract 1.7: the server's series, every point written
+          if (series.length > 1) {
+            const svg = sparkline(doc, series, undefined, 'dv');
+            svg.setAttribute('preserveAspectRatio', 'none');
+            svg.setAttribute('class', 'dv-spark dv-spark-m dv-metric-spark');
+            svg.setAttribute('role', 'img');
+            svg.setAttribute('aria-label', 'from ' + series[0] + ' to ' + series[series.length - 1]);
+            box.append(svg);
+          }
           if (typeof m.caption === 'string' && m.caption) { box.append(h(doc, 'div', { cls: 'dv-metric-caption', text: m.caption })); }
         };
         draw(d);
@@ -535,7 +551,7 @@
           update(p) {
             const m = p.data || {}, v = box.querySelector('.dv-metric-value'), dl = box.querySelector('.dv-metric-delta');
             panel = p;
-            if (!v || !!m.delta !== !!dl || !!box.querySelector('.dv-metric-label') !== !!(m.value && m.value.label) || (m.value && m.value.label)) { draw(m); return; }
+            if (!v || !!m.delta !== !!dl || (Array.isArray(m.spark) && m.spark.length ? m.spark.join(',') : '') !== (box.getAttribute('data-spark') || '') || !!box.querySelector('.dv-metric-label') !== !!(m.value && m.value.label) || (m.value && m.value.label)) { draw(m); return; }
             const was = v.textContent, wasDelta = dl ? dl.textContent : '';
             const nv = updateCell(ctx, v, m.value);
             nv.classList.add('dv-metric-value');

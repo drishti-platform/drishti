@@ -21,6 +21,8 @@ export declare class LiveDeltaAdapter {
   load(m: { rows: Record<string, any>[]; names: string[] | null; seq: number | null; epoch: number | null; version: Record<string, any> | null }): void;
   /** One rows event from the stream. */
   onRows(ev: { upserts: Record<string, any>[]; removes: string[]; seq: number | null; epoch: number | null; staleSince: number | null }): void;
+  /** Listens to the changes of the held rows, once per paint: {add, update, remove} (rows as the server's documents, removes as ids). A live chart takes it. */
+  onDelta(fn: ((a0: { add: Record<string, any>[]; update: Record<string, any>[]; remove: string[] }) => void)): (() => void);
   /** Re-reads the snapshot (a gap, a new epoch, the server's resync, an overflowed pause) and asks every figure again. */
   resync(why?: string): Promise<void>;
   /** The server's staleSince (epoch ms) marks the entry stale; null clears it. */
@@ -37,3 +39,30 @@ export declare class LiveDeltaAdapter {
   dispose(): void;
   [member: string]: any;
 }
+/** The incremental drawing of one Chart. */
+export declare class LiveChart {
+  constructor(chart: Record<string, any>, o?: { paint: ((a0: (() => void)) => any) | null });
+  /** Rows to add; they are drawn at the next paint with every other row pushed before it. */
+  push(rows: Record<string, any>[]): void;
+  /** A live delta {add, update, remove} (what LiveDeltaAdapter.onDelta gives): adds are incremental, a change to a held row is the chart's own path. */
+  delta(d: { add: Record<string, any>[] | null; update: Record<string, any>[] | null; remove: any[] | null }): void;
+  /** Draws what waits now (one apply). */
+  flush(): void;
+  /** Stops (what waits is dropped). */
+  dispose(): void;
+  [member: string]: any;
+}
+/** A Chart (or a map) shows a view's rows. The first draw is now; each later change of the view draws once per paint. */
+export declare function bindChart(chart: Record<string, any>, view: Record<string, any>, o?: { paint: ((a0: (() => void)) => any) | null }): (() => void);
+/** A Tree shows a view's rows as its hierarchy. */
+export declare function bindTree(tree: Record<string, any>, view: Record<string, any>, o?: { source: Record<string, any> | null; paint: (...args: any[]) => any | null }): (() => void);
+/** A Graph shows the rows of a nodes view and an edges view (an edge row names source and target, or from and to). */
+export declare function bindGraph(graph: Record<string, any>, nodes: Record<string, any>, edges: Record<string, any>, o?: { directed: boolean | null; paint: (...args: any[]) => any | null }): (() => void);
+/** The state of a page's links as an object. */
+export declare function captureLinkState(co: Record<string, any>, clock: Record<string, any> | null): { v: number; brushes: any[]; asOf: any; paused: boolean };
+/** The state as text (stable: the same state is the same text). */
+export declare function linkStateText(co: Record<string, any>, clock: Record<string, any> | null): string;
+/** Reads state back: brushes of panels the page holds and of a well formed context are applied, the clock is moved, the page is paused again. */
+export declare function restoreLinkState(co: Record<string, any>, clock: Record<string, any> | null, text: string | Record<string, any>): { ok: boolean; brushes: number; dropped: number; reason: string | null };
+/** Keeps a page's link state in a place the host owns (a route parameter, a view-state value): written when the brushes or the as-of change, read once now. */
+export declare function syncLinkState(co: Record<string, any>, clock: Record<string, any> | null, store: { read: (() => string | null); write: ((a0: string) => void) }): (() => void);

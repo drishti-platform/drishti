@@ -18,7 +18,7 @@
 
 Row models for a set the server keeps current and for pages: the window row model (the rows a viewer holds, merged by key and version from a server's changes, with the window the server is told) and the pager, a presenter over any row model
 
-Bundle `elements/drishti-grid-window/drishti_grid_window.js`, global `Drishti.elements.grid_window`, declarations `elements/drishti-grid-window/drishti-grid-window.d.ts`; layer 3, stability stable, since 3.7.0, bundle 13,000 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-window/drishti_grid_window.js`, global `Drishti.elements.grid_window`, declarations `elements/drishti-grid-window/drishti-grid-window.d.ts`; layer 3, stability stable, since 3.7.0, bundle 13,068 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

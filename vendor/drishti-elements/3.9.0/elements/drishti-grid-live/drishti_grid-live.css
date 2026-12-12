@@ -23,6 +23,7 @@
 .dg-live-chip[data-state="live"] { color: var(--d-ok); border-color: var(--d-ok); }
 .dg-live-chip[data-state="paused"], .dg-live-chip[data-state="reconnecting"], .dg-live-chip[data-state="connecting"] { color: var(--d-warn); border-color: var(--d-warn); }
 .dg-live-chip[data-state="ended"], .dg-live-chip[data-state="failed"] { color: var(--d-bad); border-color: var(--d-bad); }
+.dg-live-chip[data-tone="warn"] { color: var(--d-warn); border-color: var(--d-warn); }
 .dg-live-btn { background: transparent; border: 1px solid var(--d-border); border-radius: 7px; padding: 3px 10px; cursor: pointer; color: var(--d-ink); white-space: nowrap; font: inherit; }
 .dg-live-btn:hover, .dg-live-btn:focus-visible { border-color: var(--d-accent); }
 .dg-live-btn[aria-pressed="true"], .dg-live-btn[aria-expanded="true"] { background: var(--d-accent-tint); border-color: var(--d-accent); color: var(--d-accent); }

@@ -128,6 +128,8 @@ export declare const LIVE_STATES: readonly string[];
 /** A live result set in a grid. */
 export declare class LiveSetGrid {
   constructor(host: HTMLElement, o: LiveSetOptions);
+  /** The server's staleSince mark: the chip says "STALE since <time>" in the warn tone; null (the source is fresh again) takes it away. The word is the server's: the grid never decides a source is stale by its own clock. */
+  setStale(at: number | null): void;
   /** Loads the snapshot, draws the grid and follows the stream. */
   start(): Promise<LiveSetGrid>;
   /** Starts again from a fresh snapshot (the server could not keep up, the connection came back, or a person resumed). */

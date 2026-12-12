@@ -121,7 +121,7 @@
       return spans;
     }
     function isTotalCell(rowKind, colKind, expandable) {
-      return rowKind === 'group' || rowKind === 'grand' || rowKind === 'total' || !!expandable || colKind === 'total' || colKind === 'grand';
+      return rowKind === 'group' || rowKind === 'footer' || rowKind === 'grand' || rowKind === 'total' || !!expandable || colKind === 'total' || colKind === 'grand';
     }
     function nonAdditiveNote(header, text) {
       return '◆ ' + header + ' ' + text + ' is the server\'s figure for this whole group, not the sum of its parts (' + header +
@@ -1110,8 +1110,9 @@
         if (vp.rowHeight !== want) { vp.rowHeight = want; }
         const rh = vp.rowHeight, hrh = touch ? Math.max(44, rh + 4) : rh + 4;   // a heading is a target a finger can hit on a touch screen (44 px)
         const sp = this.paneSpans(disp);
-        const pinned = v.o.pinnedTopRows || [];
-        const bottom = v.o.pinnedBottomRows || [];
+        const grand = this.grandRow(disp);
+        const pinned = grand && grand.where === 'top' ? (v.o.pinnedTopRows || []).concat([grand.data]) : v.o.pinnedTopRows || [];
+        const bottom = grand && grand.where === 'bottom' ? (v.o.pinnedBottomRows || []).concat([grand.data]) : v.o.pinnedBottomRows || [];
         const headH = sp.levels * hrh + pinned.length * rh;
         const footH = bottom.length * rh;
         if (bottom.length && !this.foot.parentNode) { this.canvas.appendChild(this.foot); } else if (!bottom.length && this.foot.parentNode) { this.foot.remove(); }
@@ -1131,7 +1132,7 @@
         const centerShown = disp.center.slice(Math.max(0, cr.first), cr.last + 1);
         const lead = disp.center.length && cr.first > 0 ? disp.offs[cr.first] : 0;
         const trail = disp.center.length ? disp.centerW - disp.offs[Math.min(disp.center.length, cr.last + 1)] : 0;
-        const pkey = [W, lead, trail, cr.first, cr.last, headH, rh, sp.levels, pinned.length, bottom.length, this.version].join('|');
+        const pkey = [W, lead, trail, cr.first, cr.last, headH, rh, sp.levels, pinned.length, bottom.length, this.version, grand ? grand.key : ''].join('|');
         const keep = scrollOnly === true && pkey === this.paintKey && !!this.rowEls;
         this.paintKey = pkey;
         if (!keep) { this.head.textContent = ''; }
@@ -1297,9 +1298,21 @@
         box.indeterminate = n > 0 && n < all;
         cell.appendChild(box);
       }
+      grandRow(disp) {
+        const o = this.view.o, where = o.grandTotalRow;
+        if (where !== 'top' && where !== 'bottom') { return null; }
+        const fig = o.grandTotal || (this.model.rowModel && this.model.rowModel.grandTotal);
+        if (!fig || typeof fig !== 'object') { return null; }
+        const first = disp.all[0] && disp.all[0].col, data = Object.assign({}, fig);
+        if (first && (data[first.field] === undefined || data[first.field] === null)) { data[first.field] = typeof o.grandTotalLabel === 'string' ? o.grandTotalLabel : 'Total'; }
+        const key = JSON.stringify(data);
+        if (this.grandCache && this.grandCache.key === key) { return { where: where, data: this.grandCache.data, key: key }; }   // the same object while the figures are the same
+        this.grandCache = { key: key, data: data };
+        return { where: where, data: data, key: key };
+      }
       pinnedRowEl(data, k, disp, centerShown, lead, trail, rh, where) {
         const doc = this.doc;
-        const row = h(doc, 'div', { cls: 'dg-row dg-pinned-' + (where || 'top'), attrs: { role: 'row' }, data: { pinned: String(k) }, style: { height: rh + 'px' } });
+        const row = h(doc, 'div', { cls: 'dg-row dg-pinned-' + (where || 'top') + (this.grandCache && data === this.grandCache.data ? ' dg-grand' : ''), attrs: { role: 'row' }, data: { pinned: String(k) }, style: { height: rh + 'px' } });
         const cellOf = (d) => {
           const col = d.col, value = getValue(data, col), text = formatValue(value, col, data);
           const style = { width: d.width + 'px' };
@@ -1345,6 +1358,17 @@
         }
         const rowKey = e ? 'p:' + e.key : x.kind === 'group' ? 'g:' + (x.path || x.keys || []).join('\u001f') : 'l:' + (x.id !== undefined ? x.id : r);
         const first = disp.all[0];
+        if (x.kind === 'group' && !e && o.groupDisplay === 'wide' && first) {
+          const W = disp.leftW + disp.centerW + disp.rightW, wd = Object.assign({}, first, { pane: 'left', width: W });
+          const wdisp = Object.assign({}, disp, { leftOffset: Object.assign({}, disp.leftOffset, { [first.i]: 0 }) });
+          const cell = this.cellEl(r, x, wd, { kind: kind, expandable: expandable, expanded: expanded, first: true, focus: focus, flash: flash, rowKey: rowKey, selected: selected, old: null }, wdisp);
+          cell.classList.add('dg-wide');
+          if (focus && focus.row === r) { cell.classList.add('dg-focus'); }
+          cell.setAttribute('aria-colspan', String(disp.all.length));
+          row.classList.add('dg-wide-row');
+          row.appendChild(cell);
+          return row;
+        }
         const add = (d) => row.appendChild(this.cellEl(r, x, d, { kind: kind, expandable: expandable, expanded: expanded, first: d === first, focus: focus, flash: flash, rowKey: rowKey, selected: selected, old: old.get(String(d.i)) || null }, disp));
         disp.left.forEach(add);
         if (lead) { row.appendChild(h(doc, 'div', { cls: 'dg-gap', attrs: { role: 'presentation' }, style: { width: lead + 'px' } })); }
@@ -2973,7 +2997,9 @@
       focusCell(r, c) { this.model.cellClicked(r, c, {}); this.afterFocus(true); this.body.scroller.focus({ preventScroll: true }); }
       getState() {
         return Object.assign(this.model.getState(), { view: { pinTotals: this.ui.pinTotals, hidden: Array.from(this.ui.hidden), widths: Object.assign({}, this.ui.widths),
-          grandColumn: this.ui.grandColumn, groupTotals: this.ui.groupTotals, formats: this.formats.slice() } });
+          grandColumn: this.ui.grandColumn, groupTotals: this.ui.groupTotals, formats: this.formats.slice() },
+          scroll: { top: this.body.scroller.scrollTop, left: this.body.scroller.scrollLeft },
+          details: Array.from(this.body.openDetails).map((r) => this.model.idAt(r)).filter((id) => id !== null) });
       }
       setState(s) {
         if (s.view) {
@@ -2985,7 +3011,12 @@
           if (s.view.formats) { this.formats = s.view.formats.slice(); }
         }
         const layout = s.layout && s.layout !== this.model.layout ? s.layout : null;
-        return this.model.setState(s).then(() => { if (layout) { buildShell(this); } this.refresh(); });
+        return this.model.setState(s).then(() => {
+          if (layout) { buildShell(this); }
+          this.refresh();
+          (s.details || []).forEach((id) => { const r = this.model.rowModel.indexOfId(id); if (r >= 0) { this.body.setDetail(r, true); } });
+          if (s.scroll) { this.body.render(); this.body.scroller.scrollTop = +s.scroll.top || 0; this.body.scroller.scrollLeft = +s.scroll.left || 0; this.body.schedule(true); }
+        });
       }
       on(name, fn) { return this.model.on(name, fn); }
       emitView(name, detail) {

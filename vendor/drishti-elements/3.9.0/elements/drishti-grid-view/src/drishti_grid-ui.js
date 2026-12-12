@@ -107,7 +107,7 @@ export function markGroups(spans, entries) {
  * @returns {boolean}
  */
 export function isTotalCell(rowKind, colKind, expandable) {
-  return rowKind === 'group' || rowKind === 'grand' || rowKind === 'total' || !!expandable || colKind === 'total' || colKind === 'grand';
+  return rowKind === 'group' || rowKind === 'footer' || rowKind === 'grand' || rowKind === 'total' || !!expandable || colKind === 'total' || colKind === 'grand';
 }
 
 /**

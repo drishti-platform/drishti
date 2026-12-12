@@ -173,6 +173,9 @@ Each document has one job. Every other fact has one home and is linked, not repe
 | [docs/EVENTS.md](docs/EVENTS.md) | drishti-events: topics, publish and subscribe, a server, tabs, the inspector, a persistent queue |
 | [docs/CONTRACTS.md](docs/CONTRACTS.md) | the shapes a host's server answers in: errors, live sets, data capabilities, Explain, pivots, the ViewModel and its live stream, the events protocol |
 | [docs/TUTORIALS.md](docs/TUTORIALS.md) | four hands-on tutorials with commands: the gallery, a grid and a whole screen, events, a two-file pack |
+| [docs/guides/](docs/guides/README.md) and [docs/tutorials/](docs/guides/README.md) | a guide and a tutorial for each family of libraries, with the gallery's examples as steps (generated) |
+| [docs/RECIPES.md](docs/RECIPES.md) | Elements in a host: the Drishti console, Rūpaka and a GenUI page |
+| [gallery/drishti_reference.html](gallery/drishti_reference.html) | the searchable API reference: every name of every library, offline (open it from the release tree) |
 | [docs/DESIGN.md](docs/DESIGN.md) | the libraries, their layers and the rules every library keeps; how the events library keeps its promises; how the painter is built |
 | [docs/API.md](docs/API.md) | the index of the reference, and one page per library under [docs/api/](docs/api/) (functions, classes, options, events; beside each library's `.d.ts`), generated from the typed JSDoc (never edited by hand) |
 | [docs/BENCHMARK.md](docs/BENCHMARK.md) | the one benchmark document: the method, the machine and every run (the grid at 100,000 and 1,000,000 rows); guides summarise and link here |

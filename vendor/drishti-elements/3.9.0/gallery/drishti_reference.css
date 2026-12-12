@@ -1,0 +1,35 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The searchable API reference (drishti_reference.html): tokens only, no inline style. */
+body { margin: 0; background: var(--d-bg); color: var(--d-ink); font: 14px/1.45 var(--d-font-sans, system-ui, sans-serif); }
+.rf-main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.rf-main h1 { font-size: 20px; margin: 0 0 8px; }
+.rf-note { color: var(--d-muted); margin: 4px 0 12px; }
+.rf-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin: 12px 0; }
+.rf-bar label { display: grid; gap: 2px; color: var(--d-muted); font-size: 12px; }
+.rf-bar input, .rf-bar select { font: inherit; color: var(--d-ink); background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-control); padding: 5px 10px; }
+.rf-bar input[type="search"] { min-width: min(26em, 90vw); }
+.rf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rf-item { border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); padding: 8px 12px; }
+.rf-item h2 { font-size: 15px; margin: 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rf-kind { font-size: 11px; color: var(--d-muted); border: 1px solid var(--d-border); border-radius: var(--d-radius-pill); padding: 0 8px; }
+.rf-where { color: var(--d-muted); font-size: 12px; margin: 2px 0; }
+.rf-sig { font-family: var(--d-font-mono); font-size: 12.5px; margin: 4px 0; overflow-wrap: anywhere; }
+.rf-desc { margin: 4px 0 0; }
+.rf-props { border-collapse: collapse; width: 100%; font-size: 12.5px; margin-top: 6px; }
+.rf-props th, .rf-props td { text-align: left; border-bottom: 1px solid var(--d-border); padding: 3px 8px; vertical-align: top; }
+.rf-more { margin: 12px 0; }
+@media (max-width: 720px) { .rf-main { padding: 10px; } .rf-props { display: block; overflow-x: auto; } }

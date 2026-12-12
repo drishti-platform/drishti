@@ -18,7 +18,7 @@
 
 The columnar row model: rows held by column (typed arrays, dictionary-encoded words), filtered and sorted by the data kernels, drawn as row views
 
-Bundle `elements/drishti-grid-columnar/drishti_grid_columnar.js`, global `Drishti.elements.grid_columnar`, declarations `elements/drishti-grid-columnar/drishti-grid-columnar.d.ts`; layer 3, stability stable, since 3.7.0, bundle 18,355 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-columnar/drishti_grid_columnar.js`, global `Drishti.elements.grid_columnar`, declarations `elements/drishti-grid-columnar/drishti-grid-columnar.d.ts`; layer 3, stability stable, since 3.7.0, bundle 18,423 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

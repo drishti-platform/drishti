@@ -121,6 +121,9 @@
 .dg-sticky-row .dg-cell { background: var(--d-surface-2); }
 .dg-foot { position: sticky; bottom: 0; z-index: 4; background: var(--d-surface-2); border-top: 1px solid var(--d-border); }
 .dg-foot:empty { border-top: 0; }
+.dg-k-footer .dg-cell { border-top: 1px solid var(--d-border); }
+.dg-wide-row .dg-wide { box-shadow: none; overflow: hidden; text-overflow: ellipsis; }
+.dg-grand .dg-cell { font-weight: 700; border-top: 1px solid var(--d-border); }
 .dg-pinned-bottom .dg-cell { background: var(--d-surface-2); font-weight: 600; }
 .dg-hrow, .dg-row { display: flex; }
 .dg-gap { flex: none; }
@@ -153,7 +156,7 @@
 .dg-cell.dg-wrap { align-items: flex-start; white-space: normal; padding-top: 4px; padding-bottom: 4px; }   /* a wrapping column: its words break, the row grows (measureWrapped) */
 .dg-cell.dg-wrap .dg-text { overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .dg-row:hover .dg-cell { box-shadow: inset 0 0 0 9999px var(--d-highlight); }
-.dg-k-group .dg-cell, .dg-parent .dg-cell, .dg-k-total .dg-cell { background-color: color-mix(in srgb, var(--d-surface-2) 70%, var(--d-bg-2)); font-weight: 600; }
+.dg-k-group .dg-cell, .dg-parent .dg-cell, .dg-k-total .dg-cell, .dg-k-footer .dg-cell { background-color: color-mix(in srgb, var(--d-surface-2) 70%, var(--d-bg-2)); font-weight: 600; }
 .dg-k-header .dg-cell { color: var(--d-muted); font-weight: 600; }
 .dg-k-grand .dg-cell { background-color: var(--d-bg-2); font-weight: 700; border-top: 1px solid var(--d-faint); }
 .dg-cell.dg-total { font-weight: 600; }
@@ -371,6 +374,7 @@
 .dg-live-chip[data-state="live"] { color: var(--d-ok); border-color: var(--d-ok); }
 .dg-live-chip[data-state="paused"], .dg-live-chip[data-state="reconnecting"], .dg-live-chip[data-state="connecting"] { color: var(--d-warn); border-color: var(--d-warn); }
 .dg-live-chip[data-state="ended"], .dg-live-chip[data-state="failed"] { color: var(--d-bad); border-color: var(--d-bad); }
+.dg-live-chip[data-tone="warn"] { color: var(--d-warn); border-color: var(--d-warn); }
 .dg-live-btn { background: transparent; border: 1px solid var(--d-border); border-radius: 7px; padding: 3px 10px; cursor: pointer; color: var(--d-ink); white-space: nowrap; font: inherit; }
 .dg-live-btn:hover, .dg-live-btn:focus-visible { border-color: var(--d-accent); }
 .dg-live-btn[aria-pressed="true"], .dg-live-btn[aria-expanded="true"] { background: var(--d-accent-tint); border-color: var(--d-accent); color: var(--d-accent); }

@@ -1537,6 +1537,20 @@ serves offline (`DRISHTI_OFFLINE=true`). `--dry-run` lists the 91 ids without fe
 python3 tools/drishti.py testdata capture-market
 ```
 
+### `data roots`, `inspect`, `declare`, `tables`, `refresh`, `drop`: declared tables (preview)
+
+Tables over files under an approved source root, as the token's user (the server checks `sources:declare:<root>` and the path; its refusals name no
+server path). Outside the 1.0 promise. The design and the steps are in [DATA_GUIDE.md](DATA_GUIDE.md#declared-tables-point-at-a-file-preview).
+
+```
+drishti.py data roots [--json]                                      the source roots you may declare under
+drishti.py data inspect ROOT PATH [--rows N] [--json]               the columns found and a typed preview
+drishti.py data declare NAME ROOT PATH [--type COLUMN=TYPE]... [--says WORDS] [--replace] [--shared] [--json]
+drishti.py data tables [NAME] [--rows N] [--shared] [--json]        your declared tables and the shared ones; with a NAME its first rows
+drishti.py data refresh NAME [--accept] [--shared] [--json]         read the file again; the drift in words
+drishti.py data drop NAME [--shared] [--json]                       delete the declaration (the file is never touched)
+```
+
 ### `data load`: the demo data, at three sizes
 
 `data load --store <store>` builds the **demo data of the installed modules** in that store (`tools/storeload.py`): each installed pack's own samples as a history of business days, and the rows of any module that brings its own generator (`<module>/data/demo/rows.py --out DIR --days N [--trades N]`, which writes `*.tar` files of `<table>/<YYYY-MM-DD>/` folders). `--trades N` is served by such a module alone; with none installed it is refused in words. Stores: `delta`,

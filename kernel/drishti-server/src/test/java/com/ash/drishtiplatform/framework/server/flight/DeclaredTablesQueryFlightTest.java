@@ -136,6 +136,7 @@ class DeclaredTablesQueryFlightTest {
     }
 
     @Autowired DeclaredTables declared;
+    @Autowired com.ash.drishtiplatform.framework.server.sources.DeclaredTablesController declaredEndpoints;
     @Autowired TablesService tables;
     @Autowired TableSources pivotTables;
     @Autowired PivotController pivot;
@@ -177,6 +178,18 @@ class DeclaredTablesQueryFlightTest {
             }
         });
         return out;
+    }
+
+    /** The u2 endpoints end to end: a CSV declared through the controller is queried through the pivot, as its owner only. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aCsvDeclaredOverTheEndpointsIsQueriedThroughThePivot() throws Exception {
+        Files.writeString(DATA.resolve("dave.csv"), "desk,qty\nX,5\nY,6\nX,7\n");
+        Map<String, Object> made = declaredEndpoints.declare(new java.util.HashMap<>(Map.of("name", "sales", "root", "files", "path", "dave.csv")), person("dave"));
+        assertThat(made.get("id")).isEqualTo("personal:sales");
+        assertThat(sums(pivot.query(person("dave"), new java.util.HashMap<>(view())))).containsExactly(Map.entry("X", 12.0), Map.entry("Y", 6.0));
+        declaredEndpoints.delete("sales", null, person("dave"));
+        assertThatThrownBy(() -> pivot.query(person("dave"), new java.util.HashMap<>(view()))).isInstanceOf(RuntimeException.class);
     }
 
     @Test

@@ -107,6 +107,7 @@ Each section keeps its own numbering (section 1's "section 4" is *4. The API ref
     - [Outbound HTTP proxy for connectors, AI providers and MCP servers](#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers)
 11. [Core pack](#core-pack)
 12. [Market data pack](#market-data-pack)
+13. [Declared tables: point at a file (preview)](#declared-tables-point-at-a-file-preview)
 
 ## 1. Telling Drishti new data has landed
 
@@ -3045,3 +3046,27 @@ switched on (ECB FX, US Treasury curves, SOFR and €STR fixings) are listed in 
 ### Data retrieval
 
 Every kind's data contract and example, where its data comes from and how it reaches the lake are generated into the pack's README: [*Data contracts*](../../modules/market_data/packs/market_data/README.md#data-contracts) and [*Data retrieval*](../../modules/market_data/packs/market_data/README.md#data-retrieval).
+
+## Declared tables: point at a file (preview)
+
+**Preview:** the endpoints and commands below are outside the 1.0 promise. An administrator approves **source roots** (folders of files; permission
+`sources:declare:<root>` per role; see [ADMIN_GUIDE.md](ADMIN_GUIDE.md#231-source-roots-folders-users-may-read-external-tables-from)); a person with the permission declares a **personal table**
+(`personal:<name>`, in their catalogue and nobody else's) over one file under a root, and an administrator may publish a **shared** one. The file stays
+where it is and is read in place (Parquet, CSV, JSON Lines, each optionally `.gz`; see the Admin guide for folders, globs and Delta or Iceberg
+folders). The steps:
+
+1. **Roots.** `drishti.py data roots` lists the roots you may use (name and description; never a folder).
+2. **Inspect.** `drishti.py data inspect <root> <path> --rows 5` shows the columns found, a type for each (`string`, `integer`, `decimal`, `boolean`,
+   `date`, `timestamp`) and a typed preview. A path is always given under the root; `..`, an absolute path, `~` and a scheme are refused in words.
+3. **Declare.** `drishti.py data declare sales files sales.csv --type qty=string --says "one row per sale"` keeps the types (nothing is inferred
+   at query time). `--shared` publishes a shared table (administrators); `--replace` edits one.
+4. **Use it.** The table is `personal:sales` in the pivot and the BI designers, for its owner only; `drishti.py data tables` lists yours and the shared
+   ones, `drishti.py data tables sales` shows its first rows.
+5. **Refresh.** `drishti.py data refresh sales` reads the file again. A new column is offered, never added silently; a removed or retyped column marks
+   the table drifted, the words name the column and the file, and a query that uses it is refused while the rest still runs. `--accept` takes the
+   file's columns as they are now.
+6. **Delete.** `drishti.py data drop sales` removes the declaration; the file is never touched.
+
+The HTTP routes are in [API_REFERENCE.md](API_REFERENCE.md#230-declared-tables-over-files-preview); the commands in
+[CLI_REFERENCE.md](CLI_REFERENCE.md#data-roots-inspect-declare-tables-refresh-drop-declared-tables-preview). Limits: `drishti.sources.max-file-mb` (200)
+and `drishti.sources.max-user-mb` (2048) per person.

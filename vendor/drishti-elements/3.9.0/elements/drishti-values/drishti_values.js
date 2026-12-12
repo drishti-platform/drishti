@@ -335,6 +335,17 @@
   /* ---- src/drishti_formats-table.js ---- */
   __m["src/drishti_formats-table.js"] = (function () {
     const SERVER_FORMATS = Object.freeze({
+      "amount": {
+        "type": "number",
+        "decimals": 0,
+        "grouping": true,
+        "sign": "auto",
+        "scale": 1.0,
+        "suffix": null,
+        "pattern": null,
+        "maxDecimals": 2,
+        "since": "1.7"
+      },
       "amount0": {
         "type": "number",
         "decimals": 0,
@@ -400,6 +411,18 @@
         "suffix": null,
         "pattern": "dd MMM yyyy"
       },
+      "pct": {
+        "type": "number",
+        "decimals": 0,
+        "grouping": true,
+        "sign": "auto",
+        "scale": 100.0,
+        "suffix": "%",
+        "pattern": null,
+        "maxDecimals": 2,
+        "scaleUpTo": 1.0,
+        "since": "1.7"
+      },
       "pct0": {
         "type": "number",
         "decimals": 0,
@@ -446,6 +469,17 @@
         "suffix": null,
         "pattern": null,
         "since": "1.2"
+      },
+      "share": {
+        "type": "number",
+        "decimals": 0,
+        "grouping": true,
+        "sign": "auto",
+        "scale": 100.0,
+        "suffix": "%",
+        "pattern": null,
+        "maxDecimals": 2,
+        "since": "1.7"
       },
       "signed0": {
         "type": "number",
@@ -550,7 +584,7 @@
       const n = typeof v === 'number' ? v : Number(v);
       if (typeof v !== 'number' && (typeof v !== 'string' || isNaN(n))) { return String(v); }
       if (!isFinite(n)) { return o.empty !== undefined ? o.empty : EMPTY; }
-      const d = n * (o.scale === undefined ? 1 : o.scale);
+      const d = n * (o.scale === undefined || (o.scaleUpTo && Math.abs(n) > o.scaleUpTo) ? 1 : o.scale);
       const decimals = o.maxDecimals !== undefined ? Math.max(o.maxDecimals, o.decimals || 0) : (o.decimals || 0);
       let digits = roundHalfUp(d, decimals);
       if (o.maxDecimals !== undefined) { digits = trimZeros(digits, o.decimals || 0); }
@@ -608,7 +642,8 @@
       Object.keys(table || {}).forEach((k) => {
         const f = table[k] || {};
         named[k] = { type: f.type || 'number', decimals: f.decimals | 0, grouping: f.grouping !== false, sign: f.sign || 'auto',
-          scale: f.scale === undefined ? 1 : Number(f.scale), suffix: f.suffix === undefined ? null : f.suffix, pattern: f.pattern === undefined ? null : f.pattern };
+          scale: f.scale === undefined ? 1 : Number(f.scale), suffix: f.suffix === undefined ? null : f.suffix, pattern: f.pattern === undefined ? null : f.pattern,
+          maxDecimals: f.maxDecimals === undefined ? undefined : f.maxDecimals | 0, scaleUpTo: f.scaleUpTo === undefined ? undefined : Number(f.scaleUpTo) };
       });
     }
     function hasFormat(name) { return Object.prototype.hasOwnProperty.call(named, name); }
@@ -625,7 +660,7 @@
         return isNaN(n) ? '' : formatCompact(n, { decimals: spec.decimals, sign: spec.sign, empty: '' });
       }
       if (isNaN(n)) { return String(v); }
-      return formatNumber(n, { decimals: spec.decimals, grouping: spec.grouping, sign: spec.sign, scale: spec.scale, suffix: spec.suffix || '', empty: '' });
+      return formatNumber(n, { decimals: spec.decimals, grouping: spec.grouping, sign: spec.sign, scale: spec.scale, scaleUpTo: spec.scaleUpTo, maxDecimals: spec.maxDecimals, suffix: spec.suffix || '', empty: '' });
     }
     function formatNamed(name, v) {
       const s = name ? named[name] : null;

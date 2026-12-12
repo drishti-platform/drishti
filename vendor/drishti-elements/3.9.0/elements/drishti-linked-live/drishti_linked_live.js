@@ -47,7 +47,7 @@
         this._now = o.now || (() => Date.now());
         this.rows = new Map(); this.names = o.names || null; this.version = null;
         this.paused = false; this.queue = []; this.waiting = 0; this.overflow = false; this._dirty = false; this._paintOn = false; this._askTimer = null; this._lastAsk = -Infinity; this._askDue = false;
-        this._dead = false; this._fns = []; this._el = null;
+        this._dead = false; this._fns = []; this._el = null; this._sinks = []; this._delta = { add: [], update: [], remove: [] };
         this.stats = { batches: 0, upserts: 0, removes: 0, stale: 0, asks: 0, writes: 0, resyncs: 0, queued: 0 };
         this._off = o.channel ? o.channel.subscribe({ hello: () => undefined, snapshot: (m) => this.load(m || {}), rows: (m) => this.onRows(m || {}), resync: () => this.resync('the server asked'),
           stale: (m) => this.onStale(m || {}), gone: () => this.onStale({ staleSince: this._now() }), error: () => undefined }) : null;
@@ -87,14 +87,17 @@
           if (held && e.version < held.version) { return; }
           if (held && e.version === held.version && e.version !== 0) { return; }
           this.rows.set(id, e); this.stats.upserts++;
+          (held ? this._delta.update : this._delta.add).push(e.doc);
         });
-        (ev.removes || []).forEach((id) => { if (this.rows.delete(String(id))) { this.stats.removes++; } });
+        (ev.removes || []).forEach((id) => { if (this.rows.delete(String(id))) { this.stats.removes++; this._delta.remove.push(String(id)); } });
         if (ev.seq !== undefined) { this.version = { epoch: ev.epoch === undefined ? (v ? v.epoch : 0) : ev.epoch, seq: ev.seq }; }
         this._dirty = true;
         this._wantWrite();
         this._wantAsk();
       }
-      _wantWrite() { if (this._paintOn) { return; } this._paintOn = true; this._paint(() => { this._paintOn = false; if (this._dirty) { this._dirty = false; this._write(); } }); }
+      _wantWrite() { if (this._paintOn) { return; } this._paintOn = true; this._paint(() => { this._paintOn = false; if (this._dirty) { this._dirty = false; this._write(); this._sendDelta(); } }); }
+      onDelta(fn) { this._sinks.push(fn); return () => { this._sinks = this._sinks.filter((f) => f !== fn); }; }
+      _sendDelta() { const d = this._delta; this._delta = { add: [], update: [], remove: [] }; if (d.add.length || d.update.length || d.remove.length) { this._sinks.slice().forEach((fn) => fn(d)); } }
       _write() {
         const slot = this.frame.slotOf(this.entry);
         if (!slot || !slot.table || slot.mode === 'windowed') { return; }          // windowed or not held: the server's figures are all there is (asked again)
@@ -161,18 +164,149 @@
         if (this._off) { this._off(); this._off = null; }
         if (this._offPause) { this._offPause(); this._offPause = null; }
         if (this._offClock) { this._offClock(); this._offClock = null; }
-        this._cancelAsk(); this.queue = []; this.rows.clear(); this._fns = [];
+        this._cancelAsk(); this.queue = []; this.rows.clear(); this._fns = []; this._sinks = [];
         if (this._el && this._el.parentNode) { this._el.parentNode.removeChild(this._el); }
         this._el = null;
       }
     }
-    return { "LiveDeltaAdapter": LiveDeltaAdapter };
+    return { "frameTimer": frameTimer, "LiveDeltaAdapter": LiveDeltaAdapter };
+  })();
+  /* ---- src/drishti_frame-bind.js ---- */
+  __m["src/drishti_frame-bind.js"] = (function () {
+    var frameTimer = __m["src/drishti_live-adapter.js"].frameTimer;
+    function perPaint(fn, paint) { let on = false; return () => { if (on) { return; } on = true; (paint || frameTimer)(() => { on = false; fn(); }); }; }
+    const plain = (r) => (r && typeof r.toObject === 'function' ? r.toObject() : r);
+    function bindChart(chart, view, o) {
+      o = o || {};
+      const put = () => {
+        chart.rows = view.rows();
+        if (chart.map) { chart.map.draw(); } else { chart.draw(); }
+        chart.emit('dataUpdated', { replaced: chart.rows.length, frame: true });
+      };
+      put();
+      const off = view.on('change', perPaint(put, o.paint));
+      return () => { off(); };
+    }
+    function bindTree(tree, view, o) {
+      o = o || {};
+      const put = () => tree.setData(Object.assign({}, o.source, { rows: view.rows().map(plain) }));
+      put();
+      const off = view.on('change', perPaint(put, o.paint));
+      return () => { off(); };
+    }
+    function bindGraph(graph, nodes, edges, o) {
+      o = o || {};
+      const put = () => graph.setData({ directed: o.directed, nodes: nodes.rows().map(plain), edges: edges.rows().map(plain) });
+      put();
+      const go = perPaint(put, o.paint), a = nodes.on('change', go), b = edges.on('change', go);
+      return () => { a(); b(); };
+    }
+    return { "bindChart": bindChart, "bindTree": bindTree, "bindGraph": bindGraph };
+  })();
+  /* ---- src/drishti_link-state.js ---- */
+  __m["src/drishti_link-state.js"] = (function () {
+    var isContext = __lib("drishti-linked").isContext;
+    const VERSION = 1;
+    function captureLinkState(co, clock) {
+      return { v: VERSION, brushes: co.state().map((e) => [e[0], e[1], e[2]]), asOf: clock ? clock.value : 'live', paused: !!(clock && clock.paused) };
+    }
+    function linkStateText(co, clock) { return JSON.stringify(captureLinkState(co, clock)); }
+    function restoreLinkState(co, clock, text) {
+      let st = text;
+      if (typeof text === 'string') { try { st = JSON.parse(text); } catch (e) { return { ok: false, brushes: 0, dropped: 0, reason: 'the state is not readable' }; } }
+      if (!st || st.v !== VERSION || !Array.isArray(st.brushes)) { return { ok: false, brushes: 0, dropped: 0, reason: 'the state is of another form' }; }
+      const keep = st.brushes.filter((e) => Array.isArray(e) && e.length === 3 && typeof e[0] === 'string' && typeof e[1] === 'string' && isContext(e[2]) && co.panelInfo(e[1]));
+      co.setState(keep);
+      if (clock) { if (st.asOf !== undefined) { clock.set(st.asOf); } clock.pause(!!st.paused); }
+      return { ok: true, brushes: keep.length, dropped: st.brushes.length - keep.length, reason: null };
+    }
+    function syncLinkState(co, clock, store) {
+      const saved = store.read();
+      if (saved) { restoreLinkState(co, clock, saved); }
+      let last = linkStateText(co, clock), muted = false;
+      const save = () => { if (muted) { return; } const t = linkStateText(co, clock); if (t !== last) { last = t; store.write(t); } };
+      const a = co.onChange(save), b = clock ? clock.onChange(save) : null, c = clock && clock.onPause ? clock.onPause(save) : null;
+      return () => { muted = true; a(); if (b) { b(); } if (c) { c(); } };
+    }
+    return { "captureLinkState": captureLinkState, "linkStateText": linkStateText, "restoreLinkState": restoreLinkState, "syncLinkState": syncLinkState };
+  })();
+  /* ---- src/drishti_live-chart.js ---- */
+  __m["src/drishti_live-chart.js"] = (function () {
+    var frameTimer = __m["src/drishti_live-adapter.js"].frameTimer;
+    function timeOf(v) {
+      if (typeof v === 'number') { return v; }
+      if (v instanceof Date) { return v.getTime(); }
+      const t = String(v);
+      return Date.parse(t.length === 10 ? t + 'T00:00:00Z' : t);
+    }
+    const numOf = (v) => { if (v === null || v === undefined || v === '') { return null; } const n = typeof v === 'number' ? v : Number(v); return Number.isFinite(n) ? n : null; };
+    const fieldName = (e) => (!e ? null : typeof e === 'string' ? e : e.field || null);
+    class LiveChart {
+      constructor(chart, o) {
+        o = o || {};
+        this.chart = chart; this._paint = o.paint || frameTimer; this._q = []; this._on = false; this._dead = false;
+        this.stats = { pushed: 0, applies: 0, incremental: 0, rebuilt: 0, dropped: 0 };
+      }
+      push(rows) { if (this._dead || !rows || !rows.length) { return; } this.stats.pushed += rows.length; this._q.push(rows); this._want(); }
+      delta(d) {
+        if (this._dead) { return; }
+        if ((d.update && d.update.length) || (d.remove && d.remove.length)) { this.flush(); this._rebuild({ add: d.add, update: d.update, remove: d.remove }); return; }
+        this.push(d.add);
+      }
+      _want() { if (this._on) { return; } this._on = true; this._paint(() => { this._on = false; this.flush(); }); }
+      flush() {
+        if (this._dead || !this._q.length) { return; }
+        const rows = [].concat.apply([], this._q);
+        this._q = [];
+        this.stats.applies++;
+        if (!this._increment(rows)) { this._rebuild({ add: rows }); }
+      }
+      _rebuild(tx) {
+        const c = this.chart, live = c.spec.live || {};
+        this.stats.rebuilt++;
+        if (live.keepMs && tx.add && tx.add.length) { const xf = fieldName(c.spec.x), at = (r) => timeOf(r[xf]), newest = tx.add.reduce((m, r) => Math.max(m, at(r)), -Infinity), keep = c.rows.filter((r) => newest - at(r) <= live.keepMs); c.rows.splice(0, c.rows.length, ...keep); }
+        c.apply(tx);
+      }
+      _plan() {
+        const c = this.chart, s = c.spec, b = c.built;
+        if (!b || !b.option || !c.engine || c.map || (s.kind !== 'line' && s.kind !== 'area')) { return null; }
+        const xt = s.x && s.x.type, time = xt === 'time' || xt === 'temporal';
+        if (!time && xt !== 'value' && xt !== 'quantitative') { return null; }
+        if (s.stack || s.sort || (s.frames && s.frames.field) || s.colourWhen || (s.marks && s.marks.length) || (s.series && s.series.by) || (s.colour && s.colour.field) || s.x.scale === 'log') { return null; }
+        const series = b.option.series, want = Array.isArray(s.series) ? s.series.length : 1;
+        if (!series || series.length !== want || !series.every((q) => q.type === 'line' && q.field && !q.mark && !q.helper && !q.markArea)) { return null; }
+        if (s.series && Array.isArray(s.series) && s.series.some((d) => d.interval)) { return null; }
+        return { series: series, time: time, xf: fieldName(s.x) };
+      }
+      _increment(rows) {
+        const c = this.chart, p = this._plan();
+        if (!p || !p.xf || c.rows !== c.drawn) { return false; }
+        const live = c.spec.live || {}, idf = c.spec.id || live.key, xs = rows.map((r) => (p.time ? timeOf(r[p.xf]) : numOf(r[p.xf])));
+        const head = p.series[0].data, last = head.length ? head[head.length - 1].value[0] : -Infinity;
+        for (let i = 0; i < xs.length; i++) { if (!Number.isFinite(xs[i]) || xs[i] <= (i ? xs[i - 1] : last)) { return false; } }
+        const base = c.rows.length;
+        rows.forEach((r) => c.rows.push(r));
+        p.series.forEach((s) => rows.forEach((r, k) => { const v = numOf(r[s.field]); if (v !== null) { s.data.push({ value: [xs[k], v], r: [base + k], ids: [idf && r[idf] !== undefined && r[idf] !== null ? String(r[idf]) : String(base + k)] }); } }));
+        let drop = live.keep && c.rows.length > live.keep ? c.rows.length - live.keep : 0;
+        if (live.keepMs) { const newest = xs[xs.length - 1]; while (drop < c.rows.length - 1 && newest - (p.time ? timeOf(c.rows[drop][p.xf]) : numOf(c.rows[drop][p.xf])) > live.keepMs) { drop++; } }
+        if (drop) {
+          c.rows.splice(0, drop); this.stats.dropped += drop;
+          p.series.forEach((s) => { let j = 0; while (j < s.data.length && s.data[j].r[0] < drop) { j++; } s.data.splice(0, j); s.data.forEach((d) => { d.r = [d.r[0] - drop]; }); });
+        }
+        c.engine.setOption({ series: p.series.map((s) => ({ data: s.data })) });
+        this.stats.incremental++;
+        c.emit('dataUpdated', { added: rows.length, dropped: drop, incremental: true });
+        return true;
+      }
+      dispose() { this._dead = true; this._q = []; }
+    }
+    return { "LiveChart": LiveChart };
   })();
   /* ---- src/drishti_live-entry.js ---- */
   __m["src/drishti_live-entry.js"] = (function () {
     var provide = __lib("drishti-kernel").provide;
     provide('linked.part', 'live', 'drishti-linked-live');
-    return { "LiveDeltaAdapter": __m["src/drishti_live-adapter.js"].LiveDeltaAdapter };
+    return { "LiveDeltaAdapter": __m["src/drishti_live-adapter.js"].LiveDeltaAdapter, "LiveChart": __m["src/drishti_live-chart.js"].LiveChart, "bindChart": __m["src/drishti_frame-bind.js"].bindChart, "bindTree": __m["src/drishti_frame-bind.js"].bindTree, "bindGraph": __m["src/drishti_frame-bind.js"].bindGraph, "captureLinkState": __m["src/drishti_link-state.js"].captureLinkState, "linkStateText": __m["src/drishti_link-state.js"].linkStateText, "restoreLinkState": __m["src/drishti_link-state.js"].restoreLinkState, "syncLinkState": __m["src/drishti_link-state.js"].syncLinkState };
   })();
   return Object.freeze(Object.assign({ library: "drishti-linked-live", version: "3.9.0" }, __m["src/drishti_live-entry.js"]));
 });

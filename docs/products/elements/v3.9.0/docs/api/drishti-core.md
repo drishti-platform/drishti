@@ -18,7 +18,7 @@
 
 Formats, theme, API client, events, accessibility, resize, keys, dialogs, drawers and toasts, the filter model every library shares, the element maker and placements, Explain's drawing, chips for list attributes, the CSV writer, reading typed numbers, loading vendored engines
 
-Bundle `elements/drishti-core/drishti_core.js`, global `Drishti.elements.core`, declarations `elements/drishti-core/drishti-core.d.ts`; layer 3, stability stable, since before 3.7.0, bundle 279,719 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-core/drishti_core.js`, global `Drishti.elements.core`, declarations `elements/drishti-core/drishti-core.d.ts`; layer 3, stability stable, since before 3.7.0, bundle 280,741 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

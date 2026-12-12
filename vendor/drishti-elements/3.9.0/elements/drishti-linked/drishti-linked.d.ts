@@ -132,6 +132,8 @@ export declare class FrameView {
   highlighted(): Record<string, any> | null;
   /** One row as a small object reading the columns (made when asked; nothing else makes row objects). */
   row(i: number): Record<string, any> | null;
+  /** The rows that pass, as views over the columns (no row is copied: a view reads its cells when asked). */
+  rows(): Record<string, any>[];
   /** Listens to changes: `change` {reason: filter | data | marks, length}. */
   on(type: string, fn: ((a0: Record<string, any>) => void)): (() => void);
   /** Lets go of the view. */
@@ -178,6 +180,10 @@ export declare class LinkCoordinator {
   onAnswered(fn: ((a0: string, a1: Record<string, any>) => void)): (() => void);
   /** Hears the moment every figure of a change has come back (or been dropped): one call per change, with the change and the server's count. */
   onSettled(fn: ((a0: { change: Record<string, any> | null; rows: number | null; counts: Record<string, number> }) => void)): (() => void);
+  /** The brushes as they are now (what a route or a view state keeps). */
+  state(): any[];
+  /** Puts brushes back (a route read again): what went and what came are emitted and every group is applied again. */
+  setState(snap: any[]): void;
   /** Undoes the last change of the brushes. */
   undo(): boolean;
   /** Does the last undone change again. */

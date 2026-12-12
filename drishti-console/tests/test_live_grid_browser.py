@@ -104,13 +104,16 @@ def test_a_live_update_arrives_and_ticks(browser, stack):
 def test_the_server_says_the_source_is_stale_and_fresh_again(browser, stack):
     url, backend = stack
     pg = opened(browser, url)
-    assert pg.locator("[data-records-stale]:visible").count() == 0
-    backend.push(kind="stale", upserts=(1765500000000,))                       # the live stream's staleSince (epoch ms), as the adapter shows it
-    pg.wait_for_selector("[data-records-stale]:visible")
-    assert "Stale since 2025-12-12" in pg.locator("[data-records-stale]").inner_text()
+    chip = ".dg-live-chip"                                                        # the grid's own status chip shows it: the page adds no mark of its own
+    assert pg.locator(chip).count() == 1 and pg.get_attribute(chip, "data-tone") is None and "STALE" not in pg.inner_text(chip)
+    backend.push(kind="stale", upserts=(1765500000000,))                       # the live stream's staleSince (epoch ms), as the adapter hands it on
+    pg.wait_for_function("() => document.querySelector('.dg-live-chip').textContent.includes('STALE since 2025-12-12')")
+    assert pg.get_attribute(chip, "data-tone") == "warn"
     assert pg.get_attribute("[data-live-host]", "data-stale-since") == "1765500000000"
+    assert pg.locator("[data-records-stale], .rc-stale").count() == 0          # one way: no second mark above the table
     backend.push(kind="stale")                                                 # fresh again: the mark goes
-    pg.wait_for_selector("[data-records-stale]", state="hidden")
+    pg.wait_for_function("() => !document.querySelector('.dg-live-chip').textContent.includes('STALE')")
+    assert pg.get_attribute(chip, "data-tone") is None
     assert not pg.errors, pg.errors
 
 

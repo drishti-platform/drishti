@@ -62,6 +62,15 @@ let seq = 0;
  *   pinnedTopRows are, in the same columns, not sorted, filtered or counted; a click is pinnedCellClicked with where 'bottom'
  * @property {boolean} [stickyGroups] a grouped grid keeps the group rows above the first row in view under the headings (one per level; the grid's own
  *   rows, no figure computed; a click scrolls to the group): the part drishti-grid-groups is loaded on first use
+ * @property {boolean} [groupFooters] a footer row closes each open group (client rows): the group's own figures under its rows, its first cell "Total" and the
+ *   member; nothing is summed again (the figures are the group row's). A footer is not selectable
+ * @property {string} [groupFooterLabel='Total'] the word before the member in a footer's first cell
+ * @property {('first'|'wide')} [groupDisplay='first'] how a group row is drawn: 'first' (its member and count in the first column, the figures in their
+ *   columns) or 'wide' (its member and count over the whole width, no figure cells: with groupFooters or a grand row the figures stay in view)
+ * @property {('top'|'bottom')} [grandTotalRow] a grand row pinned over or under the rows: its figures are grandTotal (the host's) or, for server rows,
+ *   the grandTotal of the top level's answer; the grid sums none of it
+ * @property {Object} [grandTotal] the grand row's figures by column field (a missing first-column value is grandTotalLabel)
+ * @property {string} [grandTotalLabel='Total'] the grand row's first cell when its figures leave it empty
  * @property {function(Object): ?string} [getRowClass] more classes for a leaf's row from its data
  * @property {function(Object): ?Object<string, *>} [getRowData] data-* attributes for a leaf's row ({key: 'A-1'}: data-key)
  * @property {boolean} [chrome=true] false: the grid without its layout's chrome (no command line, toolbar, wells or function keys; the
@@ -478,7 +487,9 @@ export class Grid extends GridBase {
    */
   getState() {
     return Object.assign(this.model.getState(), { view: { pinTotals: this.ui.pinTotals, hidden: Array.from(this.ui.hidden), widths: Object.assign({}, this.ui.widths),
-      grandColumn: this.ui.grandColumn, groupTotals: this.ui.groupTotals, formats: this.formats.slice() } });
+      grandColumn: this.ui.grandColumn, groupTotals: this.ui.groupTotals, formats: this.formats.slice() },
+      scroll: { top: this.body.scroller.scrollTop, left: this.body.scroller.scrollLeft },
+      details: Array.from(this.body.openDetails).map((r) => this.model.idAt(r)).filter((id) => id !== null) });
   }
 
   /**
@@ -496,7 +507,12 @@ export class Grid extends GridBase {
       if (s.view.formats) { this.formats = s.view.formats.slice(); }
     }
     const layout = s.layout && s.layout !== this.model.layout ? s.layout : null;
-    return this.model.setState(s).then(() => { if (layout) { buildShell(this); } this.refresh(); });
+    return this.model.setState(s).then(() => {
+      if (layout) { buildShell(this); }
+      this.refresh();
+      (s.details || []).forEach((id) => { const r = this.model.rowModel.indexOfId(id); if (r >= 0) { this.body.setDetail(r, true); } });
+      if (s.scroll) { this.body.render(); this.body.scroller.scrollTop = +s.scroll.top || 0; this.body.scroller.scrollLeft = +s.scroll.left || 0; this.body.schedule(true); }
+    });
   }
 
   /**

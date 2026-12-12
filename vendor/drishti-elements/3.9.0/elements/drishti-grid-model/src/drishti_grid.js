@@ -206,7 +206,7 @@ export class GridModel extends GridModelBase {
       return cellValue(this.answer, row.entry.key, col.colKey, col.measure).value;
     }
     if (row.tree && c === 0) { return row.treeKey; }
-    if (row.kind === 'group') {
+    if (row.kind === 'group' || row.kind === 'footer') {
       if (c === 0) { return row.value; }
       if (row.tree && row.row) { return getValue(row.row, col); }
       const agg = row.aggregates || (row.row || {});
@@ -228,7 +228,8 @@ export class GridModel extends GridModelBase {
     if (row.kind === 'loading') { return c === 0 ? '…' : ''; }
     const v = this.cellValue(r, c);
     if (row.kind === 'group' && c === 0) { return (v === null || v === undefined ? '(blank)' : String(v)) + (row.count !== undefined ? ' (' + row.count + ')' : ''); }
-    if (row.kind === 'group' && row.pendingServer && row.pendingServer.indexOf(col.id) >= 0) { return '…'; }
+    if (row.kind === 'footer' && c === 0) { return (row.label ? row.label + ' ' : '') + (v === null || v === undefined ? '(blank)' : String(v)); }
+    if ((row.kind === 'group' || row.kind === 'footer') && row.pendingServer && row.pendingServer.indexOf(col.id) >= 0) { return '…'; }
     if (row.kind === 'pivot') {
       if (col.rowHeader) { return String(v); }
       if (row.entry.kind === 'header') { return ''; }

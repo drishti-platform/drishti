@@ -54,6 +54,9 @@
 /* chips, cells, tones: a tone is a colour from the theme and never the only sign */
 .dv-chip { display: inline-block; padding: 0 var(--d-sp-6); border: 1px solid currentColor; border-radius: var(--d-radius-pill); font-size: var(--d-fs-11); line-height: 1.5; }
 .dv-cell { font-variant-numeric: tabular-nums; }
+.dv-cell-bar { background: linear-gradient(to right, var(--d-accent-tint) calc(var(--dv-bar, 0) * 100%), transparent 0); }
+.dv-cell-heat { background: color-mix(in srgb, var(--d-accent) calc(var(--dv-level, 0) * 45%), transparent); }
+.dv-metric-spark { display: block; margin-top: var(--d-sp-4); color: var(--d-muted); }
 .dv-emph { font-weight: 700; }
 .dv-t-pos { color: var(--d-pos); } .dv-t-neg { color: var(--d-neg); } .dv-t-link { color: var(--d-link); } .dv-t-accent { color: var(--d-accent); }
 .dv-t-ok { color: var(--d-ok); } .dv-t-warn { color: var(--d-warn); } .dv-t-bad { color: var(--d-bad); } .dv-t-muted { color: var(--d-muted); }

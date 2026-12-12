@@ -34,7 +34,7 @@ export { commonValues, sharedSchema, Inspector } from './drishti_inspector.js';
 // the one outline is drishti-tree's TreeOutline
 export { flattenTree, findNode, isWithin, moveNode, TreeOutline as Outline } from '../../drishti-tree-core/src/drishti_index.js';
 export { yamlUnquote, parseYamlTree, yamlGet, yamlPlain, yamlChain, yamlContext } from './drishti_yaml-read.js';
-export { yamlScalar, dumpYaml, yamlRanges, pathAtLine } from './drishti_yaml-write.js';
+export { yamlScalar, dumpYaml, yamlRanges, pathAtLine, setKey, setKeyText, removeKey, insertItem, insertItemText, removeItem, moveItem } from './drishti_yaml-write.js';
 export { RACHANA_FUNCTION_ARGS, RACHANA_FUNCTION_HELP, YamlSchema, yamlPlace, yamlCompletions, yamlCheck, yamlHelp } from './drishti_yaml-assist.js';
 export { readYaml, YamlPane } from './drishti_yaml-pane.js';
 export { SHELL_ACTIONS, SHELL_MODES, SHELL_LAYOUTS, SHELL_FKEYS, statusWords, DesignerShell } from './drishti_shell.js';

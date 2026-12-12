@@ -315,7 +315,7 @@
       priority: 20,
       match: (o) => !!(o.table || o.frame) || (!o.datasource && !o.treeData && !o.rowModel),    // the default for rows in the page (owner 12-06); rowModel: 'client' keeps plain rows
       create: (o, columns) => new ColumnarRowModel({ columns: columns, treeData: o.treeData, getDataPath: o.getDataPath, table: o.table, frame: o.frame, rows: o.rows, idField: o.idField, getRowId: o.getRowId,
-        clientAggregation: o.clientAggregation, groupDefaultExpanded: o.groupDefaultExpanded, worker: o.worker, workerRows: o.workerRows })
+        clientAggregation: o.clientAggregation, groupDefaultExpanded: o.groupDefaultExpanded, groupFooters: o.groupFooters, groupFooterLabel: o.groupFooterLabel, worker: o.worker, workerRows: o.workerRows })
     }, { replace: true });
     return { "ColumnarRowModel": ColumnarRowModel };
   })();

@@ -18,7 +18,7 @@
 
 Values and their meaning: the server's number and date formats, business dates, parsing typed numbers, the CSV writer, the filter and sort model, chips for list attributes, aggregation functions, restricted values and their notices, component states, and the as-of value
 
-Bundle `elements/drishti-values/drishti_values.js`, global `Drishti.elements.values`, declarations `elements/drishti-values/drishti-values.d.ts`; layer 1, stability stable, since 3.7.0, bundle 59,463 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-values/drishti_values.js`, global `Drishti.elements.values`, declarations `elements/drishti-values/drishti-values.d.ts`; layer 1, stability stable, since 3.7.0, bundle 60,485 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -1099,6 +1099,7 @@ A table to export.
 | `[grouping=true]` | `boolean` | commas every three digits |
 | `[sign='auto']` | `('auto'\|'always'\|'never')` | auto: a minus when negative; always: "+" on a positive value too; never: no sign |
 | `[minus='−']` | `string` | the minus sign (the console's few ASCII-minus charts pass '-') |
+| `[scaleUpTo]` | `number` | when above 0, `scale` applies only to a figure of at most this size (pct: 0.425 is 42.5%, a 12.5 is already a percent) |
 | `[scale=1]` | `number` | multiplied in first (100 for a percentage of a fraction) |
 | `[prefix='']` | `string` | before the digits, after the sign ("$") |
 | `[suffix='']` | `string` | after the digits ("%", " bp") |

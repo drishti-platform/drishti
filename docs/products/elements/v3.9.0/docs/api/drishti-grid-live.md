@@ -18,7 +18,7 @@
 
 The live set: live rows over a server table (windows, patches, versions), the record panel, live editing with undo, write-back and four eyes, and the LiveSetGrid that shows them
 
-Bundle `elements/drishti-grid-live/drishti_grid_live.js`, global `Drishti.elements.grid_live`, declarations `elements/drishti-grid-live/drishti-grid-live.d.ts`; layer 6, stability stable, since 3.7.0, bundle 79,977 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-live/drishti_grid_live.js`, global `Drishti.elements.grid_live`, declarations `elements/drishti-grid-live/drishti-grid-live.d.ts`; layer 6, stability stable, since 3.7.0, bundle 80,705 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -352,6 +352,16 @@ A live result set in a grid.
 |---|---|---|
 | `host` | `HTMLElement` |  |
 | `o` | `LiveSetOptions` |  |
+
+#### `LiveSetGrid.setStale(at)`
+
+The server's staleSince mark: the chip says "STALE since &lt;time&gt;" in the warn tone; null (the source is fresh again) takes it away. The word is the server's: the grid never decides a source is stale by its own clock.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `at` | `?number` | the instant the source went stale (epoch milliseconds), or null |
+
+Returns `void`.
 
 #### `LiveSetGrid.start()`
 
@@ -799,7 +809,7 @@ Returns `void`.
 |---|---|---|
 | `spec` | `Object` | the declaration as GET /live describes it (id, title, kind, columns, groupBy, subtotals, sort, links, editable, readOnly, fields, approval, reason, tray) |
 | `api` | `Object` | httpLiveApi's shape |
-| `channel` | `{subscribe: function(Object): function(): void}` | handlers hello, rows, resync, gone, error |
+| `channel` | `{subscribe: function(Object): function(): void}` | handlers hello, rows, resync, stale ({staleSince: ms\|null}), gone, error |
 | `[layout='wells']` | `('wells'\|'panel'\|'terminal')` |  |
 | `[navigate]` | `function(string): void` | where Pivot › goes (default: the page's address is set) |
 | `[hrefOf]` | `function({kind: string, id: string}): ?string` | the host's link hook: where a record of the declaration's kind opens (none: the record panel has no Open link) |

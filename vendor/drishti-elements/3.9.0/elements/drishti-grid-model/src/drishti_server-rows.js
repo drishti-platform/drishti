@@ -49,6 +49,8 @@ import { SEP } from './drishti_pivot.js';
  * @typedef {Object} BlockAnswer
  * @property {Object[]} rows the rows of the block (a group level's rows are its members: {[groupCol]: value, childCount, ...figures})
  * @property {number} [rowCount] how many rows the level has, when known (else the model grows as blocks come back short)
+ * @property {Object} [grandTotal] the top level's answer may carry the figures for every row ({column field: figure}): the grid shows them as its grand row
+ *   (option grandTotalRow) and sums nothing
  */
 
 /**
@@ -374,6 +376,7 @@ export class ServerRowModel {
       this.touch(levelKey, block);
       const end = block * this.blockSize + rows.length;
       lv.knownEnd = Math.max(lv.knownEnd, end);
+      if (a && a.grandTotal && typeof a.grandTotal === 'object' && levelKey === '') { this.grandTotal = a.grandTotal; }   // the server's figures for every row (the grid sums none of it)
       if (a && typeof a.rowCount === 'number') { lv.rowCount = a.rowCount; } else if (rows.length < this.blockSize) { lv.rowCount = end; }
       this.display = null;
       this.events.emit('blockLoaded', { keys: lv.keys, block: block });

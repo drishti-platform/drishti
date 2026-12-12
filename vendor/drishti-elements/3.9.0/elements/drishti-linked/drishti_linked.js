@@ -297,10 +297,10 @@
         this.frame = o.frame; this.clock = o.clock || null;
         this.debounce = o.debounce === undefined ? 150 : o.debounce;
         this._schedule = o.schedule || ((fn, ms) => setTimeout(fn, ms)); this._cancel = o.cancel || ((h) => clearTimeout(h));
-        this.toWire = o.toWire || ((t) => t); this.fallback = o.fallback || null; this.bus = o.bus || null; this._models = new Map(); this._listeners = new Map();
+        this.toWire = o.toWire || ((t) => t); this.fallback = o.fallback || null; this.bus = o.bus || null; this.retry = Object.assign({ retries: 1, delay: 250 }, o.retry); this._models = new Map(); this._listeners = new Map();
         this._panels = new Map(); this._ctx = new Map(); this._seq = 0; this._timer = null; this._pending = new Set(); this._asked = new Map();
         this._marks = new Map(); this._markFns = []; this._ac = null;
-        this._hist = { undo: [], redo: [] }; this._last = null; this._changeFns = []; this._askFns = []; this._answerFns = []; this._settleFns = []; this._counts = new Map(); this._inflight = new Set(); this._stats = { asks: 0, reads: 0, aborted: 0, dropped: 0 };
+        this._hist = { undo: [], redo: [] }; this._last = null; this._changeFns = []; this._askFns = []; this._answerFns = []; this._settleFns = []; this._counts = new Map(); this._inflight = new Set(); this._stats = { asks: 0, reads: 0, aborted: 0, dropped: 0, retries: 0 };
         this._offClock = this.clock ? this.clock.onChange(() => this._step()) : null;
       }
       get stats() { return Object.assign({}, this._stats); }
@@ -427,6 +427,8 @@
         if (rows === null) { this._counts.forEach((n) => { if (rows === null) { rows = n; } }); }
         this._settleFns.slice().forEach((fn) => fn({ change: change, rows: rows, counts: counts }));
       }
+      state() { return this._snapshot(); }
+      setState(snap) { this._remember(); this._restore(snap, 'state'); }
       _snapshot() { const out = []; this._ctx.forEach((g, group) => g.forEach((c, id) => out.push([group, id, c]))); return out; }
       _remember() { this._hist.undo.push(this._snapshot()); if (this._hist.undo.length > HISTORY) { this._hist.undo.shift(); } this._hist.redo.length = 0; }
       _restore(snap, type) {
@@ -560,7 +562,15 @@
         if (!this.frame.reader) { return; }
         this._stats.reads++;
         let a;
-        try { a = await this.frame.reader({ entry: entry, query: request.query && { filter: this.toWire(request.query.filter) }, asOf: at.value, signal: ac.signal }); } catch (e) { if (ac.signal.aborted || (e && e.aborted)) { return; } throw e; }
+        for (let k = 0; ; k++) {
+          try { a = await this.frame.reader({ entry: entry, query: request.query && { filter: this.toWire(request.query.filter) }, asOf: at.value, signal: ac.signal }); break; } catch (e) {
+            if (ac.signal.aborted || (e && e.aborted)) { return; }
+            if (k >= this.retry.retries || (e && e.status >= 400 && e.status < 500)) { throw e; }
+            this._stats.retries++;
+            await new Promise((ok) => { const t = this._schedule(ok, this.retry.delay); ac.signal.addEventListener('abort', () => { this._cancel(t); ok(); }, { once: true }); });
+            if (ac.signal.aborted) { return; }
+          }
+        }
         if (ac.signal.aborted || seq !== this._seq) { this._stats.dropped++; return; }
         this.frame.ingest(entry, request, a);
       }
@@ -672,6 +682,7 @@
         return p.tree ? bitsOf(table, p.tree) : null;
       }
       row(i) { const t = this.table; return t ? t.rowView(i) : null; }
+      rows() { const t = this.table; return t ? Array.from(this.indices(), (i) => t.rowView(i)) : []; }
       on(type, fn) {
         if (type !== 'change') { throw new Error('a frame view has one event: change'); }
         this._on.push(fn);

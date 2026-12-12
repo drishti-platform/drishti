@@ -17,8 +17,19 @@
 
 /** The bundled named formats, exactly as the server reads them (Formats.java): a pack's or a site's formats are added at run
  *  time with defineFormats().
- *  @type {Object<string, {type: string, decimals: number, grouping: boolean, sign: string, scale: number, suffix: ?string, pattern: ?string, since: (string|undefined)}>} */
+ *  @type {Object<string, {type: string, decimals: number, grouping: boolean, sign: string, scale: number, suffix: ?string, pattern: ?string, maxDecimals: (number|undefined), scaleUpTo: (number|undefined), since: (string|undefined)}>} */
 export const SERVER_FORMATS = Object.freeze({
+  "amount": {
+    "type": "number",
+    "decimals": 0,
+    "grouping": true,
+    "sign": "auto",
+    "scale": 1.0,
+    "suffix": null,
+    "pattern": null,
+    "maxDecimals": 2,
+    "since": "1.7"
+  },
   "amount0": {
     "type": "number",
     "decimals": 0,
@@ -84,6 +95,18 @@ export const SERVER_FORMATS = Object.freeze({
     "suffix": null,
     "pattern": "dd MMM yyyy"
   },
+  "pct": {
+    "type": "number",
+    "decimals": 0,
+    "grouping": true,
+    "sign": "auto",
+    "scale": 100.0,
+    "suffix": "%",
+    "pattern": null,
+    "maxDecimals": 2,
+    "scaleUpTo": 1.0,
+    "since": "1.7"
+  },
   "pct0": {
     "type": "number",
     "decimals": 0,
@@ -130,6 +153,17 @@ export const SERVER_FORMATS = Object.freeze({
     "suffix": null,
     "pattern": null,
     "since": "1.2"
+  },
+  "share": {
+    "type": "number",
+    "decimals": 0,
+    "grouping": true,
+    "sign": "auto",
+    "scale": 100.0,
+    "suffix": "%",
+    "pattern": null,
+    "maxDecimals": 2,
+    "since": "1.7"
   },
   "signed0": {
     "type": "number",

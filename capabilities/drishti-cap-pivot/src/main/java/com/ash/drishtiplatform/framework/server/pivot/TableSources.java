@@ -91,8 +91,16 @@ public final class TableSources implements TabularSource.Resolver {
 
     @Override
     public TabularSource open(Viewer v, String source, String date) {
-        ViewerContext p = entitlements.viewer(KindSources.principal(v));
+        com.ash.drishtiplatform.api.kernel.security.Principal who = KindSources.principal(v);
+        ViewerContext p = entitlements.viewer(who);
         String name = source.substring(PREFIX.length());
+        // the columnar read branch (k4): a declared table's files read in place; its root and path come from its entry alone, checked again now
+        java.util.Optional<com.ash.drishtiplatform.framework.server.tables.DeclaredScans.Scan> scan = tables.scan(p,
+                com.ash.drishtiplatform.framework.common.sources.SourceRoots.access(entitlements.isAdmin(who), s -> entitlements.holds(who, s)), name);
+        if (scan.isPresent()) {
+            Object title = tables.catalogue(p).table(name).map(t -> t.about().get("title")).orElse(null);
+            return new DeclaredSource(source, title == null ? name : String.valueOf(title), scan.get());
+        }
         String known = tables.version(p, name, date);
         Opened o = known == null ? null : opened.get(known);
         if (o != null) {

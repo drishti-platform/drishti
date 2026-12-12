@@ -119,6 +119,7 @@ class PersonalTablesIsolationTest {
     @TestConfiguration
     static class Personal {
         @Bean
+        @org.springframework.context.annotation.Primary
         PersonalTables personalTables() {
             return owner -> switch (owner) {
                 case "alice" -> List.of(personal("ALICE_ONLY"));

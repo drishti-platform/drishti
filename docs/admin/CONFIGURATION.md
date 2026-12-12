@@ -675,6 +675,7 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | (no variable) | `drishti.loads.config-store` | `content` | Per-pack data loads overrides saved through Admin: `content` (`loads/config/<pack>.yaml` in the content store, every node) or `file` (one node). |
 | (no variable) | `drishti.sources.max-file-mb` | `200` | The largest file one declared table may point at (megabytes; 0 is no limit). |
 | (no variable) | `drishti.sources.max-user-mb` | `2048` | The most bytes of files one person's personal declared tables may point at together (megabytes; 0 is no limit). |
+| (no variable) | `drishti.sources.columnar-cache` | (empty: `<data>/columnar-cache`) | The folder of the Parquet layer that declared CSV and JSON Lines tables are read through (an absolute folder; rebuildable, deleting it loses nothing). |
 | (no variable) | `drishti.store.watch-ms` | `2000` | How often each node asks the content store what changed, to apply another node's shared edits (connectors, load overrides, pack state). |
 | (no variable) | `drishti.governance.store` | `content` | Sutra proposals: `content` (`governance/proposals/`) or `file` (one node). |
 | `DRISHTI_CONSOLE_URL` | `drishti.collab.console-url` | empty | The console's address, put in front of `/share/sh_…` in the links shares carry; email stays off while it is empty. |

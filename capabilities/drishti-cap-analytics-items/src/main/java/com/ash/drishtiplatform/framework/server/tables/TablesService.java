@@ -80,6 +80,7 @@ public final class TablesService {
     private final Clock clock;
     private volatile ItemStore items = ItemStore.NONE;
     private volatile PersonalTables personal = PersonalTables.NONE;
+    private volatile DeclaredScans scans = DeclaredScans.NONE;
     /**
      * The viewers' catalogues (the shared one plus each person's personal tables), by the shared catalogue's stamp, the viewer's scope key and their
      * personal tables' stamp: an entry is one person's and is never served to another. Bounded; a changed stamp is a new entry.
@@ -121,6 +122,31 @@ public final class TablesService {
     public void personalTables(PersonalTables tables) {
         this.personal = tables == null ? PersonalTables.NONE : tables;
         viewerCatalogues.invalidateAll();
+    }
+
+    /** The columnar read branch of declared tables ({@link DeclaredScans}); {@link DeclaredScans#NONE} until one is set. Set once at start. */
+    public void declaredScans(DeclaredScans s) {
+        this.scans = s == null ? DeclaredScans.NONE : s;
+    }
+
+    /**
+     * The scan of a declared table in {@code who}'s catalogue (their own {@code personal:<name>}), for the query engine to read in place; empty for any
+     * other table (a table over a kind, a hand-written {@code from: {lake: ...}}: the entry, never the definition, says where the files are). The
+     * root's permission is checked again with {@code access}, the reader's present permissions.
+     */
+    public java.util.Optional<DeclaredScans.Scan> scan(ViewerContext who, com.ash.drishtiplatform.framework.common.sources.SourceRoots.Access access, String table) {
+        if (who == null || !who.named() || table == null) {
+            return java.util.Optional.empty();
+        }
+        Catalogue c = catalogue(who);
+        if (!c.personal(table) || c.table(table).isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        TableScope scope = c.scopeOf(table);
+        if (!scope.isPersonal() || !scope.visibleTo(who.user())) {
+            return java.util.Optional.empty();
+        }
+        return scans.scan(access, who.user(), scope, table);
     }
 
     /**
@@ -223,6 +249,15 @@ public final class TablesService {
         for (Visible v : visibleTables(who)) {
             Object title = v.def().about().get("title");
             out.put(v.def().name(), title == null ? v.def().name() : String.valueOf(title));
+        }
+        if (scans != DeclaredScans.NONE && who != null && who.named()) {        // the person's own declared tables, read in place (k4)
+            Catalogue c = catalogue(who);
+            for (TableDef t : c.tables()) {
+                if (c.personal(t.name()) && t.from() != null && t.from().form() == TableDef.Source.Form.LAKE && !out.containsKey(t.name())) {
+                    Object title = t.about().get("title");
+                    out.put(t.name(), title == null ? t.name() : String.valueOf(title));
+                }
+            }
         }
         return out;
     }
@@ -480,7 +515,9 @@ public final class TablesService {
 
         private DataViewService.Dataset dataset(TableDef.Source s) {
             if (s.form() != TableDef.Source.Form.KIND) {
-                throw new ModelAnswers.Refused(TableCodes.READ, "a lake table is read through the kind its pack serves here: write from: { kind: ... }");
+                throw new ModelAnswers.Refused(TableCodes.READ, s.form() == TableDef.Source.Form.LAKE
+                        ? "a table over files (a declared table) is read in place by the query engine (pivot, BI, Flight), not row by row here; a shared table over a lake reads the kind its pack serves: write from: { kind: ... }"
+                        : "a lake table is read through the kind its pack serves here: write from: { kind: ... }");
             }
             if (!who.mayOpen().test(s.kind())) {
                 throw new ModelAnswers.Refused(TableCodes.READ, "no access to " + s.kind());

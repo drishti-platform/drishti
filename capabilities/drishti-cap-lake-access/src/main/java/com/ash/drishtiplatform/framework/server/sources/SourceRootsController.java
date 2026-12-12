@@ -55,7 +55,9 @@ public class SourceRootsController {
     private final Supplier<Path> lakeDir;
     private final Supplier<Function<String, String>> environment;
 
-    SourceRootsController(Entitlements entitlements) {
+    /** The server's: the runtime's lake folder and settings (the one constructor Spring uses; the other is for tests). */
+    @org.springframework.beans.factory.annotation.Autowired
+    public SourceRootsController(Entitlements entitlements) {
         this(entitlements, SourceRootsController::runtimeDir, SourceRootsController::runtimeEnv);
     }
 

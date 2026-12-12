@@ -26,8 +26,8 @@ import java.util.Map;
  * @param name a personal table's local name ({@code sales} for {@code personal:sales}) or a shared table's {@code <domain>.<name>}
  * @param owner the owner of a personal table, or null for a shared one (published by an administrator)
  * @param root the source root's name
- * @param path the file's path under the root, as the person wrote it
- * @param format {@code parquet}, {@code csv} or {@code jsonl}
+ * @param path the path under the root, as the person wrote it: a file, a folder, a glob ({@code trades/*.csv}) or a Delta or Iceberg table folder
+ * @param format {@code parquet}, {@code csv}, {@code jsonl}, {@code delta} or {@code iceberg}
  * @param columns declared column name to declared type, in order
  * @param fingerprint the file as it was when the columns were last confirmed
  * @param drift what the last refresh found different (or {@link Drift#NONE})

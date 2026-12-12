@@ -104,7 +104,7 @@ public final class FileInspector {
     }
 
     /** SQL type of a declared type. */
-    private static String sqlType(String declared) {
+    static String sqlType(String declared) {
         return switch (declared) {
             case "integer" -> "BIGINT";
             case "decimal" -> "DOUBLE";
@@ -116,7 +116,7 @@ public final class FileInspector {
         };
     }
 
-    private static String quote(String id) {
+    static String quote(String id) {
         return "\"" + id.replace("\"", "\"\"") + "\"";
     }
 
@@ -188,6 +188,114 @@ public final class FileInspector {
         } catch (SQLException e) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + file.getFileName() + "' could not be read as " + format + ": " + firstLine(e.getMessage()));
         }
+    }
+
+    /** A path as a SQL text literal. */
+    static String literal(Path p) {
+        return "'" + p.toString().replace("'", "''") + "'";
+    }
+
+    /**
+     * The FROM item that reads {@code files} of one {@code format} ({@code parquet}, {@code csv}, {@code jsonl}) as one table: columns matched by
+     * name across files, {@code name=value} folders as columns when {@code hive}.
+     */
+    public static String from(String format, List<Path> files, boolean hive) {
+        String list = "[" + String.join(", ", files.stream().map(FileInspector::literal).toList()) + "]";
+        String h = ", hive_partitioning = " + hive;
+        return switch (format) {
+            case "parquet" -> "read_parquet(" + list + ", union_by_name = true" + h + ")";
+            case "csv" -> "read_csv(" + list + ", union_by_name = true, sample_size = 20480" + h + ")";
+            default -> "read_json(" + list + ", format = 'newline_delimited', union_by_name = true, sample_size = 20480" + h + ")";
+        };
+    }
+
+    /** A DuckDB connection held to {@code paths} (read) and {@code writable} (null: none), one thread, a small memory cap, nothing else reachable. */
+    static Connection confined(List<Path> paths, Path writable) throws SQLException {
+        Connection c = DriverManager.getConnection("jdbc:duckdb:");
+        try (Statement s = c.createStatement()) {
+            s.execute("SET threads = 1");
+            s.execute("SET memory_limit = '256MB'");
+            s.execute("SET autoinstall_known_extensions = false");
+            s.execute("SET autoload_known_extensions = false");
+            s.execute("SET allowed_paths = [" + String.join(", ", paths.stream().map(FileInspector::literal).toList()) + "]");
+            if (writable != null) {
+                s.execute("SET allowed_directories = [" + literal(writable) + "]");
+                s.execute("SET temp_directory = " + literal(writable));
+            }
+            s.execute("SET enable_external_access = false");
+        } catch (SQLException e) {
+            c.close();
+            throw e;
+        }
+        return c;
+    }
+
+    /**
+     * Inspects every file of a listing as one table (a folder, a glob, a Delta or Iceberg table's current files): the columns across the files, the
+     * first {@code previewRows} rows cast to {@code declared}, the files' total size and newest time. Each file must be within {@code maxBytes}.
+     * Words name files by their path under the root, never the server's path.
+     */
+    public static FileInspection inspect(TableFiles.Listing l, Path realRoot, String root, long maxBytes, int previewRows, Map<String, String> declared) {
+        if (l.single()) {
+            try {
+                return inspect(l.files().get(0), maxBytes, previewRows, declared);
+            } catch (DrishtiException e) {
+                throw new DrishtiException(e.errorCode(), TableFiles.scrub(e.getMessage(), realRoot, root));
+            }
+        }
+        for (Path f : l.files()) {
+            try {
+                if (maxBytes > 0 && Files.size(f) > maxBytes) {
+                    throw new DrishtiException(ErrorCode.PAYLOAD_TOO_LARGE, "'" + TableFiles.name(realRoot, root, f) + "' is " + (Files.size(f) / 1_048_576)
+                            + " MB; the limit for one declared file is " + (maxBytes / 1_048_576) + " MB (an administrator may raise it)");
+                }
+            } catch (java.io.IOException e) {
+                throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + TableFiles.name(realRoot, root, f) + "' cannot be read");
+            }
+        }
+        int n = Math.max(0, Math.min(previewRows, MAX_PREVIEW));
+        String from = from(l.fileFormat(), l.files(), l.hive());
+        try (Connection c = confined(l.files(), null)) {
+            List<FileInspection.Column> cols = new ArrayList<>();
+            try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery("DESCRIBE SELECT * FROM " + from)) {
+                while (rs.next()) {
+                    cols.add(new FileInspection.Column(rs.getString("column_name"), declaredType(rs.getString("column_type"))));
+                }
+            }
+            List<Map<String, Object>> rows = new ArrayList<>();
+            if (n > 0) {
+                StringBuilder sel = new StringBuilder();
+                for (FileInspection.Column col : cols) {
+                    String st = declared.containsKey(col.name()) && !declared.get(col.name()).equals(col.type()) ? sqlType(declared.get(col.name())) : null;
+                    sel.append(sel.length() == 0 ? "" : ", ").append(st == null ? quote(col.name()) : "TRY_CAST(" + quote(col.name()) + " AS " + st + ") AS " + quote(col.name()));
+                }
+                try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT " + sel + " FROM " + from + " LIMIT " + n)) {
+                    ResultSetMetaData md = rs.getMetaData();
+                    while (rs.next()) {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        for (int i = 1; i <= md.getColumnCount(); i++) {
+                            row.put(md.getColumnLabel(i), plain(rs.getObject(i)));
+                        }
+                        rows.add(row);
+                    }
+                }
+            }
+            return new FileInspection(l.format(), List.copyOf(cols), List.copyOf(rows), l.size(), l.modified());
+        } catch (SQLException e) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the files of a " + l.format() + " table under the source root '" + root + "' could not be read: "
+                    + TableFiles.scrub(firstLine(e.getMessage()), realRoot, root));
+        }
+    }
+
+    /** One file's columns and declared types, as read now (its partition folders as columns when {@code hive}). */
+    static Map<String, String> schemaOf(Connection c, String format, Path file, boolean hive) throws SQLException {
+        Map<String, String> out = new LinkedHashMap<>();
+        try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery("DESCRIBE SELECT * FROM " + from(format, List.of(file), hive))) {
+            while (rs.next()) {
+                out.put(rs.getString("column_name"), declaredType(rs.getString("column_type")));
+            }
+        }
+        return out;
     }
 
     private static String firstLine(String s) {

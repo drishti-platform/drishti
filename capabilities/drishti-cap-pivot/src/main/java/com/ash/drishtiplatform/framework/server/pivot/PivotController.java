@@ -139,6 +139,25 @@ public class PivotController implements PivotSessions {
         return a;
     }
 
+    /**
+     * A pivot as a chart: {@code {...the pivot view..., chart: {kind, measure, budget, topN}}}. The pivot is computed on the server as ever;
+     * its series are then thinned once for every visual kind ({@link com.ash.drishtiplatform.engines.analytics.scale.ChartAsk}) and the answer
+     * carries {@code marks}: {@code partial}, {@code thinned}, how many points in and out, the method and the rule in words.
+     */
+    @PostMapping("/chart")
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> chart(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestBody Map<String, Object> body) {
+        Viewer v = on(p);
+        PivotView view = view(p, body);
+        Map<String, Object> a = core.query(v, view, com.ash.drishtiplatform.engines.analytics.core.ScaleOptions.parse(body));
+        Map<String, Object> out = com.ash.drishtiplatform.engines.analytics.scale.ChartAsk.of(a,
+                body.get("chart") instanceof Map<?, ?> c ? (Map<String, Object>) c : Map.of());
+        out.put("exactness", a.get("exactness"));
+        out.put("provenance", a.get("provenance"));
+        audited(p, "pivot.chart", view, "; kind=" + out.get("kind") + "; marks=" + out.get("marks"));
+        return out;
+    }
+
     /** One split of a decomposition tree: the node's figure, each member's own, and the gap (Σ members − node) for a measure that does not add. */
     @PostMapping("/decompose")
     public Map<String, Object> decompose(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestBody Map<String, Object> body) {
@@ -278,6 +297,13 @@ public class PivotController implements PivotSessions {
         out.put("total", r.total());
         out.put("offset", offset);
         out.put("note", r.note());
+        // a request over the page cap is cut, and the answer says so in words; the rows are always in one fixed order
+        com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks marks = com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.of()
+                .order(com.ash.drishtiplatform.engines.analytics.scale.CutOrder.WORDS);
+        if (limit > PivotCore.DRILL_PAGE_MAX && r.total() - offset > PivotCore.DRILL_PAGE_MAX) {
+            marks.cut(com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.Partial.rowCap(PivotCore.DRILL_PAGE_MAX, r.total() - offset, "rows"));
+        }
+        out.put("marks", marks.toMap());
         return out;
     }
 

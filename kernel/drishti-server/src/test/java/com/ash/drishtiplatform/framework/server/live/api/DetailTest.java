@@ -52,6 +52,9 @@ class DetailTest {
         List<double[]> pts = (List<double[]>) a.get("points");
         assertThat(pts.size()).isLessThanOrEqualTo(400).isGreaterThan(100);
         assertThat(a.get("rows")).isEqualTo(100_000L);
+        Map<String, Object> marks = (Map<String, Object>) a.get("marks");           // the same marks as every chart ask
+        assertThat(marks).containsEntry("thinned", true).containsEntry("method", "m4").containsEntry("thinnedIn", 100_000L)
+                .containsEntry("thinnedOut", (long) pts.size()).containsEntry("partial", false);
         double from = 0;
         double width = 99_999;
         double[] min = new double[100];

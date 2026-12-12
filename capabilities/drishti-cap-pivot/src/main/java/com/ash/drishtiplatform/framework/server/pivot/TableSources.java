@@ -96,7 +96,7 @@ public final class TableSources implements TabularSource.Resolver {
         String name = source.substring(PREFIX.length());
         // the columnar read branch (k4): a declared table's files read in place; its root and path come from its entry alone, checked again now
         java.util.Optional<com.ash.drishtiplatform.framework.server.tables.DeclaredScans.Scan> scan = tables.scan(p,
-                com.ash.drishtiplatform.framework.common.sources.SourceRoots.access(entitlements.isAdmin(who), s -> entitlements.holds(who, s)), name);
+                com.ash.drishtiplatform.framework.common.sources.SourceRoots.access(entitlements.isAdmin(who), s -> entitlements.holds(who, s), who.user()), name);
         if (scan.isPresent()) {
             Object title = tables.catalogue(p).table(name).map(t -> t.about().get("title")).orElse(null);
             return new DeclaredSource(source, title == null ? name : String.valueOf(title), scan.get());

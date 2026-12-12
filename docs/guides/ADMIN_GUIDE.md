@@ -1608,6 +1608,33 @@ storage:
   others is Rūpaka 1.1. A role cannot be given `sources:declare:<root>` yet (Admin, Roles keeps its fixed list of module permissions): an
   administrator holds every root's permission.
 
+### 23.3 Upload space: a person's own files
+
+The **upload space** is the one way a file from a person's computer reaches their own tables. It is a special source root, `personal`, that needs no lake
+file: each signed-in person has the folder `<data>/personal/<person>/files/` (the person's name made safe, plus a short hash so two names never share
+a folder). Only that person reads it: the root resolves under the caller's own folder and no route names another person; an administrator has no
+view into it either. The name `personal` is reserved (no root may take it, and no root may lie over a `personal/` folder).
+
+* **Upload.** `POST /api/v1/uploads?file=<name>` with the file as the raw body ([API_REFERENCE.md](API_REFERENCE.md#230-declared-tables-over-files-preview)); the
+  browser's **Add data** drawer does it when a file is dropped on My data or chosen in step 1, then reads it as the file under the root `personal`. The body is
+  streamed to a hidden part file and never held in memory; the console passes it on chunk by chunk. A name is one plain table file name (letters, digits,
+  spaces and `. _ ( ) -`, up to 120, ending in `.parquet`, `.csv`, `.tsv`, `.json`, `.jsonl` or `.ndjson`, each optionally `.gz`); a path, `..`, a look-alike
+  of one or a hidden name is refused in words. The type is checked from the first bytes (Parquet starts `PAR1`, gzip `1f 8b`, text has no NUL byte and is
+  not a program or an archive), not from the extension. A name already in the space is refused; delete it first.
+* **Limits.** `drishti.sources.max-file-mb` (200) caps one file and `drishti.sources.max-user-mb` (2048) caps a person's space; 0 is no limit. A file past
+  either is refused in words (`413`) and nothing of it stays. `drishti.sources.uploads-enabled: false` switches the upload space off site-wide.
+* **Retention.** A file that no table of its owner reads for `drishti.sources.retention-unused-days` (90) gets a **notice**: the person's list shows
+  `Not used for 90 days: this file will be deleted on <date> unless a table uses it`, and the date is `drishti.sources.retention-grace-days` (30) later.
+  Declaring a table on the file (or any table reading it by name or glob) clears the notice; the daily pass otherwise deletes the file when the date
+  comes. `POST /api/v1/admin/uploads/sweep` runs the pass at once. Setting `retention-unused-days` to 0 turns retention off.
+* **Delete.** `DELETE /api/v1/uploads/{name}` removes the file and its record. While a table of the person reads the file the call is refused in words
+  naming the tables; `force=true` deletes anyway and those tables then say their file is missing. Space is given back at once.
+* **Cluster.** On a Drishti*net cluster the space must be on storage every node reads (the data folder at the same path on each node, a shared mount).
+  An administrator says so with `drishti.sources.personal-shared: true`; until then a node that is part of a cluster refuses an upload in words
+  (`503`, naming the setting) rather than keep a file where the person's next request may not find it. The list shows `canUpload: false` with the same words.
+* **Admin's own BI files.** The folder Drishti keeps for BI files an administrator uploads in Admin, Artifacts (`drishti.admin.bi-uploads-dir`, default
+  `<data>/admin/bi-uploads`) is named in the same place in the code (`UploadSpace.adminDir`); it is not the people's space and holds YAML artifacts only.
+
 ## 24. White label: distributions
 
 A **distribution** makes the product: its name, tagline, copyright, logo and theme, its modules, lenses, menus, Home cards and Help.

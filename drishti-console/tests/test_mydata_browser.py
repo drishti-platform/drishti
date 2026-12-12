@@ -54,7 +54,7 @@ class Declared(FakeBackend):
 
     def __init__(self, root):
         super().__init__()
-        self.root, self.tables, self.sent = root, {}, []
+        self.root, self.tables, self.sent, self.uploaded = root, {}, [], []
 
     def read(self, path):
         f = self.root / path
@@ -64,12 +64,20 @@ class Declared(FakeBackend):
             return list(csv.reader(h))
 
     async def _send(self, method, path, ident=None, **kw):
-        if not path.startswith(("/sources", "/tables/external")):
+        if not path.startswith(("/sources", "/tables/external", "/uploads")):
             return await super()._send(method, path, ident, **kw)
+        if path == "/uploads" and method == "POST":                                    # the personal upload space: the file lands under the scratch root
+            name = kw["params"]["file"]
+            if name.startswith("big"):
+                raise BackendError(413, "DRS-5005", f"'{name}' does not fit in your upload space: it holds 1999 MB of 2048 MB. Delete files you no longer use")
+            data = b"".join([c async for c in kw["content"]])
+            (self.root / name).write_bytes(data)
+            self.uploaded.append((name, data))
+            return {"name": name, "root": "personal", "path": name, "bytes": len(data)}
         body, bare = kw.get("json") or {}, path.split("?")[0]
         self.sent.append((method, bare, kw.get("params"), body))
         if bare == "/sources/roots":
-            return {"roots": [{"name": "scratch", "description": "Scratch files"}]}
+            return {"roots": [{"name": "scratch", "description": "Scratch files"}, {"name": "personal", "description": "Your own upload space", "upload": True}]}
         if bare == "/sources/inspect":
             rows = self.read(body["path"])
             cols = [{"name": n, "type": _type([r[i] for r in rows[1:]])} for i, n in enumerate(rows[0])]
@@ -199,6 +207,52 @@ def test_a_sample_csv_is_declared_listed_refreshed_and_deleted_through_the_one_d
     page.wait_for_selector("[data-none]")
     assert "economies is deleted. The file is untouched." in page.locator("[data-msg]").inner_text() and (root / "world.csv").exists()
     assert not errors, errors
+    page.close()
+
+
+def test_a_file_dropped_on_the_page_is_uploaded_declared_and_opens_in_the_pivot(browser, stack):
+    base, server, root = stack
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "/data/mine")
+    page.wait_for_selector("[data-none]")
+    csv_text = "desk,qty\nA,1\nB,2\nA,3\n"
+    page.evaluate("""(text) => { const dt = new DataTransfer(); dt.items.add(new File([text], 'desk sales.csv', { type: 'text/csv' }));
+      window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }""", csv_text)         # the drop: upload, then read
+    page.wait_for_selector("[data-ad-columns]")                                                                    # straight to the types: the upload happened first
+    assert server.uploaded == [("desk sales.csv", csv_text.encode())]                                              # the bytes the browser sent, whole
+    assert page.locator("[data-ad-columns] tbody tr").count() == 2 and page.locator("[data-ad-type=qty]").evaluate("e => e.value") == "integer"
+    page.locator("[data-ad-next]").click()
+    assert page.locator("[data-ad-name]").input_value() == "desk_sales"
+    page.locator("[data-ad-next]").click()
+    page.wait_for_selector("[data-ad-result]")
+    sent = declared(server)
+    assert sent["root"] == "personal" and sent["path"] == "desk sales.csv" and sent["scope"] == "personal"
+    assert "under the root personal" in page.locator("[data-ad-result]").inner_text() and page.locator("[data-ad-final] tbody tr").count() == 3
+    page.keyboard.press("Escape")
+    href = page.locator("tr[data-table=desk_sales] a[data-act=pivot]").get_attribute("href")
+    assert href == "/pivot?source=personal%3Adesk_sales"
+    page.goto(base + href)
+    assert "personal:desk_sales" in page.locator("body").inner_text()
+    assert not errors, errors
+    page.close()
+
+
+def test_the_chosen_file_is_uploaded_too_and_a_refusal_is_said_in_the_servers_words(browser, stack):
+    base, server, _ = stack
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    page.goto(base + "/data/mine")
+    page.locator("[data-add-data]").click()
+    page.wait_for_selector("[data-adddata]:not([hidden]) [data-ad-file]")
+    page.set_input_files("[data-ad-file]", files=[{"name": "picked.csv", "mimeType": "text/csv", "buffer": b"a,b\n1,2\n"}])
+    page.wait_for_selector("[data-ad-columns]")
+    assert server.uploaded[-1][0] == "picked.csv"
+    page.locator("[data-ad-back]").click()
+    page.set_input_files("[data-ad-file]", files=[{"name": "big.csv", "mimeType": "text/csv", "buffer": b"a,b\n1,2\n"}])
+    page.wait_for_function("() => document.querySelector('[data-ad-msg]').textContent.indexOf('does not fit in your upload space') >= 0")
+    assert page.locator("[data-step='1']").is_visible() and page.locator("[data-ad-msg]").get_attribute("role") == "alert"      # said in the server's words, the drawer stays put
+    assert [u[0] for u in server.uploaded] == ["picked.csv"]
     page.close()
 
 

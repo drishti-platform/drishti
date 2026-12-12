@@ -121,6 +121,23 @@ class DeclaredColumnarTest {
     }
 
     @Test
+    void aFileUploadedToThePersonalSpaceIsDeclaredAndGroupedLikeAnyOtherAndAnotherPersonFindsNothing() throws Exception {
+        com.ash.drishtiplatform.framework.common.sources.UploadSpace space = new com.ash.drishtiplatform.framework.common.sources.UploadSpace(
+                base.resolve("personal"), new com.ash.drishtiplatform.framework.common.sources.UploadSpace.Limits(0, 0, 90, 30), Clock.systemUTC());
+        SourceRoots roots = SourceRoots.read(base.resolve("lakes"), k -> null).withPersonal(space);
+        DeclaredTables mine = new DeclaredTables(new FileContentStore(base.resolve("content2")), () -> roots, Clock.systemUTC(), 0, 0);
+        ColumnarLayer scans = new ColumnarLayer(mine, () -> roots, cache, 0);
+        space.store("alice", "up.csv", new java.io.ByteArrayInputStream(Files.readAllBytes(data.resolve("sales.csv"))));
+        SourceRoots.Access alice = SourceRoots.access(false, p -> false, "alice");
+        SourceRoots.Access bob = SourceRoots.access(false, p -> false, "bob");
+        mine.declare(alice, "alice", ALICE, "up", "personal", "up.csv", Map.of(), null, false);
+        DeclaredScans.Scan s = scans.scan(alice, "alice", ALICE, "personal:up").orElseThrow();
+        assertThat(byDesk(new DeclaredSource("table:" + s.table(), "up", s))).isEqualTo(loaded("read_csv('" + data.resolve("sales.csv") + "')"));
+        assertThat(mine.usersOfUpload("alice", "up.csv")).containsExactly("personal:up");
+        assertThatThrownBy(() -> scans.scan(bob, "alice", ALICE, "personal:up")).isInstanceOf(com.ash.drishtiplatform.api.error.DrishtiException.class);   // bob reads under bob's folder: no such file
+    }
+
+    @Test
     void parquetIsReadInPlaceCsvAndJsonlThroughTheLayerAndEachGivesTheLoadedAnswer() throws Exception {
         store.declare(MAY, "alice", ALICE, "pq", "files", "sales.parquet", Map.of(), null, false);
         store.declare(MAY, "alice", ALICE, "csv", "files", "sales.csv", Map.of(), null, false);

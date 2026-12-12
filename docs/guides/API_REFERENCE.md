@@ -1588,7 +1588,7 @@ without seeing it. Masked values read `•••` and `provenance.masked` counts
 
 **Preview:** these routes are listed as preview in the API surface: they are outside the 1.0 promise and may change in a minor release. The design is
 [DATA_GUIDE.md](DATA_GUIDE.md#declared-tables-point-at-a-file-preview); the roots and their permission are in
-[ADMIN_GUIDE.md](ADMIN_GUIDE.md#231-source-roots-folders-users-may-read-external-tables-from).
+[ADMIN_GUIDE.md](ADMIN_GUIDE.md#232-source-roots-folders-users-may-read-external-tables-from).
 
 A person with the permission `sources:declare:<root>` (administrators hold every one) declares a table over a file under an approved root. The scope is
 always the caller's: no route names another person; `scope=shared` (an administrator only) is the one shared set. Every refusal is in words and shows no
@@ -1596,13 +1596,17 @@ server path (`403 DRS-5002` without the permission, `400` for a path outside the
 
 | Method | Path | What it does |
 |---|---|---|
-| `GET` | `/sources/roots` | the roots the caller may declare under: `{roots: [{name, description}]}` (no folder) |
+| `GET` | `/sources/roots` | the roots the caller may declare under: `{roots: [{name, description}]}` (no folder); a signed-in caller also gets `personal` (their own upload space, `upload: true`) while uploads are on |
 | `POST` | `/sources/inspect` | `{root, path, rows?}`: the file's `format`, `columns` (`[{name, type}]`), a typed `preview` of the first rows (default 20, at most 1000) and its `size`; nothing is kept |
 | `GET` | `/tables/external?scope=` | the caller's personal tables and the shared ones (`scope=personal` or `shared` narrows): `{tables: [{id, name, scope, root, path, format, columns, says, declaredAt, refreshedAt, drifted, drift[]}]}` |
 | `POST` | `/tables/external` | `{name, root, path, scope?, types?: {column: type}, says?, replace?}`: declares `personal:<name>` (or the shared name); `types` edits the types found; `replace: true` edits an existing one; answers the entry |
 | `GET` | `/tables/external/{name}/preview?scope=&rows=` | the first rows of the declared file, cast to the declared types |
 | `POST` | `/tables/external/{name}/refresh?scope=&accept=` | reads the file again: the entry with `drifted`, `drift[]` (the words naming the column and the file), `fileChanged`; `accept=true` takes the file's columns as they are now |
 | `DELETE` | `/tables/external/{name}?scope=` | deletes the declaration (the file is never touched); `404` when there is none |
+| `POST` | `/uploads?file=<name>` | the file as the raw body (streamed): stores it in the caller's own upload space (root `personal`) and answers `{name, bytes, uploaded, used, deleteOn, notice, root, path}`; `413` past the file limit or the caller's space, `400` for a bad name or content that is not a table file, `503` on a cluster node without the shared folder |
+| `GET` | `/uploads` | the caller's files, `usedBytes`, `maxUserBytes`, `maxFileBytes`, `canUpload` (and `refusal` in words when false); each file carries `notice` and `deleteOn` once retention marked it |
+| `DELETE` | `/uploads/{name}?force=` | deletes a file; `409` in words naming the tables that read it unless `force=true`; `404` when it is not yours |
+| `POST` | `/admin/uploads/sweep` | an administrator runs the retention pass now: `{marked[], deleted[], kept}` |
 
 ## 3. Business intelligence: `/api/v1/bi`
 

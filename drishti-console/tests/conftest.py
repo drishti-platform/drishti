@@ -193,6 +193,10 @@ class FakeBackend:
         self.calls = []
         self.sessions = {}                       # console sign-in sessions the server keeps: id -> user name
 
+    async def stream_upload(self, path, ident, chunks, params=None, timeout=3600.0):
+        """The console's one streaming call, as the real backend makes it: through ``_send`` with the chunks as the content."""
+        return await self._send("POST", path, ident, content=chunks, params={k: v for k, v in (params or {}).items() if v})
+
     async def _send(self, method, path, ident=None, **kw):
         """The collaboration calls (core/collab.py: the bell's unread count every page asks, the inbox, shares): an empty inbox, so a page
         under test never answers 500 to its own bell (each one logged a long traceback)."""

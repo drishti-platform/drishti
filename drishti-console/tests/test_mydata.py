@@ -29,12 +29,16 @@ class Server:
 
     def __init__(self, backend, monkeypatch):
         self.calls = []
+        self.streamed = []
         self.refuse = None
         orig = backend._send
 
         async def send(method, path, ident=None, **kw):
-            if path.startswith(("/sources", "/tables/external")):
+            if path.startswith(("/sources", "/tables/external", "/uploads")):
                 self.calls.append((method, path, kw.get("params"), kw.get("json")))
+                if method == "POST" and path == "/uploads":
+                    self.streamed.append(b"".join([c async for c in kw["content"]]))             # the body arrives as chunks, never as one buffer
+                    return {"name": kw["params"]["file"], "root": "personal", "path": kw["params"]["file"]}
                 if self.refuse:
                     raise BackendError(*self.refuse)
                 return {"roots": [{"name": "files", "description": "Reference files"}]} if path == "/sources/roots" else {"ok": path}
@@ -78,6 +82,25 @@ def test_a_call_carries_only_the_query_it_may_and_the_body_it_was_given(client, 
     body = {"name": "sales", "root": "files", "path": "sales.csv", "scope": "personal", "types": {"qty": "string"}, "replace": False}
     client.post("/data/mine/api/tables", json=body)
     assert server.calls[-1][3] == body
+
+
+def test_a_file_from_the_persons_computer_is_streamed_on_to_their_upload_space(client, server):
+    r = client.post("/data/mine/api/uploads?file=sales%20Q3.csv", content=b"desk,qty\nA,1\n", headers={"Content-Type": "application/octet-stream"})
+    assert r.status_code == 200 and r.json()["root"] == "personal" and r.headers["cache-control"] == "no-store"
+    assert server.calls[-1][:3] == ("POST", "/uploads", {"file": "sales Q3.csv"}) and server.streamed == [b"desk,qty\nA,1\n"]
+    assert client.post("/data/mine/api/uploads?file=a.csv", json={"a": 1}).status_code == 415                      # not as a form or JSON: raw bytes only
+    for bad in ("", "a/b.csv", "..%2Fx.csv", "a%5Cb.csv"):
+        assert client.post("/data/mine/api/uploads?file=" + bad, content=b"x", headers={"Content-Type": "application/octet-stream"}).status_code == 400, bad
+    assert len(server.streamed) == 1
+
+
+def test_the_list_and_the_delete_of_uploads_pass_through_and_nothing_else_does(client, server):
+    assert client.get("/data/mine/api/uploads").status_code == 200 and server.calls[-1][:2] == ("GET", "/uploads")
+    assert client.delete("/data/mine/api/uploads/sales%20Q3.csv", params={"force": "true", "evil": "1"}).status_code == 200
+    assert server.calls[-1][:3] == ("DELETE", "/uploads/sales%20Q3.csv", {"force": "true"})
+    for method, path in (("DELETE", "uploads"), ("GET", "uploads/a.csv"), ("POST", "uploads/a.csv"), ("DELETE", "uploads/a/b.csv")):
+        n = len(server.calls)
+        assert client.request(method, "/data/mine/api/" + path).status_code in (404, 405) and len(server.calls) == n
 
 
 @pytest.mark.parametrize("method, path", [

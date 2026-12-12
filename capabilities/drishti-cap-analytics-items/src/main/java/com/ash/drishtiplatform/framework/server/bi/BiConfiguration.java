@@ -50,8 +50,8 @@ public class BiConfiguration {
                 .withDefaults(bi.kernel(), tables.kernel())                    // the release's folders, apart from the site's (the files themselves come from the resolution)
                 .withModuleDirs(kind -> com.ash.drishtiplatform.framework.packs.PackPaths.moduleDirs(env, kind))                 // the modules' own bi and tables folders are watched too
                 .withResolution(kind -> com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, kind), dirs)                                              // the shipped BI and table files: module, site, kernel (a name is unique across them)
-                .withUploads(java.nio.file.Path.of(com.ash.drishtiplatform.framework.server.data.UploadFolders.dir(env), "bi"),
-                        java.nio.file.Path.of(com.ash.drishtiplatform.framework.server.data.UploadFolders.dir(env), "tables"))       // Drishti's own: BI files uploaded in Admin
+                .withUploads(java.nio.file.Path.of(com.ash.drishtiplatform.framework.common.sources.UploadSpace.adminDir(com.ash.drishtiplatform.framework.packs.PackPaths.dataDir(env), env.getProperty("drishti.admin.bi-uploads-dir")), "bi"),
+                        java.nio.file.Path.of(com.ash.drishtiplatform.framework.common.sources.UploadSpace.adminDir(com.ash.drishtiplatform.framework.packs.PackPaths.dataDir(env), env.getProperty("drishti.admin.bi-uploads-dir")), "tables"))       // Drishti's own: BI files uploaded in Admin
                 .withDomains(com.ash.drishtiplatform.framework.server.modules.DomainFolders.on(env));
     }
 

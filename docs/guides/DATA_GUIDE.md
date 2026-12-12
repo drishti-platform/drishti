@@ -3050,7 +3050,7 @@ Every kind's data contract and example, where its data comes from and how it rea
 ## Declared tables: point at a file (preview)
 
 **Preview:** the endpoints and commands below are outside the 1.0 promise. An administrator approves **source roots** (folders of files; permission
-`sources:declare:<root>` per role; see [ADMIN_GUIDE.md](ADMIN_GUIDE.md#231-source-roots-folders-users-may-read-external-tables-from)); a person with the permission declares a **personal table**
+`sources:declare:<root>` per role; see [ADMIN_GUIDE.md](ADMIN_GUIDE.md#232-source-roots-folders-users-may-read-external-tables-from)); a person with the permission declares a **personal table**
 (`personal:<name>`, in their catalogue and nobody else's) over one file under a root, and an administrator may publish a **shared** one. The file stays
 where it is and is read in place (Parquet, CSV, JSON Lines, each optionally `.gz`; see the Admin guide for folders, globs and Delta or Iceberg
 folders). The steps:
@@ -3067,10 +3067,17 @@ folders). The steps:
    file's columns as they are now.
 6. **Delete.** `drishti.py data drop sales` removes the declaration; the file is never touched.
 
+**A file from your computer.** Drop it on **My data**, or choose it in step 1 of **Add data** (`drishti.py data` reads the same space by the root name `personal`):
+the file is streamed to your own **upload space** (the root `personal`, visible to you only, 200 MB a file and 2 GB in all unless your administrator set
+other limits), then read like any file under a root, so the steps below carry on from the types. A refusal (too big, over your space, a name or content that is
+not a table file) is said in words and nothing is kept. A file no table of yours reads for 90 days gets a notice with the day it will be deleted (30 days
+later); declare a table on it to keep it, or delete it yourself (`DELETE /api/v1/uploads/{name}`). The limits, retention and the cluster rule are in the
+[ADMIN_GUIDE.md](ADMIN_GUIDE.md#233-upload-space-a-persons-own-files).
+
 **In the browser.** **My data** (Views menu, `/data/mine`) lists your declared tables with their drift in words, and **Add data** opens the one drawer in four
-steps: pick a root and type the file's path under it, check the columns found and set a type where the guess is wrong (a typed preview shows the rows),
+steps: bring a file or pick a root and type the file's path under it, check the columns found and set a type where the guess is wrong (a typed preview shows the rows),
 name the table (personal; an administrator may choose shared), then read the result in words. The same drawer opens from the Rūpaka designer's Fields pane
-(click it, press Enter, or drop a file on the pane: the browser cannot send the file, so the drawer offers its name to look for under the root you pick), and
+(click it, press Enter, or drop a file on the pane: there the drawer offers the file's name to look for under the root you pick), and
 the new table is in the pane at once. A report that reads a personal table shows a **personal data** mark to you; anyone else sees a refusal in words and no
 numbers (the table is private to the person who declared it; ask a steward to publish it as a shared table).
 

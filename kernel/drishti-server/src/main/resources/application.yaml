@@ -310,6 +310,13 @@ drishti:
     # (another pack's data, for example) before the panel shows that it failed. 10 s: the first read of a business date on a large
     # table loads that date's id index first (300K trades: a few seconds), and a slow source is not reported as missing.
     fetch-timeout: 10s
+    # The upload space and declared tables (docs/admin/ADMIN_GUIDE.md, "Upload space"): <data>/personal/<person>/files, one person's own files.
+    max-file-mb: 200                 # the largest file one upload (or one declared file) may be; 0 = no limit
+    max-user-mb: 2048                # the most one person's upload space may hold; 0 = no limit
+    uploads-enabled: true            # false: the upload space is off (no upload, and the personal root refuses in words)
+    retention-unused-days: 90        # an upload no table uses for this long gets a notice to its owner; 0 = never
+    retention-grace-days: 30         # ...and is deleted this many days after the notice if still unused
+    personal-shared: false           # in a cluster: true says <data> is the same shared folder on every node (else uploads are refused on a cluster node)
     # kind -> plugin. Kinds without a route try default-route first, then any plugin that serves them.
     default-route: demo
     routes: {}  # kind -> plugin or connector that serves it (packs add theirs: trade: trade-endur)

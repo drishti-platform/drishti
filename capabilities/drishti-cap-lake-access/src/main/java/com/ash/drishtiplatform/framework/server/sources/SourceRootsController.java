@@ -55,10 +55,13 @@ public class SourceRootsController {
     private final Supplier<Path> lakeDir;
     private final Supplier<Function<String, String>> environment;
     private final Supplier<SourceRoots.Reserved> reserved;
+    private Supplier<Boolean> uploadsOn = () -> false;
 
     @org.springframework.beans.factory.annotation.Autowired
-    SourceRootsController(Entitlements entitlements, com.ash.drishtiplatform.framework.server.security.RoleCatalog roles) {
+    SourceRootsController(Entitlements entitlements, com.ash.drishtiplatform.framework.server.security.RoleCatalog roles,
+            org.springframework.core.env.Environment springEnv) {
         this(entitlements, SourceRootsController::runtimeDir, SourceRootsController::runtimeEnv, null);
+        this.uploadsOn = () -> springEnv.getProperty("drishti.sources.uploads-enabled", Boolean.class, true);
         registerPermissions(roles);
     }
 
@@ -123,6 +126,9 @@ public class SourceRootsController {
         List<Map<String, Object>> out = new ArrayList<>();
         for (SourceRoot r : SourceRoots.read(dir(), env(), reserved.get()).usableBy(access(p))) {
             out.add(Map.of("name", r.name(), "description", r.description()));
+        }
+        if (p != null && p.user() != null && !p.user().isBlank() && uploadsOn.get()) {
+            out.add(Map.of("name", "personal", "description", "Your own upload space (files you upload; only you can see them)", "upload", true));
         }
         return Map.of("roots", out);
     }

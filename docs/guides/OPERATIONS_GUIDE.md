@@ -1319,7 +1319,7 @@ python3 tools/drishti.py pack make my-data.2026-07-08.jsonl.gz \
 ```
 
 The folder (`data/build/my-pack-1.0.0/`) holds the pack (`pack/my-pack/`: copy it into the packs folder), the data (`data/delta/`: copy it to the
-lake root or point `DRISHTI_DELTA_ROOT` at it), the bundle (`bundle/`, already verified), a configuration overlay, `run-server.sh` and `.ps1`, a
+lake root or point `DRISHTI_DELTA_ROOT` at it), the bundle (`bundle/`, already verified), a configuration overlay, a
 `MANIFEST.json`, and a `README.txt` with the deploy, verify, update and rollback steps filled in with your kind, ids and dates
 ([CLI_REFERENCE.md](CLI_REFERENCE.md#quickest-path-pack-make); `--date` names your business-date field). From **JSON Schema**, `pack make --schema` makes
 the same folder, and **Create → New pack** (`/build/pack/designer`) the same bundle in the browser (it profiles every file in the browser, proposes

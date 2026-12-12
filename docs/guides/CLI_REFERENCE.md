@@ -170,8 +170,6 @@ data/build/curves-1.0.0/
 ├── data/delta/curves/ir-curve/ the documents, one Delta table, partitioned by business_date=YYYY-MM-DD   (data/files/ with --store files)
 ├── bundle/                     curves-1.0.0.tar.gz  +  .sha256     (the pack alone, for `pack deploy`)
 ├── config/drishti-site.yaml    a server configuration overlay (packs on; the data root explained)
-├── run-server.sh               start a server on this folder alone: DRISHTI_HOME=<install> DRISHTI_PORT=18480 ./run-server.sh
-├── run-server.ps1              the same for Windows
 └── MANIFEST.json               counts per date, the chosen key and date, tool versions, checksums
 ```
 
@@ -744,7 +742,7 @@ field is the key). The example schemas are in `docs/guides/examples/schemas/`; r
 `pack make` is `pack new` + `data ingest` + `pack check` + `pack bundle` + `pack verify` in one run, writing a single
 folder (the tree and the options are in [Quickest path](#quickest-path-pack-make) at the top). It adds no logic of its own to
 those tools (`tools/packmake.py` only chooses the key and the date, lays the folder out and writes `README.txt`,
-`config/drishti-site.yaml`, `run-server.sh`, `run-server.ps1` and `MANIFEST.json`).
+`config/drishti-site.yaml` and `MANIFEST.json`).
 
 ```text
 $ python3 tools/drishti.py pack make data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve --match CURVE_TYPE --name curves
@@ -776,7 +774,7 @@ date-valued field with the fewest distinct dates, which may not be a business da
 whose file is one business day and carries no date field, build the lake with [`lake build --as-of`](#7-lake-a-large-json-export-into-a-delta-lake) (or the demo lakes, `drishti.py lake demo`) and use
 `pack make` for the pack alone; for documents that carry their business date, pass `--date` with that field.
 
-Try it without touching anything of yours: `DRISHTI_HOME=<install> DRISHTI_PORT=18974 data/build/curves-1.0.0/run-server.sh`, then
+Try it without touching anything of yours: `export DRISHTI_DELTA_ROOT=<this folder>/data/delta`, then `python3 tools/drishti.py start server --packs curves --server-arg=--drishti.packs.dir=<this folder>/pack` (the lines of step 3 of its `README.txt`), then
 `curl 'http://localhost:18974/api/v1/views/ir-curve/<an id>?asOf=<a date>'`. Documents of another day are added with `data ingest`
 (default mode `overwrite-dates`) into the same `data/delta`. Exit codes: 0 made and both checks passed, 1 made but a check failed
 (the folder is still written), 2 usage (no unique key, a missing field, `--out` exists without `--force`).

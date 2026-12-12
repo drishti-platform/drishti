@@ -333,6 +333,7 @@ export function columnMenuItems(c) {
   } else if (c.list && !c.pivot) {
     items.push({ id: 'list-has', label: 'Contains…', icon: '⌕' }, { id: 'list-any', label: 'Any of…', icon: '⌕' }, { id: 'list-all', label: 'All of…', icon: '⌕' });
   } else if (!c.pivot) { items.push({ id: 'member-filter', label: 'Filter members…', icon: '⌕' }); }
+  if (!c.pivot && !c.list) { items.push({ id: 'filter-in', label: 'Is in a list…', icon: '⌕' }, { id: 'filter-not-in', label: 'Is not in a list…', icon: '⌕' }); }
   items.push({ id: 'clear-filter', label: 'Clear filters' }, { sep: true });
   if (c.aggs && c.aggs.length && !c.rowHeader) {
     items.push({ heading: c.additive === false ? 'Aggregation · computed by the server' : 'Aggregation' });
@@ -438,6 +439,29 @@ export function parseCondition(text) {
   const n = parseFloat(m[2].replace(/,/g, ''));
   if (!isFinite(n)) { return null; }
   return { op: OPS[m[1]], value: n * (m[3] ? UNITS[m[3].toLowerCase()] : 1) };
+}
+
+/**
+ * Reads a pasted or typed list of values for an "is in a list" filter: values separated by new lines, tabs, semicolons or commas (a column pasted from
+ * Excel, a line of ids); a value in double quotes keeps its commas ("Smith, J"); blanks are dropped and a value is kept once, in the order written.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function parseValueList(text) {
+  const out = [], seen = new Set(), s = String(text === undefined || text === null ? '' : text);
+  let cur = '', quoted = false, was = false;
+  const put = () => { const v = (was ? cur : cur.trim()); if (v !== '' && !seen.has(v)) { seen.add(v); out.push(v); } cur = ''; was = false; };
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (quoted) {
+      if (ch === '"') { if (s[i + 1] === '"') { cur += '"'; i++; } else { quoted = false; } } else { cur += ch; }
+    } else if (ch === '"' && cur.trim() === '') { quoted = true; was = true; cur = ''; }
+    else if (ch === ',' || ch === ';' || ch === '\t' || ch === '\n' || ch === '\r') { put(); }
+    else if (was && /\s/.test(ch)) { continue; }                    // blanks after a closing quote are not part of the value
+    else { cur += ch; }
+  }
+  put();
+  return out;
 }
 
 /**

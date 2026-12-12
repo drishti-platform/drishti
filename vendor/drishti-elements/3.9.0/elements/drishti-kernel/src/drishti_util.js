@@ -49,7 +49,7 @@ export function pad(n, width) { return String(n).padStart(width || 2, '0'); }
 export function copyText(win, text) {
   try {
     const nav = (win || globalThis).navigator;
-    if (nav && nav.clipboard) { nav.clipboard.writeText(text).catch(() => {}); return true; }
+    if (nav && nav.clipboard) { nav.clipboard.writeText(text).catch(() => {}); /* silent: copying is a courtesy; the text stays on screen for the user to select */ return true; }
   } catch (err) { /* the caller keeps its own copy of the text */ }
   return false;
 }

@@ -661,6 +661,17 @@
         "elements/drishti-designer/drishti_designer.css"
       ]
     },
+    "drishti-linked": {
+      "title": "Linked and live, the headless part: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels' brushes and asks the server for every figure again, the page clock (as-of follow, fixed or a date) and the partial, thinned and stale marks",
+      "summary": "The page frame, selection contexts, the re-ask coordinator, the page clock and the answer marks (no drawing)",
+      "requires": [
+        "drishti-kernel",
+        "drishti-values",
+        "drishti-data-core"
+      ],
+      "css": [],
+      "entry": "src/drishti_index.js"
+    },
     "drishti-data": {
       "title": "Data: one data-source contract (in memory, REST pages, server-side rows, Arrow, live: any feed, a drishti-events subscription among them), backpressure into a grid, and the Arrow client",
       "summary": "One data-source contract (memory, REST, server-side rows, Arrow, live) and the Arrow client",

@@ -18,7 +18,7 @@
 
 The standard kinds of contract 1 beyond words: tables, ladders and pivots, tabs, the page kinds, charts and maps (the chart engine loaded only when a view has a chart) and the kinds that read a dataset or a flow
 
-Bundle `elements/drishti-views-kinds/drishti_views_kinds.js`, global `Drishti.elements.views_kinds`, declarations `elements/drishti-views-kinds/drishti-views-kinds.d.ts`; layer 4, stability stable, since 3.7.0, bundle 56,179 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-views-kinds/drishti_views_kinds.js`, global `Drishti.elements.views_kinds`, declarations `elements/drishti-views-kinds/drishti-views-kinds.d.ts`; layer 4, stability stable, since 3.7.0, bundle 56,824 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

@@ -479,7 +479,7 @@
         /** @private */ this._iters = new Set();
         let ok, ko;
         this.ready = new Promise((a, b) => { ok = a; ko = b; });
-        this.ready.catch(() => undefined);
+        this.ready.catch(() => undefined);   // silent: the refusal reaches whoever awaits ready; this only stops an unhandled-rejection report when nobody does
         /** @private */ this._ok = ok;
         /** @private */ this._ko = ko;
         /** @private */ this._flow = createFlow(this, o, events);

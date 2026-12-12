@@ -18,7 +18,7 @@
 
 The tree: hierarchies as an org chart, a sunburst and an icicle (the indented tree with measures is drawn by drishti-tree-grid); expand and collapse, search with breadcrumbs, measures on nodes with non-additive ones (◆) asked of the server and never summed, Explain, re-parenting in an edit mode that proposes the move for four eyes, the outline of an authoring screen (marks, a hiding filter, a designer's selection followed both ways, moves by drag or Alt+arrows), export, keyboard and ARIA
 
-Bundle `elements/drishti-tree-core/drishti_tree_core.js`, global `Drishti.elements.tree_core`, declarations `elements/drishti-tree-core/drishti-tree-core.d.ts`; layer 3, stability stable, since 3.7.0, bundle 94,579 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-tree-core/drishti_tree_core.js`, global `Drishti.elements.tree_core`, declarations `elements/drishti-tree-core/drishti-tree-core.d.ts`; layer 3, stability stable, since 3.7.0, bundle 94,679 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

@@ -18,7 +18,7 @@
 
 Events in the page and across tabs: topics with wildcards, publish and subscribe, request and reply, streams as async iterators, typed topics and checked kinds, routes between the page and its tabs, the frame protocol, flow control into a grid, metrics, the trace and one clock for every timer
 
-Bundle `elements/drishti-events-core/drishti_events_core.js`, global `Drishti.elements.events_core`, declarations `elements/drishti-events-core/drishti-events-core.d.ts`; layer 2, stability stable, since 3.7.0, bundle 94,223 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-events-core/drishti_events_core.js`, global `Drishti.elements.events_core`, declarations `elements/drishti-events-core/drishti-events-core.d.ts`; layer 2, stability stable, since 3.7.0, bundle 94,341 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

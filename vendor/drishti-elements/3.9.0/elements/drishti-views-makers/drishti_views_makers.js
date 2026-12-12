@@ -118,7 +118,11 @@
           if (!b) { return; }
           [b1, b2].forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
           el.setAttribute('data-view', b.getAttribute('data-surface-view'));
-          ctx.charts().then((pc) => pc.draw(box)).catch(() => undefined);
+          ctx.charts().then((pc) => pc.draw(box)).catch((err) => {
+            const w = say(m, 'partFailed', { reason: (err && err.message) || 'unknown' });
+            const old = box.querySelector('.dv-surface-note');
+            if (old) { old.textContent = w; } else { box.insertBefore(h(doc, 'p', { cls: 'dv-chart-foot dv-surface-note', attrs: { role: 'status' }, text: w }), el.nextSibling); }
+          });
         });
         box.insertBefore(tools, el);
       }
@@ -189,7 +193,7 @@
       if (keep.length !== ids.length) { g.model.selection.selectAll(keep); ctx.setSelection(panel.id, keep, { dataset: ds.name }); }
     }
     const ROW_MODELS = Object.freeze(['columnar', 'client', 'auto']);
-    const withRowModels = (ctx, wanted) => (wanted === 'client' ? Promise.resolve() : Promise.resolve(ctx.library('drishti-grid-columnar')).catch(() => null));
+    const withRowModels = (ctx, wanted) => (wanted === 'client' ? Promise.resolve() : Promise.resolve(ctx.library('drishti-grid-columnar')).catch(() => null) /* silent: without the columnar engine the table keeps its client row model */);
     const grid = maker('drishti-grid', (G, box, panel, ds, ctx) => ds.source().then((src) => withRowModels(ctx, panel.data && panel.data.rowModel).then(() => src)).then((src) => {
       const d = panel.data;
       const o = { columns: withBars(G, gridColumns(d, ds), d, () => (Array.isArray(src) ? ds.held || src : [])), layout: 'wells', density: ctx.density || 'compact', rowSelection: selectMode(ctx, panel), checkboxes: selectBoxes(ctx, panel),

@@ -156,6 +156,7 @@
       colGroup: 'Group',
       noTables: 'The page handed no live tables (options.tables) for "{name}"',
       noCharts: 'Charts are not available on this page',
+      partFailed: 'Part of this panel did not load ({reason})',
       noMaps: 'Maps are turned off on this page',
       linkConnecting: 'connecting',
       linkReconnecting: 'reconnecting',
@@ -1041,7 +1042,7 @@
           this.body.appendChild(stateBlock(doc, 'empty', { text: panel.wire.waits }));
         } else if (state === 'computing' || state === 'failed') {
         } else if (state === 'phone') {
-          ctx.part('makers').then((M) => { if (this.panel === panel && !this.body.firstChild) { this.body.appendChild(M.phoneBody(ctx, panel)); } }).catch(() => undefined);      // the glance is drawn by the makers part
+          ctx.part('makers').then((M) => { if (this.panel === panel && !this.body.firstChild) { this.body.appendChild(M.phoneBody(ctx, panel)); } }).catch((err) => { this.body.appendChild(stateBlock(doc, 'error', { text: say(ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' }) })); });      // the glance is drawn by the makers part
         } else if (state === 'lazy') {
           this.body.appendChild(stateBlock(doc, 'loading', { text: say(m, 'loading') }));
           if (ctx.lazy) { ctx.lazy(this.id, el); }
@@ -1060,7 +1061,7 @@
         const c = panel.compute, strip = this.strip, st = c && typeof c === 'object' ? c.state : null;
         if (st !== 'computing' && st !== 'stale' && st !== 'failed' && st !== 'refused') { while (strip.firstChild) { strip.removeChild(strip.firstChild); } strip.className = 'dv-cmp'; strip.hidden = true; strip.removeAttribute('role'); return; }
         strip.hidden = false;
-        this.ctx.part('makers').then((M) => { if (this.panel === panel) { M.computeStrip(this.ctx, strip, panel); } }).catch(() => undefined);      // the strip's words are the makers part's
+        this.ctx.part('makers').then((M) => { if (this.panel === panel) { M.computeStrip(this.ctx, strip, panel); } }).catch((err) => { strip.textContent = say(this.ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' }); });      // the strip's words are the makers part's
       }
       phoneAll(panel) {
         const ph = panel.phone && typeof panel.phone === 'object' ? panel.phone : null, ctx = this.ctx, m = ctx.messages;
@@ -2137,7 +2138,7 @@
           }
         });
         screen.element.appendChild(this.status);
-        if (this.subs.length) { this.view.part('pages').then((P) => { if (!this.gone) { P.submitBar(this); } }).catch(() => undefined); }
+        if (this.subs.length) { this.view.part('pages').then((P) => { if (!this.gone) { P.submitBar(this); } }).catch((err) => { this.say(say(this.ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' })); }); }
         this.ready = Promise.all([this.view.library('drishti-inputs'), this.view.styles('drishti-inputs')]).then(([I]) => {
           if (this.gone) { return; }
           this.defs.forEach((d) => this.fill(I, d));
@@ -2390,7 +2391,7 @@
           readOnly: () => !!(self.past && self.past.readOnly),
           selected: (id) => (self.picks.get(String(id)) || []).slice(),
           setSelection: (id, keys, extra) => self.setSelection(id, keys, extra),
-          fire: (id, trigger, mark, values) => self.fire(id, trigger, mark, values).catch(() => null),
+          fire: (id, trigger, mark, values) => self.fire(id, trigger, mark, values).catch(() => null), /* silent: the host's failures are emitted as the view's error events (view.post, view.check) */
           hook: (n) => (o.host && typeof o.host[n] === 'function' ? o.host[n].bind(o.host) : null),                      // a host hook by name (file, post, ...)
           menu: (id, a, b) => self.menu(id, a, b),
           root: self.root,
@@ -2671,12 +2672,12 @@
       fire(panel, trigger, mark, values, checked) {
         if (this.past.blocks(panel, trigger)) { return Promise.resolve({ effects: [], problems: [], state: this.state.values() }); }
         const job = this.firing.then(() => this.runFire(panel, trigger, mark, values, checked));
-        this.firing = job.catch(() => null);
+        this.firing = job.catch(() => null);   // silent: only the queue goes on; the caller's own promise carries the failure
         return job;
       }
       change(control, value) {
         const job = this.firing.then(() => this.runFire(null, 'change', 0, undefined, false, control, value));
-        this.firing = job.catch(() => null);
+        this.firing = job.catch(() => null);   // silent: only the queue goes on; the caller's own promise carries the failure
         return job;
       }
       async checkForm(id, values) {
@@ -2961,11 +2962,16 @@
             if (this.disposed) { throw new Error('disposed'); }
             this.panelCharts = new C.PanelCharts(this.host, { engine: () => this.engine(),
               tokensFrom: () => this.root, onLink: (l) => this.openLink(l), onPlaces: (el, places, note) => { if (typeof el.__dvPlaces === 'function') { el.__dvPlaces(places, note); } },
-              onPoint: (m, el) => { const pn = el.closest('[data-panel]'); this.emit('point', Object.assign({ panel: pn ? pn.getAttribute('data-panel') : null }, m)); }, geo: typeof o.geo === 'function' ? o.geo : () => this.geoHelper(), gl: o.gl, graph: () => this.library('drishti-graph') });
+              onPoint: (m, el) => { const pn = el.closest('[data-panel]'); this.emit('point', Object.assign({ panel: pn ? pn.getAttribute('data-panel') : null }, m)); }, geo: typeof o.geo === 'function' ? o.geo : () => this.geoHelper(), gl: typeof o.gl === 'function' ? o.gl : () => this.gl3d(), graph: () => this.library('drishti-graph') });
             return this.panelCharts;
           });
         }
         return this.chartsP;
+      }
+      gl3d() {
+        return this.library('drishti-chart').then((C) => (C && C.ensure3d ? C.ensure3d() : false)).then((ok) => {
+          if (!ok) { throw new Error('this browser has no WebGL, or the 3D engine did not load'); }
+        });
       }
       engine() {
         const win = this.el.ownerDocument.defaultView, o = this.options;

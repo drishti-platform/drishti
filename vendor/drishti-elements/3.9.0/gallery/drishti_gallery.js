@@ -225,7 +225,7 @@
       } catch (e) {
         host.appendChild(this.h(this.doc, 'p', { cls: 'gx-error', text: d.title + ' could not be drawn: ' + (e && e.message ? e.message : e) }));
         m = { target: host, element: host, ready: Promise.reject(e), destroy: () => {} };
-        m.ready.catch(() => {});
+        m.ready.catch(() => {});   // silent: the demo's own error shows in its frame; this stops an unhandled-rejection report
       }
       m.ms = Date.now() - t0;
       const offs = [];
@@ -252,7 +252,7 @@
 
     checkWhenReady(d, m, done) {
       const w = this.doc.defaultView;
-      Promise.resolve(m.ready).catch(() => {}).then(() => new Promise((r) => w.requestAnimationFrame(() => w.requestAnimationFrame(r)))).then(() => {
+      Promise.resolve(m.ready).catch(() => {}) /* silent: a failed demo is still captured as it shows */.then(() => new Promise((r) => w.requestAnimationFrame(() => w.requestAnimationFrame(r)))).then(() => {
         if (!m.target || !m.target.isConnected) { return; }
         const r = this.code.audit(m.target);
         this.audits[d.id] = r;

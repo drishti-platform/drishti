@@ -20,7 +20,7 @@ export { ViewPicker } from './drishti_grid-views.js';
 export { CellEditor } from './drishti_grid-editors.js';
 export { VIEW_EVENTS, PHONE_WIDTH, FUNCTION_KEYS, CF_TYPES, headerSpans, pivotColumnLabels, markGroups, isTotalCell, nonAdditiveNote, colourScaleAlpha,
   dataBarWidth, cfBackground, thresholdHit, figureRange, ruleFor, phoneColumns, pivotMeasures, columnMenuItems, cellMenuItems, commandText, parseCommand,
-  parseCondition, conditionText, statusItems, cellLook, FlashTracker } from './drishti_grid-ui.js';
+  parseCondition, parseValueList, conditionText, statusItems, cellLook, FlashTracker } from './drishti_grid-ui.js';
 export { Menu, Notes } from './drishti_grid-dom.js';
 export { sparkline, renderExplain } from './drishti_grid-explain.js';
 export { sparklineCell, bulletCell, barCell } from './drishti_cells.js';

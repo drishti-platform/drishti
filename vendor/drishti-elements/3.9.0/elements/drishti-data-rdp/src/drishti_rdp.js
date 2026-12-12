@@ -104,6 +104,38 @@ function nodeOf(id, f, kind) {
   }
 }
 
+/* toRdpFilter is also the ONE converter of a linked page's neutral filter tree to the wire (a host passes it as the coordinator's `toWire`; nobody writes
+   a second one): the tree is told apart from a grid model by its shape, and takes only `kinds` of the options. */
+/** Whether a value is a neutral filter tree (drishti-linked's own shape): {and: [t...]} | {or: [t...]} | {field, op, value}. */
+function isNeutral(t) {
+  return !!t && typeof t === 'object' && (Array.isArray(t.and) || Array.isArray(t.or) || (typeof t.field === 'string' && typeof t.op === 'string'));
+}
+
+const NEUTRAL_CMP = { eq: '==', ne: '!=', lt: '<', lte: '<=', gt: '>', gte: '>=' };
+
+/** One neutral leaf as a protocol node; null when it keeps every row. A date or decimal column (o.kinds) sends a typed literal, as the grid's does. */
+function neutralLeaf(t, kind) {
+  const c = col(t.field);
+  const v = (x) => (kind === 'date' ? lit(String(x).slice(0, 10), 'date') : kind === 'decimal' && DECIMAL.test(String(x).trim()) ? lit(String(x).trim(), 'decimal') : lit(x));
+  if (t.op === 'in' || t.op === 'nin') {
+    const items = t.value || [], real = items.filter((x) => x !== null && x !== undefined), hasNull = real.length !== items.length;
+    const list = real.length ? op('in', c, { list: real.map(v) }) : null;
+    const parts = [list, hasNull ? op('is-null', c) : null].filter(Boolean);
+    const inn = parts.length === 0 ? lit(false) : parts.length === 1 ? parts[0] : op('||', ...parts);
+    return t.op === 'in' ? inn : parts.length === 0 ? null : op('!', inn);
+  }
+  if (!NEUTRAL_CMP[t.op]) { throw new RdpError(0, { code: 'rdp.query.unsupported', message: 'no filter "' + t.op + '"', operation: String(t.op) }); }
+  if (t.value === null && (t.op === 'eq' || t.op === 'ne')) { return t.op === 'eq' ? op('is-null', c) : op('!', op('is-null', c)); }
+  return op(NEUTRAL_CMP[t.op], c, v(t.value));
+}
+
+/** A neutral tree as a protocol node; null when it keeps every row (a nin of nothing, an or holding such a leaf, an and of them). */
+function neutralNode(t, kinds) {
+  if (Array.isArray(t.and)) { const k = t.and.map((x) => neutralNode(x, kinds)).filter(Boolean); return k.length === 0 ? null : all(k); }
+  if (Array.isArray(t.or)) { const k = t.or.map((x) => neutralNode(x, kinds)); return k.some((x) => !x) || !k.length ? null : all(k, '||'); }
+  return neutralLeaf(t, (kinds || {})[t.field]);
+}
+
 /**
  * The grid's filter model (and quick filter) as the protocol's filter tree, or null when nothing filters.
  * @param {Object<string, Object>} model column id to its filter (drishti-core's ColumnFilter)
@@ -114,6 +146,7 @@ function nodeOf(id, f, kind) {
  */
 export function toRdpFilter(model, o) {
   o = o || {};
+  if (isNeutral(model)) { return neutralNode(model, o.kinds); }
   const parts = Object.keys(model || {}).filter((k) => model[k]).map((k) => nodeOf(k, model[k], (o.kinds || {})[k])).filter(Boolean);
   const words = String(o.quickFilter || '').toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length && (o.quickColumns || []).length) {
@@ -141,6 +174,7 @@ function kindsOf(s) {
 /** A filter given as a ready tree (it has op, col or lit) as it is, a filter model through toRdpFilter, nothing as null. */
 function filterOf(f, kinds) {
   if (!f || typeof f !== 'object') { return null; }
+  if (isNeutral(f)) { return neutralNode(f, kinds); }
   if (f.op !== undefined || f.col !== undefined || f.lit !== undefined) { return f; }
   return toRdpFilter(f, { kinds: kinds });
 }
@@ -277,7 +311,7 @@ export function rdpSource(o) {
     },
     /** The table's schema document (columns, key, can); the capabilities of the source follow it. */
     schema() {
-      return schemaP || (schemaP = Promise.all([self.baseDocument().catch(() => null), send('GET', '/tables/' + table)]).then((a) => {
+      return schemaP || (schemaP = Promise.all([self.baseDocument().catch(() => null) /* silent: no base document means the table's own schema alone is used */, send('GET', '/tables/' + table)]).then((a) => {
         const s = a[1], can = s.can || [];
         self.capabilities = { sort: can.includes('sort'), filter: can.includes('filter'), group: can.includes('group'), pivot: false, live: !!o.live && can.includes('changes') && !past(asOf) };
         return s;

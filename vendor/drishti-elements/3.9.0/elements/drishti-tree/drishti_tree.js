@@ -954,7 +954,7 @@
           'zoom-in-org': () => { this.zoom = Math.min(3, this.zoom * 1.25); this.draw(); }, 'zoom-out-org': () => { this.zoom = Math.max(0.2, this.zoom / 1.25); this.draw(); }, fit: () => this.fit(),
           alt: () => { this.altOpen = !this.altOpen; this.altBtn.setAttribute('aria-pressed', String(this.altOpen)); this.draw(); },
           submit: () => { this.emit('proposalSubmitted', this.model.proposal()); announce('Submitted for review'); }, undo: () => this.undoMove(), discard: () => this.discardProposal(),
-          png: () => this.exportAs('png').catch(() => null), svg: () => this.exportAs('svg').catch(() => null), csv: () => this.exportAs('csv'), json: () => this.exportAs('json') };
+          png: () => this.exportAs('png').catch(() => null) /* silent: null is the answer: nothing to save */, svg: () => this.exportAs('svg').catch(() => null) /* silent: null is the answer: nothing to save */, csv: () => this.exportAs('csv'), json: () => this.exportAs('json') };
         if (run[a]) { run[a](); }
       }
       fit() {

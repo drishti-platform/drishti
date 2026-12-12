@@ -186,7 +186,7 @@ export class ViewHandle {
       readOnly: () => !!(self.past && self.past.readOnly),
       selected: (id) => (self.picks.get(String(id)) || []).slice(),
       setSelection: (id, keys, extra) => self.setSelection(id, keys, extra),
-      fire: (id, trigger, mark, values) => self.fire(id, trigger, mark, values).catch(() => null),
+      fire: (id, trigger, mark, values) => self.fire(id, trigger, mark, values).catch(() => null), /* silent: the host's failures are emitted as the view's error events (view.post, view.check) */
       hook: (n) => (o.host && typeof o.host[n] === 'function' ? o.host[n].bind(o.host) : null),                      // a host hook by name (file, post, ...)
       menu: (id, a, b) => self.menu(id, a, b),
       root: self.root,
@@ -569,7 +569,7 @@ export class ViewHandle {
   fire(panel, trigger, mark, values, checked) {
     if (this.past.blocks(panel, trigger)) { return Promise.resolve({ effects: [], problems: [], state: this.state.values() }); }
     const job = this.firing.then(() => this.runFire(panel, trigger, mark, values, checked));
-    this.firing = job.catch(() => null);
+    this.firing = job.catch(() => null);   // silent: only the queue goes on; the caller's own promise carries the failure
     return job;
   }
 
@@ -583,7 +583,7 @@ export class ViewHandle {
    */
   change(control, value) {
     const job = this.firing.then(() => this.runFire(null, 'change', 0, undefined, false, control, value));
-    this.firing = job.catch(() => null);
+    this.firing = job.catch(() => null);   // silent: only the queue goes on; the caller's own promise carries the failure
     return job;
   }
 
@@ -1012,11 +1012,22 @@ export class ViewHandle {
         if (this.disposed) { throw new Error('disposed'); }
         this.panelCharts = new C.PanelCharts(this.host, { engine: () => this.engine(),
           tokensFrom: () => this.root, onLink: (l) => this.openLink(l), onPlaces: (el, places, note) => { if (typeof el.__dvPlaces === 'function') { el.__dvPlaces(places, note); } },
-          onPoint: (m, el) => { const pn = el.closest('[data-panel]'); this.emit('point', Object.assign({ panel: pn ? pn.getAttribute('data-panel') : null }, m)); }, geo: typeof o.geo === 'function' ? o.geo : () => this.geoHelper(), gl: o.gl, graph: () => this.library('drishti-graph') });
+          onPoint: (m, el) => { const pn = el.closest('[data-panel]'); this.emit('point', Object.assign({ panel: pn ? pn.getAttribute('data-panel') : null }, m)); }, geo: typeof o.geo === 'function' ? o.geo : () => this.geoHelper(), gl: typeof o.gl === 'function' ? o.gl : () => this.gl3d(), graph: () => this.library('drishti-graph') });
         return this.panelCharts;
       });
     }
     return this.chartsP;
+  }
+
+  /**
+   * The default 3D loader for a surface: drishti-chart's ensure3d (the vendored ECharts GL); rejects with the reason in words where WebGL is off.
+   * @private
+   * @returns {Promise<void>}
+   */
+  gl3d() {
+    return this.library('drishti-chart').then((C) => (C && C.ensure3d ? C.ensure3d() : false)).then((ok) => {
+      if (!ok) { throw new Error('this browser has no WebGL, or the 3D engine did not load'); }
+    });
   }
 
   /**

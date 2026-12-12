@@ -366,6 +366,7 @@
         "drishti-tree-sequence": {"entry": "drishti-tree-sequence/src/drishti_sequence.js", "requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-tree-core", "drishti-tree-spans"], "css": ["elements/drishti-tree-sequence/drishti_tree-sequence.css"], "provides": {"tree.part": ["sequence"]}},
         "drishti-tree-spans": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-tree-core"], "css": ["elements/drishti-tree-spans/drishti_tree-spans.css"]},
         "drishti-designer": {"requires": ["drishti-kernel", "drishti-values", "drishti-keys", "drishti-inputs-core", "drishti-inputs-forms", "drishti-inputs-code", "drishti-tree-core"], "css": ["elements/drishti-designer/drishti_designer.css"]},
+        "drishti-linked": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"]},
         "drishti-data": {"requires": ["drishti-core", "drishti-data-core", "drishti-data-rdp", "drishti-kernel", "drishti-values"], "legacy": ["drishti-data-core", "drishti-data-rdp"]},
         "drishti-data-core": {"requires": ["drishti-kernel", "drishti-values"]},
         "drishti-data-rdp": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"]},
@@ -1350,7 +1351,7 @@
     function copyText(win, text) {
       try {
         const nav = (win || globalThis).navigator;
-        if (nav && nav.clipboard) { nav.clipboard.writeText(text).catch(() => {}); return true; }
+        if (nav && nav.clipboard) { nav.clipboard.writeText(text).catch(() => {}); /* silent: copying is a courtesy; the text stays on screen for the user to select */ return true; }
       } catch (err) { /* the caller keeps its own copy of the text */ }
       return false;
     }

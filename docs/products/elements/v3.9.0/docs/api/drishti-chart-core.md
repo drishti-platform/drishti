@@ -18,7 +18,7 @@
 
 The chart's core: one engine-neutral spec over the vendored ECharts (the spec and its checks, the axis kinds, layers and the map kind, the card and studio modes, the map's ranking and table modes), Explain on any mark, the data table, export, linked selection and live updates, and &lt;drishti-chart&gt;
 
-Bundle `elements/drishti-chart-core/drishti_chart_core.js`, global `Drishti.elements.chart_core`, declarations `elements/drishti-chart-core/drishti-chart-core.d.ts`; layer 3, stability stable, since 3.7.0, bundle 146,718 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-core/drishti_chart_core.js`, global `Drishti.elements.chart_core`, declarations `elements/drishti-chart-core/drishti-chart-core.d.ts`; layer 3, stability stable, since 3.7.0, bundle 146,784 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

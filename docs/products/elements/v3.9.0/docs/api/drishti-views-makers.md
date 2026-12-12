@@ -18,7 +18,7 @@
 
 The pivot kind, the drill table and the painters of the dataset kinds (grid, live, tree, chart) and of the flow kinds (spans, sequence, thread, board)
 
-Bundle `elements/drishti-views-makers/drishti_views_makers.js`, global `Drishti.elements.views_makers`, declarations `elements/drishti-views-makers/drishti-views-makers.d.ts`; layer 5, stability stable, since 3.7.0, bundle 58,935 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-views-makers/drishti_views_makers.js`, global `Drishti.elements.views_makers`, declarations `elements/drishti-views-makers/drishti-views-makers.d.ts`; layer 5, stability stable, since 3.7.0, bundle 59,355 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

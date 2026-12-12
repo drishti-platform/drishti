@@ -406,7 +406,7 @@ export class Connection {
     this.heart.beat();
     if (this.protocol === 'raw') { this._opened({ resumed: this.lastEventId !== null }); return; }
     if (ctx.transport.kind === 'websocket' || this.transportKind === 'custom') {
-      ctx.transport.send([this._hello()]).catch(() => undefined);
+      ctx.transport.send([this._hello()]).catch(() => undefined);   // silent: a failed send closes the transport, and the close handler reports the state and reconnects
     }
   }
 

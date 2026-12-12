@@ -160,7 +160,7 @@ export function gridChart(ctx, panel, cols) {
     const columns = first ? t.columns.slice() : [String((cols[0] && cols[0].header) || '')].concat(t.columns);
     const rows = t.rows.map((r) => (first ? r.slice(1) : r.slice()));
     const opener = ctx.root && ctx.root.ownerDocument ? ctx.root.ownerDocument.activeElement : null;
-    ctx.chartTable({ title: panel.title || '', columns: columns, rows: rows }, opener).catch(() => null);
+    ctx.chartTable({ title: panel.title || '', columns: columns, rows: rows }, opener).catch(() => null);   // silent: chartTable already emitted the view's error event
   };
 }
 

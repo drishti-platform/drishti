@@ -120,7 +120,11 @@ export function chartExtras(ctx, kind, box, el, table, panel) {
       if (!b) { return; }
       [b1, b2].forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
       el.setAttribute('data-view', b.getAttribute('data-surface-view'));
-      ctx.charts().then((pc) => pc.draw(box)).catch(() => undefined);
+      ctx.charts().then((pc) => pc.draw(box)).catch((err) => {
+        const w = say(m, 'partFailed', { reason: (err && err.message) || 'unknown' });
+        const old = box.querySelector('.dv-surface-note');
+        if (old) { old.textContent = w; } else { box.insertBefore(h(doc, 'p', { cls: 'dv-chart-foot dv-surface-note', attrs: { role: 'status' }, text: w }), el.nextSibling); }
+      });
     });
     box.insertBefore(tools, el);
   }

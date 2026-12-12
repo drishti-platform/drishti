@@ -337,13 +337,13 @@ export class AgGridApi extends AgColumnsApi {
    * Undoes the last edit.
    * @returns {void}
    */
-  undoCellEditing() { this.model.editing.undo().catch(() => {}); }
+  undoCellEditing() { this.model.editing.undo().catch(() => {}); /* silent: a refused write-back is reported by the transaction's own refused event */ }
 
   /**
    * Redoes the last edit undone.
    * @returns {void}
    */
-  redoCellEditing() { this.model.editing.redo().catch(() => {}); }
+  redoCellEditing() { this.model.editing.redo().catch(() => {}); /* silent: a refused write-back is reported by the transaction's own refused event */ }
 
   // ---- events, the report, the end ---------------------------------------------------------------------------------------------------------
   /**

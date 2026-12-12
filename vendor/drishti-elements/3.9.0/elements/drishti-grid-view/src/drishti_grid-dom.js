@@ -85,6 +85,17 @@ export class Menu {
         const field = h(doc, 'input', { cls: 'dg-menu-input', attrs: { type: 'text', placeholder: it.input.placeholder || '', 'aria-label': it.label, value: it.input.value || '' } });
         const go = () => this.run(it, field.value);
         field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } });
+        if (it.input.lines) {                                          // a pasted column (new lines, tabs) stays a list: a one-line field would turn the breaks into spaces
+          field.addEventListener('paste', (e) => {
+            const t = e.clipboardData && e.clipboardData.getData('text');
+            if (!t || !/[\r\n\t]/.test(t)) { return; }
+            e.preventDefault();
+            const at = field.selectionStart === null ? field.value.length : field.selectionStart, to = field.selectionEnd === null ? at : field.selectionEnd;
+            const add = t.replace(/[\r\n\t]+$/, '').replace(/[\r\n\t]+/g, ', ');
+            field.value = field.value.slice(0, at) + add + field.value.slice(to);
+            field.selectionStart = field.selectionEnd = at + add.length;
+          });
+        }
         el.appendChild(h(doc, 'div', { cls: 'dg-menu-form', data: { action: it.id } }, [h(doc, 'span', { text: it.label }), field,
           h(doc, 'button', { cls: 'dg-btn', text: 'Apply', attrs: { type: 'button', 'data-apply': it.id }, on: { click: go } })]));
         return;

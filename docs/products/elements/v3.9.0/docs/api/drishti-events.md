@@ -18,7 +18,7 @@
 
 Events in the page, across tabs and with a server: topics with wildcards, publish and subscribe, request and reply, streams as async iterators, typed topics and checked kinds, routes between the page, the tabs and a server, the library's own events as $events topics, and one clock for every timer (a test clock in tests)
 
-Bundle `elements/drishti-events/drishti_events.js`, global `Drishti.elements.events`, declarations `elements/drishti-events/drishti-events.d.ts`; layer 4, stability stable, since before 3.7.0, bundle 200,944 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-events/drishti_events.js`, global `Drishti.elements.events`, declarations `elements/drishti-events/drishti-events.d.ts`; layer 4, stability stable, since before 3.7.0, bundle 201,473 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

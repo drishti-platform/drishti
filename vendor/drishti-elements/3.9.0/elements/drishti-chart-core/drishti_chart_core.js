@@ -1375,7 +1375,7 @@
         if (this.map) { this.map.draw(); return; }
         const t0 = Date.now(), s = this.spec, kind = kindOf(s.kind);
         if (kind && kind.prepare && !kind.prepared) {            // a kind with an engine of its own to load first (trace3d: ECharts GL)
-          kind.prepared = Promise.resolve().then(() => kind.prepare()).catch(() => null).then(() => { kind.ready = true; });
+          kind.prepared = Promise.resolve().then(() => kind.prepare()).catch(() => null) /* silent: a kind whose preparation failed is drawn without it */.then(() => { kind.ready = true; });
         }
         if (kind && kind.prepare && !kind.ready) { return kind.prepared.then(() => this.draw()); }   // ready waits for the drawing
         if (kind && kind.prepare && !this.engineGL && this.E.graphicGL) { this.mount(); }   // an engine made before ECharts GL loaded cannot draw 3D: made again

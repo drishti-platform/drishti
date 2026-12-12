@@ -513,7 +513,7 @@ export class HubClient {
    * @returns {Object}
    */
   metrics() {
-    if (this.host) { this._op('metrics', { t: 'metrics' }).catch(() => {}); }
+    if (this.host) { this._op('metrics', { t: 'metrics' }).catch(() => {}); /* silent: the hub's figures arrive as 'metrics' events; a failed ask leaves the last heard ones */ }
     return Object.assign({ state: this.state, shared: true, mode: this.mode, host: this.host, waiting: this.ops.size }, this.hostMetrics ? { hub: this.hostMetrics } : {});
   }
 

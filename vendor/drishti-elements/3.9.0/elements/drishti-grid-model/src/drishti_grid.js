@@ -535,7 +535,7 @@ export class GridModel extends GridModelBase {
   setCellValue(r, c, value) {
     const p = this.editing.plan([{ r: r, c: c, value: value }]);
     if (p.problems.length) { return false; }
-    this.editing.apply(p.edits, 'api').catch(() => {});
+    this.editing.apply(p.edits, 'api').catch(() => {});   // silent: a refused write-back is reported by the transaction's own refused event
     return true;
   }
 

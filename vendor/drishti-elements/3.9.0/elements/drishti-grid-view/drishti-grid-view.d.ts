@@ -188,6 +188,8 @@ export declare function commandText(wells: { rows: string[]; columns: string[]; 
 export declare function parseCommand(text: string, fields: { id: string; header: string }[]): { wells: Record<string, any> | null; error: string | null };
 /** Reads a value filter's condition as a person types it: "> 400k", ">= 1.5m", "< 0", "= 12"; null when it is not one. */
 export declare function parseCondition(text: string): { op: string; value: number } | null;
+/** Reads a pasted or typed list of values for an "is in a list" filter: values separated by new lines, tabs, semicolons or commas (a column pasted from Excel, a line of ids); a value in double quotes keeps its commas ("Smith, J"); blanks are dropped and a value is kept once, in the order written. */
+export declare function parseValueList(text: string): string[];
 /** A value filter as words: "VaR > 400,000". */
 export declare function conditionText(f: { by: string; op: string; value: any; valueTo: any }, fmt?: ((a0: any) => string)): string;
 /** The status bar's figures of a range, as words: count, sum, average, min and max (each formatted), or one cell's figure; a warning when a non-additive figure is in it (a sum of VaR is not a VaR). */

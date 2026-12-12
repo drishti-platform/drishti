@@ -72,7 +72,7 @@ function keepSelected(g, ctx, panel, ds) {
 const ROW_MODELS = Object.freeze(['columnar', 'client', 'auto']);
 
 /** The columnar row model is the grid's default for rows in the page; it registers itself when its library is loaded (a host without it keeps plain rows). */
-const withRowModels = (ctx, wanted) => (wanted === 'client' ? Promise.resolve() : Promise.resolve(ctx.library('drishti-grid-columnar')).catch(() => null));
+const withRowModels = (ctx, wanted) => (wanted === 'client' ? Promise.resolve() : Promise.resolve(ctx.library('drishti-grid-columnar')).catch(() => null) /* silent: without the columnar engine the table keeps its client row model */);
 
 const grid = maker('drishti-grid', (G, box, panel, ds, ctx) => ds.source().then((src) => withRowModels(ctx, panel.data && panel.data.rowModel).then(() => src)).then((src) => {
   const d = panel.data;

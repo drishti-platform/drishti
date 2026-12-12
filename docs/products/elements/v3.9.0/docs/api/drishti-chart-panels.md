@@ -18,7 +18,7 @@
 
 The painter's charts: what a ViewModel chart panel draws with (the option of each panel kind, its tokens, compact formats and tooltips, and PanelCharts over the page's or the host's ECharts)
 
-Bundle `elements/drishti-chart-panels/drishti_chart_panels.js`, global `Drishti.elements.chart_panels`, declarations `elements/drishti-chart-panels/drishti-chart-panels.d.ts`; layer 3, stability stable, since 3.7.0, bundle 38,929 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-panels/drishti_chart_panels.js`, global `Drishti.elements.chart_panels`, declarations `elements/drishti-chart-panels/drishti-chart-panels.d.ts`; layer 3, stability stable, since 3.7.0, bundle 39,737 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

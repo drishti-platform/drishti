@@ -154,7 +154,7 @@ export class Controls {
       }
     });
     screen.element.appendChild(this.status);
-    if (this.subs.length) { this.view.part('pages').then((P) => { if (!this.gone) { P.submitBar(this); } }).catch(() => undefined); }
+    if (this.subs.length) { this.view.part('pages').then((P) => { if (!this.gone) { P.submitBar(this); } }).catch((err) => { this.say(say(this.ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' })); }); }
     this.ready = Promise.all([this.view.library('drishti-inputs'), this.view.styles('drishti-inputs')]).then(([I]) => {
       if (this.gone) { return; }
       this.defs.forEach((d) => this.fill(I, d));

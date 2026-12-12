@@ -201,7 +201,7 @@
       }
       chart() {
         const rows = this.ordered(list(this.d.rows)).filter((r) => r && typeof r === 'object' && this.matches(r)).map((r) => list(r.cells).map(textOf));
-        return this.ctx.chartTable({ title: this.panel.title || '', columns: this.columns.slice(), rows: rows }, this.chartBtn).catch(() => null);
+        return this.ctx.chartTable({ title: this.panel.title || '', columns: this.columns.slice(), rows: rows }, this.chartBtn).catch(() => null);   // silent: chartTable already emitted the view's error event
       }
       drawRows() {
         const doc = this.ctx.doc, out = [];
@@ -232,7 +232,7 @@
         this.more.hidden = left <= 0;
         this.more.textContent = say(this.ctx.messages, 'showMore', { count: formatCount(Math.min(left, PAGE_ROWS)) });
         this.syncAll();
-        if (this.pin >= 0) { this.ctx.part('tabletools').then((M) => M.freeze(this)).catch(() => undefined); }
+        if (this.pin >= 0) { this.ctx.part('tabletools').then((M) => M.freeze(this)).catch((err) => { this.count.textContent = say(this.ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' }); }); }
         this.count.textContent = this.query ? say(this.ctx.messages, 'rowsMatch', { count: formatCount(all) }) : '';
       }
       subHead(level, depth) {
@@ -276,7 +276,7 @@
         }
         if (this.hasActs) {
           const td = h(doc, 'td', { cls: 'dv-ra' });
-          if (list(r.actions).length) { this.ctx.part('pages').then((P) => P.rowActions(this.ctx, String(this.panel.id), td, r.actions)).catch(() => undefined); }
+          if (list(r.actions).length) { this.ctx.part('pages').then((P) => P.rowActions(this.ctx, String(this.panel.id), td, r.actions)).catch((err) => { td.textContent = say(this.ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' }); }); }
           tr.appendChild(td);
         }
         return tr;
@@ -543,7 +543,7 @@
           let cur = panel;
           let gone = false, extras = null, got = null;
           el.__dvPlaces = (places, note) => { got = [places, note]; if (extras) { extras.places(places, note); } };      // a map's places, from the chart engine
-          ctx.part('makers').then((M) => { if (!gone) { extras = M.chartExtras(ctx, kind, box, el, table, cur); if (got) { extras.places(got[0], got[1]); } } }).catch(() => undefined);   // the legend, foot, names, entity list and buttons are the makers part's
+          ctx.part('makers').then((M) => { if (!gone) { extras = M.chartExtras(ctx, kind, box, el, table, cur); if (got) { extras.places(got[0], got[1]); } } }).catch((err) => { if (!gone) { box.insertBefore(h(doc, 'p', { cls: 'dv-chart-foot dv-surface-note', attrs: { role: 'status' }, text: say(ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' }) }), el.nextSibling); } });   // the legend, foot, names, entity list and buttons are the makers part's
           const words = (w) => { el.removeAttribute('data-r-chart'); el.className = 'dv-chart-off'; el.textContent = w; };
           if (kind === 'map' && !ctx.can('geo')) { words(say(ctx.messages, 'noMaps')); } else {
             ctx.charts().then((pc) => { if (!gone) { return pc.draw(box); } return null; }).then(() => { if (!gone) { wire(); } })
@@ -574,7 +574,7 @@
               table.replaceWith(fresh);
               table = fresh;
               if (extras) { extras.update(p, fresh); }
-              if (el.hasAttribute('data-r-chart')) { ctx.charts().then((pc) => (gone ? null : pc.update(el))).catch(() => undefined); }
+              if (el.hasAttribute('data-r-chart')) { ctx.charts().then((pc) => (gone ? null : pc.update(el))).catch((err) => { if (!gone) { words(say(ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' })); } }); }
             },
             dispose() {
               gone = true;
@@ -754,7 +754,7 @@
         const columns = first ? t.columns.slice() : [String((cols[0] && cols[0].header) || '')].concat(t.columns);
         const rows = t.rows.map((r) => (first ? r.slice(1) : r.slice()));
         const opener = ctx.root && ctx.root.ownerDocument ? ctx.root.ownerDocument.activeElement : null;
-        ctx.chartTable({ title: panel.title || '', columns: columns, rows: rows }, opener).catch(() => null);
+        ctx.chartTable({ title: panel.title || '', columns: columns, rows: rows }, opener).catch(() => null);   // silent: chartTable already emitted the view's error event
       };
     }
     const MAKERS_PART = 'drishti-views:makers';

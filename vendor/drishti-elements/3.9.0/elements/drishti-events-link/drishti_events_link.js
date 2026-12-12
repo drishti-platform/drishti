@@ -183,7 +183,7 @@
       _forget(e) {
         this.entries.delete(e.id);
         this.bytes -= e.bytes;
-        if (e.persist && this.store) { this.store.delete(e.id).catch(() => undefined); }
+        if (e.persist && this.store) { this.store.delete(e.id).catch(() => undefined); /* silent: a record that stays in the store is dropped by the next sweep (it expires) */ }
         if (!this.entries.size && this.timer !== null) { this.clock.clearTimeout(this.timer); this.timer = null; }
       }
       sweep() {
@@ -215,7 +215,7 @@
           const now = this.clock.now();
           const back = rows.filter((r) => !this.entries.has(r.id)).sort((a, b) => a.at - b.at);
           back.forEach((r) => {
-            if (r.expiresAt !== null && r.expiresAt <= now || now - r.at > this.o.maxAgeMs) { store.delete(r.id).catch(() => undefined); this.onDrop(r.frame, 'expired', 'a message left by an earlier page was too old'); return; }
+            if (r.expiresAt !== null && r.expiresAt <= now || now - r.at > this.o.maxAgeMs) { store.delete(r.id).catch(() => undefined); /* silent: the next sweep drops it again */ this.onDrop(r.frame, 'expired', 'a message left by an earlier page was too old'); return; }
             const e = { id: r.id, frame: r.frame, bytes: encodeFrames([r.frame]).length, at: r.at, expiresAt: r.expiresAt === null ? r.at + this.o.maxAgeMs : r.expiresAt,
               persist: true, ack: r.frame.ack !== false, sent: false, tries: 0, resolve: null, reject: null, restored: true };
             this.entries.set(e.id, e);
@@ -243,7 +243,7 @@
         const n = this.entries.size;
         Array.from(this.entries.values()).forEach((e) => this.remove(e.id, new EventError('cleared', 'the queue was emptied before the message was acknowledged')));
         const st = this.persisted || this.o.store ? this._store() : null;
-        return (st ? st.clear().catch(() => undefined) : Promise.resolve()).then(() => n);
+        return (st ? st.clear().catch(() => undefined) /* silent: the queue in memory is cleared; stale stored records expire */ : Promise.resolve()).then(() => n);
       }
       metrics() {
         let unsent = 0, oldest = Infinity;
@@ -841,7 +841,7 @@
         this.heart.beat();
         if (this.protocol === 'raw') { this._opened({ resumed: this.lastEventId !== null }); return; }
         if (ctx.transport.kind === 'websocket' || this.transportKind === 'custom') {
-          ctx.transport.send([this._hello()]).catch(() => undefined);
+          ctx.transport.send([this._hello()]).catch(() => undefined);   // silent: a failed send closes the transport, and the close handler reports the state and reconnects
         }
       }
       _text(text, meta, ctx) {
@@ -1613,7 +1613,7 @@
       reconnect() { this._post({ t: 'reconnect' }); }
       close() { this._post({ t: 'close' }); }
       metrics() {
-        if (this.host) { this._op('metrics', { t: 'metrics' }).catch(() => {}); }
+        if (this.host) { this._op('metrics', { t: 'metrics' }).catch(() => {}); /* silent: the hub's figures arrive as 'metrics' events; a failed ask leaves the last heard ones */ }
         return Object.assign({ state: this.state, shared: true, mode: this.mode, host: this.host, waiting: this.ops.size }, this.hostMetrics ? { hub: this.hostMetrics } : {});
       }
       destroy() {

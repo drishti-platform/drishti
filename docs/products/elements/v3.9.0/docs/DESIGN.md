@@ -706,6 +706,18 @@ needs is an option (`fetch`, `links`, `data`, `host`, `messages`, `libraries`, `
 code. The generic-library guard (`tests/test_elements_guards.py`) reads every source and style sheet of the library for domain vocabulary, and the
 gallery's made-up sample data is the only place instruments and countries are named.
 
+## 9b. Linked and live: the page frame (drishti-linked)
+
+`drishti-linked` is the headless part of linked and live (Elements 3.9.0): no drawing, no page, and the core never imports it. It holds the rules the painters will share.
+
+- **One frame per page** (`PageFrame`). A data entry's answer is kept by column (a `ColumnTable`: Arrow buffers in place, dictionary codes for text, `MaskedVector` for masked cells), keyed by entry, query and as-of. A panel asks for a **view** (`FrameView`): a row-index vector over the shared columns; a row object is made only when a caller asks for one row. Caps: an entry holds up to 1,000,000 rows and 64 MB, the page 256 MB (`LIMITS`); beyond that an entry is **windowed** (the server filters it) and marked `partial`, and the least recently used unviewed answer is let go. `dispose()` drops everything at sign-out.
+- **Typed contexts.** A brush is `keys` (row ids), `filter` (a tree on named fields: `and`, `or`, or `{field, op, value}`) or `range` (a field, from, to), published on a link group by the panel that holds it. A panel receives the AND of the **other** panels' contexts, split by what each publisher says (`as`: `filter` hides the rows, `highlight` marks them). A masked column cannot be filtered; the frame refuses the leaf and the view says which (`refused`). The host's wire form of a tree is one function (`toWire`).
+- **The coordinator** (`LinkCoordinator`) reads the ViewModel's `interact` mapping as given (`readInteract`; every name it reads is in `NAMES`, so a rename is one line, and nothing tests a level). A brush hides or marks the rows the frame holds at once; then **every figure is asked of the server again**, one request per listening panel, debounced 150 ms, the superseded requests aborted, all of one brush read at the same `{epoch, seq}` (an answer of another version is asked once more at the first one, and marked `stale` if it still differs). The browser never adds a figure up: a view has no sum, total or count of values, and the number a panel shows is the server's answer.
+- **The page clock** (`PageClock`) is the one as-of value (the `AsOf` control's `asof.changed`). An entry says `follow` (read again at each step, once per entry however many panels read it), `fixed` (stays where it was first read) or a date (pinned). A past clock on a table that cannot answer as-of gives the mark `liveOnly`; the rows are kept and marked, never passed off as the past. A step aborts what is in flight.
+- **Marks** (`marksOf`, `markWords`) are read from the answer: `version`, `partial`, `cap`, `rowsSeen`, `thinned`, `rule`, `historical`, `stale`, `liveOnly` and the server's as-of notices. An official or sign-off figure is refused for a partial, thinned or stale answer (`officialRefusal`), never cut.
+
+Not in this library yet: the painters taking views, the brush gestures, keys and announcements, the context bar and its undo history, the live-delta adapter, and the bridge of the old `ui.selection` and `ui.filter` topics.
+
 ## 10. Packaging and versions
 
 One distribution: the release tree `drishti-elements-<version>/` and its zip, built from a tag by `python3 tools/elements/cli.py dist` (offline, Python

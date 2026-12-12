@@ -129,6 +129,7 @@ export const MESSAGES = Object.freeze({
   colGroup: 'Group',
   noTables: 'The page handed no live tables (options.tables) for "{name}"',
   noCharts: 'Charts are not available on this page',
+  partFailed: 'Part of this panel did not load ({reason})',
   noMaps: 'Maps are turned off on this page',
   linkConnecting: 'connecting',
   linkReconnecting: 'reconnecting',

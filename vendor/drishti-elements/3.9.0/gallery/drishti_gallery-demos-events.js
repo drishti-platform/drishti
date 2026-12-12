@@ -283,7 +283,7 @@
         const waiting = h(doc, 'output', { cls: 'gx-note', attrs: { 'data-waiting': '' } });
         let n = 0;
         const stamp = String(Date.now());
-        const edit = () => { n++; events.publish('notes.edit', { n: n, text: 'edit ' + n, at: stamp }, { queue: 'persist' }).catch(() => undefined); ctx.log('edit', n); };
+        const edit = () => { n++; events.publish('notes.edit', { n: n, text: 'edit ' + n, at: stamp }, { queue: 'persist' }).catch(() => undefined); /* silent: the demo's log shows each message's outcome */ ctx.log('edit', n); };
         const five = () => { for (let i = 0; i < 5; i++) { edit(); } };
         const tick = win.setInterval(() => { const m = events.metrics(); waiting.textContent = ((m.outbox && m.outbox.count) || 0) + ' waiting'; }, 250);
         const net = toolbar(ctx, doc, 'Network', [['Network off', 'off', () => { server.partition(1e12); ctx.log('network', 'off'); }],

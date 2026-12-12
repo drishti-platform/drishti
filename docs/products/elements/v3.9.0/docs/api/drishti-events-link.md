@@ -18,7 +18,7 @@
 
 Events with a server: the connection (WebSocket or Server-Sent Events), reconnect with backoff and heartbeat, the outbox, the sequence, the status words and badge, the shared hub (a SharedWorker, else the leader tab) and connect()
 
-Bundle `elements/drishti-events-link/drishti_events_link.js`, global `Drishti.elements.events_link`, declarations `elements/drishti-events-link/drishti-events-link.d.ts`; layer 3, stability stable, since 3.7.0, bundle 107,458 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-events-link/drishti_events_link.js`, global `Drishti.elements.events_link`, declarations `elements/drishti-events-link/drishti-events-link.d.ts`; layer 3, stability stable, since 3.7.0, bundle 107,869 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

@@ -23,7 +23,7 @@ import { getValue } from '../../drishti-grid-model/src/drishti_index.js';
 import { VALUE_FUNCS } from '../../drishti-grid-model/src/drishti_index.js';
 import { aggFunc } from '../../drishti-grid-model/src/drishti_index.js';
 import { XLSX_TYPE } from '../../drishti-grid-model/src/drishti_index.js';
-import { columnMenuItems, cellMenuItems, FUNCTION_KEYS, parseCondition, pivotMeasures } from './drishti_grid-ui.js';
+import { columnMenuItems, cellMenuItems, FUNCTION_KEYS, parseCondition, parseValueList, pivotMeasures } from './drishti_grid-ui.js';
 import { LAYOUTS, DENSITIES } from '../../drishti-grid-model/src/drishti_index.js';
 import { openDialog, h, url as drishtiUrl, copyText } from '../../drishti-kernel/src/drishti_index.js';
 import { editorOf } from '../../drishti-grid-model/src/drishti_index.js';
@@ -162,6 +162,7 @@ function columnAction(v, c, id, val, anchor) {
     return;
   }
   if (id === 'member-filter') { memberMenu(v, col, anchor); return; }
+  if (id === 'filter-in' || id === 'filter-not-in') { listMenu(v, col, anchor, id === 'filter-in'); return; }
   if (id === 'list-has' || id === 'list-any' || id === 'list-all') {              // a list column: contains, any of, all of (values separated by commas)
     const op = id === 'list-has' ? 'has' : id === 'list-any' ? 'anyOf' : 'allOf';
     v.menu.open([{ heading: col.header + (op === 'has' ? ' contains' : op === 'anyOf' ? ' has any of' : ' has all of') }, { id: 'cond', label: col.header, input: { placeholder: op === 'has' ? 'fx' : 'fx, rates' } }],
@@ -193,6 +194,19 @@ function columnAction(v, c, id, val, anchor) {
     v.focusCell(r, c);
     v.explain(r, c);
   }
+}
+
+/** @private a column's "is in a list" / "is not in a list" filter: the values pasted or typed, kept as a member filter (values / excluded) */
+function listMenu(v, col, anchor, inList) {
+  const m = v.model, f = m.filterModel[col.id], now = f && f.type === 'set' ? (inList ? f.values : f.excluded) : null;
+  v.menu.open([{ heading: col.header + (inList ? ' is in' : ' is not in') },
+    { id: 'cond', label: col.header, input: { placeholder: 'A, B, C or paste a column', value: now ? now.join(', ') : '', lines: true } }],
+  { anchor: anchor, label: 'List filter', theme: v.host, run: (x, text) => {
+    const vs = parseValueList(text);
+    if (!vs.length) { v.say('Write or paste at least one value, separated by commas or new lines'); return; }
+    m.setFilterModel(Object.assign({}, m.filterModel, { [col.id]: inList ? { type: 'set', values: vs } : { type: 'set', excluded: vs } }));
+    v.say(col.header + (inList ? ' is in ' : ' is not in ') + vs.length + (vs.length === 1 ? ' value' : ' values'));
+  } });
 }
 
 /** @private a grid column's member filter (a check per member, kept open) */

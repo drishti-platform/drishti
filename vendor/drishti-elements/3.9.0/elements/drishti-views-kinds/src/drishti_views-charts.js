@@ -109,7 +109,7 @@ function engineKind(kind) {
       let cur = panel;
       let gone = false, extras = null, got = null;
       el.__dvPlaces = (places, note) => { got = [places, note]; if (extras) { extras.places(places, note); } };      // a map's places, from the chart engine
-      ctx.part('makers').then((M) => { if (!gone) { extras = M.chartExtras(ctx, kind, box, el, table, cur); if (got) { extras.places(got[0], got[1]); } } }).catch(() => undefined);   // the legend, foot, names, entity list and buttons are the makers part's
+      ctx.part('makers').then((M) => { if (!gone) { extras = M.chartExtras(ctx, kind, box, el, table, cur); if (got) { extras.places(got[0], got[1]); } } }).catch((err) => { if (!gone) { box.insertBefore(h(doc, 'p', { cls: 'dv-chart-foot dv-surface-note', attrs: { role: 'status' }, text: say(ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' }) }), el.nextSibling); } });   // the legend, foot, names, entity list and buttons are the makers part's
       const words = (w) => { el.removeAttribute('data-r-chart'); el.className = 'dv-chart-off'; el.textContent = w; };
       if (kind === 'map' && !ctx.can('geo')) { words(say(ctx.messages, 'noMaps')); } else {
         ctx.charts().then((pc) => { if (!gone) { return pc.draw(box); } return null; }).then(() => { if (!gone) { wire(); } })
@@ -142,7 +142,7 @@ function engineKind(kind) {
           table.replaceWith(fresh);
           table = fresh;
           if (extras) { extras.update(p, fresh); }
-          if (el.hasAttribute('data-r-chart')) { ctx.charts().then((pc) => (gone ? null : pc.update(el))).catch(() => undefined); }
+          if (el.hasAttribute('data-r-chart')) { ctx.charts().then((pc) => (gone ? null : pc.update(el))).catch((err) => { if (!gone) { words(say(ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' })); } }); }
         },
         dispose() {
           gone = true;

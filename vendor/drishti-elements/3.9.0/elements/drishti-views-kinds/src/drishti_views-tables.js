@@ -228,7 +228,7 @@ class TableView {
   /** @private the rows as shown (filtered and sorted, every page), opened as a chart (tableTools.chart) */
   chart() {
     const rows = this.ordered(list(this.d.rows)).filter((r) => r && typeof r === 'object' && this.matches(r)).map((r) => list(r.cells).map(textOf));
-    return this.ctx.chartTable({ title: this.panel.title || '', columns: this.columns.slice(), rows: rows }, this.chartBtn).catch(() => null);
+    return this.ctx.chartTable({ title: this.panel.title || '', columns: this.columns.slice(), rows: rows }, this.chartBtn).catch(() => null);   // silent: chartTable already emitted the view's error event
   }
 
   drawRows() {
@@ -260,7 +260,7 @@ class TableView {
     this.more.hidden = left <= 0;
     this.more.textContent = say(this.ctx.messages, 'showMore', { count: formatCount(Math.min(left, PAGE_ROWS)) });
     this.syncAll();
-    if (this.pin >= 0) { this.ctx.part('tabletools').then((M) => M.freeze(this)).catch(() => undefined); }
+    if (this.pin >= 0) { this.ctx.part('tabletools').then((M) => M.freeze(this)).catch((err) => { this.count.textContent = say(this.ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' }); }); }
     this.count.textContent = this.query ? say(this.ctx.messages, 'rowsMatch', { count: formatCount(all) }) : '';
   }
 
@@ -306,7 +306,7 @@ class TableView {
     }
     if (this.hasActs) {
       const td = h(doc, 'td', { cls: 'dv-ra' });
-      if (list(r.actions).length) { this.ctx.part('pages').then((P) => P.rowActions(this.ctx, String(this.panel.id), td, r.actions)).catch(() => undefined); }
+      if (list(r.actions).length) { this.ctx.part('pages').then((P) => P.rowActions(this.ctx, String(this.panel.id), td, r.actions)).catch((err) => { td.textContent = say(this.ctx.messages, 'partFailed', { reason: (err && err.message) || 'unknown' }); }); }
       tr.appendChild(td);
     }
     return tr;

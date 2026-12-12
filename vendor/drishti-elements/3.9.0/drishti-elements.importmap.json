@@ -39,6 +39,7 @@
     "@drishti/elements/inputs-forms": "./elements/drishti-inputs-forms/src/drishti_index.js",
     "@drishti/elements/kernel": "./elements/drishti-kernel/src/drishti_index.js",
     "@drishti/elements/keys": "./elements/drishti-keys/src/drishti_index.js",
+    "@drishti/elements/linked": "./elements/drishti-linked/src/drishti_index.js",
     "@drishti/elements/maps": "./elements/drishti-maps/src/drishti_index.js",
     "@drishti/elements/modules": "./elements/drishti-modules/src/drishti_index.js",
     "@drishti/elements/resize": "./elements/drishti-resize/src/drishti_index.js",

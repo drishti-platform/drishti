@@ -18,7 +18,7 @@
 
 The AG Grid-style adapter: AG's grid options, column definitions, events and API (createGridFromAgOptions) translated onto the grid
 
-Bundle `elements/drishti-grid-ag/drishti_grid_ag.js`, global `Drishti.elements.grid_ag`, declarations `elements/drishti-grid-ag/drishti-grid-ag.d.ts`; layer 6, stability stable, since 3.7.0, bundle 81,488 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-ag/drishti_grid_ag.js`, global `Drishti.elements.grid_ag`, declarations `elements/drishti-grid-ag/drishti-grid-ag.d.ts`; layer 6, stability stable, since 3.7.0, bundle 81,660 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

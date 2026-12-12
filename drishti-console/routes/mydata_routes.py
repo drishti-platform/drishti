@@ -20,6 +20,7 @@ paths); the server decides every permission and says every refusal in words, and
 from __future__ import annotations
 
 import re
+from urllib.parse import quote
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -35,9 +36,11 @@ _NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}$")
 #: A declaration is a few lines of configuration.
 LIMIT = 64 * 1024
 #: The server's paths the page may call: key = the console path below /data/mine/api/, value = (method, server path template, the query it may pass on).
-FIXED = {("GET", "roots"): "/sources/roots", ("POST", "inspect"): "/sources/inspect", ("GET", "tables"): "/tables/external", ("POST", "tables"): "/tables/external"}
+FIXED = {("GET", "roots"): "/sources/roots", ("POST", "inspect"): "/sources/inspect", ("GET", "tables"): "/tables/external", ("POST", "tables"): "/tables/external",
+         ("GET", "uploads"): "/uploads"}
 ONE = {"preview": ("GET", "/preview"), "refresh": ("POST", "/refresh"), "": ("DELETE", "")}
-PARAMS = ("scope", "rows", "accept")
+PARAMS = ("scope", "rows", "accept", "force")
+_FILE = re.compile(r"^[^/\\\x00-\x1f]{1,120}$")
 
 
 def _problem(e: BackendError) -> JSONResponse:
@@ -49,11 +52,32 @@ def target(method: str, path: str) -> str | None:
     if (method, path) in FIXED:
         return FIXED[(method, path)]
     parts = path.split("/")
+    if parts[0] == "uploads" and len(parts) == 2 and method == "DELETE" and _FILE.match(parts[1]):
+        return "/uploads/" + quote(parts[1], safe="")
     if parts[0] != "tables" or len(parts) not in (2, 3) or not _NAME.match(parts[1]):
         return None
     action = parts[2] if len(parts) == 3 else ""
     want = ONE.get(action)
     return None if want is None or want[0] != method else "/tables/external/" + parts[1] + want[1]
+
+
+@router.post("/data/mine/api/uploads")
+async def upload(request: Request, file: str = ""):
+    """The file from the person's computer, streamed on to the server as it arrives (the console holds none of it): the server stores it in the person's own
+    upload space, under its file limit and quota, and answers in words when it refuses."""
+    if (request.headers.get("content-type") or "").split(";")[0].strip().lower() != "application/octet-stream":
+        return JSONResponse({"code": "DRS-9003", "detail": "send the file as application/octet-stream"}, status_code=415, headers=NO_STORE)
+    if not _FILE.match(file):
+        return JSONResponse({"code": "DRS-9003", "detail": "the file needs a plain name"}, status_code=400, headers=NO_STORE)
+
+    async def chunks():
+        async for c in request.stream():
+            yield c
+    try:
+        got = await request.app.state.backend.stream_upload("/uploads", ident(request), chunks(), {"file": file})
+    except BackendError as e:
+        return _problem(e)
+    return JSONResponse(got if got is not None else {}, headers=NO_STORE)
 
 
 @router.get("/data/mine")

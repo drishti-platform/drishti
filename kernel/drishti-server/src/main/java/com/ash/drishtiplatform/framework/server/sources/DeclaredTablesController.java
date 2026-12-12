@@ -62,7 +62,7 @@ public class DeclaredTablesController {
     }
 
     private SourceRoots.Access access(Principal p) {
-        return SourceRoots.access(entitlements.isAdmin(p), s -> entitlements.holds(p, s));
+        return SourceRoots.access(entitlements.isAdmin(p), s -> entitlements.holds(p, s), p.user());
     }
 
     private static String user(Principal p) {

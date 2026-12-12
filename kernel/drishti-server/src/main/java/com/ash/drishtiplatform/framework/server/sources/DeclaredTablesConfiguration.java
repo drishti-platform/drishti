@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.sources;
 
 import com.ash.drishtiplatform.framework.common.sources.SourceRoots;
+import com.ash.drishtiplatform.framework.common.sources.UploadSpace;
 import com.ash.drishtiplatform.framework.identity.content.ContentStore;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -34,10 +35,25 @@ import org.springframework.core.env.Environment;
 public class DeclaredTablesConfiguration {
 
     @Bean
-    public DeclaredTables declaredTables(ContentStore content, Environment env) {
+    public DeclaredTables declaredTables(ContentStore content, UploadSpace space, Environment env) {
         long file = env.getProperty("drishti.sources.max-file-mb", Long.class, 200L) * 1_048_576L;
         long user = env.getProperty("drishti.sources.max-user-mb", Long.class, 2048L) * 1_048_576L;
-        return new DeclaredTables(content, () -> roots(env), Clock.systemUTC(), file, user);
+        return new DeclaredTables(content, () -> roots(env, space), Clock.systemUTC(), file, user);
+    }
+
+    /**
+     * The upload space (k6): {@code <data>/personal/<person>/files}. Settings (decision D8): {@code drishti.sources.max-file-mb} (200),
+     * {@code max-user-mb} (2048), {@code retention-unused-days} (90) and {@code retention-grace-days} (30), 0 is no limit (days: no retention);
+     * {@code drishti.sources.uploads-enabled} (true) is the site switch, false makes the {@code personal} root refuse in words.
+     */
+    @Bean
+    public UploadSpace uploadSpace(Environment env) {
+        long file = env.getProperty("drishti.sources.max-file-mb", Long.class, 200L) * 1_048_576L;
+        long user = env.getProperty("drishti.sources.max-user-mb", Long.class, 2048L) * 1_048_576L;
+        int unused = env.getProperty("drishti.sources.retention-unused-days", Integer.class, 90);
+        int grace = env.getProperty("drishti.sources.retention-grace-days", Integer.class, 30);
+        return new UploadSpace(Path.of(com.ash.drishtiplatform.framework.packs.PackPaths.dataDir(env), UploadSpace.ROOT),
+                new UploadSpace.Limits(file, user, unused, grace), Clock.systemUTC());
     }
 
     /**
@@ -45,18 +61,19 @@ public class DeclaredTablesConfiguration {
      * under {@code <data>/columnar-cache} ({@code drishti.sources.columnar-cache}, an absolute folder, to put it elsewhere).
      */
     @Bean
-    public ColumnarLayer columnarLayer(DeclaredTables store, Environment env) {
+    public ColumnarLayer columnarLayer(DeclaredTables store, UploadSpace space, Environment env) {
         long file = env.getProperty("drishti.sources.max-file-mb", Long.class, 200L) * 1_048_576L;
         String dir = env.getProperty("drishti.sources.columnar-cache", "");
         Path cache = dir.isBlank() ? Path.of(com.ash.drishtiplatform.api.pluginkit.DataDir.under("columnar-cache")) : Path.of(dir);
-        return new ColumnarLayer(store, () -> roots(env), cache, file);
+        return new ColumnarLayer(store, () -> roots(env, space), cache, file);
     }
 
-    private static SourceRoots roots(Environment springEnv) {
+    private static SourceRoots roots(Environment springEnv, UploadSpace space) {
         Path dir = com.ash.drishtiplatform.lake.config.Lakes.dir(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
         Map<String, String> settings = com.ash.drishtiplatform.lake.config.Lakes.environment(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
         Function<String, String> env = k -> settings.getOrDefault(k, System.getenv(k));
         String data = springEnv.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data());
-        return SourceRoots.read(dir, env, SourceRoots.Reserved.standard(Path.of(data), dir, springEnv.getProperty("drishti.identity.database-url")));
+        SourceRoots read = SourceRoots.read(dir, env, SourceRoots.Reserved.standard(Path.of(data), dir, springEnv.getProperty("drishti.identity.database-url")));
+        return springEnv.getProperty("drishti.sources.uploads-enabled", Boolean.class, true) ? read.withPersonal(space) : read;
     }
 }

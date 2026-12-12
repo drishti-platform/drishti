@@ -18,7 +18,8 @@
    1 Source: a root and a file under it. 2 Types: the columns found and a typed preview, each type adjustable. 3 Name: the table's name, personal (shared for an
    administrator only). 4 Done: the result in words, with the first rows as the table reads them. It calls the server's preview endpoints through the console's
    same-origin pass-through (/data/mine/api/...), nothing else; every refusal is the server's words. Built from Drishti Elements (the drawer, the select,
-   the buttons); Drishti.addData.open({onDone(entry), onUse(entry), fileName, admin}) opens it. */
+   the buttons); Drishti.addData.open({onDone(entry), onUse(entry), file, fileName, admin}) opens it. A file from the person's computer (chosen in step 1 or dropped on
+   the page) is streamed to the person's own upload space (POST /data/mine/api/uploads, the root 'personal'), then read like any file under a root. */
 (function () {
   'use strict';
   var W = window, D = W.Drishti;
@@ -77,8 +78,13 @@
   function drawSource() {
     var p = $('[data-panel=source]'), I = W.Drishti.elements.inputs;
     p.textContent = '';
-    p.appendChild(el('p', 'ad-help', 'Pick a folder your administrator approved (a root) and the file under it. Parquet, CSV and JSON Lines, each optionally .gz, are read in place; nothing is copied.'));
+    p.appendChild(el('p', 'ad-help', 'Bring a file from your computer, or pick a folder your administrator approved (a root) and the file under it. Parquet, CSV and JSON Lines, each optionally .gz, are read; a file you bring is kept in your own upload space, visible to you only.'));
     p.appendChild(el('p', 'ad-drop-note', '', { 'data-ad-dropnote': '', hidden: true }));
+    var up = el('label', 'ad-field', 'A file from your computer');
+    state.picker = el('input', 'ad-input', null, { type: 'file', 'data-ad-file': '', accept: '.csv,.tsv,.json,.jsonl,.ndjson,.parquet,.gz' });
+    state.picker.addEventListener('change', function () { var f = state.picker.files && state.picker.files[0]; if (f) { uploadFile(f); } });
+    up.appendChild(state.picker);
+    p.appendChild(up);
     var lab = el('label', 'ad-field', 'Root');
     state.rootBox = I.selectElement(document, { options: [['', 'Reading the roots you may use…']], label: 'Root' }, { 'data-ad-root': '', class: 'ad-select' });
     lab.appendChild(state.rootBox);
@@ -88,7 +94,7 @@
     state.path.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); next(); } });
     l2.appendChild(state.path);
     p.appendChild(l2);
-    p.appendChild(el('p', 'ad-help ad-small', 'The path is always under the root: .., an absolute path, ~ and a web address are refused. To bring a file from your computer, ask your administrator for an upload root.'));
+    p.appendChild(el('p', 'ad-help ad-small', 'The path is always under the root: .., an absolute path, ~ and a web address are refused. The root personal is your upload space.'));
   }
   function loadRoots() {
     return call('GET', 'roots').then(function (r) {
@@ -99,6 +105,23 @@
       if (!roots.length) { say('No source root is open to you. An administrator grants a role sources:declare:<root> in Admin, Roles.', true); }
       nav();
     }).catch(function (e) { say(e.message, true); });
+  }
+  /** Streams a file from the person's computer into their upload space, then reads it as the file under the root personal. The server's words answer a refusal (quota, size, name). */
+  function uploadFile(f) {
+    if (state.busy) { return Promise.resolve(); }
+    busy(true, 'Uploading ' + f.name + '…');
+    return W.fetch(url('/data/mine/api/uploads?file=' + encodeURIComponent(f.name)), { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/octet-stream', Accept: 'application/json' }, body: f }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.detail || ('The server answered ' + r.status)); e.code = j.code; throw e; }
+        return j;
+      });
+    }).then(function (u) {
+      state.wantRoot = 'personal';
+      state.uploaded = u.name;
+      busy(false);
+      return inspect('personal', u.name);
+    }).catch(function (e) { busy(false); say(e.message, true); });
   }
   function loadMine() {
     return call('GET', 'tables?scope=personal').then(function (r) { mine = (r.tables || []).map(function (t) { return t.name; }); }).catch(function () { mine = []; });
@@ -242,8 +265,9 @@
     if (state.step === 2) { return go(3); }
     if (state.step === 3) { return create(); }
   }
-  function inspect() {
-    var root = state.rootBox.value, path = state.path.value.trim();
+  function inspect(rootGiven, pathGiven) {
+    var root = rootGiven || state.rootBox.value, path = (pathGiven || state.path.value).trim();
+    if (rootGiven) { state.path.value = path; }
     if (!root) { say('Pick a root first.', true); return; }
     if (!path) { say('Say which file under the root: for example sales.csv.', true); state.path.focus(); return; }
     busy(true, 'Reading the file…');
@@ -272,7 +296,7 @@
     }).catch(function (e) { busy(false); say(e.message, true); });
   }
   function reset() {
-    state.inspection = null; state.name.value = ''; state.says.value = ''; state.replace.checked = false; state.path.value = '';
+    state.inspection = null; state.name.value = ''; state.says.value = ''; state.replace.checked = false; state.path.value = ''; state.picker.value = ''; state.uploaded = '';
     $('[data-ad-replace-row]').hidden = true;
   }
   function shut() { if (close) { close(); } }
@@ -288,7 +312,9 @@
     if (!!opts.admin !== !!(state.scopeGroup && state.scopeGroup.buttons.length > 1)) { drawName(); }
     state.wantRoot = opts.root || '';
     reset();
-    if (opts.fileName) {
+    if (opts.file && typeof opts.file === 'object') {
+      $('[data-ad-dropnote]').hidden = true;
+    } else if (opts.fileName) {
       state.path.value = String(opts.fileName);
       var n = $('[data-ad-dropnote]');
       n.hidden = false;
@@ -297,9 +323,10 @@
     state.step = 1;
     nav();
     loadMine();
-    loadRoots();
+    var roots = loadRoots();
     close = E.core.openDrawer(box, { initial: state.path, onClose: function () { close = null; } });
     focusFirst();
+    if (opts.file && typeof opts.file === 'object') { roots.then(function () { uploadFile(opts.file); }); }
     return box;
   }
   D.addData = { open: open, close: shut, element: function () { return box; } };

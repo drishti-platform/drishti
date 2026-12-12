@@ -55,10 +55,26 @@ public final class SourceRoots {
 
     private final Map<String, SourceRoot> roots;
     private final Map<String, String> refused;
+    private final UploadSpace personal;
 
     private SourceRoots(Map<String, SourceRoot> roots, Map<String, String> refused) {
+        this(roots, refused, null);
+    }
+
+    private SourceRoots(Map<String, SourceRoot> roots, Map<String, String> refused, UploadSpace personal) {
         this.roots = roots;
         this.refused = refused;
+        this.personal = personal;
+    }
+
+    /** These roots plus the special root {@code personal}: the caller's own upload space ({@link UploadSpace}); null is no upload space. */
+    public SourceRoots withPersonal(UploadSpace space) {
+        return new SourceRoots(roots, refused, space);
+    }
+
+    /** The upload space behind the {@code personal} root, or null when uploads are off. */
+    public UploadSpace personal() {
+        return personal;
     }
 
     /** What a caller is allowed to do: administrators and the permissions of the caller's roles. */
@@ -66,6 +82,11 @@ public final class SourceRoots {
         boolean admin();
 
         boolean holds(String permission);
+
+        /** The signed-in person's name, or null when not known: the {@code personal} root (the upload space) is read for this person only. */
+        default String user() {
+            return null;
+        }
     }
 
     /**
@@ -232,6 +253,15 @@ public final class SourceRoots {
 
     /** The real path of {@code relative} under the root; a caller without the root's permission is refused before the path is looked at. */
     public Path resolve(Access who, String root, String relative) {
+        if (UploadSpace.ROOT.equals(root)) {
+            if (personal == null) {
+                throw new DrishtiException(ErrorCode.FORBIDDEN, "uploads are switched off on this server (drishti.sources.uploads-enabled)");
+            }
+            if (who.user() == null || who.user().isBlank()) {
+                throw new DrishtiException(ErrorCode.UNAUTHENTICATED, "sign in to use your upload space");
+            }
+            return PathGuard.resolve(UploadSpace.ROOT, personal.folderCreated(who.user()), relative);
+        }
         SourceRoot r = get(root);
         if (!who.admin() && !who.holds(r.permission())) {
             throw new DrishtiException(ErrorCode.FORBIDDEN, "you may not read under the source root '" + root + "': it needs the permission "
@@ -457,7 +487,17 @@ public final class SourceRoots {
 
     /** True when {@code holds} says the permission is held: a shorthand for tests and callers with a bare predicate. */
     public static Access access(boolean admin, Predicate<String> holds) {
+        return access(admin, holds, null);
+    }
+
+    /** As {@link #access(boolean, Predicate)}, for the named person (who may use the {@code personal} root: their own upload space). */
+    public static Access access(boolean admin, Predicate<String> holds, String user) {
         return new Access() {
+            @Override
+            public String user() {
+                return user;
+            }
+
             @Override
             public boolean admin() {
                 return admin;

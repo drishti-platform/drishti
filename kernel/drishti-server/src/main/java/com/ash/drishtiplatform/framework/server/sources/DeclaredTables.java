@@ -112,6 +112,9 @@ public final class DeclaredTables implements PersonalTables {
         if (scope.isPersonal() && !scope.owner().equals(user)) {
             throw new DrishtiException(ErrorCode.FORBIDDEN, "a personal table is declared by its owner only");
         }
+        if (scope.isShared() && com.ash.drishtiplatform.framework.common.sources.UploadSpace.ROOT.equals(root)) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "a shared table cannot read from an upload space (it is one person's alone): declare a personal table, or ask an administrator for a source root");
+        }
         String key = key(scope, name);
         ContentStore.Item existing = content.get(key).orElse(null);
         if (existing != null && !replace) {
@@ -129,7 +132,7 @@ public final class DeclaredTables implements PersonalTables {
             }
             columns.put(t.getKey(), t.getValue());
         }
-        if (scope.isPersonal() && maxUserBytes > 0) {
+        if (scope.isPersonal() && maxUserBytes > 0 && !com.ash.drishtiplatform.framework.common.sources.UploadSpace.ROOT.equals(root)) {   // the upload space has its own quota
             long others = bytesOf(scope.owner(), existing == null ? null : name);
             if (others + seen.size() > maxUserBytes) {
                 throw new DrishtiException(ErrorCode.PAYLOAD_TOO_LARGE, "your declared files would total " + ((others + seen.size()) / 1_048_576) + " MB; the limit per person is "
@@ -150,6 +153,32 @@ public final class DeclaredTables implements PersonalTables {
         } catch (RuntimeException ex) {
             return fallback;
         }
+    }
+
+    /**
+     * The personal tables of {@code user} that read the file {@code name} of the upload space (by its name or by a glob that matches it), as
+     * {@code personal:<name>}: what a delete or a retention pass checks first.
+     */
+    public List<String> usersOfUpload(String user, String name) {
+        List<String> out = new java.util.ArrayList<>();
+        java.nio.file.Path file = java.nio.file.Path.of(name);
+        for (DeclaredEntry e : entries(TableScope.personal(user))) {
+            if (!com.ash.drishtiplatform.framework.common.sources.UploadSpace.ROOT.equals(e.root()) || e.path() == null) {
+                continue;
+            }
+            boolean hit = e.path().equals(name);
+            if (!hit && com.ash.drishtiplatform.framework.common.sources.SourceRoots.firstGlob(e.path()) >= 0) {
+                try {
+                    hit = file.getFileSystem().getPathMatcher("glob:" + e.path()).matches(file);
+                } catch (IllegalArgumentException ex) {
+                    hit = false;
+                }
+            }
+            if (hit || e.path().isEmpty() || e.path().equals(".")) {
+                out.add(TableScope.personalId(e.name()));
+            }
+        }
+        return out;
     }
 
     /** One entry of {@code scope} as {@code user} may see it, or a refusal in words (another person's personal table is refused, never looked up). */

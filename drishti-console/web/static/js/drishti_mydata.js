@@ -104,7 +104,7 @@
   W.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); } });
   W.addEventListener('drop', function (e) {
     var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) { e.preventDefault(); W.Drishti.addData.open({ admin: admin, fileName: f.name, onDone: function (x) { load(x.name + ' is declared.'); } }); }
+    if (f) { e.preventDefault(); W.Drishti.addData.open({ admin: admin, file: f, fileName: f.name, onDone: function (x) { load(x.name + ' is declared.'); } }); }
   });
   load();
 })();

@@ -103,7 +103,7 @@ class DeclaredTablesTest {
         assertThatThrownBy(() -> store.declare(MAY, "alice", ALICE, "s", "files", "sales.csv", Map.of("nope", "string"), null, false)).hasMessageContaining("no column 'nope'");
         assertThatThrownBy(() -> store.declare(MAY, "alice", ALICE, "s", "files", "sales.csv", Map.of("qty", "blob"), null, false)).hasMessageContaining("not a type");
         Files.writeString(data.resolve("notes.txt"), "hello");
-        assertThatThrownBy(() -> store.inspect(MAY, "files", "notes.txt", 0)).hasMessageContaining("not a file Drishti reads");
+        assertThatThrownBy(() -> store.inspect(MAY, "files", "notes.txt", 0)).hasMessageContaining("is not a file that can be read as a table");
     }
 
     @Test

@@ -32,6 +32,7 @@
     <module>drishti-cap-analytics-items</module>
     <module>drishti-cap-pivot</module>
     <module>drishti-cap-genui</module>
+    <module>drishti-cap-api</module>
   </modules>
   <!-- dependencies are declared per capability (i10 W3 follow-up); the aggregator holds the modules, the plugins and the version management -->
 </project>

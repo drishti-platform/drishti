@@ -1198,7 +1198,7 @@ with the next free number. Never reuse a code.
     MNEMONIC_NOT_FOUND("DRS-4005", 404),
 ```
 
-**2. Write the controller** in `kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/MnemonicController.java`. Controllers live in
+**2. Write the controller** in `capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/MnemonicController.java`. Controllers live in
 `server.api` (an ArchUnit rule), take their collaborators in the constructor, read the caller from the request attribute, and check
 entitlements before doing anything:
 

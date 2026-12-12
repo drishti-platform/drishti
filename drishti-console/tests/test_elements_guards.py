@@ -18,7 +18,9 @@ implementation of each thing, in the libraries (the vendored Drishti Elements an
 * builds its own grid: sorting a table's rows by its headings (aria-sort) is drishti-grid's (the grid, or its document tables);
 * formats numbers on its own (Intl.NumberFormat, toFixed, toPrecision, a number's toLocaleString): numbers are drishti-core's
   (formatNumber, formatCompact, formatPercent, formatNamed: the server's rules, half up);
-* opens its own EventSource or WebSocket: the connection has one home, drishti-events.
+* opens its own EventSource or WebSocket: the connection has one home, drishti-events;
+* applies a live table's row changes itself (upserts, removes, a patch's add/update): row changes go through Drishti Elements'
+  LiveDeltaAdapter (drishti-linked-live), which only js/drishti_live-feed.js uses. A script that names the adapter may handle them.
 
 ALLOWED lists the files other builders are still moving, each with the branch moving it. It only shrinks: an entry whose file is gone,
 or no longer breaks the rule, fails the check, so the list stays true. The geometry of a hand-drawn SVG (a coordinate) is not a number
@@ -44,6 +46,8 @@ RULES = {
                 "formats numbers itself: use drishti-core's formatNumber, formatCompact, formatPercent or formatNamed"),
     "live": (re.compile(r"\bnew\s+(?:[\w$.]*\.)?(?:EventSource|WebSocket)\b|\b(?:window|self|globalThis)\.(?:EventSource|WebSocket)\s*="),
              "opens its own EventSource or WebSocket: use drishti-events (connect)"),
+    "deltas": (re.compile(r"\bupserts\b|\bcountOnly\b|\b(?:p|patch|d|data|m)\.(?:update|add)\b\s*(?:\|\||\)|\.concat)|\bChannel\.subscribe\([^)]*['\"]live:"),
+               "applies a live table's row changes itself: feed them through the LiveDeltaAdapter (js/drishti_live-feed.js), delete the page's own merge"),
     "visual": (re.compile(r"createElementNS\(|getContext\(\s*['\"]2d|<svg\b"),
                "draws a visual by hand: every visual lives in a Drishti Elements library (a domain visual in the domain's library)"),
     "inputs": (re.compile(r"drishtiModules\.multiselect|\bms-(?:box|pop|sum|q)\b|Drishti\.People\.attach\(\s*[\w$.]+\s*,\s*[^{\s][^,{]*,"),
@@ -101,6 +105,8 @@ def _broken(text, script=True):
     for rule, (pattern, _) in RULES.items():
         if rule in ("grid", "visual") and not script:
             continue
+        if rule == "deltas" and "LiveDeltaAdapter" in code:
+            continue                                                 # the one file that feeds the adapter
         for line in code.splitlines():
             if pattern.search(line) and not (rule == "numbers" and ".toLocaleString" in line
                                                and not re.search(r"Intl\.NumberFormat|\.toFixed|\.toPrecision", line)
@@ -148,6 +154,9 @@ def test_the_guard_finds_what_it_looks_for():
     assert set(_broken("x.textContent = n.toLocaleString('en-US');")) == {"numbers"}
     assert set(_broken("var es = new EventSource(url);")) == {"live"}
     assert set(_broken("var ws = new window.WebSocket(url);")) == {"live"}
+    assert set(_broken("h.rows({ upserts: ups, removes: rem });")) == {"deltas"}
+    assert set(_broken("(p.update || []).concat(p.add || []).forEach(merge);")) == {"deltas"}
+    assert _broken("new lib.LiveDeltaAdapter({}); h.rows({ upserts: ups });") == {}
     assert _broken("t.textContent = new Date(ms).toLocaleString();") == {}
     assert _broken("// echarts.init(el) is drishti-chart's\n/* new EventSource(u) */") == {}
 

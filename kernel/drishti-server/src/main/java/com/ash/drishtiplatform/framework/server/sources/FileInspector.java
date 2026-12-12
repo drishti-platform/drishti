@@ -124,14 +124,21 @@ public final class FileInspector {
     public static FileInspection inspect(Path file, long maxBytes, int previewRows, Map<String, String> declared) {
         long size;
         long modified;
+        Object key;
         try {
-            if (!Files.isRegularFile(file)) {
+            // the path is the real path the guard returned: it must still be exactly that, a regular file and no link (nothing swapped in since)
+            java.nio.file.attribute.BasicFileAttributes at = Files.readAttributes(file, java.nio.file.attribute.BasicFileAttributes.class,
+                    java.nio.file.LinkOption.NOFOLLOW_LINKS);
+            if (!at.isRegularFile() || !file.toRealPath().equals(file)) {
                 throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "'" + file.getFileName() + "' is not a file under the source root");
             }
-            size = Files.size(file);
-            modified = Files.getLastModifiedTime(file).toMillis();
+            size = at.size();
+            modified = at.lastModifiedTime().toMillis();
+            key = at.fileKey();
+        } catch (java.nio.file.NoSuchFileException e) {
+            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "'" + file.getFileName() + "' is not a file under the source root");
         } catch (java.io.IOException e) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + file.getFileName() + "' cannot be read: " + e.getMessage());
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + file.getFileName() + "' cannot be read (" + e.getClass().getSimpleName() + ")");
         }
         if (maxBytes > 0 && size > maxBytes) {
             throw new DrishtiException(ErrorCode.PAYLOAD_TOO_LARGE, "'" + file.getFileName() + "' is " + (size / 1_048_576) + " MB; the limit for one declared file is "
@@ -184,10 +191,37 @@ public final class FileInspector {
                     }
                 }
             }
+            unchanged(file, size, modified, key);
             return new FileInspection(format, List.copyOf(cols), List.copyOf(rows), size, modified);
         } catch (SQLException e) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + file.getFileName() + "' could not be read as " + format + ": " + firstLine(e.getMessage()));
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + file.getFileName() + "' could not be read as " + format + ": " + withoutPaths(firstLine(e.getMessage()), file));
         }
+    }
+
+    /** After the read: the same real path, the same file (identity, size, time): nothing was swapped in while it was read. */
+    private static void unchanged(Path file, long size, long modified, Object key) {
+        try {
+            java.nio.file.attribute.BasicFileAttributes at = Files.readAttributes(file, java.nio.file.attribute.BasicFileAttributes.class,
+                    java.nio.file.LinkOption.NOFOLLOW_LINKS);
+            if (at.isRegularFile() && file.toRealPath().equals(file) && at.size() == size && at.lastModifiedTime().toMillis() == modified
+                    && java.util.Objects.equals(at.fileKey(), key)) {
+                return;
+            }
+        } catch (java.io.IOException e) {
+            // refused below
+        }
+        throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + file.getFileName() + "' changed while it was read: try again");
+    }
+
+    /** A message of the engine without any server path: the file's own path is its name, any other absolute path is hidden. */
+    static String withoutPaths(String message, Path file) {
+        String m = message == null ? "unreadable" : message;
+        for (Path p : new Path[] {file, file.getParent()}) {
+            if (p != null) {
+                m = m.replace(p.toString() + java.io.File.separator, "").replace(p.toString(), p == file ? file.getFileName().toString() : "");
+            }
+        }
+        return m.replaceAll("(?:[A-Za-z]:)?[\\\\/][^\\s'\"<>|,;]+(?:[\\\\/][^\\s'\"<>|,;]+)+", "<path>");
     }
 
     private static String firstLine(String s) {

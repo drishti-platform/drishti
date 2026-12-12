@@ -84,9 +84,12 @@ public final class DeclaredTables implements PersonalTables {
         return FileInspector.inspect(file, maxFileBytes, rows);
     }
 
-    /** The first {@code rows} rows of a declared table's file, cast to its declared types. Re-checks the caller's permission and the path. */
-    public FileInspection preview(SourceRoots.Access who, TableScope scope, String name, int rows) {
-        DeclaredEntry e = require(scope, name);
+    /**
+     * The first {@code rows} rows of a declared table's file, cast to its declared types. Re-checks the scope against {@code user} (a personal table
+     * is its owner's alone), the caller's permission and the path.
+     */
+    public FileInspection preview(SourceRoots.Access who, String user, TableScope scope, String name, int rows) {
+        DeclaredEntry e = require(user, scope, name);
         Path file = roots.get().resolve(who, e.root(), e.path());
         return FileInspector.inspect(file, maxFileBytes, rows, e.columns());
     }
@@ -148,13 +151,25 @@ public final class DeclaredTables implements PersonalTables {
         }
     }
 
-    /** One entry of {@code scope}, or a refusal in words. */
-    public DeclaredEntry get(TableScope scope, String name) {
-        return require(scope, name);
+    /** One entry of {@code scope} as {@code user} may see it, or a refusal in words (another person's personal table is refused, never looked up). */
+    public DeclaredEntry get(String user, TableScope scope, String name) {
+        return require(user, scope, name);
     }
 
-    /** The entries of {@code scope} (every shared one, or one person's), by name. */
-    public List<DeclaredEntry> list(TableScope scope) {
+    /** The entries of {@code scope} (every shared one, or one person's) as {@code user} may see them, by name; another person's personal scope is refused. */
+    public List<DeclaredEntry> list(String user, TableScope scope) {
+        visible(user, scope);
+        return entries(scope);
+    }
+
+    /** The scope against the user: a personal scope is its owner's alone. Every way in goes through here. */
+    private static void visible(String user, TableScope scope) {
+        if (!scope.visibleTo(user)) {
+            throw new DrishtiException(ErrorCode.FORBIDDEN, "a personal table is its owner's alone");
+        }
+    }
+
+    private List<DeclaredEntry> entries(TableScope scope) {
         List<DeclaredEntry> out = new ArrayList<>();
         for (String k : content.list(prefix(scope))) {
             if (scope.isPersonal() && k.indexOf('/', prefix(scope).length()) >= 0) {
@@ -183,8 +198,8 @@ public final class DeclaredTables implements PersonalTables {
     // ---- fingerprint, refresh, drift --------------------------------------------------------------------------------------------
 
     /** The state of the file against the fingerprint: {@code current}, {@code changed} (size or time moved) or {@code missing}. No schema is read. */
-    public String state(SourceRoots.Access who, TableScope scope, String name) {
-        DeclaredEntry e = require(scope, name);
+    public String state(SourceRoots.Access who, String user, TableScope scope, String name) {
+        DeclaredEntry e = require(user, scope, name);
         Path file = roots.get().resolve(who, e.root(), e.path());
         try {
             if (!java.nio.file.Files.isRegularFile(file)) {
@@ -236,7 +251,7 @@ public final class DeclaredTables implements PersonalTables {
             return List.of();
         }
         List<TableDef> out = new ArrayList<>();
-        for (DeclaredEntry e : list(TableScope.personal(owner))) {
+        for (DeclaredEntry e : entries(TableScope.personal(owner))) {
             out.add(toTable(e));
         }
         return out;
@@ -258,7 +273,7 @@ public final class DeclaredTables implements PersonalTables {
     /** The shared entries as the tables an administrator published (named {@code <domain>.<name>}). */
     public List<TableDef> sharedTables() {
         List<TableDef> out = new ArrayList<>();
-        list(TableScope.SHARED).forEach(e -> out.add(toTable(e)));
+        entries(TableScope.SHARED).forEach(e -> out.add(toTable(e)));
         return out;
     }
 
@@ -313,7 +328,8 @@ public final class DeclaredTables implements PersonalTables {
         return prefix(scope) + name;
     }
 
-    private DeclaredEntry require(TableScope scope, String name) {
+    private DeclaredEntry require(String user, TableScope scope, String name) {
+        visible(user, scope);
         checkName(scope, name);
         return content.get(key(scope, name)).map(DeclaredTables::read).orElseThrow(() -> notFound(scope, name));
     }
@@ -324,7 +340,7 @@ public final class DeclaredTables implements PersonalTables {
 
     private long bytesOf(String owner, String exceptName) {
         long sum = 0;
-        for (DeclaredEntry e : list(TableScope.personal(owner))) {
+        for (DeclaredEntry e : entries(TableScope.personal(owner))) {
             if (!e.name().equals(exceptName)) {
                 sum += e.fingerprint().size();
             }

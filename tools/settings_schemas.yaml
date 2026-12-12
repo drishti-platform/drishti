@@ -240,6 +240,7 @@ schemas:
     keys:
       - { key: lake, type: string, meaning: "The lake's name: the file's name; connectors (lake:), loads (target.lake) and lake build (--lake) refer to it" }
       - { key: description, type: string, default: "", meaning: "A line about the lake" }
+      - { key: managed, type: boolean, default: "true", meaning: "false makes the file a source root (an unmanaged lake): a folder Drishti never writes, under which users with the permission sources:declare:<root> declare external tables; root is then an absolute local folder, storage credentials are ${ENV} or file:/path references, and tables is empty (docs/guides/ADMIN_GUIDE.md, Source roots)" }
       - { key: format, type: string, default: delta, meaning: "delta or iceberg; a table may say otherwise" }
       - { key: root, type: string, meaning: "Where the lake is: a local folder, s3://bucket/prefix, or mem://<store> for an in-memory store" }
       - { key: storage, type: map, default: "{}", meaning: "How to reach the root (region, endpoint, path-style ...): the platform's role or ${ENV} references, never a secret" }

@@ -17,6 +17,8 @@ package com.ash.drishtiplatform.framework.common.sources;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.common.ConnectorSecrets;
+import com.ash.drishtiplatform.lake.config.Lake;
+import com.ash.drishtiplatform.lake.config.Lakes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -25,11 +27,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -39,7 +39,7 @@ import java.util.stream.Stream;
 /**
  * The source roots of a lake folder, and the rules of who may add and use one (docs/admin/ADMIN_GUIDE.md, "Source roots").
  * A root is a lake file with {@code managed: false}; a lake file without it (the default is {@code true}) is an ordinary managed lake and is
- * not read here. Reading is by hand-held rules so that a bad file is refused in words that name the file and the key, and never the value:
+ * not read here. Reading is through Drishti Lake's {@link Lakes} (the one reader of a lake file; a bad file is refused in words that name the file and the key, and never the value), then the rules of a root:
  * <ul>
  *   <li>{@code root:} is an absolute local folder (S3 roots come with the S3 piece);</li>
  *   <li>a credential setting under {@code storage:} is {@code ${ENV}} or {@code file:/path}, never a value; a literal is refused naming the key;</li>
@@ -51,7 +51,6 @@ public final class SourceRoots {
     /** A root's name: the lake file's name rule. */
     public static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9_-]*");
 
-    private static final Set<String> KEYS = Set.of("lake", "format", "root", "managed", "storage", "description", "tables", "defaults", "catalog", "memory");
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
     private final Map<String, SourceRoot> roots;
@@ -83,21 +82,12 @@ public final class SourceRoots {
             for (Path f : files) {
                 String name = f.getFileName().toString().replaceFirst("\\.yaml$", "");
                 try {
-                    JsonNode doc = YAML.readTree(Files.readString(f, StandardCharsets.UTF_8));
-                    if (doc == null || !doc.isObject() || !doc.has("managed")) {
-                        continue;                                   // no managed: key means a managed lake
+                    if (Lakes.managedOf(f)) {
+                        continue;                                   // a managed lake (the default): not a source root
                     }
-                    JsonNode m = doc.get("managed");
-                    if (!m.isBoolean() && !(m.isTextual() && (m.asText().equalsIgnoreCase("true") || m.asText().equalsIgnoreCase("false")))) {
-                        refused.put(name, f.getFileName() + ": managed: is true or false");
-                        continue;
-                    }
-                    if (m.asBoolean(true) && !isFalseText(m)) {
-                        continue;                                   // a managed lake: not a source root
-                    }
-                    found.put(name, parse(f, name, doc, env));
-                } catch (IOException e) {
-                    refused.put(name, f.getFileName() + " cannot be read as YAML");
+                    found.put(name, of(f, name, Lakes.readFile(f, env), env));
+                } catch (IllegalArgumentException e) {              // the lake reader's refusals name the file and the key, never the value
+                    refused.put(name, e.getMessage());
                 } catch (DrishtiException e) {
                     refused.put(name, e.getMessage());
                 }
@@ -106,34 +96,16 @@ public final class SourceRoots {
         return new SourceRoots(found, refused);
     }
 
-    private static boolean isFalseText(JsonNode n) {
-        return n.isTextual() && n.asText().equalsIgnoreCase("false");
-    }
-
-    static SourceRoot parse(Path file, String name, JsonNode doc, Function<String, String> env) {
+    /** A root from its lake (read by {@link Lakes}, the one reader of a lake file) with the rules a root adds. */
+    static SourceRoot of(Path file, String name, Lake lake, Function<String, String> env) {
         String where = "source root file " + file.getFileName();
-        for (Iterator<String> it = doc.fieldNames(); it.hasNext(); ) {
-            String k = it.next();
-            if (!KEYS.contains(k)) {
-                throw bad(where + ": unknown key " + k + " (allowed: " + KEYS.stream().sorted().toList() + ")");
-            }
-        }
         if (!NAME.matcher(name).matches()) {
             throw bad(where + ": a root's name is lower case letters, digits, '-' and '_'");
         }
-        if (doc.has("lake") && !doc.get("lake").asText().equals(name)) {
-            throw bad(where + ": lake: " + doc.get("lake").asText() + " differs from the file's name " + name);
+        if (!lake.tables().isEmpty() || !lake.catalog().isEmpty() || !lake.memory().isEmpty()) {
+            throw bad(where + ": tables:, catalog: and memory: belong to a managed lake; a source root has no tables (users declare them, with the permission)");
         }
-        for (String managedOnly : List.of("tables", "catalog", "memory")) {
-            if (doc.has(managedOnly) && doc.get(managedOnly).size() > 0) {
-                throw bad(where + ": " + managedOnly + ": belongs to a managed lake; a source root has no tables (users declare them, with the permission)");
-            }
-        }
-        String rootText = doc.path("root").asText("");
-        if (rootText.isBlank()) {
-            throw bad(where + ": root: is the absolute folder users read under (an unmanaged root names its folder)");
-        }
-        String resolved = resolve(rootText, env);
+        String resolved = lake.root();
         if (resolved.contains("://") || resolved.matches("^[A-Za-z][A-Za-z0-9+.-]*:.*") && !resolved.matches("^[A-Za-z]:[\\\\/].*")) {
             throw bad(where + ": root: only a local folder in this release (an S3 root comes with the S3 piece)");
         }
@@ -144,11 +116,14 @@ public final class SourceRoots {
         if (folder.normalize().getNameCount() == 0) {
             throw bad(where + ": root: the file system's own root is not a source root");
         }
+        return new SourceRoot(name, folder.normalize(), lake.description(), storage(where, lake.storageRefs()), file);
+    }
+
+    /** The credential settings of {@code storage:} as references; a literal credential or a password in a URL is refused naming the key. */
+    private static Map<String, String> storage(String where, Map<String, String> storage) {
         Map<String, String> secrets = new LinkedHashMap<>();
-        JsonNode storage = doc.path("storage");
-        for (Iterator<Map.Entry<String, JsonNode>> it = storage.fields(); it.hasNext(); ) {
-            Map.Entry<String, JsonNode> e = it.next();
-            String v = e.getValue().asText("");
+        for (Map.Entry<String, String> e : storage.entrySet()) {
+            String v = e.getValue();
             if (ConnectorSecrets.secretKey(e.getKey())) {
                 if (!ConnectorSecrets.reference(v)) {
                     throw bad(where + ": storage." + e.getKey() + " holds a credential: give ${ENV_VARIABLE} or file:/path, never the value");
@@ -158,24 +133,7 @@ public final class SourceRoots {
                 throw bad(where + ": storage." + e.getKey() + " carries a password in its text: give it as a secret reference");
             }
         }
-        return new SourceRoot(name, folder.normalize(), doc.path("description").asText(""), secrets, file);
-    }
-
-    private static String resolve(String text, Function<String, String> env) {
-        java.util.regex.Matcher m = Pattern.compile("\\$\\{([A-Za-z_][A-Za-z0-9_.-]*)(?::([^}]*))?}").matcher(text);
-        StringBuilder out = new StringBuilder();
-        while (m.find()) {
-            String v = env.apply(m.group(1));
-            if (v == null) {
-                v = m.group(2);
-            }
-            if (v == null) {
-                throw bad("root: names the variable " + m.group(1) + ", which is not set and has no default");
-            }
-            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(v));
-        }
-        m.appendTail(out);
-        return out.toString();
+        return secrets;
     }
 
     /** The words for a secret reference that cannot be resolved now, or null; never the value. */
@@ -260,8 +218,16 @@ public final class SourceRoots {
         if (storage != null && !storage.isEmpty()) {
             doc.put("storage", new LinkedHashMap<>(storage));
         }
+        if (storage != null) {
+            storage(where(file), storage);                         // a literal credential is refused in the root's words before anything is read
+        }
         JsonNode node = YAML.valueToTree(doc);
-        SourceRoot r = parse(file, name, node, env);            // refuses before anything is written
+        SourceRoot r;
+        try {
+            r = of(file, name, Lakes.parse(YAML.writeValueAsString(node), name, env), env);       // refuses before anything is written
+        } catch (IllegalArgumentException | IOException e) {
+            throw bad(e.getMessage());
+        }
         try {
             Files.createDirectories(dir);
             Files.writeString(file, "# A source root (managed: false): users declare external tables under it, with the permission " + r.permission()
@@ -271,6 +237,10 @@ public final class SourceRoots {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the lake file " + file.getFileName() + " could not be written: " + e.getClass().getSimpleName());
         }
         return r;
+    }
+
+    private static String where(Path file) {
+        return "source root file " + file.getFileName();
     }
 
     private static DrishtiException bad(String words) {

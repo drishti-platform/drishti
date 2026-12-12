@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The pack generators' kind model: a Kind (one mnemonic's Sutra: strip, panels, links), its Panel, and the tiny field language a
-generator writes its fields in. Domain-free: every generator (banking, world, funds, ...) builds its kinds from these, and
+generator writes its fields in. Domain-free: every generator (world, funds, a trading domain, ...) builds its kinds from these, and
 make_sutras.py writes them. A domain keeps its own specifications (products, currencies) in its own folder.
 
 Field language: "name:Label:fmt:generator", separated by ";". Generators:

@@ -193,9 +193,9 @@ py -3.13 tools\drishti.py --settings $S status
 *You should see* `server: up on http://<host>:18480`, `console: up on http://<host>:17480` and, from `status`, `server … running 18480 UP` and `console … running 17480 UP`. `--demo` is a QA profile with
 development secrets: not for production. The Windows firewall may ask once whether Java may accept connections: allow **private networks**.
 
-### If VaR shows 404 after a fresh install
+### If the risk pages show 404 after a fresh install
 
-The shipped i10a takes today's date as the business date, and the Banking demo lake ends on 2026-11-20, so a VaR page or call for today finds no data and answers 404. Stop the stack, set the business date in this window, and start again:
+The shipped i10a takes today's date as the business date, and the demo lake ends on 2026-11-20, so a risk page or call for today finds no data and answers 404. Stop the stack, set the business date in this window, and start again:
 
 ```powershell
 py -3.13 tools\drishti.py --settings $S stop all
@@ -203,7 +203,7 @@ $env:DRISHTI_BUSINESS_TODAY = "2026-11-20"
 py -3.13 tools\drishti.py --settings $S start all --demo
 ```
 
-*You should see* the VaR pages and calls answer for 2026-11-20. The setting lasts for this PowerShell window: set it again in a new window before `start`.
+*You should see* the risk pages and calls answer for 2026-11-20. The setting lasts for this PowerShell window: set it again in a new window before `start`.
 
 ## 10. Open the console and run the acceptance check
 
@@ -271,7 +271,7 @@ start, and run step 10 again. Your settings file and your data folder stay.
 | `start` says the console's Python lacks libraries | the same: run step 6 with the Python that `drishti.python` names |
 | port 18480 or 17480 in use | something else holds it: `status`, then `stop all`; or name other ports: `start all --demo --server-port 18580 --console-port 17580` |
 | `404` on a page after an upgrade | an older `.dmod` is still in `modules\`: step 13 |
-| VaR answers `404` on a fresh install | the lake ends before today: the note after step 9 (`DRISHTI_BUSINESS_TODAY`) |
+| a risk page answers `404` on a fresh install | the lake ends before today: the note after step 9 (`DRISHTI_BUSINESS_TODAY`) |
 | the console shows no data | the demo lake is not built (step 8) or the server was started without `--demo` |
 | a server will not start and names a `.dmod` as stamped for another build | `modules\` holds packages of another jar: build again (step 4) |
 

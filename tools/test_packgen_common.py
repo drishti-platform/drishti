@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""tools/packgen/common is domain-free: no module in it imports a module of a domain folder (banking, world, funds, ...), and none puts a
+"""tools/packgen/common is domain-free: no module in it imports a module of a domain folder (world, funds, a trading domain, ...), and none puts a
 domain folder on sys.path. A domain imports from common, never the other way."""
 from __future__ import annotations
 
@@ -53,11 +53,11 @@ def test_common_never_imports_a_domain_folder():
 
 def test_the_guard_sees_a_domain_import(tmp_path, monkeypatch):
     (tmp_path / "common").mkdir()
-    (tmp_path / "banking").mkdir()
-    (tmp_path / "banking" / "taxonomy.py").write_text("X = 1\n", encoding="utf-8")
-    (tmp_path / "common" / "bad.py").write_text("import taxonomy\nsys.path.append('banking')\n", encoding="utf-8")
+    (tmp_path / "dom").mkdir()
+    (tmp_path / "dom" / "taxonomy.py").write_text("X = 1\n", encoding="utf-8")
+    (tmp_path / "common" / "bad.py").write_text("import taxonomy\nsys.path.append('dom')\n", encoding="utf-8")
     me = sys.modules[__name__]
     monkeypatch.setattr(me, "PACKGEN", tmp_path)
     monkeypatch.setattr(me, "COMMON", tmp_path / "common")
     found = offences()
-    assert any("imports taxonomy" in x for x in found) and any("'banking'" in x for x in found)
+    assert any("imports taxonomy" in x for x in found) and any("'dom'" in x for x in found)

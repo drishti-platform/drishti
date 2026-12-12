@@ -14,7 +14,7 @@
 
 """The reference-field mechanism every pack generator shares, domain-free: a field name must mean one kind. `graph_fields` collects
 (field, kind, label) claims, refuses a field that means two kinds and, when the pack's kinds are named, a link to a kind that is not one of
-them. A domain feeds it the claims it knows (banking: trade links, product market-data fields and its kinds' links; a data pack: its kinds' links
+them. A domain feeds it the claims it knows (a trading domain: trade links, product market-data fields and its kinds' links; a data pack: its kinds' links
 by `link_claims`); the domain's own tables stay in the domain's folder."""
 from __future__ import annotations
 

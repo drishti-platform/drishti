@@ -14,7 +14,7 @@
 
 """The pack generators' Sutra writer, domain-free: the YAML helpers (q, flow, col), the panel Writer, the Sutra file frame (licence
 header, generated note, language level) and the kind Sutra (kind_yaml, kind_doc) every generator writes its kinds with. A domain
-(tools/packgen/banking) adds its own tables: the controls it gives a Sutra reader (`controlled`) and the docstrings it writes by hand (`docs`).
+(a domain's own folder) adds its own tables: the controls it gives a Sutra reader (`controlled`) and the docstrings it writes by hand (`docs`).
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def flow(d: dict) -> str:
 
 
 def col(label, bind, fmt=None, tone=None, total=False) -> str:
-    # a row's own ID (a netting set in a counterparty's list) opens its entity: the bare name is too vague to link by itself
+    # a row's own ID (a member id in a parent's list) opens its entity: the bare name is too vague to link by itself
     return flow({"label": label, "bind": bind, "fmt": fmt, "tone": tone, "total": total or None, "link": bind == "@.ID" or None})
 
 

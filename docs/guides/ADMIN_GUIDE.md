@@ -1593,8 +1593,20 @@ storage:
   again: a **new** column is offered and never added silently; a **removed** or **retyped** column marks the table drifted, the column leaves the
   table's definition (a query that uses it is refused as unknown) and the words name the column and the file; the other columns still run. The owner
   accepts the change, or restores the file.
+* **What a declaration points at.** One file; a folder (every Parquet, CSV or JSON Lines file under it, `name=value` folders such as `day=2026-12-01/`
+  read as columns); a glob (`trades/*.csv`, `sales/**`); or a Delta or Iceberg table folder, whose current data files come from its log or metadata
+  through Drishti Lake (Delta Kernel, iceberg-core). Names starting with `.` or `_` are never table files. A Delta or Iceberg table with deleted rows
+  (deletion vectors, delete files) is not read in place.
+* **Read in place.** The query engine (pivot, BI, Flight's `pivot` form) reads a declared table's files where they are: Parquet directly; CSV and JSON
+  Lines through a Parquet layer under `<data>/columnar-cache` (`drishti.sources.columnar-cache`), one Parquet file per source file with the declared
+  types cast once, rebuilt when the file or the declaration changes. The root and the path come from the declaration only, and every file is checked
+  again (the root's permission, then the path guard) at every query. A row-by-row read (Sutra table rows) refuses a declared table and says so.
+* **Drift at query time.** Every query compares the files with the declared columns. A query that uses a column a file no longer has (or now holds
+  as a type that does not read as the declared one) is refused in words that name the column and the file (`column 'qty' was removed from
+  trades:2026/q1.csv`); the other columns still run. Words name a file by `<root>:<path>`, never by its folder on the server.
 * **Not in this release.** S3 roots come with the S3 piece; a root has no `tables:` (declarations are rows, above); sharing a personal table with
-  others is Rūpaka 1.1.
+  others is Rūpaka 1.1. A role cannot be given `sources:declare:<root>` yet (Admin, Roles keeps its fixed list of module permissions): an
+  administrator holds every root's permission.
 
 ## 24. White label: distributions
 

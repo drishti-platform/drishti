@@ -237,7 +237,9 @@ public class ApiExceptionHandler {
         } else if (status.is5xxServerError()) {
             LOG.warn("request failed: {}", e.getMessage(), e);
         }
-        ProblemDetail p = ProblemDetail.forStatusAndDetail(status, e.getMessage());
+        // the query engine's own words (a file that broke mid-read) name the file by its server path: never shown
+        String words = e.errorCode() == ErrorCode.QUERY_ENGINE ? com.ash.drishtiplatform.framework.common.sources.PathWords.hide(e.getMessage()) : e.getMessage();
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(status, words);
         p.setTitle(e.errorCode().name().toLowerCase().replace('_', ' '));
         p.setProperty("code", e.errorCode().code());
         if (e instanceof WithTraceback f && f.traceback() != null) {

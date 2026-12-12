@@ -397,7 +397,8 @@ def main(a) -> int:
         return launchrun.main(a, home)
     try:
         if a.machine:
-            envs_dir = Path(a.envs_dir).expanduser().resolve() if a.envs_dir else Path.home() / "drishti-envs"
+            import envsetup
+            envs_dir = Path(a.envs_dir).expanduser().resolve() if a.envs_dir else envsetup.envs_dir().resolve()
             try:
                 for f in machine(home, envs_dir, envs_dir / "dev.ini"):
                     procs.say(f"written {f}")

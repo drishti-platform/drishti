@@ -361,6 +361,19 @@ def test_windows_builds_with_mvnw_cmd_through_cmd(tmp_path):
         assert envsetup.envs_dir() == tmp_path / "me" / "drishti-envs"
 
 
+def test_the_settings_folder_is_the_envs_dir_option_then_drishti_envs_then_the_default(tmp_path):
+    """setup honours DRISHTI_ENVS (a lane keeps its own settings folder); nothing here touches the real ~/drishti-envs."""
+    import envsetup
+    home = tmp_path / "home"
+    lane = tmp_path / "lane-envs"
+    assert envsetup.envs_dir({"HOME": str(home), "DRISHTI_ENVS": str(lane)}) == lane
+    assert envsetup.envs_dir({"DRISHTI_ENVS": "  "}) == Path.home() / "drishti-envs"        # blank: unset (Path.home() is the test's own HOME, conftest)
+    with mock.patch.dict(os.environ, {"DRISHTI_ENVS": str(lane)}):
+        assert envsetup.envs_dir() == lane
+    with mock.patch.dict(os.environ, {"DRISHTI_ENVS": ""}):
+        assert envsetup.envs_dir() == Path.home() / "drishti-envs"
+
+
 # ---- the commands ----------------------------------------------------------------------------------------------------------------------
 def run(*args, env=None) -> subprocess.CompletedProcess:
     return subprocess.run([*DRISHTI, *args], capture_output=True, text=True, timeout=120, env=env or env_of(), cwd=str(ROOT))

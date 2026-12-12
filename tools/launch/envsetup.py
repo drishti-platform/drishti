@@ -62,8 +62,12 @@ PLACEHOLDER = "/path/to/drishti"
 
 
 def envs_dir(env=None) -> Path:
-    """The settings folder: ~/drishti-envs (Windows %USERPROFILE%\\drishti-envs)."""
+    """The settings folder: the one DRISHTI_ENVS names (a lane or an IDE keeps its own), else ~/drishti-envs (Windows %USERPROFILE%\\drishti-envs).
+    ``setup --envs-dir`` beats both (the caller of this function applies it first)."""
     env = os.environ if env is None else env
+    named = (env.get("DRISHTI_ENVS") or "").strip()
+    if named:
+        return Path(named).expanduser()
     base = (env.get("USERPROFILE") if procs.windows() else None) or str(Path.home())
     return Path(base) / "drishti-envs"
 

@@ -80,6 +80,9 @@ import org.springframework.test.web.servlet.MvcResult;
  *   ~/.cache/drishti-lanes/heavy.sh ./mvnw -o -Dmaven.repo.local=$HOME/drishti-bench-scratch/i9d-m2 -pl testing/drishti-modules-it verify \
  *       -Dtest=ViewEquivalenceTest -Dsurefire.failIfNoSpecifiedTests=false -Ddrishti.equivalence.record=/abs/path/run.json.gz
  * </pre>
+ * The tests of this module run in the integration-test phase and the parent pom skips every module's tests unless {@code -Ddrishti.only-modules-it} is given:
+ * without that flag (or with {@code mvn test}) the build reports "Tests run: 0" and proves nothing. The packages it runs on ({@code packaging/dist}, {@code drishti-app}) must be built first
+ * ({@code install -DskipTests}); the baseline is the committed one, recorded before the pack Sutras were raised from 1.6 to 1.7.
  * To make a new baseline: record two runs (two JVMs), then {@code ViewEquivalenceDiff stabilise run1 run2 baseline.json.gz} (it drops and names, in
  * {@code meta.unstable}, the views that differ between the runs: engine request ids and computed-at times, a link answered within the budget or not, board row order, Homes' relative times); a further run
  * narrows it again. Without {@code -Ddrishti.equivalence.record} it compares with {@code src/test/resources/view-equivalence/baseline.json.gz} and writes this run to

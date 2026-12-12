@@ -203,6 +203,12 @@ public class DataLoadConfiguration {
                 com.ash.drishtiplatform.framework.engine.source.SourceRegistry r = sources == null ? null : sources.getIfAvailable();
                 return r == null ? null : r.lakesRead();
             }
+
+            @Override
+            public java.util.List<String> lakesServing(String pack, String kind) {
+                com.ash.drishtiplatform.framework.engine.source.SourceRegistry r = sources == null ? null : sources.getIfAvailable();
+                return r == null ? null : r.lakesServing(kind);
+            }
         };
     }
 

@@ -56,6 +56,7 @@ public class SourceRootsController {
     private final Supplier<Function<String, String>> environment;
     private final Supplier<SourceRoots.Reserved> reserved;
 
+    @org.springframework.beans.factory.annotation.Autowired
     SourceRootsController(Entitlements entitlements) {
         this(entitlements, SourceRootsController::runtimeDir, SourceRootsController::runtimeEnv, null);
     }
@@ -76,19 +77,10 @@ public class SourceRootsController {
 
     /** The data folder (everything Drishti creates, the content store among it), the lake folder, and the folder of a file-based identity database. */
     private SourceRoots.Reserved defaultReserved() {
-        Map<String, Path> m = new LinkedHashMap<>();
         Function<String, String> env = env();
         String data = env.apply("drishti.data.dir");
-        m.put("the data folder", Path.of(data != null && !data.isBlank() ? data : com.ash.drishtiplatform.api.pluginkit.Roots.data()).toAbsolutePath().normalize());
-        m.put("the lake folder", dir().toAbsolutePath().normalize());
-        String db = env.apply("drishti.identity.database-url");
-        if (db != null && db.startsWith("jdbc:sqlite:") && db.length() > "jdbc:sqlite:".length()) {
-            Path f = Path.of(db.substring("jdbc:sqlite:".length())).toAbsolutePath().normalize();
-            if (f.getParent() != null) {
-                m.put("the content store's folder", f.getParent());
-            }
-        }
-        return new SourceRoots.Reserved(m);
+        return SourceRoots.Reserved.standard(Path.of(data != null && !data.isBlank() ? data : com.ash.drishtiplatform.api.pluginkit.Roots.data()), dir(),
+                env.apply("drishti.identity.database-url"));
     }
 
     private SourceRoots.Access access(Principal p) {

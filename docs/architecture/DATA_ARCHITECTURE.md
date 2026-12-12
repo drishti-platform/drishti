@@ -3078,8 +3078,14 @@ Inbox screen), `RowForms`, `Signal`. The server keeps the wiring (`server.datalo
   undoes the committed ones (`LakeUndo.undoAll`).
 - **Row forms** (`RowForms`): the first line of a plain, gzip or zstd file is looked at; loader rows and lake rows are refused with the
   tool that loads them.
+- **The lake** of a file: the `.ready` file's `lake:`, else the rule's, else the lake of the kind's one connector (`Routes.Packs.lakeOf`,
+  from `Packs.lakesServing(pack, kind)`: one entry per enabled lake connector serving the kind, implemented by the framework from
+  `SourceRegistry.lakesServing`, a connector's `lake:` or the lake whose root is its `root:`), else `defaultLake`. The kind's connector
+  decides only when the file names no lake and the kind has exactly one such connector with a known lake; none, several or an unknown
+  lake keep the inbox default. The route records who chose (`lakeBy`: named, connector, default); a connector's choice is said in the
+  report (`note`) and the cycle's notices.
 - **The warning** for a load into a lake no connector reads (`Cycle.unread`) comes from the packs' `lakesRead()`; null when the server
-  cannot say.
+  cannot say. It names the lake(s) the kind's connector(s) read (`lakesServing`) when there are any.
 
 ### 7.3 The load rules: principles and decisions
 

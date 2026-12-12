@@ -77,6 +77,16 @@ def test_every_guide_has_the_seven_sections_and_the_three_ways_on_both_systems()
         assert "Linux" in text and "Windows" in text, f.name
 
 
+def test_a_guide_never_links_outside_its_module_package(tmp_path):
+    root = tmp_path / "modules" / "m"
+    out = root / "docs" / "bring-your-data" / "k.md"
+    text = "[a](../../../../docs/loads/x.md#h) [b](../other.md) [c](https://x.org/y) [d](#z)"
+    assert byd.leaving(text, out, root) == ["../../../../docs/loads/x.md", ]
+    fixed = byd.contain(text, tmp_path, out)
+    assert "](../../../../" not in fixed and "a (`docs/loads/x.md`)" in fixed and "[b](../other.md)" in fixed
+    assert byd.leaving(fixed, out, root) == []
+
+
 def test_the_index_is_in_the_help():
     assert "doc: bring-your-data/README.md" in (ROOT / "drishti-console" / "config" / "help.yaml").read_text(encoding="utf-8")
 

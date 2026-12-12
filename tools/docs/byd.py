@@ -708,6 +708,30 @@ def with_help(text: str, block: str) -> str:
     return "\n".join(lines[:end] + block.split("\n") + lines[end:])
 
 
+_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s#]+)((?:#[^)\s]*)?)\)")
+
+
+def package_root(repo: Path, out: Path) -> Path:
+    """The package a generated file belongs to: its module folder (modules/<m>), else the repository."""
+    rel = out.relative_to(repo).parts
+    return repo / "modules" / rel[1] if len(rel) > 2 and rel[0] == "modules" else repo
+
+
+def leaving(text: str, out: Path, root: Path) -> list[str]:
+    """The relative link targets of a generated file that resolve outside its package."""
+    return [m.group(2) for m in _LINK.finditer(text)
+            if "://" not in m.group(2) and not m.group(2).startswith(("mailto:", "/"))
+            and not (out.parent / m.group(2)).resolve().is_relative_to(root.resolve())]
+
+
+def contain(text: str, repo: Path, out: Path) -> str:
+    """A guide never links outside its module package: such a link stays as its text with the repository-relative path in code."""
+    root = package_root(repo, out)
+    gone = set(leaving(text, out, root))
+    return _LINK.sub(lambda m: f"{m.group(1)} (`{os.path.relpath((out.parent / m.group(2)).resolve(), repo.resolve()).replace(os.sep, '/')}`)"
+                     if m.group(2) in gone else m.group(0), text)
+
+
 def wanted(repo: Path) -> tuple[dict[Path, str], list[Kind]]:
     """Every generated file and its text (the guides, each folder's index, a module's Help section), and the kinds still pending."""
     done, pending = kinds(repo)
@@ -721,7 +745,7 @@ def wanted(repo: Path) -> tuple[dict[Path, str], list[Kind]]:
         hf = docs / "help.yaml"
         if hf.is_file():
             out[hf] = with_help(hf.read_text(encoding="utf-8"), help_block(docs, ks))
-    return out, pending
+    return {f: contain(t, repo, f) for f, t in out.items()}, pending
 
 
 def folders(repo: Path) -> list[Path]:
@@ -753,6 +777,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     note = f"; {len(pending)} loadable kinds pending in folders not opted in ({', '.join(sorted({str(k.docs.relative_to(repo)) for k in pending}))})" if pending else ""
     if a.check:
+        bad = [f"{f.relative_to(repo)}: {t}" for d in folders(repo) for f in sorted(d.glob("*.md"))
+               for t in leaving(f.read_text(encoding="utf-8"), f, package_root(repo, f))]
+        if bad:
+            print("a guide links outside its module package:\n  " + "\n  ".join(bad))
+            return 1
         stale = [str(f.relative_to(repo)) for f, t in want.items() if not f.is_file() or f.read_text(encoding="utf-8") != t]
         stale += [str(f.relative_to(repo)) + " (no loadable kind)" for f in extra]
         if stale:

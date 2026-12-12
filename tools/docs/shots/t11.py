@@ -54,7 +54,7 @@ def published(c: Ctx, title: str, kind: str, body: str, note: str) -> str:
 
 def scheduled_dataset(c: Ctx) -> str:
     """The published dataset that refreshes itself, and the model over it (the model reads the dataset by name)."""
-    ds = published(c, DATASET_TITLE, "dataset", (DATA / "trades-daily.dataset.yaml").read_text(), "refreshes itself on business mornings")
+    ds = published(c, DATASET_TITLE, "table", (DATA / "trades-daily.table.yaml").read_text(), "refreshes itself on business mornings")
     published(c, MODEL_TITLE, "model", (DATA / "trades-daily.model.yaml").read_text(), "the measures over the dataset")
     return ds
 
@@ -288,9 +288,9 @@ def set_schedule(c: Ctx):
     """A dataset with no schedule: the Refresh section says so and an author sets one with two controls, no YAML."""
     login(c, height=900)
     clean_items(c, UNSCHEDULED)
-    body = (DATA / "trades-daily.dataset.yaml").read_text().replace('refresh: "business-days 06:30"', "refresh: { on-load: true }").replace("Trades refreshed daily", UNSCHEDULED)
-    body = body.replace("dataset: trades-daily", "dataset: trades-unscheduled")
-    made = bi(c, "POST", "/workspaces/me/items", {"kind": "dataset", "title": UNSCHEDULED, "body": body})
+    body = (DATA / "trades-daily.table.yaml").read_text().replace('refresh: { schedule: "business-days 06:30" }', "refresh: { on-load: true }").replace("Trades refreshed daily", UNSCHEDULED)
+    body = body.replace("table: bi.trades_daily", "table: bi.trades_unscheduled")
+    made = bi(c, "POST", "/workspaces/me/items", {"kind": "table", "title": UNSCHEDULED, "body": body})
     go(c, "/bi/ds/" + made["id"], wait="[data-layer-dataset][data-ready=yes]", settle=1500)
     c.page.wait_for_selector("[data-set-schedule]:not([hidden])", timeout=20000)
     c.page.select_option('[data-set-schedule] [name="kind"]', "business-days")

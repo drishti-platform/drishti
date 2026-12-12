@@ -22,6 +22,7 @@ carries a fingerprint of the source (the Markdown and every picture it shows), s
     python3 tools/docs/md_to_pdf.py                    # every guide of PDFS, rewritten
     python3 tools/docs/md_to_pdf.py --check            # exit 1 when a PDF is older than its Markdown or pictures
     python3 tools/docs/md_to_pdf.py docs/X.md out.pdf  # any one file
+    python3 tools/docs/md_to_pdf.py --root ../drishti-banking ../drishti-banking/docs/X.md   # a file of an application's repository
 
 The product name and the copyright line come from the console's settings (ui.product, ui.copyright), never from this file.
 """
@@ -44,6 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "drishti-console"))
 from core.guides import GithubSlugger  # noqa: E402  (the help centre's heading anchors, so a link inside the PDF lands where Help's does)
 
+REPO = ROOT        # the repository a file belongs to: its paths in the cover and in plain links; --root names another (an application's)
 PDFS = [ROOT / "docs" / "DEPLOYMENT_AND_QA_GUIDE.md", ROOT / "docs" / "QUICKSTART_DEVELOPERS.md", ROOT / "HOW_IT_FITS.md", ROOT / "docs" / "WINDOWS_DEPLOYMENT.md"]
 # a PDF exists only for a document handed to someone who has no running Drishti yet; --check keeps these current; any other file: md_to_pdf.py docs/X.md out.pdf
 PICTURE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
@@ -99,7 +101,7 @@ def plain_link(md_path: Path, href: str, text: str) -> str:
     when the text does not name the file already."""
     target, _, anchor = html.unescape(href).partition("#")
     try:
-        rel = (md_path.parent / target).resolve().relative_to(ROOT).as_posix()
+        rel = (md_path.parent / target).resolve().relative_to(REPO).as_posix()
     except ValueError:
         rel = target
     if Path(rel).name and Path(rel).name in re.sub(r"<[^>]+>", "", text):
@@ -148,7 +150,7 @@ def to_html(md_path: Path) -> str:
     body = re.sub(r'<a href="(?!#|https?:|mailto:)([^"]+)">(.*?)</a>', lambda m: plain_link(md_path, m.group(1), m.group(2)), body)
     product, copyright_ = branding()
     name = title(md_path)
-    cover = f'<p class="cover">{html.escape(product)} · {html.escape(md_path.relative_to(ROOT).as_posix())} · {html.escape(copyright_)}</p>'
+    cover = f'<p class="cover">{html.escape(product)} · {html.escape(md_path.relative_to(REPO).as_posix())} · {html.escape(copyright_)}</p>'
     body = re.sub(r"(</h1>)", r"\1" + cover.replace("\\", "\\\\"), body, count=1)
     return (f"<!doctype html><html><head><meta charset='utf-8'><title>{html.escape(name)} · {MARK}{fingerprint(md_path)}</title>"
             f"<style>{CSS} .ref {{ color: #6b7785; font-size: 0.85em; }}</style></head><body>{body}</body></html>")
@@ -171,7 +173,7 @@ def render(md_path: Path, pdf_path: Path) -> int:
         browser.close()
     data = pdf_path.read_bytes()
     pages = len(re.findall(rb"/Type\s*/Page[^s]", data))
-    print(f"wrote {pdf_path.relative_to(ROOT) if pdf_path.is_relative_to(ROOT) else pdf_path}: {pages} pages, {len(pictures(md_path))} pictures, "
+    print(f"wrote {pdf_path.relative_to(REPO) if pdf_path.is_relative_to(REPO) else pdf_path}: {pages} pages, {len(pictures(md_path))} pictures, "
           f"{len(data) // 1024} KB")
     return pages
 
@@ -196,10 +198,10 @@ def stale(md_path: Path) -> str:
     """Why the PDF beside a Markdown file is not current ('' when it is)."""
     pdf = md_path.with_suffix(".pdf")
     if not pdf.is_file():
-        return f"{pdf.relative_to(ROOT)} is missing"
+        return f"{pdf.relative_to(REPO)} is missing"
     want = fingerprint(md_path)
     if not title_of(pdf).endswith(MARK + want):
-        return f"{pdf.relative_to(ROOT)} is older than {md_path.relative_to(ROOT)} or its pictures (want {want}, the PDF says {title_of(pdf)!r})"
+        return f"{pdf.relative_to(REPO)} is older than {md_path.relative_to(REPO)} or its pictures (want {want}, the PDF says {title_of(pdf)!r})"
     return ""
 
 
@@ -207,8 +209,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("source", nargs="?", help="one Markdown file (default: every guide of PDFS)")
     ap.add_argument("target", nargs="?", help="its PDF (default: beside it)")
+    ap.add_argument("--root", help="the repository of the file when it is not this one (an application's): its paths in the cover and the links; the branding stays this install's")
     ap.add_argument("--check", action="store_true", help="exit 1 when a PDF is not current; no browser needed")
     a = ap.parse_args()
+    global REPO
+    if a.root:
+        REPO = Path(a.root).resolve()
     sources = [Path(a.source).resolve()] if a.source else PDFS
     if a.check:
         bad = [why for s in sources if (why := stale(s))]

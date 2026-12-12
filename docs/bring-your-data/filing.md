@@ -17,6 +17,10 @@
 
 # Bring your data: SEC filing (`filing`)
 
+[Index](README.md) › [US equities](pack-us-equities.md) › SEC filing
+
+Previous: [EDGAR filings browser](filing-feed.md) · Next: [Financial fact](financial-fact.md) · [All kinds of the pack](pack-us-equities.md)
+
 Your own sec filing data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `FILING` · kind `filing` · pack `us-equities` · module `external_data`.
 
 ## 1. What the data is
@@ -252,3 +256,5 @@ schtasks /Create /F /TN "Drishti load filing" /SC WEEKLY /D MON,TUE,WED,THU,FRI 
 | Upload refuses: required fields missing | a line lacks `ACCESSION`, `COMPANY`, `COMPANY_NAME`, `FORM`, `FORM_NAME`, `FILED`, `PRIMARY_DOCUMENT`, `DOCUMENT_DESCRIPTION`, `SIZE_KB`, `ITEMS`, `PATH` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [EDGAR filings browser](filing-feed.md) · Next: [Financial fact](financial-fact.md) · [All kinds of the pack](pack-us-equities.md)

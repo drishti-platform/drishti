@@ -17,6 +17,10 @@
 
 # Bring your data: Issuer (`issuer`)
 
+[Index](README.md) › [Core](pack-core.md) › Issuer
+
+Previous: [Desk](desk.md) · Next: [Bank legal entity](legal-entity.md) · [All kinds of the pack](pack-core.md)
+
 Your own issuer data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `ISS` · kind `issuer` · pack `core` · module `reference_data`.
 
 ## 1. What the data is
@@ -222,3 +226,5 @@ schtasks /Create /F /TN "Drishti load issuer" /SC WEEKLY /D MON,TUE,WED,THU,FRI 
 | Upload refuses: required fields missing | a line lacks `ISSUER_ID`, `NAME`, `RATING`, `SECTOR`, `COUNTRY`, `BONDS`, `CREDIT_CURVE`, `LEI` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Desk](desk.md) · Next: [Bank legal entity](legal-entity.md) · [All kinds of the pack](pack-core.md)

@@ -17,6 +17,10 @@
 
 # Bring your data: LEI legal entity (`lei-entity`)
 
+[Index](README.md) › [GLEIF legal entities](pack-gleif.md) › LEI legal entity
+
+Previous: none (first kind of the pack) · Next: [ISIN or BIC to LEI](lei-mapping.md) · [All kinds of the pack](pack-gleif.md)
+
 Your own lei legal entity data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `LEI` · kind `lei-entity` · pack `gleif` · module `reference_data`.
 
 ## 1. What the data is
@@ -258,3 +262,5 @@ schtasks /Create /F /TN "Drishti load lei-entity" /SC WEEKLY /D MON,TUE,WED,THU,
 | Upload refuses: required fields missing | a line lacks `LEI`, `NAME`, `LEGAL_FORM`, `LEI_COUNTRY`, `COUNTRY_NAME`, `LEGAL_ADDRESS`, `LEGAL_CITY`, `ENTITY_STATUS`, `REGISTRATION_STATUS`, `INITIAL_REGISTRATION`, `LAST_UPDATE`, `NEXT_RENEWAL`, `RENEWAL_LATE`, `MANAGING_LOU`, `LEI_GROUP`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: none (first kind of the pack) · Next: [ISIN or BIC to LEI](lei-mapping.md) · [All kinds of the pack](pack-gleif.md)

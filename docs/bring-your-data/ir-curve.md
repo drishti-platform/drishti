@@ -17,6 +17,10 @@
 
 # Bring your data: Interest rate curve (`ir-curve`)
 
+[Index](README.md) › [Market data](pack-market_data.md) › Interest rate curve
+
+Previous: [Inflation index](inflation-index.md) · Next: [Swaption volatility cube](ir-vol-cube.md) · [All kinds of the pack](pack-market_data.md)
+
 Your own interest rate curve data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `CRV` · kind `ir-curve` · pack `market_data` · module `market_data`.
 
 ## 1. What the data is
@@ -277,3 +281,5 @@ schtasks /Create /F /TN "Drishti load ir-curve" /SC WEEKLY /D MON,TUE,WED,THU,FR
 | Upload refuses: required fields missing | a line lacks `CURVE_ID`, `CURRENCY`, `CURVE_TYPE`, `INDEX`, `TEN_Y`, `SLOPE_2S_10S`, `AS_OF`, `POINTS`, `FORWARDS`, `INTERPOLATION`, `DAY_COUNT`, `CALENDAR`, `FIXING_INDEX`, `BUILT_AT`, `SOURCES` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Inflation index](inflation-index.md) · Next: [Swaption volatility cube](ir-vol-cube.md) · [All kinds of the pack](pack-market_data.md)

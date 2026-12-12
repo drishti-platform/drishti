@@ -17,6 +17,10 @@
 
 # Bring your data: World events by country (`event-country`)
 
+[Index](README.md) › [GDELT events](pack-gdelt-events.md) › World events by country
+
+Previous: none (first kind of the pack) · Next: none (last kind of the pack) · [All kinds of the pack](pack-gdelt-events.md)
+
 Your own world events by country data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `GDELT` · kind `event-country` · pack `gdelt-events` · module `news_and_events`.
 
 ## 1. What the data is
@@ -235,3 +239,5 @@ schtasks /Create /F /TN "Drishti load event-country" /SC WEEKLY /D MON,TUE,WED,T
 | Upload refuses: required fields missing | a line lacks `EVENT_COUNTRY_ID`, `NAME`, `ISO3`, `EVENTS`, `MENTIONS`, `AVG_GOLDSTEIN`, `CONFLICT_SHARE`, `COOPERATION_SHARE`, `EVENTS_WINDOW`, `WINDOW_DAYS`, `BY_CATEGORY`, `HISTORY`, `TOP_STORIES`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: none (first kind of the pack) · Next: none (last kind of the pack) · [All kinds of the pack](pack-gdelt-events.md)

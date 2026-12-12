@@ -17,6 +17,10 @@
 
 # Bring your data: Commodity (`commodity`)
 
+[Index](README.md) › [Market data](pack-market_data.md) › Commodity
+
+Previous: [Commodity volatility surface](commodity-vol-surface.md) · Next: [Correlation matrix](correlation-matrix.md) · [All kinds of the pack](pack-market_data.md)
+
 Your own commodity data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `CMD` · kind `commodity` · pack `market_data` · module `market_data`.
 
 ## 1. What the data is
@@ -260,3 +264,5 @@ schtasks /Create /F /TN "Drishti load commodity" /SC WEEKLY /D MON,TUE,WED,THU,F
 | Upload refuses: required fields missing | a line lacks `COMMODITY_ID`, `NAME`, `FRONT`, `UNIT`, `EXCHANGE`, `SECTOR`, `OHLC`, `SPEC`, `COMMODITY_CURVE`, `COMMODITY_VOL_SURFACE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Commodity volatility surface](commodity-vol-surface.md) · Next: [Correlation matrix](correlation-matrix.md) · [All kinds of the pack](pack-market_data.md)

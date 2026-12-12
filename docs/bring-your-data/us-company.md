@@ -17,6 +17,10 @@
 
 # Bring your data: US company (`us-company`)
 
+[Index](README.md) › [US equities](pack-us-equities.md) › US company
+
+Previous: [Index members](index-membership.md) · Next: none (last kind of the pack) · [All kinds of the pack](pack-us-equities.md)
+
 Your own us company data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `USEQ` · kind `us-company` · pack `us-equities` · module `external_data`.
 
 ## 1. What the data is
@@ -261,3 +265,5 @@ schtasks /Create /F /TN "Drishti load us-company" /SC WEEKLY /D MON,TUE,WED,THU,
 | Upload refuses: required fields missing | a line lacks `TICKER`, `NAME`, `SEC_NAME`, `CIK`, `SECTOR`, `INDEXES`, `CURRENCY`, `FINANCIALS`, `FACTS`, `FILINGS`, `INDEX_IDS`, `FACT_IDS`, `FILING_IDS`, `LATEST_FILING`, `PRICE_HISTORY`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Index members](index-membership.md) · Next: none (last kind of the pack) · [All kinds of the pack](pack-us-equities.md)

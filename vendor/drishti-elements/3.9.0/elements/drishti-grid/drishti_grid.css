@@ -116,6 +116,12 @@
 .dg-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--d-accent); }
 .dg-canvas { position: relative; min-width: 100%; }
 .dg-head { position: sticky; top: 0; z-index: 4; background: var(--d-surface-2); }
+.dg-sticky { position: sticky; z-index: 3; height: 0; overflow: visible; }
+.dg-sticky-row { position: absolute; left: 0; cursor: pointer; border-bottom: 1px solid var(--d-border); background: var(--d-surface-2); font-weight: 600; }
+.dg-sticky-row .dg-cell { background: var(--d-surface-2); }
+.dg-foot { position: sticky; bottom: 0; z-index: 4; background: var(--d-surface-2); border-top: 1px solid var(--d-border); }
+.dg-foot:empty { border-top: 0; }
+.dg-pinned-bottom .dg-cell { background: var(--d-surface-2); font-weight: 600; }
 .dg-hrow, .dg-row { display: flex; }
 .dg-gap { flex: none; }
 .dg-hcell { flex: none; position: relative; display: flex; align-items: center; gap: 4px; padding: 0 8px; overflow: hidden; white-space: nowrap; background: var(--d-surface-2);

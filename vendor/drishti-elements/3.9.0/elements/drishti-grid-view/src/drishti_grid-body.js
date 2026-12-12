@@ -19,7 +19,7 @@
    (total, ◆ non-additive total, pending server figure, loading block), the range, the focus, conditional formats and the flash of a
    live change. Pointer work: click and Shift+click, drag a range, the context menu, header sort, the column menu, a group's toggle,
    resize and autosize by the handle, the row checkboxes. */
-import { h } from '../../drishti-kernel/src/drishti_index.js';
+import { h, need, provided } from '../../drishti-kernel/src/drishti_index.js';
 import { stateBlock, showState, chipList, isListValue, isMasked, maskChip } from '../../drishti-values/src/drishti_index.js';
 import { GridPointer } from './drishti_grid-pointer.js';
 import { DENSITIES } from '../../drishti-grid-model/src/drishti_index.js';
@@ -61,7 +61,9 @@ export class GridBody extends GridPointer {
     this.empty = stateBlock(doc, 'empty', { overlay: true });
     this.empty.hidden = true;
     this.area.appendChild(this.rows);
-    this.canvas.append(this.head, this.area);
+    this.sticky = h(doc, 'div', { cls: 'dg-sticky', attrs: { 'aria-hidden': 'true' } });      // the group rows above the first row in view (stickyGroups), drawn over the body
+    this.foot = h(doc, 'div', { cls: 'dg-foot', attrs: { role: 'rowgroup' } });               // the rows pinned under the body (pinnedBottomRows)
+    this.canvas.append(this.head, this.area);                      // the sticky and bottom layers join the canvas only when an option asks (a grid without them is as it was)
     this.scroller.append(this.canvas, this.empty);
     this.cfCache = new Map();
     this.openDetails = new Set();    // row indexes whose detail panel is open (closed with the lists when the rows change)
@@ -253,11 +255,15 @@ export class GridBody extends GridPointer {
     const rh = vp.rowHeight, hrh = touch ? Math.max(44, rh + 4) : rh + 4;   // a heading is a target a finger can hit on a touch screen (44 px)
     const sp = this.paneSpans(disp);
     const pinned = v.o.pinnedTopRows || [];
+    const bottom = v.o.pinnedBottomRows || [];
     const headH = sp.levels * hrh + pinned.length * rh;
+    const footH = bottom.length * rh;
+    if (bottom.length && !this.foot.parentNode) { this.canvas.appendChild(this.foot); } else if (!bottom.length && this.foot.parentNode) { this.foot.remove(); }
+    if (v.o.stickyGroups && !this.sticky.parentNode) { this.canvas.insertBefore(this.sticky, this.area); } else if (!v.o.stickyGroups && this.sticky.parentNode) { this.sticky.remove(); }
     const W = disp.leftW + disp.centerW + disp.rightW;
     const fitN = v.o.fitRows || (v.o.autoHeight ? (typeof v.o.autoHeight === 'number' ? v.o.autoHeight : 40) : 0);
     if (fitN) { this.fit(headH, rh, W, fitN); }
-    vp.resize(Math.max(1, this.scroller.clientWidth), Math.max(rh, this.scroller.clientHeight - headH));
+    vp.resize(Math.max(1, this.scroller.clientWidth), Math.max(rh, this.scroller.clientHeight - headH - footH));
     vp.setRowCount(m.rowCount());
     vp.scrollTo(this.scroller.scrollTop, this.scroller.scrollLeft);
     this.canvas.style.width = W + 'px';
@@ -269,7 +275,7 @@ export class GridBody extends GridPointer {
     const centerShown = disp.center.slice(Math.max(0, cr.first), cr.last + 1);
     const lead = disp.center.length && cr.first > 0 ? disp.offs[cr.first] : 0;
     const trail = disp.center.length ? disp.centerW - disp.offs[Math.min(disp.center.length, cr.last + 1)] : 0;
-    const pkey = [W, lead, trail, cr.first, cr.last, headH, rh, sp.levels, pinned.length, this.version].join('|');
+    const pkey = [W, lead, trail, cr.first, cr.last, headH, rh, sp.levels, pinned.length, bottom.length, this.version].join('|');
     const keep = scrollOnly === true && pkey === this.paintKey && !!this.rowEls;
     this.paintKey = pkey;
     // headings
@@ -287,6 +293,12 @@ export class GridBody extends GridPointer {
     }
     // rows pinned under the headings (pinnedTopRows: a spreadsheet's header rows), kept in view as the rows scroll
     if (!keep) { pinned.forEach((data, k) => this.head.appendChild(this.pinnedRowEl(data, k, disp, centerShown, lead, trail, rh))); }
+    if (!keep) {
+      this.foot.textContent = '';
+      this.foot.style.height = footH + 'px';
+      bottom.forEach((data, k) => this.foot.appendChild(this.pinnedRowEl(data, k, disp, centerShown, lead, trail, rh, 'bottom')));
+    }
+    this.stickyRows(rows, headH, disp, centerShown, lead, trail, rh, keep);
     // rows: a scroll keeps the rows still in view (their elements as they were) and takes the rest out; any other change draws them all
     // again, from the elements taken out (their plain cells patched, not made)
     this.rows.style.top = rows.offset + 'px';
@@ -323,6 +335,58 @@ export class GridBody extends GridPointer {
     this.empty.hidden = !why;
     if (why) { showState(this.empty, 'empty', { text: why, overlay: true }); }
     if (v.editor) { v.editor.place(); }
+  }
+
+  /**
+   * @private the group rows above the first row in view, drawn under the headings (the option stickyGroups, the part drishti-grid-groups): the grid's own
+   * rows, drawn from their cells (no figure is computed), hidden from a reader (the rows themselves are the names), a click scrolls to the group
+   */
+  stickyRows(rows, headH, disp, centerShown, lead, trail, rh, keep) {
+    const v = this.view, m = this.model, vp = m.viewport, el = this.sticky;
+    const part = v.o.stickyGroups ? provided('grid.band', 'groups') : null;
+    if (v.o.stickyGroups && !part && !this.bandAsked) {
+      this.bandAsked = true;
+      need('grid.band', 'groups').then(() => this.schedule(), () => {});     // the part loads on first use; a page without it keeps the grid as it was
+    }
+    const top = part && !m.pivotMode ? vp.indexAt(vp.scrollTop) : -1;
+    const chain = part && top > 0 ? part.stickyChain(m, top) : [];
+    const key = chain.join(',') + '|' + this.paintKey + '|' + this.version;
+    if (key === this.stickyKey && keep) { return; }
+    this.stickyKey = key;
+    el.textContent = '';
+    el.style.top = headH + 'px';
+    chain.forEach((i, k) => {
+      const row = this.rowOfIndexEl(i, k, disp, centerShown, lead, trail, rh);
+      el.appendChild(row);
+    });
+    el.style.height = chain.length * rh + 'px';
+  }
+
+  /** @private a sticky group row: the cells of display row i, as text */
+  rowOfIndexEl(i, k, disp, centerShown, lead, trail, rh) {
+    const doc = this.doc, m = this.model;
+    const row = h(doc, 'div', { cls: 'dg-row dg-k-group dg-sticky-row', data: { sticky: String(i) }, style: { height: rh + 'px', top: (k * rh) + 'px' } });
+    const cellOf = (d) => {
+      const num = d.col.type === 'number' && !d.col.rowHeader;
+      const style = { width: d.width + 'px' };
+      if (d.pane === 'left') { style.left = disp.leftOffset[d.i] + 'px'; }
+      if (d.pane === 'right') { style.right = disp.rightOffset[d.i] + 'px'; }
+      return h(doc, 'div', { cls: 'dg-cell dg-' + d.pane + (num ? ' dg-num dg-total' : ''), data: { c: String(d.i) }, style: style },
+        [h(doc, 'span', { cls: 'dg-text', text: m.cellText(i, d.i) })]);
+    };
+    disp.left.forEach((d) => row.appendChild(cellOf(d)));
+    if (lead) { row.appendChild(h(doc, 'div', { cls: 'dg-gap', style: { width: lead + 'px' } })); }
+    centerShown.forEach((d) => row.appendChild(cellOf(d)));
+    if (trail > 0) { row.appendChild(h(doc, 'div', { cls: 'dg-gap', style: { width: trail + 'px' } })); }
+    disp.right.forEach((d) => row.appendChild(cellOf(d)));
+    ['mousedown', 'mouseover', 'dblclick', 'contextmenu'].forEach((t) => row.addEventListener(t, (e) => e.stopPropagation()));    // the grid's pointer work is for its own cells
+    row.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const vp = this.model.viewport;
+      this.scroller.scrollTop = Math.min(vp.rowTop(i), this.scroller.scrollHeight);     // the group's own row comes to the top
+      this.schedule(true);
+    });
+    return row;
   }
 
   /** @private a row element taken out of view: kept for the next row that comes into view (its plain cells are patched, not made) */
@@ -403,9 +467,9 @@ export class GridBody extends GridPointer {
   }
 
   /** @private a pinned top row: its cells drawn from its data by each column's format, class and renderer (not part of the rows) */
-  pinnedRowEl(data, k, disp, centerShown, lead, trail, rh) {
+  pinnedRowEl(data, k, disp, centerShown, lead, trail, rh, where) {
     const doc = this.doc;
-    const row = h(doc, 'div', { cls: 'dg-row dg-pinned-top', attrs: { role: 'row' }, data: { pinned: String(k) }, style: { height: rh + 'px' } });
+    const row = h(doc, 'div', { cls: 'dg-row dg-pinned-' + (where || 'top'), attrs: { role: 'row' }, data: { pinned: String(k) }, style: { height: rh + 'px' } });
     const cellOf = (d) => {
       const col = d.col, value = getValue(data, col), text = formatValue(value, col, data);
       const style = { width: d.width + 'px' };
@@ -425,7 +489,7 @@ export class GridBody extends GridPointer {
     disp.right.forEach((d) => row.appendChild(cellOf(d)));
     row.addEventListener('pointerdown', (e) => {
       const c = e.target.closest('.dg-cell');
-      if (c) { this.model.live.emit('pinnedCellClicked', { pinned: k, col: +c.dataset.c, columnId: this.model.shownColumns()[+c.dataset.c].id, data: data }); }
+      if (c) { this.model.live.emit('pinnedCellClicked', { pinned: k, where: where || 'top', col: +c.dataset.c, columnId: this.model.shownColumns()[+c.dataset.c].id, data: data }); }
     });
     return row;
   }
@@ -652,7 +716,9 @@ export class GridBody extends GridPointer {
     const top = this.scroller.scrollTop, room = vp.height;
     const real = vp.rowTop(f.row), tall = vp.heightOf(f.row);
     if (vp.contentHeight() <= vp.maxScrollHeight) {
-      if (real < top) { this.scroller.scrollTop = real; } else if (real + tall > top + room) { this.scroller.scrollTop = real + tall - room; }
+      // sticky group rows cover the top of the body: a row scrolled up to stays below them (the chain of a row at the top is as long as its depth)
+      const x = this.view.o.stickyGroups && !m.pivotMode ? m.rowAt(f.row) : null, cover = x && typeof x.depth === 'number' ? x.depth * rh : 0;
+      if (real - cover < top) { this.scroller.scrollTop = Math.max(0, real - cover); } else if (real + tall > top + room) { this.scroller.scrollTop = real + tall - room; }
     } else if (vp.scrollToRow(f.row) !== null) { this.scroller.scrollTop = vp.scrollTop; }
     const disp = this.view.displayColumns(), d = disp.byIndex[f.col];
     if (d && d.pane === 'center') {

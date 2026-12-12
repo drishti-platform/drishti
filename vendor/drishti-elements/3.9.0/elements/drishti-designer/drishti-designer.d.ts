@@ -618,12 +618,30 @@ export declare class DesignerShell {
   setImpactCount(n: number | null): void;
   /** A modal dialog with a title and a body (its first field focused; focus goes back on close). */
   dialog(title: string, body: Node): HTMLDialogElement;
+  /** A question on the shell's dialog, answered by a button: true for the first (`yes`), false for the second (`no`), for Escape, and for the dialog closing any other way (the asker is never left waiting). The focus goes to `no`, the safe answer. */
+  confirm(title: string, text: string, o?: any): Promise<boolean>;
   /** Closes the dialog (the focus goes back where it was). */
   closeDialog(): void;
   /** Propose for review (four eyes): a note for the reviewer, then submit(note) files it (the Approvals queue's API); its answer's words are shown. The dialog closes when it was filed. */
   propose(name: string, submit: ((a0: string) => Promise<any>)): void;
   [member: string]: any;
 }
+/** The panes, in reading order. */
+export declare const PANE_IDS: readonly string[];
+/** The arrangements: each pane's place and share of the width (fr) when the window is wide. Places: column, tab, dock, bar. */
+export declare const PANE_ARRANGEMENTS: any;
+/** The default arrangement. */
+export declare const PANE_DEFAULT: string;
+/** The window widths (px) at which the places change: below phone every pane is stacked; below tablet fields and properties are drawers. */
+export declare const PANE_BREAKPOINTS: any;
+/** The stacked order on a phone: the words, the page, then what describes them. */
+export declare const PANE_PHONE_ORDER: readonly string[];
+/** The size class of a window width. */
+export declare function paneSize(width: number): string;
+/** What to draw: every pane with its place, whether it shows, and the columns. */
+export declare function layoutFor(arrangement: string, width: number, open?: any): { arrangement: string; size: string; panes: { id: string; place: string; visible: boolean; fr: number }[]; columns: string[]; shell: string };
+/** The pane the cycling key goes to: the panes that show, and the drawers (reaching one opens it), in reading order, round and round. */
+export declare function nextPane(layout: { panes: { id: string; place: string; visible: boolean }[] }, current: string | null, dir?: number): string | null;
 /** Every element of drishti-designer and the class it draws. */
 export declare const DESIGNER_ELEMENTS: any;
 /** Defines the elements (once each) on a registry. */

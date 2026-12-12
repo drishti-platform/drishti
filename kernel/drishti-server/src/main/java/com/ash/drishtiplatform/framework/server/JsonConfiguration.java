@@ -30,11 +30,6 @@ import org.springframework.context.annotation.Configuration;
 public class JsonConfiguration {
 
     @Bean
-    public com.ash.drishtiplatform.framework.packs.PackRegistry packRegistry(org.springframework.core.env.Environment env) {
-        return new com.ash.drishtiplatform.framework.packs.PackRegistry(env);
-    }
-
-    @Bean
     public SimpleModule drishtiJsonModule(JsonCodec codec) {
         SimpleModule m = new SimpleModule("drishti") {
             private static final long serialVersionUID = 1L;

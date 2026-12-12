@@ -799,6 +799,12 @@ The development loop that works best:
 | A console template | Reload the page |
 | Console Python, or anything under `drishti-console/web/static/` | Restart the console (the asset fingerprint is computed at start-up; see [§8](#8-common-pitfalls)) |
 
+### 2.5a The `sutra` command's application
+
+`python tools/drishti.py sutra lint|test|shape|design|preview <path>` runs `java -jar <exec jar> sutra ...`, which starts `SutraCliApplication` (`kernel/drishti-server`, package `...server.cli`), not the server's `DrishtiApplication`. It is a plain class with an `@Import` list (an allow-list: the engine configuration, which brings the Sutra registry, formats, About catalogue and the source router, and `PackRegistryConfiguration`), no component scan and no auto-configuration, so the web layer, security, the engine host, Flight, identity seeding, caches and clustering are never started. The packs, the modules' packs and their formats reach it as they reach the server: the environment post-processors of `drishti-packs` read `drishti.packs.enabled`, the module snapshot and the formats files before any configuration runs. A cold run over the neutral `workplan` pack takes about 5 s.
+
+Add a configuration to the list only when a command needs one of its beans; `SutraCliApplicationGuardTest` refuses the web, security, engine-host, Flight and identity configurations. In a test JVM the build's `drishti.packs.enabled=finance` is added to the packs the command line names (finance and us-equities both define `IDX`): a launcher test that lints packs clears that setting first (`SutraCliTest.launcherLintsEveryExternalDataPack`).
+
 ### 2.6 The drill: `tools/drill.sh`
 
 "Drill it" is how work reaches `main`. The script verifies everything, and only then publishes:

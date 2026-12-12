@@ -293,11 +293,11 @@ class SutraCliTest {
     void launcherRunsWithoutAWebServerAndExitsWithTheCode() throws IOException {
         Path good = pack(SUTRA, null);
         ByteArrayOutputStream o = new ByteArrayOutputStream();
-        int code = CliLauncher.launch(com.ash.drishtiplatform.framework.server.DrishtiApplication.class, new String[] {"sutra", "lint", good.toString()}, new PrintStream(o, true), new PrintStream(o, true));
+        int code = CliLauncher.launch(com.ash.drishtiplatform.framework.server.cli.SutraCliApplication.class, new String[] {"sutra", "lint", good.toString()}, new PrintStream(o, true), new PrintStream(o, true));
         assertThat(code).isZero();
         assertThat(CliLauncher.isCli(new String[] {"sutra", "lint"})).isTrue();
         assertThat(CliLauncher.isCli(new String[] {"--server.port=1"})).isFalse();
-        assertThat(CliLauncher.launch(com.ash.drishtiplatform.framework.server.DrishtiApplication.class, new String[] {"sutra", "bogus"}, new PrintStream(o, true), new PrintStream(o, true))).isEqualTo(2);
+        assertThat(CliLauncher.launch(com.ash.drishtiplatform.framework.server.cli.SutraCliApplication.class, new String[] {"sutra", "bogus"}, new PrintStream(o, true), new PrintStream(o, true))).isEqualTo(2);
     }
 
     /** The CLI reads the packs' connector templates in memory: the site's connector folder gets no file from a pack (workplan has connector templates). */
@@ -312,7 +312,7 @@ class SutraCliTest {
         System.setProperty("drishti.packs.enabled", "workplan");
         try {
             ByteArrayOutputStream o = new ByteArrayOutputStream();
-            assertThat(CliLauncher.launch(com.ash.drishtiplatform.framework.server.DrishtiApplication.class, new String[] {"sutra", "lint", good.toString()}, new PrintStream(o, true), new PrintStream(o, true)))
+            assertThat(CliLauncher.launch(com.ash.drishtiplatform.framework.server.cli.SutraCliApplication.class, new String[] {"sutra", "lint", good.toString()}, new PrintStream(o, true), new PrintStream(o, true)))
                     .as(o.toString()).isZero();
         } finally {
             restore("drishti.sources.connectors-dir", dirWas);
@@ -427,15 +427,22 @@ class SutraCliTest {
     void launcherLintsEveryExternalDataPack() throws IOException {
         List<Path> packs;
         try (Stream<Path> s = Files.list(ROOT.resolve("modules/external_data/packs"))) {
-            packs = s.filter(p -> Files.isRegularFile(p.resolve("pack.yaml")) && !p.endsWith("us-equities")).sorted().toList();
+            packs = s.filter(p -> Files.isRegularFile(p.resolve("pack.yaml"))).sorted().toList();
         }
-        // OPEN (i10b carry-ins): us-equities lints clean through the real command line (java -jar ... sutra lint) but its pack formats (margin1, growth1) are not
-        // seen in this in-process launch; the other four packs are. Until that is found, it is left out here.
-        assertThat(packs).as("External Data packs").hasSizeGreaterThanOrEqualTo(4);
+        assertThat(packs).as("External Data packs").hasSizeGreaterThanOrEqualTo(5);
         List<String> args = new ArrayList<>(List.of("sutra", "lint"));       // one launch for all: the launcher loads every pack the command line names
         packs.forEach(p -> args.add(p.toString()));
+        // the build's test JVM enables the finance pack (surefire: drishti.packs.enabled=finance) and the launcher adds the packs of the command line to the enabled
+        // ones; finance and us-equities both define the IDX mnemonic, so us-equities (and its formats margin1, growth1) did not load. The real command line has
+        // no finance pack on: the launch here starts from none too.
+        String packsWas = System.getProperty("drishti.packs.enabled");
+        System.setProperty("drishti.packs.enabled", "");
         ByteArrayOutputStream o = new ByteArrayOutputStream();
-        assertThat(CliLauncher.launch(com.ash.drishtiplatform.framework.server.DrishtiApplication.class, args.toArray(String[]::new), new PrintStream(o, true), new PrintStream(o, true)))
-                .as(o.toString()).isZero();
+        try {
+            assertThat(CliLauncher.launch(com.ash.drishtiplatform.framework.server.cli.SutraCliApplication.class, args.toArray(String[]::new), new PrintStream(o, true), new PrintStream(o, true)))
+                    .as(o.toString()).isZero();
+        } finally {
+            restore("drishti.packs.enabled", packsWas);
+        }
     }
 }

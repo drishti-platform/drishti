@@ -17,6 +17,10 @@
 
 # Bring your data: Fund or ETF (`fund`)
 
+[Index](README.md) › [Funds and ETFs](pack-funds.md) › Fund or ETF
+
+Previous: [Funds holding a company](fund-holder.md) · Next: [Funds tracking an index](index-funds.md) · [All kinds of the pack](pack-funds.md)
+
 Your own fund or etf data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `FUND` · kind `fund` · pack `funds` · module `external_data`.
 
 ## 1. What the data is
@@ -302,3 +306,5 @@ schtasks /Create /F /TN "Drishti load fund" /SC WEEKLY /D MON,TUE,WED,THU,FRI /S
 | Upload refuses: required fields missing | a line lacks `TICKER`, `NAME`, `TYPE`, `FUND_KEY`, `CIK`, `REGISTRANT`, `LEI`, `REGISTRANT_LEI`, `TICKERS`, `CLASSES`, `CLASS_COUNT`, `IS_ETF`, `IS_INDEX`, `IS_FUND_OF_FUNDS`, `IS_TARGET_DATE`, `IS_MASTER_FEEDER`, `AUTHORISED_PARTICIPANTS`, `LENDS_SECURITIES`, `GLEIF_RELATIONSHIPS`, `RANK`, `REPORT_DATE`, `FILED`, `ACCESSION`, `NPORT_URL`, `TOTAL_ASSETS`, `NET_ASSETS`, `ANNUAL_RETURNS`, `RETURN_3M`, `FLOWS`, `SALES`, `REDEMPTIONS`, `REINVESTMENT`, `NET_FLOW`, `HOLDING_COUNT`, `HOLDINGS_SHOWN`, `HOLDINGS_REST_COUNT`, `HOLDINGS_REST_PCT`, `HOLDINGS_REST_VALUE`, `TOP10_PCT`, `TOP50_PCT`, `HHI`, `LARGEST`, `LARGEST_PCT`, `WITH_LEI`, `EQUITY_PCT`, `US_COMPANY_PCT`, `US_COMPANIES`, `BY_ASSET`, `BY_ISSUER_TYPE`, `BY_COUNTRY`, `BY_SECTOR`, `DERIVATIVE_COUNT`, `DERIVATIVES_NOTIONAL`, `DERIVATIVES`, `COUNTERPARTIES`, `COUNTERPARTY_COUNT`, `HOLDINGS`, `VIEWS`, `PROVENANCE`, `ALSO_HELD_BY` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Funds holding a company](fund-holder.md) · Next: [Funds tracking an index](index-funds.md) · [All kinds of the pack](pack-funds.md)

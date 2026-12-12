@@ -17,6 +17,10 @@
 
 # Bring your data: Economy (`economy`)
 
+[Index](README.md) › [World economy](pack-world-economy.md) › Economy
+
+Previous: [Economic forecast](economic-forecast.md) · Next: [Election](election.md) · [All kinds of the pack](pack-world-economy.md)
+
 Your own economy data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `ECON` · kind `economy` · pack `world-economy` · module `external_data`.
 
 ## 1. What the data is
@@ -244,3 +248,5 @@ schtasks /Create /F /TN "Drishti load economy" /SC WEEKLY /D MON,TUE,WED,THU,FRI
 | Upload refuses: required fields missing | a line lacks `ECONOMY_ID`, `NAME`, `ISO3`, `REGION_NAME`, `INCOME_NAME`, `YEAR`, `GDP_USD_BN`, `GDP_PER_CAPITA`, `POPULATION_M`, `GROWTH_PATH`, `GDP_PATH`, `SECTORS`, `REGION_GROUP`, `INCOME_GROUP`, `INDICATORS`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Economic forecast](economic-forecast.md) · Next: [Election](election.md) · [All kinds of the pack](pack-world-economy.md)

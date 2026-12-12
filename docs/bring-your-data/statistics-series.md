@@ -17,6 +17,10 @@
 
 # Bring your data: National statistic (`statistics-series`)
 
+[Index](README.md) › [National statistics](pack-national-statistics.md) › National statistic
+
+Previous: none (first kind of the pack) · Next: none (last kind of the pack) · [All kinds of the pack](pack-national-statistics.md)
+
 Your own national statistic data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `NSTAT` · kind `statistics-series` · pack `national-statistics` · module `external_data`.
 
 ## 1. What the data is
@@ -278,3 +282,5 @@ schtasks /Create /F /TN "Drishti load statistics-series" /SC WEEKLY /D MON,TUE,W
 | Upload refuses: required fields missing | a line lacks `SERIES_ID`, `NAME`, `VECTOR`, `TITLE`, `UNIT`, `SCALE`, `LATEST`, `LATEST_PERIOD`, `HISTORY`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: none (first kind of the pack) · Next: none (last kind of the pack) · [All kinds of the pack](pack-national-statistics.md)

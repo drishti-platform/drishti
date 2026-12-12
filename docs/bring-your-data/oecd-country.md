@@ -17,6 +17,10 @@
 
 # Bring your data: OECD country (`oecd-country`)
 
+[Index](README.md) › [OECD](pack-oecd.md) › OECD country
+
+Previous: none (first kind of the pack) · Next: [OECD series](oecd-series.md) · [All kinds of the pack](pack-oecd.md)
+
 Your own oecd country data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `OECD` · kind `oecd-country` · pack `oecd` · module `external_data`.
 
 ## 1. What the data is
@@ -274,3 +278,5 @@ schtasks /Create /F /TN "Drishti load oecd-country" /SC WEEKLY /D MON,TUE,WED,TH
 | Upload refuses: required fields missing | a line lacks `COUNTRY_ID`, `NAME`, `ISO3`, `MEASURES`, `PROVENANCE`, `MEASURE_COUNT` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: none (first kind of the pack) · Next: [OECD series](oecd-series.md) · [All kinds of the pack](pack-oecd.md)

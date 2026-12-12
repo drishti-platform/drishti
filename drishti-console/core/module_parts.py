@@ -300,7 +300,7 @@ def _help(module: str, title: str, folder: Path, manifest: dict) -> dict:
         if not isinstance(s, dict) or not s.get("id"):
             continue
         sid = f"module-{module}-{s['id']}" if s["id"] != module else f"module-{module}"
-        guides = []
+        guides, groups = [], {}            # a page's ``group:`` (a pack of the Bring your data pages) is a group of the section, in order
         for i, p in enumerate(s.get("pages") or []):
             if not isinstance(p, dict) or not p.get("file"):
                 continue
@@ -310,10 +310,11 @@ def _help(module: str, title: str, folder: Path, manifest: dict) -> dict:
             guides.append({"slug": f"{sid}-{i + 1}", "doc": str(f), "title": str(p.get("title") or f.stem), "domain": module,
                            "icon": "puzzle", "summary": str(p.get("summary") or ""), "pack": str(p.get("pack") or ""),
                            "engine": str(p.get("engine") or "")})   # an engine that runs nowhere greys (administrator) or leaves out the page
+            groups.setdefault(str(p.get("group") or s.get("title") or title), []).append(guides[-1])
         if not guides:
             continue                                            # pages the package does not carry (a module run from its sources)
         heads.append({"id": sid, "name": str(s.get("title") or title), "icon": "puzzle", "blurb": f"The {title} module", "domain": module})
-        pages.append({"id": sid, "groups": [{"title": str(s.get("title") or title), "guides": guides}]})
+        pages.append({"id": sid, "groups": [{"title": g, "guides": gs} for g, gs in groups.items()]})
     return {"help-sections": heads, "sections": pages, "hub": dict(data["hub"]) if isinstance(data.get("hub"), dict) else {}, "hub-problems": hub_problems(data.get("hub")),
             **{k: {str(a): str(b) for a, b in data[k].items()} for k in ("contextual", "knowledge") if isinstance(data.get(k), dict)}}   # F1 and What does this mean? targets (core/modules.py help_map)
 

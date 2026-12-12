@@ -1420,6 +1420,13 @@ generation cannot know goes in the optional hand file `bring-your-data/<kind>.ya
 errors in words. Fields are never copied by hand; the guide links the contract. A generated command that is wrong is fixed in the template
 in `byd.py`, never in the page.
 
+The same run writes the navigation, so nobody keeps a list by hand: a landing page per pack (`bring-your-data/pack-<pack>.md`: what the pack
+is for from its README front matter, its kinds with a line each from the contract, the three ways to load), the folder's index
+(`README.md`, grouped module, then pack, then kind, with the other repositories' indexes named as paths), a breadcrumb (Index, pack, kind) and
+previous/next on every kind page, and the Help tree (a group per pack in a module's `docs/help.yaml`; the pack pages with their kinds as
+subpages of the index in the console's `help.yaml`, between the `>>> bring-your-data` markers). `--check` also fails when a pack page is
+not linked from the index or a kind page not from its pack page. A kind may not be named `README` or start with `pack-`.
+
 ### 5.6 Add a table to the identity database
 
 **Goal:** a `drishti_notice` table: site-wide notices that administrators switch on and off.

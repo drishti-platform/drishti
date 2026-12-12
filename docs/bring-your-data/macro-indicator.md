@@ -17,6 +17,10 @@
 
 # Bring your data: Macro indicator (`macro-indicator`)
 
+[Index](README.md) › [World economy](pack-world-economy.md) › Macro indicator
+
+Previous: [Labour market](labour-market.md) · Next: [Office holder](office-holder.md) · [All kinds of the pack](pack-world-economy.md)
+
 Your own macro indicator data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `MACRO` · kind `macro-indicator` · pack `world-economy` · module `external_data`.
 
 ## 1. What the data is
@@ -271,3 +275,5 @@ schtasks /Create /F /TN "Drishti load macro-indicator" /SC WEEKLY /D MON,TUE,WED
 | Upload refuses: required fields missing | a line lacks `INDICATOR_ID`, `NAME`, `INDICATOR`, `COUNTRY_NAME`, `UNIT`, `DEFINITION`, `LATEST`, `LATEST_YEAR`, `HISTORY`, `FACTS`, `ECONOMY`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Labour market](labour-market.md) · Next: [Office holder](office-holder.md) · [All kinds of the pack](pack-world-economy.md)

@@ -65,7 +65,7 @@ public final class RoleCatalog implements RoleNames, com.ash.drishtiplatform.fra
         if (r != null) {
             return Optional.of(new RoleDefinition(name, "", r.kinds(), r.raw(), r.author(), r.approve(), r.admin(), r.calc(), r.layout(), r.collaborate(), r.compliance(), true, null, "",
                     r.admin() ? Set.copyOf(RoleDefinition.BI_POWERS) : Set.copyOf(r.bi()), r.edit(),
-                    Set.copyOf(r.permissions().stream().filter(RoleDefinition.PERMISSIONS::contains).toList())));
+                    Set.copyOf(r.permissions().stream().filter(RoleDefinition::isPermission).toList())));
         }
         return store.find(name);
     }
@@ -90,7 +90,51 @@ public final class RoleCatalog implements RoleNames, com.ash.drishtiplatform.fra
         return Set.copyOf(names);
     }
 
+    /** The choices of each permission family (prefix to the parameters now valid), registered by the module that owns the parameter. */
+    private final Map<String, java.util.function.Supplier<Set<String>>> families = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Registers a permission family ({@link RoleDefinition#PERMISSION_FAMILIES}): its parameters are what {@code choices} answers at the time of asking. */
+    public void registerFamily(String prefix, java.util.function.Supplier<Set<String>> choices) {
+        if (!RoleDefinition.PERMISSION_FAMILIES.contains(prefix)) {
+            throw new IllegalArgumentException("'" + prefix + "' is not a permission family: " + RoleDefinition.PERMISSION_FAMILIES);
+        }
+        families.put(prefix, choices);
+    }
+
+    /** The choices of a family, sorted (empty when nobody registered it). */
+    public Set<String> choices(String prefix) {
+        java.util.function.Supplier<Set<String>> s = families.get(prefix);
+        return s == null ? Set.of() : new TreeSet<>(s.get());
+    }
+
+    /** Every permission a role may be given now: the fixed ones and each family's choices, sorted. */
+    public List<String> grantable() {
+        Set<String> out = new TreeSet<>(RoleDefinition.PERMISSIONS);
+        families.forEach((prefix, c) -> c.get().forEach(x -> out.add(prefix + x)));
+        return List.copyOf(out);
+    }
+
+    /** Refuses, in words, a permission that is neither fixed nor a family member whose parameter exists (for example a source root nobody configured). */
+    public void requireGrantable(java.util.Collection<String> permissions) {
+        for (String p : permissions) {
+            if (RoleDefinition.PERMISSIONS.contains(p)) {
+                continue;
+            }
+            String prefix = RoleDefinition.PERMISSION_FAMILIES.stream().filter(p::startsWith).findFirst().orElse(null);
+            if (prefix == null) {
+                throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + p + "' is not a permission; permissions are " + RoleDefinition.PERMISSIONS
+                        + " and " + RoleDefinition.PERMISSION_FAMILIES.stream().map(f -> f + "<name>").toList());
+            }
+            Set<String> choices = choices(prefix);
+            if (!choices.contains(p.substring(prefix.length()))) {
+                throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + p + "' names '" + p.substring(prefix.length()) + "', which is not a configured source root; the roots are "
+                        + (choices.isEmpty() ? "none (add one in Admin, Source roots)" : choices.toString()));
+            }
+        }
+    }
+
     public RoleDefinition save(RoleDefinition role, String actor) {
+        requireGrantable(role.permissions());
         return store.save(role, actor, builtIn.keySet());
     }
 

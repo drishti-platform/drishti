@@ -85,10 +85,11 @@ async def roles(request: Request):
     try:
         rows = await backend.admin("GET", "/role-definitions", me)
         packs = await backend.packs(me)
+        roots = (await backend.admin("GET", "/sources/roots", me) or {}).get("roots", [])   # the choices of sources:declare:<root>
     except BackendError as e:
         return render(request, "admin/forbidden.html", status_code=e.status, error=e)
     kinds = sorted({k for p in packs for k in (p.get("kinds") or [])})
-    return render(request, "admin/roles.html", roles=rows, kinds=kinds, packs=packs)
+    return render(request, "admin/roles.html", roles=rows, kinds=kinds, packs=packs, roots=roots)
 
 
 @router.post("/api/roles/{name}")

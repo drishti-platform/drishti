@@ -33,8 +33,11 @@ PERMISSIONS = [("var:system-baskets", "VaR system baskets: create, edit, retire 
                ("modules:install", "Modules: add and remove a module (ADMIN_GUIDE.md, Modules)")]
 
 
-def role(**_) -> Markup:
+def role(*, roots=(), **_) -> Markup:
     """Admin › Roles' dialog: a role's name, words, the kinds it opens and its powers (the page posts JSON from the Form)."""
+    # one checkbox per configured source root: the permission family sources:declare:<root> (ADMIN_GUIDE.md section 23.1), the roots as the server lists them
+    perms = PERMISSIONS + [(f"sources:declare:{r['name']}", f"Source root '{r['name']}': declare tables over its files" + (f" ({r['description']})" if r.get("description") else ""))
+                           for r in roots]
     props = {
         "name": K.text("Name", "name", pattern="[a-z][a-z0-9-]{1,63}", patternMessage="a lower-case name: letters, digits and dashes, starting with a letter",
                        placeholder="credit-analyst", maxLength=64),
@@ -43,10 +46,10 @@ def role(**_) -> Markup:
         "kinds": K.area("Kinds it opens (one per line, or pick by pack below)", "kinds", rows=4, placeholder="counterparty\ncredit-curve",
                         when={"field": "all", "notEquals": True}),
         "powers": K.group("Powers", {k: K.check(words, k) for k, words in POWERS}),
-        "permissions": K.group("Permissions", {k: K.check(words, k) for k, words in PERMISSIONS}),
+        "permissions": K.group("Permissions", {k: K.check(words, k) for k, words in perms}),
     }
     value = {"name": "", "description": "", "all": False, "kinds": "", "powers": {k: k == "layout" for k, _ in POWERS},
-             "permissions": {k: False for k, _ in PERMISSIONS}}
+             "permissions": {k: False for k, _ in perms}}
     return K.host(K.schema(props, required=["name"]), value, attrs={"data-role-fields": ""}, label="The role")
 
 

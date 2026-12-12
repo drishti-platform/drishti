@@ -1564,7 +1564,12 @@ storage:
 ```
 
 * **Permission per root.** A role may use a root only with the permission `sources:declare:<root>` (Admin, Roles). Administrators hold every one.
-  Without it a request is refused in words naming the permission, before the path is looked at.
+  Without it a request is refused in words naming the permission, before the path is looked at. `sources:declare:` is a *permission family*: the
+  part after it is a root's name, and a role can be saved only with the name of a root that is configured now. Admin, Roles lists each root as
+  a tick box in the Permissions group; the API offers the same choices at `GET /api/v1/admin/role-definitions/permissions` (`fixed`, `families`,
+  `grantable`), and `PUT /api/v1/admin/role-definitions/<name>` with an unknown root is refused naming the roots there are (nothing is
+  stored). A person whose role holds `sources:declare:files` declares on `files` and is refused on every other root. If a root is later removed,
+  the permission names nothing and grants nothing.
 * **Path guard.** A path is always given *under* the root. `..`, an absolute path, a drive, a scheme (`file:`, `s3:`), `~`, a backslash,
   percent-coded dots and look-alikes of `..` (full-width dots, a trailing dot or blank) are refused. What remains is resolved with links
   followed, and the real path must still be under the root's real path, so a link planted inside the root that leads out is refused.

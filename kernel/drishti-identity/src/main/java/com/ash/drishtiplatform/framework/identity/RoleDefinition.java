@@ -51,6 +51,27 @@ public record RoleDefinition(String name, String description, List<String> kinds
     public static final List<String> PERMISSIONS = List.of("var:system-baskets", "modules:install");
 
     /**
+     * The permission families: a name with a parameter, {@code <prefix><parameter>}. {@code sources:declare:<root>} lets a role declare external
+     * tables under one source root (ADMIN_GUIDE.md section 23.1). The parameter is validated against the configured choices by the role catalogue
+     * when a role is saved; storage and configuration only check the shape ({@link #isPermission}).
+     */
+    public static final List<String> PERMISSION_FAMILIES = List.of("sources:declare:");
+
+    /** A parameter of a permission family: a lower-case name as a source root's name is. */
+    private static final java.util.regex.Pattern PARAMETER = java.util.regex.Pattern.compile("[a-z0-9][a-z0-9_-]*");
+
+    /** Whether the text is a permission a role may store: one of {@link #PERMISSIONS}, or a family prefix with a well-formed parameter. */
+    public static boolean isPermission(String name) {
+        if (name == null) {
+            return false;
+        }
+        if (PERMISSIONS.contains(name)) {
+            return true;
+        }
+        return PERMISSION_FAMILIES.stream().anyMatch(f -> name.startsWith(f) && PARAMETER.matcher(name.substring(f.length())).matches());
+    }
+
+    /**
      * The permission names the stored business-intelligence powers are known by, for display only (Admin, Roles): the platform's {@code analytics:*} on every site
      * and the rupaka module's {@code rupaka:*} while that module is on. A role keeps storing the powers {@link #BI_POWERS} (no migration: the same people hold
      * the same access), so these names are never stored or accepted by a save: {@link #PERMISSIONS} stays the list of the permissions a role stores under their own name.

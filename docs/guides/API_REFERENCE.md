@@ -1584,6 +1584,26 @@ in a `links` panel the item has `status: "denied"` and `badge: "no access"`; a f
 without seeing it. Masked values read `•••` and `provenance.masked` counts them
 ([VIEWMODEL.md section 6](../architecture/VIEWMODEL.md#6-entitlements-and-masks-in-a-view)).
 
+### 2.30 Declared tables over files (PREVIEW)
+
+**Preview:** these routes are listed as preview in the API surface: they are outside the 1.0 promise and may change in a minor release. The design is
+[DATA_GUIDE.md](DATA_GUIDE.md#declared-tables-point-at-a-file-preview); the roots and their permission are in
+[ADMIN_GUIDE.md](ADMIN_GUIDE.md#231-source-roots-folders-users-may-read-external-tables-from).
+
+A person with the permission `sources:declare:<root>` (administrators hold every one) declares a table over a file under an approved root. The scope is
+always the caller's: no route names another person; `scope=shared` (an administrator only) is the one shared set. Every refusal is in words and shows no
+server path (`403 DRS-5002` without the permission, `400` for a path outside the root, `404` for a table that is not yours, `409` for a name taken).
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/sources/roots` | the roots the caller may declare under: `{roots: [{name, description}]}` (no folder) |
+| `POST` | `/sources/inspect` | `{root, path, rows?}`: the file's `format`, `columns` (`[{name, type}]`), a typed `preview` of the first rows (default 20, at most 1000) and its `size`; nothing is kept |
+| `GET` | `/tables/external?scope=` | the caller's personal tables and the shared ones (`scope=personal` or `shared` narrows): `{tables: [{id, name, scope, root, path, format, columns, says, declaredAt, refreshedAt, drifted, drift[]}]}` |
+| `POST` | `/tables/external` | `{name, root, path, scope?, types?: {column: type}, says?, replace?}`: declares `personal:<name>` (or the shared name); `types` edits the types found; `replace: true` edits an existing one; answers the entry |
+| `GET` | `/tables/external/{name}/preview?scope=&rows=` | the first rows of the declared file, cast to the declared types |
+| `POST` | `/tables/external/{name}/refresh?scope=&accept=` | reads the file again: the entry with `drifted`, `drift[]` (the words naming the column and the file), `fileChanged`; `accept=true` takes the file's columns as they are now |
+| `DELETE` | `/tables/external/{name}?scope=` | deletes the declaration (the file is never touched); `404` when there is none |
+
 ## 3. Business intelligence: `/api/v1/bi`
 
 Business intelligence items ([README.md](bi/README.md)): workspaces, typed items with a YAML body

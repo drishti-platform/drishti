@@ -18,6 +18,7 @@ package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,16 +44,7 @@ public final class StagedRows {
      * version, so two keys share a name only by a 128-bit collision; and {@code relation} checks the key besides, so even that is never reused.
      */
     public static String name(String prefix, String key) {
-        try {
-            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            StringBuilder b = new StringBuilder(prefix);
-            for (int i = 0; i < 16; i++) {
-                b.append(Character.forDigit((d[i] >> 4) & 15, 16)).append(Character.forDigit(d[i] & 15, 16));
-            }
-            return b.toString();
-        } catch (java.security.NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("SHA-256 is part of every Java runtime", ex);
-        }
+        return prefix + Hashes.sha256Hex(key).substring(0, 32);
     }
 
     /**

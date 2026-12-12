@@ -349,6 +349,7 @@ def build_parser(h) -> argparse.ArgumentParser:
     load_module("datacli", "datacli.py").register(d, add, srv_d, {"Api": Api, "ApiError": ApiError, "CliError": CliError, "say_json": say_json,
                                                                   "load_date": load_date, "q": q, "problem_error": problem_error,
                                                                   "busy_wait": busy_wait})   # data get: Export data (EXPORT)
+    load_module("declaredcli", "declaredcli.py").register(d, add, srv_d, {"Api": Api, "CliError": CliError, "say_json": say_json, "q": q})   # data roots|inspect|declare|tables|refresh|drop (preview)
     ls = add(d, "loads", h.cmd_data_loads, "data loads: the pack's load history and, with --expectations, what is due and its state (GET /api/v1/packs/{pack}/loads)",
              [srv_d], "examples:\n  drishti.py data loads --pack my-bank\n  drishti.py data loads --pack my-bank --kind trade --status failed --json")
     ls.add_argument("--pack", required=True)

@@ -1548,7 +1548,7 @@ singleton starred. A part with no placement runs nowhere, and the page says so. 
 another administrator **Applies** it (four eyes, `DRS-2007` for the proposer; `DRS-1031` when the cluster changed since the plan). It takes
 effect at once on every member, with no restart. A module still built into the server runs on every node. The rules: [CLUSTER_GUIDE.md section 1.9](CLUSTER_GUIDE.md#19-module-placement).
 
-### 23.1 Source roots: folders users may read external tables from
+### 23.2 Source roots: folders users may read external tables from
 
 A **source root** is an unmanaged lake: a lake file (`config/lakes/<root>.yaml`) with `managed: false`. It names one absolute folder of the server;
 Drishti never writes into it, and a user declares external tables *under* it (the Add data flow of Rūpaka). Only an administrator makes a root;

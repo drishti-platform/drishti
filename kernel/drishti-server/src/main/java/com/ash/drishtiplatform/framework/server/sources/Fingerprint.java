@@ -15,8 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.sources;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.util.Map;
 
 /**
@@ -39,16 +38,7 @@ public record Fingerprint(long size, long modified, String schema) {
     public static String schemaHash(Map<String, String> columns) {
         StringBuilder sb = new StringBuilder();
         columns.forEach((n, t) -> sb.append(n).append(':').append(t).append('\n'));
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(sb.toString().getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder();
-            for (byte b : d) {
-                hex.append(String.format("%02x", b));
-            }
-            return hex.toString();
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return Hashes.sha256Hex(sb.toString());
     }
 
     /** True when the file itself moved (size or time), whatever its schema. */

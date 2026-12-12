@@ -63,7 +63,7 @@
   // ---------------------------------------------------------------------------------------------------------------- deploy
   var dep = root.querySelector('[data-deploy]');
   if (dep) {
-    var I = window.Drishti.elements.inputs, FF = I.formOf(dep.querySelector('[data-field-of=file]')), SF = I.formOf(dep.querySelector('[data-signature-fields]'));
+    var I = window.Drishti.elements.inputs_forms, FF = I.formOf(dep.querySelector('[data-field-of=file]')), SF = I.formOf(dep.querySelector('[data-signature-fields]'));
     var up = dep.querySelector('[data-upload]'), msg = dep.querySelector('[data-dep-msg]');
     function fileIn() { return dep.querySelector('[data-file]'); }                      // the archive: drishti-inputs' Form (core/admin_forms.py)
     var out = dep.querySelector('[data-result]'), drop = dep.querySelector('[data-drop]');
@@ -81,7 +81,7 @@
     up.addEventListener('click', function () {
       var f = chosen();
       if (!f) { return; }
-      if (f.size > maxMb * 1048576) { say(msg, f.name + ' is ' + window.Drishti.elements.core.formatBytes(f.size) + '; the limit is ' + maxMb + ' MB.', true); return; }
+      if (f.size > maxMb * 1048576) { say(msg, f.name + ' is ' + window.Drishti.elements.values.formatBytes(f.size) + '; the limit is ' + maxMb + ' MB.', true); return; }
       var headers = { 'Content-Type': 'application/octet-stream', 'X-Drishti-Filename': f.name.replace(/[^\x20-\x7e]/g, '_') };
       var pub = String(SF.getField('publisher') || '').trim(), sig = String(SF.getField('signature') || '').trim();
       if (sig) { headers['X-Drishti-Signature'] = sig; headers['X-Drishti-Publisher'] = pub; }

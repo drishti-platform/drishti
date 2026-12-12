@@ -14,10 +14,10 @@
 """The pinned Drishti Elements: an external component (github.com/drishti-platform/drishti-elements), vendored as its release tree under
 ``<repository>/vendor/drishti-elements/<version>/`` (outside the console's folder: the Java build, the SDK typings and the console all read
 the same pin; docs/architecture/THIN_CONSOLE_DESIGN.md). The pin has one home: the name of the single folder there. The pages keep the
-address ``/static/vendor/drishti-elements/<version>/`` (``mount(app, static)`` serves the home at it). Everything the console reads of Elements (the ten libraries, their sheets, the engines, the gallery, the two
+address ``/static/vendor/drishti-elements/<version>/`` (``mount(app, static)`` serves the home at it). Everything the console reads of Elements (the libraries, their sheets, the engines, the gallery, the two
 tables) is read through this module, never from a path of its own.
 
-``static_path(rel)`` maps a path under the console's static root as the pages name it (``elements/drishti-grid/drishti_grid.css``,
+``static_path(rel)`` maps a path under the console's static root as the pages name it (``elements/drishti-grid-view/drishti_grid-view.css``,
 ``css/drishti_tokens.css``, ``vendor/echarts/echarts.min.js``) to the file: Elements' own files from the vendored tree, the console's
 from its static folder."""
 from __future__ import annotations
@@ -32,15 +32,8 @@ VENDOR = Path(__file__).resolve().parents[2] / "vendor" / "drishti-elements"
 #: where the pages find it
 URL_BASE = "/static/vendor/drishti-elements"
 
-#: the ten libraries Drishti Elements holds (drishti-insight and the domain libraries are Drishti's own)
-LIBRARIES = ("drishti-core", "drishti-inputs", "drishti-grid", "drishti-chart", "drishti-data", "drishti-tree", "drishti-graph", "drishti-designer", "drishti-events", "drishti-views")
-#: drishti-core's sheets, in css/ of the release tree
-CORE_SHEETS = ("drishti_tokens.css", "drishti_resize.css", "drishti_chips.css", "drishti_states.css", "drishti_command-palette.css", "drishti_dock.css")
 #: the engines that come inside the release tree's vendor/ folder
 ENGINES = ("echarts", "echarts-gl", "codemirror", "apache-arrow")
-
-_OURS = re.compile(r"^(?:elements/(?:%s)/|css/(?:%s)$|vendor/(?:%s)/|gallery/|data/)" % (
-    "|".join(map(re.escape, LIBRARIES)), "|".join(map(re.escape, CORE_SHEETS)), "|".join(map(re.escape, ENGINES))))
 
 
 def _version() -> str:
@@ -54,6 +47,12 @@ def _version() -> str:
 VERSION = _version()
 #: the release tree on disk
 ROOT = VENDOR / VERSION
+#: the libraries the release tree holds (drishti-insight and the domain libraries are Drishti's own), read from the tree: one home for the list
+LIBRARIES = tuple(sorted(p.name for p in (ROOT / "elements").iterdir() if p.is_dir() and p.name.startswith("drishti-")))
+#: the style sheets of css/ in the release tree (the tokens and the shared sheets)
+CORE_SHEETS = tuple(sorted(p.name for p in (ROOT / "css").glob("*.css")))
+_OURS = re.compile(r"^(?:elements/(?:%s)/|css/(?:%s)$|vendor/(?:%s)/|gallery/|data/)" % (
+    "|".join(map(re.escape, LIBRARIES)), "|".join(map(re.escape, CORE_SHEETS)), "|".join(map(re.escape, ENGINES))))
 #: its address under the console (the template global ELEMENTS_DIR; a page adds BASE in front)
 URL = f"{URL_BASE}/{VERSION}"
 

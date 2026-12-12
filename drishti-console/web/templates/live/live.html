@@ -20,7 +20,22 @@
 {% block title %}{{ spec.title or live_id }} · Live · {{ PRODUCT }}{% endblock %}
 {% block screen %}live{% endblock %}
 {% block body_class %}terminal{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid/drishti_grid.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs/drishti_inputs.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_records.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_live-page.css?v={{ ASSET_V }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid-view.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-live/drishti_grid-live.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid-cells.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-core/drishti_inputs-core.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-dates/drishti_inputs-dates.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-core/drishti_inputs-core-pickers.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-forms/drishti_inputs-forms.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-filters/drishti_inputs-filters.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-code/drishti_inputs-code.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-core/drishti_inputs-core-select.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-forms/drishti_inputs-forms-fields.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-dates/drishti_inputs-dates-time.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-forms/drishti_inputs-forms-live.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-core/drishti_inputs-core-controls.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-filters/drishti_inputs-filters-query.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-core/drishti_inputs-core-layout.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-forms/drishti_inputs-forms-map.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_records.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_live-page.css?v={{ ASSET_V }}">{% endblock %}
 {% block nav %}{% with live=true %}{% include "terminal/_topbar.html" %}{% endwith %}{% endblock %}
 {% block content %}
 <div class="lv" data-live-page data-id="{{ live_id }}" data-spec="{{ spec | tojson | forceescape }}">

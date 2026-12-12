@@ -122,7 +122,7 @@
         });
       }
       host.appendChild(h('label', { class: 'bi-tool bi-param', for: id, title: p.description || '' }, title + ' ', ctl));
-      const I = window.Drishti && window.Drishti.elements && window.Drishti.elements.inputs;
+      const I = window.Drishti && window.Drishti.elements && window.Drishti.elements.inputs_forms;
       if (p.kind === 'date' && ctl.tagName === 'INPUT' && I) { I.upgradeDateInput(ctl, { label: title }); }   // drishti-inputs' date picker; the field keeps its value and events
     });
     groups.forEach((g) => {

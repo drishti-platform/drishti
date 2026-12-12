@@ -302,23 +302,23 @@
     if (this.wanted().length) { this.open(); }
   };
 
-  /** drishti-events: the page's or the worker's, else loaded beside this script (a SharedWorker), or required (Node). */
+  /** drishti-events-link: the page's or the worker's, else loaded beside this script (a SharedWorker), or required (Node). */
   function eventsLib(o) {
     var E = root.Drishti && root.Drishti.elements;
     if (o.live) { return o.live; }
-    if (E && E.events) { return E.events; }
+    if (E && E.events_link) { return E.events_link; }
     if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {   // the vendored Drishti Elements beside static/js (one folder: the pin)
       var vendor = require('path').join(__dirname, '..', '..', '..', '..', 'vendor', 'drishti-elements');
-      return require(require('path').join(vendor, require('fs').readdirSync(vendor)[0], 'elements', 'drishti-events', 'drishti_events.js'));
+      return require(require('path').join(vendor, require('fs').readdirSync(vendor)[0], 'elements', 'drishti-events-link', 'drishti_events_link.js'));
     }
     if (typeof root.importScripts === 'function' && root.location) {
-      // Drishti Elements' root: the page's drishti-core told it (drishti_channel.js adds elements=), else the static root beside this script
+      // Drishti Elements' root: the page's drishti-kernel told it (drishti_channel.js adds elements=), else the static root beside this script
       var href = String(root.location.href), el = /[?&]elements=([^&]+)/.exec(href), v = /[?&]v=([^&]+)/.exec(href);
       var base = el ? decodeURIComponent(el[1]) : href.replace(/js\/(?:drishti_)?live-hub\.js.*$/, '');
-      root.importScripts(base + 'elements/drishti-core/drishti_core.js' + (v ? '?v=' + v[1] : ''), base + 'elements/drishti-events/drishti_events.js' + (v ? '?v=' + v[1] : ''));
-      return root.Drishti.elements.events;
+      root.importScripts(base + 'elements/drishti-events-link/drishti_events-worker.js' + (v ? '?v=' + v[1] : ''));   // the part 'worker': it loads the kernel, values, events-core and events-link beside it
+      return root.Drishti.elements.events_link;
     }
-    throw new Error('the live hub needs drishti-events: load it first');
+    throw new Error('the live hub needs drishti-events-link: load it first');
   }
 
   (root.Drishti = root.Drishti || {}).LiveHub = Hub;

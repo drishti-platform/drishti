@@ -29,7 +29,7 @@
   // where the chart kit comes from: beside this script (the console's /static/, or /embed/v2/ for the client-side renderer on another site)
   var ROOT = me && /\/js\/tables\.js/.test(me.src || '') ? me.src.replace(/js\/(?:drishti_)?tables\.js.*$/, '') : drishti_url('/static/');
   // a console page: ECharts from the vendored Drishti Elements, by drishti-core's static root (an embed: its routes beside it)
-  var ELEMENTS = !/\/embed\//.test(ROOT) && window.Drishti && window.Drishti.elements && window.Drishti.elements.core;
+  var ELEMENTS = !/\/embed\//.test(ROOT) && window.Drishti && window.Drishti.elements && window.Drishti.elements.kernel;
 
   // ---- Chart any table: the dialog and its scripts, loaded at the first use ------------------------------------------------
   var kit = null;
@@ -82,7 +82,7 @@
       host imports it rather than the page loading its bundle. Returns {scan, dispose}. */
   function init(root, options) {
     options = options || {};
-    var G = options.grid || (window.Drishti.elements && window.Drishti.elements.grid);   // a host that imports drishti-grid gives it
+    var G = options.grid || (window.Drishti.elements && window.Drishti.elements.tables);   // a host that imports drishti-grid gives it
     if (!G) { return { scan: function () {}, dispose: function () {} }; }
     // the table's keys are the grid's own (bound on the table and on root, so a host page's keys are untouched); on a console page the keymap lists them
     if (root === document && window.Drishti.keys && root.querySelector('table.tbl')) {

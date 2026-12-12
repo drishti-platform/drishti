@@ -26,7 +26,7 @@
   var $$ = function (sel) { return Array.prototype.slice.call(box.querySelectorAll(sel)); };
   /* the domain choice, the settings and the new schedule are drishti-inputs' Forms from the server's schemas (core/admin_forms.py); the
      tables are picked by drishti-grid's row selection on the table (data-select: a box per row, Select all in its heading) */
-  var I = window.Drishti.elements.inputs;
+  var I = window.Drishti.elements.inputs_forms;
   var pickF = I.formOf($('.mt-picks')), setF = I.formOf($('.mt-settings')), schedF = I.formOf($('.mt-schedule'));
   var table = document.querySelector('[data-lake-tables]');
   var msg = $('[data-mt-msg]');
@@ -34,7 +34,7 @@
   var DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
   function say(text, bad) { msg.textContent = text || ''; msg.classList.toggle('t-bad', !!bad); }
-  function el(tag, attrs, text) { return window.Drishti.elements.core.h(document, tag, { attrs: attrs, text: text }); }   /* drishti-core's one element builder */
+  function el(tag, attrs, text) { return window.Drishti.elements.kernel.h(document, tag, { attrs: attrs, text: text }); }   /* drishti-core's one element builder */
   function api(method, url, body) {
     return fetch(drishti_url(url), { method: method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json', 'Accept': 'application/json' } : { 'Accept': 'application/json' },
       body: body ? JSON.stringify(body) : undefined }).then(function (r) {
@@ -44,7 +44,7 @@
       });
     });
   }
-  var F = window.Drishti.elements.core;                                         // counts and sizes by drishti-core
+  var F = window.Drishti.elements.values;                                         // counts and sizes by drishti-core
   function fmt(n) { return F.formatNumber(n, { maxDecimals: 3, empty: '–' }); }
   function mb(n) { return n === null || n === undefined ? '–' : F.formatBytes(Number(n) * 1048576, { decimals: 2 }); }
 

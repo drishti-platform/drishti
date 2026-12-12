@@ -190,7 +190,7 @@ def test_caches_purge_a_picked_date_on_the_whole_cluster(browser, console):
     _no_raw_controls(page, ".adm")
     page.click("[data-purge-date='var.hot-files']")
     assert "Choose the business date" in page.locator("[data-purge-status]").inner_text()       # nothing picked: said, not sent
-    page.evaluate("""() => window.Drishti.elements.inputs.formOf(document.querySelector("[data-purge-date-for='var.hot-files']")).setField('date', '2026-10-29')""")
+    page.evaluate("""() => window.Drishti.elements.inputs_forms.formOf(document.querySelector("[data-purge-date-for='var.hot-files']")).setField('date', '2026-10-29')""")
     page.locator("[data-purge-cluster]").check()
     with page.expect_request(lambda r: "/admin/api/caches/var.hot-files/purge" in r.url) as req:
         page.click("[data-purge-date='var.hot-files']")

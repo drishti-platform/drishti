@@ -30,7 +30,7 @@
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; });
   }
-  var F = window.Drishti.elements.core;                                         // sizes, counts and durations by drishti-core
+  var F = window.Drishti.elements.values;                                         // sizes, counts and durations by drishti-core
   function bytes(n) { return F.formatBytes(Number(n || 0)); }
   function num(n) { return F.formatNumber(Number(n || 0)); }
   function when(iso) {

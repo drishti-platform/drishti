@@ -50,21 +50,21 @@
   function treeTables(node, scope, root) {
     var E = window.Drishti && window.Drishti.elements;
     if (!E) { return; }
-    var loader = E.load || (E.core && E.core.load);
-    if (!E.tree && !loader) { return; }
-    (E.tree ? Promise.resolve(E.tree) : loader('drishti-tree')).then(function (T) {
+    var loader = E.load;
+    if (!E.tree_grid && !loader) { return; }
+    (E.tree_grid ? Promise.resolve(E.tree_grid) : loader('drishti-tree-grid')).then(function (T) {
       live = T.treeTables(node, { memory: memory, scope: scope, live: live, address: root === document ? ADDRESS : null });
     }, function () { /* the server's table stays */ });
   }
 
   // ---- a pivot by several fields, drawn by drishti-grid ---------------------------------------------------------------
-  /** The grid's sheet (elements/drishti-grid/drishti_grid.css), once per document or shadow root that shows a nested pivot. */
+  /** The grid's sheet (elements/drishti-grid-view/drishti_grid-view.css), once per document or shadow root that shows a nested pivot. */
   function sheet(host) {
     var at = host.getRootNode ? host.getRootNode() : document, into = at === document || !at.host ? document.head : at;
     if (into.querySelector('link[data-grid-css]')) { return; }
     var l = document.createElement('link');
-    var core = window.Drishti && window.Drishti.elements && window.Drishti.elements.core;   // a console page: the vendored Drishti Elements' sheet
-    l.rel = 'stylesheet'; l.href = core && !/\/embed\//.test(ROOT) ? core.staticUrl('elements/drishti-grid/drishti_grid.css') : drishti_url(ROOT + 'elements/drishti-grid/drishti_grid.css' + (VER ? '?v=' + VER : '')); l.setAttribute('data-grid-css', '');
+    var core = window.Drishti && window.Drishti.elements && window.Drishti.elements.kernel;   // a console page: the vendored Drishti Elements' sheet
+    l.rel = 'stylesheet'; l.href = core && !/\/embed\//.test(ROOT) ? core.staticUrl('elements/drishti-grid-view/drishti_grid-view.css') : drishti_url(ROOT + 'elements/drishti-grid-view/drishti_grid-view.css' + (VER ? '?v=' + VER : '')); l.setAttribute('data-grid-css', '');
     into.appendChild(l);
   }
   var US = '\u001f';
@@ -109,8 +109,8 @@
 
   function pivotTree(host) {
     var E = window.Drishti.elements;
-    if (!E || (!E.grid && !E.load)) { return; }           // no Drishti Elements on the page: the plain table stays
-    if (!E.grid) { host.setAttribute('data-tree-ready', ''); E.load('drishti-grid').then(function () { draw(host); }, function () { /* the plain table stays */ }); return; }
+    if (!E || (!E.grid_view && !E.load)) { return; }           // no Drishti Elements on the page: the plain table stays
+    if (!E.grid_view) { host.setAttribute('data-tree-ready', ''); E.load('drishti-grid-view').then(function () { draw(host); }, function () { /* the plain table stays */ }); return; }
     draw(host);
     host.setAttribute('data-tree-ready', '');
   }
@@ -118,7 +118,7 @@
   /** Draws the panel's pivot with drishti-grid: the panel's own figures (the engine's, computed by ChartBinder with the analytics engine),
       shown as the server's text; a + or − opens or closes a group in the page (nothing is asked again: the panel holds every level). */
   function draw(host) {
-    var G = window.Drishti.elements.grid;
+    var G = window.Drishti.elements.grid_view;
     var d = JSON.parse(host.getAttribute('data-pv-tree')), closed = {}, label = labelOf(d);
     (d.rows || []).forEach(function (r) {                  // the groups shown closed at first: those at or below `expand` levels
       if (r.group && (r.path || []).length >= d.expand) { closed[(r.path || []).join(US)] = true; }

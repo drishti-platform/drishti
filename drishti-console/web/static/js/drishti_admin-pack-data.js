@@ -25,7 +25,7 @@
   var pack = box.getAttribute('data-pack-data');
   var base = drishti_url('/admin/api/packs/') + encodeURIComponent(pack) + '/data';
   var targetsEl = box.querySelector('[data-data-targets]'), form = box.querySelector('[data-data-form]');
-  var DF = window.Drishti.elements.inputs.formOf(box.querySelector('[data-data-fields]'));   // file, kind, date: drishti-inputs' Form (core/admin_forms.py)
+  var DF = window.Drishti.elements.inputs_forms.formOf(box.querySelector('[data-data-fields]'));   // file, kind, date: drishti-inputs' Form (core/admin_forms.py)
   function chosen() { var f = box.querySelector('[data-data-file]'); return f && f.files && f.files[0]; }
   var go = box.querySelector('[data-data-load]'), cancel = box.querySelector('[data-data-cancel]');
   var prog = box.querySelector('[data-data-prog]'), msg = box.querySelector('[data-data-msg]'), out = box.querySelector('[data-data-result]');
@@ -40,7 +40,7 @@
     return e;
   }
   function say(t, bad) { msg.textContent = t; msg.classList.toggle('t-bad', !!bad); msg.classList.toggle('t-ok', !bad && !!t); }
-  var F = window.Drishti.elements.core;                                         // counts, sizes and durations by drishti-core
+  var F = window.Drishti.elements.values;                                         // counts, sizes and durations by drishti-core
   function num(n) { return F.formatNumber(Number(n || 0)); }
   function mb(b) { return F.formatBytes(b, { decimals: function (a) { return a < 10485760 ? 1 : 0; } }); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }

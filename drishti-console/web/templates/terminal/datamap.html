@@ -15,7 +15,7 @@
 #}
 {% extends "base.html" %}
 {% block title %}Data map · {{ PRODUCT }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_functions.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_datamap.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-graph/drishti_graph.css?v={{ ASSET_V }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_functions.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_datamap.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-graph-core/drishti_graph-core.css?v={{ ASSET_V }}">{% endblock %}
 {% block screen %}datamap{% endblock %}
 {% block body_class %}terminal{% endblock %}
 {% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
@@ -78,4 +78,15 @@
   <noscript><p class="text-muted-d">The side panel needs JavaScript; every node still opens its kind.</p></noscript>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-graph/drishti_graph.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_datamap.js?v={{ ASSET_V }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-kernel/drishti_kernel.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-values/drishti_values.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_visual.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-core/drishti_inputs_core.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-graph-core/drishti_graph_core.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-keys/drishti_keys.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-model/drishti_grid_model.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-dates/drishti_inputs_dates.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-code/drishti_inputs_code.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-forms/drishti_inputs_forms.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid_view.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-graph-table/drishti_graph_table.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_datamap.js?v={{ ASSET_V }}"></script>{% endblock %}

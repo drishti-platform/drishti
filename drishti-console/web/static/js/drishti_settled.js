@@ -65,7 +65,7 @@
     if (document.readyState !== 'complete') { why.push('document ' + document.readyState); }
     var undrawn = 0, moving = 0, drawing = 0;
     scopes().forEach(function (s) {
-      var C = window.Drishti.elements && window.Drishti.elements.chart;      // the charts' library answers for its drawings
+      var C = window.Drishti.elements && window.Drishti.elements.chart_panels;      // the charts' library answers for its drawings
       s.querySelectorAll(CHARTS).forEach(function (el) {
         // without the library on the page (a renderer's module draws in a shadow root), a drawing in the box is a drawn chart
         var st = C ? C.PanelCharts.state(el) : (el.querySelector('svg, canvas') ? 'drawn' : 'none');

@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   var box = document.querySelector('[data-for-you]');
-  var C = window.Drishti.elements && window.Drishti.elements.core;
+  var C = window.Drishti.elements && window.Drishti.elements.app;
   if (!box || !C) { return; }
   var doc = document, api = C.createClient({ base: drishti_url('/bi/api') }), msg = box.querySelector('[data-fy-msg]');
   var SECTIONS = ['recent', 'favourites', 'certified', 'shared'];

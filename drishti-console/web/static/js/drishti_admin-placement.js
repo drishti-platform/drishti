@@ -33,7 +33,7 @@
   }
 
   function send(action, body) {
-    return window.Drishti.elements.core.api.send('POST', drishti_url('/admin/net/api/placement/') + action, body || {})   // drishti-core's client: never rejects
+    return window.Drishti.elements.app.api.send('POST', drishti_url('/admin/net/api/placement/') + action, body || {})   // drishti-core's client: never rejects
       .then(function (res) {
         var j = res.body || {};
         if (!res.ok) {
@@ -47,7 +47,7 @@
 
   root.addEventListener('click', function (e) {
     if (e.target.closest('[data-placement-plan]') && host) {
-      F = F || window.Drishti.elements.inputs.formOf(host);
+      F = F || window.Drishti.elements.inputs_forms.formOf(host);
       if (!F.validate().ok) { say('Give the placement and say why it changes.', true); return; }
       var v = F.getValue();
       send('plan', { placement: v.placement, reason: v.reason });

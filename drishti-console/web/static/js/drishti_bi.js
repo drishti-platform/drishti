@@ -581,7 +581,7 @@
       closePanels();
       api('GET', '/workspaces').then(function (list) {
         var targets = list.filter(function (w) { return !w.shipped && RANK[w.role] >= RANK.contributor && w.id !== it.workspace; });
-        var sel = window.Drishti.elements.inputs.selectElement(document, { label: 'Move to', options: targets.map(function (w) { return { value: w.personal ? 'me' : w.id, label: w.name + (w.personal ? ' (private)' : '') }; }) },
+        var sel = window.Drishti.elements.inputs_core.selectElement(document, { label: 'Move to', options: targets.map(function (w) { return { value: w.personal ? 'me' : w.id, label: w.name + (w.personal ? ' (private)' : '') }; }) },
           { class: 'studio-select', 'aria-label': 'Move to' });                // drishti-inputs' Select
         var go = act('Move', function (g) {
           busy(g, function () {

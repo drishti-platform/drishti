@@ -24,7 +24,7 @@
   if (!bell || !window.Drishti.Channel || document.querySelector('[data-embed]')) { return; }
   var count = 0, badge = bell.querySelector('[data-bell-count]');
   // the toasts: drishti-core's tray (a live region); a burst shows three toasts and one "N more on the bell"
-  var tray = new window.Drishti.elements.core.ToastTray({ className: 'toasts', max: 3, timeout: 9000,
+  var tray = new window.Drishti.elements.kernel.ToastTray({ className: 'toasts', max: 3, timeout: 9000,
     more: { href: drishti_url('/inbox'), className: 'toast-a sev-info notice toast-more', html: function (n) { return '<b>+' + n + '</b> more on the bell'; } } });
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function show() { badge.textContent = String(count); badge.hidden = count <= 0; }

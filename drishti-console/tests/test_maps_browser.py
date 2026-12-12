@@ -161,7 +161,7 @@ def pixel(page, selector, lon, lat):
     for the world) puts the place on the map, the chart's geo puts the map on the page."""
     page.locator(selector).first.scroll_into_view_if_needed()
     return page.evaluate("""async ([sel, lon, lat]) => { const el = document.querySelector(sel); const c = echarts.getInstanceByDom(el); const r = el.getBoundingClientRect();
-        const E = window.Drishti.elements, G = E.chart_geo.geoHelper({ base: E.core.staticUrl('vendor/echarts/maps/') });
+        const E = window.Drishti.elements, G = E.chart_geo.geoHelper({ base: E.kernel.staticUrl('vendor/echarts/maps/') });
         const q = c.convertToPixel({ geoIndex: 0 }, G.project(await G.world(), lon, lat)); return [r.left + q[0], r.top + q[1]]; }""", [selector, lon, lat])
 
 

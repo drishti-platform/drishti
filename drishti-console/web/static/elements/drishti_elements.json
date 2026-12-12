@@ -5,7 +5,7 @@
       "title": "Insight on a Drishti server: the one Explain (preview, drawer, full page, keys), the one search box (command line, Help, Alt+K), the one Approvals queue and the workbook export",
       "entry": "src/drishti_index.js",
       "requires": [
-        "drishti-core"
+        "drishti-kernel"
       ],
       "css": [
         "css/drishti_explain.css",

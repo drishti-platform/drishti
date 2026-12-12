@@ -19,18 +19,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import * as C from '../../../vendor/drishti-elements/3.9.0/elements/drishti-chart/src/drishti_index.js';
-import { EventBus } from '../../../vendor/drishti-elements/3.9.0/elements/drishti-core/src/drishti_index.js';
+import * as C from '../../../vendor/drishti-elements/4.0.0/elements/drishti-chart-panels/src/drishti_index.js';
+import { EventBus } from '../../../vendor/drishti-elements/4.0.0/elements/drishti-kernel/src/drishti_index.js';
 import * as fs from 'node:fs';
 import { ROOT as ELEMENTS_ROOT } from './pin.mjs';
 
 const require = createRequire(import.meta.url);
 
-test('the bundle: the chart loads under Node with the same API', () => {
-  const chart = require(`${ELEMENTS_ROOT}/elements/drishti-chart/drishti_chart.js`);
-  assert.equal(chart.library, 'drishti-chart');
+test('the bundle: the chart libraries load under Node with the same API', () => {
+  const chart = require(`${ELEMENTS_ROOT}/elements/drishti-chart-core/drishti_chart_core.js`);
+  assert.equal(chart.library, 'drishti-chart-core');
   assert.equal(typeof chart.Chart, 'function');
-  assert.equal(typeof chart.fromVegaLite, 'function');
+  assert.equal(typeof require(`${ELEMENTS_ROOT}/elements/drishti-chart-vega/drishti_chart_vega.js`).fromVegaLite, 'function');
 });
 
 // ---- the ViewModel's panel charts (moved from the client renderer 1.2.0): the same series as the frozen builders -------------------

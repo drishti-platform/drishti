@@ -107,10 +107,10 @@ def test_the_page_and_the_api_are_read_as_the_person(backend, monkeypatch):
     r = c.get("/go", params={"q": "PIVOT trade <GO>"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/pivot?source=trade"
     page = c.get("/pivot?source=trade").text
-    assert "data-pivot-screen" in page and "/static/vendor/drishti-elements/3.9.0/elements/drishti-grid/drishti_grid.js" in page and "/static/js/drishti_pivot.js" in page
+    assert "data-pivot-screen" in page and "/static/vendor/drishti-elements/4.0.0/elements/drishti-grid-view/drishti_grid_view.js" in page and "/static/js/drishti_pivot.js" in page
     assert "echarts.min.js" in page and "drishti_pivot-grid.js" not in page          # the grid is drishti-grid's: its wells, its cells, its Explain
     for marker in ("data-pv-grid", "data-pv-estimate", "data-pv-slicer-add", "data-pv-path", "data-pv-chartcard", 'data-pv-export="xlsx"',
-                   "data-pv-compare", "drishti_grid.css"):
+                   "data-pv-compare", "drishti_grid-view.css"):
         assert marker in page, marker
     assert 'data-view-id="asha/desk-risk"' in c.get("/pivot?view=asha/desk-risk").text
     q = c.post("/api/pivot/query", json={"view": {"source": "trade"}})

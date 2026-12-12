@@ -118,7 +118,7 @@ def test_files_in_combinations_a_live_screen_that_follows_the_yaml_a_module_down
         page.locator("[data-live-screen] .studio-view").wait_for(timeout=LONG)
         before = page.locator("[data-live-screen]").inner_text()
         assert "T0" in before                                           # a real trade id is in the screen
-        yaml = page.evaluate("() => window.Drishti.elements.inputs && document.querySelector('.CodeMirror').CodeMirror.getValue()")
+        yaml = page.evaluate("() => window.Drishti.elements.inputs_code && document.querySelector('.CodeMirror').CodeMirror.getValue()")
         assert "sutra:" in yaml
         page.evaluate("""() => { const cm = document.querySelector('.CodeMirror').CodeMirror; cm.setValue(cm.getValue().replace('title: "Details"', 'title: "Edited by the designer"')); }""")
         page.wait_for_function("() => document.querySelector('[data-live-screen]').innerText.includes('Edited by the designer')", timeout=LONG)

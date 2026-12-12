@@ -70,7 +70,7 @@
   function build(host, spec, settings, proxyNote) {
     var s = schemaFor(spec, settings, proxyNote);
     host.textContent = '';
-    var form = new window.Drishti.elements.inputs.Form(host, { schema: s.schema, value: s.value, live: true, label: 'The plugin\'s settings', pathAttr: 'data-conn-path' });
+    var form = new window.Drishti.elements.inputs_forms.Form(host, { schema: s.schema, value: s.value, live: true, label: 'The plugin\'s settings', pathAttr: 'data-conn-path' });
     return { form: form, keys: s.keys };
   }
 

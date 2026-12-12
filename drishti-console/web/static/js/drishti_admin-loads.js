@@ -25,7 +25,7 @@
   var pack = root.getAttribute('data-pack');
   var dlg = root.querySelector('[data-config-dialog]');
   var msg = root.querySelector('[data-config-msg]');
-  var I = window.Drishti.elements.inputs;
+  var I = window.Drishti.elements.inputs_forms;
   root.querySelectorAll('.loads-filter [data-di-form]').forEach(function (h) { I.formOf(h); });
   var form = I.formOf(root.querySelector('[data-config-form]'));
   function say(text, bad) { msg.textContent = text; msg.classList.toggle('t-bad', !!bad); msg.classList.toggle('t-ok', !bad); }

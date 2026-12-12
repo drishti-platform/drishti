@@ -20,7 +20,7 @@
   'use strict';
   var root = document.querySelector('[data-live-page]');
   if (!root) { return; }
-  var grid = window.Drishti.elements && window.Drishti.elements.grid;
+  var grid = window.Drishti.elements && window.Drishti.elements.grid_live;
   var err = root.querySelector('[data-live-error]');
   function fail(text) { err.textContent = text; err.hidden = false; }
   if (!grid || !grid.LiveSetGrid || !window.Drishti.Channel) { fail("The live grid did not load: reload the page."); return; }

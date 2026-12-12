@@ -20,7 +20,11 @@
 {% block title %}Explain · {{ PRODUCT }}{% endblock %}
 {% block screen %}explain{% endblock %}
 {% block body_class %}terminal{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart/drishti_chart.css?v={{ ASSET_V }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-head.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_bullet.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-print.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_bullet-forced.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-tail.css?v={{ ASSET_V }}">{% endblock %}
 {% block content %}
 <div class="dx-full" data-explain-page data-explain-request="{{ explain_request }}" data-explain-tab="{{ explain_tab }}">
   <div class="dx-page-head">

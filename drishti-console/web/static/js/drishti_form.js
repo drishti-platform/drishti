@@ -22,7 +22,7 @@
 (function () {
   'use strict';
   var form = document.querySelector('[data-qform]');
-  var I = window.Drishti.elements && window.Drishti.elements.inputs;
+  var I = window.Drishti.elements && Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_forms);
 
   /* the forms home lists the last forms opened here, per browser and person: pack, kind, a label */
   (function remember() {

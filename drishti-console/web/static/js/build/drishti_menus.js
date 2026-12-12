@@ -40,7 +40,7 @@
 
   function open(spec) {
     close(false);
-    var E = window.Drishti.elements, I = E.inputs, core = E.core;
+    var E = window.Drishti.elements, I = E.inputs_core, core = Object.assign({}, E.kernel, E.values, E.visual, E.keys, E.resize, E.app);
     var back = document.activeElement;
     var box = WB.el('div', 'wb-menu', null, { role: 'dialog', 'aria-label': spec.title || 'Menu' });
     if (spec.title) { box.appendChild(WB.el('div', 'wb-menu-t', spec.title)); }

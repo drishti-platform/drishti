@@ -120,7 +120,7 @@
   // window's end), two months to pick any FROM … TO, and the ends typed (T-5, ME, 6 Nov 2026). The links stay for a page without scripts.
   (function dates() {
     var host = root.querySelector('[data-hx-range-pick]'), links = root.querySelector('[data-hx-range-links]');
-    var I = window.Drishti.elements && window.Drishti.elements.inputs;
+    var I = window.Drishti.elements && window.Drishti.elements.inputs_dates;
     if (!host || !links || !I) { return; }
     var end = host.getAttribute('data-to') || null, on = null;
     function back(n, unit) { return I.shiftDate(I.shiftDate(end, -n, unit), 1, 'day'); }
@@ -237,7 +237,7 @@
 
   // ---- the market shape: the chart (drishti-chart: its card, its tools, the theme's colours; the crosshair follows the selected row) ----
   var chartEl = root.querySelector('[data-hx-chart]'), seriesEl = chartEl, cross = root.querySelector('[data-hx-cross]');
-  var F = window.Drishti.elements.core;
+  var F = window.Drishti.elements.values;
   function fmt(v, places) { return F.formatNumber(v, { decimals: places, minus: '-' }); }
   function spec(s) {
     var places = s.places == null ? 2 : s.places;
@@ -249,7 +249,7 @@
       annotations: nums.length ? [{ type: 'line', y: nums[0], tone: 'muted', style: 'dotted', showValue: false }] : [] };
   }
   function draw() {
-    var E = window.Drishti.elements.chart;
+    var E = window.Drishti.elements.chart_core;
     if (!chartEl || !E || !series.length) { return; }
     var s = series[field], label = root.querySelector('[data-hx-field]');
     if (label) { label.textContent = s.label; }

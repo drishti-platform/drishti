@@ -105,8 +105,8 @@
       var data = { rows: rows(paths) };
       total = data.rows.filter(function (r) { return r.field; }).length;      // the paths with a step ($ itself is not a field)
       if (outline) { outline.setData(data); applyFilter(); return; }
-      var T = window.Drishti.elements && window.Drishti.elements.tree;
-      if (!T) { host.textContent = 'The shape tree needs drishti-tree (elements/drishti-tree/drishti_tree.js).'; return; }
+      var T = window.Drishti.elements && window.Drishti.elements.tree_core;
+      if (!T) { host.textContent = 'The shape tree needs drishti-tree-core (elements/drishti-tree-core/drishti_tree_core.js).'; return; }
       outline = new T.TreeOutline(host, {
         data: data, title: 'Field', label: 'Shape of the samples', marks: marks, detail: detail, text: words,
         rowClass: function (n) { return n.data.field && opts.rowClass ? opts.rowClass(n.data.field) : null; },

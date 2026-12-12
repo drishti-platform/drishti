@@ -49,7 +49,7 @@
     empty: function (v) { return v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length); },
     num: function (v) {
       if (typeof v === 'number') { return isFinite(v) ? v : null; }
-      return typeof v === 'string' && v.trim() !== '' ? window.Drishti.elements.core.parseNumberText(v.replace(/mm$/i, 'm')) : null;
+      return typeof v === 'string' && v.trim() !== '' ? window.Drishti.elements.values.parseNumberText(v.replace(/mm$/i, 'm')) : null;
     },
     typed: function (f, v) {
       if (X.empty(v)) { return null; }
@@ -91,7 +91,7 @@
     if (numeric(f)) {
       var n = X.typed(f, v);
       if (isNaN(n)) { return String(v); }
-      var s = window.Drishti.elements.core.formatNumber(n, { maxDecimals: /0$/.test(f.fmt || '') ? 0 : f.type === 'money' ? 2 : 6, minus: '-' }), c = f.type === 'money' && vals ? ccy(f, vals) : '';
+      var s = window.Drishti.elements.values.formatNumber(n, { maxDecimals: /0$/.test(f.fmt || '') ? 0 : f.type === 'money' ? 2 : 6, minus: '-' }), c = f.type === 'money' && vals ? ccy(f, vals) : '';
       return c ? s + ' ' + c : s;
     }
     if (f.type === 'datetime') { return String(v).replace('T', ' ').slice(0, 16) + ' ' + (f.tz || 'UTC'); }
@@ -171,7 +171,7 @@
         });
     }
     wrap.appendChild(n);
-    var I = window.Drishti.elements.inputs;
+    var I = Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_forms);
     var cb = new I.Combobox(wrap, { input: n, source: source, minChars: 0, cacheSize: 0, debounceMs: f.entity && f.entity.kind ? 250 : 0, label: f.label || f.id,
       value: X.empty(value) ? null : { value: String(value), label: label(value) },
       renderOption: function (o, li) { li.setAttribute('data-value', o.value); li.appendChild(el('b', '', o.label)); if (o.label !== o.value) { li.appendChild(el('span', 'fm-entity-id', ' ' + o.value)); } } });
@@ -229,7 +229,7 @@
   /* A date or a date-and-time field (once it is in the page): drishti-inputs' date picker, or its date-and-time picker (the zone stays the
      field's own unit beside it); the field keeps its value, its input events and its focus(). Null for other fields. */
   function picker(f, n, placeholder) {
-    var I = window.Drishti.elements.inputs;
+    var I = Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_forms);
     if (f.type === 'date') { n.type = 'date'; return I.upgradeDateInput(n, { label: f.label || f.id, placeholder: placeholder }); }
     if (f.type === 'datetime') { n.type = 'datetime-local'; return I.upgradeDateTimeInput(n, { label: f.label || f.id }); }
     return null;
@@ -260,7 +260,7 @@
     }
   }
   function fieldsForm(st, fields, values, isNew, masked, onChange) {
-    var I = window.Drishti.elements.inputs, props = {}, v = {}, host = el('div', 'fm-fields');
+    var I = Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_forms), props = {}, v = {}, host = el('div', 'fm-fields');
     fields.forEach(function (f) {
       var m = !!f.masked || (masked || []).indexOf(f.id) >= 0;
       props[f.id] = schemaOf(st, f, isNew, m);

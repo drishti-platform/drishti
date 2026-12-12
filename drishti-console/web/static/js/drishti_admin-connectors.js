@@ -164,7 +164,7 @@
   // Every field is drishti-inputs' Form: the head (name, plugin, on, words) and a kind to add from the server's schemas
   // (core/admin_forms.py); the plugin's settings a Form built here from the plugin's own description (a fieldset per group, a secret a
   // masked field, a boolean or a list of values a select with the default first, the settings the plugin has no field for as rows).
-  var I = window.Drishti.elements.inputs;
+  var I = window.Drishti.elements.inputs_forms;
   var dlg = $('[data-edit-dialog]'), tabs = $$('[data-tab]', dlg), panes = $$('[data-pane]', dlg);
   var HF = I.formOf($('[data-conn-head]', dlg)), KF = I.formOf($('[data-field-of=kind]', dlg));
   var f = { yaml: $('[data-yaml]') };
@@ -418,7 +418,7 @@
       if (!k.dates.length) { tb.appendChild(el('tr', {}, [el('td', { class: 'mono', text: k.kind }), el('td', { text: '—' }), el('td', { class: 'mono', text: '0' }), el('td', { text: k.note || '' })])); }
       k.dates.forEach(function (d) {
         tb.appendChild(el('tr', {}, [el('td', { class: 'mono', text: k.kind }), el('td', { class: 'mono', text: d.date || '(undated)' }),
-          el('td', { class: 'mono ds-num', text: (k.exact ? '' : '≥ ') + window.Drishti.elements.core.formatNumber(Number(d.rows)) }), el('td', { text: k.note || '' })]));
+          el('td', { class: 'mono ds-num', text: (k.exact ? '' : '≥ ') + window.Drishti.elements.values.formatNumber(Number(d.rows)) }), el('td', { text: k.note || '' })]));
       });
     });
     host.appendChild(el('div', { class: 'tbl-wrap' }, [el('table', { class: 'tbl adm-tbl', 'data-plain': true }, [el('caption', { class: 'visually-hidden', text: 'What the connector holds' }),

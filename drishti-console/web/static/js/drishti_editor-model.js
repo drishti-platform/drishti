@@ -229,8 +229,8 @@
       edges.push({ from: b.through, to: String(b.left).split('.')[0], label: 'bridge' });
       edges.push({ from: b.through, to: String(b.right).split('.')[0], label: 'bridge' });
     });
-    window.Drishti.elements.core.load('drishti-graph').then(function (G) {
-      (G.drawGraphPanel || window.Drishti.elements.graph.drawGraphPanel)(host, { nodes: nodes, edges: edges }, { density: 'compact' });
+    window.Drishti.elements.kernel.load('drishti-graph-core').then(function (G) {
+      G.drawGraphPanel(host, { nodes: nodes, edges: edges }, { density: 'compact' });
     });
   }
 

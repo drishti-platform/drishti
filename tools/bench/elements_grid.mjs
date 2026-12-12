@@ -22,7 +22,9 @@
    their figures; a client-side pivot (two row levels, a column level, two values); the server-side row model paging through the rows.
    One JSON line at the end for the record. */
 import { performance } from 'node:perf_hooks';
-import * as G from '../../vendor/drishti-elements/3.9.0/elements/drishti-grid/src/drishti_index.js';
+import * as GM from '../../vendor/drishti-elements/4.0.0/elements/drishti-grid-model/src/drishti_index.js';
+import * as GT from '../../vendor/drishti-elements/4.0.0/elements/drishti-tables/src/drishti_index.js';
+const G = { ...GM, ...GT };
 
 const N = +(process.argv[2] || 1000000), FRAMES = +(process.argv[3] || 10000);
 const out = { rows: N, node: process.version };

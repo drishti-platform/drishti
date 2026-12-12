@@ -107,7 +107,7 @@
   // the two dates of "Why did it move?": drishti-inputs' date pickers (typed T-1, ME or 6 Nov 2026, or a calendar), any day of the source
   var dates = {from: null, to: null};
   (function () {
-    var I = window.Drishti.elements && window.Drishti.elements.inputs;
+    var I = window.Drishti.elements && window.Drishti.elements.inputs_dates;
     if (!I) { return; }
     dates.from = new I.DatePicker($("[data-pf-from-date]"), {label: "First date", businessOnly: false, shortcuts: true, placeholder: "the view's date"});
     dates.to = new I.DatePicker($("[data-pf-to-date]"), {label: "Second date", businessOnly: false, shortcuts: true, placeholder: "the same date"});

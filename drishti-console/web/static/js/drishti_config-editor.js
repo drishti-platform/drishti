@@ -25,7 +25,7 @@
   var dlg = root.querySelector('[data-propose-dialog]');
   var err = dlg.querySelector('[data-dlg-error]');
   var current = null;
-  var PF = window.Drishti.elements.inputs.formOf(dlg.querySelector('[data-propose-fields]'));   // the value and why: drishti-inputs' Form (core/admin_forms.py)
+  var PF = window.Drishti.elements.inputs_forms.formOf(dlg.querySelector('[data-propose-fields]'));   // the value and why: drishti-inputs' Form (core/admin_forms.py)
 
   function say(text, bad) { status.textContent = text; status.classList.toggle('bad', !!bad); }
   function post(url, body) {

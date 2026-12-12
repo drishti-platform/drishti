@@ -23,8 +23,26 @@
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 (function () {
   'use strict';
-  var CORE = window.Drishti.elements.core;    // the vendored Drishti Elements' sheets, by drishti-core's static root (base.html loads it first)
-  var CSS = [CORE.staticUrl('elements/drishti-grid/drishti_grid.css'), CORE.staticUrl('elements/drishti-inputs/drishti_inputs.css'), drishti_url('/static/css/drishti_records.css')];
+  var CORE = window.Drishti.elements.kernel;    // the vendored Drishti Elements' sheets, by drishti-kernel's static root (base.html loads it first)
+  var CSS = [
+    CORE.staticUrl('elements/drishti-grid-view/drishti_grid-view.css'),
+    CORE.staticUrl('elements/drishti-grid-live/drishti_grid-live.css'),
+    CORE.staticUrl('elements/drishti-grid-view/drishti_grid-cells.css'),
+    CORE.staticUrl('elements/drishti-inputs-core/drishti_inputs-core.css'),
+    CORE.staticUrl('elements/drishti-inputs-dates/drishti_inputs-dates.css'),
+    CORE.staticUrl('elements/drishti-inputs-core/drishti_inputs-core-pickers.css'),
+    CORE.staticUrl('elements/drishti-inputs-forms/drishti_inputs-forms.css'),
+    CORE.staticUrl('elements/drishti-inputs-filters/drishti_inputs-filters.css'),
+    CORE.staticUrl('elements/drishti-inputs-code/drishti_inputs-code.css'),
+    CORE.staticUrl('elements/drishti-inputs-core/drishti_inputs-core-select.css'),
+    CORE.staticUrl('elements/drishti-inputs-forms/drishti_inputs-forms-fields.css'),
+    CORE.staticUrl('elements/drishti-inputs-dates/drishti_inputs-dates-time.css'),
+    CORE.staticUrl('elements/drishti-inputs-forms/drishti_inputs-forms-live.css'),
+    CORE.staticUrl('elements/drishti-inputs-core/drishti_inputs-core-controls.css'),
+    CORE.staticUrl('elements/drishti-inputs-filters/drishti_inputs-filters-query.css'),
+    CORE.staticUrl('elements/drishti-inputs-core/drishti_inputs-core-layout.css'),
+    CORE.staticUrl('elements/drishti-inputs-forms/drishti_inputs-forms-map.css'),
+    drishti_url('/static/css/drishti_records.css')];
   var tag = document.querySelector('script[src*="drishti_records.js"]'), version = ((tag && tag.getAttribute('src')) || '').split('?')[1] || '';
   var NONE = { subscribe: function () { return function () {}; } };
 
@@ -39,7 +57,7 @@
   }
   /** Chart these rows: the held rows as the columns draw them, handed to the one chart dialog (Chart any table, drishti_table-chart.js). */
   function chart(x) {
-    var tables = (window.drishtiModules || {}).tables, grid = window.Drishti.elements && window.Drishti.elements.grid;
+    var tables = (window.drishtiModules || {}).tables, grid = window.Drishti.elements && Object.assign({}, window.Drishti.elements.grid_model, window.Drishti.elements.grid_live);
     if (!tables || !grid) { return; }
     var cols = (x.columns || []).filter(function (c) { return c.field; });
     var res = { columns: cols.map(function (c) { return { name: c.label || c.field, label: c.label || c.field, type: c.type === 'number' || c.type === 'amount' ? 'number' : 'text', key: c.type === 'id' }; }),
@@ -159,7 +177,7 @@
 
   /** Draws one table of records into host. o: {set, live, spec, rows, columns, title, offset, limit, layout, keyField, rowActions, small}. Answers the LiveSetGrid (or null). */
   function mount(host, o) {
-    var grid = window.Drishti.elements && window.Drishti.elements.grid;
+    var grid = window.Drishti.elements && Object.assign({}, window.Drishti.elements.grid_model, window.Drishti.elements.grid_live);
     if (!grid || !grid.LiveSetGrid) { host.textContent = 'The grid did not load: reload the page.'; return null; }
     styles();
     host.classList.add('rc-host');

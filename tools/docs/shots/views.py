@@ -28,7 +28,7 @@ import urllib.request
 from shotlib import ROOT, SERVER_PORT, Ctx, register, showcase
 
 shot = register("views")
-PLAYGROUND = "3.9.0"                      # the Render playground folder the console serves (static/render/<version>/)
+PLAYGROUND = "4.0.0"                      # the Render playground folder the console serves (static/render/<version>/)
 
 
 def guide_sutra() -> str:

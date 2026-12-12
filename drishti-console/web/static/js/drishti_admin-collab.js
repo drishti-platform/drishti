@@ -44,7 +44,7 @@
       .catch(function () { return { ok: false, status: 0, j: { detail: 'The console could not be reached. Try again.' } }; });
   }
   /* every form is drishti-inputs' Form from the server's schema (core/admin_forms.py); a host's form, its submit handled here */
-  var I = window.Drishti.elements.inputs;
+  var I = window.Drishti.elements.inputs_forms;
   function formOf(host, submit) { return host ? I.formOf(host, submit ? { onSubmit: submit } : {}) : null; }
   function fields(F) {                                 // what was filled in: words trimmed, blanks left out, ticks as true or false
     var o = {}, v = F.getValue();

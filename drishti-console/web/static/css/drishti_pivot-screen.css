@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 /* The pivot screen (terminal/pivot.html, drishti_pivot.js) around drishti-grid (its wells, its cells, its Explain drawer: the grid's own
-   style sheet, elements/drishti-grid/drishti_grid.css): the toolbar, switches, estimate bar, slicers and paths, the export card and the
+   style sheet, elements/drishti-grid-view/drishti_grid-view.css): the toolbar, switches, estimate bar, slicers and paths, the export card and the
    chart below; the theme's tokens for every colour, so every theme reads; a change or a comment on a figure is a mark, never colour alone. */
 .pv { padding: var(--d-sp-10) var(--d-sp-14) var(--d-sp-18); color: var(--d-ink); font-size: var(--d-fs-13); max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--d-sp-10); }
 .pv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--d-sp-6) var(--d-sp-16); }

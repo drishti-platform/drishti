@@ -32,6 +32,7 @@ from core.app import CSP
 from scratch_ports import worker_port
 from core import base_path, half_up, list_value, render_dist, screen_grid
 from core import elements_pin as _pin
+from elements_libs import CORE, INPUTS, CHART, GRID, VIEWS, bundles
 
 CONSOLE = Path(__file__).resolve().parent.parent
 WEB = CONSOLE / "web"
@@ -82,11 +83,10 @@ def console_html(vm: dict, theme: str = "", design_on: bool = True) -> str:
     view = (f'<div class="view" data-view data-kind="{ref.get("kind", "")}" data-id="{ref.get("id", "")}">'
             + str(parts.provenance_banners(vm, "live", {}, False, "")) + str(parts.vhead(vm)) + body + "</div>")
     links = "".join(f'<link rel="stylesheet" href="{_pin.static_url(s.removeprefix("static/"))}">' for s in CONSOLE_SHEETS)   # Elements' sheets from the vendored tree
-    scripts = "".join(f'<script src="{s}"></script>' for s in ("/render-test/csp.js", "/render-test/entityhref.js", _pin.URL + "/vendor/echarts/echarts.min.js", _pin.URL + "/elements/drishti-inputs/drishti_inputs.js", _pin.URL + "/elements/drishti-chart/drishti_chart.js", _pin.URL + "/elements/drishti-chart/drishti_chart-geohelper.js",
-                                                                     "/static/js/drishti_charts.js", "/static/js/drishti_view.js",
-                                                                     _pin.URL + "/elements/drishti-grid/drishti_grid.js", "/render-test/trees.js", "/render-test/chips.js"))
-    # the resize component (drishti-core) in the head: the grid's split is its handle (drishti_screen-grid.js)
-    resize = f'<link rel="stylesheet" href="{_pin.URL}/css/drishti_resize.css"><script src="{_pin.URL}/elements/drishti-core/drishti_core.js"></script>'
+    scripts = "".join(f'<script src="{s}"></script>' for s in ("/render-test/csp.js", "/render-test/entityhref.js", _pin.URL + "/vendor/echarts/echarts.min.js", *[_pin.URL + "/" + b for b in bundles(CORE, INPUTS, CHART, GRID)],
+                                                                     "/static/js/drishti_charts.js", "/static/js/drishti_view.js", "/render-test/trees.js", "/render-test/chips.js"))
+    # the resize component (drishti-resize) in the head: the grid's split is its handle (drishti_screen-grid.js)
+    resize = f'<link rel="stylesheet" href="{_pin.URL}/css/drishti_resize.css">{"".join(f'<script src="{_pin.URL}/{b}"></script>' for b in bundles(CORE))}'
     t = f' data-theme="{theme}"' if theme else ""
     return f'<!DOCTYPE html><html lang="en"{t}><head><meta charset="utf-8"><title>console</title>{links}{resize}</head><body class="terminal">{view}{scripts}</body></html>'
 
@@ -111,7 +111,7 @@ def shell_html() -> str:
     sheets = "".join(f'<link rel="stylesheet" href="{_pin.URL}/css/{n}">' for n in ("drishti_tokens.css", "drishti_states.css"))
     return ('<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta charset="utf-8"><title>shell</title><link rel="stylesheet" href="/render-test/page.css">' + sheets + '</head><body>'
             '<div id="host"></div><script src="/render-test/csp.js"></script>'
-            f'<script src="{_pin.URL}/elements/drishti-core/drishti_core.js"></script><script src="{_pin.URL}/elements/drishti-views/drishti_views.js"></script>'
+            + "".join(f'<script src="{_pin.URL}/{b}"></script>' for b in bundles(CORE, VIEWS)) +
             '<script type="module" src="/render-test/shell.js"></script></body></html>')
 
 
@@ -120,7 +120,7 @@ SHELL_JS = """
 const E = window.Drishti.elements;
 const q = new URLSearchParams(location.search);
 const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
-const part = await E.core.loadPart('drishti-views', 'shell');
+const part = await E.kernel.load('drishti-views-shell');
 const routes = { home: '/', approvals: '/approvals', bell: '/inbox', enter: '/t', signIn: '/login', command: '/go?q={q}' };
 window.__shell = new part.Shell(document.getElementById('host'), { model: vm.shellModel, page: vm.shellPage || null, routes: routes, fromParam: 'from', mainId: 'main' });
 window.__rendered = true;
@@ -128,9 +128,9 @@ window.__rendered = true;
 
 
 CSP_JS = "window.__csp = []; document.addEventListener('securitypolicyviolation', function (e) { window.__csp.push(e.violatedDirective + ' ' + e.blockedURI); });"
-# the console's tables with children, drawn as drishti_tree-rows.js draws them (drishti-tree's treeTables), without its nested pivots
+# the console's tables with children, drawn as drishti_tree-rows.js draws them (drishti-tree-grid's treeTables), without its nested pivots
 TREES_JS = ("(function () { var E = window.Drishti && window.Drishti.elements; if (E && document.querySelector('table.tbl-tree')) {"
-            " E.core.load('drishti-tree').then(function (T) { T.treeTables(document, { scope: location.pathname }); }); } })();")
+            " E.kernel.load('drishti-tree-grid').then(function (T) { T.treeTables(document, { scope: location.pathname }); }); } })();")
 
 # where a record of a kind opens, as the console's drishti_app.js answers it from the published link map (the page's drishti-links meta): the default template, as env()'s entity_href
 # has it. The console's map script (drishti_charts.js) asks it for every place it links, so without it a map with links fails to draw ("No regions available").
@@ -139,7 +139,7 @@ ENTITY_HREF_JS = ("window.Drishti = window.Drishti || {}; window.Drishti.entityH
                   " window.Drishti.pagePath = function (kind, id) { return '/v/' + encodeURIComponent(String(kind)) + '/' + encodeURIComponent(String(id)); };")
 
 # the list values the macros wrote (span[data-drishti-chips]) as chips, as drishti_app.js upgrades them on every console page
-CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && window.Drishti.elements.core; if (C && C.upgradeChips) { C.upgradeChips(document); } })();"
+CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && Object.assign({}, window.Drishti.elements.kernel, window.Drishti.elements.values, window.Drishti.elements.visual, window.Drishti.elements.keys, window.Drishti.elements.resize, window.Drishti.elements.app); if (C && C.upgradeChips) { C.upgradeChips(document); } })();"
 
 #: the test route table (i9d lane S1): the pages a real shadow Sutra links to by name (a ``RouteRef``), as the console addresses them. It mirrors Drishti.ROUTES
 #: (drishti_app.js) and names the console pages the Sutras reach; an argument not written into the address (``{name}``) is appended as a query
@@ -162,7 +162,7 @@ def paint_html(whole: bool = False) -> str:
     """The page of a real shadow (i9d lane S1): Drishti Elements' painter draws the compiled ViewModel directly (the console's renderer library passes no route hook yet, so it
     cannot draw a ``RouteRef``); ``whole`` puts the Elements ``Shell`` around the painted view, as a host page does, so the section tabs sit where the Shell draws them."""
     links = "".join(f'<link rel="stylesheet" href="{_pin.static_url(sheet.removeprefix("static/"))}">' for sheet in CONSOLE_SHEETS)
-    scripts = "".join(f'<script src="{src}"></script>' for src in ("/render-test/csp.js", _pin.URL + "/elements/drishti-core/drishti_core.js", _pin.URL + "/elements/drishti-views/drishti_views.js"))
+    scripts = "".join(f'<script src="{src}"></script>' for src in ("/render-test/csp.js", *[_pin.URL + "/" + b for b in bundles(CORE, VIEWS)]))
     host = '<div id="shellhost"></div>' if whole else '<div id="host"></div>'
     return (f'<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta charset="utf-8"><title>paint</title><link rel="stylesheet" href="/render-test/page.css">{links}</head><body>'
             f'{host}{scripts}<script type="module" src="/render-test/{"shellpage" if whole else "paint"}.js"></script></body></html>')
@@ -177,7 +177,7 @@ PAINT_JS = routes_js() + """
 const E = window.Drishti.elements;
 const q = new URLSearchParams(location.search);
 const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
-const V = await E.core.load('drishti-views');
+const V = await E.kernel.load('drishti-views-core');
 const paintInto = async (host) => {
   const handle = V.paint(host, vm, { shadow: false, validate: 'warn', complete: true, headingLevel: 1, panelLevel: Number(q.get('pl')) || undefined, links: { href: () => null, route: routeHref, help: (p) => '/help/panels#' + p.kind } });
   await handle.ready;
@@ -186,7 +186,7 @@ const paintInto = async (host) => {
 """
 #: the whole page: the Shell part draws the chrome from the captured model and the page's asks (``page:``); the painter draws the body in the Shell's main region
 SHELLPAGE_JS = PAINT_JS + """
-const part = await E.core.loadPart('drishti-views', 'shell');
+const part = await E.kernel.load('drishti-views-shell');
 const body = document.createElement('div');
 body.id = 'host';
 const routes = { home: '/', approvals: '/approvals', bell: '/inbox', enter: '/t', signIn: '/login', command: '/go?q={q}' };

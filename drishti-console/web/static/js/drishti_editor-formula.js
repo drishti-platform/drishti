@@ -42,7 +42,7 @@
    * ({@code apply(doc, path, value)}), each focus tells the editor where the cursor is (a field's hook data-path). */
   E.liveForm = function (ctx, cls, label, schema, value, apply) {
     var host = ctx.h('div', { class: cls });
-    var f = new window.Drishti.elements.inputs.Form(host, { schema: { type: 'object', properties: schema }, value: value, live: true, layout: 'columns', label: label, pathAttr: 'data-form-path' });
+    var f = new window.Drishti.elements.inputs_forms.Form(host, { schema: { type: 'object', properties: schema }, value: value, live: true, layout: 'columns', label: label, pathAttr: 'data-form-path' });
     f.on('change', function (e) { ctx.change(function (d) { apply(d, e.path, e.value); }, e.path); });
     host.addEventListener('focusin', function (e) { var p = e.target.getAttribute && e.target.getAttribute('data-path'); if (p) { ctx.focus(p); } });
     return host;
@@ -55,7 +55,7 @@
    * {@code o}: {label, rows, id(row), rowData(row) -> data-* of the row, columns: [{field, header, width, set, options, editor, render(row,
    * doc) -> Node (a cell drawn by the host: a button, a computed word)}]}. Answers the box (its grid as box.grid). */
   E.rowGrid = function (ctx, key, o) {
-    var G = window.Drishti.elements.grid, ro = !ctx.S || ctx.S.readOnly;
+    var G = window.Drishti.elements.grid_view, ro = !ctx.S || ctx.S.readOnly;
     var box = ctx.h('div', { class: 'ed-rowgrid', 'data-rowgrid': key });
     var byField = {};
     var cols = o.columns.map(function (c) {
@@ -86,7 +86,7 @@
     if (el.getAttribute('data-di-code')) { return el; }
     el.drishtiCodeOptions = { complete: E.complete(names) };
     el.setAttribute('data-di-code', 'rachana');
-    if (el.isConnected) { window.Drishti.elements.inputs.upgradeCodeArea(el); }   // else drishti-inputs makes it one as it arrives in the page
+    if (el.isConnected) { window.Drishti.elements.inputs_code.upgradeCodeArea(el); }   // else drishti-inputs makes it one as it arrives in the page
     return el;
   };
 })();

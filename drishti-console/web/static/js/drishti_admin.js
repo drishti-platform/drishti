@@ -101,7 +101,7 @@
   function api(user, action, body) { return post(drishti_url('/admin/api/users/') + encodeURIComponent(user) + '/' + action, body); }
   function done(res, text) { if (res.ok) { say(msg, text); setTimeout(function () { location.reload(); }, 500); } else { say(msg, Drishti.drsMessage(res.body), true); } }
 
-  var F = window.Drishti.elements.inputs.formOf(root.querySelector('[data-user-fields]'));   // the server's schema (core/admin_forms.py)
+  var F = window.Drishti.elements.inputs_forms.formOf(root.querySelector('[data-user-fields]'));   // the server's schema (core/admin_forms.py)
   var start = JSON.parse(JSON.stringify(F.values)), hasPacks = !!F.schema.properties.packs;
 
   function open(user) {
@@ -187,7 +187,7 @@
     var bd = e.target.closest('[data-purge-date]');
     if (bd) {
       var name = bd.getAttribute('data-purge-date');
-      var DF = window.Drishti.elements.inputs.formOf(root.querySelector('[data-purge-date-for="' + name + '"]')), day = DF && DF.getField('date');
+      var DF = window.Drishti.elements.inputs_forms.formOf(root.querySelector('[data-purge-date-for="' + name + '"]')), day = DF && DF.getField('date');
       if (!day) { status.textContent = 'Choose the business date to purge from ' + name + ' first.'; if (DF) { DF.focusField('date'); } return; }
       purge(bd, name, day);
       return;

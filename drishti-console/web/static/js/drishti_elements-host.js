@@ -21,11 +21,11 @@
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 (function () {
   'use strict';
-  var E = window.Drishti && window.Drishti.elements, core = E && E.core;
+  var E = window.Drishti && window.Drishti.elements, core = E && E.kernel;
   if (!core || !core.configure) { return; }
   core.configure({ endpoints: { live: '/api/rdp', changes: '/api/changes', pivotPage: '/pivot', capabilities: '/api/v1/data/capabilities' } });
-  var own = drishti_url('/static/elements/');          // drishti-core installed drishti_url (the console's URL sub-path)
-  [['drishti-insight', ['drishti-core']]].forEach(function (l) {
+  var own = drishti_url('/static/elements/');          // drishti-kernel installed drishti_url (the console's URL sub-path)
+  [['drishti-insight', ['drishti-kernel']]].forEach(function (l) {
     var short = l[0].replace('drishti-', '');
     core.register(l[0], { base: own, bundle: l[0] + '/drishti_' + short + '.js', requires: l[1], module: 'core' });
   });

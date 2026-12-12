@@ -106,7 +106,7 @@
   if (!root) { return; }
   var msg = root.querySelector('[data-msg]'), dlg = root.querySelector('[data-dialog]'), form = root.querySelector('[data-form]');
   var dmsg = root.querySelector('[data-dlg-msg]'), editing = null;
-  var F = window.Drishti.elements.inputs.formOf(root.querySelector('[data-role-fields]'));   // the server's schema (core/admin_forms.py)
+  var F = window.Drishti.elements.inputs_forms.formOf(root.querySelector('[data-role-fields]'));   // the server's schema (core/admin_forms.py)
   var POWERS = ['raw', 'author', 'approve', 'admin', 'calc', 'edit', 'layout'];
   var PERMISSIONS = Object.keys((F.schema.properties.permissions || {}).properties || {});   // the module permissions (core/admin_forms.py)
 

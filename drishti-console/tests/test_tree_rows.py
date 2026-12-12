@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 
 from core import elements_pin
+from elements_libs import CORE, INPUTS, CHART, GRID, TREE, bundles, sheets as elements_sheets
 from core.export import panel_rows
 
 STATIC = Path(__file__).resolve().parent.parent / "web" / "static" / "js"
@@ -110,15 +111,17 @@ ORIGIN = "http://tree.test"
 
 
 def _drive(browsers, body_html, steps, ready=".dt-tp"):
-    """Opens a page holding the panel, drishti-core, drishti-inputs, drishti-chart and drishti-grid (the grid requires both), drishti-tree
+    """Opens a page holding the panel, the core, inputs, chart and grid libraries (the grid requires both), the tree libraries
     and the tree rows (Playwright: the grid draws on animation frames, which a real page runs), then runs ``steps(page)``; no error may
     reach the page. Elements' files are the vendored release's (core/elements_pin.py)."""
     lib = elements_pin.static_path
-    files = {"/core.js": lib("elements/drishti-core/drishti_core.js"), "/inputs.js": lib("elements/drishti-inputs/drishti_inputs.js"),
-             "/chart.js": lib("elements/drishti-chart/drishti_chart.js"), "/grid.js": lib("elements/drishti-grid/drishti_grid.js"),
-             "/tree.js": lib("elements/drishti-tree/drishti_tree.js"), "/rows.js": STATIC / "drishti_tree-rows.js",
-             "/grid.css": lib("elements/drishti-grid/drishti_grid.css"), "/tree.css": lib("elements/drishti-tree/drishti_tree.css")}
-    html = ('<!doctype html><html><head><link rel="stylesheet" href="/grid.css"><link rel="stylesheet" href="/tree.css"></head><body>'
+    libs = bundles(CORE, INPUTS, CHART, GRID, TREE)
+    files = {f"/{p.split('/')[-1]}": lib(p) for p in libs}
+    files["/rows.js"] = STATIC / "drishti_tree-rows.js"
+    sheets_ = elements_sheets(GRID, TREE)
+    for p in sheets_:
+        files["/" + p.split("/")[-1]] = lib(p)
+    html = ('<!doctype html><html><head>' + "".join(f'<link rel="stylesheet" href="/{p.split("/")[-1]}">' for p in sheets_) + '</head><body>'
             + body_html + "".join(f'<script src="{k}"></script>' for k in files if k.endswith(".js")) + "</body></html>")
 
     async def route(r):

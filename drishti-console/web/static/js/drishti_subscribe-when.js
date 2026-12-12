@@ -23,7 +23,7 @@
   var form = document.querySelector('[data-subscribe-form]');
   var raw = form && form.elements.schedule;
   var host = form && form.querySelector('[data-when-form]');
-  var I = window.Drishti.elements && window.Drishti.elements.inputs;
+  var I = window.Drishti.elements && window.Drishti.elements.inputs_forms;
   if (!form || !raw || !host || !I) { return; }
   var shown = form.querySelector('[data-when-says]');
   var DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], DAY_WORDS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];

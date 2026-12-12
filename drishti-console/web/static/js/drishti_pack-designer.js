@@ -22,7 +22,7 @@
   'use strict';
   var root = document.querySelector('[data-pack-designer]');
   if (!root) { return; }
-  var E = window.Drishti.elements, C = E.core, I = E.inputs, G = E.grid;
+  var E = window.Drishti.elements, C = E.values, I = E.inputs_core, G = E.grid_view;
   var $ = function (s) { return root.querySelector(s); };
   var BASE = drishti_url('/build/pack/api/ws');
   var ORDERS = { kind: ['data', 'kind', 'source', 'design', 'finalize', 'deploy'], source: ['data', 'map', 'layout', 'finalize', 'deploy'] };

@@ -33,7 +33,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, body: b }; }); });
   }
   function problem(b, fallback) { return (b.code ? b.code + ' ' : '') + (b.detail || fallback); }
-  var I = window.Drishti.elements.inputs;
+  var I = window.Drishti.elements.inputs_forms;
   function formIn(sel) { return I.formOf($(sel + ' [data-di-form]') || $(sel + '[data-di-form]')); }
   function lines(s) { return s.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
   function csv(s) { return s.split(',').map(function (x) { return x.trim(); }).filter(Boolean); }

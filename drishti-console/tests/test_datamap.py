@@ -32,7 +32,7 @@ def test_the_map_draws_every_kind_the_server_infers_with_counts_joins_and_a_find
     page = client.get("/datamap").text
     for text in ("data-datamap", 'data-view="map"', 'data-layout="grouped"', "Data map", "DATAMAP", "15,000", "computed", "data-graph",
                  "1 finding", "Trade.PORTFOLIO → Book: 1 of 4 ids match (25%)", ">Trades<", ">Organisation<", "data-chip-set=\"counterparty-risk\"", "drishti_datamap.js",
-                 "drishti_datamap.css", "drishti-graph/drishti_graph.js", "drishti-graph/drishti_graph.css", 'data-set-view="cards"', 'data-chip-set="trades"',
+                 "drishti_datamap.css", "drishti-graph-core/drishti_graph_core.js", "drishti-graph-core/drishti_graph-core.css", 'data-set-view="cards"', 'data-chip-set="trades"',
                  "stored in the lake", "computed on demand"):
         assert text in page, text
     assert "<svg" not in page.split("data-datamap", 1)[1].split("data-pane=\"cards\"", 1)[0], "the map is drishti-graph's, not a drawn svg"

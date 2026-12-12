@@ -1,0 +1,25 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The reports tutorial, Part B: the counterparties of the counterparty-risk model cp-risk, the dimension both facts reach. Its name is masked for roles that may not see it.
+rachana: 3
+table: bi.cp_risk_counterparties
+version: 1.0.0
+title: Counterparties
+description: One row per counterparty, with its sector.
+from: { kind: counterparty, connector: reference-store }
+columns:
+  NAME:   { path: "$.NAME", type: string, masked: true }
+  SECTOR: { path: "$.SECTOR", type: string }
+materialize: on-load

@@ -394,7 +394,7 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
   (a user with the `viewer` role and the address `vera@example.com`); [Part E](#part-e--scheduled-searches-and-subscriptions) for how the **Reports** page lists subscriptions.
 - A personal token **reads** and writes BI items, but it never calls your own
   `/me/...` addresses (subscriptions, alerts): those are made in the console, and steps 31 and 34 say so.
-- Three small files in [data/](../../tutorials/data/): [trades-daily.dataset.yaml](../../tutorials/data/trades-daily.dataset.yaml) (a dataset that refreshes itself),
+- Three small files in [data/](../../tutorials/data/): [trades-daily.table.yaml](../../tutorials/data/trades-daily.table.yaml) (a dataset that refreshes itself),
   [trades-daily.model.yaml](../../tutorials/data/trades-daily.model.yaml) (the model over it) and [desk-check.report.yaml](../../tutorials/data/desk-check.report.yaml) (a report that
   says what its numbers must be).
 - Mail is **optional**. Steps 31 and 32 run without it and show what happens; step 33 shows it working with a catcher on your own machine (a small script that ships with this tutorial).
@@ -437,7 +437,7 @@ yet), and **as YAML** (what the UI writes, which you can keep in git).
 ### Step 30 · A dataset that refreshes itself
 
 A dataset keeps its rows in layers it builds from the source. They are rebuilt when a data load arrives (tutorial 12), when someone
-asks, and on a **schedule** set on the dataset. A dataset is one table of the **model layer** (`rachana: 2`): it says where the rows come from and
+asks, and on a **schedule** set on the dataset. A dataset is a table of the **table layer** (`rachana: 3`): it says where the rows come from and
 what one row is, and its measures live in a **model** over it ([BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)).
 
 **In the UI** there are two ways to set the schedule, and neither needs the YAML:
@@ -454,25 +454,24 @@ what one row is, and its measures live in a **model** over it ([BI_GUIDE.md sect
 You should see the form (*Business days at*, a time, **Set a schedule**) and one row, `dataset`, rebuilt *when data loads*: the only refresh a dataset has
 until you give it a schedule.
 
-**The YAML** (what both of them write) is the tutorial's dataset over the trades, [data/trades-daily.dataset.yaml](../../tutorials/data/trades-daily.dataset.yaml). The line
+**The YAML** (what both of them write) is the tutorial's dataset over the trades, [data/trades-daily.table.yaml](../../tutorials/data/trades-daily.table.yaml). The line
 that matters is `refresh:`:
 
 ```yaml
-rachana: 2
-expressions: 2
-dataset: trades-daily
+rachana: 3
+table: bi.trades_daily
 version: 1.0.0
 title: Trades refreshed daily
 description: The trades by desk, rebuilt on their own at 06:30 on business days.
-source: { connector: risk-store, kind: trade-valuation }
-grain: { says: "One row per trade per business date", keys: [TRADE_ID] }
-refresh: "business-days 06:30"      # a schedule (daily 06:00, hourly, cron ...) or after-load: when the layers are rebuilt without anyone asking
+from: { kind: trade-valuation, connector: risk-store }
+keys: [TRADE_ID]
 columns:
-  TRADE_ID:  { type: string, role: key }
-  DESK:     { type: string }
-  CURRENCY: { type: string }
-  NOTIONAL: { type: decimal, format: amount0 }
-  MTM:      { type: decimal, format: signed0 }
+  TRADE_ID: { path: "$.TRADE_ID", type: string, role: key, key: true }
+  DESK:     { path: "$.DESK", type: string }
+  CURRENCY: { path: "$.CURRENCY", type: string }
+  NOTIONAL: { path: "$.NOTIONAL", type: decimal, format: amount0 }
+  MTM:      { path: "$.MTM", type: decimal, format: signed0 }
+refresh: { schedule: "business-days 06:30" }      # a schedule (daily 06:00, hourly, cron ...) or on-load: when the table is rebuilt without anyone asking
 ```
 
 The rows are the `markets-pack` pack's **trade valuations** (`risk-store` is its Delta connector, the table `risk/trade-valuation` that
@@ -483,13 +482,12 @@ when data arrives; `{ schedule: "daily 06:00", on-load: true }` does both. The m
 reads it as its one fact and adds three measures:
 
 ```yaml
-rachana: 2
-expressions: 2
+rachana: 3
 model: trades-daily
 version: 1.0.0
 title: Trades daily
-datasets:
-  trade: { dataset: trades-daily, role: fact }
+tables:
+  trade: { table: bi.trades_daily, role: fact }
 measures:
   Notional: { expr: "sum(trade.NOTIONAL)", format: amount0 }
   MTM:      { expr: "sum(trade.MTM)", format: signed0 }
@@ -497,7 +495,7 @@ measures:
 security:
   rows:
     trade:
-      - { role: [admin, risk, bi-writer], where: "True" }
+      - { role: [admin, risk, bi-writer], where: "true" }
 ```
 
 **From the command line** put both files in the workspace, publish them, and ask for the dataset's refresh state (`bi item new` reads the kind from the
@@ -506,7 +504,7 @@ file name; the ids differ on your machine):
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```text
-$ python3 tools/drishti.py bi item new economics-desk docs/tutorials/data/trades-daily.dataset.yaml
+$ python3 tools/drishti.py bi item new economics-desk docs/tutorials/data/trades-daily.table.yaml
 bi-c767a5fd15  dataset  Trades refreshed daily  draft in Economics desk
 
 $ python3 tools/drishti.py bi catalogue publish bi-c767a5fd15 --note "refreshes itself on business mornings"

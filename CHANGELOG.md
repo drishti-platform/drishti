@@ -17,6 +17,7 @@
 
 ## Unreleased (i10b)
 
+- **Tutorial sample files in the table layer:** the tutorials' old-form models and datasets (`rachana: 2`, `datasets:`, `dataset:`), which BI refuses (`DRS-9196`), are now `rachana: 3` tables and models: `rates-trades`, `trades-daily` and `cp-table` as `*.table.yaml`, new `cp-risk-netting-sets` and `cp-risk-counterparties` tables for `cp-risk`, and the models `trades-model`, `trades-daily`, `cp-risk` and `desk-params` over them (`cp-risk` no longer joins a desk dimension; no report used it). `TutorialDataTest` parses and checks every one of them; the tutorial shot scripts and `bi item new` (kind `table`) follow.
 - **Behaviour change, model query:** a `top` filter is now ranked inside the `having` conditions as well as the `where` filters (`MqCompiler`: the top's own grouped request carries the having filters, applied at the top field's grain). Before, the top-N was picked first and the having removed groups afterwards, so a query such as top 10 by exposure with `Trades > 0` could return fewer rows than N, or none. Callers that combined `top` with `having` now get up to N rows from the passing groups; queries without a `having` are unchanged.
 
 ## 2.9.11.i10a (2026-12-11)

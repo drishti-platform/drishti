@@ -13,22 +13,19 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The reports tutorial, Part B: one model with two facts. Trades (one row per trade) and netting sets (one row per netting set) are facts; the counterparty and the desk
-# are the dimensions they share or reach. A measure from each fact is aggregated alone at the question's grain, then the answers are joined: the totals
+# is the dimension they share. A measure from each fact is aggregated alone at the question's grain, then the answers are joined: the totals
 # stay the true ones. The model designer writes this file when you follow the tutorial in the UI; the CLI path creates it from here.
-rachana: 2
-expressions: 2
+rachana: 3
 model: cp-risk
 version: 1.0.0
 title: Counterparty P&L and exposure
-datasets:
-  trade: {dataset: rates-trades@^1, role: fact}     # every trade's valuation (MTM, P&L) from every source system
-  netting_set: {dataset: counterparty-exposure-official-netting-sets@^1, role: fact}   # the computed exposure of each netting set
-  counterparty: {dataset: pack.core.counterparty@^1, role: dimension}
-  desk: {dataset: pack.core.desk@^1, role: dimension}
+tables:
+  trade: { table: bi.rates_trades, role: fact }                 # every trade's valuation (MTM, P&L)
+  netting_set: { table: bi.cp_risk_netting_sets, role: fact }   # the computed exposure of each netting set
+  counterparty: { table: bi.cp_risk_counterparties, role: dimension }
 relationships:
-  - {from: trade.COUNTERPARTY, to: counterparty.id, suggested: {from: pack-reference}}
-  - {from: netting_set.COUNTERPARTY, to: counterparty.id, suggested: {from: pack-reference}}
-  - {from: trade.DESK, to: desk.id, suggested: {from: pack-reference}}
+  - { from: trade.COUNTERPARTY, to: counterparty.id }
+  - { from: netting_set.COUNTERPARTY, to: counterparty.id }
 measures:
   MTM: {expr: sum(trade.MTM), format: signed0}
   P&L 1d: {expr: sum(trade.PNL_1D), format: signed0}
@@ -40,10 +37,9 @@ security:
   rows:
     trade:
       - {role: desk-head, where: trade.DESK in user.desks}
-      - {role: risk, where: 'True'}
-      - {role: admin, where: 'True'}
+      - {role: risk, where: "true"}
+      - {role: admin, where: "true"}
   masked: [counterparty.NAME]
   may-see-all:
     netting_set: [desk-head]
     counterparty: [desk-head]
-    desk: [desk-head]

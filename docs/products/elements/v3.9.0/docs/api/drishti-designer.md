@@ -18,7 +18,7 @@
 
 The designer kit: the layout canvas over a layout model (grid or flow: place, move, resize with snap, multi-select, align, distribute, z-order, groups, copy and paste, a phone's order, the keys, undo and redo on one command stack), the palette, the inspector (a form from a schema), the outline (drishti-tree's, drag to re-order or re-parent), the YAML pane kept in step with the model both ways (completion and lint from a JSON Schema) and the designer shell (three panes, Visual / YAML / Both, versions, Validate, Preview, History, Impact, Propose for review)
 
-Bundle `elements/drishti-designer/drishti_designer.js`, global `Drishti.elements.designer`, declarations `elements/drishti-designer/drishti-designer.d.ts`; layer 5, stability stable, since before 3.7.0, bundle 146,640 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-designer/drishti_designer.js`, global `Drishti.elements.designer`, declarations `elements/drishti-designer/drishti-designer.d.ts`; layer 5, stability stable, since before 3.7.0, bundle 161,410 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -1463,6 +1463,95 @@ The deepest path whose lines hold a line (the item a click in the YAML belongs t
 
 Returns `string`.
 
+### `setKey(text, path, key, value)`
+
+The value of a key of a map, patched into the text: the key's own lines are replaced, or the key is added at the end of the map; every other line keeps its bytes (line endings, BOM, a missing final newline).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `string` |  |
+| `path` | `string` | the map ('' = the document) |
+| `key` | `string` |  |
+| `value` | `*` | plain values; only this node is written |
+
+Returns `{text: string}\|{error: string}`: the error in words ("edit it in Advanced") when the target is written in flow style, holds an anchor or the text has several documents.
+
+### `setKeyText(text, path, key, lines)`
+
+setKey with the lines already written (`key: value` and what follows, at column 0): a host that writes its values in its own style.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `string` |  |
+| `path` | `string` | the map ('' = the document), written as yamlRanges writes one: pages[0].panels[1] |
+| `key` | `string` |  |
+| `lines` | `string[]` |  |
+
+Returns `{text: string}\|{error: string}`.
+
+### `removeKey(text, path, key)`
+
+A key of a map taken out of the text (its lines only).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `string` |  |
+| `path` | `string` | the map ('' = the document) |
+| `key` | `string` |  |
+
+Returns `{text: string}\|{error: string}`.
+
+### `insertItem(text, listPath, at, value)`
+
+A new item put into a block list of the text, before item `at` (at = the length: at the end); a list that is not there yet is made, an empty `[]` becomes a block list.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `string` |  |
+| `listPath` | `string` | the list, written as yamlRanges writes one: pages[0].panels |
+| `at` | `number` |  |
+| `value` | `*` | plain values; only this node is written, indented to its place |
+
+Returns `{text: string}\|{error: string}`.
+
+### `insertItemText(text, listPath, at, lines)`
+
+insertItem with the item's lines already written (the first starts with "- "), at column 0: a host that writes its items in its own style.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `string` |  |
+| `listPath` | `string` |  |
+| `at` | `number` |  |
+| `lines` | `string[]` |  |
+
+Returns `{text: string}\|{error: string}`.
+
+### `removeItem(text, listPath, at)`
+
+An item of a block list taken out of the text (its lines only).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `string` |  |
+| `listPath` | `string` |  |
+| `at` | `number` |  |
+
+Returns `{text: string}\|{error: string}`.
+
+### `moveItem(text, listPath, from, to)`
+
+An item of a block list moved so it ends at index `to`: its lines are cut and put back, nothing else is touched.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `string` |  |
+| `listPath` | `string` |  |
+| `from` | `number` |  |
+| `to` | `number` |  |
+
+Returns `{text: string}\|{error: string}`.
+
 ## drishti_yaml-assist.js
 
 ### `RACHANA_FUNCTION_ARGS`
@@ -2040,6 +2129,18 @@ A modal dialog with a title and a body (its first field focused; focus goes back
 
 Returns `HTMLDialogElement`.
 
+#### `DesignerShell.confirm(title, text, o)`
+
+A question on the shell's dialog, answered by a button: true for the first (`yes`), false for the second (`no`), for Escape, and for the dialog closing any other way (the asker is never left waiting). The focus goes to `no`, the safe answer.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `title` | `string` |  |
+| `text` | `string` |  |
+| `[o]` | `{yes?: string, no?: string}` | the words of the two buttons |
+
+Returns `Promise&lt;boolean&gt;`.
+
 #### `DesignerShell.closeDialog()`
 
 Closes the dialog (the focus goes back where it was).
@@ -2056,6 +2157,62 @@ Propose for review (four eyes): a note for the reviewer, then submit(note) files
 | `submit` | `function(string): Promise&lt;*&gt;` |  |
 
 Returns `void`.
+
+## drishti_pane-layout.js
+
+### `PANE_IDS`
+
+The panes, in reading order.
+
+### `PANE_ARRANGEMENTS`
+
+The arrangements: each pane's place and share of the width (fr) when the window is wide. Places: column, tab, dock, bar.
+
+### `PANE_DEFAULT`
+
+The default arrangement.
+
+### `PANE_BREAKPOINTS`
+
+The window widths (px) at which the places change: below phone every pane is stacked; below tablet fields and properties are drawers.
+
+### `PANE_PHONE_ORDER`
+
+The stacked order on a phone: the words, the page, then what describes them.
+
+### `paneSize(width)`
+
+The size class of a window width.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `width` | `number` | px |
+
+Returns `string`: 'phone', 'tablet' or 'wide'.
+
+### `layoutFor(arrangement, width, open)`
+
+What to draw: every pane with its place, whether it shows, and the columns.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `arrangement` | `string` | 'A', 'B' or 'C' (anything else is the default) |
+| `width` | `number` | the window width in px |
+| `[open]` | `{tab?: string, advanced?: boolean, passage?: boolean, drawers?: string[]}` | the tab shown in A ('page' or 'passage'), the advanced dock on or off, the passage dock opened (C), the drawers opened (tablet: at most ONE shows, the last named; two 340 px drawers would cover a 700 px window) |
+
+Returns `{arrangement: string, size: string, panes: Array&lt;{id: string, place: string, visible: boolean, fr: number}&gt;, columns: string[], shell: string}`.
+
+### `nextPane(layout, current, dir)`
+
+The pane the cycling key goes to: the panes that show, and the drawers (reaching one opens it), in reading order, round and round.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `layout` | `{panes: Array&lt;{id: string, place: string, visible: boolean}&gt;}` | layoutFor's answer |
+| `current` | `?string` | the pane that has the focus |
+| `[dir=1]` | `number` | 1 forward, -1 back |
+
+Returns `?string`.
 
 ## drishti_designer-element.js
 

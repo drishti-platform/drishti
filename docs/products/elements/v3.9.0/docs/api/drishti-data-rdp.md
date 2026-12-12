@@ -18,7 +18,7 @@
 
 The Drishti Data Protocol client: a grid's rows from a server that speaks it (pages, filters, sorts, Arrow or NDJSON, a followed change feed), the graph and live-set helpers, and the wire
 
-Bundle `elements/drishti-data-rdp/drishti_data_rdp.js`, global `Drishti.elements.data_rdp`, declarations `elements/drishti-data-rdp/drishti-data-rdp.d.ts`; layer 3, stability stable, since 3.7.0, bundle 51,977 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-data-rdp/drishti_data_rdp.js`, global `Drishti.elements.data_rdp`, declarations `elements/drishti-data-rdp/drishti-data-rdp.d.ts`; layer 3, stability stable, since 3.7.0, bundle 52,681 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

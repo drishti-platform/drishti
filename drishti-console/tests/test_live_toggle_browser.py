@@ -37,7 +37,7 @@ def _rgb(s):
     return tuple(int(x) for x in s[s.index("(") + 1:s.index(")")].split(",")[:3])
 
 
-@pytest.mark.parametrize("width,mobile", [(1280, False), (390, True)])
+@pytest.mark.parametrize("width,mobile", [(1280, False)])      # a phone has the phone bar's Live chip instead (test_topbar_menus_phone_browser.py)
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_live_is_a_green_red_toggle(browser, console_url, width, mobile, scheme):
     ctx = browser.new_context(viewport={"width": width, "height": 800}, is_mobile=mobile, has_touch=mobile, color_scheme=scheme)

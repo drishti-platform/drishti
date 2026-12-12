@@ -67,7 +67,7 @@ The index repository's `COMPATIBILITY.md` row `i10a` lists the same tags.
 - **A cluster node's `lake: demo`** is the data folder's own demo lake, shared by every node that names it. An application's cluster file (Banking's `deploy/stack/banking-stack.yaml`) uses it.
 - **A module install merges into the site's distribution** (`tools/distmerge.py`), never replacing the base set; Banking's and Rūpaka's `tools/app.py install` call it.
 - **New settings**: `drishti.commands.suggest-grace`. Coordinates, not settings, changed: every product's Maven group id now starts with `com.ash.drishtiplatform` (for example `com.ash.drishtiplatform.lake`) (a build that names the old ones stops with the artefact it cannot find).
-- **Windows**: `docs/WINDOWS_DEPLOYMENT_i10a.md` (and PDF) is the numbered, PowerShell-only walkthrough with no `.exe`; each application has its own (Banking 1.1.0, Rūpaka 0.9.0, Genomics 0.1.2, GenUI sample 1.2.2). The files it unpacks are
+- **Windows**: `docs/WINDOWS_DEPLOYMENT.md` (and PDF) is the numbered, PowerShell-only walkthrough with no `.exe`; each application has its own (Banking 1.1.0, Rūpaka 0.9.0, Genomics 0.1.2, GenUI sample 1.2.2). The files it unpacks are
   the release assets of the platform release (the index repository's `make_bundle.py` makes them): `drishti-platform-i10a-source.zip` (the framework), `drishti-banking-1.1.0-source.zip`, `drishti-rupaka-0.9.0-source.zip`,
   `drishti-genomics-0.1.2-source.zip`, and `drishti-platform-i10a-wheels-windows-x64-py313.zip` (the offline wheel pack for Python 3.13 on Windows x64), with `SHA256SUMS.txt`.
 
@@ -94,7 +94,7 @@ The index repository's `COMPATIBILITY.md` row `i10a` lists the same tags.
 ## Upgrade steps from i9f
 
 1. Back up the data folder, stop the server, put the new release beside the old, start it on the same data folder. No migration step is run.
-2. Read the [Deployment and QA guide](docs/DEPLOYMENT_AND_QA_GUIDE.md) section 4.1 (starting from a clean state) and, on Windows, [WINDOWS_DEPLOYMENT_i10a.md](docs/WINDOWS_DEPLOYMENT.md).
+2. Read the [Deployment and QA guide](docs/DEPLOYMENT_AND_QA_GUIDE.md) section 4.1 (starting from a clean state) and, on Windows, [WINDOWS_DEPLOYMENT.md](docs/WINDOWS_DEPLOYMENT.md).
 3. Build or install the products in this order: Tools, Rachana, Lake, Drishti API, Drishti AI, Drishti Platform Engines, then this framework (the index repository's `build_all.py` and `clone_all.py --release i10a` do it from the tags; `clone_all.py --mirror` updates the whole folder).
 4. **Engines.** Re-clone `drishti-platform-engines` (the repository was renamed; GitHub redirects the old address). Put `DRISHTI_API_HOME`, `DRISHTI_AI_HOME` and `DRISHTI_ENGINES_HOME` where the guide's variable table says.
 5. **Rūpaka.** If your site used the BI pages, install the `rupaka` module (`python3 tools/app.py install` of the Drishti Rūpaka repository, or Banking's, which installs it): without it the report pages are not offered.

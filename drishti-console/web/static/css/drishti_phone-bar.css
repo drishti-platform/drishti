@@ -1,0 +1,45 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+
+/* The phone top bar (phone widths only): one 52 px row, and two sheets for navigation and for as-of / theme / search / account. Wide screens keep the
+   desktop bar; this row and its sheets are never drawn there. Every colour is a theme token. */
+.tbar-phone, .tbp-sheet, .tbp-scrim { display: none; }
+@media (max-width: 640px) {
+  .tbar-row1 { display: none; }
+  .tbar-phone { display: flex; align-items: center; width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; gap: var(--d-sp-4); height: 52px; padding: 0 var(--d-sp-6_4); background: var(--d-nav, var(--d-surface)); border-bottom: 1px solid var(--d-border); }
+  .tbp-btn { flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--d-radius-8); background: none; color: var(--d-ink); font-size: var(--d-fs-22); display: inline-flex; align-items: center; justify-content: center; }
+  .tbp-btn:active, .tbp-btn[aria-expanded="true"] { background: var(--d-accent-tint); }
+  .tbp-title { flex: 1 1 auto; min-width: 0; color: var(--d-ink); text-decoration: none; display: flex; flex-direction: column; line-height: 1.2; }
+  .tbp-title b { font-size: var(--d-fs-14_72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbp-title span { font-size: var(--d-fs-12); color: var(--d-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbp-chip { flex: none; display: inline-flex; align-items: center; gap: var(--d-sp-4); min-height: 44px; padding: 0 var(--d-sp-6_4); color: var(--d-muted); text-decoration: none; font-size: var(--d-fs-12); }
+  .tbp-chip.on { color: var(--d-ok); }
+  .tbp-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .tbp-scrim { position: fixed; inset: 52px 0 0 0; background: var(--d-scrim); z-index: 1040; }
+  .tbp-scrim:not([hidden]) { display: block; }
+  .tbp-sheet { position: fixed; left: 0; right: 0; top: 52px; max-height: calc(100dvh - 52px - 64px); overflow-y: auto; overscroll-behavior: contain; z-index: 1050; box-sizing: border-box;
+    background: var(--d-surface); border-bottom: 1px solid var(--d-border); box-shadow: var(--d-shadow); }
+  .tbp-sheet:not([hidden]) { display: block; }
+  .tbp-gh { padding: var(--d-sp-8) var(--d-sp-16) var(--d-sp-3_2); font-size: var(--d-fs-11_52); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--d-muted); }
+  .tbp-item { display: flex; align-items: center; gap: var(--d-sp-9_6); width: 100%; min-height: 48px; padding: var(--d-sp-6_4) var(--d-sp-16); border: 0; border-bottom: 1px solid var(--d-border);
+    background: none; color: var(--d-ink); text-decoration: none; font: inherit; font-size: var(--d-fs-14_72); text-align: left; }
+  .tbp-item.active { background: var(--d-accent-tint); font-weight: 600; }
+  .tbp-item:focus-visible, .tbp-act:focus-visible, .tbp-btn:focus-visible, .tbp-chip:focus-visible, .tbp-title:focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+  .tbp-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-8); padding: var(--d-sp-9_6) var(--d-sp-16); border-bottom: 1px solid var(--d-border); }
+  .tbp-lab { color: var(--d-muted); font-size: var(--d-fs-12); min-width: 3.2rem; }
+  .tbp-in { min-height: 44px; padding: 0 var(--d-sp-8); border: 1px solid var(--d-border); border-radius: var(--d-radius-8); background: var(--d-surface); color: var(--d-ink); font: inherit; }
+  .tbp-act { min-height: 44px; padding: 0 var(--d-sp-12); border: 1px solid var(--d-border); border-radius: var(--d-radius-8); background: var(--d-surface-2); color: var(--d-ink); font: inherit; font-size: var(--d-fs-14_08); display: inline-flex; align-items: center; gap: var(--d-sp-6_4); }
+}

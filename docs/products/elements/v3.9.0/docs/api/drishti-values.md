@@ -18,7 +18,7 @@
 
 Values and their meaning: the server's number and date formats, business dates, parsing typed numbers, the CSV writer, the filter and sort model, chips for list attributes, aggregation functions, restricted values and their notices, component states, and the as-of value
 
-Bundle `elements/drishti-values/drishti_values.js`, global `Drishti.elements.values`, declarations `elements/drishti-values/drishti-values.d.ts`; layer 1, stability stable, since 3.7.0, bundle 59,463 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-values/drishti_values.js`, global `Drishti.elements.values`, declarations `elements/drishti-values/drishti-values.d.ts`; layer 1, stability stable, since 3.7.0, bundle 64,708 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -563,7 +563,7 @@ The next sort of a column when its header is clicked: none, ascending, descendin
 
 Returns `SortItem[]`.
 
-### `passes(v, f)`
+### `passes(v, f, ctx)`
 
 Whether a value passes a column's filter.
 
@@ -571,10 +571,22 @@ Whether a value passes a column's filter.
 |---|---|---|
 | `v` | `*` |  |
 | `f` | `ColumnFilter` |  |
+| `[ctx]` | `{now: Date}` | the clock a relative date is read by (default: the real time) |
 
 Returns `boolean`.
 
-### `rowFilter(model, quick, columns, value)`
+### `relativeDate(text, now)`
+
+A relative date as the day it is now (ISO text), or null when the text is no relative date.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `*` | for example 'today', 'today-7d', 'startOfMonth' |
+| `[now]` | `Date` | the clock (default: the real time) |
+
+Returns `?string`.
+
+### `rowFilter(model, quick, columns, value, ctx)`
 
 A test of rows by a filter model and a quick filter, or null when nothing filters.
 
@@ -584,6 +596,7 @@ A test of rows by a filter model and a quick filter, or null when nothing filter
 | `quick` | `string` | words every one of which must appear in one of the columns |
 | `columns` | `Object[]` | the columns the quick filter looks in (and the model's) |
 | `value` | `function(Object, Object): *` |  |
+| `[ctx]` | `{now: Date}` | the clock a relative date is read by |
 
 Returns `?function(Object): boolean`.
 
@@ -639,7 +652,7 @@ The functions by name.
 
 ### `aggFunc(name)`
 
-A function by its name (the server's: sum, count, count_distinct, avg ...), or a registered one; null when the browser does not compute it.
+A function by its name (the server's: sum, count, count_distinct, avg ...; median and p0..p100 over the members; wavg with a weight column), or a registered one; null when the browser does not compute it.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -938,7 +951,7 @@ The table as CSV text.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `t` | `ExportTable` |  |
-| `[o]` | `{formatted: boolean, separator: string, bom: boolean}` | formatted: values as shown (named formats), else raw (default); separator default ","; bom default true |
+| `[o]` | `{formatted: boolean, separator: string, bom: boolean, quote: ('needed'\|'all'), eol: ('crlf'\|'lf'), decimal: string, heading: boolean}` | formatted: values as shown (named formats), else raw (default); separator default ","; bom default true; quote "all" quotes every value (default "needed"); eol default "crlf"; decimal default "." (a "," with the separator "," is refused); heading false leaves the heading row out. A cell {f, v} (a formula) writes its figure v. |
 
 Returns `string`.
 
@@ -1089,6 +1102,10 @@ A table to export.
 | `[valueTo]` | `*` | the upper end of between (inclusive) |
 | `[values]` | `Array&lt;*&gt;` | set: the members kept; list: the values asked for (op has: one; anyOf, allOf: several) |
 | `[excluded]` | `Array&lt;*&gt;` | set: the members left out |
+| `[caseSensitive]` | `boolean` | text: compare as typed (default: case ignored) |
+| `[ignoreAccents]` | `boolean` | text: compare without accents (é as e; default: accents count) |
+| `[join]` | `('and'\|'or')` | compound: how the conditions combine (default and) |
+| `[conditions]` | `ColumnFilter[]` | compound (type 'compound'): two or more filters of one column, of any kinds (a text and a set, two numbers)  A date filter's value may be relative to today: today, yesterday, tomorrow, today-7d, today+1m (d days, w weeks, m months, y years), startOfWeek (Monday), startOfMonth, startOfQuarter, startOfYear, endOfMonth, endOfQuarter, endOfYear (see relativeDate). |
 
 ### `NumberOptions` : `Object`
 
@@ -1099,6 +1116,7 @@ A table to export.
 | `[grouping=true]` | `boolean` | commas every three digits |
 | `[sign='auto']` | `('auto'\|'always'\|'never')` | auto: a minus when negative; always: "+" on a positive value too; never: no sign |
 | `[minus='−']` | `string` | the minus sign (the console's few ASCII-minus charts pass '-') |
+| `[scaleUpTo]` | `number` | when above 0, `scale` applies only to a figure of at most this size (pct: 0.425 is 42.5%, a 12.5 is already a percent) |
 | `[scale=1]` | `number` | multiplied in first (100 for a percentage of a fraction) |
 | `[prefix='']` | `string` | before the digits, after the sign ("$") |
 | `[suffix='']` | `string` | after the digits ("%", " bp") |

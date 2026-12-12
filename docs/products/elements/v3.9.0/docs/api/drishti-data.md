@@ -18,7 +18,7 @@
 
 Data: one data-source contract (in memory, REST pages, server-side rows, Arrow, live: any feed, a drishti-events subscription among them), backpressure into a grid, and the Arrow client
 
-Bundle `elements/drishti-data/drishti_data.js`, global `Drishti.elements.data`, declarations `elements/drishti-data/drishti-data.d.ts`; layer 4, stability stable, since before 3.7.0, bundle 111,750 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-data/drishti_data.js`, global `Drishti.elements.data`, declarations `elements/drishti-data/drishti-data.d.ts`; layer 4, stability stable, since before 3.7.0, bundle 112,454 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

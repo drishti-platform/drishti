@@ -18,11 +18,12 @@
 
 The grid without a look: columns, the client-side and server-side row models, tree data, the pivot and its answer, the wells model, selection, virtual scrolling, keyboard navigation, the editing model, CSV and Excel export. It draws nothing and runs in Node and in a worker
 
-Bundle `elements/drishti-grid-model/drishti_grid_model.js`, global `Drishti.elements.grid_model`, declarations `elements/drishti-grid-model/drishti-grid-model.d.ts`; layer 2, stability stable, since 3.7.0, bundle 179,022 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-model/drishti_grid_model.js`, global `Drishti.elements.grid_model`, declarations `elements/drishti-grid-model/drishti-grid-model.d.ts`; layer 2, stability stable, since 3.7.0, bundle 197,345 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
 | Requires | [`drishti-kernel`](drishti-kernel.md), [`drishti-keys`](drishti-keys.md), [`drishti-values`](drishti-values.md) |
+| Asks the registry for (needs) | `grid.export` |
 | Provides | `grid.rowModel`: `client`, `server` |
 
 ## drishti_columns.js
@@ -223,7 +224,7 @@ The functions by name.
 
 ### `aggFunc(name)`
 
-A function by its name (the server's: sum, count, count_distinct, avg ...), or a registered one; null when the browser does not compute it.
+A function by its name (the server's: sum, count, count_distinct, avg ...; median and p0..p100 over the members; wavg with a weight column), or a registered one; null when the browser does not compute it.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -1062,6 +1063,32 @@ Filters, sorts, groups and flattens again.
 
 Returns `void`.
 
+#### `ClientRowModel.setGroupFooters(on)`
+
+Shows or hides the footers of the open groups.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `on` | `boolean` |  |
+
+Returns `void`.
+
+#### `ClientRowModel.getOpen()`
+
+The open state of the groups, to keep: the level opened by default and the groups that differ from it.
+
+Returns `{level: (number\|string), toggled: string[][]}`: level 'all' for every group open.
+
+#### `ClientRowModel.setOpen(o)`
+
+Gives back a kept open state (getOpen's).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `o` | `{level: (number\|string), toggled: string[][]}` |  |
+
+Returns `void`.
+
 #### `ClientRowModel.rowCount()`
 
 How many rows are displayed (groups and the rows of open groups).
@@ -1616,7 +1643,7 @@ A zip archive of files, stored (no compression).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `files` | `Array&lt;{name: string, data: (Uint8Array\|string)}&gt;` |  |
+| `files` | `Array&lt;{name: string, data: (Uint8Array\|string), method: number, size: number, crc: number}&gt;` | an entry may arrive compressed already (method 8, with its size and crc before compression; drishti-grid-export does that) |
 
 Returns `Uint8Array`.
 
@@ -1876,11 +1903,76 @@ A key press on the grid: moves the focus, changes the selection and runs the act
 
 Returns `{handled: boolean, action: ?string, focus: ?Object, copy: ?string}`.
 
+#### `GridModel.edgeOf(r, c, dr, dc)`
+
+Where Ctrl+Arrow goes from a cell, in the direction (dr, dc), as a spreadsheet does: from a filled cell with a filled neighbour to the last filled cell of the run; otherwise to the next filled cell; otherwise to the edge of the grid.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `c` | `number` |  |
+| `dr` | `number` | -1, 0 or 1 |
+| `dc` | `number` | -1, 0 or 1 |
+
+Returns `{row: number, col: number}`.
+
+#### `GridModel.selectColumn(c, mods)`
+
+Selects a whole column as a cell range (every row, the shown column c); Ctrl adds it to the ranges already selected.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `c` | `number` |  |
+| `[mods]` | `{ctrl: boolean}` |  |
+
+Returns `?CellRange`.
+
+#### `GridModel.selectRowCells(r, mods)`
+
+Selects a whole row as a cell range (every shown column of the display row r); Ctrl adds it. It is the cells, not the row's selection by id.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `[mods]` | `{ctrl: boolean}` |  |
+
+Returns `?CellRange`.
+
+#### `GridModel.selectRange(r1, c1, r2, c2, mods)`
+
+Selects a rectangle of cells (display rows by shown columns), clamped to the grid; Ctrl adds it to the ranges already selected. The focus goes to its first cell and rangeAnchor to its first corner, so Shift+arrows stretch it.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r1` | `number` |  |
+| `c1` | `number` |  |
+| `r2` | `number` |  |
+| `c2` | `number` |  |
+| `[mods]` | `{ctrl: boolean}` |  |
+
+Returns `?CellRange`: the range as selected.
+
+#### `GridModel.getRanges()`
+
+The cell ranges selected, as copies ({r1, c1, r2, c2}, display rows by shown columns).
+
+Returns `CellRange[]`.
+
 #### `GridModel.selectAll()`
 
 Selects every row that passes the filters (client-side), or clears.
 
 Returns `void`.
+
+#### `GridModel.copyBlock(o)`
+
+The cells to copy as rows of text: the ranges (each under the previous), else the focused cell; numbers raw, so Excel reads them as numbers; a masked cell as its mask words (never the value); the grid's clipboard.processCellForClipboard may change each text.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `{headers: boolean}` |  |
+
+Returns `string[][]`.
 
 #### `GridModel.copy(o)`
 
@@ -2190,6 +2282,37 @@ An Excel workbook of the grid as shown.
 
 Returns `Uint8Array`.
 
+#### `GridModelBase.exportWorkbook(o)`
+
+A workbook of the grid as shown, with the second writer (the lazy part drishti-grid-export, loaded on first use): the grid's own sheet with its styles, a title, merged group headings, formulas, a totals row, list validation and deflate, and any more sheets.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `{sheetName: string, title: string, groups: Array, totals: (boolean\|Object), more: Array&lt;Object&gt;, deflate: boolean, borders: boolean}` | `more` are further ExportTables (each with a name) written after the grid's sheet; `deflate` (default true) compresses |
+
+Returns `Promise&lt;Uint8Array&gt;`.
+
+#### `GridModelBase.exportCsvWith(o)`
+
+CSV of the grid as shown, with the options of drishti-grid-export (separator, quote all, line ending, decimal comma, no heading).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `Object` | see toCsvWith |
+
+Returns `Promise&lt;string&gt;`.
+
+#### `GridModelBase.exportOnServer(hook, o)`
+
+The file the host's server makes of what the grid shows (every row, not the rows in the page): the hook gets the state and the shown columns.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `hook` | `function(Object): *` |  |
+| `[o]` | `{format: ('xlsx'\|'csv'), sheetName: string}` |  |
+
+Returns `Promise&lt;(string\|Uint8Array\|Blob)&gt;`.
+
 #### `GridModelBase.setDensity(d)`
 
 Sets the density (the row height follows).
@@ -2197,6 +2320,26 @@ Sets the density (the row height follows).
 | Parameter | Type | Meaning |
 |---|---|---|
 | `d` | `('comfortable'\|'compact'\|'terminal')` |  |
+
+Returns `void`.
+
+#### `GridModelBase.setRowHeight(px)`
+
+Sets a row height of any size (16 to 160 px) in place of the density's, or null to go back to the density's (grid parity E38).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `px` | `?number` |  |
+
+Returns `void`.
+
+#### `GridModelBase.setTheme(params)`
+
+Sets theme parameters of this grid only (see THEME_PARAMETERS): the ones given change, a value of null or '' clears one. Throws on a problem.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `params` | `Object&lt;string, (string\|number\|null)&gt;` |  |
 
 Returns `void`.
 
@@ -2209,6 +2352,18 @@ Sets the layout's name (the shell draws it; nothing in the model changes).
 | `l` | `('wells'\|'panel'\|'terminal')` |  |
 
 Returns `void`.
+
+#### `GridModelBase.aggregateOver(colId, func, scope)`
+
+One figure of a column over some of the rows the grid holds, computed from those rows' own values (never from other figures): the rows that pass the filters (the default) or the selected rows. A weighted average takes the column's aggWeight. Rows the browser does not hold (a server model) give null.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colId` | `string` |  |
+| `[func]` | `string` | a function of drishti-values (default: the column's own aggFunc) |
+| `[scope]` | `('filtered'\|'selected')` |  |
+
+Returns `*`: the figure, or null when the browser holds no rows or does not compute the function.
 
 #### `GridModelBase.getState()`
 
@@ -2502,6 +2657,17 @@ Pasted text (tab-separated) from a cell down and right; one value over a larger 
 
 Returns `Promise&lt;{transaction: ?EditTransaction, pasted: number, skipped: number, problems: Array&lt;{r: number, c: number, message: string}&gt;}&gt;`.
 
+#### `GridEditing.pasteBlock(grid, at)`
+
+A block of cell text (rows of cells, as read from tab-separated text or an HTML table) pasted from a cell down and right; a block smaller than the range is repeated over it. Several ranges: the block lands in each, a cell once. The grid's clipboard.processCellFromClipboard may change each text. Cells that cannot be edited are skipped; values that do not read or are not valid are left out and listed. One transaction.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `grid` | `string[][]` |  |
+| `at` | `Object` | one range {r, c, r2, c2} (its first cell and far corner) or an array of them |
+
+Returns `Promise&lt;Object&gt;} {transaction, pasted, skipped, problems`.
+
 #### `GridEditing.clear(range)`
 
 Empties the editable cells of a range (Delete); a required cell is left as it is and listed.
@@ -2512,6 +2678,90 @@ Empties the editable cells of a range (Delete); a required cell is left as it is
 
 Returns `Promise&lt;{transaction: ?EditTransaction, problems: Array}&gt;`.
 
+#### `GridEditing.clearRanges(ranges, source)`
+
+Empties the editable cells of several ranges as one transaction (a cut: the copy is made first, by the view); a required cell is left as it is and listed.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `ranges` | `Object[]` | {r1, c1, r2, c2} each |
+| `[source]` | `string` | the transaction's source (default clear) |
+
+Returns `Promise&lt;Object&gt;} {transaction, problems`.
+
+## drishti_grid-look.js
+
+### `THEME_PARAMETERS`
+
+The theme parameters of a grid and the CSS custom property each one sets on that grid's element only (no other grid, no page).
+
+### `ROW_HEIGHT_MIN`
+
+The smallest row height (px) a grid takes.
+
+### `ROW_HEIGHT_MAX`
+
+The largest row height (px) a grid takes.
+
+### `CLASS_RULE_OPS`
+
+The comparisons a class rule written as data uses.
+
+### `themeProblems(params)`
+
+The parameters of a theme that are not valid, in words (none: an empty list). A value is a plain length or colour (letters, digits, #, %, ., commas, brackets; no url, no expression, no variable that is not a Drishti token).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `params` | `Object&lt;string, string\|number&gt;` |  |
+
+Returns `string[]`.
+
+### `themeStyle(params)`
+
+The style of a theme: custom property to value, for the parameters that are set (a cleared one is left out). Throws on a problem.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `params` | `Object&lt;string, string\|number&gt;` |  |
+
+Returns `Object&lt;string, string&gt;`.
+
+### `rowHeightOf(px)`
+
+A row height in pixels (a whole number, 16 to 160), or null for the density's own.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `px` | `number\|null\|undefined` |  |
+
+Returns `?number`.
+
+### `compileRule(rule, cell)`
+
+One class rule written as data: `{field, op, value}` (a row rule names a field; a cell rule leaves it out and tests the cell's own value), a list of them (all must hold), or `{any: [rules]}`; a function is kept as it is (value or row, and the row).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rule` | `Function\|Object\|Array` |  |
+| `cell` | `boolean` | true for a cell rule (the value is the cell's) |
+
+Returns `function(*, Object, number): boolean`.
+
+### `classesFor(rules, value, row, index, cell)`
+
+The class names whose rule holds for a row or a cell: `rules` is `{className: rule}` (a name of letters, digits, - and _ only; the others are dropped). A rule that throws is a rule that does not hold.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rules` | `Object&lt;string, Function\|Object\|Array&gt;` |  |
+| `value` | `*` | the cell's value (a row rule: the row) |
+| `row` | `Object` |  |
+| `index` | `number` | the row's place |
+| `[cell=false]` | `boolean` |  |
+
+Returns `string`.
+
 ## Types of drishti-grid-model
 
 ### `DisplayRow` : `Object`
@@ -2520,7 +2770,7 @@ A row as the grid sees it at a display index.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `kind` | `('leaf'\|'group')` |  |
+| `kind` | `('leaf'\|'group'\|'footer')` | a footer is the row closing an open group (the option groupFooters): the group's own figures, nothing new summed |
 | `id` | `string` | the row's id (a group's: "group:" and its path) |
 | `depth` | `number` | 0 for a row without groups; a group's level from 0; a leaf under groups: the number of groups |
 | `row` | `?Object` | the data (leaves) |
@@ -2556,7 +2806,8 @@ A row as the grid sees it at a display index.
 | `[editor]` | `('text'\|'number'\|'date'\|'select'\|'checkbox'\|'code')` | the cell editor (default: by type); 'code' is a one-line formula |
 | `[codeMode='rachana']` | `string` | the code editor's mode (rachana, yaml, python, text) for editor 'code' |
 | `[complete]` | `function(Object): (Array\|Promise&lt;Array&gt;)` | the code editor's completion hook for editor 'code' (drishti-inputs' CodeEditor) |
-| `[aggFunc]` | `string` | the aggregation of a value column (sum, count, min, max, avg, first, last, distinct, or a server measure) |
+| `[aggFunc]` | `string` | the aggregation of a value column (sum, count, min, max, avg, first, last, distinct, median, p0..p100, wavg, or a server measure) |
+| `[aggWeight]` | `string` | the column of the weights when aggFunc is wavg (a weighted average: without it the figure is the server's) |
 | `[additive]` | `boolean` | whether its figures may be summed: false for VaR, ES, ratios (a total is asked of the server); default: true for numbers |
 | `[aggregate]` | `string` | 'server': the same as additive false |
 | `[measure]` | `string` | the server's measure text when it is not func(field) (var(99, 1d)) |
@@ -2572,6 +2823,7 @@ A row as the grid sees it at a display index.
 | `[perCell]` | `boolean` | its figure is computed per cell by the server (VaR, ES): it takes no function |
 | `[unit]` | `string` | money, rate, pct, count: a rate or a percentage is never summed |
 | `[cellClass]` | `(string\|function(*, Object): (string\|string[]))` | classes on a row's cell (letters, digits, - and _ only; others are dropped): a name, or a function of the value and the row |
+| `[cellClassRules]` | `Object&lt;string, (Function\|Object\|Array)&gt;` | class names to the rule that puts each on a row's cell: a function of the value and the row, or data ({op, value}, or {field, op, value} for another field of the row; a list for all, {any: [...]}, {not: rule}) |
 | `[cellStyle]` | `(Object\|function(*, Object): Object)` | a row's cell's style, limited to colour, background, font weight and style, text alignment and decoration (anything else is dropped): an object, or a function of the value and the row |
 | `[link]` | `(string\|function(Object): string)` | a leaf's text as a link: an address with {FIELD} replaced by the row's value (encoded), or a function of the row (only http, https, mailto and relative addresses are drawn as links; others stay text); opens in the same page |
 | `[chips]` | `Object&lt;string, string&gt;` | a leaf's text as a chip, its tone by value ({OPEN: 'good', LATE: 'bad'}: good, warn, bad or info) |
@@ -2626,6 +2878,9 @@ A row's update as the grid tells it: the row's id and each changed cell's old an
 | `[getRowId]` | `function(Object, number): string` |  |
 | `[layout='wells']` | `('wells'\|'panel'\|'terminal')` |  |
 | `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` |  |
+| `[rowHeight]` | `number` | a row height of any size, 16 to 160 px, in place of the density's |
+| `[theme]` | `Object&lt;string, (string\|number)&gt;` | this grid's theme parameters (spacing, headSpacing, fontSize, rowLine, columnLine, stripe, hover, headBackground, accent): each sets one CSS custom property on this grid only; changed with setTheme, no reload |
+| `[rowClassRules]` | `Object&lt;string, (Function\|Object\|Array)&gt;` | a class name to the rule that puts it on a leaf row: a function of the row and its place (a cell rule: of the value and the row), or data ({field, op, value}, a list for all, {any: [...]}, {not: rule}); a column's cellClassRules does the same for its cells |
 | `[serverPivot]` | `function({view: Object}, AbortSignal, Object[]): Promise&lt;Object&gt;` | asks a server pivot (the body of the host's pivot query; the third argument: the rows in the page, for an inline pivot); needed for a pivot of server-side rows, for the non-additive totals of a local pivot, and for every pivot when clientAggregation is false |
 | `[clientAggregation=true]` | `boolean` | false: the browser computes no figure (a server's policy): group figures and every pivot are the server's |
 | `[explain]` | `function(Object): Promise&lt;*&gt;` | the Explain hook: given a cell's context, the explanation (a layout shows it) |
@@ -2642,6 +2897,10 @@ A row's update as the grid tells it: the row's id and each changed cell's old an
 | `[decorateCell]` | `function(Object): ?{cls: string, title: string, style: Object&lt;string, string&gt;, before: Node, content: Node, after: (string\|Node)}` | a host's marks on a cell, given its context (cellContext with value and text): classes (a comment, a change since a date), a hover note, colours (color, background-color, font-weight, font-style: a conditional format), a node before the figure (an icon), a node in its place (a link holding the same text), and a node or words after it (a sparkline, a delta); it shows, it never changes a figure |
 | `[treeData=false]` | `boolean` | the rows make a tree by their paths (getDataPath): nodes open and close, a node no row names carries its figures as a group (the server's when clientAggregation is false); the first shown column holds the node's key. With a datasource, the server answers the tree a level at a time (isServerSideGroup, getServerSideGroupKey) |
 | `[getDataPath]` | `function(Object): string[]` | a row's path from the top (tree data) |
+| `[getParentId]` | `(function(Object): *)\|string` | tree data: rows that name their parent (the parent's row id; none for a top row) instead of a path: a function of the row, or `parentIdField` the field |
+| `[getTreeLabel]` | `(function(Object): string)\|string` | tree data with getParentId: the words the tree column shows for a node (default: its id); `treeLabelField` the field |
+| `[treeFilterMode='ancestors']` | `('ancestors'\|'descendants')` | tree data: a row that passes the filters keeps the nodes above it; 'descendants' keeps what is below it as well |
+| `[treeRollup=false]` | `boolean` | tree data: a node that has a row and children shows the figures of its own row and everything below it (default: its own row's) |
 | `[isServerSideGroup]` | `function(Object): boolean` | tree data on server-side rows (treeData with a datasource): whether a row the server sent is a node that opens; opening it asks the server for its level with groupKeys = the node's path |
 | `[getServerSideGroupKey]` | `function(Object): string` | tree data on server-side rows: a row's key at its level (the tree column shows it; a node's path is its ancestors' keys and this one) |
 | `[groupDefaultExpanded=0]` | `number` | groups and tree nodes open down to this level (-1: all) |
@@ -2710,6 +2969,7 @@ A row's update as the grid tells it: the row's id and each changed cell's old an
 |---|---|---|
 | `rows` | `Object[]` | the rows of the block (a group level's rows are its members: {[groupCol]: value, childCount, ...figures}) |
 | `[rowCount]` | `number` | how many rows the level has, when known (else the model grows as blocks come back short) |
+| `[grandTotal]` | `Object` | the top level's answer may carry the figures for every row ({column field: figure}): the grid shows them as its grand row (option grandTotalRow) and sums nothing |
 
 ### `Datasource` : `Object`
 

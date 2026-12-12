@@ -15,7 +15,7 @@
  */
 /* The one way the console's live tables take the server's row changes: Drishti Elements' LiveDeltaAdapter (drishti-linked-live). The console's
    channel (live:<table>) sends row changes; they are handed to the adapter, which applies them (newer version wins, removes, one write per paint) and
-   carries the server's staleSince; what it holds is handed on to the grid's live mode (LiveSetGrid) as the rows that changed. No other console script applies row
+   carries the server's staleSince, which the grid's status chip shows; what it holds is handed on to the grid's live mode (LiveSetGrid) as the rows that changed. No other console script applies row
    changes (tests/test_live_one_path.py). The adapter's frame is the small stand-in below: one entry, the rows the adapter writes. */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 (function () {
@@ -29,24 +29,16 @@
     return E.load('drishti-linked-live').then(function () { return E.linked_live; });
   }
 
-  function say(ms) { return new Date(ms).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'; }
-
   /** One live table's feed. o: {sub, idOf(doc), asRow(doc), versionOf(doc), host, names}. Answers {load(page), channel}. */
   function create(o, lib) {
-    var host = o.host, hh = null, adapter = null, adopting = false, sent = new Map(), total = null, top = [], chip = null;
+    var host = o.host, hh = null, adapter = null, adopting = false, sent = new Map(), total = null, top = [], staleAt = null;
     var slot = { table: { names: o.names || [] }, mode: 'held', request: {}, marks: { version: null, stale: false, historical: false, liveOnly: false } };
 
+    /** The server's staleSince (epoch ms, or null when the source is fresh): the grid's own status chip says it ("STALE since ...", warn tone); this page adds no mark of its own. */
     function stale(at) {
-      if (!host || !host.parentNode) { return; }
-      if (at === null || at === undefined) { host.removeAttribute('data-stale-since'); if (chip) { chip.hidden = true; } return; }
-      if (!chip) {
-        chip = document.createElement('span');
-        chip.className = 'rc-stale'; chip.setAttribute('role', 'status'); chip.setAttribute('data-records-stale', '');
-        host.parentNode.insertBefore(chip, host);
-      }
-      chip.textContent = 'Stale since ' + say(at) + ': the source has not updated within its stale-after.';
-      chip.hidden = false;
-      host.setAttribute('data-stale-since', String(at));
+      staleAt = at === null || at === undefined ? null : at;
+      if (host) { if (staleAt === null) { host.removeAttribute('data-stale-since'); } else { host.setAttribute('data-stale-since', String(staleAt)); } }
+      if (hh) { hh.stale({ staleSince: staleAt }); }
     }
 
     /** What the adapter holds goes to the grid: the rows whose document is not the one handed on before, and the ids no longer held. */
@@ -106,6 +98,7 @@
       channel: {
         subscribe: function (h) {
           hh = h;
+          if (staleAt !== null) { h.stale({ staleSince: staleAt }); }                 // a mark that came before the grid did
           setTimeout(function () { h.hello({ stream: o.stream, live: true }); }, 0);   // the minimal stream has no hello of its own: subscribed is following
           return function () { hh = null; adapter.dispose(); };
         }

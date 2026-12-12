@@ -26,7 +26,6 @@
   var TYPES = ['string', 'integer', 'decimal', 'boolean', 'date', 'timestamp'];
   var NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}$/;
   var STEPS = ['Source', 'Types', 'Name', 'Done'];
-  function url(p) { return typeof W.drishti_url === 'function' ? W.drishti_url(p) : p; }
   function el(tag, cls, text, attrs) {
     var e = document.createElement(tag);
     if (cls) { e.className = cls; }
@@ -37,7 +36,7 @@
   function call(method, path, body) {
     var init = { method: method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
     if (body !== undefined) { init.body = JSON.stringify(body); init.headers['Content-Type'] = 'application/json'; }
-    return W.fetch(url('/data/mine/api/' + path), init).then(function (r) {
+    return W.fetch(drishti_url('/data/mine/api/' + path), init).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) { var e = new Error(j.detail || ('The server answered ' + r.status)); e.code = j.code; e.status = r.status; throw e; }
         return j;
@@ -110,7 +109,7 @@
   function uploadFile(f) {
     if (state.busy) { return Promise.resolve(); }
     busy(true, 'Uploading ' + f.name + '…');
-    return W.fetch(url('/data/mine/api/uploads?file=' + encodeURIComponent(f.name)), { method: 'POST', credentials: 'same-origin',
+    return W.fetch(drishti_url('/data/mine/api/uploads?file=' + encodeURIComponent(f.name)), { method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/octet-stream', Accept: 'application/json' }, body: f }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) { var e = new Error(j.detail || ('The server answered ' + r.status)); e.code = j.code; throw e; }
@@ -227,7 +226,7 @@
       row.appendChild(I.button(document, { label: opts.useLabel || 'Use it', variant: 'primary', attrs: { 'data-ad-use': '' }, onClick: function () { var e = entry; shut(); opts.onUse(e); } }));
     }
     row.appendChild(I.button(document, { label: 'Add another', attrs: { 'data-ad-another': '' }, onClick: function () { reset(); go(1); } }));
-    var a = el('a', 'ad-link', 'Open My data', { href: url('/data/mine'), 'data-ad-mydata': '' });
+    var a = el('a', 'ad-link', 'Open My data', { href: drishti_url('/data/mine'), 'data-ad-mydata': '' });
     row.appendChild(a);
     p.appendChild(row);
   }

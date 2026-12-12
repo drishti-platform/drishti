@@ -42,7 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The upload space over HTTP (PREVIEW; docs/guides/DATA_GUIDE.md, "Upload space"): {@code POST /api/v1/uploads?file=<name>} with the file as the
- * raw body (streamed to disk, never held), {@code GET /api/v1/uploads} the caller's files with the quota and any retention notice,
+ * raw body (streamed to disk, never held; the permission {@code sources:upload}), {@code GET /api/v1/uploads} the caller's files with the quota and any retention notice,
  * {@code DELETE /api/v1/uploads/{name}} (refused in words while a table of the caller reads the file, unless {@code force=true}), and
  * {@code POST /api/v1/admin/uploads/sweep} (an administrator runs the retention pass now). The person is always the caller: no call names another.
  * On a cluster the space must be on the folder every node shares ({@code drishti.sources.personal-shared}); otherwise an upload is refused in words
@@ -95,10 +95,14 @@ public class UploadsController {
         return null;
     }
 
-    /** The file as the raw body, {@code ?file=<name>}; the answer is the stored file. */
+    /** The grantable permission to put a file into the upload space (Admin, Roles); every administrator holds it. */
+    public static final String PERMISSION = "sources:upload";
+
+    /** The file as the raw body, {@code ?file=<name>}; the answer is the stored file. Needs {@code sources:upload}. */
     @PostMapping("/api/v1/uploads")
     public Map<String, Object> upload(@RequestParam("file") String file, HttpServletRequest req, @RequestAttribute(Principal.ATTRIBUTE) Principal p) throws IOException {
         String who = user(p);
+        entitlements.requirePermission(p, PERMISSION);
         String why = clusterRefusal();
         if (why != null) {
             throw new DrishtiException(ErrorCode.ENGINE_OFF, why);
@@ -130,9 +134,12 @@ public class UploadsController {
         m.put("maxUserBytes", space.limits().maxUserBytes());
         m.put("maxFileBytes", space.limits().maxFileBytes());
         String why = clusterRefusal();
-        m.put("canUpload", why == null);
+        boolean permitted = entitlements.holds(p, PERMISSION);
+        m.put("canUpload", why == null && permitted);
         if (why != null) {
             m.put("refusal", why);
+        } else if (!permitted) {
+            m.put("refusal", "you do not hold the permission " + PERMISSION + " (ask an administrator for a role with it: Admin, Roles)");
         }
         return m;
     }

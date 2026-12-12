@@ -217,7 +217,8 @@ def test_the_page_tabs_the_matrix_with_subtotals_and_a_bookmark(stack, browser):
     assert int(cells[-1]) == sum(t["mtm"] for t in rows)                                                  # the grand total is the sum of the rows
     page.go_back()
     page.wait_for_selector('[data-visual="by-desk"] .bi-chart')
-    page.select_option("[data-bookmarks]", "FX desk only")
+    page.click("[data-bookmarks]")                                                                        # the star: one menu of the report's bookmarks
+    page.click('[role=menuitemradio][data-bookmark="FX desk only"]')
     settled(page)
     assert card_value(page, "trades") == 20
     expect(page.locator('[data-chip="carry"]')).to_contain_text("DESK-FX")

@@ -255,12 +255,14 @@ def test_the_inbox_the_share_banner_and_comments_show_local_times():
 
 HARNESS = r"""
 global.window = global;
-require(process.argv[5]);   // drishti-values first: the page's numbers are its (Drishti Elements)
 const cells = JSON.parse(process.argv[2]);
-function node() { return { children: [], attrs: {}, className: '', textContent: '',
+function node() { return { children: [], attrs: {}, className: '', textContent: '', style: {}, classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } },
+  addEventListener() {},
   appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } }; }
-global.document = { createElement: node, createTextNode: (t) => ({ text: t }),
-  querySelectorAll: () => cells.map((c) => ({ getAttribute: () => c.path, textContent: c.text, closest: () => null })) };
+global.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
+global.document = { documentElement: node(), addEventListener() {}, createElement: node, createTextNode: (t) => ({ text: t }),
+  querySelectorAll: () => cells.map((c) => ({ getAttribute: () => c.path, textContent: c.text, closest: () => null, classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } }, setAttribute() {}, style: {} })) };
+require(process.argv[5]);   // drishti-values first: the page's numbers are its (Drishti Elements)
 eval(require('fs').readFileSync(process.argv[1], 'utf8'));
 const c = JSON.parse(process.argv[3]), ctx = JSON.parse(process.argv[4]);
 const p = window.Drishti.ThreadView.comment(c, {}, ctx);

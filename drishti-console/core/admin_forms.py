@@ -30,7 +30,8 @@ POWERS = [("raw", "See every field unmasked (raw JSON, views, search)"), ("autho
           ("layout", "Customise layouts: arrange a view's panels for themselves (Alt+L)")]
 #: the module permissions a role may hold (KERNEL_AND_MODULES.md section 19.8): the server's RoleDefinition.PERMISSIONS, each with its words
 PERMISSIONS = [("var:system-baskets", "VaR system baskets: create, edit, retire and import them (VAR_GUIDE.md section 5.7)"),
-               ("modules:install", "Modules: add and remove a module (ADMIN_GUIDE.md, Modules)")]
+               ("modules:install", "Modules: add and remove a module (ADMIN_GUIDE.md, Modules)"),
+               ("sources:upload", "Upload files into one's own upload space (DATA_GUIDE.md, Upload space)")]
 
 
 def role(*, roots=(), **_) -> Markup:

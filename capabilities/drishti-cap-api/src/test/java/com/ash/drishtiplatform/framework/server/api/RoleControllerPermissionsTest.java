@@ -69,7 +69,14 @@ class RoleControllerPermissionsTest {
     void theEditorIsOfferedTheRootsAsChoices() throws Exception {
         mvc.perform(get("/api/v1/admin/role-definitions/permissions").requestAttr(Principal.ATTRIBUTE, admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.families['sources:declare:'].length()").value(2)).andExpect(jsonPath("$.grantable").value(
-                        org.hamcrest.Matchers.hasItems("modules:install", "sources:declare:files", "sources:declare:reports")));
+                        org.hamcrest.Matchers.hasItems("modules:install", "sources:upload", "sources:declare:files", "sources:declare:reports")));
+    }
+
+    @Test
+    void aRoleIsSavedWithTheUploadPermission() throws Exception {
+        mvc.perform(put("/api/v1/admin/role-definitions/uploader").requestAttr(Principal.ATTRIBUTE, admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kinds\":[\"*\"],\"permissions\":[\"sources:upload\"]}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.permissions[0]").value("sources:upload"));
     }
 
     @Test

@@ -22,10 +22,9 @@
   var W = window, root = document.querySelector('[data-mydata]');
   if (!root) { return; }
   var rows = root.querySelector('[data-rows]'), msg = root.querySelector('[data-msg]'), admin = root.getAttribute('data-admin') === 'yes';
-  function url(p) { return typeof W.drishti_url === 'function' ? W.drishti_url(p) : p; }
   function say(t, bad) { msg.textContent = t || ''; msg.classList.toggle('md-bad', !!bad); }
   function call(method, path) {
-    return W.fetch(url('/data/mine/api/' + path), { method: method, credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) {
+    return W.fetch(drishti_url('/data/mine/api/' + path), { method: method, credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { throw new Error(j.detail || ('The server answered ' + r.status)); } return j; });
     });
   }
@@ -72,7 +71,7 @@
         if (t.drifted) { a.appendChild(button('Accept the file\'s columns', 'accept', function () { refresh(t, true); })); }
         a.appendChild(button('Delete', 'delete', function () { remove(t); }));
       }
-      var u = document.createElement('a'); u.className = 'md-use'; u.href = url('/pivot?source=' + encodeURIComponent('personal:' + t.name)); u.textContent = 'Open in the pivot';
+      var u = document.createElement('a'); u.className = 'md-use'; u.href = drishti_url('/pivot?source=' + encodeURIComponent('personal:' + t.name)); u.textContent = 'Open in the pivot';
       if (t.scope !== 'shared') { u.setAttribute('data-act', 'pivot'); a.appendChild(u); }
       tr.appendChild(a);
       rows.appendChild(tr);

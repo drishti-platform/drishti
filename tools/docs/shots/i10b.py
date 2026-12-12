@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Pictures of the Rupaka report page and of Rachana Studio, for three repositories' documents (the i10b pictures). The Simple theme, 1440 px wide
-(390 for the phone), on the shipped demo data of a stack with the Banking distribution:
+(390 for the phone), on the shipped demo data of a stack with the module distribution:
 
     python3 tools/docs/screenshots.py --guide i10b --base http://127.0.0.1:<console port>
 

@@ -27,3 +27,4 @@ plugins/drishti-plugin-delta/src/main/java/com/ash/drishtiplatform/framework/plu
 plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishtiplatform/framework/plugin/iceberg/IcebergSourcePlugin.java#layouts  64 layouts
 plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisSourcePlugin.java#dictionaries  256 zstd dictionaries of bounded size
 plugins/drishti-plugin-s3/src/main/java/com/ash/drishtiplatform/framework/plugin/s3/S3SourcePlugin.java#cache  S3 objects, 10,000, TTL 30 s: to weigh (3.9 item 13)
+capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/tables/TablesService.java#viewerCatalogues  one catalogue of table names a viewer stamp, 512, TTL 10 min: to weigh with the benchmark

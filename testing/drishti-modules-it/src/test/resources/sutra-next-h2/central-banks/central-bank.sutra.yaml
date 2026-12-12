@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Built from the Drishti UI kit only (config/ui-kit/fragments): no screen code of its own.
-rachana: 1.6
+rachana: 1.7
 sutra: central-bank
 version: 99
 description: "One central bank: its policy rate, the last move, the rate's history and the market series around it."

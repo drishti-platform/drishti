@@ -13,9 +13,10 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """Every shipped consumer of the theme list carries exactly the themes of ``drishti-themes.json`` (Drishti Elements' generated list, read from
 the pinned tree): the console's swatches and renderer sheet, the per-theme sheets of the pinned tree, the server's jar resource, and, when the
-sibling repositories are checked out beside this one, the GenUI sample's vendored copy and Banking (which keeps no copy of the list). A consumer
+sibling repositories are checked out beside this one, the GenUI sample's vendored copy and an application repository named by DRISHTI_APP_HOME (which keeps no copy of the list). A consumer
 that was re-vendored from another Elements version, or that grew a list of its own, fails here with the ids that differ."""
 import json
+import os
 import re
 from pathlib import Path
 
@@ -64,6 +65,8 @@ def test_the_genui_sample_carries_the_same_list():
     assert _sheet_ids(vendored[0].parent) == IDS
 
 
-def test_banking_keeps_no_copy_of_the_list():
-    banking = _sibling("drishti-banking")
-    assert not list(banking.rglob("drishti-themes.json")), "Banking reads the list from the framework's pinned Elements"
+def test_an_application_keeps_no_copy_of_the_list():
+    home = os.environ.get("DRISHTI_APP_HOME")
+    if not home or not Path(home).is_dir():
+        pytest.skip("no application checkout is named (DRISHTI_APP_HOME)")
+    assert not list(Path(home).rglob("drishti-themes.json")), "an application reads the list from the framework's pinned Elements"

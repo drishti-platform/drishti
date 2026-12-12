@@ -143,7 +143,6 @@ def test_a_kind_name_alone_finds_the_pack_of_a_module_not_only_the_sites_folder(
     monkeypatch.setattr(build.R, "current", lambda *a, **k: answer)
     monkeypatch.setattr(build, "PACKS_ROOT", None)
     with pytest.raises(feedroute.RouteError, match="no pack, kind or table of that name"):
-        feedroute.resolve("var_limit", site)                          # the old lookup: the site's folder only
-    t = feedroute.resolve("var_limit", build.packs_root)              # the one lookup lake build and delete use
-    assert (t.pack.name, t.kind) == ("book", "var-limit")
-    assert feedroute.resolve("trade_endur", [pack]).connector == "trade-endur"
+        feedroute.resolve("trade_endur", site)                          # the old lookup: the site's folder only
+    t = feedroute.resolve("trade_endur", build.packs_root)              # the one lookup lake build and delete use
+    assert (t.pack.name, t.connector) == ("book", "trade-endur")

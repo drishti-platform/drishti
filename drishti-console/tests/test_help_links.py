@@ -92,6 +92,12 @@ def test_a_double_hyphen_anchor_from_a_repository_document_works_in_the_app(clie
     assert linked, "a repository document's link to the Delta section opens in the app"
 
 
+def test_the_bring_your_data_index_is_in_the_help():
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "config" / "help.yaml").read_text(encoding="utf-8")
+    assert "doc: bring-your-data/README.md" in text
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

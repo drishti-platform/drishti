@@ -12,12 +12,12 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The reports tutorial, Part B: the netting sets of the counterparty-risk model cp-risk, one row per netting set (the second fact).
+# The reports tutorial, Part B: the second fact of the model cp-risk, one row per record.
 rachana: 3
 table: bi.cp_risk_netting_sets
 version: 1.0.0
 title: Netting sets
-description: The computed exposure of each netting set.
+description: The computed exposure of each record.
 from: { kind: netting-set, connector: credit-store }
 columns:
   COUNTERPARTY: { path: "$.COUNTERPARTY", type: string }

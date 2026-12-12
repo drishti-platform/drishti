@@ -1174,7 +1174,7 @@ Every key of a rule: `match`, `pack`, `kind`, and optionally `connector`, `table
 
 **Which lake**: the `.ready` file's `lake:`, else the rule's `lake:`, else, **when the file names no lake and the kind has exactly one enabled
 Delta or Iceberg connector that reads a known lake** (its `lake:`, or the lake whose root is its `root:`), that connector's lake: the load goes
-where the screens read it, and the report and the cycle's notices say so (*no lake was named: loaded into genomics, the lake the connector of
+where the screens read it, and the report and the cycle's notices say so (*no lake was named: loaded into trades, the lake the connector of
 study-gene reads*). In every other case (a lake named, no connector, several connectors, or a connector whose lake is not known) the load goes
 to `drishti.dataload.lake` (`demo` as shipped), as before, and the warning of section 6 names the lake(s) the kind's connector(s) read. When the lake
 file has no entry for the table (a kind's, or one of a kind's several tables: `economy`), the pack's recommended entry is copied into it
@@ -1398,7 +1398,7 @@ domain: split it otherwise. Then **restart the server** (or let it reload the co
 **The warning.** A load into a lake that no connector reads is loaded, and says so on the Inbox screen, in the file's report and in the
 cycle's notices: *loaded into examplelake, but no connector reads it: point world-economy's connectors at it (lake: examplelake) and restart*.
 The rows are in the lake; nothing shows them until a connector names it. When the kind's connector(s) read a lake, the warning names it
-(*loaded into demo, but no connector reads it: the connector of study-gene reads genomics. Name that lake in the .ready file (lake: genomics)
+(*loaded into demo, but no connector reads it: the connector of orders-feed reads trades. Name that lake in the .ready file (lake: trades)
 or in a rule, or point … at demo (lake: demo) and restart*): a file that names no lake goes to the lake of the kind's one connector by
 itself (section 5.1), so this appears for a kind with several connectors or for a lake named that no connector reads.
 

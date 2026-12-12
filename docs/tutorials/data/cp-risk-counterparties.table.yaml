@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The reports tutorial, Part B: the counterparties of the counterparty-risk model cp-risk, the dimension both facts reach. Its name is masked for roles that may not see it.
+# The reports tutorial, Part B: the counterparties of the model cp-risk, the dimension both facts reach. Its name is masked for roles that may not see it.
 rachana: 3
 table: bi.cp_risk_counterparties
 version: 1.0.0

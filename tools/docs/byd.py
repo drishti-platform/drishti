@@ -694,12 +694,8 @@ def prev_next(k: Kind, sibs: list[Kind]) -> str:
     return " \u00b7 ".join(parts) + f" \u00b7 [All kinds of the pack]({pack_page_name(k.pack)})"
 
 
-#: the Bring your data indexes of every repository (read as path text: a link never leaves its package)
-OTHER_INDEXES = [("drishti", "docs/bring-your-data/README.md", "the framework"),
-                 ("drishti-banking", "modules/banking/docs/bring-your-data/README.md", "Banking, module banking"),
-                 ("drishti-banking", "modules/trading_systems/docs/bring-your-data/README.md", "Banking, module trading_systems"),
-                 ("drishti-genomics", "docs/bring-your-data/README.md", "Genomics"),
-                 ("drishti-modules", "docs/bring-your-data/README.md", "the sample modules")]
+#: the framework's index, the one pointer every other repository may carry (upwards only: the framework names no module or application)
+FRAMEWORK_INDEX = ("drishti", "docs/bring-your-data/README.md", "the framework")
 
 
 def by_pack(ks: list[Kind]) -> list[tuple[str, list[tuple[Pack, list[Kind]]]]]:
@@ -759,7 +755,9 @@ def render_index(repo: Path, docs: Path, ks: list[Kind]) -> str:
                 L.append(f"| `{k.name}` | {('`' + str(mn) + '`') if mn else ''} | {one_line(k.contract)} | [{k.contract.get('title') or k.name}]({k.name}.md) |")
             L.append("")
     here = (repo.name, docs.relative_to(repo).as_posix() + "/" + FOLDER + "/README.md")
-    others = [o for o in OTHER_INDEXES if (o[0], o[1]) != here]
+    others = [FRAMEWORK_INDEX] if here != FRAMEWORK_INDEX[:2] else []
+    others += [(repo.name, p.relative_to(repo).as_posix(), f"module {p.parent.parent.parent.name}") for p in sorted(repo.glob("modules/*/docs/" + FOLDER + "/README.md"))
+               if p != out]
     if others:
         L += ["## The other indexes", "", "Written as paths, as a page never links out of its own package:", ""]
         L += [f"- {o[2]}: `{o[0]}/{o[1]}`" for o in others]

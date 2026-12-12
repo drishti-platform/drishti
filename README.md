@@ -82,7 +82,7 @@ This is **Drishti** (tag `v2.9.11.i_10a`), the domain-free framework, built afte
 | Product | Version |
 |---|---|
 | Rachana (the Sutra language, language level 1.6) | 1.7.0 |
-| Drishti Elements (JavaScript libraries) | 3.8.1 |
+| Drishti Elements (JavaScript libraries) | 3.9.0 |
 | Drishti Lake | 0.9.5 |
 | Drishti Tools | 1.2.0 |
 | Drishti API (module API, engine API and kit, HTTP spec, Python SDK; engine API contract 0.1.3) | 0.9.0 |

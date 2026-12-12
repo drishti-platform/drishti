@@ -85,7 +85,7 @@ ui:
     DRS-4004: The search could not be read. Check its fields and syntax.
     default: Go back to the terminal and try again, or type part of an identifier in the command line.
   studio_example: all-panels-showcase   # the example Studio opens on (a name under studio.examples_dir); blank or missing: the first pack example
-  default_theme: terminal        # terminal | light | wallstreet | blue | green | crimson | crimson-dark | terminal-green | terminal-crimson | terminal-blue
+  default_theme: terminal        # any id of the theme list (Elements drishti-themes.json: the theme menu shows them)
   # The product's name, tagline, owner, copyright and notice come from the distribution file (config/distributions/drishti.<name>.yaml,
   # brand:), on this console and the server alike; they are not set here.
   # The landing page's headline (blank: the tagline is the headline); its accent is the part drawn in the theme's gradient. When a

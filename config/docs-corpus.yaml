@@ -274,75 +274,75 @@ files:
   - {path: 'docs/plans/R2_CUT_PLAN.md', class: keep, lane: B}
   - {path: 'docs/plans/RENDERER_PARITY_GAPS.md', class: delete, lane: B}
   - {path: 'docs/plans/SHADOW_GAPS.md', class: delete, lane: B}
-  - {path: 'docs/products/elements/v3.8.1/docs/API.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/CONTRACTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/DESIGN.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/EVENTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/USING.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/VIEWS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-app.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-chart-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-chart-kinds.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-chart-maps.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-chart-panels.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-chart-report.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-chart-vega.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-chart.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-data-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-data-rdp.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-data.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-designer.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-events-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-events-inspector.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-events-link.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-events-mock.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-events.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-graph-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-graph-table.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-graph.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-grid-ag.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-grid-columnar.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-grid-live.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-grid-model.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-grid-server.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-grid-view.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-grid-window.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-grid.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-icons.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-inputs-approval.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-inputs-code.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-inputs-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-inputs-dates.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-inputs-filters.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-inputs-forms.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-inputs.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-kernel.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-keys.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-maps.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-modules.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-resize.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-tables.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-tree-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-tree-decomposition.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-tree-grid.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-tree-sequence.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-tree-spans.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-tree.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-values.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-board.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-dense.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-kinds.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-makers.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-overlays.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-pages.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-shell.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-spec.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-tabletools.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views-threads.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-views.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.8.1/docs/api/drishti-visual.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/API.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/CONTRACTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/DESIGN.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/EVENTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/USING.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/VIEWS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-app.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-chart-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-chart-kinds.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-chart-maps.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-chart-panels.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-chart-report.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-chart-vega.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-chart.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-data-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-data-rdp.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-data.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-designer.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-events-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-events-inspector.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-events-link.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-events-mock.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-events.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-graph-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-graph-table.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-graph.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-ag.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-columnar.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-live.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-model.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-server.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-view.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-window.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-icons.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-inputs-approval.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-inputs-code.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-inputs-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-inputs-dates.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-inputs-filters.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-inputs-forms.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-inputs.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-kernel.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-keys.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-maps.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-modules.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-resize.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-tables.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-tree-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-tree-decomposition.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-tree-grid.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-tree-sequence.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-tree-spans.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-tree.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-values.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-board.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-dense.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-kinds.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-makers.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-overlays.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-pages.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-shell.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-spec.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-tabletools.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views-threads.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-views.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-visual.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.7.0/docs/FRAGMENT_LIBRARIES.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.7.0/docs/IN_YOUR_APP.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.7.0/docs/PAGES_AT_LEVEL_1_4.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -467,9 +467,9 @@ files:
   - {path: 'tools/mrloader/docs/trade-valuation.md', class: delete, lane: B}
   - {path: 'tools/mrloader/docs/var-limit.md', class: delete, lane: B}
   - {path: 'tools/mrloader/samples/README.md', class: merge, lane: A}
-  - {path: 'vendor/drishti-elements/3.8.1/CHANGELOG.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.8.1/README.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.8.1/vendor/VENDOR.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.8.1/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.8.1/vendor/echarts/PATCHED.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.8.1/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.9.0/CHANGELOG.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.9.0/README.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.9.0/vendor/VENDOR.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.9.0/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.9.0/vendor/echarts/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.9.0/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}

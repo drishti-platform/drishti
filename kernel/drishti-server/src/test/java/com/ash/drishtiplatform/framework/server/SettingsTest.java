@@ -110,6 +110,8 @@ class SettingsTest {
         patchAs(ana, "{\"locale\":\"fr-CA\"}").andExpect(jsonPath("$.locale").value("fr-CA"));      // the language of the pack's help text
         patchAs(ana, "{\"locale\":\"not a tag\"}").andExpect(status().isBadRequest());
         patchAs(ana, "{\"theme\":\"neon\"}").andExpect(status().isBadRequest());
+        patchAs(ana, "{\"theme\":\"simple-dark\"}").andExpect(status().isOk()).andExpect(jsonPath("$.theme").value("simple-dark"));
+        patchAs(ana, "{\"theme\":\"simple\"}").andExpect(status().isOk()).andExpect(jsonPath("$.theme").value("simple"));
         patchAs(ana, "{\"clockZone\":\"Mars/Olympus\"}").andExpect(status().isBadRequest());
         patchAs(ana, "{\"landing\":\"https://evil.example\"}").andExpect(status().isBadRequest());
         patchAs(ana, "{\"landing\":\"//evil.example\"}").andExpect(status().isBadRequest());

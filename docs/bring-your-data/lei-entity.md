@@ -188,7 +188,7 @@ py -3.13 tools\drishti.py lake build --from C:\landing\lei-entity.2026-11-27.jso
     --lake demo --pack modules\reference_data\packs\gleif --kind lei-entity --connector gleif-store --key LEI
 ```
 
-The lake file (`config/lakes/demo.yaml`) decides the table's place, layout and mode (replace as shipped: a re-run replaces the date, never doubles it; [the Data lake and data load guide, section 5.3](../guides/DATA_LAKE_GUIDE.md#53-modes-replace-and-append)). `--plan` says what it would do and writes nothing; `--signal $DRISHTI_SERVER` tells a running server at once. Exit **0** loaded, **2** loaded with rejected rows (each reason printed), **1** failed (nothing committed), **3** another load holds the lake's lock (wait and repeat).
+The lake file (`demo.yaml`, in the site's `config/lakes/` or in a module's `lakes/` folder) decides the table's place, layout and mode (replace as shipped: a re-run replaces the date, never doubles it; [the Data lake and data load guide, section 5.3](../guides/DATA_LAKE_GUIDE.md#53-modes-replace-and-append)). `--plan` says what it would do and writes nothing; `--signal $DRISHTI_SERVER` tells a running server at once. Exit **0** loaded, **2** loaded with rejected rows (each reason printed), **1** failed (nothing committed), **3** another load holds the lake's lock (wait and repeat).
 
 **A public feed also loads it:** `python3.13 tools/drishti.py feed run gleif` pulls the public copy every day ([its page](../guides/loads/load-gleif.md)). Your own file, as above, is the way for data the feed does not hold.
 
@@ -250,7 +250,7 @@ schtasks /Create /F /TN "Drishti load lei-entity" /SC WEEKLY /D MON,TUE,WED,THU,
 | `failed/`: a kind of this name is in two packs | the name alone cannot route it | write `pack:` and `kind:` in the `.ready` |
 | `failed/`: *its .ready file says N rows, the file holds M* | the file was cut short, or `rows:` is wrong | resend it, then `dataload retry <file>` |
 | *loaded into ..., but no connector reads it: the connector of lei-entity reads demo* | the file named another lake, or the kind has several connectors | remove `lake:` from the `.ready` file and the rule (a kind with one connector loads into its lake by itself), or write `lake: demo` |
-| *lake demo has no table for ...* | the lake file has no entry for the table | add it to `config/lakes/demo.yaml` |
+| *lake demo has no table for ...* | the lake file has no entry for the table | add it to `demo.yaml` (the site's `config/lakes/` or the module's `lakes/` folder) |
 | rejected: *not JSON (...)* or *not a JSON object* | a line is not one JSON object | write one object per line |
 | rejected: *no id (field 'LEI' is missing or empty)* | a line has no key | fill `LEI` on every line |
 | rejected: *the id field 'LEI' is not a single value* | the key holds a list or an object | write one value |

@@ -173,3 +173,42 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+# ---- module lakes: the lake commands resolve lakes as the server does (site folder, then the modules' files) --------------------------------
+
+def test_a_module_lake_is_found_by_name(tmp_path, monkeypatch):
+    site = tmp_path / "site"
+    site.mkdir()
+    mod = tmp_path / "modules" / "m" / "lakes"
+    mod.mkdir(parents=True)
+    (mod / "modlake.yaml").write_text(LAKE.format(root=tmp_path / "ml").replace("lake: main", "lake: modlake"), encoding="utf-8")
+    monkeypatch.setenv("LAKE_LAKES_DIR", str(site))
+    monkeypatch.setattr(lakeconfig, "module_lake_files", lambda: [str(mod / "modlake.yaml")])
+    assert lakeconfig.is_lake_name("modlake") and not lakeconfig.is_lake_name("nolake")
+    assert not lakeconfig.is_lake_name("modlake", site)             # an explicit folder is that folder alone
+    seen = {}
+    monkeypatch.setattr(lakeconfig, "command", lambda *a, **k: ["x"])
+    monkeypatch.setattr(lakeconfig.subprocess, "run", lambda argv, **k: seen.update(argv=argv) or type("P", (), {"stdout": "{}", "stderr": "", "returncode": 0})())
+    lakeconfig.run(["dump"])
+    assert seen["argv"][-2:] == ["--files", str(mod / "modlake.yaml")]
+    lakeconfig.run(["dump"], site)
+    assert "--files" not in seen["argv"]
+
+
+def test_a_module_lake_is_read_by_the_one_reader(tmp_path, monkeypatch):
+    site = _folder(tmp_path)
+    (tmp_path / "m").mkdir()
+    mod = tmp_path / "m" / "modlake.yaml"
+    mod.write_text(LAKE.format(root=tmp_path / "ml").replace("lake: main", "lake: modlake"), encoding="utf-8")
+    monkeypatch.setenv("LAKE_LAKES_DIR", str(site))
+    monkeypatch.setattr(lakeconfig, "module_lake_files", lambda: [str(mod)])
+    assert {x["lake"] for x in lakeconfig.dump()["lakes"]} >= {"main", "modlake"}
+    assert lakeconfig.root("modlake") == str(tmp_path / "ml")
+    # the server's rule: one name in the site folder and in a module is refused, not shadowed
+    (tmp_path / "d").mkdir()
+    dup = tmp_path / "d" / "main.yaml"
+    dup.write_text(LAKE.format(root=tmp_path / "other"), encoding="utf-8")
+    monkeypatch.setattr(lakeconfig, "module_lake_files", lambda: [str(dup)])
+    with pytest.raises(lakeconfig.LakeConfigError, match="defined twice"):
+        lakeconfig.dump()

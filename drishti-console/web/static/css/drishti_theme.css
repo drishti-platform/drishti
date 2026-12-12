@@ -66,7 +66,7 @@ a:hover { text-decoration: underline; }
 .nav-public .theme-btn.dropdown-toggle::after { display: none; }
 .nav-public .links a.btn-accent, .nav-public .links a.btn-accent:hover { color: var(--d-on-fill); }   /* a button in the links row keeps its own text colour */
 .nav-public .links a:hover { color: var(--d-ink); text-decoration: none; }
-.theme-btn { background: transparent; border: 1px solid var(--d-border); color: var(--d-muted); border-radius: var(--d-radius-pill); padding: var(--d-sp-4) var(--d-sp-11_2); }
+.theme-btn { background: transparent; border: 1px solid var(--d-border); color: var(--d-muted); border-radius: var(--d-radius-control); padding: var(--d-sp-4) var(--d-sp-11_2); }
 .theme-btn:hover { color: var(--d-ink); border-color: var(--d-accent); }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: var(--d-sp-8); vertical-align: -1px; border: 1px solid var(--d-swatch-edge); }
 .swatch-terminal { background: linear-gradient(135deg, var(--d-swatch-terminal-ground) 50%, var(--d-swatch-terminal-mark) 50%); }
@@ -83,7 +83,7 @@ a:hover { text-decoration: underline; }
 .swatch-simple-dark { background: linear-gradient(135deg, var(--d-swatch-simple-dark-ground) 50%, var(--d-swatch-simple-dark-mark) 50%); }
 
 /* ---- Buttons ---- */
-.btn-pill { border-radius: var(--d-radius-pill); padding: var(--d-sp-9_6) var(--d-sp-21_6); font-weight: 600; border: 1px solid transparent; }
+.btn-pill { border-radius: var(--d-radius-control); padding: var(--d-sp-9_6) var(--d-sp-21_6); font-weight: 600; border: 1px solid transparent; }
 .btn-accent { background: var(--d-fill); color: var(--d-on-fill); }
 .btn-accent:hover { background: var(--d-fill-strong); color: var(--d-on-fill); text-decoration: none; }
 .btn-ghost { border-color: var(--d-border); color: var(--d-ink); background: transparent; }

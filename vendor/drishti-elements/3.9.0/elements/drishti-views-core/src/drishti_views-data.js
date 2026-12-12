@@ -103,7 +103,7 @@ function typeOf(values) {
  * A derived read (docs/VIEWS.md, datasets): the rows grouped by x (and by), each measure combined by its aggregation; without any aggregation
  * the rows as they are. limit keeps the categories with the largest first figure (the others are left out).
  * @param {Object[]} rows
- * @param {{x: ?string, by: ?string, y: Array<{field: string, agg: ?string}>, limit: number}} q
+ * @param {{x: ?string, by: ?string, y: Array<{field: string, agg: ?string}>, limit: number}} q also split (a field whose values stay apart) and carry (the fields the server wrote per mark, kept from the first member of a group)
  * @returns {Object[]}
  */
 export function derive(rows, q) {
@@ -112,9 +112,16 @@ export function derive(rows, q) {
   if (y.some((m) => m && m.agg)) {
     const groups = new Map();
     rows.forEach((r) => {
-      const k = (q.x ? String(r[q.x]) : '') + SEP + (q.by ? String(r[q.by]) : '');
+      const k = (q.x ? String(r[q.x]) : '') + SEP + (q.by ? String(r[q.by]) : '') + SEP + (q.split ? String(r[q.split]) : '');
       let g = groups.get(k);
-      if (!g) { g = { row: {}, members: [] }; if (q.x) { g.row[q.x] = r[q.x]; } if (q.by) { g.row[q.by] = r[q.by]; } groups.set(k, g); }
+      if (!g) {
+        g = { row: {}, members: [] };
+        if (q.x) { g.row[q.x] = r[q.x]; }
+        if (q.by) { g.row[q.by] = r[q.by]; }
+        if (q.split) { g.row[q.split] = r[q.split]; }
+        (q.carry || []).forEach((f) => { if (!(f in g.row)) { g.row[f] = r[f]; } });          // a field the server wrote per mark (its tone, whether it is selected): the first member's
+        groups.set(k, g);
+      }
       g.members.push(r);
     });
     out = Array.from(groups.values()).map((g) => {

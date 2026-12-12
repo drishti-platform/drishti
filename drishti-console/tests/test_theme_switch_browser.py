@@ -54,3 +54,23 @@ def test_every_theme_sticks_on_home_and_on_a_view_page(stack, browser):
         assert not bad, f"after a reload the theme was not the one picked (path, picked, shown): {bad}"
     finally:
         ctx.close()
+
+
+def test_buttons_and_search_boxes_are_6px_in_simple_and_pills_in_terminal(stack, browser):
+    """--d-radius-control: 6px in simple (and simple-dark), 999px in terminal; a chip keeps the pill (--d-radius-pill) in every theme."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900})
+    ctx.add_cookies(worker_cookies())
+    pg = ctx.new_page()
+    probe = ("() => { const r = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).borderTopLeftRadius : null; };"
+             " return {search: r('.help-search'), theme: r('.theme-btn'), chip: r('.hub-chip')}; }")
+    try:
+        for theme, want in (("simple", "6px"), ("simple-dark", "6px"), ("terminal", "999px")):
+            pg.goto(str(stack) + "/help")
+            wait(pg, "document.querySelector('.theme-btn')")
+            _pick(pg, theme)
+            got = pg.evaluate(probe)
+            assert got["search"] == want and got["theme"] == want, (theme, got)
+            if got["chip"] is not None:
+                assert got["chip"] == "999px", (theme, got)
+    finally:
+        ctx.close()

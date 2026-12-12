@@ -90,6 +90,8 @@ export declare function drawOption(host: HTMLElement, option: Record<string, any
 export declare function mountReport(host: HTMLElement, built: { option: Record<string, any>; marks: Record<string, any>; alt: string }, spec: Record<string, any>, env: Record<string, any>): { dispose: (() => void); resize: (() => void) };
 /** Draws a report visual's chart (any of REPORT_CHART_KINDS but the map), or its note; null when the type is not a chart. */
 export declare function drawReport(host: HTMLElement, spec: Record<string, any>, res: Record<string, any>, env: Record<string, any>): { dispose: (() => void); resize: (() => void) } | null;
+/** Mounts what reportOption built for a visual (its chart, its note, the summary of small multiples): the one drawing of a report visual and of a chart panel. */
+export declare function drawBuilt(host: HTMLElement, spec: Record<string, any>, built: Record<string, any>, env: Record<string, any>): { dispose: (() => void); resize: (() => void) };
 /** The line under a card's figure. */
 export declare function sparkline(el: HTMLElement, categories: any[], values: number[], colour: string, o?: Record<string, any>): { dispose: (() => void); resize: (() => void) };
 /** The map visual: a measure by location (countries, or ISO 3166-2 regions; a click on a country opens its regions) or by latitude and longitude (bubbles). env.geo is the map helper of the geo part (geoHelper()). */
@@ -102,3 +104,13 @@ export declare function measureBarsOption(res: { by: string[]; rows: any[][]; me
 export declare function tableChartPalette(t: Record<string, any>): string[];
 /** The option of a drawn table-chart model (the host's engine aggregates; this draws): every colour from the theme tokens t (never a literal), no animation; colour is never the only difference past the palette's length (dashes on lines, decals on bars). */
 export declare function tableChartOption(model: Record<string, any>, settings: Record<string, any>, t: Record<string, any>, o: { fmt: ((a0: number, a1: string) => string); description: string }): Record<string, any>;
+/** The DataChart types the report part draws: every one of the schema's (the one option builder). */
+export declare const PANEL_REPORT_TYPES: readonly string[];
+/** Whether the report part draws a chart panel (its type, and its figure). */
+export declare function viaReport(d: Record<string, any>): boolean;
+/** The visual and the answer of a chart panel. */
+export declare function panelVisual(d: Record<string, any>, rows: Record<string, any>[], o?: { id: string; title: string }): { spec: Record<string, any>; res: Record<string, any>; selected: { visual: string; values: string[] } | null };
+/** What the report part draws for a chart panel: reportOption of its visual and answer, with the selection the rows carry. */
+export declare function panelOption(d: Record<string, any>, rows: Record<string, any>[], env: Record<string, any>, o?: { id: string; title: string }): { option: Record<string, any>; marks: Record<string, any>; alt: string } | { empty: string } | null;
+/** Draws a chart panel in the host (the chart, or its note): the same mount a report visual has (click, hover, the keyboard, a redraw in place). */
+export declare function drawPanel(host: HTMLElement, d: Record<string, any>, rows: Record<string, any>[], env: Record<string, any>, o?: { id: string; title: string }): { dispose: (() => void); resize: (() => void) } | null;

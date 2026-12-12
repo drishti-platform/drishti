@@ -86,7 +86,7 @@
 @media (max-width: 1400px) { .tbar .cmd { min-width: 7.5rem; } }
 .tbar .cmd-box { display: flex; align-items: center; }
 .cmd-prompt { position: absolute; left: .7rem; color: var(--d-accent); font-weight: 700; pointer-events: none; }
-.tbar .cmd-input { padding-left: var(--d-sp-25_6); border-radius: var(--d-radius-pill); height: 36px; }
+.tbar .cmd-input { padding-left: var(--d-sp-25_6); border-radius: var(--d-radius-control); height: 36px; }
 
 /* the business date: compact */
 .tbar .asof { flex: 0 0 auto; }
@@ -94,13 +94,13 @@
 /* tools: round icon buttons, a user avatar */
 .tbar-tools { margin-left: auto; display: flex; align-items: center; gap: var(--d-sp-4_8); flex: 0 0 auto; }
 .tbar-tools .tool { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--d-sp-6_4); min-width: 34px; height: 34px;
-  padding: 0 var(--d-sp-7_2); border: 0; border-radius: var(--d-radius-pill); background: transparent; color: var(--d-ink); text-decoration: none; }
+  padding: 0 var(--d-sp-7_2); border: 0; border-radius: var(--d-radius-control); background: transparent; color: var(--d-ink); text-decoration: none; }
 .tbar-tools .tool:hover, .tbar-tools .tool.show { background: color-mix(in srgb, var(--d-accent) 14%, transparent); }
 .tbar-tools .tool-count, .tbar-tools .bell-count { position: absolute; top: 0; right: -2px; min-width: 16px; height: 16px; padding: 0 var(--d-sp-4);
   border-radius: var(--d-radius-pill); font-size: var(--d-fs-9_92); font-weight: 700; line-height: 16px; text-align: center; color: var(--d-on-color);
   background: linear-gradient(135deg, var(--d-grad-from), var(--d-grad-to)); }
 .tbar-tools .tbar-live { min-width: 20px; }
-.tbar-tools .theme-btn { border: 0; border-radius: var(--d-radius-pill); min-width: 34px; height: 34px; padding: 0 var(--d-sp-7_2); color: var(--d-ink); }
+.tbar-tools .theme-btn { border: 0; border-radius: var(--d-radius-control); min-width: 34px; height: 34px; padding: 0 var(--d-sp-7_2); color: var(--d-ink); }
 .tbar-tools .theme-btn::after, .tbar-tools .tool.dropdown-toggle::after { display: none; }
 .tbar-tools .avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--d-fs-13_6); color: var(--d-on-color);
   background: linear-gradient(135deg, var(--d-grad-from), var(--d-grad-to)); }

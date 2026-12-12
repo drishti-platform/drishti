@@ -423,7 +423,7 @@ body.embed .vhead { padding: var(--d-sp-9_6) var(--d-sp-12_8); }
   font-size: var(--d-fs-12_16); color-scheme: inherit; max-width: 11.5rem; }
 .asof-known.on { color: var(--d-accent); }
 .asof-known.on .asof-known-in { border-color: var(--d-accent); color: var(--d-accent); background: var(--d-accent-tint); font-weight: 600; }
-.asof-known-btn { background: none; border: 1px solid var(--d-border); border-radius: var(--d-radius-pill); color: var(--d-muted); padding: var(--d-sp-1_92) var(--d-sp-7_2); line-height: 1; }
+.asof-known-btn { background: none; border: 1px solid var(--d-border); border-radius: var(--d-radius-control); color: var(--d-muted); padding: var(--d-sp-1_92) var(--d-sp-7_2); line-height: 1; }
 .asof-known-btn:hover, .asof-known-btn:focus-visible { color: var(--d-accent); border-color: var(--d-accent); }
 /* a picked date widens the date controls: below 1700px drop the desk name, the build-time text and the clock
    (the live dot stays, its text in the tooltip) so the bar never scrolls sideways */

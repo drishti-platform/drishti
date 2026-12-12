@@ -48,7 +48,7 @@
 .mod-chip { cursor: pointer; font: inherit; font-size: var(--d-fs-12); }
 .mod-chip-on { border-color: var(--d-accent); color: var(--d-accent); }
 .mod-matrix { max-width: 100%; overflow-x: auto; }
-.mod-cell { display: inline-block; min-width: 22px; border-radius: 3px; font: 600 var(--d-fs-11) var(--d-font-mono); padding: 1px 5px; }
+.mod-cell { display: inline-block; min-width: 22px; border-radius: var(--d-radius-3); font: 600 var(--d-fs-11) var(--d-font-mono); padding: 1px 5px; }
 .mod-cell.mod-ok { background: var(--d-surface-2); color: var(--d-ok); }
 .mod-cell.mod-no { color: var(--d-muted); }
 .mod-cell.mod-bd { background: var(--d-surface-2); color: var(--d-bad); border: 1px solid var(--d-bad); }

@@ -111,13 +111,20 @@ handle.patch({ seq: 9, patches: [{ op: 'rows', dataset: 'trades', update: [{ id:
 
 A grid draws only the rows in view (a pages or server dataset is read a window at a time), groups, sorts and pivots in the browser
 (`pivot: {rows, columns, values: [{field, agg}]}`); a tree draws in its four modes (`grid`, `org`, `sunburst`, `icicle`); a chart (`bar`,
-`line`, `area`, `scatter`, `pie`, `donut`, `heatmap`, `histogram`) combines the rows per `x` and `by` when a measure has an `agg`
+`line`, `area`, `scatter`, `pie`, `donut`, `heatmap`, `histogram`, and from contract 1.7 `combo`, `funnel`, `box`, `calendar`) combines the rows per `x`, `by` and `split` when a measure has an `agg`
 (`sum`, `count`, `min`, `max`, `avg`, `first`, `last`, `distinct`), keeping the `limit` largest categories. Panels naming one dataset share
 it, and a `rows` patch reaches all of them. Each library is loaded, and its sheets adopted into the view's shadow root, the first time a
 view has such a panel. `handle.dataset(name)` answers a dataset (its fields and the rows it holds). A map panel's `points`
 (`{label, lat, lon, value, text, link}`) are drawn as bubbles. The builders write datasets too: `view('Desk').dataset('trades', rows,
 { key: 'id', formats: { notional: 'amount0' } }).grid('Trades', { dataset: 'trades' })`, `frame(9).rows('trades', { update })`; a view
 is stamped `1.1` only when it uses what 1.1 adds.
+
+**Chart types and keys of contract 1.7.** One option builder draws a chart panel and a report visual: drishti-chart's report part (`panelVisual` arranges the panel's type, fields and
+the rows of its dataset into the visual and the answer `reportOption` draws). `type` takes `combo` (`y` as bars, `secondary` as lines on a second axis), `funnel` (`x` the stage, one `y`, in the order of the
+rows), `box` (`y` is five fields: min, q1, median, q3, max, the server's) and `calendar` (`x` a date, one `y` shades each day). The keys each name a field of the rows (the server wrote the
+figure): `split` (a small chart per value), `highlight` (a number: the part of the first `y` that belongs to the linked selection, drawn over the whole, which fades), `toneBy` (a text: the tone word of the mark,
+drawn in the theme's colour of the word; an unknown word keeps the series' colour) and `selected` (true on the marks that stay; the others fade). A `histogram` and a `scatter` keep drishti-chart's own kinds.
+A chart draws in an element of class `dv-report-chart`; a click or the keyboard's Enter on a mark raises `point` with the field and the value.
 
 **5. Build a view (browser or Node)**
 

@@ -134,6 +134,11 @@
       sortBy: 'Sort by {label}',
       expandRow: 'Open {label}',
       collapseRow: 'Close {label}',
+      expandAll: 'Open all',
+      collapseAll: 'Close all',
+      layoutStepped: 'Stepped',
+      layoutTabular: 'Tabular',
+      layoutLabel: 'Row layout',
       total: 'Total',
       tooDeep: 'Panels nest at most four deep',
       dataTable: 'Data table',
@@ -277,6 +282,7 @@
       if (k === 'line' || k === 'area') {
         return list(d.x).map((x, i) => ({ set: list(d.set)[i] || null, on: list(d.on)[i] || null, ev: list(d.ev)[i] }));
       }
+      if (k === 'host') { return list(d.options && d.options.marks).filter(isObject); }          // a host panel's own marks (contract 1.5: options.marks, each with the server's set and on)
       if (k === 'metric' || k === 'gauge' || k === 'kv' || k === 'status') { return [d]; }
       return [];
     }
@@ -530,8 +536,11 @@
             const m = p.data || {}, v = box.querySelector('.dv-metric-value'), dl = box.querySelector('.dv-metric-delta');
             panel = p;
             if (!v || !!m.delta !== !!dl || !!box.querySelector('.dv-metric-label') !== !!(m.value && m.value.label) || (m.value && m.value.label)) { draw(m); return; }
-            updateCell(ctx, v, m.value).classList.add('dv-metric-value');
-            if (dl) { updateCell(ctx, dl, m.delta).classList.add('dv-metric-delta'); }
+            const was = v.textContent, wasDelta = dl ? dl.textContent : '';
+            const nv = updateCell(ctx, v, m.value);
+            nv.classList.add('dv-metric-value');
+            if (ctx.flash && nv.textContent !== was) { ctx.flash(nv); }                      // a live tick: the figure that changed flashes once (reduced motion: none)
+            if (dl) { const nd = updateCell(ctx, dl, m.delta); nd.classList.add('dv-metric-delta'); if (ctx.flash && nd.textContent !== wasDelta) { ctx.flash(nd); } }
           },
           dispose() { box.remove(); }
         };
@@ -1852,9 +1861,16 @@
       if (y.some((m) => m && m.agg)) {
         const groups = new Map();
         rows.forEach((r) => {
-          const k = (q.x ? String(r[q.x]) : '') + SEP + (q.by ? String(r[q.by]) : '');
+          const k = (q.x ? String(r[q.x]) : '') + SEP + (q.by ? String(r[q.by]) : '') + SEP + (q.split ? String(r[q.split]) : '');
           let g = groups.get(k);
-          if (!g) { g = { row: {}, members: [] }; if (q.x) { g.row[q.x] = r[q.x]; } if (q.by) { g.row[q.by] = r[q.by]; } groups.set(k, g); }
+          if (!g) {
+            g = { row: {}, members: [] };
+            if (q.x) { g.row[q.x] = r[q.x]; }
+            if (q.by) { g.row[q.by] = r[q.by]; }
+            if (q.split) { g.row[q.split] = r[q.split]; }
+            (q.carry || []).forEach((f) => { if (!(f in g.row)) { g.row[f] = r[f]; } });          // a field the server wrote per mark (its tone, whether it is selected): the first member's
+            groups.set(k, g);
+          }
           g.members.push(r);
         });
         out = Array.from(groups.values()).map((g) => {

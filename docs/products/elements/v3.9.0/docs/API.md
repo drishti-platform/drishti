@@ -90,3 +90,4 @@ version above (not Drishti's own).
 | [drishti-views-pages](api/drishti-views-pages.md) | The painters of contract 1.5's documents and states (group, prose, image, alert), the whole-page state and the actions of a table's rows |
 | [drishti-views-tabletools](api/drishti-views-tabletools.md) | The host's tableTools: a table with children drawn as drishti-tree's tree grid or org chart, and a table's column menu (sort, hide, pin) |
 | [drishti-views-threads](api/drishti-views-threads.md) | Threaded discussion over a dataset |
+| [drishti-linked-live](api/drishti-linked-live.md) | The live-delta adapter of a linked page: one adapter for an entry, fed by the server's live stream; row-level changes applied to the held rows, every aggregate asked of the server again (never summed, throttled), Paused counts the updates waiting and resuming catches up with one re-ask, the server's staleSince drives the stale mark (loaded only by a page whose entries stream) |

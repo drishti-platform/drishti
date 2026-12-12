@@ -192,6 +192,8 @@ export declare class LinkCoordinator {
   modeOf(pubId: string): string;
   /** A registered panel's mapping and title (what a chip says about the publisher). */
   panelInfo(id: string): { id: string; title: string; kind: string; by: string[]; brush: string | null; group: string; entry: string | null } | null;
+  /** A live change on an entry: every figure of the panels on it is asked of the server again (debounced like a brush). The browser adds nothing up; windowed views read the entry again with their filter. Held rows are the live adapter's: it applies the row-level changes itself. */
+  reask(entry: string): number;
   /** Runs what is due now instead of waiting for the timer, and resolves when everything asked has been answered or dropped. */
   flush(): Promise<void>;
   /** Stops listening to the clock and drops every panel and brush. */

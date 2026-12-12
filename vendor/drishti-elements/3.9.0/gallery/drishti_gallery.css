@@ -45,7 +45,7 @@ html, body { margin: 0; background: var(--d-bg); color: var(--d-ink); font: 13px
 .gx-nav-item[aria-current="page"] { background: var(--d-accent-tint); color: var(--d-accent); }
 .gx-kind { color: var(--d-faint); font-family: var(--d-font-mono); font-size: 11px; }
 .gx-ver { color: var(--d-faint); font-weight: 400; }
-.gx-badge { display: inline-block; font-size: 10.5px; font-weight: 500; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--d-border); white-space: nowrap; }
+.gx-badge { display: inline-block; font-size: 10.5px; font-weight: 500; padding: 1px 7px; border-radius: var(--d-radius-pill); border: 1px solid var(--d-border); white-space: nowrap; }
 .gx-badge-ok { color: var(--d-ok); }
 .gx-badge-srv { color: var(--d-link); }
 .gx-badge-lic { color: var(--d-warn); }

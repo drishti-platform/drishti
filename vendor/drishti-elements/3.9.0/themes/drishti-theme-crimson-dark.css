@@ -54,6 +54,7 @@
   --d-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --d-font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
   --d-radius: 10px;
+  --d-radius-control: 999px;
   --d-market-violet: #a78bfa;
   --d-trading-green: #4fd18b;
   --d-world-teal: #4cc9b8;

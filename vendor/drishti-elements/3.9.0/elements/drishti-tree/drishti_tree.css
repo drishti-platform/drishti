@@ -158,7 +158,7 @@
 .dt-oline { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .dt-oname { font-family: var(--d-font-mono); font-weight: 600; }
 .dt-mark { font-size: 0.9em; color: var(--d-muted); }
-.dt-mark.dt-badge { border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; font-size: 0.82em; font-weight: 600; }
+.dt-mark.dt-badge { border: 1px solid currentColor; border-radius: var(--d-radius-pill); padding: 0 7px; font-size: 0.82em; font-weight: 600; }
 .dt-mark.dt-mono { font-family: var(--d-font-mono); }
 .dt-mark.dt-clip { max-width: 18em; overflow: hidden; text-overflow: ellipsis; }
 .dt-obtn { display: inline-flex; align-items: baseline; gap: 6px; background: none; border: 0; padding: 0 2px; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 3px; min-width: 0; }

@@ -18,7 +18,7 @@
 
 A report page's visuals: the charts of a report drawn from the server's answers, the map visual, the sparkline under a card's figure, the option charts a host gives, and the option of Chart any table. Loaded on demand
 
-Bundle `elements/drishti-chart-report/drishti_chart_report.js`, global `Drishti.elements.chart_report`, declarations `elements/drishti-chart-report/drishti-chart-report.d.ts`; layer 4, stability stable, since 3.7.0, bundle 68,897 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-report/drishti_chart_report.js`, global `Drishti.elements.chart_report`, declarations `elements/drishti-chart-report/drishti-chart-report.d.ts`; layer 4, stability stable, since 3.7.0, bundle 78,492 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -335,6 +335,19 @@ Draws a report visual's chart (any of REPORT_CHART_KINDS but the map), or its no
 
 Returns `{dispose: function(): void, resize: function(): void}\|null`.
 
+### `drawBuilt(host, spec, built, env)`
+
+Mounts what reportOption built for a visual (its chart, its note, the summary of small multiples): the one drawing of a report visual and of a chart panel.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `host` | `HTMLElement` |  |
+| `spec` | `Object` | the visual |
+| `built` | `Object` | reportOption's answer |
+| `env` | `Object` |  |
+
+Returns `{dispose: function(): void, resize: function(): void}`.
+
 ### `sparkline(el, categories, values, colour, o)`
 
 The line under a card's figure.
@@ -408,6 +421,61 @@ The option of a drawn table-chart model (the host's engine aggregates; this draw
 | `o` | `{fmt: function(number, string): string, description: string}` | the value's words by its format, the chart's summary |
 
 Returns `Object`.
+
+## drishti_chart-report-panel.js
+
+### `PANEL_REPORT_TYPES`
+
+The DataChart types the report part draws: every one of the schema's (the one option builder).
+
+### `viaReport(d)`
+
+Whether the report part draws a chart panel (its type, and its figure).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `d` | `Object` | the panel's data (DataChart) |
+
+Returns `boolean`.
+
+### `panelVisual(d, rows, o)`
+
+The visual and the answer of a chart panel.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `d` | `Object` | the panel's data (DataChart: type, x, y, by, stack, horizontal, xLabel, yLabel, secondary, split, highlight, toneBy, selected) |
+| `rows` | `Object[]` | the rows to draw (already combined per x, by and split when the panel says agg) |
+| `[o]` | `{id: string, title: string}` |  |
+
+Returns `{spec: Object, res: Object, selected: ?{visual: string, values: string[]}}`.
+
+### `panelOption(d, rows, env, o)`
+
+What the report part draws for a chart panel: reportOption of its visual and answer, with the selection the rows carry.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `d` | `Object` | the panel's data |
+| `rows` | `Object[]` |  |
+| `env` | `Object` | the report part's adapter (ReportEnv) |
+| `[o]` | `{id: string, title: string}` |  |
+
+Returns `{option: Object, marks: Object, alt: string}\|{empty: string}\|null`.
+
+### `drawPanel(host, d, rows, env, o)`
+
+Draws a chart panel in the host (the chart, or its note): the same mount a report visual has (click, hover, the keyboard, a redraw in place).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `host` | `HTMLElement` |  |
+| `d` | `Object` | the panel's data |
+| `rows` | `Object[]` |  |
+| `env` | `Object` |  |
+| `[o]` | `{id: string, title: string}` |  |
+
+Returns `{dispose: function(): void, resize: function(): void}\|null`.
 
 ## Types of drishti-chart-report
 

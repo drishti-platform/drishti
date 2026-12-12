@@ -35,7 +35,7 @@
 .bi-xe-tryout { overflow-x: auto; }
 /* the Query panel: one question as a model query (MQ) or as SQL */
 .bi-qp-views { display: flex; flex-wrap: wrap; gap: var(--d-sp-4); margin: var(--d-sp-4) 0; }
-.bi-qp-view { background: none; border: 1px solid var(--d-border); border-radius: var(--d-radius-pill); padding: var(--d-sp-3_2) var(--d-sp-12_8); color: var(--d-muted); cursor: pointer; font: inherit; font-size: var(--d-fs-12_8); min-height: 2rem; }
+.bi-qp-view { background: none; border: 1px solid var(--d-border); border-radius: var(--d-radius-control); padding: var(--d-sp-3_2) var(--d-sp-12_8); color: var(--d-muted); cursor: pointer; font: inherit; font-size: var(--d-fs-12_8); min-height: 2rem; }
 .bi-qp-view[aria-pressed="true"] { color: var(--d-ink); background: var(--d-accent-tint); border-color: var(--d-accent); font-weight: 600; }
 .bi-md-query pre { white-space: pre; overflow-x: auto; }
 .bi-sql-meta { color: var(--d-muted); font-size: var(--d-fs-12_8); }

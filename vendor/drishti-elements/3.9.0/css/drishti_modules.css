@@ -16,7 +16,7 @@
 /* drishti-modules: the module switcher, My modules cards, the Admin → Modules tabs, drawer and node strip, the first-run setup and checklist, and
    the "not available yet" state. Tokens only; every part works at phone width and in forced-colours. */
 .drishti-modsw { position: relative; display: inline-block; font-size: var(--d-fs-13); }
-.drishti-modsw-trigger { display: inline-flex; align-items: center; gap: var(--d-sp-6); min-height: 32px; padding: 0 var(--d-sp-12); border: 1px solid var(--d-border); border-radius: var(--d-radius-pill);
+.drishti-modsw-trigger { display: inline-flex; align-items: center; gap: var(--d-sp-6); min-height: 32px; padding: 0 var(--d-sp-12); border: 1px solid var(--d-border); border-radius: var(--d-radius-control);
   background: var(--d-surface); color: var(--d-ink); font: inherit; cursor: pointer; }
 .drishti-modsw-trigger:hover { border-color: var(--d-accent); }
 .drishti-modsw-trigger:focus-visible, .drishti-modsw-item:focus-visible, .drishti-modsw-mine:focus-visible, .drishti-modtab:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }

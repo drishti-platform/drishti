@@ -440,6 +440,20 @@ export class LinkCoordinator {
     this._timer = this._schedule(() => { this._timer = null; this._run(); }, this.debounce);
   }
 
+  /**
+   * A live change on an entry: every figure of the panels on it is asked of the server again (debounced like a brush). The browser adds nothing up;
+   * windowed views read the entry again with their filter. Held rows are the live adapter's: it applies the row-level changes itself.
+   * @param {string} entry
+   * @returns {number} how many panels will ask
+   */
+  reask(entry) {
+    let n = 0;
+    this._seq++;
+    this._panels.forEach((p, id) => { if (p.entry === entry && (p.ask || (p.view && p.view.mode === 'windowed'))) { this._pending.add(id); n++; } });
+    if (n) { this._arm(); }
+    return n;
+  }
+
   /** @private the superseded requests are told to stop */
   _abort() { if (this._ac) { this._ac.abort(); this._stats.aborted++; this._ac = null; } }
 

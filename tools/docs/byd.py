@@ -754,8 +754,8 @@ def render_index(repo: Path, docs: Path, ks: list[Kind]) -> str:
                 mn = k.contract.get("mnemonic")
                 L.append(f"| `{k.name}` | {('`' + str(mn) + '`') if mn else ''} | {one_line(k.contract)} | [{k.contract.get('title') or k.name}]({k.name}.md) |")
             L.append("")
-    here = (repo.name, docs.relative_to(repo).as_posix() + "/" + FOLDER + "/README.md")
-    others = [FRAMEWORK_INDEX] if here != FRAMEWORK_INDEX[:2] else []
+    # decided by which repository this is, never by the checkout folder's name (a drill clone or a worktree is not called drishti)
+    others = [] if ctx.framework else [FRAMEWORK_INDEX]
     others += [(repo.name, p.relative_to(repo).as_posix(), f"module {p.parent.parent.parent.name}") for p in sorted(repo.glob("modules/*/docs/" + FOLDER + "/README.md"))
                if p != out]
     if others:

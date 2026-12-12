@@ -15,8 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.edit;
 
-import com.ash.drishtiplatform.framework.server.edit.EditFeed;
-import com.ash.drishtiplatform.framework.server.edit.EditNotes;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;

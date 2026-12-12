@@ -25,7 +25,7 @@ unlisted, under a slug made from its path, so a link from one document to anothe
 help centre (DOC-18). A link to a repository file the help centre cannot show (source, ``LICENSE``, a folder
 without a README) is shown as its text with the path, not as a link that goes nowhere. Headings get GitHub's
 anchors (:class:`GithubSlugger`), so ``#delta--delta-lake`` works on GitHub and in the app alike (DOC-19).
-The QA records (``docs/qa/``, history) are reachable by link like that, but never listed and never searched.
+The QA records (``docs/qa/``, history) and the plan documents (``docs/plans/``, designs) are reachable by link like that, but never listed and never searched.
 """
 from __future__ import annotations
 

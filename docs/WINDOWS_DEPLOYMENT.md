@@ -17,15 +17,15 @@
 One path, numbered, from a Windows PC with Java and Python to the Drishti framework running in your browser, single node and cluster, with the checks that
 prove it. Every command is PowerShell. **No `.exe` is placed on the machine**: only Java (the Temurin ZIP, unpacked) and Python (`py`) are used, and every Drishti command is
 `py -3.13 tools\drishti.py ...`. Nothing is installed for you: you run the two pip commands yourself, from a wheel pack. A PDF copy is
-[WINDOWS_DEPLOYMENT_i10a.pdf](WINDOWS_DEPLOYMENT_i10a.pdf). The reference this walkthrough follows is the [Deployment and QA guide](DEPLOYMENT_AND_QA_GUIDE.md) (every option, macOS, services, production).
+[WINDOWS_DEPLOYMENT.pdf](WINDOWS_DEPLOYMENT.pdf). The reference this walkthrough follows is the [Deployment and QA guide](DEPLOYMENT_AND_QA_GUIDE.md) (every option, macOS, services, production).
 
 **The applications have their own walkthroughs**, which start from the framework you build here and do not repeat its steps:
 
 | Application | Walkthrough |
 |---|---|
-| Drishti Rūpaka (the `rupaka` module on its own) | [WINDOWS_DEPLOYMENT_0.9.0.md](https://github.com/drishti-platform/drishti-rupaka/blob/main/docs/WINDOWS_DEPLOYMENT_0.9.0.md) |
-| Each domain application (listed in the row `i10a` of [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md)) | `docs/WINDOWS_DEPLOYMENT_<version>.md` in its repository |
-| The GenUI sample | [WINDOWS_DEPLOYMENT_1.2.2.md](https://github.com/drishti-platform/drishti-genui-sample/blob/main/docs/WINDOWS_DEPLOYMENT_1.2.2.md) |
+| Drishti Rūpaka (the `rupaka` module on its own) | [WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti-rupaka/blob/main/docs/WINDOWS_DEPLOYMENT.md) |
+| Each domain application (listed in the row `i10a` of [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md)) | `docs/WINDOWS_DEPLOYMENT.md` in its repository |
+| The GenUI sample | [WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti-genui-sample/blob/main/docs/WINDOWS_DEPLOYMENT.md) |
 
 **What is released when.** The framework is `v2.9.11.i_10a`; with it come Drishti API, Drishti AI and Rūpaka 0.9.0, Rachana 1.7.0, Elements 3.8.1 and the tools, the domain
 applications and the GenUI sample 1.2.2; the exact tag of each repository is the row `i10a` of

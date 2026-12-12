@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Writes ``shadow/accepted.json`` from the gap files: the gaps the owner accepted on 2026-12-04 as migration-only (docs/plans/GAP_FORECAST.md, section 3),
+"""Writes ``shadow/accepted.json`` from the gap files: the gaps the owner accepted on 2026-12-04 as migration-only,
 each with its date, the word ``by: owner`` and its reason. A gap is matched by ``gap_forecast.tag`` (its ACCEPT bucket), so a gap that closes drops out
 and a gap of another kind is never accepted by this script. Run it after a gap file is re-recorded:
 

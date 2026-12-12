@@ -135,7 +135,7 @@ year, risk score, penalty, variance, completion, slippage, the FX rate, duration
 dates, 250,000 vendors, 5,000 projects, clustered by date and team. `--schema <name or file>` names another schema (an application's own: a
 name is looked up in the framework's `tools/bench/schemas/`, then in `$DRISHTI_APP_HOME/tools/bench/schemas/`) and `--param name=value`
 changes its params; the schema's `bench` section names the table, the key, the views V1 to V5 and the rollup, so the benchmark names no domain.
-An application ships its own schema, for example a `trades` schema (`tools/bench/schemas/trades.schema.json`, the table `bench_trade`: desks, books, counterparties, notionals,
+An application ships its own schema, for example a `trades` schema (a `trades.schema.json` file in its own schema folder, the table `bench_trade`: desks, books, counterparties, notionals,
 P&L and sensitivities), which makes the same rows as the generator did before it was neutral (checked byte for byte by that application's
 `tools/bench/test_trades_schema.py`); **the sections below that report measured runs of the earlier releases (4.4) were taken on those trades.**
 `tools/bench/schemagen.py generate --schema <name> --out <folder>` writes any schema's kinds without a lake (`--parquet` also writes Parquet

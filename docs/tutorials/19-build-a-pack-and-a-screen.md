@@ -201,7 +201,7 @@ verified
 
 pack make: build/desk-quotes
   2 Sutra group(s) for 6 desk-quote document(s), 1 date(s) in data/delta; pack check passed, pack verify passed
-next: read build/desk-quotes/README.txt; for a new server  DRISHTI_HOME=<install> DRISHTI_PORT=18480 build/desk-quotes/run-server.sh; on a running one, copy build/desk-quotes/pack/desk-quotes into its ...
+next: read build/desk-quotes/README.txt; to start a server on this folder alone, the lines of its step 3; on a running one, copy build/desk-quotes/pack/desk-quotes into its ...
 ```
 
 You should see it choose the key and the date and say why, one Sutra for each venue (Reuters has one of its own, plus a catch-all), then run `pack check` and `pack verify` and finish with

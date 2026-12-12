@@ -36,6 +36,7 @@ import asyncio
 import re
 import threading
 import time
+from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import Request
@@ -221,6 +222,19 @@ async def command_line(request: Request, q: str, limit: int | None) -> list:
 
 
 # ---- the other sources -----------------------------------------------------------------------------------------------------------------
+#: the folders of docs/ that are history or design, never customer documentation: reachable by link, never listed, never searched
+HISTORY_FOLDERS = ("qa", "plans")
+
+
+def in_history(path: Path, docs_dir: Path) -> bool:
+    """True for a document under ``docs/qa`` or ``docs/plans`` (by its place inside the docs folder, never by a folder name higher up)."""
+    try:
+        parts = Path(path).resolve().relative_to(Path(docs_dir).resolve()).parts
+    except (ValueError, OSError):
+        return False
+    return bool(parts) and parts[0] in HISTORY_FOLDERS
+
+
 async def help_pages(request: Request, q: str, section: str = "", limit: int = 20, category: str = "") -> list:
     """Help's guides and tutorials whose text holds every word of ``q``, best first, only those the person sees (Help's own rule); with
     ``section`` that section's listed pages, with ``category`` that category's (the Knowledge pages for WHAT). Each hit keeps its guide
@@ -234,7 +248,7 @@ async def help_pages(request: Request, q: str, section: str = "", limit: int = 2
     lib = await library(request)
     sid = section or ""
     pages = [g for g in lib.guides.values()
-             if (g.listed or "qa" not in g.path.parts)                # the QA records (history) are reachable by link, not search
+             if g.listed or not in_history(g.path, lib.docs_dir)       # the QA records and the plan documents are reachable by link, not search
              and not (sid and (g.category != sid or not g.listed) or category and g.category != category)]
 
     def scan() -> list:

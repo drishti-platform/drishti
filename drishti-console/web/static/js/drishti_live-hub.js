@@ -315,7 +315,12 @@
       // Drishti Elements' root: the page's drishti-kernel told it (drishti_channel.js adds elements=), else the static root beside this script
       var href = String(root.location.href), el = /[?&]elements=([^&]+)/.exec(href), v = /[?&]v=([^&]+)/.exec(href);
       var base = el ? decodeURIComponent(el[1]) : href.replace(/js\/(?:drishti_)?live-hub\.js.*$/, '');
-      root.importScripts(base + 'elements/drishti-events-link/drishti_events-worker.js' + (v ? '?v=' + v[1] : ''));   // the part 'worker': it loads the kernel, values, events-core and events-link beside it
+      // The four libraries by their own addresses, in order. NOT the part 'worker' (drishti_events-worker.js): it names its siblings relative to
+      // itself ("../drishti-kernel/..."), but importScripts resolves a relative address against the WORKER's address (here static/js/), so
+      // it asked for static/drishti-kernel/ and failed; and it starts Elements' own SharedWorker server over this one's `onconnect`.
+      var q = v ? '?v=' + v[1] : '';
+      root.importScripts.apply(root, ['drishti-kernel/drishti_kernel.js', 'drishti-values/drishti_values.js', 'drishti-events-core/drishti_events_core.js',
+        'drishti-events-link/drishti_events_link.js'].map(function (f) { return base + 'elements/' + f + q; }));
       return root.Drishti.elements.events_link;
     }
     throw new Error('the live hub needs drishti-events-link: load it first');

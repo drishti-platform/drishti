@@ -244,45 +244,7 @@ def slicer_kinds(c: Ctx):
     c.save("25-slicer-kinds.jpg", clip={"x": 240, "y": 230, "width": 1040, "height": 670})
 
 
-RISK_MODEL = "file:model:trading-risk"
-PNL_REPORT = "file:report:pnl-vs-exposure"
-
-
-@shot("26-two-facts-model.jpg", also=("27-two-facts-measures.jpg",))
-def two_facts(c: Ctx):
-    """The model Trading and counterparty risk in the model designer: two fact tables (trades, netting sets) and the dimensions they meet at, then its
-    measures (P&L 1d from the trades, exposure from the netting sets, and the ratio of the two)."""
-    login(c, height=900)
-    go(c, "/bi/md/" + RISK_MODEL, wait="[data-md-root][data-ready=yes]", settle=1800)
-    used = c.page.locator("summary", has_text="Used by")
-    if used.count():                                     # fold the list of reports and live queries, so the canvas is in the picture
-        used.first.click()
-    c.page.click('[data-tab="canvas"]')
-    c.page.wait_for_timeout(1500)
-    c.page.evaluate("window.scrollTo(0, 0)")
-    c.save("26-two-facts-model.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 760})
-    c.page.click('[data-tab="measures"]')
-    c.page.wait_for_timeout(1200)
-    c.page.evaluate("window.scrollTo(0, 0)")
-    c.save("27-two-facts-measures.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 760})
-
-
-@shot("29-two-datasets-report.jpg", also=("30-sector-chosen.jpg",))
-def two_datasets(c: Ctx):
-    """The sample report over the two fact tables of trading-risk, then a sector chosen in the slicer: the P&L of the trades and the exposure of the netting sets both follow it."""
-    login(c, height=900)
-    open_report(c, PNL_REPORT)
-    c.page.evaluate("window.scrollTo(0, 0)")
-    c.save("29-two-datasets-report.jpg")
-    c.page.locator('[data-visual="sector"] .di-ms-control').click()
-    c.page.locator('.di-ms-pop .di-option', has_text="Banking").first.click()
-    c.page.wait_for_timeout(600)
-    c.page.keyboard.press("Escape")
-    c.page.locator("h1").first.click()
-    settled(c.page)
-    c.page.wait_for_timeout(1500)
-    c.page.evaluate("window.scrollTo(0, 0)")
-    c.save("30-sector-chosen.jpg")
+# The two-facts model and its report (trading-risk, pnl-vs-exposure) belong to Banking now; the framework's tutorial has no shot of them (i10b).
 
 
 RELATIVE = """rachana: 2

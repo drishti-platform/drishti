@@ -133,11 +133,42 @@ def missing_report(modules: Path) -> list[str]:
 
 
 # ------------------------------------------------------------------------------------------------------------------ build
-def maven_line(a, what: str, roots: dict) -> list:
+ENGINES_FOLDERS = ("drishti-platform-engines", "drishti-engines")      # the folder name the pom looks for, then the name the mirror folder has
+
+
+def maven_repository(a, env: dict | None = None) -> Path | None:
+    """The local Maven repository of a build: ``--maven-repo``, else ``DRISHTI_LOCAL_MAVEN_REPO`` (else the ``-Dmaven.repo.local`` of
+    ``MAVEN_ARGS`` / ``MAVEN_OPTS``), or None (Maven keeps its own default). Whatever is named is passed as ``-Dmaven.repo.local``: a build
+    never falls back to ``~/.m2`` while a repository is named."""
+    import sdkbuild
+    flag = getattr(a, "maven_repo", None)
+    return Path(flag).expanduser().resolve() if flag else sdkbuild.configured_maven_repository(env)
+
+
+def engines_properties(home: Path, a=None, env: dict | None = None) -> list:
+    """The Maven properties that name the engines checkout (``drishti.engines.home``): ``--engines-home``, else ``DRISHTI_ENGINES_HOME``, else
+    the sibling folder (``drishti-platform-engines``, or ``drishti-engines`` as the mirror folder is named; the pom's default is the first).
+    A named folder that is not there is a LaunchError in words; with no sibling at all nothing is passed (Maven's own message names the fix)."""
+    env = os.environ if env is None else env
+    named = getattr(a, "engines_home", None) or env.get("DRISHTI_ENGINES_HOME")
+    if named:
+        folder = Path(named).expanduser().resolve()
+        if not folder.is_dir():
+            raise LaunchError(f"the engines checkout {folder} is not a folder (--engines-home / DRISHTI_ENGINES_HOME): name the drishti-engines checkout")
+        return [f"-Ddrishti.engines.home={folder}"]
+    for name in ENGINES_FOLDERS:
+        if (Path(home).resolve().parent / name).is_dir():
+            return [] if name == ENGINES_FOLDERS[0] else [f"-Ddrishti.engines.dir={name}"]
+    return []
+
+
+def maven_line(a, what: str, roots: dict, env: dict | None = None) -> list:
     """The one Maven command of ``build jar|modules|all`` (never install): projects, and where the jar and the packages go."""
     home, modules = roots["home"][0], roots["modules"][0]
     import envsetup
-    cmd = [*envsetup.maven_command(home), "-q", *(["-o"] if a.offline else []), "clean", "package", "-DskipTests"]
+    repo = maven_repository(a, env)
+    cmd = [*envsetup.maven_command(home), "-q", *(["-o"] if a.offline else []), *([f"-Dmaven.repo.local={repo}"] if repo else []),
+           "clean", "package", "-DskipTests"]
     cmd += ["-pl", {"jar": ":drishti-app", "all": ":drishti-app,:drishti-modules", "modules": ":drishti-modules"}[what], "-am"]
     if what == "modules":
         cmd.append("-Pmodules-only")                        # stamped for the jar in <home>/lib; no new jar made or installed
@@ -149,7 +180,7 @@ def maven_line(a, what: str, roots: dict) -> list:
             cmd.append(f"-Ddrishti.home.modules={modules}")
     if getattr(a, "ids", None):
         cmd.append("-Ddrishti.modules.ids=" + ",".join(a.ids))
-    return cmd
+    return [*cmd, *engines_properties(home, a, env)]
 
 
 def holding_jar(home: Path) -> None:
@@ -180,7 +211,7 @@ def build(a, what: str, env: dict | None = None) -> int:
     java = javacmd.find_java(None, a.java_home, env)
     env["JAVA_HOME"] = javacmd.java_home_of(java)
     tmp = roots["data"][0] / "tmp" / "maven"                 # Maven's own temp files in the data folder (the install is read only)
-    cmd = maven_line(a, what, roots)
+    cmd = maven_line(a, what, roots, env)
     say(f"building with Java {javacmd.java_version(java)} ({java}): {' '.join(cmd[1 if cmd[0] != 'cmd' else 3:])}")
     if a.dry_run:
         say("(dry run: nothing built)")

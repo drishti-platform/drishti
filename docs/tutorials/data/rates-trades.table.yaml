@@ -1,0 +1,33 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The reports tutorial, Part G: the rates desk's trades, a table of the table layer. One row per trade per business date; the models trades-model and cp-risk
+# read it. The tutorial later tries to drop the `book` column (PORTFOLIO), which a report uses: a change that needs a new major version.
+rachana: 3
+table: bi.rates_trades
+version: 1.0.0
+title: Rates trades
+description: The trades of the rates desk by desk and book, one row per trade per business date.
+from: { kind: trade-valuation, connector: risk-store }
+keys: [TRADE_ID]
+columns:
+  TRADE_ID:     { path: "$.TRADE_ID", type: string, role: key, key: true }
+  DESK:         { path: "$.DESK", type: string }
+  PORTFOLIO:    { path: "$.PORTFOLIO", type: string }
+  COUNTERPARTY: { path: "$.COUNTERPARTY", type: string }
+  NOTIONAL:     { path: "$.NOTIONAL", type: decimal, format: amount0 }
+  MTM:          { path: "$.MTM", type: decimal, format: signed0 }
+  PNL_1D:       { path: "$.PNL_1D", type: decimal, format: signed0 }
+refresh: { on-load: true }
+materialize: on-load

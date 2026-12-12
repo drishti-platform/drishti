@@ -91,9 +91,10 @@ class BuildError(RuntimeError):
 
 
 def packs_root():
-    """The site's packs (the modules' and the kernel's, the Java resolver's answer), asked only when a feed is routed by its files: a
-    command that never routes one (lake maintain imports this module) runs where no kernel jar is built."""
-    return PACKS_ROOT if PACKS_ROOT is not None else R.current().site_dir
+    """The packs of this process (the site's, the modules' that are on and the kernel's: the Java resolver's answer, as the server sees them,
+    never the site's folder alone, which holds no module's pack), asked only when a feed is routed by its files: a command that never
+    routes one (lake maintain imports this module) runs where no kernel jar is built."""
+    return PACKS_ROOT if PACKS_ROOT is not None else [p.folder for p in R.current().packs.all()]
 
 
 class Locked(BuildError):

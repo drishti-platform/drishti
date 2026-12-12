@@ -194,3 +194,31 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_build_names_the_maven_repository_and_the_engines_folder(tmp_path):
+    """--maven-repo / DRISHTI_LOCAL_MAVEN_REPO become -Dmaven.repo.local (never a silent ~/.m2); the engines folder is found under either name."""
+    import os
+    m2 = tmp_path / "m2"
+    r = run("build", "modules", "--dry-run", "--maven-repo", str(m2))
+    assert r.returncode == 0, r.stderr
+    assert f"-Dmaven.repo.local={m2}" in r.stdout
+    env = {**os.environ, "DRISHTI_LOCAL_MAVEN_REPO": str(m2)}
+    r = subprocess.run([*DRISHTI, "build", "jar", "--dry-run"], capture_output=True, text=True, timeout=120, cwd=str(ROOT), env=env)
+    assert f"-Dmaven.repo.local={m2}" in r.stdout
+    flag_wins = subprocess.run([*DRISHTI, "build", "all", "--dry-run", "--maven-repo", str(tmp_path / "other")], capture_output=True, text=True,
+                               timeout=120, cwd=str(ROOT), env=env)
+    assert f"-Dmaven.repo.local={tmp_path / 'other'}" in flag_wins.stdout and str(m2) not in flag_wins.stdout
+    # the engines folder: either sibling name, an explicit one, and a missing one in words
+    home = tmp_path / "home" / "drishti"
+    home.mkdir(parents=True)
+    assert modulesbuild.engines_properties(home, None, {}) == []
+    (tmp_path / "home" / "drishti-engines").mkdir()
+    assert modulesbuild.engines_properties(home, None, {}) == ["-Ddrishti.engines.dir=drishti-engines"]
+    (tmp_path / "home" / "drishti-platform-engines").mkdir()
+    assert modulesbuild.engines_properties(home, None, {}) == []
+    explicit = tmp_path / "elsewhere"
+    explicit.mkdir()
+    assert modulesbuild.engines_properties(home, None, {"DRISHTI_ENGINES_HOME": str(explicit)}) == [f"-Ddrishti.engines.home={explicit}"]
+    with pytest.raises(procs.LaunchError, match="is not a folder"):
+        modulesbuild.engines_properties(home, None, {"DRISHTI_ENGINES_HOME": str(tmp_path / "nope")})

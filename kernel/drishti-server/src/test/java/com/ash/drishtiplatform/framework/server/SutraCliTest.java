@@ -122,6 +122,23 @@ class SutraCliTest {
     }
 
     @Test
+    void lintReadsTheFormatNamesOfThePackItLints() throws IOException {
+        String named = SUTRA.replace("rachana: 1.2", "rachana: 1.4").replace("{ label: Size, bind: $.size }", "{ label: Size, bind: $.size, fmt: rate9 }");
+        assertThat(named).contains("fmt: rate9");
+        Path pack = pack(named, null);
+        Run before = run("lint", pack.toString());                          // no pack.yaml: no pack formats file, the name is unknown
+        assertThat(before.code()).isEqualTo(1);
+        assertThat(before.err()).contains("RCH-2020").contains("rate9");
+        Files.writeString(pack.resolve("pack.yaml"), "name: widgets\nextends: []\n");
+        Files.createDirectories(pack.resolve("config"));
+        Files.writeString(pack.resolve("config/formats.yaml"), "formats:\n  rate9:\n    type: number\n    decimals: 9\n");
+        assertThat(run("lint", pack.toString()).code()).as("the pack's own config/formats.yaml names rate9").isZero();
+        assertThat(run("lint", pack.resolve("sutras/widget.v1.sutra.yaml").toString()).code()).as("a Sutra file inside the pack too").isZero();
+        Files.delete(pack.resolve("config/formats.yaml"));
+        assertThat(run("lint", pack.toString()).code()).as("the names are not kept between runs").isEqualTo(1);
+    }
+
+    @Test
     void testRunsTheTestsFolderAndWritesJUnitXml() throws IOException {
         Path ok = pack(SUTRA, "noErrors: true\nnonEmpty: [facts]\n", "a.json", "{\"id\":\"A\",\"size\":3}", "b.json", "{\"id\":\"B\",\"size\":4}");
         Path xml = tmp.resolve("out/junit.xml");

@@ -109,7 +109,7 @@ def authoring(c: Ctx):
     c.page.wait_for_timeout(1500)
     bi(c, "PUT", f"/workspaces/{WS}/members/sue", {"role": "member"})
     audience = ["bi-steward", "bi-writer", "viewer"]
-    ds = bi(c, "POST", f"/workspaces/{WS}/items", {"kind": "dataset", "title": DATASET, "description": "The rates desk's trades", "body": (DATA / "rates-trades.dataset.yaml").read_text(),
+    ds = bi(c, "POST", f"/workspaces/{WS}/items", {"kind": "table", "title": DATASET, "description": "The rates desk's trades", "body": (DATA / "rates-trades.table.yaml").read_text(),
                                                     "message": "first cut", "tags": ["rates"], "audienceRoles": audience})
     STATE["dataset"] = ds["id"]
     publish_as_sue(c, ds["id"])                                        # the dataset first: proposed by ann, approved by sue (not shown)
@@ -211,7 +211,7 @@ def impact(c: Ctx):
     page_shot(c, "11-contract-change.jpg", c.page.evaluate("() => { const b = document.querySelector('[data-contract-pane]').getBoundingClientRect(); return {x: b.x, y: b.y + window.scrollY, width: b.width, height: Math.min(b.height, 640)}; }"), pad=8)
     # the dataset: the column goes, and the server says the version must say so
     ds = STATE.get("dataset") or item_id(c, DATASET)
-    body = (DATA / "rates-trades.dataset.yaml").read_text().replace("  PORTFOLIO:    { type: string }\n", "")
+    body = (DATA / "rates-trades.table.yaml").read_text().replace('  PORTFOLIO:    { path: "$.PORTFOLIO", type: string }\n', "")
     bi(c, "PUT", f"/items/{ds}", {"body": body, "message": "drop the book column"})
     bi(c, "POST", f"/items/{ds}/propose", {"note": "we no longer split by book"})
     as_(c, "sue")
@@ -223,7 +223,7 @@ def impact(c: Ctx):
     show("refusal", call(c, "POST", f"/approvals/api/item/bi/{ds}/approve", {"comment": "x"}))
     as_(c, "ann")
     bi(c, "POST", f"/items/{ds}/withdraw", {})
-    bi(c, "PUT", f"/items/{ds}", {"body": (DATA / "rates-trades.dataset.yaml").read_text(), "message": "keep the book column"})
+    bi(c, "PUT", f"/items/{ds}", {"body": (DATA / "rates-trades.table.yaml").read_text(), "message": "keep the book column"})
 
 
 @shot("14-environments-export.jpg", also=("15-environments-conflict.jpg", "16-environments-ready.jpg"))

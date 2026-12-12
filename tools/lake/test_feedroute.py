@@ -129,3 +129,21 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_a_kind_name_alone_finds_the_pack_of_a_module_not_only_the_sites_folder(tmp_path, monkeypatch):
+    """lake build <kind> routes by the packs the resolver answers for this process (site + modules on + kernel), not by the site's folder
+    alone: a module's pack lives in the module, so a fresh install's site folder holds none of them."""
+    import types
+    import build
+    pack = _book(tmp_path)                                            # <tmp>/packs/book: stands for a pack inside a module
+    site = tmp_path / "site-packs"
+    site.mkdir()                                                      # the site's own folder: no packs
+    answer = types.SimpleNamespace(site_dir=site, packs=types.SimpleNamespace(all=lambda: [types.SimpleNamespace(folder=pack)]))
+    monkeypatch.setattr(build.R, "current", lambda *a, **k: answer)
+    monkeypatch.setattr(build, "PACKS_ROOT", None)
+    with pytest.raises(feedroute.RouteError, match="no pack, kind or table of that name"):
+        feedroute.resolve("var_limit", site)                          # the old lookup: the site's folder only
+    t = feedroute.resolve("var_limit", build.packs_root)              # the one lookup lake build and delete use
+    assert (t.pack.name, t.kind) == ("book", "var-limit")
+    assert feedroute.resolve("trade_endur", [pack]).connector == "trade-endur"

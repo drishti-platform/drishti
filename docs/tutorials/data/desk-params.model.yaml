@@ -12,15 +12,14 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# Tutorial 20, step 1: a model over the sample's trade valuations (the dataset trades-basic-trade) with two field parameters: the reader chooses the
+# Tutorial 20, step 1: a model over the sample's trade valuations (the table rates-trades) with two field parameters: the reader chooses the
 # field a visual breaks down by (desk or portfolio) and the measure it shows (MTM or notional). docs/guides/bi/README.md › Reports: the YAML, the visuals and how they behave, section 21.
-rachana: 2
-expressions: 2
+rachana: 3
 model: fp-desk
 version: 1.0.0
 title: Desk with field parameters
-datasets:
-  trade: { dataset: trades-basic-trade, role: fact }
+tables:
+  trade: { table: bi.rates_trades, role: fact }
 measures:
   MTM:      { expr: "sum(trade.MTM)", format: signed0 }
   NOTIONAL: { expr: "sum(trade.NOTIONAL)", format: amount0 }

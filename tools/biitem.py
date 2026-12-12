@@ -24,7 +24,7 @@ import argparse
 import pathlib
 import time
 
-KINDS = ("model", "dataset", "report", "board", "notebook", "python", "alert", "theme")      # a board is stored as a report with board pages (2.4.0)
+KINDS = ("model", "table", "dataset", "report", "board", "notebook", "python", "alert", "theme")      # a board is stored as a report with board pages (2.4.0)
 
 
 def register(bi, srv, ctx) -> None:
@@ -32,7 +32,7 @@ def register(bi, srv, ctx) -> None:
     it = bi.add_parser("item", help="bi item new|save|tests: BI items from YAML files", description="BI items (models, datasets, reports, ...) from files, as you.")
     ia = it.add_subparsers(dest="action", metavar="ACTION", required=True)
     nw = ia.add_parser("new", help="a draft in a workspace from a YAML file", parents=[srv], formatter_class=argparse.RawDescriptionHelpFormatter,
-                       epilog="examples:\n  drishti.py bi item new economics-desk docs/tutorials/data/trades-daily.dataset.yaml\n"
+                       epilog="examples:\n  drishti.py bi item new economics-desk docs/tutorials/data/trades-daily.table.yaml\n"
                               "  drishti.py bi item new rates-desk my.model.yaml --title \"Trades model\" --audience risk,desk-head")
     nw.add_argument("workspace", help="the workspace id (me: your private workspace)")
     nw.add_argument("file", help="the item's YAML; its kind is read from the file name (name.<kind>.yaml) or --kind")

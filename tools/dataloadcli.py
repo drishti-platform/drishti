@@ -116,6 +116,10 @@ def cycle_exit(cycle: dict) -> tuple[int, list[str]]:
     return code, out
 
 
+STABILITY_NOTE = ("A file waits in the inbox until it has been unchanged for the stability window (drishti.dataload.stable-seconds, 30 s by default; "
+                  "the .ready marker does not shorten it), so a file put there a moment ago is loaded by a later cycle.")
+
+
 def waited(api, before: str | None, timeout: int, json_out: bool) -> int:
     """Waits for the cycle Load now started (the newest cycle that is not ``before``, once none is running) and says how it ended."""
     import time
@@ -230,6 +234,7 @@ def register(groups, srv, ctx: dict) -> None:
                         say_json(res)
                     elif res.get("started"):
                         print("Load now: a cycle started (drishti.py dataload status shows it).")
+                        print(f"This returns at once. {STABILITY_NOTE} Add --wait to stay until the cycle ends and see each file's outcome.")
                     else:
                         print(f"Load now: {res.get('skipped')} (runs never overlap; the next cycle checks again).")
                     return 0

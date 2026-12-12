@@ -110,9 +110,15 @@ public final class SutraCli {
     public int run(List<String> args) {
         List<Case> cases = new ArrayList<>();
         int code;
+        boolean packFormatsRead = false;
         try {
             CliArgs a = CliArgs.parse(args);
             roots = a.paths().stream().map(p -> p.toAbsolutePath().normalize()).toList();
+            List<String> packFormats = PackFormatsFiles.of(roots);                 // the names the server reads from the packs (config/formats.yaml)
+            if (!packFormats.isEmpty()) {
+                com.ash.drishtiplatform.framework.rachana.DrishtiRachana.prepareFormats(packFormats).run();
+                packFormatsRead = true;
+            }
             code = switch (a.command()) {
                 case "lint" -> lint(a, cases);
                 case "test" -> test(a, cases);
@@ -135,6 +141,9 @@ public final class SutraCli {
             err.println("sutra: " + why);
             cases.add(Case.fail("sutra", "run", why));
             code = PROBLEMS;
+        }
+        if (packFormatsRead) {                                    // an in-process run leaves the process's format names as it found them
+            com.ash.drishtiplatform.framework.rachana.DrishtiRachana.prepareFormats(List.of()).run();
         }
         // The report is written on every path, so a CI "publish test report" step finds a file after a failure too.
         Path junit = junitPath(args);

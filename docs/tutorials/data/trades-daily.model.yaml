@@ -12,16 +12,15 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The reports tutorial, Part D: the model over the dataset trades-daily: three measures, and the figures they must give (tests:, step 7). A test is a question in
+# The reports tutorial, Part D: the model over the table trades-daily: three measures, and the figures they must give (tests:, step 7). A test is a question in
 # Drishti SQL and the number it must come to; a model whose test fails is not published.
-rachana: 2
-expressions: 2
+rachana: 3
 model: trades-daily
 version: 1.0.0
 title: Trades daily
 description: Notional, MTM and the number of trades, by desk, over the dataset that refreshes itself.
-datasets:
-  trade: { dataset: trades-daily, role: fact }
+tables:
+  trade: { table: bi.trades_daily, role: fact }
 measures:
   Notional: { expr: "sum(trade.NOTIONAL)", format: amount0 }
   MTM:      { expr: "sum(trade.MTM)", format: signed0 }
@@ -29,4 +28,4 @@ measures:
 security:
   rows:
     trade:
-      - { role: [admin, risk, bi-writer], where: "True" }
+      - { role: [admin, risk, bi-writer], where: "true" }

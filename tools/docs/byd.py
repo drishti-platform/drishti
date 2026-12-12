@@ -160,6 +160,10 @@ def packs(repo: Path) -> list[Pack]:
     for mf in sorted(repo.glob("modules/*/packs/*/pack.yaml")):
         m = _yaml(mf) or {}
         out.append(Pack(str(m.get("pack") or mf.parent.name), mf.parent, mf.parent.parent.parent, m))
+    if (repo / "module.yaml").is_file():       # a module repository: the module is the repository, its packs are packs/<pack>/
+        for mf in sorted(repo.glob("packs/*/pack.yaml")):
+            m = _yaml(mf) or {}
+            out.append(Pack(str(m.get("pack") or mf.parent.name), mf.parent, repo, m))
     return out
 
 
@@ -201,7 +205,8 @@ def _match(glob: str) -> str:
 
 def routes(all_packs: list[Pack], owner: Pack, contract: dict) -> list[Route]:
     kind = contract["kind"]
-    hint = (contract.get("binding-hint") or {}).get("lake-table")
+    bh = contract.get("binding-hint")
+    hint = bh.get("lake-table") if isinstance(bh, dict) else None      # a prose hint names no table
     key = (contract.get("key") or [""])[0] if len(contract.get("key") or []) == 1 else ""
     out = []
     for p in all_packs:

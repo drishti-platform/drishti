@@ -63,7 +63,7 @@ public final class FileInspector {
         if (n.endsWith(".jsonl") || n.endsWith(".ndjson") || n.endsWith(".json")) {
             return "jsonl";
         }
-        throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + fileName + "' is not a file Drishti reads as a table: Parquet (.parquet), CSV (.csv, .tsv) or JSON Lines (.jsonl, .ndjson, .json), "
+        throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + fileName + "' is not a file that can be read as a table: Parquet (.parquet), CSV (.csv, .tsv) or JSON Lines (.jsonl, .ndjson, .json), "
                 + "each optionally .gz");
     }
 

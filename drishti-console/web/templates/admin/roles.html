@@ -52,7 +52,7 @@
   <dialog class="adm-dialog" data-dialog aria-labelledby="roleTitle">
     <form method="dialog" data-form novalidate>
       <h2 id="roleTitle" data-title>New role</h2>
-      {{ admin_form('role') }}{# drishti-inputs' Form from the server's schema (core/admin_forms.py): name, words, kinds, powers #}
+      {{ admin_form('role', roots=roots) }}{# drishti-inputs' Form from the server's schema (core/admin_forms.py): name, words, kinds, powers #}
       <fieldset data-kinds><legend>Add every kind of a pack</legend>
         {% for p in packs %}<button type="button" class="fk" data-pack-kinds="{{ (p.kinds or []) | join(' ') }}">{{ p.title or p.name }}</button>{% endfor %}</fieldset>
       <p class="adm-msg" data-dlg-msg role="alert"></p>

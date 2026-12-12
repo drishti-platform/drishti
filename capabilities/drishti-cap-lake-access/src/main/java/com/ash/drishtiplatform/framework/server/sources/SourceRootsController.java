@@ -57,8 +57,16 @@ public class SourceRootsController {
     private final Supplier<SourceRoots.Reserved> reserved;
 
     @org.springframework.beans.factory.annotation.Autowired
-    SourceRootsController(Entitlements entitlements) {
+    SourceRootsController(Entitlements entitlements, com.ash.drishtiplatform.framework.server.security.RoleCatalog roles) {
         this(entitlements, SourceRootsController::runtimeDir, SourceRootsController::runtimeEnv, null);
+        registerPermissions(roles);
+    }
+
+    /** The roots are the choices of the permission family {@code sources:declare:<root>}: a role can hold it only for a root that is configured now. */
+    void registerPermissions(com.ash.drishtiplatform.framework.server.security.RoleCatalog roles) {
+        if (roles != null) {
+            roles.registerFamily(SourceRoot.PERMISSION_PREFIX, () -> SourceRoots.read(dir(), env(), reserved.get()).all().keySet());
+        }
     }
 
     /** For tests: the lake folder and the settings the roots are read with; the folders the server keeps for itself are the data folder and the lake folder. */

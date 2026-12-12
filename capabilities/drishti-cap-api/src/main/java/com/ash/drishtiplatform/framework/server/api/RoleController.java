@@ -89,7 +89,7 @@ public class RoleController {
             m.put("compliance", r.compliance());
             m.put("edit", r.edit());
             m.put("bi", new java.util.TreeSet<>(r.bi()));
-            m.put("permissions", new java.util.TreeSet<>(r.admin() ? RoleDefinition.PERMISSIONS : r.permissions()));
+            m.put("permissions", new java.util.TreeSet<>(r.admin() ? roles.grantable() : r.permissions()));
             m.put("displayedPermissions", RoleDefinition.displayedPermissions(r.admin() ? RoleDefinition.BI_POWERS : r.bi()));   // analytics:* and rupaka:* for display; the roles store the bi powers
             m.put("builtIn", r.builtIn());
             m.put("updatedAt", r.updatedAt());
@@ -97,6 +97,15 @@ public class RoleController {
             m.put("users", holders.getOrDefault(r.name(), 0L));
             return m;
         }).toList();
+    }
+
+    /** What a role may be given now, for the role editor: the fixed permissions and, per family, its parameter choices (the source roots). */
+    @GetMapping("/permissions")
+    public Map<String, Object> permissions(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        entitlements.requireAdmin(p);
+        Map<String, Object> families = new java.util.LinkedHashMap<>();
+        RoleDefinition.PERMISSION_FAMILIES.forEach(f -> families.put(f, roles.choices(f)));
+        return Map.of("fixed", RoleDefinition.PERMISSIONS, "families", families, "grantable", roles.grantable());
     }
 
     @GetMapping("/{name}")
@@ -111,9 +120,6 @@ public class RoleController {
         if (r.bi() != null && !RoleDefinition.BI_POWERS.containsAll(r.bi())) {
             throw new DrishtiException(ErrorCode.BI_INVALID, "bi powers are " + RoleDefinition.BI_POWERS + ", not " + r.bi());
         }
-        if (r.permissions() != null && !RoleDefinition.PERMISSIONS.containsAll(r.permissions())) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "permissions are " + RoleDefinition.PERMISSIONS + ", not " + r.permissions());
-        }
         List<String> kinds = r.kinds() == null ? List.of() : r.kinds().stream().map(String::trim).filter(k -> !k.isEmpty()).distinct().toList();
         return roles.save(new RoleDefinition(name, r.description(), kinds, Boolean.TRUE.equals(r.raw()), Boolean.TRUE.equals(r.author()),
                 Boolean.TRUE.equals(r.approve()), Boolean.TRUE.equals(r.admin()), Boolean.TRUE.equals(r.calc()), !Boolean.FALSE.equals(r.layout()),
@@ -121,7 +127,7 @@ public class RoleController {
                 r.bi() == null ? roles.find(name).map(RoleDefinition::bi).orElse(java.util.Set.of()) : new java.util.HashSet<>(r.bi()),
                 r.edit() == null ? roles.find(name).map(RoleDefinition::edit).orElse(false) : r.edit(),
                 r.permissions() == null ? roles.find(name).map(RoleDefinition::permissions).orElse(java.util.Set.of()) : new java.util.HashSet<>(r.permissions())),
-                p.user());   // absent: keep   // absent: keep, so Admin, Roles never wipes them
+                p.user());   // absent: keep, so Admin, Roles never wipes them; the catalogue refuses a permission that is not grantable (RoleCatalog.save)
     }
 
     @DeleteMapping("/{name}")

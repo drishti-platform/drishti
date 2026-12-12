@@ -145,7 +145,7 @@ document.addEventListener('click', function (e) {
   if (window.Drishti.theme) {
     window.Drishti.theme.onThemeSaved(function (theme) {
       if (!root.hasAttribute('data-signed-in') || root.getAttribute('data-user-theme') === theme) { return undefined; }
-      return fetch(drishti_url('/api/settings'), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: theme }) })
+      return fetch(drishti_url('/api/settings'), { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: theme }) })
         .then(function (r) { if (r.ok) { root.setAttribute('data-user-theme', theme); } });
     });
   }

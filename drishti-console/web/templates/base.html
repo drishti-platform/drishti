@@ -15,7 +15,7 @@
 #}
 {% set SH = shell_model() %}{# the shell model (core/shell_model.py): the brand, the person, the notices; read here and by the chrome templates only #}
 <!doctype html>
-<html lang="en" data-theme="{{ (settings or {}).theme or SH.brand.default_theme }}" data-default-theme="{{ SH.brand.default_theme }}"{% if (settings or {}).theme %} data-user-theme="{{ settings.theme }}"{% endif %}{% if me and AUTH_ENABLED %} data-signed-in{% endif %}>
+<html lang="en" data-bs-theme="dark" data-default-theme="{{ SH.brand.default_theme }}"{% if (settings or {}).theme %} data-user-theme="{{ settings.theme }}"{% endif %}{% if me and AUTH_ENABLED %} data-signed-in{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -37,6 +37,7 @@
   <title>{% block title %}{{ PRODUCT }}{% endblock %}</title>
   {% if SH.brand.favicon %}<link rel="icon" href="{{ SH.brand.favicon | u }}">{% else %}<link rel="icon" href="{{ BASE }}/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="{{ BASE }}{{ BRAND_ASSETS.favicon_svg }}?v={{ ASSET_V }}">{% endif %}
+  <script src="{{ BASE }}{{ ELEMENTS_DIR }}/themes/drishti-theme-boot.js?v={{ ASSET_V }}"></script>{# Drishti Elements puts the theme in force before first paint: the person's preference (data-user-theme, from the server), else this browser's pick, else the default (data-default-theme). The page never sets data-theme itself #}
   <script src="{{ BASE }}/static/js/drishti_theme-init.js?v={{ ASSET_V }}"></script>
   <script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-core/drishti_core.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_elements-host.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-data/drishti_data.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-events/drishti_events.js?v={{ ASSET_V }}"></script>{# Drishti Elements' core, in the head so every script of the page finds it: formats, theme, API client, bus, a11y, resize handles (data-resize), keys, dialogs, toasts; the loader of the other libraries #}
   <link rel="stylesheet" href="{{ BASE }}/static/vendor/bootstrap/css/bootstrap.min.css?v={{ ASSET_V }}">

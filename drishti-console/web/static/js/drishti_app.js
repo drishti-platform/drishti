@@ -140,22 +140,14 @@ document.addEventListener('click', function (e) {
 (function () {
   'use strict';
   var root = document.documentElement;
-  var THEMES = ['terminal', 'light', 'wallstreet', 'blue', 'green', 'crimson', 'crimson-dark', 'terminal-green', 'terminal-crimson', 'terminal-blue'];
-
-  function apply(theme) {
-    if (THEMES.indexOf(theme) < 0) { return; }
-    root.setAttribute('data-theme', theme);
-    root.setAttribute('data-bs-theme', theme === 'light' || theme === 'crimson' ? 'light' : 'dark');
-    try { localStorage.setItem('drishti.theme', theme); } catch (e) { /* ignore */ }
-    if (root.hasAttribute('data-signed-in') && root.getAttribute('data-user-theme') !== theme) {   // follow the user to other browsers
-      root.setAttribute('data-user-theme', theme);
-      fetch(drishti_url('/api/settings'), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: theme }) })
-        .catch(function () { /* offline: this browser still remembers */ });
-    }
-    document.querySelectorAll('[data-theme-choice]').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-theme-choice') === theme);
+  // The theme is Drishti Elements' (Drishti.theme: applies it before first paint, switches from the menu, remembers the pick in this browser, tells
+  // the page with drishti:theme). The console adds only this: a signed-in person's pick is kept in their settings, so it follows them to other browsers.
+  if (window.Drishti.theme) {
+    window.Drishti.theme.onThemeSaved(function (theme) {
+      if (!root.hasAttribute('data-signed-in') || root.getAttribute('data-user-theme') === theme) { return undefined; }
+      return fetch(drishti_url('/api/settings'), { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: theme }) })
+        .then(function (r) { if (r.ok) { root.setAttribute('data-user-theme', theme); } });
     });
-    document.dispatchEvent(new CustomEvent('drishti:theme', { detail: theme }));
   }
 
   // Business date: picking a date shows that day's data as a static snapshot. Weekends and holidays roll back to
@@ -224,11 +216,6 @@ document.addEventListener('click', function (e) {
       if (held && held.then) { held.then(go, go); } else { go(); }
     } });
 
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-theme-choice]');
-    if (b) { apply(b.getAttribute('data-theme-choice')); }
-  });
-  apply(root.getAttribute('data-theme') || root.getAttribute('data-default-theme') || 'terminal');
 })();
 
 /* In a workspace pane (an embedded page): Alt+0..4 belong to the workspace, which moves the focus between its panes and

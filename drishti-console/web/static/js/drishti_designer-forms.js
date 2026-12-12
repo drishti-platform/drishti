@@ -57,7 +57,7 @@
         var chosen = Array.prototype.slice.call(cols.querySelectorAll('input:checked')).map(function (i) { return i.value; });
         var types = {};
         cols.querySelectorAll('[data-dz-form-type]').forEach(function (s) { if (s.value !== 'auto') { types[s.getAttribute('data-dz-form-type')] = s.value; } });
-        h.step({ op: 'form', panel: part.value, mode: how.value, fields: chosen, types: types, 'new': isNew.checked }).catch(function () {});
+        h.step({ op: 'form', panel: part.value, mode: how.value, fields: chosen, types: types, 'new': isNew.checked }).catch(function () {} /* silent: step() said the reason in the status line */);
       } } })]));
     side.appendChild(el('p', { 'class': 'dz-note', text: 'Saving keeps a draft for each person; sending it to the source arrives in 2.8.0.' }));
   };

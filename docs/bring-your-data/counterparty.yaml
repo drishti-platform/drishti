@@ -1,0 +1,61 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The hand-written part of the counterparty kind's Bring your data guide (counterparty.md beside it; python3 tools/docs/byd.py).
+format: 1
+kind: counterparty
+for: |
+  Your counterparty master: every legal entity you deal with, one line each per business date, with its identifiers (LEI, UEN),
+  rating, sector, country and country of risk, and the group it belongs to. Every other kind names a counterparty by its
+  `COUNTERPARTY_ID`, so load this master first and keep its ids stable from day to day. The roll-ups (net MTM, netting sets, the legal
+  hierarchy) are Drishti's own: send the master's fields only.
+example: |
+  Try the whole inbox flow on the pack's own sample file before your first real extract (a server running with the data inbox on):
+
+  ```bash
+  cd "$DRISHTI_HOME"
+  cp modules/reference_data/packs/core/samples/counterparty.jsonl "$DRISHTI_DATA_DIR/dataload/inbox/counterparty.2026-11-27.jsonl"
+  touch "$DRISHTI_DATA_DIR/dataload/inbox/counterparty.2026-11-27.jsonl.ready"
+  sleep 30
+  python3.13 tools/drishti.py dataload run --wait
+  ```
+
+
+  Real output of that run (scratch server, the pack's 18 sample counterparties; exit 0):
+
+  ```text
+  cycle 20261212T054836Z-oryxpro: done
+    counterparty.2026-11-27.jsonl.gz             loaded             18 rows         0 rejected
+  exit 0: every file loaded, no row rejected
+  ```
+
+  The same file straight into the lake (4c), real output, exit 0:
+
+  ```text
+  engine: java-loader (the parallel lake loader (the default engine))
+  business date       rows
+  2026-11-27            18
+  documents read: 18, rows written: 18, rejected: 0
+    business date 2026-11-27 from the command line: counterparty.2026-11-27.jsonl.gz
+  ```
+
+  `CPTY CP-ALDERSHOT` then opens Aldershot Pension Trust for 2026-11-27.
+screens:
+  - where: "`GRP <group id>`"
+    see: the group with its member counterparties, as the master's `GROUP` names them
+  - where: the record page's Hierarchy panel
+    see: the group over its members and, under each, its agreements and netting sets (once those kinds are loaded)
+daily: |
+  Send the **full** master every business day: in replace mode a date holds exactly the file's counterparties, so one left out of a
+  day's file is not there on that day.

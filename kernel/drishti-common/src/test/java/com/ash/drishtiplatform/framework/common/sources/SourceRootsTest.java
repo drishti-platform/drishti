@@ -48,7 +48,7 @@ class SourceRootsTest {
     void layout() throws Exception {
         lakes = Files.createDirectories(base.resolve("lakes"));
         data = Files.createDirectories(base.resolve("data"));
-        Files.writeString(lakes.resolve("managed.yaml"), "lake: managed\nformat: delta\nroot: " + data + "\n");
+        Files.writeString(lakes.resolve("managed.yaml"), "lake: managed\nformat: delta\nroot: " + base.resolve("managed-data") + "\n");
         Files.writeString(lakes.resolve("files.yaml"), "lake: files\nmanaged: false\nroot: " + data + "\ndescription: shared files\n"
                 + "storage:\n  access-key: ${BUCKET_KEY}\n  region: us-east-1\n");
     }
@@ -85,11 +85,12 @@ class SourceRootsTest {
 
     @Test
     void anAdministratorAddsOneAndItIsNeverOverwritten() throws Exception {
-        SourceRoot added = SourceRoots.add(ADMIN, lakes, "reports", data.toString(), "monthly reports", Map.of("region", "eu"), env);
-        assertThat(added.folder()).isEqualTo(data);
+        Path reports = Files.createDirectories(base.resolve("reports-folder"));
+        SourceRoot added = SourceRoots.add(ADMIN, lakes, "reports", reports.toString(), "monthly reports", Map.of("region", "eu"), env);
+        assertThat(added.folder()).isEqualTo(reports);
         assertThat(Files.readString(lakes.resolve("reports.yaml"))).contains("managed: false");
         assertThat(SourceRoots.read(lakes, env).all()).containsKeys("files", "reports");
-        assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, "reports", data.toString(), "", Map.of(), env)).hasMessageContaining("never overwritten");
+        assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, "reports", reports.toString(), "", Map.of(), env)).hasMessageContaining("never overwritten");
         for (String bad : List.of("../x", "Up", "a/b", "")) {
             assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, bad, data.toString(), "", Map.of(), env)).hasMessageContaining("name");
         }
@@ -132,7 +133,7 @@ class SourceRootsTest {
         Health noVar = r.health(k -> null, Instant.now());
         assertThat(noVar.state()).isEqualTo(Health.State.DEGRADED);
         assertThat(noVar.reasons()).anyMatch(s -> s.contains("BUCKET_KEY") && s.contains("not set"));
-        Files.writeString(lakes.resolve("filesecret.yaml"), "lake: filesecret\nmanaged: false\nroot: " + data + "\nstorage:\n  token: file:" + base.resolve("none") + "\n");
+        Files.writeString(lakes.resolve("filesecret.yaml"), "lake: filesecret\nmanaged: false\nroot: " + Files.createDirectories(base.resolve("secret-folder")) + "\nstorage:\n  token: file:" + base.resolve("none") + "\n");
         assertThat(SourceRoots.read(lakes, env).get("filesecret").health(env, Instant.now()).reasons()).anyMatch(s -> s.contains("secret file"));
         Path gone = base.resolve("gone");
         Files.writeString(lakes.resolve("gone.yaml"), "lake: gone\nmanaged: false\nroot: " + gone + "\n");
@@ -161,5 +162,68 @@ class SourceRootsTest {
     void noLakeFolderIsNoRootsAndAnUnknownRootIsRefusedListingTheOnesThereAre() {
         assertThat(SourceRoots.read(base.resolve("absent"), env).all()).isEmpty();
         assertThatThrownBy(() -> SourceRoots.read(lakes, env).get("zzz")).hasMessageContaining("no source root 'zzz'").hasMessageContaining("files");
+    }
+
+    // G3 F5: a root never opens what the server keeps for itself
+
+    @Test
+    void aRootOverOrInsideAManagedLakesRootIsRefusedAtReadAndAtAdd() throws Exception {
+        Path managed = Files.createDirectories(base.resolve("managed-data"));
+        Files.createDirectories(managed.resolve("risk"));
+        for (Path bad : List.of(managed, managed.resolve("risk"), base)) {                        // is, inside, contains
+            String name = "m" + Math.abs(bad.hashCode());
+            assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, name, bad.toString(), "", Map.of(), env)).isInstanceOf(DrishtiException.class)
+                    .hasMessageContaining("managed lake 'managed'");
+            assertThat(lakes.resolve(name + ".yaml")).doesNotExist();
+            Files.writeString(lakes.resolve(name + ".yaml"), "lake: " + name + "\nmanaged: false\nroot: " + bad + "\n");
+        }
+        SourceRoots r = SourceRoots.read(lakes, env);
+        assertThat(r.all()).containsOnlyKeys("files");
+        assertThat(r.refused()).hasSize(3).allSatisfy((k, v) -> assertThat(v).contains("managed lake 'managed'"));
+    }
+
+    @Test
+    void aRootThroughALinkIntoAManagedLakeIsRefused() throws Exception {
+        Path managed = Files.createDirectories(base.resolve("managed-data"));
+        Path link = Files.createSymbolicLink(base.resolve("sneaky-link"), managed);
+        assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, "linked", link.toString(), "", Map.of(), env)).hasMessageContaining("managed lake");
+    }
+
+    @Test
+    void aRootThatIsContainsOrLiesInsideTheDataFolderOrAnyReservedFolderIsRefused() throws Exception {
+        Path dataFolder = Files.createDirectories(base.resolve("server-data"));
+        Path inside = Files.createDirectories(dataFolder.resolve("declared"));
+        Path content = Files.createDirectories(base.resolve("identity"));
+        SourceRoots.Reserved reserved = new SourceRoots.Reserved(Map.of("the data folder", dataFolder, "the content store's folder", content));
+        for (Path bad : List.of(dataFolder, inside, base, content)) {
+            assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, "x", bad.toString(), "", Map.of(), env, reserved)).isInstanceOf(DrishtiException.class)
+                    .hasMessageContaining("keeps for itself");
+        }
+        assertThat(lakes.resolve("x.yaml")).doesNotExist();
+        assertThat(SourceRoots.add(ADMIN, lakes, "elsewhere", Files.createDirectories(base.resolve("shared-files")).toString(), "", Map.of(), env, reserved).name())
+                .isEqualTo("elsewhere");
+        Files.writeString(lakes.resolve("hand.yaml"), "lake: hand\nmanaged: false\nroot: " + dataFolder + "\n");     // by hand: refused at read, with the words
+        SourceRoots r = SourceRoots.read(lakes, env, reserved);
+        assertThat(r.all()).doesNotContainKey("hand");
+        assertThat(r.refused().get("hand")).contains("the data folder");
+    }
+
+    @Test
+    void aPersonalFolderOrTheNamePersonalIsNeverARoot() throws Exception {
+        Path personal = Files.createDirectories(base.resolve("elsewhere/personal/ann"));
+        assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, "p1", personal.toString(), "", Map.of(), env)).hasMessageContaining("personal/");
+        assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, "p2", personal.getParent().toString(), "", Map.of(), env)).hasMessageContaining("personal/");
+        assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, "p3", personal.getParent().getParent().toString(), "", Map.of(), env)).hasMessageContaining("personal/");
+        assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, "personal", Files.createDirectories(base.resolve("fine")).toString(), "", Map.of(), env))
+                .hasMessageContaining("reserved");
+        Files.writeString(lakes.resolve("personal.yaml"), "lake: personal\nmanaged: false\nroot: " + base.resolve("fine") + "\n");
+        assertThat(SourceRoots.read(lakes, env).refused().get("personal")).contains("reserved");
+    }
+
+    @Test
+    void twoRootsNeverShareFiles() throws Exception {
+        Path sub = Files.createDirectories(data.resolve("sub"));
+        assertThatThrownBy(() -> SourceRoots.add(ADMIN, lakes, "inner", sub.toString(), "", Map.of(), env)).hasMessageContaining("overlaps the source root 'files'");
+        assertThat(lakes.resolve("inner.yaml")).doesNotExist();
     }
 }

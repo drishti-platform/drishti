@@ -70,7 +70,7 @@
     clearTimeout(cliTimer);
     cliTimer = setTimeout(function () {
       if (!n) { return; }
-      api('POST', API + '/command', { tables: sel }).then(function (j) { $('[data-mt-cli]').textContent = j.command; }).catch(function () {});
+      api('POST', API + '/command', { tables: sel }).then(function (j) { $('[data-mt-cli]').textContent = j.command; }).catch(function (e) { $('[data-mt-cli]').textContent = 'The command could not be built: ' + ((e && e.message) || 'unknown error'); });
     }, 150);
   }
   box.addEventListener('drishti:rows-selected', selectionChanged);

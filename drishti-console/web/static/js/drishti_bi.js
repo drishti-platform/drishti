@@ -390,7 +390,7 @@
     });
     q('[data-new-item] drishti-select[name=kind]').addEventListener('change', kindChanged);      // drishti-inputs' Select: a pick fires change
     kindChanged();
-    var fillPickers = function () { var B = window.drishtiBi; if (B && B.fillDatasetPickers) { B.fillDatasetPickers(q('[data-new-dataset]'), q('[data-new-also]')).then(function () { B.excludeMain(q('[data-new-dataset]'), q('[data-new-also]'))(); }).catch(function () {}); } else { setTimeout(fillPickers, 50); } };
+    var fillPickers = function () { var B = window.drishtiBi; if (B && B.fillDatasetPickers) { B.fillDatasetPickers(q('[data-new-dataset]'), q('[data-new-also]')).then(function () { B.excludeMain(q('[data-new-dataset]'), q('[data-new-also]'))(); }).catch(function () {} /* silent: the pickers keep their first options */); } else { setTimeout(fillPickers, 50); } };
     fillPickers();
     q('[data-new-item]').addEventListener('submit', function (e) {
       e.preventDefault();

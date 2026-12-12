@@ -2110,7 +2110,7 @@ verified
 
 pack make: data/build/desk-pack-1.0.0
   8 Sutra(s) for 4 kind(s) (4 tested on synthetic samples only); pack check passed, pack verify passed
-next: read data/build/desk-pack-1.0.0/README.txt, then  DRISHTI_HOME=<install> DRISHTI_PORT=18480 data/build/desk-pack-1.0.0/run-server.sh
+next: read data/build/desk-pack-1.0.0/README.txt; to start a server on this folder alone, the lines of its step 3; on a running one, copy data/build/desk-pack-1.0.0/pack/<name> into its packs folder and the server checks it and loads it by itself (no restart)
 ```
 
 The trade's three Sutras are its three `productType` values (`trade-irs`, `trade-fxs`, `trade-fut`); the instrument's are `instrument-bond`,
@@ -2121,7 +2121,7 @@ same keys, dates, matches and links. The `extra` field of `trades.jsonl` is repo
 ### 8.7 The pack that comes out
 
 The folder `pack make` writes ([CLI_REFERENCE.md](CLI_REFERENCE.md#quickest-path-pack-make)) holds `README.txt`, `pack/<name>/`, `data/` (only when real,
-dated documents were given), `bundle/`, `config/`, `run-server.sh`, `run-server.ps1` and `MANIFEST.json` (per kind the key and why, the date, the match
+dated documents were given), `bundle/`, `config/` and `MANIFEST.json` (per kind the key and why, the date, the match
 fields, the number of Sutras and the links; `controls`, `syntheticSutras`, the warnings, the bundle's checksum and `checks`). In the pack:
 
 ```text
@@ -2468,8 +2468,6 @@ build/desk-quotes/pack/desk-quotes/samples
 build/desk-quotes/pack/desk-quotes/sutras
 build/desk-quotes/pack/desk-quotes/tests
 build/desk-quotes/README.txt
-build/desk-quotes/run-server.ps1
-build/desk-quotes/run-server.sh
 ```
 
 The pack it made, `build/desk-quotes/pack/desk-quotes/pack.yaml`, names the kind, its mnemonic and the columns a search shows, and routes the kind to its own Delta store:

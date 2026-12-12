@@ -66,7 +66,7 @@ VAR_DATA = ",".join([f"market-risk/{k}" for k in ("pnl-vector", "scenario-pv", "
                     + ["trades/murex"])
 SITE_CONFIG = {"connectors", "net"}           # the site's own config parts: never copied (the server writes its connector files itself)
 
-THEMES = ("terminal", "light", "blue", "green", "wallstreet", "crimson", "crimson-dark", "terminal-green", "terminal-crimson", "terminal-blue")
+THEMES = tuple(t["id"] for t in json.loads(next((ROOT / "vendor" / "drishti-elements").glob("*/themes/drishti-themes.json")).read_text(encoding="utf-8"))["themes"])   # the one list of themes
 WIDE, HIGH = 1440, 900
 PHONE = (390, 844)
 #: name, path, (width, height), a JavaScript condition the page must reach before it is pictured (None: settled is enough)

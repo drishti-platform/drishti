@@ -1568,6 +1568,9 @@ storage:
 * **Path guard.** A path is always given *under* the root. `..`, an absolute path, a drive, a scheme (`file:`, `s3:`), `~`, a backslash,
   percent-coded dots and look-alikes of `..` (full-width dots, a trailing dot or blank) are refused. What remains is resolved with links
   followed, and the real path must still be under the root's real path, so a link planted inside the root that leads out is refused.
+* **Folders the server keeps.** A root is refused, when it is added and when its file is read, if its folder is, contains or lies inside the data
+  folder, the lake folder, the content store's folder, the root of a managed lake (raw files lie past the row rules and masks), another root, or any
+  `personal/` folder; the name `personal` is reserved. The refusal names what the folder overlaps; choose a folder of its own.
 * **Secrets by reference.** A key whose name says credential (password, token, secret, access-key and the like) must be a reference; a literal value
   refuses the file and names only the key. Values are never shown in Admin, the API, the audit or the log.
 * **Health.** Each root answers one health (UP, DEGRADED, DOWN, with reasons): DOWN when the folder is missing, is not a folder or cannot be read;

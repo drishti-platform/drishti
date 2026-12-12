@@ -923,7 +923,7 @@
     fetch(drishti_url('/api/drafts?' + q.toString()), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (list) { drafts = Array.isArray(list) ? list : []; Object.keys(forms).forEach(function (k) { bar(forms[k]); }); })
-      .catch(function () {});
+      .catch(function () {} /* silent: the draft list is a convenience; the forms work without it */);
   }
 
   window.Drishti.forms = {

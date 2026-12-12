@@ -46,8 +46,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SettingsController {
 
     static final String NS = "settings";
-    static final Set<String> THEMES = Set.of("terminal", "light", "wallstreet", "blue", "green", "crimson", "crimson-dark",
-            "terminal-green", "terminal-crimson", "terminal-blue");
+    static final Set<String> THEMES = ThemeList.ids();   // the one list, from Drishti Elements (ThemeList)
     static final Set<String> DENSITIES = Set.of("comfortable", "compact");
     static final Set<String> DESIGNER_MODES = Set.of("customize", "describe", "outline", "grid");
     private static final Pattern LOCALE = Pattern.compile("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$");

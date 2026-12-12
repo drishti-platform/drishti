@@ -173,3 +173,14 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_history_folders_are_not_searched(tmp_path):
+    """The QA records and the plan documents are reachable by a link, never listed or searched; a folder called plans or qa higher up changes nothing."""
+    from pathlib import Path
+
+    from core.search import in_history
+    docs = tmp_path / "plans" / "docs"                      # a folder named plans above docs/ is not a plan document
+    for rel, want in (("plans/AI_MANAGEMENT.md", True), ("qa/RUN.md", True), ("guides/USER_GUIDE.md", False), ("README.md", False)):
+        assert in_history(docs / rel, docs) is want, rel
+    assert in_history(Path("/elsewhere/plans/X.md"), docs) is False

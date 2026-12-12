@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class StagedRows {
 
-    private final Map<String, Long> staged = java.util.Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true));
+    private final Map<String, String> staged = java.util.Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true));
     private final Map<String, Object> locks = new ConcurrentHashMap<>();
     private final int keep;
 
@@ -38,21 +38,51 @@ public final class StagedRows {
         this.keep = Math.max(4, keep);
     }
 
-    /** The relation of {@code rows} (the columns at {@code cols}, as {@code fields}) staged as {@code table}, staged now if it is not. */
-    public TabularSource.Relation relation(DuckDbExecutor e, String table, List<PivotProvider.Field> fields, List<Integer> cols, List<List<Object>> rows) {
-        return relation(e, table, fields, cols, () -> rows);
+    /**
+     * The staged name of {@code key}: {@code prefix} and 32 hex characters of SHA-256 over the key. The key holds the source, its scope and its
+     * version, so two keys share a name only by a 128-bit collision; and {@code relation} checks the key besides, so even that is never reused.
+     */
+    public static String name(String prefix, String key) {
+        try {
+            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder b = new StringBuilder(prefix);
+            for (int i = 0; i < 16; i++) {
+                b.append(Character.forDigit((d[i] >> 4) & 15, 16)).append(Character.forDigit(d[i] & 15, 16));
+            }
+            return b.toString();
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is part of every Java runtime", ex);
+        }
     }
 
-    /** As above, the rows asked for only when the table must be staged (what was staged under this name is still there otherwise). */
-    public TabularSource.Relation relation(DuckDbExecutor e, String table, List<PivotProvider.Field> fields, List<Integer> cols,
+    /**
+     * The relation of {@code rows} (the columns at {@code cols}, as {@code fields}) staged as {@code table}, staged now if it is not. {@code key} is
+     * what the table stands for (source, scope, version): a staged table is reused only when it was staged for this very key.
+     */
+    public TabularSource.Relation relation(DuckDbExecutor e, String table, String key, List<PivotProvider.Field> fields, List<Integer> cols,
+            List<List<Object>> rows) {
+        return relation(e, table, key, fields, cols, () -> rows);
+    }
+
+    /** As above, the rows asked for only when the table must be staged (what was staged under this name for this key is still there otherwise). */
+    public TabularSource.Relation relation(DuckDbExecutor e, String table, String key, List<PivotProvider.Field> fields, List<Integer> cols,
             java.util.function.Supplier<List<List<Object>>> read) {
         Object lock = locks.computeIfAbsent(table, k -> new Object());
         synchronized (lock) {
-            if (!staged.containsKey(table) || !e.exists(table)) {
+            if (!key.equals(staged.get(table)) || !e.exists(table)) {
+                if (staged.containsKey(table)) {
+                    // staged under this name for another key: never read as this one's
+                    staged.remove(table);
+                    try {
+                        e.drop(table);
+                    } catch (RuntimeException ex) {
+                        // restaged below
+                    }
+                }
                 List<DuckDbExecutor.Column> dc = fields.stream().map(f -> new DuckDbExecutor.Column(f.name(), "number".equals(f.type()) ? "number"
                         : "text")).toList();
                 List<List<Object>> rows = read.get();
-                long n = e.stage(table, dc, sink -> {
+                e.stage(table, dc, sink -> {
                     for (List<Object> row : rows) {
                         Object[] vals = new Object[cols.size()];
                         for (int i = 0; i < vals.length; i++) {
@@ -63,7 +93,7 @@ public final class StagedRows {
                     }
                     return rows.size();
                 });
-                staged.put(table, n);
+                staged.put(table, key);
                 synchronized (staged) {
                     while (staged.size() > keep) {
                         String eldest = staged.keySet().iterator().next();

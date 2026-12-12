@@ -270,7 +270,7 @@ Excel made as you (your masks and row rules), and sent by a subscription as one 
 | Live | the round button right of the theme switcher | Your choice and this page's stream in one: green while live (glowing while ticks arrive, an amber ring while it reconnects, steady on a page without a stream), red with pause bars while paused or on a picked date. Hover to read both, for example *Live updates on — click to pause · Live, built 1.92 ms*. A click switches ([Business dates](#business-dates-live-or-a-day-in-the-past)) |
 | Alerts | a bell | Opens `/alerts`. A number on the bell counts alerts you have not seen ([Alerts](#alerts)), and BI runs that finished, failed or were started again (`BI RUNS <GO>` lists them: [LIVE_REPORTS_AND_BOARDS.md section 28](bi/LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
 | Packs | a box with a number | Appears when you may use more than one pack. The number is how many you have switched on; hover to read their names ([Domain packs](#domain-packs-choosing-what-you-see)) |
-| Theme | a palette | Ten themes ([Themes](#themes)) |
+| Theme | a palette | Twelve themes ([Themes](#themes)) |
 | You | a round avatar with your initial and name | A menu: your name, desk and roles, a clock in your time zone (`NY` by default), **My account**, **Settings**, and **Sign out** when sign-in is on (when it is off, the menu says *Sign-in is off on this server* and links to how to turn it on) |
 
 Worked example: find the audit log without typing an address.
@@ -662,7 +662,7 @@ step through the points (each one is read out), `↑` `↓` to change series, `H
 
 ![A donut of amounts by currency in the Terminal theme](img/table-chart/donut-terminal.png)
 
-**Themes.** Every colour is the theme's: all ten themes, the three Terminal hues and the light theme included; changing
+**Themes.** Every colour is the theme's: all twelve themes, the three Terminal hues and the light theme included; changing
 the theme redraws an open chart. Two series never share a colour, and past eight series lines get dashes and bars patterns.
 
 **On a phone** the dialog fills the screen: the chart on top, its summary, then *Settings*; buttons are finger-sized and the
@@ -2294,7 +2294,7 @@ any browser.
 
 | Setting | Choices | Example |
 |---|---|---|
-| Theme | *This browser's choice* or one of the ten themes | `Wallstreet` |
+| Theme | *This browser's choice* or one of the twelve themes | `Wallstreet` |
 | After signing in, open | Any console address | `/t`, `/w/Rates`, `/m/High utilisation`, `/v/economy/ECON-CAN` |
 | Clock time zone | Default (NY) or a listed zone. Also the zone of every time in comments, shares, the inbox and revision history (labelled with the zone's city, e.g. `Kolkata`); a picture of a share is drawn on the server, in the business-date zone | `Europe/London` |
 | Density | *Comfortable* or *Compact* (more on screen) | `Compact` |
@@ -2319,7 +2319,7 @@ in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
 ## Themes
 
-The palette among the round tools of the top bar offers ten themes (three of them the Terminal look in one dominant hue):
+The palette among the round tools of the top bar offers twelve themes (three of them the Terminal look in one dominant hue, two the flat Simple look):
 
 | Theme | Name in settings | Look |
 |---|---|---|
@@ -2333,9 +2333,11 @@ The palette among the round tools of the top bar offers ten themes (three of the
 | Green Terminal | `terminal-green` | dark: phosphor green with light lime on deep forest |
 | Crimson Terminal | `terminal-crimson` | dark: crimson with blush on wine-black; text in the accent is dusty rose, buttons a deep crimson with white labels |
 | Blue Terminal | `terminal-blue` | dark: azure with periwinkle on midnight |
+| Simple | `simple` | light: cool grey page, white panels, one blue accent, 1px hairlines, flat chrome (no gradients), 8px panels; chart colours are eight set hues |
+| Simple dark | `simple-dark` | the same flat look on a dark page, with a dark label on the blue buttons |
 
-**Choosing one.** Pick by the room and the screen, not by taste alone: a dark theme (Terminal, Wall Street, Crimson dark or one of the
-three Terminal hues) for a trading floor, a wall screen or long sessions; a light one (Parchment, Blue, Green, Crimson) for a bright office,
+**Choosing one.** Pick by the room and the screen, not by taste alone: a dark theme (Terminal, Wall Street, Crimson dark, Simple dark or one of the
+three Terminal hues) for a trading floor, a wall screen or long sessions; a light one (Parchment, Blue, Green, Crimson, Simple) for a bright office,
 a projector or anything you print or capture for a document. Wall Street is for people who read Bloomberg all day. A desk that wants its
 screens told apart at a glance can give each its own Terminal hue. Your choice follows you (below); an administrator sets the default for
 everyone with `ui.default_theme` ([CONFIGURATION.md](../admin/CONFIGURATION.md)), and *My account → Settings → Theme* or

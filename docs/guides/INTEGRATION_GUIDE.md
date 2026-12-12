@@ -225,7 +225,7 @@ embedded webview), the page goes to the sign-in and comes back.
 <!-- the renderer: one call (the library from the console's embed path; your page needs no server) -->
 <div id="view"></div>
 <script type="module">
-  import { render } from 'https://drishti.example.com/embed/v2/render/3.8.1/drishti-render.js';
+  import { render } from 'https://drishti.example.com/embed/v2/render/3.9.0/drishti-render.js';
   const view = render(document.getElementById('view'), { kind: 'economy', id: 'ECON-ABW' },
                       { auth: 'popup', server: 'https://drishti.example.com' });
   const el = view.container;
@@ -295,7 +295,7 @@ A live Drishti view of one entity.
 | `entity` | `string` | the entity id; change it to show another entity (reloads in place); required |
 | `as-of` | `string` | `live` (default) or a business date `YYYY-MM-DD` (a past date is a static snapshot) |
 | `known-at` | `string` | an ISO instant: bitemporal "as known at" |
-| `theme` | `string` | `inherit`, or a Drishti theme: `terminal`, `light` (default), `blue`, `green`, `wallstreet`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson`, `terminal-blue` |
+| `theme` | `string` | `inherit`, or a Drishti theme: `terminal`, `light` (default), `blue`, `green`, `wallstreet`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson`, `terminal-blue`, `simple`, `simple-dark` |
 | `density` | `'compact' | 'comfortable'` | row padding of tables |
 | `header` | `'full' | 'strip' | 'none'` | title and strip, strip only, or panels only (default `full`; `none` for `<drishti-panel>`) |
 | `panels` | `string` | comma-separated panel ids to show (default all) |
@@ -398,7 +398,7 @@ Shadow DOM, follows live updates, and navigates **in place** with its own back s
 ```html
 <div id="view"></div>
 <script type="module">
-  import { render } from 'https://drishti.example.com/static/render/3.8.1/drishti-render.js';
+  import { render } from 'https://drishti.example.com/static/render/3.9.0/drishti-render.js';
   const view = render(document.getElementById('view'), { kind: 'economy', id: 'ECON-ABW' }, { behaviours: 'console', about: true });
   view.container.addEventListener('drishti:navigate', (e) => console.log('opened', e.detail.kind, e.detail.id));
 </script>
@@ -406,7 +406,7 @@ Shadow DOM, follows live updates, and navigates **in place** with its own back s
 
 or the tag `<drishti-screen kind="economy" entity="ECON-ABW" theme="crimson-dark"></drishti-screen>` after the same import. On the
 console's own origin (or a same-origin proxy) this runs as the person signed in to the console. **Another origin** imports
-`/embed/v2/render/3.8.1/drishti-render.js` and gives a `token` provider ([4.1](#141-the-token-exchange)) or `auth: 'popup'`
+`/embed/v2/render/3.9.0/drishti-render.js` and gives a `token` provider ([4.1](#141-the-token-exchange)) or `auth: 'popup'`
 ([4.2](#142-a-page-without-a-backend-the-sign-in-window)).
 
 **Defaults for everything.** A call with no options draws in a Shadow DOM with the library's own sheet, in the theme your custom
@@ -446,7 +446,7 @@ Every option has a default:
 | Option | Default | Meaning |
 |---|---|---|
 | `shadow` | `true` | draw in a Shadow DOM with the library's sheet; `false` draws in the container and your sheets style it |
-| `theme` | `'inherit'` | a console theme (`light`, `terminal`, `blue`, `green`, `crimson`, `crimson-dark`, `wallstreet`, `terminal-blue`, `terminal-green`, `terminal-crimson`) or your custom properties |
+| `theme` | `'inherit'` | a console theme (`light`, `terminal`, `blue`, `green`, `crimson`, `crimson-dark`, `wallstreet`, `terminal-blue`, `terminal-green`, `terminal-crimson`, `simple`, `simple-dark`) or your custom properties |
 | `server` | `''` | the console that serves data and links; `''` is this page's origin |
 | `navigation` | `'in-place'` | `'in-place'`, `'host'` (events only), `'new-window'`, or `'follow'` (a link is a link: `drishti:navigate` first, cancel it to stay, then the browser follows it, so Ctrl+click works) ([6.5](#165-navigation-in-place)) |
 | `entityHref`, `linksUrl` | none | where an entity link opens. A link's address is resolved in this order: your `entityHref(link)` option, then `window.Drishti.entityHref(kind, id)` on your page, then **the server's published link map**, which the renderer reads once per view from `GET /embed/v2/links` with the same token (the kinds that person may open, with the server's own address pattern: a page names no address of its own, and moving a Drishti page changes one server setting, `drishti.links.entity`). A kind the map does not name is plain text; a host that names a resolver keeps its answer. `linksUrl` moves the map's address |
@@ -567,7 +567,7 @@ The library is a function and custom elements, so every framework uses it as it 
 
 ```jsx
 // React
-import { render } from 'https://drishti.example.com/static/render/3.8.1/drishti-render.js';
+import { render } from 'https://drishti.example.com/static/render/3.9.0/drishti-render.js';
 export function Trade({ id }) {
   const ref = useRef(null);
   useEffect(() => { const h = render(ref.current, { kind: 'economy', id }); return () => h.dispose(); }, [id]);
@@ -579,13 +579,13 @@ export function Trade({ id }) {
 // Angular (CUSTOM_ELEMENTS_SCHEMA in the component)
 @Component({ selector: 'app-economy', template: '<drishti-screen kind="economy" [attr.entity]="id"></drishti-screen>', schemas: [CUSTOM_ELEMENTS_SCHEMA] })
 export class TradeComponent { @Input() id = 'IRS-48213'; }
-// main.ts: import 'https://drishti.example.com/static/render/3.8.1/drishti-render.js';
+// main.ts: import 'https://drishti.example.com/static/render/3.9.0/drishti-render.js';
 ```
 
 ```vue
 <!-- Vue (compilerOptions.isCustomElement: (t) => t.startsWith('drishti-')) -->
 <template><drishti-screen kind="economy" :entity="id" /></template>
-<script setup>import 'https://drishti.example.com/static/render/3.8.1/drishti-render.js'; defineProps(['id']);</script>
+<script setup>import 'https://drishti.example.com/static/render/3.9.0/drishti-render.js'; defineProps(['id']);</script>
 ```
 
 A bundler that refuses URL imports copies the version's folder as it is ([10.4](#1104-the-npm-package-layout)).
@@ -648,7 +648,7 @@ redraws them.
 | `--d-font-sans`, `--d-font-mono` | fonts (your fonts work: the element loads none but its icon font) |
 
 A token not listed is not part of the contract. `theme="inherit"` uses your values with `light` as the fallback; `terminal`, `light`,
-`blue`, `green`, `wallstreet`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson` and `terminal-blue` are the console's
+`blue`, `green`, `wallstreet`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson`, `terminal-blue`, `simple` and `simple-dark` are the console's
 own. One override, for example: `#view { --d-accent: #0b5cad }`.
 
 **Parts** for spacing and borders without reaching into the shadow root: `::part(header)`, `::part(strip)`, `::part(grid)`,
@@ -710,7 +710,7 @@ A released version is **immutable**: a version always names **the same bytes**, 
 holds `integrity.json`, the SHA-384 (subresource integrity) of every distributed file, served at `/embed/v2/render/<version>/integrity.json`. Put the entry's `integrity` on the script line (SRI needs the exact version, not an alias):
 
 ```html
-<script type="module" src="https://drishti.example.com/embed/v2/render/3.8.1/drishti-render.js" integrity="sha384-…" crossorigin="anonymous"></script>
+<script type="module" src="https://drishti.example.com/embed/v2/render/3.9.0/drishti-render.js" integrity="sha384-…" crossorigin="anonymous"></script>
 ```
 
 Because a module's own imports are not covered by the script's `integrity`, pin the rest with an import map's `integrity` (Chrome 127 and
@@ -737,7 +737,7 @@ pinned to an old version tells you to move the pin.
 **Renderer 3.5.1.** Every panel is drawn by Drishti Elements' painter (`drishti-views`); the API, the options, the events, the element
 attributes and the contract are the same. What you may see: the painter's look (its title line, freshness line and function keys, a
 filter box and pages on long tables, a Data table under each chart), a dash in an empty cell, a pivot's corner in its fields' own case;
-`behaviours: 'console'` gives the painter's tables their tools (column funnels, Chart any table, in the container); the console's nested-pivot grid, drills in place and zoom are the painter's own pivots, trees and tabs; a GenUI stream's messages are not drawn (release i9).
+`behaviours: 'console'` gives the painter's tables their tools (column funnels, Chart any table, in the container); the console's nested-pivot grid, drills in place and zoom are the painter's own pivots, trees and tabs; a GenUI stream's messages are not drawn.
 The `3.1.0` paths are gone (`410` with `DRS-8006` under `/embed/v2/`): pin `3.5.1`.
 
 #### 1.10.4 The npm package layout

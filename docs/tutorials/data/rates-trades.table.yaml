@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The reports tutorial, Part G: the rates desk's trades, a table of the table layer. One row per trade per business date; the models trades-model and cp-risk
-# read it. The tutorial later tries to drop the `book` column (PORTFOLIO), which a report uses: a change that needs a new major version.
+# read it (the statement tutorial reads CURRENCY). The tutorial later tries to drop the `book` column (PORTFOLIO), which a report uses: a change that needs a new major version.
 rachana: 3
 table: bi.rates_trades
 version: 1.0.0
@@ -25,6 +25,7 @@ columns:
   TRADE_ID:     { path: "$.TRADE_ID", type: string, role: key, key: true }
   DESK:         { path: "$.DESK", type: string }
   PORTFOLIO:    { path: "$.PORTFOLIO", type: string }
+  CURRENCY:     { path: "$.CURRENCY", type: string }
   COUNTERPARTY: { path: "$.COUNTERPARTY", type: string }
   NOTIONAL:     { path: "$.NOTIONAL", type: decimal, format: amount0 }
   MTM:          { path: "$.MTM", type: decimal, format: signed0 }

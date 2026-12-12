@@ -353,8 +353,8 @@
         "drishti-grid": {"requires": ["drishti-core", "drishti-kernel", "drishti-values", "drishti-inputs", "drishti-chart", "drishti-tables", "drishti-grid-model", "drishti-grid-window", "drishti-grid-view", "drishti-grid-ag", "drishti-grid-live", "drishti-visual", "drishti-kernel", "drishti-keys", "drishti-values", "drishti-inputs-core", "drishti-inputs-forms", "drishti-inputs-dates", "drishti-inputs-code"], "css": ["elements/drishti-grid/drishti_grid.css", "elements/drishti-chart/drishti_chart.css"], "legacy": ["drishti-tables", "drishti-grid-model", "drishti-grid-window", "drishti-grid-view", "drishti-grid-ag", "drishti-grid-live"]},
         "drishti-grid-ag": {"requires": ["drishti-kernel", "drishti-grid-model", "drishti-grid-view"]},
         "drishti-grid-live": {"requires": ["drishti-kernel", "drishti-values", "drishti-inputs-core", "drishti-inputs-forms", "drishti-grid-model", "drishti-grid-view", "drishti-grid-window"], "css": ["elements/drishti-grid-live/drishti_grid-live.css"]},
-        "drishti-grid-model": {"requires": ["drishti-kernel", "drishti-keys", "drishti-values"], "provides": {"grid.rowModel": ["client", "server"]}},
-        "drishti-grid-view": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-inputs-core", "drishti-inputs-forms", "drishti-grid-model", "drishti-inputs-dates", "drishti-inputs-code"], "css": ["elements/drishti-grid-view/drishti_grid-view.css", "elements/drishti-grid-view/drishti_grid-cells.css", "elements/drishti-visual/drishti_bullet.css", "elements/drishti-visual/drishti_bullet-forced.css"], "needs": ["grid.band"]},
+        "drishti-grid-model": {"requires": ["drishti-kernel", "drishti-keys", "drishti-values"], "needs": ["grid.export"], "provides": {"grid.rowModel": ["client", "server"]}},
+        "drishti-grid-view": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-inputs-core", "drishti-inputs-forms", "drishti-grid-model", "drishti-inputs-dates", "drishti-inputs-code"], "css": ["elements/drishti-grid-view/drishti_grid-view.css", "elements/drishti-grid-view/drishti_grid-cells.css", "elements/drishti-visual/drishti_bullet.css", "elements/drishti-visual/drishti_bullet-forced.css"], "needs": ["grid.band", "grid.clipboard", "grid.fill"]},
         "drishti-tables": {"requires": ["drishti-kernel", "drishti-values", "drishti-inputs-core"]},
         "drishti-grid-columnar": {"requires": ["drishti-kernel", "drishti-values", "drishti-grid-model", "drishti-data-core"], "provides": {"grid.rowModel": ["columnar"]}},
         "drishti-grid-server": {"requires": ["drishti-kernel", "drishti-values", "drishti-grid-model", "drishti-data-core"], "provides": {"grid.rowModel": ["server-blocks"]}},
@@ -366,11 +366,15 @@
         "drishti-tree-sequence": {"entry": "drishti-tree-sequence/src/drishti_sequence.js", "requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-tree-core", "drishti-tree-spans"], "css": ["elements/drishti-tree-sequence/drishti_tree-sequence.css"], "provides": {"tree.part": ["sequence"]}},
         "drishti-tree-spans": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-tree-core"], "css": ["elements/drishti-tree-spans/drishti_tree-spans.css"]},
         "drishti-designer": {"requires": ["drishti-kernel", "drishti-values", "drishti-keys", "drishti-inputs-core", "drishti-inputs-forms", "drishti-inputs-code", "drishti-tree-core"], "css": ["elements/drishti-designer/drishti_designer.css"]},
+        "drishti-grid-clipboard": {"requires": ["drishti-kernel"], "provides": {"grid.clipboard": ["html"]}},
+        "drishti-grid-fill": {"requires": ["drishti-kernel"], "provides": {"grid.fill": ["fill"]}},
         "drishti-grid-groups": {"requires": ["drishti-kernel"], "provides": {"grid.band": ["groups"]}},
         "drishti-linked": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"], "css": ["elements/drishti-linked/drishti_linked.css"]},
         "drishti-data": {"requires": ["drishti-core", "drishti-data-core", "drishti-data-rdp", "drishti-kernel", "drishti-values"], "legacy": ["drishti-data-core", "drishti-data-rdp"]},
         "drishti-data-core": {"requires": ["drishti-kernel", "drishti-values"]},
         "drishti-data-rdp": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"]},
+        "drishti-designer-graph": {"entry": "drishti-designer-graph/src/drishti_graph-entry.js", "requires": ["drishti-kernel", "drishti-designer", "drishti-graph-core"], "css": ["elements/drishti-designer-graph/drishti_designer-graph.css"]},
+        "drishti-grid-export": {"requires": ["drishti-kernel", "drishti-values", "drishti-grid-model"], "provides": {"grid.export": ["workbook"]}},
         "drishti-chart": {"requires": ["drishti-core", "drishti-inputs", "drishti-visual", "drishti-chart-core", "drishti-chart-kinds", "drishti-chart-panels", "drishti-chart-vega", "drishti-maps", "drishti-chart-maps", "drishti-kernel", "drishti-values", "drishti-inputs-core"], "css": ["elements/drishti-chart/drishti_chart.css"], "scripts": ["vendor/echarts/echarts.min.js"], "legacy": ["drishti-chart-core", "drishti-chart-kinds", "drishti-chart-panels", "drishti-chart-vega", "drishti-maps", "drishti-chart-maps"], "parts": {"geo": {"file": "drishti-chart/drishti_chart-geohelper.js", "css": [], "alias": ["drishti-maps"]}, "report": {"file": "drishti-chart/drishti_chart-report.js", "css": [], "alias": ["drishti-chart-report"]}}},
         "drishti-chart-core": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-inputs-core"], "css": ["elements/drishti-chart-core/drishti_chart-head.css", "elements/drishti-chart-core/drishti_chart-print.css", "elements/drishti-chart-core/drishti_chart-tail.css"], "scripts": ["vendor/echarts/echarts.min.js"]},
         "drishti-chart-kinds": {"requires": ["drishti-kernel", "drishti-chart-core"]},
@@ -1667,8 +1671,31 @@
         add: (st, v) => { if (v !== null && v !== undefined && v !== '') { st.add(typeof v === 'number' ? v : String(v)); } return st; },
         merge: (a, b) => { const s = new Set(a); b.forEach((x) => s.add(x)); return s; }, result: (st) => st.size }
     });
+    function quantile(list, q) {
+      if (!list.length) { return null; }
+      const v = list.slice().sort((a, b) => a - b), at = (v.length - 1) * q, lo = Math.floor(at), hi = Math.ceil(at);
+      return v[lo] + (v[hi] - v[lo]) * (at - lo);
+    }
+    const QUANTILES = new Map();
+    function quantileFunc(name) {
+      const m = name === 'median' ? ['', '50'] : /^p(\d{1,3})$/.exec(String(name));
+      if (!m || +m[1] > 100) { return null; }
+      if (!QUANTILES.has(name)) {
+        const q = +m[1] / 100;
+        QUANTILES.set(name, { name: name, label: name === 'median' ? 'Median' : 'Percentile ' + m[1], numeric: true, members: true, init: () => [],
+          add: (st, v) => { const x = num(v); if (x !== null) { st.push(x); } return st; }, merge: (a, b) => a.concat(b), result: (st) => quantile(st, q) });
+      }
+      return QUANTILES.get(name);
+    }
+    const WAVG = {
+      name: 'wavg', label: 'Weighted average', numeric: true, members: true, weighted: true,
+      init: () => ({ sw: 0, swx: 0, n: 0 }),
+      add: (st, p) => { const x = num(p && p[0]), w = num(p && p[1]); if (x === null || w === null) { return st; } st.sw += w; st.swx += w * x; st.n++; return st; },
+      merge: (a, b) => ({ sw: a.sw + b.sw, swx: a.swx + b.swx, n: a.n + b.n }),
+      result: (st) => (st.n && st.sw ? st.swx / st.sw : null)
+    };
     const CUSTOM = new Map();
-    function aggFunc(name) { return AGG_FUNCS[name] || CUSTOM.get(name) || null; }
+    function aggFunc(name) { return AGG_FUNCS[name] || CUSTOM.get(name) || (name === 'wavg' ? WAVG : quantileFunc(name)); }
     function registerAggFunc(name, fn, o) {
       if (!/^[A-Za-z_]\w*$/.test(String(name)) || AGG_FUNCS[name]) { throw new Error('an aggregation needs a new plain name (letters, digits, _): ' + name); }
       if (typeof fn !== 'function') { throw new Error('aggregation ' + name + ': give a function of the values'); }
@@ -2331,18 +2358,21 @@
     var isoDate = __m["src/drishti_dates.js"].isoDate;
     function toCsv(t, o) {
       o = o || {};
-      const sep = o.separator || ',';
+      const sep = o.separator || ',', dec = o.decimal || '.', all = o.quote === 'all', eol = o.eol === 'lf' ? '\n' : '\r\n';
+      if (dec !== '.' && dec === sep) { throw new Error('the decimal mark and the separator are both "' + sep + '"'); }
       const cell = (v, c) => {
         let s;
         if (v === null || v === undefined) { s = ''; }
         else if (o.formatted && c && typeof c.format === 'string' && hasFormat(c.format)) { s = formatNamed(c.format, v); }
         else if (v instanceof Date) { s = isoDate(v); }
+        else if (typeof v === 'object' && 'f' in v) { s = v.v === undefined || v.v === null ? '' : String(v.v); }
+        else if (typeof v === 'number' && dec !== '.') { s = String(v).replace('.', dec); }
         else { s = String(v); }
-        return s.indexOf(sep) >= 0 || /["\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        return s.indexOf(sep) >= 0 || /["\r\n]/.test(s) || (all && s !== '') ? '"' + s.replace(/"/g, '""') + '"' : s;
       };
-      const lines = [t.columns.map((c) => cell(c.header)).join(sep)];
+      const lines = o.heading === false ? [] : [t.columns.map((c) => cell(c.header)).join(sep)];
       t.rows.forEach((r) => lines.push(r.map((v, i) => cell(v, t.columns[i])).join(sep)));
-      return (o.bom === false ? '' : '﻿') + lines.join('\r\n') + '\r\n';
+      return (o.bom === false ? '' : '\ufeff') + lines.join(eol) + (lines.length ? eol : '');
     }
     function download(doc, name, content, type) {
       const win = doc.defaultView;
@@ -2396,13 +2426,40 @@
       if (multi && cur) { return (model || []).map((s) => (s.colId === colId ? { colId: colId, sort: next } : s)); }
       return rest.concat([{ colId: colId, sort: next }]);
     }
+    const pad = (n) => (n < 10 ? '0' : '') + n;
+    const isoOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    function relativeDate(text, now) {
+      if (typeof text !== 'string') { return null; }
+      const t = now || new Date(), day = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+      let m = /^(today|yesterday|tomorrow)$/.exec(text);
+      if (m) { day.setDate(day.getDate() + (m[1] === 'yesterday' ? -1 : m[1] === 'tomorrow' ? 1 : 0)); return isoOf(day); }
+      m = /^today([+-]\d+)([dwmy])$/.exec(text);
+      if (m) {
+        const n = +m[1];
+        if (m[2] === 'd') { day.setDate(day.getDate() + n); } else if (m[2] === 'w') { day.setDate(day.getDate() + 7 * n); } else if (m[2] === 'm') { day.setMonth(day.getMonth() + n); } else { day.setFullYear(day.getFullYear() + n); }
+        return isoOf(day);
+      }
+      m = /^(start|end)Of(Week|Month|Quarter|Year)$/.exec(text);
+      if (!m) { return null; }
+      const y = day.getFullYear(), mo = day.getMonth(), q = Math.floor(mo / 3) * 3;
+      if (m[2] === 'Week') { const back = (day.getDay() + 6) % 7; day.setDate(day.getDate() - back + (m[1] === 'end' ? 6 : 0)); return isoOf(day); }
+      if (m[2] === 'Month') { return isoOf(m[1] === 'start' ? new Date(y, mo, 1) : new Date(y, mo + 1, 0)); }
+      if (m[2] === 'Quarter') { return isoOf(m[1] === 'start' ? new Date(y, q, 1) : new Date(y, q + 3, 0)); }
+      return isoOf(m[1] === 'start' ? new Date(y, 0, 1) : new Date(y, 11, 31));
+    }
     function asNumber(v) { return typeof v === 'number' ? v : v === null || v === undefined || v === '' ? NaN : Number(v); }
     function asDateText(v) { if (v instanceof Date) { return v.toISOString().slice(0, 10); } return v === null || v === undefined ? '' : String(v).slice(0, 10); }
     function fold(s) { return String(s).toLowerCase(); }
-    function passes(v, f) {
+    function unaccent(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function passes(v, f, ctx) {
       if (!f) { return true; }
       const op = f.op;
       switch (f.type) {
+        case 'compound': {
+          const parts = (f.conditions || []).filter(Boolean);
+          if (!parts.length) { return true; }
+          return f.join === 'or' ? parts.some((x) => passes(v, x, ctx)) : parts.every((x) => passes(v, x, ctx));
+        }
         case 'blank': return op === 'notBlank' ? !isBlank(v) : isBlank(v);
         case 'set': {
           const key = isBlank(v) ? null : typeof v === 'number' ? v : String(v);
@@ -2425,7 +2482,8 @@
           if (op === 'notBlank') { return !isBlank(v); }
           if (isBlank(v)) { return op === 'notEquals'; }
           const conv = f.type === 'number' ? asNumber : asDateText;
-          const x = conv(v), a = conv(f.value), b = conv(f.valueTo);
+          const rel = (z) => (f.type === 'date' ? relativeDate(z, ctx && ctx.now) || z : z);
+          const x = conv(v), a = conv(rel(f.value)), b = conv(rel(f.valueTo));
           switch (op || 'equals') {
             case 'equals': return x === a;
             case 'notEquals': return x !== a;
@@ -2440,7 +2498,8 @@
         default: {
           if (op === 'blank') { return isBlank(v); }
           if (op === 'notBlank') { return !isBlank(v); }
-          const t = isBlank(v) ? '' : fold(v), q = fold(f.value === undefined || f.value === null ? '' : f.value);
+          const tx = (z) => { let r = f.caseSensitive ? String(z) : fold(z); if (f.ignoreAccents) { r = unaccent(r); } return r; };
+          const t = isBlank(v) ? '' : tx(v), q = tx(f.value === undefined || f.value === null ? '' : f.value);
           switch (op || 'contains') {
             case 'contains': return t.indexOf(q) >= 0;
             case 'notContains': return t.indexOf(q) < 0;
@@ -2466,7 +2525,7 @@
       for (const w of words) { if (hay.indexOf(w) < 0) { return false; } }
       return true;
     }
-    function rowFilter(model, quick, columns, value) {
+    function rowFilter(model, quick, columns, value, ctx) {
       const byId = {};
       columns.forEach((c) => { byId[c.id] = c; });
       const parts = Object.keys(model || {}).filter((k) => model[k]).map((k) => {
@@ -2476,7 +2535,7 @@
       const words = searchWords(quick);
       if (!parts.length && !words.length) { return null; }
       return (row) => {
-        for (const [c, f] of parts) { if (!passes(value(row, c), f)) { return false; } }
+        for (const [c, f] of parts) { if (!passes(value(row, c), f, ctx)) { return false; } }
         if (words.length) {
           const hay = columns.map((c) => { const v = value(row, c); return isBlank(v) ? '' : String(v).toLowerCase(); }).join('\u0001');
           if (!hasWords(hay, words)) { return false; }
@@ -2487,15 +2546,16 @@
     function filterWords(model, header) {
       const h = header || ((id) => id);
       const sym = { equals: '=', notEquals: '≠', lt: '<', lte: '≤', gt: '>', gte: '≥' };
-      return Object.keys(model || {}).filter((k) => model[k]).map((k) => {
-        const f = model[k];
+      const one = (k, f) => {
+        if (f.type === 'compound') { return '(' + (f.conditions || []).filter(Boolean).map((x) => one(k, x)).join(f.join === 'or' ? ' or ' : ' and ') + ')'; }
         if (f.type === 'set') { return f.values ? h(k) + ' in ' + f.values.map((x) => (x === null ? '(blank)' : x)).join(', ') : h(k) + ' not ' + (f.excluded || []).join(', '); }
         if (f.type === 'list') { const vs = f.values || (f.value === undefined || f.value === null ? [] : [f.value]); return h(k) + (f.op === 'allOf' ? ' has all of ' : f.op === 'anyOf' ? ' has any of ' : ' contains ') + vs.join(', '); }
         if (f.type === 'blank' || f.op === 'blank' || f.op === 'notBlank') { return h(k) + (f.op === 'notBlank' ? ' is not blank' : ' is blank'); }
         if (f.op === 'between') { return h(k) + ' ' + f.value + ' to ' + f.valueTo; }
         if (sym[f.op]) { return h(k) + ' ' + sym[f.op] + ' ' + f.value; }
         return h(k) + ' ' + (f.op || 'contains').replace(/[A-Z]/g, (c) => ' ' + c.toLowerCase()) + ' "' + f.value + '"';
-      }).join('; ');
+      };
+      return Object.keys(model || {}).filter((k) => model[k]).map((k) => one(k, model[k])).join('; ');
     }
     function filterRows(rows, model, o) {
       o = o || {};
@@ -2518,7 +2578,7 @@
       if (b.n != null) { return 1; }
       return a.s < b.s ? -1 : a.s > b.s ? 1 : 0;
     }
-    return { "isBlank": isBlank, "compareValues": compareValues, "compareRows": compareRows, "cycleSort": cycleSort, "passes": passes, "searchWords": searchWords, "hasWords": hasWords, "rowFilter": rowFilter, "filterWords": filterWords, "filterRows": filterRows, "textSortKey": textSortKey, "compareTextKeys": compareTextKeys };
+    return { "isBlank": isBlank, "compareValues": compareValues, "compareRows": compareRows, "cycleSort": cycleSort, "relativeDate": relativeDate, "passes": passes, "searchWords": searchWords, "hasWords": hasWords, "rowFilter": rowFilter, "filterWords": filterWords, "filterRows": filterRows, "textSortKey": textSortKey, "compareTextKeys": compareTextKeys };
   })();
   /* ---- src/drishti_restricted.js ---- */
   __m["src/drishti_restricted.js"] = (function () {
@@ -2659,7 +2719,7 @@
   /* ---- src/drishti_index.js ---- */
   __m["src/drishti_index.js"] = (function () {
 
-    return { "MINUS": __m["src/drishti_format.js"].MINUS, "EMPTY": __m["src/drishti_format.js"].EMPTY, "MASK": __m["src/drishti_format.js"].MASK, "COMPACT_UNITS": __m["src/drishti_format.js"].COMPACT_UNITS, "plainDigits": __m["src/drishti_format.js"].plainDigits, "roundHalfUp": __m["src/drishti_format.js"].roundHalfUp, "group": __m["src/drishti_format.js"].group, "formatNumber": __m["src/drishti_format.js"].formatNumber, "formatCount": __m["src/drishti_format.js"].formatCount, "formatPercent": __m["src/drishti_format.js"].formatPercent, "formatBasisPoints": __m["src/drishti_format.js"].formatBasisPoints, "formatCurrency": __m["src/drishti_format.js"].formatCurrency, "formatCompact": __m["src/drishti_format.js"].formatCompact, "defineFormats": __m["src/drishti_format.js"].defineFormats, "hasFormat": __m["src/drishti_format.js"].hasFormat, "namedFormat": __m["src/drishti_format.js"].namedFormat, "formatNames": __m["src/drishti_format.js"].formatNames, "formatSpec": __m["src/drishti_format.js"].formatSpec, "formatNamed": __m["src/drishti_format.js"].formatNamed, "formatter": __m["src/drishti_format.js"].formatter, "formatPythonFloat": __m["src/drishti_format.js"].formatPythonFloat, "BYTE_UNITS": __m["src/drishti_format.js"].BYTE_UNITS, "formatBytes": __m["src/drishti_format.js"].formatBytes, "formatDuration": __m["src/drishti_format.js"].formatDuration, "columnScale": __m["src/drishti_format.js"].columnScale, "formatScaled": __m["src/drishti_format.js"].formatScaled, "parseDate": __m["src/drishti_dates.js"].parseDate, "daysInMonth": __m["src/drishti_dates.js"].daysInMonth, "isoDate": __m["src/drishti_dates.js"].isoDate, "today": __m["src/drishti_dates.js"].today, "formatDate": __m["src/drishti_dates.js"].formatDate, "formatDateRange": __m["src/drishti_dates.js"].formatDateRange, "isBusinessDay": __m["src/drishti_dates.js"].isBusinessDay, "addBusinessDays": __m["src/drishti_dates.js"].addBusinessDays, "previousBusinessDay": __m["src/drishti_dates.js"].previousBusinessDay, "businessDaysBetween": __m["src/drishti_dates.js"].businessDaysBetween, "MONTHS": __m["src/drishti_dates.js"].MONTHS, "Chips": __m["src/drishti_chips.js"].Chips, "chipList": __m["src/drishti_chips.js"].chipList, "listValues": __m["src/drishti_chips.js"].listValues, "isListValue": __m["src/drishti_chips.js"].isListValue, "upgradeChips": __m["src/drishti_chips.js"].upgradeChips, "isBlank": __m["src/drishti_filters.js"].isBlank, "searchWords": __m["src/drishti_filters.js"].searchWords, "hasWords": __m["src/drishti_filters.js"].hasWords, "compareValues": __m["src/drishti_filters.js"].compareValues, "compareRows": __m["src/drishti_filters.js"].compareRows, "cycleSort": __m["src/drishti_filters.js"].cycleSort, "passes": __m["src/drishti_filters.js"].passes, "rowFilter": __m["src/drishti_filters.js"].rowFilter, "filterWords": __m["src/drishti_filters.js"].filterWords, "filterRows": __m["src/drishti_filters.js"].filterRows, "textSortKey": __m["src/drishti_filters.js"].textSortKey, "compareTextKeys": __m["src/drishti_filters.js"].compareTextKeys, "AGG_FUNCS": __m["src/drishti_aggregate.js"].AGG_FUNCS, "aggFunc": __m["src/drishti_aggregate.js"].aggFunc, "registerAggFunc": __m["src/drishti_aggregate.js"].registerAggFunc, "unregisterAggFunc": __m["src/drishti_aggregate.js"].unregisterAggFunc, "aggregate": __m["src/drishti_aggregate.js"].aggregate, "isMasked": __m["src/drishti_aggregate.js"].isMasked, "mergeMasks": __m["src/drishti_aggregate.js"].mergeMasks, "registerMaskReasons": __m["src/drishti_restricted.js"].registerMaskReasons, "maskReasons": __m["src/drishti_restricted.js"].maskReasons, "clearMaskReasons": __m["src/drishti_restricted.js"].clearMaskReasons, "restrictedValue": __m["src/drishti_restricted.js"].restrictedValue, "maskReason": __m["src/drishti_restricted.js"].maskReason, "maskWords": __m["src/drishti_restricted.js"].maskWords, "maskLabel": __m["src/drishti_restricted.js"].maskLabel, "maskText": __m["src/drishti_restricted.js"].maskText, "maskChip": __m["src/drishti_restricted.js"].maskChip, "NOTICE_TONES": __m["src/drishti_restricted.js"].NOTICE_TONES, "normalizeNotices": __m["src/drishti_restricted.js"].normalizeNotices, "noticeLine": __m["src/drishti_restricted.js"].noticeLine, "NoticeSlot": __m["src/drishti_restricted.js"].NoticeSlot, "noticeSlot": __m["src/drishti_restricted.js"].noticeSlot, "STATES": __m["src/drishti_states.js"].STATES, "skeleton": __m["src/drishti_states.js"].skeleton, "showState": __m["src/drishti_states.js"].showState, "stateBlock": __m["src/drishti_states.js"].stateBlock, "clearState": __m["src/drishti_states.js"].clearState, "parseNumberText": __m["src/drishti_parse.js"].parseNumberText, "numberEditText": __m["src/drishti_parse.js"].numberEditText, "toCsv": __m["src/drishti_files.js"].toCsv, "download": __m["src/drishti_files.js"].download, "ASOF_TOPIC": __m["src/drishti_asof-model.js"].ASOF_TOPIC, "LIVE": __m["src/drishti_asof-model.js"].LIVE, "normalizeAsOf": __m["src/drishti_asof-model.js"].normalizeAsOf, "isHistorical": __m["src/drishti_asof-model.js"].isHistorical, "asOfEquals": __m["src/drishti_asof-model.js"].asOfEquals, "asOfLabel": __m["src/drishti_asof-model.js"].asOfLabel, "asOfWords": __m["src/drishti_asof-model.js"].asOfWords, "asOfHeaders": __m["src/drishti_asof-model.js"].asOfHeaders };
+    return { "MINUS": __m["src/drishti_format.js"].MINUS, "EMPTY": __m["src/drishti_format.js"].EMPTY, "MASK": __m["src/drishti_format.js"].MASK, "COMPACT_UNITS": __m["src/drishti_format.js"].COMPACT_UNITS, "plainDigits": __m["src/drishti_format.js"].plainDigits, "roundHalfUp": __m["src/drishti_format.js"].roundHalfUp, "group": __m["src/drishti_format.js"].group, "formatNumber": __m["src/drishti_format.js"].formatNumber, "formatCount": __m["src/drishti_format.js"].formatCount, "formatPercent": __m["src/drishti_format.js"].formatPercent, "formatBasisPoints": __m["src/drishti_format.js"].formatBasisPoints, "formatCurrency": __m["src/drishti_format.js"].formatCurrency, "formatCompact": __m["src/drishti_format.js"].formatCompact, "defineFormats": __m["src/drishti_format.js"].defineFormats, "hasFormat": __m["src/drishti_format.js"].hasFormat, "namedFormat": __m["src/drishti_format.js"].namedFormat, "formatNames": __m["src/drishti_format.js"].formatNames, "formatSpec": __m["src/drishti_format.js"].formatSpec, "formatNamed": __m["src/drishti_format.js"].formatNamed, "formatter": __m["src/drishti_format.js"].formatter, "formatPythonFloat": __m["src/drishti_format.js"].formatPythonFloat, "BYTE_UNITS": __m["src/drishti_format.js"].BYTE_UNITS, "formatBytes": __m["src/drishti_format.js"].formatBytes, "formatDuration": __m["src/drishti_format.js"].formatDuration, "columnScale": __m["src/drishti_format.js"].columnScale, "formatScaled": __m["src/drishti_format.js"].formatScaled, "parseDate": __m["src/drishti_dates.js"].parseDate, "daysInMonth": __m["src/drishti_dates.js"].daysInMonth, "isoDate": __m["src/drishti_dates.js"].isoDate, "today": __m["src/drishti_dates.js"].today, "formatDate": __m["src/drishti_dates.js"].formatDate, "formatDateRange": __m["src/drishti_dates.js"].formatDateRange, "isBusinessDay": __m["src/drishti_dates.js"].isBusinessDay, "addBusinessDays": __m["src/drishti_dates.js"].addBusinessDays, "previousBusinessDay": __m["src/drishti_dates.js"].previousBusinessDay, "businessDaysBetween": __m["src/drishti_dates.js"].businessDaysBetween, "MONTHS": __m["src/drishti_dates.js"].MONTHS, "Chips": __m["src/drishti_chips.js"].Chips, "chipList": __m["src/drishti_chips.js"].chipList, "listValues": __m["src/drishti_chips.js"].listValues, "isListValue": __m["src/drishti_chips.js"].isListValue, "upgradeChips": __m["src/drishti_chips.js"].upgradeChips, "isBlank": __m["src/drishti_filters.js"].isBlank, "searchWords": __m["src/drishti_filters.js"].searchWords, "hasWords": __m["src/drishti_filters.js"].hasWords, "compareValues": __m["src/drishti_filters.js"].compareValues, "compareRows": __m["src/drishti_filters.js"].compareRows, "cycleSort": __m["src/drishti_filters.js"].cycleSort, "passes": __m["src/drishti_filters.js"].passes, "relativeDate": __m["src/drishti_filters.js"].relativeDate, "rowFilter": __m["src/drishti_filters.js"].rowFilter, "filterWords": __m["src/drishti_filters.js"].filterWords, "filterRows": __m["src/drishti_filters.js"].filterRows, "textSortKey": __m["src/drishti_filters.js"].textSortKey, "compareTextKeys": __m["src/drishti_filters.js"].compareTextKeys, "AGG_FUNCS": __m["src/drishti_aggregate.js"].AGG_FUNCS, "aggFunc": __m["src/drishti_aggregate.js"].aggFunc, "registerAggFunc": __m["src/drishti_aggregate.js"].registerAggFunc, "unregisterAggFunc": __m["src/drishti_aggregate.js"].unregisterAggFunc, "aggregate": __m["src/drishti_aggregate.js"].aggregate, "isMasked": __m["src/drishti_aggregate.js"].isMasked, "mergeMasks": __m["src/drishti_aggregate.js"].mergeMasks, "registerMaskReasons": __m["src/drishti_restricted.js"].registerMaskReasons, "maskReasons": __m["src/drishti_restricted.js"].maskReasons, "clearMaskReasons": __m["src/drishti_restricted.js"].clearMaskReasons, "restrictedValue": __m["src/drishti_restricted.js"].restrictedValue, "maskReason": __m["src/drishti_restricted.js"].maskReason, "maskWords": __m["src/drishti_restricted.js"].maskWords, "maskLabel": __m["src/drishti_restricted.js"].maskLabel, "maskText": __m["src/drishti_restricted.js"].maskText, "maskChip": __m["src/drishti_restricted.js"].maskChip, "NOTICE_TONES": __m["src/drishti_restricted.js"].NOTICE_TONES, "normalizeNotices": __m["src/drishti_restricted.js"].normalizeNotices, "noticeLine": __m["src/drishti_restricted.js"].noticeLine, "NoticeSlot": __m["src/drishti_restricted.js"].NoticeSlot, "noticeSlot": __m["src/drishti_restricted.js"].noticeSlot, "STATES": __m["src/drishti_states.js"].STATES, "skeleton": __m["src/drishti_states.js"].skeleton, "showState": __m["src/drishti_states.js"].showState, "stateBlock": __m["src/drishti_states.js"].stateBlock, "clearState": __m["src/drishti_states.js"].clearState, "parseNumberText": __m["src/drishti_parse.js"].parseNumberText, "numberEditText": __m["src/drishti_parse.js"].numberEditText, "toCsv": __m["src/drishti_files.js"].toCsv, "download": __m["src/drishti_files.js"].download, "ASOF_TOPIC": __m["src/drishti_asof-model.js"].ASOF_TOPIC, "LIVE": __m["src/drishti_asof-model.js"].LIVE, "normalizeAsOf": __m["src/drishti_asof-model.js"].normalizeAsOf, "isHistorical": __m["src/drishti_asof-model.js"].isHistorical, "asOfEquals": __m["src/drishti_asof-model.js"].asOfEquals, "asOfLabel": __m["src/drishti_asof-model.js"].asOfLabel, "asOfWords": __m["src/drishti_asof-model.js"].asOfWords, "asOfHeaders": __m["src/drishti_asof-model.js"].asOfHeaders };
   })();
   return Object.freeze(Object.assign({ library: "drishti-values", version: "3.9.0" }, __m["src/drishti_index.js"]));
   });

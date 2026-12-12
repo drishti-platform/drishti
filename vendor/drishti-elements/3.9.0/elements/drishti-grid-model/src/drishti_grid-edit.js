@@ -370,23 +370,41 @@ export class GridEditing {
    * @param {{r: number, c: number, r2: number, c2: number}} at the focus or the range (r2, c2: its far corner)
    * @returns {Promise<{transaction: ?EditTransaction, pasted: number, skipped: number, problems: Array<{r: number, c: number, message: string}>}>}
    */
-  paste(text, at) {
-    const g = this.grid, grid = parseTsv(text), R = g.rowCount(), C = g.shownColumns().length, cells = [], problems = [];
+  paste(text, at) { return this.pasteBlock(parseTsv(text), at); }
+
+  /**
+   * A block of cell text (rows of cells, as read from tab-separated text or an HTML table) pasted from a cell down and right; a block smaller
+   * than the range is repeated over it. Several ranges: the block lands in each, a cell once. The grid's clipboard.processCellFromClipboard
+   * may change each text. Cells that cannot be edited are skipped; values that do not read or are not valid are left out and listed. One
+   * transaction.
+   * @param {string[][]} grid
+   * @param {Object} at one range {r, c, r2, c2} (its first cell and far corner) or an array of them
+   * @returns {Promise<Object>} {transaction, pasted, skipped, problems}
+   */
+  pasteBlock(grid, at) {
+    const g = this.grid, R = g.rowCount(), C = g.shownColumns().length, cells = [], problems = [];
     if (!grid.length) { return Promise.resolve({ transaction: null, pasted: 0, skipped: 0, problems: [] }); }
-    const fill = grid.length === 1 && grid[0].length === 1 && at.r2 !== undefined && (at.r2 > at.r || at.c2 > at.c);
-    const rows = fill ? at.r2 - at.r + 1 : grid.length, cols = fill ? at.c2 - at.c + 1 : Math.max.apply(null, grid.map((x) => x.length));
+    const bw = Math.max.apply(null, grid.map((x) => x.length)), proc = g.o && g.o.clipboard && g.o.clipboard.processCellFromClipboard, seen = new Set();
     let skipped = 0;
-    for (let i = 0; i < rows && at.r + i < R; i++) {
-      for (let j = 0; j < cols && at.c + j < C; j++) {
-        const text1 = fill ? grid[0][0] : (grid[i] || [])[j];
-        if (text1 === undefined) { continue; }
-        const r = at.r + i, c = at.c + j;
-        if (!this.canEdit(r, c)) { skipped++; continue; }
-        const p = parseCellText(g.shownColumns()[c], text1, { locale: this.o.locale });
-        if (p.error) { problems.push({ r: r, c: c, message: p.error }); continue; }
-        cells.push({ r: r, c: c, value: p.value });
+    (Array.isArray(at) ? at : [at]).forEach((a) => {
+      const h = a.r2 === undefined ? 1 : a.r2 - a.r + 1, w = a.c2 === undefined ? 1 : a.c2 - a.c + 1;
+      const sh = { rows: Math.max(grid.length, h), cols: Math.max(bw, w) };
+      sh.repeat = sh.rows > grid.length || sh.cols > bw;      // a block smaller than the range is repeated over it
+      for (let i = 0; i < sh.rows && a.r + i < R; i++) {
+        for (let j = 0; j < sh.cols && a.c + j < C; j++) {
+          let text1 = sh.repeat ? (grid[i % grid.length] || [])[j % bw] : (grid[i] || [])[j];
+          if (text1 === undefined) { continue; }
+          const r = a.r + i, c = a.c + j, key = r + ':' + c;
+          if (seen.has(key)) { continue; }
+          seen.add(key);
+          if (!this.canEdit(r, c)) { skipped++; continue; }
+          if (proc) { text1 = String(proc({ row: r, col: c, columnId: g.shownColumns()[c].id, value: text1 })); }
+          const p = parseCellText(g.shownColumns()[c], text1, { locale: this.o.locale });
+          if (p.error) { problems.push({ r: r, c: c, message: p.error }); continue; }
+          cells.push({ r: r, c: c, value: p.value });
+        }
       }
-    }
+    });
     const plan = this.plan(cells);
     plan.problems.forEach((x) => problems.push(x));
     return this.apply(plan.edits, 'paste').then((tx) => ({ transaction: tx.edits.length ? tx : null, pasted: plan.edits.length, skipped: skipped, problems: problems }));
@@ -397,10 +415,23 @@ export class GridEditing {
    * @param {{r1: number, c1: number, r2: number, c2: number}} range
    * @returns {Promise<{transaction: ?EditTransaction, problems: Array}>}
    */
-  clear(range) {
-    const cells = [];
-    for (let r = range.r1; r <= range.r2; r++) { for (let c = range.c1; c <= range.c2; c++) { if (this.canEdit(r, c)) { cells.push({ r: r, c: c, value: null }); } } }
+  clear(range) { return this.clearRanges([range], 'clear'); }
+
+  /**
+   * Empties the editable cells of several ranges as one transaction (a cut: the copy is made first, by the view); a required cell is
+   * left as it is and listed.
+   * @param {Object[]} ranges {r1, c1, r2, c2} each
+   * @param {string} [source] the transaction's source (default clear)
+   * @returns {Promise<Object>} {transaction, problems}
+   */
+  clearRanges(ranges, source) {
+    const cells = [], seen = new Set();
+    ranges.forEach((q) => {
+      for (let r = Math.min(q.r1, q.r2); r <= Math.max(q.r1, q.r2); r++) {
+        for (let c = Math.min(q.c1, q.c2); c <= Math.max(q.c1, q.c2); c++) { if (!seen.has(r + ':' + c) && this.canEdit(r, c)) { seen.add(r + ':' + c); cells.push({ r: r, c: c, value: null }); } }
+      }
+    });
     const plan = this.plan(cells);
-    return this.apply(plan.edits, 'clear').then((tx) => ({ transaction: tx.edits.length ? tx : null, problems: plan.problems }));
+    return this.apply(plan.edits, source || 'clear').then((tx) => ({ transaction: tx.edits.length ? tx : null, problems: plan.problems }));
   }
 }

@@ -59,14 +59,44 @@ export const AGG_FUNCS = Object.freeze({
     merge: (a, b) => { const s = new Set(a); b.forEach((x) => s.add(x)); return s; }, result: (st) => st.size }
 });
 
+/** The value at a share q (0..1) of some numbers: linear between the two nearest ranks (the usual definition; the median is q 0.5). */
+function quantile(list, q) {
+  if (!list.length) { return null; }
+  const v = list.slice().sort((a, b) => a - b), at = (v.length - 1) * q, lo = Math.floor(at), hi = Math.ceil(at);
+  return v[lo] + (v[hi] - v[lo]) * (at - lo);
+}
+
+const QUANTILES = new Map();
+
+/** The median and the percentiles p0..p100 (p95, p99 ...): the state is the members' numbers, so a total is made from its own members. */
+function quantileFunc(name) {
+  const m = name === 'median' ? ['', '50'] : /^p(\d{1,3})$/.exec(String(name));
+  if (!m || +m[1] > 100) { return null; }
+  if (!QUANTILES.has(name)) {
+    const q = +m[1] / 100;
+    QUANTILES.set(name, { name: name, label: name === 'median' ? 'Median' : 'Percentile ' + m[1], numeric: true, members: true, init: () => [],
+      add: (st, v) => { const x = num(v); if (x !== null) { st.push(x); } return st; }, merge: (a, b) => a.concat(b), result: (st) => quantile(st, q) });
+  }
+  return QUANTILES.get(name);
+}
+
+/** The average of values weighted by another column's (a column's aggWeight): it is given [value, weight] pairs; a measure text has no weight, so it is the server's. */
+const WAVG = {
+  name: 'wavg', label: 'Weighted average', numeric: true, members: true, weighted: true,
+  init: () => ({ sw: 0, swx: 0, n: 0 }),
+  add: (st, p) => { const x = num(p && p[0]), w = num(p && p[1]); if (x === null || w === null) { return st; } st.sw += w; st.swx += w * x; st.n++; return st; },
+  merge: (a, b) => ({ sw: a.sw + b.sw, swx: a.swx + b.swx, n: a.n + b.n }),
+  result: (st) => (st.n && st.sw ? st.swx / st.sw : null)
+};
+
 const CUSTOM = new Map();
 
 /**
- * A function by its name (the server's: sum, count, count_distinct, avg ...), or a registered one; null when the browser does not compute it.
+ * A function by its name (the server's: sum, count, count_distinct, avg ...; median and p0..p100 over the members; wavg with a weight column), or a registered one; null when the browser does not compute it.
  * @param {string} name
  * @returns {?AggFunc}
  */
-export function aggFunc(name) { return AGG_FUNCS[name] || CUSTOM.get(name) || null; }
+export function aggFunc(name) { return AGG_FUNCS[name] || CUSTOM.get(name) || (name === 'wavg' ? WAVG : quantileFunc(name)); }
 
 /**
  * Registers a host's own aggregation for client-side rows (the AG Grid-style adapter's aggFuncs): it is given every member's value of a

@@ -18,10 +18,11 @@
    (plain descriptions: an id, words, a key, checked or not, and why an item cannot be used), the terminal's command line (written from
    the wells and read back), the status bar's figures and the flash of a changed cell. The layouts (drishti_grid-view.js) draw these;
    Node tests them. */
+import { classesFor } from '../../drishti-grid-model/src/drishti_index.js';
 
 /** The view's own events (the engine's are GRID_EVENTS): dispatched on the element as drishti:<kebab-name> and on the grid's bus. */
 export const VIEW_EVENTS = Object.freeze(['layoutChanged', 'densityChanged', 'menuOpened', 'menuAction', 'chartRequested', 'drillThrough',
-  'viewSaved', 'measureSwitched', 'phoneChanged', 'explainShown', 'copied', 'exported', 'customizeChanged']);
+  'viewSaved', 'measureSwitched', 'phoneChanged', 'explainShown', 'copied', 'cut', 'filled', 'exported', 'customizeChanged']);
 
 /** Below this width (px) the grid is drawn for a phone. */
 export const PHONE_WIDTH = 640;
@@ -249,6 +250,7 @@ export function cellLook(col, value, row) {
     c = Array.isArray(c) ? c : String(c || '').split(/\s+/);
     out.cls = c.filter((x) => /^[A-Za-z_][\w-]*$/.test(String(x))).join(' ');
   }
+  if (col.cellClassRules) { const rc = classesFor(col.cellClassRules, value, row, -1, true); if (rc) { out.cls += (out.cls ? ' ' : '') + rc; } }
   if (col.cellStyle) {
     const s = typeof col.cellStyle === 'function' ? col.cellStyle(value, row) : col.cellStyle;
     Object.keys(s || {}).forEach((k) => {
@@ -370,7 +372,7 @@ export function cellMenuItems(c) {
     { id: 'explain', label: 'Explain this figure', key: 'E', icon: '?', disabled: !c.explain, why: c.explain ? null : 'this grid has no Explain hook' },
     { sep: true },
     { id: 'copy', label: 'Copy ' + cells, key: 'Ctrl+C', icon: '⧉' }, { id: 'copy-headers', label: 'Copy with headers', key: 'Ctrl+Shift+C' },
-    { id: 'export-csv', label: 'Export CSV (as shown)', icon: '⤓' }, { id: 'export-xlsx', label: 'Export Excel (values and outline)', key: 'F8' },
+    { id: 'export-csv', label: 'Export CSV (as shown)', icon: '⤓' }, { id: 'export-xlsx', label: 'Export Excel (values and outline)', key: 'F8' }, { id: 'export-report', label: 'Export Excel (styled workbook)' },
     { sep: true },
     { id: 'chart', label: 'Chart this range', key: 'F7', icon: '▤' },
     { id: 'drill', label: 'Show the rows behind it', key: 'F9', icon: '≡', disabled: !c.drill, why: c.drill ? null : 'no rows behind this cell' },

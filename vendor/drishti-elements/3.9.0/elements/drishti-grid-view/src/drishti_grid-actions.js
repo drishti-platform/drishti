@@ -25,7 +25,7 @@ import { aggFunc } from '../../drishti-grid-model/src/drishti_index.js';
 import { XLSX_TYPE } from '../../drishti-grid-model/src/drishti_index.js';
 import { columnMenuItems, cellMenuItems, FUNCTION_KEYS, parseCondition, parseValueList, pivotMeasures } from './drishti_grid-ui.js';
 import { LAYOUTS, DENSITIES } from '../../drishti-grid-model/src/drishti_index.js';
-import { openDialog, h, url as drishtiUrl, copyText } from '../../drishti-kernel/src/drishti_index.js';
+import { openDialog, h, url as drishtiUrl, copyText, need, provided } from '../../drishti-kernel/src/drishti_index.js';
 import { editorOf } from '../../drishti-grid-model/src/drishti_index.js';
 
 /**
@@ -57,7 +57,8 @@ export function onKey(v, e) {
   e.preventDefault();
   const f = m.navigator.focus;
   switch (res.action) {
-    case 'copy': copied(v, res.copy, false); break;
+    case 'copy': copied(v, res.copy, false, htmlOf(v)); break;
+    case 'cut': runAction(v, 'cut'); break;
     case 'explain': v.explainFocused(); break;
     case 'open': if (f) { m.toggleRow(f.row); v.announceRow(f.row); } break;
     case 'detail-open': case 'detail-close': if (f) { v.body.setDetail(f.row, res.action === 'detail-open'); } break;
@@ -86,13 +87,43 @@ function editKey(v, e) {
 /** @private whether any shown column may be edited */
 function anyEditable(v) { return !v.model.pivotMode && v.model.shownColumns().some((c) => c.editable); }
 
-/** @private copied text: the clipboard, the note, the event */
-function copied(v, text, headers) {
+/** @private the copy as an HTML table when the part drishti-grid-clipboard is on the page (asked for on the first copy); null: text only */
+function htmlOf(v, o) {
+  const part = provided('grid.clipboard', 'html');
+  if (!part) { need('grid.clipboard', 'html').catch(() => {}); /* silent: without the part the copy is text only */ return null; }
+  return part.toHtmlTable(v.model.copyBlock(o));
+}
+
+/** @private copied text: the clipboard (text, and the HTML table where the browser allows it), the note, the event */
+function copied(v, text, headers, html) {
   v.lastCopy = text;
-  copyText(v.doc.defaultView, text);                // a refusal leaves the text in lastCopy
+  v.lastCopyHtml = html || null;
+  const win = v.doc.defaultView;
+  let rich = false;
+  try {
+    if (html && win.ClipboardItem && win.navigator.clipboard && win.navigator.clipboard.write) {
+      win.navigator.clipboard.write([new win.ClipboardItem({ 'text/plain': new win.Blob([text], { type: 'text/plain' }), 'text/html': new win.Blob([html], { type: 'text/html' }) })]).catch(() => {}); /* silent: copying is a courtesy, lastCopy holds the text */
+      rich = true;
+    }
+  } catch (err) { rich = false; }
+  if (!rich) { copyText(win, text); }                // a refusal leaves the text in lastCopy
   const lines = text ? text.split('\n').length : 0;
   v.say('Copied ' + lines + (lines === 1 ? ' line' : ' lines') + (headers ? ' with headers' : '') + ' as tab-separated text');
   v.emitView('copied', { text: text, headers: !!headers });
+}
+
+/** @private cut: the copy, then the editable cells of the ranges emptied as one transaction (one undo step); what cannot be emptied stays and is said */
+function cutCells(v) {
+  const m = v.model;
+  copied(v, m.copy(), false, htmlOf(v));
+  const ranges = m.selection.ranges.length ? m.selection.ranges.slice() : m.navigator.focus ? [{ r1: m.navigator.focus.row, r2: m.navigator.focus.row, c1: m.navigator.focus.col, c2: m.navigator.focus.col }] : [];
+  if (!ranges.length || m.pivotMode) { return Promise.resolve(null); }
+  return m.editing.clearRanges(ranges, 'clear').then((res) => {
+    const n = res.transaction ? res.transaction.edits.length : 0;
+    v.say('Cut ' + n + (n === 1 ? ' cell' : ' cells') + (res.problems.length ? '; ' + res.problems.length + ' kept: ' + res.problems[0].message : ''));
+    v.emitView('cut', { cells: n, text: v.lastCopy });
+    return res;
+  }, (e) => { v.say('Not cut: ' + e.message); return null; });
 }
 
 /** @private a file for the person: the host's download hook, or a link clicked */
@@ -311,7 +342,7 @@ function drill(v, at) {
 /**
  * Runs one of the view's actions (a toolbar button, a function key, a menu item).
  * @param {Object} v the Grid
- * @param {string} id explain, copy, copy-headers, export-csv, export-xlsx, chart, drill, group, pin-totals, pin-left, unpin, expand-all,
+ * @param {string} id explain, copy, copy-headers, export-csv, export-xlsx, export-report, chart, drill, group, pin-totals, pin-left, unpin, expand-all,
  *   collapse-all, toggle-pivot, save-view, toggle-fields
  * @param {{row: number, col: number}} [at] the cell (default: the focus)
  * @returns {*}
@@ -321,9 +352,16 @@ export function runAction(v, id, at) {
   const col = f ? m.shownColumns()[f.col] : null;
   switch (id) {
     case 'explain': return f ? v.explain(f.row, f.col) : v.say('Select a figure first');
-    case 'copy': case 'copy-headers': return copied(v, m.copy({ headers: id === 'copy-headers' }), id === 'copy-headers');
+    case 'copy': case 'copy-headers': return copied(v, m.copy({ headers: id === 'copy-headers' }), id === 'copy-headers', htmlOf(v, { headers: id === 'copy-headers' }));
+    case 'cut': return cutCells(v);
     case 'export-csv': { const t = m.exportCsv(); download(v, (v.o.fileName || 'grid') + '.csv', t, 'text/csv'); v.emitView('exported', { format: 'csv', size: t.length }); return v.say('CSV of the grid as shown'); }
     case 'export-xlsx': { const b = m.exportXlsx({ sheetName: v.o.title || 'Grid' }); download(v, (v.o.fileName || 'grid') + '.xlsx', b, XLSX_TYPE); v.emitView('exported', { format: 'xlsx', size: b.length }); return v.say('Excel workbook of the grid as shown'); }
+    case 'export-report': {                                            // the second writer (drishti-grid-export, loaded now): styles, a title, deflate; or the host's server makes the file
+      const server = typeof v.o.exportServer === 'function' ? v.o.exportServer : null;
+      const done = (b) => { const size = b.length === undefined ? b.size : b.length; download(v, (v.o.fileName || 'grid') + '.xlsx', b, XLSX_TYPE); v.emitView('exported', { format: 'xlsx', size: size, report: true }); v.say('Excel workbook made'); };
+      (server ? m.exportOnServer(server, { format: 'xlsx', sheetName: v.o.title || 'Grid' }) : m.exportWorkbook({ sheetName: v.o.title || 'Grid', title: v.o.exportTitle, borders: true })).then(done, (e) => v.say('The workbook could not be made: ' + e.message));
+      return v.say('Making the workbook');
+    }
     case 'chart': {
       const ranges = m.selection.ranges.slice(), cols = m.shownColumns(), table = { columns: [], rows: [] };
       if (ranges.length) {
@@ -404,7 +442,7 @@ export function toolbarAction(v, act, btn) {
     return;
   }
   if (act === 'menu-export') {
-    v.menu.open([{ id: 'export-csv', label: 'CSV of the grid as shown', icon: '⤓' }, { id: 'export-xlsx', label: 'Excel: values and outline', key: 'F8' },
+    v.menu.open([{ id: 'export-csv', label: 'CSV of the grid as shown', icon: '⤓' }, { id: 'export-xlsx', label: 'Excel: values and outline', key: 'F8' }, { id: 'export-report', label: 'Excel: styled workbook' },
       { sep: true }, { id: 'copy-headers', label: 'Copy the selection with headers', key: 'Ctrl+Shift+C' }, { id: 'save-view', label: 'Save the view', key: 'F10' }],
     { anchor: btn, label: 'Export', theme: v.host, run: (id) => runAction(v, id) });
     return;

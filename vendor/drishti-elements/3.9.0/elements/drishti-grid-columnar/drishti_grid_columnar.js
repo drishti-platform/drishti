@@ -149,7 +149,7 @@
           const values = [];
           for (const col of this.columns.all().filter((c) => c.aggFunc && c.type === 'number' && this.groupBy.indexOf(c.id) < 0)) {
             if (col.additive === false || !aggFunc(col.aggFunc) || !this.clientAggregation) { continue; }          // the server's figure: none here
-            if (!vec(col)) { return null; }
+            if (!vec(col) || aggFunc(col.aggFunc).members) { return null; }          // (a median, a percentile, a weighted average: from the members, in the client's own groups)
             values.push({ id: col.id, field: col.field, func: col.aggFunc });
           }
           spec.group = { by: by, values: values };
@@ -224,6 +224,7 @@
           g.pendingServer = g.serverCols.slice();
         }
         this.groupRoot = root;
+        this.sortGroups(root, valueCols);
         void group;
       }
       grow(table) {

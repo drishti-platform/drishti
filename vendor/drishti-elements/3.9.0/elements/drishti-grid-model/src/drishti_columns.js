@@ -43,7 +43,8 @@ export const ADDITIVE_FUNCS = Object.freeze(['sum', 'count']);
  * @property {('text'|'number'|'date'|'select'|'checkbox'|'code')} [editor] the cell editor (default: by type); 'code' is a one-line formula
  * @property {string} [codeMode='rachana'] the code editor's mode (rachana, yaml, python, text) for editor 'code'
  * @property {function(Object): (Array|Promise<Array>)} [complete] the code editor's completion hook for editor 'code' (drishti-inputs' CodeEditor)
- * @property {string} [aggFunc] the aggregation of a value column (sum, count, min, max, avg, first, last, distinct, or a server measure)
+ * @property {string} [aggFunc] the aggregation of a value column (sum, count, min, max, avg, first, last, distinct, median, p0..p100, wavg, or a server measure)
+ * @property {string} [aggWeight] the column of the weights when aggFunc is wavg (a weighted average: without it the figure is the server's)
  * @property {boolean} [additive] whether its figures may be summed: false for VaR, ES, ratios (a total is asked of the server);
  *   default: true for numbers
  * @property {string} [aggregate] 'server': the same as additive false
@@ -63,6 +64,7 @@ export const ADDITIVE_FUNCS = Object.freeze(['sum', 'count']);
  * @property {string} [unit] money, rate, pct, count: a rate or a percentage is never summed
  * @property {(string|function(*, Object): (string|string[]))} [cellClass] classes on a row's cell (letters, digits, - and _ only; others are
  *   dropped): a name, or a function of the value and the row
+ * @property {Object<string, (Function|Object|Array)>} [cellClassRules] class names to the rule that puts each on a row's cell: a function of the value and the row, or data ({op, value}, or {field, op, value} for another field of the row; a list for all, {any: [...]}, {not: rule})
  * @property {(Object|function(*, Object): Object)} [cellStyle] a row's cell's style, limited to colour, background, font weight and style,
  *   text alignment and decoration (anything else is dropped): an object, or a function of the value and the row
  * @property {(string|function(Object): string)} [link] a leaf's text as a link: an address with {FIELD} replaced by the row's value (encoded), or a

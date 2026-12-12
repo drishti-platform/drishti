@@ -107,4 +107,73 @@
     },
     code: () => ({ js: "import { LayoutModel, LayoutCanvas, Selection } from '/elements/drishti-designer/src/drishti_index.js';\n\nconst model = new LayoutModel({ mode: 'flow', areas: ['main', 'right'] });\nconst canvas = new LayoutCanvas(screen, { model, selection: new Selection(), keys: 'select' });\ncanvas.adopt(panelsById, { main, right });" })
   });
+  const KINDS = {
+    role: { label: 'Role', ports: [{ id: 'in', dir: 'in', type: 'message', label: 'In' }, { id: 'out', dir: 'out', type: 'message', label: 'Out' }, { id: 'log', dir: 'out', type: 'log', label: 'Log' }] },
+    board: { label: 'Board', ports: [{ id: 'in', dir: 'in', type: 'message', label: 'In' }, { id: 'notes', dir: 'in', type: 'any', label: 'Notes' }] },
+    topic: { label: 'Topic', ports: [{ id: 'in', dir: 'in', type: 'log', label: 'Log in' }, { id: 'out', dir: 'out', type: 'message', label: 'Out' }] }
+  };
+  const FORMATION = { nodes: [{ id: 'planner', kind: 'role', label: 'Planner', at: { x: 24, y: 48 } }, { id: 'writer', kind: 'role', label: 'Writer', at: { x: 288, y: 24 } },
+    { id: 'reviewer', kind: 'role', label: 'Reviewer', at: { x: 288, y: 216 } }, { id: 'board', kind: 'board', label: 'Review board', at: { x: 576, y: 96 } }, { id: 'audit', kind: 'topic', label: 'Audit', at: { x: 24, y: 264 } }],
+    edges: [{ id: 'e1', from: 'planner.out', to: 'writer.in' }, { id: 'e2', from: 'writer.out', to: 'board.in' }, { id: 'e3', from: 'planner.log', to: 'audit.in' }] };
+
+  /** the host's lint, keyed by id: a role nobody receives from, a board nothing reaches */
+  function lint(g) {
+    const m = {}, into = (id) => g.edges.some((e) => e.to.slice(0, e.to.lastIndexOf('.')) === id);
+    g.nodes.forEach((n) => {
+      if (n.kind === 'board' && !into(n.id)) { m[n.id] = { level: 'error', text: n.label + ' receives nothing.' }; }
+      else if (n.kind === 'role' && n.id !== 'planner' && !into(n.id)) { m[n.id] = { level: 'warning', text: n.label + ' is never given work.' }; }
+    });
+    return m;
+  }
+
+  /** a formation: nodes with typed ports and messages as directed edges, on the designer's own stack, selection and drag hub */
+  function graphCanvas(host, values, ctx) {
+    const K = ctx.E.designer, G = ctx.E.designer_graph, doc = host.ownerDocument, h = (t, p, c) => ctx.h(doc, t, p, c);
+    const box = h('div', { cls: 'gx-designer' });
+    host.appendChild(box);
+    const shell = new K.DesignerShell(box, { crumbs: ['Gallery', 'Formations'], title: 'Review formation', rail: [{ id: 'palette', label: 'Palette' }, { id: 'outline', label: 'Outline' }],
+      inspector: true, layout: values.layout || 'studio', actions: K.SHELL_ACTIONS });
+    const sel = new K.Selection(), hub = new K.DragHub(), stack = new K.CommandStack();
+    const g = new G.GraphDoc({ kinds: KINDS, stack });
+    const canvasEl = h('div', { attrs: { 'aria-label': 'Formation' } });
+    shell.visual.appendChild(canvasEl);
+    const canvas = new G.GraphCanvas(canvasEl, { doc: g, selection: sel, hub, label: 'Formation canvas' });
+    const palette = new K.Palette(shell.rail('palette'), { entries: Object.keys(KINDS).map((k) => ({ id: k, label: KINDS[k].label, category: 'Nodes', detail: KINDS[k].ports.length + ' ports' })), hub, label: 'Node kinds' });
+    palette.on('add', (a) => canvas.addAt(a.entry.id));
+    const outline = new K.Outline(shell.rail('outline'), { selection: sel, label: 'The formation' });
+    const inspector = new K.Inspector(shell.inspector, { schemaFor: (ids) => (ids.length === 1 && g.node(ids[0]) ? { type: 'object', title: 'Node', properties: { label: { type: 'string', title: 'Label', maxLength: 40 } } } : null),
+      valuesFor: (ids) => ({ label: (g.node(ids[0]) || {}).label }) });
+    inspector.follow(sel);
+    inspector.on('change', (c) => { if (c.path === 'label') { g.rename(c.ids[0], c.value); } });
+    const yaml = new K.YamlPane(shell.yamlBody, { selection: sel, height: 200, label: 'The formation as YAML',
+      pathOf: (id) => { const i = g.nodes.findIndex((n) => n.id === id), j = g.edges.findIndex((e) => e.id === id); return i >= 0 ? 'nodes[' + i + ']' : j >= 0 ? 'edges[' + j + ']' : null; },
+      idAt: (p) => { const m = /^(nodes|edges)\[(\d+)\]$/.exec(p); return m ? ((m[1] === 'nodes' ? g.nodes : g.edges)[+m[2]] || {}).id || null : null; } });
+    g.on('change', () => {
+      outline.setNodes(g.outline()); yaml.setModel(g.toDocument()); inspector.refresh();
+      g.setMarkers(lint(g));
+      shell.setStatus({ status: 'draft', version: 1, origin: 'item', dirty: stack.dirty() });
+      shell.setStatusBar(plural(g.nodes.length, 'node') + ', ' + plural(g.edges.length, 'connection'));
+    });
+    g.on('ops', (e) => ctx.log('ops', { how: e.how, label: e.label, ops: e.ops }));
+    yaml.on('model', (m) => { const d = m.model || {}; if (Array.isArray(d.nodes) && JSON.stringify(d) !== JSON.stringify(g.toDocument())) { g.load({ nodes: d.nodes.filter((n) => n && n.id && KINDS[n.kind]), edges: Array.isArray(d.edges) ? d.edges.filter((e) => e && e.from && e.to) : [] }); } });
+    canvas.on('open', () => { const i = shell.inspector.querySelector('input, select, textarea'); if (i) { i.focus(); } });
+    shell.on('action', (a) => { ctx.log('action', a); if (a.id === 'save') { stack.markSaved(); g.events.emit('change', { how: 'saved' }); } shell.say(a.id + ': the host does it (a server call).'); });
+    shell.setOpen(true);
+    g.load(FORMATION);
+    return { target: box, element: box, ready: yaml.editor.ready || Promise.resolve(), destroy: () => { canvas.destroy(); yaml.destroy(); outline.destroy(); box.remove(); } };
+  }
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+  demos.push({
+    id: 'designer-graph', library: 'drishti-designer-graph', kind: 'function', ag: false, keys: [], events: [], sutra: () => null,
+    title: 'A formation on the graph canvas', about: 'drishti_graph-canvas.js', types: ['GraphCanvas', 'GraphDoc', 'NodeKind'],
+    summary: 'Roles, a board and a topic as nodes with typed ports; messages as directed edges. Drag a node by its head, drag from a port to another port, drag an end of the selected connection, drag a kind from the palette. By keyboard: arrows pick the next node, C connects (source port, target node, target port), E walks a node\'s connections, R and Shift+R move an end, Alt+arrows move, Ctrl+Shift+arrows align, L arranges, Delete deletes, Ctrl+Z and Ctrl+Y undo and redo. A host lint marks nodes and connections by id. Every change tells the host the operation (see the log).',
+    extra: [{ name: 'layout', control: { kind: 'select', values: ['studio', 'side-by-side', 'terminal'] }, desc: 'The shell\'s layout.' }],
+    values: { layout: 'studio' }, examples: [{ title: 'Studio', values: { layout: 'studio' } }],
+    mount: graphCanvas,
+    code: () => ({ js: "import { CommandStack, Selection, DragHub } from '/elements/drishti-designer/src/drishti_index.js';\nimport { GraphDoc, GraphCanvas } from '/elements/drishti-designer-graph/src/drishti_graph-entry.js';\n\n" +
+      "const kinds = { role: { label: 'Role', ports: [{ id: 'in', dir: 'in', type: 'message', label: 'In' }, { id: 'out', dir: 'out', type: 'message', label: 'Out' }] } };\n" +
+      "const doc = new GraphDoc({ kinds, stack: new CommandStack() });\ndoc.on('ops', (e) => patchTheText(e.ops));   // setKey, insertItem, removeItem ... for the yaml-write primitives\n" +
+      "new GraphCanvas(el, { doc, selection: new Selection(), hub: new DragHub() });" })
+  });
 }(typeof window !== 'undefined' ? window : globalThis));

@@ -54,6 +54,10 @@ export interface ColumnFilter {
   valueTo?: any;
   values?: any[];
   excluded?: any[];
+  caseSensitive?: boolean;
+  ignoreAccents?: boolean;
+  join?: ('and' | 'or');
+  conditions?: ColumnFilter[];
 }
 export interface NumberOptions {
   decimals?: number;
@@ -205,9 +209,11 @@ export declare function compareRows(model: SortItem[], column: ((a0: string) => 
 /** The next sort of a column when its header is clicked: none, ascending, descending, none; with multi (Shift) the column is added to the model, else it replaces it. */
 export declare function cycleSort(model: SortItem[], colId: string, multi?: boolean): SortItem[];
 /** Whether a value passes a column's filter. */
-export declare function passes(v: any, f: ColumnFilter): boolean;
+export declare function passes(v: any, f: ColumnFilter, ctx?: { now: Date }): boolean;
+/** A relative date as the day it is now (ISO text), or null when the text is no relative date. */
+export declare function relativeDate(text: any, now?: Date): string | null;
 /** A test of rows by a filter model and a quick filter, or null when nothing filters. */
-export declare function rowFilter(model: Record<string, ColumnFilter>, quick: string, columns: Record<string, any>[], value: ((a0: Record<string, any>, a1: Record<string, any>) => any)): ((a0: Record<string, any>) => boolean) | null;
+export declare function rowFilter(model: Record<string, ColumnFilter>, quick: string, columns: Record<string, any>[], value: ((a0: Record<string, any>, a1: Record<string, any>) => any), ctx?: { now: Date }): ((a0: Record<string, any>) => boolean) | null;
 /** A filter model in words, for the line above a grid ("Desk in RATES, FX; Notional > 1000000"). */
 export declare function filterWords(model: Record<string, ColumnFilter>, header?: ((a0: string) => string)): string;
 /** The rows that pass a filter model (and a quick filter), each filter's column read as the row's property of that name unless a value function says otherwise: what a chart, an in-memory source or a page without a grid uses. */
@@ -218,7 +224,7 @@ export declare function textSortKey(text: string): { n: number; s: string };
 export declare function compareTextKeys(a: { n: number; s: string }, b: { n: number; s: string }): number;
 /** The functions by name. */
 export declare const AGG_FUNCS: any;
-/** A function by its name (the server's: sum, count, count_distinct, avg ...), or a registered one; null when the browser does not compute it. */
+/** A function by its name (the server's: sum, count, count_distinct, avg ...; median and p0..p100 over the members; wavg with a weight column), or a registered one; null when the browser does not compute it. */
 export declare function aggFunc(name: string): AggFunc | null;
 /** Registers a host's own aggregation for client-side rows (the AG Grid-style adapter's aggFuncs): it is given every member's value of a cell or total and answers the figure; the state is the list of values, so a total is still made from its own members, never from other cells' figures. A built-in name cannot be replaced. The name must be a plain word (it goes into a measure's text, name(FIELD)). */
 export declare function registerAggFunc(name: string, fn: ((a0: any[]) => any), o?: { label: string; numeric: boolean }): AggFunc;
@@ -282,7 +288,7 @@ export declare function parseNumberText(text: string, locale?: string): number |
 /** A number as an editor shows it for changing: no grouping, every digit, the locale's decimal mark and the true minus. */
 export declare function numberEditText(v: any, locale?: string): string;
 /** The table as CSV text. */
-export declare function toCsv(t: ExportTable, o?: { formatted: boolean; separator: string; bom: boolean }): string;
+export declare function toCsv(t: ExportTable, o?: { formatted: boolean; separator: string; bom: boolean; quote: ('needed' | 'all'); eol: ('crlf' | 'lf'); decimal: string; heading: boolean }): string;
 /** Hands the person a file: text, bytes or a data: URL, through a blob link (nothing leaves the page). */
 export declare function download(doc: Document, name: string, content: (string | Uint8Array | Blob), type?: string): void;
 /** The topic the control publishes on. */

@@ -27,7 +27,7 @@ export {
 } from './drishti_dates.js';
 export { Chips, chipList, listValues, isListValue, upgradeChips } from './drishti_chips.js';
 export {
-  isBlank, searchWords, hasWords, compareValues, compareRows, cycleSort, passes, rowFilter, filterWords, filterRows, textSortKey,
+  isBlank, searchWords, hasWords, compareValues, compareRows, cycleSort, passes, relativeDate, rowFilter, filterWords, filterRows, textSortKey,
   compareTextKeys
 } from './drishti_filters.js';
 export { AGG_FUNCS, aggFunc, registerAggFunc, unregisterAggFunc, aggregate, isMasked, mergeMasks } from './drishti_aggregate.js';

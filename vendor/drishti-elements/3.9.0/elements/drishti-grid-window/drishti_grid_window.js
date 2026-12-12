@@ -157,6 +157,16 @@
         announce(this.status());
         return true;
       }
+      getPaging() { return { page: this.page, size: this.size }; }
+      setPaging(p) {
+        if (!p) { return; }
+        this.back = false;
+        if (p.size > 0 && p.size !== this.size) { this.size = Math.floor(p.size); }
+        this.page = Math.max(0, Math.floor(p.page || 0));
+        this.clamp();
+        this.events.emit('rowsChanged', { reason: 'page' });
+        this.events.emit('pageChanged', { page: this.page, pageCount: this.pageCount, text: this.status() });
+      }
       next() { return this.setPage(this.page + 1); }
       prev() { return this.setPage(this.page - 1); }
       setPageSize(n) {

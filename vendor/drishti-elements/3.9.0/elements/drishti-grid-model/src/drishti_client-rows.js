@@ -70,7 +70,11 @@ export class ClientRowModel {
     this.groupFooters = !!o.groupFooters;
     this.footerLabel = typeof o.groupFooterLabel === 'string' ? o.groupFooterLabel : 'Total';   // the word before the member in a footer's first cell
     this.treeData = !!o.treeData;
-    if (this.treeData && typeof o.getDataPath !== 'function') { throw new Error('tree data needs getDataPath(row), the row\'s path from the top'); }
+    this.getParentId = typeof o.getParentId === 'function' ? o.getParentId : typeof o.parentIdField === 'string' ? (r) => r && r[o.parentIdField] : null;      // rows that name their parent: no path to give
+    this.treeLabel = typeof o.getTreeLabel === 'function' ? o.getTreeLabel : typeof o.treeLabelField === 'string' ? (r) => r && r[o.treeLabelField] : null;
+    this.treeFilterMode = o.treeFilterMode === 'descendants' ? 'descendants' : 'ancestors';
+    this.treeRollup = !!o.treeRollup;
+    if (this.treeData && !this.getParentId && typeof o.getDataPath !== 'function') { throw new Error('tree data needs getDataPath(row), the row\'s path from the top, or getParentId(row)'); }
     this.getDataPath = o.getDataPath;
     this.tree = null;
     /** What this model does itself: every one of these runs in the page. */
@@ -245,7 +249,7 @@ export class ClientRowModel {
           if (!c || !(colId in g.aggregates)) { return; }
           if (g.serverCols.indexOf(colId) >= 0) { stale.set(g.path.join(SEP), g.path); return; }
           const f = aggFunc(c.aggFunc), st = g.states[colId];
-          if (f.name === 'sum' || f.name === 'avg') {
+          if ((f.name === 'sum' || f.name === 'avg') && !f.weighted) {
             const o = x.cells[colId].old, n = x.cells[colId].value;
             const on = typeof o === 'number' && isFinite(o), nn = typeof n === 'number' && isFinite(n);
             st.s += (nn ? n : 0) - (on ? o : 0);
@@ -263,13 +267,20 @@ export class ClientRowModel {
     return Array.from(stale.values());
   }
 
+  /** @private what a function is given of a row: the value, or for a weighted function the value and the weight column's (null when there is no such column) */
+  figureOf(r, c, f) {
+    if (!f.weighted) { return this.value(r, c); }
+    const w = c.aggWeight ? this.columns.get(c.aggWeight) : null;
+    return [this.value(r, c), w ? this.value(r, w) : null];
+  }
+
   /** @private a group's state of a column, from its members */
   groupState(g, c, f) {
     const leaves = [];
     const walk = (n) => { n.rows.forEach((x) => leaves.push(x)); n.children.forEach(walk); };
     walk(g);
     let st = f.init();
-    for (let j = 0; j < leaves.length; j++) { st = f.add(st, this.value(this.rows[leaves[j]], c)); }
+    for (let j = 0; j < leaves.length; j++) { st = f.add(st, this.figureOf(this.rows[leaves[j]], c, f)); }
     return st;
   }
 
@@ -438,15 +449,32 @@ export class ClientRowModel {
       g.serverCols = [];
       valueCols.forEach((c) => {
         const f = aggFunc(c.aggFunc);
-        if (c.additive === false || !f || !this.clientAggregation) { g.aggregates[c.id] = null; g.serverCols.push(c.id); return; }
+        if (c.additive === false || !f || !this.clientAggregation || (f.weighted && !c.aggWeight)) { g.aggregates[c.id] = null; g.serverCols.push(c.id); return; }
         let st = f.init();
-        for (let j = 0; j < leaves.length; j++) { st = f.add(st, this.value(this.rows[leaves[j]], c)); }
+        for (let j = 0; j < leaves.length; j++) { st = f.add(st, this.figureOf(this.rows[leaves[j]], c, f)); }
         g.states[c.id] = st;
         g.aggregates[c.id] = f.result(st);
       });
       g.pendingServer = g.serverCols.slice();
     });
     this.groupRoot = root;
+    this.sortGroups(root, valueCols);
+  }
+
+  /** @private the groups in the order of their figures when the sort is on a value column (each level on its own; a figure the server gives is last), else as the rows come */
+  sortGroups(root, valueCols) {
+    const ids = new Set(valueCols.map((c) => c.id)), by = (this.sortModel || []).filter((s) => ids.has(s.colId));
+    if (!by.length) { return; }
+    const cmp = (a, b) => {
+      for (const s of by) {
+        const x = a.aggregates[s.colId], y = b.aggregates[s.colId], nx = x === null || x === undefined || typeof x === 'object', ny = y === null || y === undefined || typeof y === 'object';
+        if (nx || ny) { if (nx && ny) { continue; } return nx ? 1 : -1; }
+        if (x !== y) { return (x < y ? -1 : 1) * (s.sort === 'desc' ? -1 : 1); }
+      }
+      return 0;
+    };
+    const walk = (n) => { n.children.sort(cmp); n.children.forEach(walk); };
+    walk(root);
   }
 
   /**
@@ -582,6 +610,6 @@ registerRowModel('client', {
   title: 'The rows in the page',
   priority: 0,
   match: () => true,
-  create: (o, columns) => new ClientRowModel({ columns: columns, rows: o.rows || [], clientAggregation: o.clientAggregation, getDataPath: o.getDataPath, treeData: o.treeData,
-    groupDefaultExpanded: o.groupDefaultExpanded, groupFooters: o.groupFooters, groupFooterLabel: o.groupFooterLabel, getRowId: o.getRowId })
+  create: (o, columns) => new ClientRowModel({ columns: columns, rows: o.rows || [], clientAggregation: o.clientAggregation, getDataPath: o.getDataPath, treeData: o.treeData, getParentId: o.getParentId, parentIdField: o.parentIdField, getTreeLabel: o.getTreeLabel, treeLabelField: o.treeLabelField,
+    treeFilterMode: o.treeFilterMode, treeRollup: o.treeRollup, groupDefaultExpanded: o.groupDefaultExpanded, groupFooters: o.groupFooters, groupFooterLabel: o.groupFooterLabel, getRowId: o.getRowId })
 });

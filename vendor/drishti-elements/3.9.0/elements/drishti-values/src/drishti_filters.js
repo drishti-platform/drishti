@@ -35,6 +35,13 @@
  * @property {*} [valueTo] the upper end of between (inclusive)
  * @property {Array<*>} [values] set: the members kept; list: the values asked for (op has: one; anyOf, allOf: several)
  * @property {Array<*>} [excluded] set: the members left out
+ * @property {boolean} [caseSensitive] text: compare as typed (default: case ignored)
+ * @property {boolean} [ignoreAccents] text: compare without accents (é as e; default: accents count)
+ * @property {('and'|'or')} [join] compound: how the conditions combine (default and)
+ * @property {ColumnFilter[]} [conditions] compound (type 'compound'): two or more filters of one column, of any kinds (a text and a set, two numbers)
+ *
+ * A date filter's value may be relative to today: today, yesterday, tomorrow, today-7d, today+1m (d days, w weeks, m months, y years), startOfWeek (Monday),
+ * startOfMonth, startOfQuarter, startOfYear, endOfMonth, endOfQuarter, endOfYear (see relativeDate).
  */
 
 import { listValues } from './drishti_chips.js';
@@ -101,20 +108,56 @@ export function cycleSort(model, colId, multi) {
   return rest.concat([{ colId: colId, sort: next }]);
 }
 
+const pad = (n) => (n < 10 ? '0' : '') + n;
+const isoOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+
+/**
+ * A relative date as the day it is now (ISO text), or null when the text is no relative date.
+ * @param {*} text for example 'today', 'today-7d', 'startOfMonth'
+ * @param {Date} [now] the clock (default: the real time)
+ * @returns {?string}
+ */
+export function relativeDate(text, now) {
+  if (typeof text !== 'string') { return null; }
+  const t = now || new Date(), day = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  let m = /^(today|yesterday|tomorrow)$/.exec(text);
+  if (m) { day.setDate(day.getDate() + (m[1] === 'yesterday' ? -1 : m[1] === 'tomorrow' ? 1 : 0)); return isoOf(day); }
+  m = /^today([+-]\d+)([dwmy])$/.exec(text);
+  if (m) {
+    const n = +m[1];
+    if (m[2] === 'd') { day.setDate(day.getDate() + n); } else if (m[2] === 'w') { day.setDate(day.getDate() + 7 * n); } else if (m[2] === 'm') { day.setMonth(day.getMonth() + n); } else { day.setFullYear(day.getFullYear() + n); }
+    return isoOf(day);
+  }
+  m = /^(start|end)Of(Week|Month|Quarter|Year)$/.exec(text);
+  if (!m) { return null; }
+  const y = day.getFullYear(), mo = day.getMonth(), q = Math.floor(mo / 3) * 3;
+  if (m[2] === 'Week') { const back = (day.getDay() + 6) % 7; day.setDate(day.getDate() - back + (m[1] === 'end' ? 6 : 0)); return isoOf(day); }
+  if (m[2] === 'Month') { return isoOf(m[1] === 'start' ? new Date(y, mo, 1) : new Date(y, mo + 1, 0)); }
+  if (m[2] === 'Quarter') { return isoOf(m[1] === 'start' ? new Date(y, q, 1) : new Date(y, q + 3, 0)); }
+  return isoOf(m[1] === 'start' ? new Date(y, 0, 1) : new Date(y, 11, 31));
+}
+
 function asNumber(v) { return typeof v === 'number' ? v : v === null || v === undefined || v === '' ? NaN : Number(v); }
 function asDateText(v) { if (v instanceof Date) { return v.toISOString().slice(0, 10); } return v === null || v === undefined ? '' : String(v).slice(0, 10); }
 function fold(s) { return String(s).toLowerCase(); }
+function unaccent(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 
 /**
  * Whether a value passes a column's filter.
  * @param {*} v
  * @param {ColumnFilter} f
+ * @param {{now: Date}} [ctx] the clock a relative date is read by (default: the real time)
  * @returns {boolean}
  */
-export function passes(v, f) {
+export function passes(v, f, ctx) {
   if (!f) { return true; }
   const op = f.op;
   switch (f.type) {
+    case 'compound': {
+      const parts = (f.conditions || []).filter(Boolean);
+      if (!parts.length) { return true; }
+      return f.join === 'or' ? parts.some((x) => passes(v, x, ctx)) : parts.every((x) => passes(v, x, ctx));
+    }
     case 'blank': return op === 'notBlank' ? !isBlank(v) : isBlank(v);
     case 'set': {
       const key = isBlank(v) ? null : typeof v === 'number' ? v : String(v);
@@ -137,7 +180,8 @@ export function passes(v, f) {
       if (op === 'notBlank') { return !isBlank(v); }
       if (isBlank(v)) { return op === 'notEquals'; }
       const conv = f.type === 'number' ? asNumber : asDateText;
-      const x = conv(v), a = conv(f.value), b = conv(f.valueTo);
+      const rel = (z) => (f.type === 'date' ? relativeDate(z, ctx && ctx.now) || z : z);
+      const x = conv(v), a = conv(rel(f.value)), b = conv(rel(f.valueTo));
       switch (op || 'equals') {
         case 'equals': return x === a;
         case 'notEquals': return x !== a;
@@ -152,7 +196,8 @@ export function passes(v, f) {
     default: {
       if (op === 'blank') { return isBlank(v); }
       if (op === 'notBlank') { return !isBlank(v); }
-      const t = isBlank(v) ? '' : fold(v), q = fold(f.value === undefined || f.value === null ? '' : f.value);
+      const tx = (z) => { let r = f.caseSensitive ? String(z) : fold(z); if (f.ignoreAccents) { r = unaccent(r); } return r; };
+      const t = isBlank(v) ? '' : tx(v), q = tx(f.value === undefined || f.value === null ? '' : f.value);
       switch (op || 'contains') {
         case 'contains': return t.indexOf(q) >= 0;
         case 'notContains': return t.indexOf(q) < 0;
@@ -201,9 +246,10 @@ export function hasWords(hay, words) {
  * @param {string} quick words every one of which must appear in one of the columns
  * @param {Object[]} columns the columns the quick filter looks in (and the model's)
  * @param {function(Object, Object): *} value
+ * @param {{now: Date}} [ctx] the clock a relative date is read by
  * @returns {?function(Object): boolean}
  */
-export function rowFilter(model, quick, columns, value) {
+export function rowFilter(model, quick, columns, value, ctx) {
   const byId = {};
   columns.forEach((c) => { byId[c.id] = c; });
   const parts = Object.keys(model || {}).filter((k) => model[k]).map((k) => {
@@ -213,7 +259,7 @@ export function rowFilter(model, quick, columns, value) {
   const words = searchWords(quick);
   if (!parts.length && !words.length) { return null; }
   return (row) => {
-    for (const [c, f] of parts) { if (!passes(value(row, c), f)) { return false; } }
+    for (const [c, f] of parts) { if (!passes(value(row, c), f, ctx)) { return false; } }
     if (words.length) {
       const hay = columns.map((c) => { const v = value(row, c); return isBlank(v) ? '' : String(v).toLowerCase(); }).join('\u0001');
       if (!hasWords(hay, words)) { return false; }
@@ -231,15 +277,16 @@ export function rowFilter(model, quick, columns, value) {
 export function filterWords(model, header) {
   const h = header || ((id) => id);
   const sym = { equals: '=', notEquals: '≠', lt: '<', lte: '≤', gt: '>', gte: '≥' };
-  return Object.keys(model || {}).filter((k) => model[k]).map((k) => {
-    const f = model[k];
+  const one = (k, f) => {
+    if (f.type === 'compound') { return '(' + (f.conditions || []).filter(Boolean).map((x) => one(k, x)).join(f.join === 'or' ? ' or ' : ' and ') + ')'; }
     if (f.type === 'set') { return f.values ? h(k) + ' in ' + f.values.map((x) => (x === null ? '(blank)' : x)).join(', ') : h(k) + ' not ' + (f.excluded || []).join(', '); }
     if (f.type === 'list') { const vs = f.values || (f.value === undefined || f.value === null ? [] : [f.value]); return h(k) + (f.op === 'allOf' ? ' has all of ' : f.op === 'anyOf' ? ' has any of ' : ' contains ') + vs.join(', '); }
     if (f.type === 'blank' || f.op === 'blank' || f.op === 'notBlank') { return h(k) + (f.op === 'notBlank' ? ' is not blank' : ' is blank'); }
     if (f.op === 'between') { return h(k) + ' ' + f.value + ' to ' + f.valueTo; }
     if (sym[f.op]) { return h(k) + ' ' + sym[f.op] + ' ' + f.value; }
     return h(k) + ' ' + (f.op || 'contains').replace(/[A-Z]/g, (c) => ' ' + c.toLowerCase()) + ' "' + f.value + '"';
-  }).join('; ');
+  };
+  return Object.keys(model || {}).filter((k) => model[k]).map((k) => one(k, model[k])).join('; ');
 }
 
 /**

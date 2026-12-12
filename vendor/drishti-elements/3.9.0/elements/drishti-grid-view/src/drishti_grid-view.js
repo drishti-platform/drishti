@@ -19,9 +19,9 @@
    split pane, the function keys; the default of VaR screens). The density (comfortable, compact, terminal) is separate. Below 640 px a
    grid keeps its first column pinned and scrolls across; a pivot shows one value column with a measure switcher. The chrome (toolbar,
    status bar, command line, keys) is drishti_grid-shell.js; menus, keys and actions drishti_grid-actions.js. */
-import { announce } from '../../drishti-kernel/src/drishti_index.js';
-import { GridModel } from '../../drishti-grid-model/src/drishti_index.js';
-import { LAYOUTS, DENSITIES } from '../../drishti-grid-model/src/drishti_index.js';
+import { announce, need, provided } from '../../drishti-kernel/src/drishti_index.js';
+import { GridModel, parseTsv } from '../../drishti-grid-model/src/drishti_index.js';
+import { LAYOUTS, DENSITIES, themeStyle } from '../../drishti-grid-model/src/drishti_index.js';
 import { GridBody } from './drishti_grid-body.js';
 import { WellsView } from './drishti_grid-wells-ui.js';
 import { Menu, Notes } from './drishti_grid-dom.js';
@@ -60,6 +60,9 @@ let seq = 0;
  *   columns' formats, classes and renderers, not sorted, filtered or counted; a click is pinnedCellClicked
  * @property {Object[]} [pinnedBottomRows] rows kept under the body as the others scroll (a grand total the server computed, a footer note): drawn as
  *   pinnedTopRows are, in the same columns, not sorted, filtered or counted; a click is pinnedCellClicked with where 'bottom'
+ * @property {function(Object): *} [exportServer] the host's function that makes the workbook on its server (every row): it gets the state and the shown columns
+ *   (GridModel.exportOnServer) and answers with the bytes; the menu's styled workbook uses it when it is given
+ * @property {string} [exportTitle] the title row of the styled workbook (merged across the columns)
  * @property {boolean} [stickyGroups] a grouped grid keeps the group rows above the first row in view under the headings (one per level; the grid's own
  *   rows, no figure computed; a click scrolls to the group): the part drishti-grid-groups is loaded on first use
  * @property {boolean} [groupFooters] a footer row closes each open group (client rows): the group's own figures under its rows, its first cell "Total" and the
@@ -71,6 +74,8 @@ let seq = 0;
  *   the grandTotal of the top level's answer; the grid sums none of it
  * @property {Object} [grandTotal] the grand row's figures by column field (a missing first-column value is grandTotalLabel)
  * @property {string} [grandTotalLabel='Total'] the grand row's first cell when its figures leave it empty
+ * @property {boolean} [fillHandle] a handle at the corner of the selected range drags the cells on as a series (numbers by their step, dates by days) or a
+ *   copy, four ways, and Ctrl+D / Ctrl+R copy the first row or column through the range; one undo step; the part drishti-grid-fill is loaded on first use
  * @property {function(Object): ?string} [getRowClass] more classes for a leaf's row from its data
  * @property {function(Object): ?Object<string, *>} [getRowData] data-* attributes for a leaf's row ({key: 'A-1'}: data-key)
  * @property {boolean} [chrome=true] false: the grid without its layout's chrome (no command line, toolbar, wells or function keys; the
@@ -127,12 +132,14 @@ export class Grid extends GridBase {
     host.setAttribute('data-layout', this.model.layout);
     host.setAttribute('data-density', this.model.density);
     if (o.chrome === false) { host.setAttribute('data-chrome', 'none'); }
+    this.paintTheme();
     this.notes = new Notes(host, this.uid);
     this.wells = new WellsView(this);
     this.body = new GridBody(this);
     this.editor = new CellEditor(this);
     buildShell(this);
     this.wire();
+    if (o.fillHandle) { need('grid.fill', 'fill').then((p) => p.attach(this), () => {}); /* silent: a page without the part keeps the grid as it was */ }
     if (o.pivotOptions) { this.model.pivotExtra = Object.assign({}, o.pivotOptions); }
     if (o.pivot) { this.model.wells.setState(o.pivot); this.model.setPivotMode(true); }
     host.addEventListener('keydown', (e) => this.wells.hostKey(e));      // R C V F, Shift+V, \, Alt+arrows: the wells' keys
@@ -151,6 +158,7 @@ export class Grid extends GridBase {
       if (p.what === 'state') {
         this.host.setAttribute('data-layout', m.layout);
         this.host.setAttribute('data-density', m.density);
+        this.paintTheme();
       }
       this.body.schedule();
       this.statusSoon();
@@ -165,8 +173,18 @@ export class Grid extends GridBase {
     this.body.scroller.addEventListener('keydown', (e) => onKey(this, e));
     this.body.scroller.addEventListener('paste', (e) => {
       if (e.target.closest && e.target.closest('.dg-editor')) { return; }
-      const t = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
-      if (t) { e.preventDefault(); this.pasteText(t); }
+      const cd = e.clipboardData, html = cd ? cd.getData('text/html') : '', t = cd ? cd.getData('text/plain') : '';
+      if (!html && !t) { return; }
+      e.preventDefault();
+      // a spreadsheet's HTML table keeps its cells apart, whatever the text form did: read by the part drishti-grid-clipboard (loaded on first use)
+      const part = html ? provided('grid.clipboard', 'html') : null;
+      if (html && !part) { need('grid.clipboard', 'html').then((p) => this.pasteRows(p.parseHtmlTable(html), t), () => this.pasteText(t)); return; }
+      this.pasteRows(part ? part.parseHtmlTable(html) : null, t);
+    });
+    this.body.scroller.addEventListener('cut', (e) => {
+      if (e.target.closest && e.target.closest('.dg-editor')) { return; }
+      e.preventDefault();
+      runAction(this, 'cut');
     });
     on('changed', (p) => { if (p.what === 'edit') { this.body.invalidate(); this.body.schedule(); } });
   }
@@ -362,11 +380,19 @@ export class Grid extends GridBase {
    * @param {string} text
    * @returns {Promise<Object>} {transaction, pasted, skipped, problems}
    */
-  pasteText(text) {
-    const m = this.model, f = m.navigator.focus, g = m.selection.ranges[m.selection.ranges.length - 1];
-    if (!f && !g) { this.say('Pick a cell to paste into'); return Promise.resolve({ transaction: null, pasted: 0, skipped: 0, problems: [] }); }
-    const at = g ? { r: Math.min(g.r1, g.r2), c: Math.min(g.c1, g.c2), r2: Math.max(g.r1, g.r2), c2: Math.max(g.c1, g.c2) } : { r: f.row, c: f.col };
-    return m.editing.paste(text, at).then((res) => {
+  pasteText(text) { return this.pasteRows(null, text); }
+
+  /**
+   * Pastes cells (the rows read from an HTML table, else the tab-separated text) at the focus or over the selected ranges; one transaction.
+   * @param {?string[][]} rows
+   * @param {string} text used when rows is null
+   * @returns {Promise<Object>} {transaction, pasted, skipped, problems}
+   */
+  pasteRows(rows, text) {
+    const m = this.model, f = m.navigator.focus, gs = m.selection.ranges;
+    if (!f && !gs.length) { this.say('Pick a cell to paste into'); return Promise.resolve({ transaction: null, pasted: 0, skipped: 0, problems: [] }); }
+    const ats = gs.map((g) => ({ r: Math.min(g.r1, g.r2), c: Math.min(g.c1, g.c2), r2: Math.max(g.r1, g.r2), c2: Math.max(g.c1, g.c2) })), at = ats.length > 1 ? ats : ats.length ? ats[0] : { r: f.row, c: f.col };
+    return m.editing.pasteBlock(rows || parseTsv(text), at).then((res) => {
       const words = 'Pasted ' + res.pasted + (res.pasted === 1 ? ' cell' : ' cells') + (res.skipped ? '; ' + res.skipped + ' cannot be edited' : '') + (res.problems.length ? '; ' + res.problems.length + ' not valid: ' + res.problems[0].message : '');
       this.say(words);
       return res;
@@ -403,6 +429,29 @@ export class Grid extends GridBase {
     this.refresh();
     this.emitView('layoutChanged', { layout: layout });
   }
+
+  /** @private this grid's theme parameters as custom properties on its own element (the ones no longer set are taken off) */
+  paintTheme() {
+    const want = themeStyle(this.model.theme), st = this.host.style;
+    (this.themed || []).forEach((p) => { if (!(p in want)) { st.removeProperty(p); } });
+    Object.keys(want).forEach((p) => st.setProperty(p, want[p]));
+    this.themed = Object.keys(want);
+  }
+
+  /**
+   * Sets theme parameters of this grid only, with no reload (spacing, headSpacing, fontSize, rowLine, columnLine, stripe, hover, headBackground,
+   * accent; null clears one). Throws on a name or a value that is not allowed.
+   * @param {Object<string, (string|number|null)>} params
+   * @returns {void}
+   */
+  setTheme(params) { this.model.setTheme(params); this.body.invalidate(); this.refresh(); }
+
+  /**
+   * Sets a row height of any size (16 to 160 px) in place of the density's; null goes back to the density's.
+   * @param {?number} px
+   * @returns {void}
+   */
+  setRowHeight(px) { this.model.setRowHeight(px); this.body.invalidate(); this.refresh(); }
 
   /**
    * Changes the density: 'comfortable', 'compact' or 'terminal'.

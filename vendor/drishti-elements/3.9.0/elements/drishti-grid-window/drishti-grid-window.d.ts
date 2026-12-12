@@ -58,6 +58,10 @@ export declare class PagedRowModel {
   setGroupBy(ids: string[]): void;
   /** Shows a page. */
   setPage(n: number): boolean;
+  /** The page and its size, to keep with the grid's state (the grid's getState carries them when its row model is a pager). */
+  getPaging(): { page: number; size: number };
+  /** Gives back a kept page and size (the page stays in range of what there is now; a change of order or rows in the same state does not send it back). */
+  setPaging(p: { page: number; size: number }): void;
   /** Shows the next page. */
   next(): boolean;
   /** Shows the previous page. */

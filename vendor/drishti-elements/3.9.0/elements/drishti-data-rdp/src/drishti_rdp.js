@@ -40,7 +40,7 @@
 
    Transport: fetch (the host's own: cookies and headers are the host's; the client adds none but the ones given) or the bridge. The wire
    (Arrow and NDJSON pages, the bridge, the change stream) is drishti_rdp-wire.js, the one implementation Rachana's runtime uses too. */
-import { registerMaskReasons, normalizeNotices } from '../../drishti-values/src/drishti_index.js';
+import { registerMaskReasons, normalizeNotices, relativeDate } from '../../drishti-values/src/drishti_index.js';
 import { fetcher, ulid as newUlid } from '../../drishti-kernel/src/drishti_index.js';
 import { rowRequest, arrowLib, ARROW_MEDIA } from '../../drishti-data-core/src/drishti_index.js';
 import { RdpError, RdpBridge, rdpArrowPage, rdpNdjsonPage, rdpFollow, rdpHubSubscribe } from './drishti_rdp-wire.js';
@@ -70,6 +70,12 @@ const CMP = { equals: '==', notEquals: '!=', lt: '<', lte: '<=', gt: '>', gte: '
 /** One column's filter (the grid's filter model entry) as a filter tree node. */
 function nodeOf(id, f, kind) {
   const c = col(id), t = f.type || kind || 'text', o = f.op;
+  if (t === 'compound') {
+    const parts = (f.conditions || []).filter(Boolean).map((x) => nodeOf(id, x, kind));
+    if (!parts.length) { return null; }
+    if (parts.some((x) => !x)) { return f.join === 'or' ? null : all(parts.filter(Boolean)); }       // a condition that keeps every row: an or keeps every row, an and the rest
+    return all(parts, f.join === 'or' ? '||' : '&&');
+  }
   if (t === 'blank' || o === 'blank') { return blank(c); }
   if (o === 'notBlank') { return op('!', blank(c)); }
   if (t === 'set') {
@@ -89,17 +95,18 @@ function nodeOf(id, f, kind) {
   if (t === 'number' || t === 'date' || t === 'decimal') {
     // PROTOCOL 7: an exact decimal travels as text with type decimal (digits, an optional - and fraction, no exponent), never rounded
     // through a JSON number; a value that is not such text goes as a number
-    const v = (x) => (t === 'date' ? lit(String(x).slice(0, 10), 'date') : t === 'decimal' && DECIMAL.test(String(x).trim()) ? lit(String(x).trim(), 'decimal') : lit(Number(x)));
+    const v = (x) => (t === 'date' ? lit(relativeDate(x) || String(x).slice(0, 10), 'date') : t === 'decimal' && DECIMAL.test(String(x).trim()) ? lit(String(x).trim(), 'decimal') : lit(Number(x)));
     if ((o || 'equals') === 'between') { return op('&&', op('>=', c, v(f.value)), op('<=', c, v(f.valueTo))); }
     if (!CMP[o || 'equals']) { throw new RdpError(0, { code: 'rdp.query.unsupported', message: 'no filter "' + o + '" for a ' + t + ' column', operation: String(o) }); }
     return op(CMP[o || 'equals'], c, v(f.value));
   }
-  const q = String(f.value === undefined || f.value === null ? '' : f.value).toLowerCase();
+  if (f.ignoreAccents) { throw new RdpError(0, { code: 'rdp.query.unsupported', message: 'a filter that ignores accents is the browser\'s', operation: String(o) }); }
+  const raw = String(f.value === undefined || f.value === null ? '' : f.value), q = f.caseSensitive ? raw : raw.toLowerCase(), cc = f.caseSensitive ? c : lower(c);
   switch (o || 'contains') {
-    case 'contains': case 'startsWith': case 'endsWith': return op(TEXT[o || 'contains'], lower(c), lit(q));
-    case 'notContains': return op('!', op('contains', lower(c), lit(q)));
-    case 'equals': return op('==', lower(c), lit(q));
-    case 'notEquals': return op('!=', lower(c), lit(q));
+    case 'contains': case 'startsWith': case 'endsWith': return op(TEXT[o || 'contains'], cc, lit(q));
+    case 'notContains': return op('!', op('contains', cc, lit(q)));
+    case 'equals': return op('==', cc, lit(q));
+    case 'notEquals': return op('!=', cc, lit(q));
     default: throw new RdpError(0, { code: 'rdp.query.unsupported', message: 'no text filter "' + o + '"', operation: String(o) });
   }
 }

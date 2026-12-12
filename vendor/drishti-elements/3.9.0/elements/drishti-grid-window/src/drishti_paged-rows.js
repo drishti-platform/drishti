@@ -155,6 +155,27 @@ export class PagedRowModel {
   }
 
   /**
+   * The page and its size, to keep with the grid's state (the grid's getState carries them when its row model is a pager).
+   * @returns {{page: number, size: number}}
+   */
+  getPaging() { return { page: this.page, size: this.size }; }
+
+  /**
+   * Gives back a kept page and size (the page stays in range of what there is now; a change of order or rows in the same state does not send it back).
+   * @param {{page: number, size: number}} p
+   * @returns {void}
+   */
+  setPaging(p) {
+    if (!p) { return; }
+    this.back = false;
+    if (p.size > 0 && p.size !== this.size) { this.size = Math.floor(p.size); }
+    this.page = Math.max(0, Math.floor(p.page || 0));
+    this.clamp();
+    this.events.emit('rowsChanged', { reason: 'page' });
+    this.events.emit('pageChanged', { page: this.page, pageCount: this.pageCount, text: this.status() });
+  }
+
+  /**
    * Shows the next page.
    * @returns {boolean} whether the page changed
    */

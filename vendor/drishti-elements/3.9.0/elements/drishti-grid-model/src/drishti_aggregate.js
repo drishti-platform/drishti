@@ -37,7 +37,7 @@ export function parseMeasure(measure) {
  */
 export function isServerMeasure(measure, column) {
   const p = parseMeasure(measure);
-  if (!p || !aggFunc(p.func)) { return true; }
+  if (!p || !aggFunc(p.func) || aggFunc(p.func).weighted) { return true; }          // (a weighted average needs its weight column: a measure's text has none)
   if (p.field && column) { const c = column(p.field); if (c && c.additive === false) { return true; } }
   return false;
 }

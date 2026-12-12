@@ -74,6 +74,8 @@ export interface GridViewOptions {
   fitRows?: number;
   pinnedTopRows?: Record<string, any>[];
   pinnedBottomRows?: Record<string, any>[];
+  exportServer?: ((a0: Record<string, any>) => any);
+  exportTitle?: string;
   stickyGroups?: boolean;
   groupFooters?: boolean;
   groupFooterLabel?: string;
@@ -81,6 +83,7 @@ export interface GridViewOptions {
   grandTotalRow?: ('top' | 'bottom');
   grandTotal?: Record<string, any>;
   grandTotalLabel?: string;
+  fillHandle?: boolean;
   getRowClass?: ((a0: Record<string, any>) => string | null);
   getRowData?: ((a0: Record<string, any>) => Record<string, any> | null);
   chrome?: boolean;
@@ -247,7 +250,7 @@ export declare class Notes {
 export declare function sparkline(doc: Document, values: number[], limit?: number): SVGElement;
 /** Draws an Explain state into its place: 'drawer' and 'card' one column, 'split' three panes (the explanation, the worst scenarios, the trend). */
 export declare function renderExplain(el: HTMLElement, st: ExplainState | null, mode: ('drawer' | 'card' | 'split'), o?: { onClose: (() => void); explainable: boolean }): void;
-/** A cell renderer drawing the cell's series (an array of numbers: the value, or the row's field) as a sparkline. */
+/** A cell renderer drawing the cell's series (an array of numbers: the value, or the row's field) as a sparkline. `kind` picks the line (the default), an area, columns or win/loss squares; `markers` marks the last point, the extremes or every point; the figures are tooltips. */
 export declare function sparklineCell(o?: any): ((a0: { value: any; text: string; row: Record<string, any>; doc: Document }) => Node | null);
 /** A cell renderer drawing the cell's figure as a bullet against a limit and bands (drishti-chart's bullet). */
 export declare function bulletCell(o?: any): ((a0: { value: any; text: string; row: Record<string, any>; doc: Document }) => Node | null);
@@ -366,12 +369,18 @@ export declare class Grid extends GridBase {
   redo(): Promise<Record<string, any> | null>;
   /** Pastes tab-separated text (from Excel) at the focus, or fills the selected range with one value; one transaction. */
   pasteText(text: string): Promise<Record<string, any>>;
+  /** Pastes cells (the rows read from an HTML table, else the tab-separated text) at the focus or over the selected ranges; one transaction. */
+  pasteRows(rows: string[][] | null, text: string): Promise<Record<string, any>>;
   /** A four-eyes proposal of an edit was decided: approved keeps the values, rejected puts them back. */
   resolveProposal(proposalId: string, decision: ('approved' | 'rejected')): boolean;
   /** Follows a filter bar's filter model on a bus (GridModel.followFilters). */
   followFilters(bus: Record<string, any>, o?: { channel: string; source: string }): (() => void);
   /** Changes the layout: 'wells', 'panel' or 'terminal'. */
   setLayout(layout: ('wells' | 'panel' | 'terminal')): void;
+  /** Sets theme parameters of this grid only, with no reload (spacing, headSpacing, fontSize, rowLine, columnLine, stripe, hover, headBackground, accent; null clears one). Throws on a name or a value that is not allowed. */
+  setTheme(params: Record<string, (string | number | null)>): void;
+  /** Sets a row height of any size (16 to 160 px) in place of the density's; null goes back to the density's. */
+  setRowHeight(px: number | null): void;
   /** Changes the density: 'comfortable', 'compact' or 'terminal'. */
   setDensity(density: ('comfortable' | 'compact' | 'terminal')): void;
   /** Turns the pivot on or off. */

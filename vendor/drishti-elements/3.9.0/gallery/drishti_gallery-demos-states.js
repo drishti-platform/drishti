@@ -106,7 +106,7 @@
 
   demos.push(fn({
     id: 'grid-cells', library: 'drishti-grid', title: 'Grid cells: sparkline, bar, bullet', about: 'drishti_cells.js', types: ['CellDrawOptions'],
-    summary: 'A column\'s cellRenderer drawing a row\'s series as a sparkline, a figure as a bar, a figure against its limit as a bullet. The cell\'s text stays the figure: copy, export and sort use it.',
+    summary: 'A column\'s cellRenderer drawing a row\'s series as a sparkline (a line, an area, columns or win/loss squares, with markers and the figures as tooltips), a figure as a bar, a figure against its limit as a bullet. The cell\'s text stays the figure: copy, export and sort use it.',
     values: {}, examples: [{ title: 'VaR by desk', values: {} }],
     mount: function (host, values, ctx) {
       const G = ctx.E.grid, doc = host.ownerDocument;
@@ -115,7 +115,8 @@
       const rows = ['Rates', 'Credit', 'FX', 'Equities', 'Commodities', 'Munis'].map((desk, i) => {
         const limit = 100 + i * 10, var99 = Math.round(limit * (0.5 + rnd() * 0.65)), trend = [];
         for (let k = 0, v = var99; k < 30; k++) { v = Math.max(5, v + (rnd() - 0.5) * 12); trend.push(Math.round(v)); }
-        return { id: desk, desk, var99, limit, trend, last: trend[trend.length - 1], notional: Math.round(200 + rnd() * 800) };
+        const moves = trend.slice(1).map((v, k) => v - trend[k]);
+        return { id: desk, desk, var99, limit, trend, moves, last: trend[trend.length - 1], notional: Math.round(200 + rnd() * 800) };
       });
       const el = doc.createElement('drishti-grid');
       host.appendChild(el);
@@ -123,7 +124,9 @@
         { field: 'var99', header: 'VaR 99% 1d', type: 'number', width: 90 },
         { field: 'var99', id: 'bullet', header: 'Against the limit', width: 200, cellRenderer: G.bulletCell({ limit: 'limit', showValue: false, bands: [{ to: 70, tone: 'ok' }, { to: 90, tone: 'warn' }, { to: 160, tone: 'bad' }] }) },
         { field: 'notional', header: 'Notional', type: 'number', width: 180, cellRenderer: G.barCell({ max: 1000 }) },
-        { field: 'last', header: '30 days', type: 'number', width: 160, cellRenderer: G.sparklineCell({ values: 'trend' }) }] };
+        { field: 'last', header: '30 days', type: 'number', width: 160, cellRenderer: G.sparklineCell({ values: 'trend' }) },
+        { field: 'last', id: 'area', header: 'Area, extremes', type: 'number', width: 160, cellRenderer: G.sparklineCell({ values: 'trend', kind: 'area', markers: 'extremes' }) },
+        { field: 'last', id: 'winloss', header: 'Up or down', type: 'number', width: 160, cellRenderer: G.sparklineCell({ values: 'moves', kind: 'winloss' }) }] };
       return { target: el, element: el, ready: Promise.resolve(), destroy: () => { if (el.grid) { el.grid.destroy(); } el.remove(); } };
     },
     code: () => ({ js: "const G = Drishti.elements.grid;\ngrid.options = { rows, columns: [\n  { field: 'var99', cellRenderer: G.bulletCell({ limit: 'limit', bands: [{ to: 70, tone: 'ok' }, { to: 90, tone: 'warn' }, { to: 160, tone: 'bad' }] }) },\n  { field: 'notional', cellRenderer: G.barCell({ max: 1000 }) },\n  { field: 'last', cellRenderer: G.sparklineCell({ values: 'trend' }) }\n] };", element: '<drishti-grid id="grid"></drishti-grid>' })

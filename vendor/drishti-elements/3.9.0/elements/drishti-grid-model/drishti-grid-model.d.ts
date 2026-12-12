@@ -50,6 +50,7 @@ export interface ColumnDef {
   codeMode?: string;
   complete?: ((a0: Record<string, any>) => (any[] | Promise<any[]>));
   aggFunc?: string;
+  aggWeight?: string;
   additive?: boolean;
   aggregate?: string;
   measure?: string;
@@ -65,6 +66,7 @@ export interface ColumnDef {
   perCell?: boolean;
   unit?: string;
   cellClass?: (string | ((a0: any, a1: Record<string, any>) => (string | string[])));
+  cellClassRules?: Record<string, (((...args: any[]) => any) | Record<string, any> | any[])>;
   cellStyle?: (Record<string, any> | ((a0: any, a1: Record<string, any>) => Record<string, any>));
   link?: (string | ((a0: Record<string, any>) => string));
   chips?: Record<string, string>;
@@ -103,6 +105,9 @@ export interface GridOptions {
   getRowId?: ((a0: Record<string, any>, a1: number) => string);
   layout?: ('wells' | 'panel' | 'terminal');
   density?: ('comfortable' | 'compact' | 'terminal');
+  rowHeight?: number;
+  theme?: Record<string, (string | number)>;
+  rowClassRules?: Record<string, (((...args: any[]) => any) | Record<string, any> | any[])>;
   serverPivot?: ((a0: { view: Record<string, any> }, a1: AbortSignal, a2: Record<string, any>[]) => Promise<Record<string, any>>);
   clientAggregation?: boolean;
   explain?: ((a0: Record<string, any>) => Promise<any>);
@@ -119,6 +124,10 @@ export interface GridOptions {
   decorateCell?: ((a0: Record<string, any>) => { cls: string; title: string; style: Record<string, string>; before: Node; content: Node; after: (string | Node) } | null);
   treeData?: boolean;
   getDataPath?: ((a0: Record<string, any>) => string[]);
+  getParentId?: ((a0: Record<string, any>) => any) | string;
+  getTreeLabel?: ((a0: Record<string, any>) => string) | string;
+  treeFilterMode?: ('ancestors' | 'descendants');
+  treeRollup?: boolean;
   isServerSideGroup?: ((a0: Record<string, any>) => boolean);
   getServerSideGroupKey?: ((a0: Record<string, any>) => string);
   groupDefaultExpanded?: number;
@@ -244,7 +253,7 @@ export declare class ColumnModel {
 }
 /** The functions by name. */
 export declare const AGG_FUNCS: any;
-/** A function by its name (the server's: sum, count, count_distinct, avg ...), or a registered one; null when the browser does not compute it. */
+/** A function by its name (the server's: sum, count, count_distinct, avg ...; median and p0..p100 over the members; wavg with a weight column), or a registered one; null when the browser does not compute it. */
 export declare function aggFunc(name: string): import('../drishti-core/drishti-core').AggFunc | null;
 /** Registers a host's own aggregation for client-side rows (the AG Grid-style adapter's aggFuncs): it is given every member's value of a cell or total and answers the figure; the state is the list of values, so a total is still made from its own members, never from other cells' figures. A built-in name cannot be replaced. The name must be a plain word (it goes into a measure's text, name(FIELD)). */
 export declare function registerAggFunc(name: string, fn: ((a0: any[]) => any), o?: { label: string; numeric: boolean }): import('../drishti-core/drishti-core').AggFunc;
@@ -557,7 +566,7 @@ export declare function rangeCells(ranges: CellRange[], textAt: ((a0: number, a1
 /** CRC-32 of bytes (the zip's checksum). */
 export declare function crc32(b: Uint8Array): number;
 /** A zip archive of files, stored (no compression). */
-export declare function zipStore(files: ({ name: string; data: (Uint8Array | string) })[]): Uint8Array;
+export declare function zipStore(files: ({ name: string; data: (Uint8Array | string); method: number; size: number; crc: number })[]): Uint8Array;
 /** A column's Excel number format: from its named format (decimals, grouping, a sign always, a percentage), or its options. */
 export declare function excelFormat(c: { type: string; format: any }): string | null;
 /** The table as an Excel workbook (.xlsx bytes). */
@@ -614,8 +623,20 @@ export declare class GridModel extends GridModelBase {
   detailEnabled(): boolean;
   /** A key press on the grid: moves the focus, changes the selection and runs the action the layout needs no part in layout does (copy text to the clipboard, start an edit, show an Explain). */
   key(e: KeyboardEvent): { handled: boolean; action: string | null; focus: Record<string, any> | null; copy: string | null };
+  /** Where Ctrl+Arrow goes from a cell, in the direction (dr, dc), as a spreadsheet does: from a filled cell with a filled neighbour to the last filled cell of the run; otherwise to the next filled cell; otherwise to the edge of the grid. */
+  edgeOf(r: number, c: number, dr: number, dc: number): { row: number; col: number };
+  /** Selects a whole column as a cell range (every row, the shown column c); Ctrl adds it to the ranges already selected. */
+  selectColumn(c: number, mods?: { ctrl: boolean }): CellRange | null;
+  /** Selects a whole row as a cell range (every shown column of the display row r); Ctrl adds it. It is the cells, not the row's selection by id. */
+  selectRowCells(r: number, mods?: { ctrl: boolean }): CellRange | null;
+  /** Selects a rectangle of cells (display rows by shown columns), clamped to the grid; Ctrl adds it to the ranges already selected. The focus goes to its first cell and rangeAnchor to its first corner, so Shift+arrows stretch it. */
+  selectRange(r1: number, c1: number, r2: number, c2: number, mods?: { ctrl: boolean }): CellRange | null;
+  /** The cell ranges selected, as copies ({r1, c1, r2, c2}, display rows by shown columns). */
+  getRanges(): CellRange[];
   /** Selects every row that passes the filters (client-side), or clears. */
   selectAll(): void;
+  /** The cells to copy as rows of text: the ranges (each under the previous), else the focused cell; numbers raw, so Excel reads them as numbers; a masked cell as its mask words (never the value); the grid's clipboard.processCellForClipboard may change each text. */
+  copyBlock(o?: { headers: boolean }): string[][];
   /** The selected cells as TSV (the ranges, else the focused cell): numbers raw, so Excel reads them as numbers. */
   copy(o?: { headers: boolean }): string;
   /** The figures of the selected range for the status line (count, sum, average, min, max; a non-additive column warns instead of summing). */
@@ -684,10 +705,22 @@ export declare class GridModelBase {
   exportCsv(o?: { formatted: boolean }): string;
   /** An Excel workbook of the grid as shown. */
   exportXlsx(o?: { sheetName: string }): Uint8Array;
+  /** A workbook of the grid as shown, with the second writer (the lazy part drishti-grid-export, loaded on first use): the grid's own sheet with its styles, a title, merged group headings, formulas, a totals row, list validation and deflate, and any more sheets. */
+  exportWorkbook(o?: { sheetName: string; title: string; groups: any[]; totals: (boolean | Record<string, any>); more: Record<string, any>[]; deflate: boolean; borders: boolean }): Promise<Uint8Array>;
+  /** CSV of the grid as shown, with the options of drishti-grid-export (separator, quote all, line ending, decimal comma, no heading). */
+  exportCsvWith(o?: Record<string, any>): Promise<string>;
+  /** The file the host's server makes of what the grid shows (every row, not the rows in the page): the hook gets the state and the shown columns. */
+  exportOnServer(hook: ((a0: Record<string, any>) => any), o?: { format: ('xlsx' | 'csv'); sheetName: string }): Promise<(string | Uint8Array | Blob)>;
   /** Sets the density (the row height follows). */
   setDensity(d: ('comfortable' | 'compact' | 'terminal')): void;
+  /** Sets a row height of any size (16 to 160 px) in place of the density's, or null to go back to the density's (grid parity E38). */
+  setRowHeight(px: number | null): void;
+  /** Sets theme parameters of this grid only (see THEME_PARAMETERS): the ones given change, a value of null or '' clears one. Throws on a problem. */
+  setTheme(params: Record<string, (string | number | null)>): void;
   /** Sets the layout's name (the shell draws it; nothing in the model changes). */
   setLayout(l: ('wells' | 'panel' | 'terminal')): void;
+  /** One figure of a column over some of the rows the grid holds, computed from those rows' own values (never from other figures): the rows that pass the filters (the default) or the selected rows. A weighted average takes the column's aggWeight. Rows the browser does not hold (a server model) give null. */
+  aggregateOver(colId: string, func?: string, scope?: ('filtered' | 'selected')): any;
   /** Everything a person set, to keep with a view or a link: columns, sort, filters, wells, pivot mode and open state, layout, density. */
   getState(): Record<string, any>;
   /** Gives back a kept state. */
@@ -756,9 +789,31 @@ export declare class GridEditing {
   resolveProposal(proposalId: string, decision: ('approved' | 'rejected')): boolean;
   /** Pasted text (tab-separated) from a cell down and right; one value over a larger range fills it. Cells that cannot be edited are skipped; values that do not read or are not valid are left out and listed. One transaction. */
   paste(text: string, at: { r: number; c: number; r2: number; c2: number }): Promise<{ transaction: EditTransaction | null; pasted: number; skipped: number; problems: { r: number; c: number; message: string }[] }>;
+  /** A block of cell text (rows of cells, as read from tab-separated text or an HTML table) pasted from a cell down and right; a block smaller than the range is repeated over it. Several ranges: the block lands in each, a cell once. The grid's clipboard.processCellFromClipboard may change each text. Cells that cannot be edited are skipped; values that do not read or are not valid are left out and listed. One transaction. */
+  pasteBlock(grid: string[][], at: Record<string, any>): Promise<Record<string, any>>;
   /** Empties the editable cells of a range (Delete); a required cell is left as it is and listed. */
   clear(range: { r1: number; c1: number; r2: number; c2: number }): Promise<{ transaction: EditTransaction | null; problems: any[] }>;
+  /** Empties the editable cells of several ranges as one transaction (a cut: the copy is made first, by the view); a required cell is left as it is and listed. */
+  clearRanges(ranges: Record<string, any>[], source?: string): Promise<Record<string, any>>;
   [member: string]: any;
 }
 /** Whether a value is the Data Protocol's mask ({"$masked": true}): a value the reader may not see. */
 export declare function isMaskedValue(v: any): boolean;
+/** The theme parameters of a grid and the CSS custom property each one sets on that grid's element only (no other grid, no page). */
+export declare const THEME_PARAMETERS: any;
+/** The smallest row height (px) a grid takes. */
+export declare const ROW_HEIGHT_MIN: number;
+/** The largest row height (px) a grid takes. */
+export declare const ROW_HEIGHT_MAX: number;
+/** The comparisons a class rule written as data uses. */
+export declare const CLASS_RULE_OPS: any;
+/** The parameters of a theme that are not valid, in words (none: an empty list). A value is a plain length or colour (letters, digits, #, %, ., commas, brackets; no url, no expression, no variable that is not a Drishti token). */
+export declare function themeProblems(params: Record<string, string | number>): string[];
+/** The style of a theme: custom property to value, for the parameters that are set (a cleared one is left out). Throws on a problem. */
+export declare function themeStyle(params: Record<string, string | number>): Record<string, string>;
+/** A row height in pixels (a whole number, 16 to 160), or null for the density's own. */
+export declare function rowHeightOf(px: number | null | undefined): number | null;
+/** One class rule written as data: `{field, op, value}` (a row rule names a field; a cell rule leaves it out and tests the cell's own value), a list of them (all must hold), or `{any: [rules]}`; a function is kept as it is (value or row, and the row). */
+export declare function compileRule(rule: ((...args: any[]) => any) | Record<string, any> | any[], cell: boolean): ((a0: any, a1: Record<string, any>, a2: number) => boolean);
+/** The class names whose rule holds for a row or a cell: `rules` is `{className: rule}` (a name of letters, digits, - and _ only; the others are dropped). A rule that throws is a rule that does not hold. */
+export declare function classesFor(rules: Record<string, ((...args: any[]) => any) | Record<string, any> | any[]>, value: any, row: Record<string, any>, index: number, cell?: boolean): string;

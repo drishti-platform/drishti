@@ -16,11 +16,13 @@
 /* The grid model's pivot, export and kept state (GridModel, drishti_grid.js, extends this): the pivot computed in the browser for rows in
    the page or asked of the server, a server's "data changed" notice, the table to export (CSV, xlsx), the layout, the density, and the
    state a person keeps with a view. Every member works on the GridModel's own fields (columns, row model, wells, the answer). */
-import { toCsv } from '../../drishti-values/src/drishti_index.js';
+import { toCsv, aggFunc } from '../../drishti-values/src/drishti_index.js';
 import { getValue } from './drishti_columns.js';
 import { PivotState, pivotLocal, serverRequest } from './drishti_pivot.js';
 import { pivotApplyUpdates, mergeAnswer, applyValueFilters } from './drishti_pivot-answer.js';
 import { toXlsx } from './drishti_export.js';
+import { rowHeightOf, themeStyle } from './drishti_grid-look.js';
+import { need } from '../../drishti-kernel/src/drishti_index.js';
 
 /** The layouts a grid is drawn in (the visual shell; the model is the same). */
 export const LAYOUTS = Object.freeze(['wells', 'panel', 'terminal']);
@@ -242,6 +244,37 @@ export class GridModelBase {
    */
   exportXlsx(o) { return toXlsx(this.toTable(), o); }
 
+  /**
+   * A workbook of the grid as shown, with the second writer (the lazy part drishti-grid-export, loaded on first use): the grid's own sheet
+   * with its styles, a title, merged group headings, formulas, a totals row, list validation and deflate, and any more sheets.
+   * @param {{sheetName: string, title: string, groups: Array, totals: (boolean|Object), more: Array<Object>, deflate: boolean, borders: boolean}} [o]
+   *   `more` are further ExportTables (each with a name) written after the grid's sheet; `deflate` (default true) compresses
+   * @returns {Promise<Uint8Array>}
+   */
+  async exportWorkbook(o) {
+    o = o || {};
+    const part = await need('grid.export', 'workbook');
+    const t = Object.assign(this.toTable(), { name: o.sheetName || 'Data' });
+    ['title', 'groups', 'totals', 'rowStyles', 'freeze'].forEach((k) => { if (o[k] !== undefined) { t[k] = o[k]; } });
+    const sheets = [t].concat(o.more || []);
+    return o.deflate === false ? part.toWorkbook(sheets, o) : part.toWorkbookDeflated(sheets, o);
+  }
+
+  /**
+   * CSV of the grid as shown, with the options of drishti-grid-export (separator, quote all, line ending, decimal comma, no heading).
+   * @param {Object} [o] see toCsvWith
+   * @returns {Promise<string>}
+   */
+  async exportCsvWith(o) { return (await need('grid.export', 'workbook')).toCsvWith(this.toTable(), o); }
+
+  /**
+   * The file the host's server makes of what the grid shows (every row, not the rows in the page): the hook gets the state and the shown columns.
+   * @param {function(Object): *} hook
+   * @param {{format: ('xlsx'|'csv'), sheetName: string}} [o]
+   * @returns {Promise<(string|Uint8Array|Blob)>}
+   */
+  async exportOnServer(hook, o) { return (await need('grid.export', 'workbook')).serverExport(this, hook, o); }
+
   // ---- state -----------------------------------------------------------------------------------------------------------------------------
   /**
    * Sets the density (the row height follows).
@@ -251,7 +284,31 @@ export class GridModelBase {
   setDensity(d) {
     if (!DENSITIES[d]) { throw new Error('no density ' + d + ' (' + Object.keys(DENSITIES).join(', ') + ')'); }
     this.density = d;
-    this.viewport.rowHeight = DENSITIES[d];
+    this.viewport.rowHeight = this.rowHeightPx || DENSITIES[d];
+    this.events.emit('changed', { what: 'state' });
+  }
+
+  /**
+   * Sets a row height of any size (16 to 160 px) in place of the density's, or null to go back to the density's (grid parity E38).
+   * @param {?number} px
+   * @returns {void}
+   */
+  setRowHeight(px) {
+    this.rowHeightPx = rowHeightOf(px);
+    this.viewport.rowHeight = this.rowHeightPx || DENSITIES[this.density];
+    this.events.emit('changed', { what: 'state' });
+  }
+
+  /**
+   * Sets theme parameters of this grid only (see THEME_PARAMETERS): the ones given change, a value of null or '' clears one. Throws on a problem.
+   * @param {Object<string, (string|number|null)>} params
+   * @returns {void}
+   */
+  setTheme(params) {
+    themeStyle(params);
+    const next = Object.assign({}, this.theme, params);
+    Object.keys(next).forEach((k) => { if (next[k] === null || next[k] === undefined || next[k] === '') { delete next[k]; } });
+    this.theme = next;
     this.events.emit('changed', { what: 'state' });
   }
 
@@ -267,6 +324,26 @@ export class GridModelBase {
   }
 
   /**
+   * One figure of a column over some of the rows the grid holds, computed from those rows' own values (never from other figures): the rows that pass the
+   * filters (the default) or the selected rows. A weighted average takes the column's aggWeight. Rows the browser does not hold (a server model) give null.
+   * @param {string} colId
+   * @param {string} [func] a function of drishti-values (default: the column's own aggFunc)
+   * @param {('filtered'|'selected')} [scope]
+   * @returns {*} the figure, or null when the browser holds no rows or does not compute the function
+   */
+  aggregateOver(colId, func, scope) {
+    const c = this.columns.get(colId), rm = this.rowModel, f = aggFunc(func || (c && c.aggFunc));
+    if (!c || !f) { return null; }
+    const rows = scope === 'selected' ? this.selection.selectedIds().map((id) => rm.getRowById && rm.getRowById(id)).filter((r) => r) : rm.filteredRows && rm.filteredRows();
+    if (!rows) { return null; }
+    const w = f.weighted ? (c.aggWeight ? this.columns.get(c.aggWeight) : null) : null;
+    if (f.weighted && !w) { return null; }
+    let st = f.init();
+    rows.forEach((r) => { st = f.add(st, f.weighted ? [getValue(r, c), getValue(r, w)] : getValue(r, c)); });
+    return f.result(st);
+  }
+
+  /**
    * Everything a person set, to keep with a view or a link: columns, sort, filters, wells, pivot mode and open state, layout, density.
    * @returns {Object}
    */
@@ -274,7 +351,8 @@ export class GridModelBase {
     const rm = this.rowModel, grouped = rm.getOpen && rm.groupBy && rm.groupBy.length;
     return { version: 2, groupBy: grouped ? rm.groupBy.slice() : [], open: grouped ? rm.getOpen() : null, selected: this.selection.selectedIds(),
       ranges: this.selection.ranges.map((r) => ({ r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2 })), columns: this.columns.getState(), sort: this.sortModel.slice(), filters: JSON.parse(JSON.stringify(this.filterModel)), wells: this.wells.getState(),
-      pivot: this.pivotMode, pivotView: this.pivotMode ? this.pivotView() : null, pivotOptions: Object.assign({}, this.pivotExtra), layout: this.layout, density: this.density };
+      paging: rm.pager && rm.getPaging ? rm.getPaging() : null, pivot: this.pivotMode, pivotView: this.pivotMode ? this.pivotView() : null, pivotOptions: Object.assign({}, this.pivotExtra), layout: this.layout, density: this.density,
+      rowHeight: this.rowHeightPx, theme: Object.assign({}, this.theme) };
   }
 
   /**
@@ -286,6 +364,8 @@ export class GridModelBase {
     if (s.columns) { this.columns.setState(s.columns); }
     if (s.layout) { this.setLayout(s.layout); }
     if (s.density) { this.setDensity(s.density); }
+    if (s.rowHeight !== undefined) { this.setRowHeight(s.rowHeight); }
+    if (s.theme) { this.theme = {}; this.setTheme(s.theme); }
     if (s.sort) { this.setSortModel(s.sort); }
     if (s.groupBy && s.groupBy.length && this.rowModel.setOpen) { this.setRowGroups(s.groupBy); }
     if (s.open && this.rowModel.setOpen) { this.rowModel.setOpen(s.open); }
@@ -295,7 +375,8 @@ export class GridModelBase {
     if (s.wells) { this.wells.state = JSON.parse(JSON.stringify(s.wells)); }
     if (s.pivotOptions) { this.pivotExtra = Object.assign({}, s.pivotOptions); }
     if (s.pivotView) { this.pivotState = new PivotState(s.pivotView); }
-    return this.setPivotMode(!!s.pivot);
+    const paging = s.paging && this.rowModel.setPaging ? s.paging : null;
+    return this.setPivotMode(!!s.pivot).then(() => { if (paging) { this.rowModel.setPaging(paging); } });      // after the rows are in place: the page of the kept state
   }
 
   /**

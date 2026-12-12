@@ -20,7 +20,15 @@
 .dg-cell-spark { height: 1.6em; }
 .dg-cell-spark-line { fill: none; stroke: var(--d-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .dg-cell-spark-limit { stroke: var(--d-bad); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
-@media (forced-colors: active) { .dg-cell-spark-line { stroke: CanvasText; } }
+.dg-cell-spark-area { fill: var(--d-accent-tint); stroke: none; }
+.dg-cell-spark-col { stroke: none; }
+.dg-cell-spark-pos { fill: var(--d-ok); }
+.dg-cell-spark-neg { fill: var(--d-bad); }
+.dg-cell-spark-zero { stroke: var(--d-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.dg-cell-spark-mark { fill: var(--d-accent); stroke: var(--d-surface); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.dg-cell-spark-high { fill: var(--d-ok); }
+.dg-cell-spark-low { fill: var(--d-bad); }
+@media (forced-colors: active) { .dg-cell-spark-line { stroke: CanvasText; } .dg-cell-spark-pos, .dg-cell-spark-neg, .dg-cell-spark-mark { fill: CanvasText; } .dg-cell-spark-area { fill: GrayText; } }
 
 
 

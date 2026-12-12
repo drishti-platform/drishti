@@ -18,7 +18,7 @@
 
 Row models for a set the server keeps current and for pages: the window row model (the rows a viewer holds, merged by key and version from a server's changes, with the window the server is told) and the pager, a presenter over any row model
 
-Bundle `elements/drishti-grid-window/drishti_grid_window.js`, global `Drishti.elements.grid_window`, declarations `elements/drishti-grid-window/drishti-grid-window.d.ts`; layer 3, stability stable, since 3.7.0, bundle 13,068 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-window/drishti_grid_window.js`, global `Drishti.elements.grid_window`, declarations `elements/drishti-grid-window/drishti-grid-window.d.ts`; layer 3, stability stable, since 3.7.0, bundle 13,554 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -236,6 +236,22 @@ Shows a page.
 | `n` | `number` | the page, from 0 |
 
 Returns `boolean`: whether the page changed.
+
+#### `PagedRowModel.getPaging()`
+
+The page and its size, to keep with the grid's state (the grid's getState carries them when its row model is a pager).
+
+Returns `{page: number, size: number}`.
+
+#### `PagedRowModel.setPaging(p)`
+
+Gives back a kept page and size (the page stays in range of what there is now; a change of order or rows in the same state does not send it back).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `p` | `{page: number, size: number}` |  |
+
+Returns `void`.
 
 #### `PagedRowModel.next()`
 

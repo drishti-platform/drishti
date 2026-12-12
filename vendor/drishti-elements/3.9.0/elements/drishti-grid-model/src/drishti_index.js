@@ -34,3 +34,4 @@ export { LAYOUTS, DENSITIES, placeGrandRow, GridModelBase } from './drishti_grid
 export { GRID_EVENTS, domEventName, GridLive } from './drishti_grid-live.js';
 export { EDITORS, editorOf, parseCellText, validateCell, parseTsv, GridEditing } from './drishti_grid-edit.js';
 export { isMasked as isMaskedValue } from '../../drishti-values/src/drishti_index.js';
+export { THEME_PARAMETERS, ROW_HEIGHT_MIN, ROW_HEIGHT_MAX, CLASS_RULE_OPS, themeProblems, themeStyle, rowHeightOf, compileRule, classesFor } from './drishti_grid-look.js';

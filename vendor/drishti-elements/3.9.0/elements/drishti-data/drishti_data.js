@@ -1145,7 +1145,7 @@
   })();
   /* ---- src/drishti_rdp.js ---- */
   __m["src/drishti_rdp.js"] = (function () {
-    var registerMaskReasons = __lib("drishti-values").registerMaskReasons, normalizeNotices = __lib("drishti-values").normalizeNotices;
+    var registerMaskReasons = __lib("drishti-values").registerMaskReasons, normalizeNotices = __lib("drishti-values").normalizeNotices, relativeDate = __lib("drishti-values").relativeDate;
     var fetcher = __lib("drishti-kernel").fetcher, newUlid = __lib("drishti-kernel").ulid;
     var rowRequest = __lib("drishti-data-core").rowRequest, arrowLib = __lib("drishti-data-core").arrowLib, ARROW_MEDIA = __lib("drishti-data-core").ARROW_MEDIA;
     var RdpError = __m["src/drishti_rdp-wire.js"].RdpError, RdpBridge = __m["src/drishti_rdp-wire.js"].RdpBridge, rdpArrowPage = __m["src/drishti_rdp-wire.js"].rdpArrowPage, rdpNdjsonPage = __m["src/drishti_rdp-wire.js"].rdpNdjsonPage, rdpFollow = __m["src/drishti_rdp-wire.js"].rdpFollow, rdpHubSubscribe = __m["src/drishti_rdp-wire.js"].rdpHubSubscribe;
@@ -1166,6 +1166,12 @@
     const CMP = { equals: '==', notEquals: '!=', lt: '<', lte: '<=', gt: '>', gte: '>=' };
     function nodeOf(id, f, kind) {
       const c = col(id), t = f.type || kind || 'text', o = f.op;
+      if (t === 'compound') {
+        const parts = (f.conditions || []).filter(Boolean).map((x) => nodeOf(id, x, kind));
+        if (!parts.length) { return null; }
+        if (parts.some((x) => !x)) { return f.join === 'or' ? null : all(parts.filter(Boolean)); }       // a condition that keeps every row: an or keeps every row, an and the rest
+        return all(parts, f.join === 'or' ? '||' : '&&');
+      }
       if (t === 'blank' || o === 'blank') { return blank(c); }
       if (o === 'notBlank') { return op('!', blank(c)); }
       if (t === 'set') {
@@ -1183,17 +1189,18 @@
         return op('has', c, lit(vs[0]));
       }
       if (t === 'number' || t === 'date' || t === 'decimal') {
-        const v = (x) => (t === 'date' ? lit(String(x).slice(0, 10), 'date') : t === 'decimal' && DECIMAL.test(String(x).trim()) ? lit(String(x).trim(), 'decimal') : lit(Number(x)));
+        const v = (x) => (t === 'date' ? lit(relativeDate(x) || String(x).slice(0, 10), 'date') : t === 'decimal' && DECIMAL.test(String(x).trim()) ? lit(String(x).trim(), 'decimal') : lit(Number(x)));
         if ((o || 'equals') === 'between') { return op('&&', op('>=', c, v(f.value)), op('<=', c, v(f.valueTo))); }
         if (!CMP[o || 'equals']) { throw new RdpError(0, { code: 'rdp.query.unsupported', message: 'no filter "' + o + '" for a ' + t + ' column', operation: String(o) }); }
         return op(CMP[o || 'equals'], c, v(f.value));
       }
-      const q = String(f.value === undefined || f.value === null ? '' : f.value).toLowerCase();
+      if (f.ignoreAccents) { throw new RdpError(0, { code: 'rdp.query.unsupported', message: 'a filter that ignores accents is the browser\'s', operation: String(o) }); }
+      const raw = String(f.value === undefined || f.value === null ? '' : f.value), q = f.caseSensitive ? raw : raw.toLowerCase(), cc = f.caseSensitive ? c : lower(c);
       switch (o || 'contains') {
-        case 'contains': case 'startsWith': case 'endsWith': return op(TEXT[o || 'contains'], lower(c), lit(q));
-        case 'notContains': return op('!', op('contains', lower(c), lit(q)));
-        case 'equals': return op('==', lower(c), lit(q));
-        case 'notEquals': return op('!=', lower(c), lit(q));
+        case 'contains': case 'startsWith': case 'endsWith': return op(TEXT[o || 'contains'], cc, lit(q));
+        case 'notContains': return op('!', op('contains', cc, lit(q)));
+        case 'equals': return op('==', cc, lit(q));
+        case 'notEquals': return op('!=', cc, lit(q));
         default: throw new RdpError(0, { code: 'rdp.query.unsupported', message: 'no text filter "' + o + '"', operation: String(o) });
       }
     }

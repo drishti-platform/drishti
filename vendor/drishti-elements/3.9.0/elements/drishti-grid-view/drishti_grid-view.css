@@ -127,8 +127,8 @@
 .dg-pinned-bottom .dg-cell { background: var(--d-surface-2); font-weight: 600; }
 .dg-hrow, .dg-row { display: flex; }
 .dg-gap { flex: none; }
-.dg-hcell { flex: none; position: relative; display: flex; align-items: center; gap: 4px; padding: 0 8px; overflow: hidden; white-space: nowrap; background: var(--d-surface-2);
-  color: var(--d-muted); font-weight: 600; border-bottom: 1px solid var(--d-border); border-right: 1px solid color-mix(in srgb, var(--d-border) 60%, transparent); }
+.dg-hcell { flex: none; position: relative; display: flex; align-items: center; gap: 4px; padding: 0 var(--dg-head-pad-x, var(--dg-pad-x, 8px)); overflow: hidden; white-space: nowrap; background: var(--dg-head-bg, var(--d-surface-2));
+  color: var(--d-muted); font-weight: 600; border-bottom: 1px solid var(--d-border); border-right: 1px solid var(--dg-col-line, color-mix(in srgb, var(--d-border) 60%, transparent)); }
 .dg-hcell.dg-leaf { cursor: pointer; }
 .dg-hcell.dg-leaf:hover { color: var(--d-ink); }
 .dg-hcell.dg-hgroup { color: var(--d-ink); }
@@ -146,16 +146,20 @@
 .dg-edge { box-shadow: -6px 0 8px -6px rgba(0, 0, 0, 0.45), -1px 0 0 var(--d-border); }
 .dg-area { position: relative; }
 .dg-rows { position: absolute; left: 0; }
-.dg-cell { flex: none; display: flex; align-items: center; padding: 0 8px; overflow: hidden; white-space: nowrap; background-color: var(--d-surface);
-  border-bottom: 1px solid color-mix(in srgb, var(--d-border) 55%, transparent); cursor: cell; }
-.dg[data-density="comfortable"] .dg-cell, .dg[data-density="comfortable"] .dg-hcell { padding: 0 12px; }
-.dg[data-density="terminal"] .dg-cell, .dg[data-density="terminal"] .dg-hcell { padding: 0 6px; }
+.dg-cell { flex: none; display: flex; align-items: center; padding: 0 var(--dg-pad-x, 8px); overflow: hidden; white-space: nowrap; background-color: var(--d-surface);
+  border-bottom: 1px solid var(--dg-row-line, color-mix(in srgb, var(--d-border) 55%, transparent)); cursor: cell; }
+.dg[data-density="comfortable"] .dg-cell { padding: 0 var(--dg-pad-x, 12px); }
+.dg[data-density="comfortable"] .dg-hcell { padding: 0 var(--dg-head-pad-x, var(--dg-pad-x, 12px)); }
+.dg[data-density="terminal"] .dg-cell { padding: 0 var(--dg-pad-x, 6px); }
+.dg[data-density="terminal"] .dg-hcell { padding: 0 var(--dg-head-pad-x, var(--dg-pad-x, 6px)); }
+.dg-scroll { font-size: var(--dg-font-size, inherit); }
+.dg-k-leaf.dg-odd:not(.dg-selected) .dg-cell:not(.dg-in-range):not(.dg-cf):not(.dg-flash-up):not(.dg-flash-down) { background-color: var(--dg-stripe, var(--d-surface)); }
 .dg-cell.dg-num { justify-content: flex-end; }
 .dg-cell.dg-list-open { align-items: flex-start; white-space: normal; padding-top: 3px; padding-bottom: 3px; }   /* an expanded list: the row is taller, the chips sit in the cell */
 .dg-text { overflow: hidden; text-overflow: ellipsis; }
 .dg-cell.dg-wrap { align-items: flex-start; white-space: normal; padding-top: 4px; padding-bottom: 4px; }   /* a wrapping column: its words break, the row grows (measureWrapped) */
 .dg-cell.dg-wrap .dg-text { overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-.dg-row:hover .dg-cell { box-shadow: inset 0 0 0 9999px var(--d-highlight); }
+.dg-row:hover .dg-cell { box-shadow: inset 0 0 0 9999px var(--dg-hover, var(--d-highlight)); }
 .dg-k-group .dg-cell, .dg-parent .dg-cell, .dg-k-total .dg-cell, .dg-k-footer .dg-cell { background-color: color-mix(in srgb, var(--d-surface-2) 70%, var(--d-bg-2)); font-weight: 600; }
 .dg-k-header .dg-cell { color: var(--d-muted); font-weight: 600; }
 .dg-k-grand .dg-cell { background-color: var(--d-bg-2); font-weight: 700; border-top: 1px solid var(--d-faint); }
@@ -163,7 +167,7 @@
 .dg-neg { color: var(--d-neg); }
 .dg-selected .dg-cell { background-color: color-mix(in srgb, var(--d-accent) 10%, var(--d-surface)); }
 .dg-cell.dg-in-range { background-color: color-mix(in srgb, var(--d-link) 20%, var(--d-surface)); }
-.dg-cell.dg-focus { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+.dg-cell.dg-focus { outline: 2px solid var(--dg-accent, var(--d-accent)); outline-offset: -2px; }
 .dg-nadd .dg-text { text-decoration: underline dotted color-mix(in srgb, var(--d-accent) 70%, transparent); text-underline-offset: 3px; }
 .dg-tw { display: inline-block; width: 16px; flex: none; text-align: center; color: var(--d-faint); cursor: pointer; font-family: var(--d-font-mono); }
 .dg-tw:hover { color: var(--d-accent); }

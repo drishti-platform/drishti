@@ -18,12 +18,12 @@
 
 The grid's look: Grid and &lt;drishti-grid&gt; in three layouts and three densities, the menus and the status bar, the wells UI, cell editors and cell drawings, Explain, the rule builder and saved views
 
-Bundle `elements/drishti-grid-view/drishti_grid_view.js`, global `Drishti.elements.grid_view`, declarations `elements/drishti-grid-view/drishti-grid-view.d.ts`; layer 5, stability stable, since 3.7.0, bundle 223,427 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-view/drishti_grid_view.js`, global `Drishti.elements.grid_view`, declarations `elements/drishti-grid-view/drishti-grid-view.d.ts`; layer 5, stability stable, since 3.7.0, bundle 232,436 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
 | Requires | [`drishti-kernel`](drishti-kernel.md), [`drishti-values`](drishti-values.md), [`drishti-visual`](drishti-visual.md), [`drishti-inputs-core`](drishti-inputs-core.md), [`drishti-inputs-forms`](drishti-inputs-forms.md), [`drishti-grid-model`](drishti-grid-model.md), [`drishti-inputs-dates`](drishti-inputs-dates.md), [`drishti-inputs-code`](drishti-inputs-code.md) |
-| Asks the registry for (needs) | `grid.band` |
+| Asks the registry for (needs) | `grid.band`, `grid.clipboard`, `grid.fill` |
 | Custom elements | `<drishti-grid>` |
 
 ## drishti_grid-fields.js
@@ -622,11 +622,11 @@ Returns `void`.
 
 ### `sparklineCell(o)`
 
-A cell renderer drawing the cell's series (an array of numbers: the value, or the row's field) as a sparkline.
+A cell renderer drawing the cell's series (an array of numbers: the value, or the row's field) as a sparkline. `kind` picks the line (the default), an area, columns or win/loss squares; `markers` marks the last point, the extremes or every point; the figures are tooltips.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `[o]` | `CellDrawOptions & {values: (string\|function(Object): number[]), limit: (number\|string\|function(Object): number)}` | values: the row's field or a function (default: the cell's own value) |
+| `[o]` | `CellDrawOptions & {values: (string\|function(Object): number[]), limit: (number\|string\|function(Object): number), kind: string, markers: (string\|boolean), format: function(number): string}` | kind: 'line' \| 'area' \| 'column' \| 'winloss'; markers: 'last' \| 'extremes' \| 'all'; format: how a figure reads in a tooltip (default: the number) |
 
 Returns `function({value: *, text: string, row: Object, doc: Document}): ?Node`.
 
@@ -1159,6 +1159,17 @@ Pastes tab-separated text (from Excel) at the focus, or fills the selected range
 
 Returns `Promise&lt;Object&gt;} {transaction, pasted, skipped, problems`.
 
+#### `Grid.pasteRows(rows, text)`
+
+Pastes cells (the rows read from an HTML table, else the tab-separated text) at the focus or over the selected ranges; one transaction.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rows` | `?string[][]` |  |
+| `text` | `string` | used when rows is null |
+
+Returns `Promise&lt;Object&gt;} {transaction, pasted, skipped, problems`.
+
 #### `Grid.resolveProposal(proposalId, decision)`
 
 A four-eyes proposal of an edit was decided: approved keeps the values, rejected puts them back.
@@ -1188,6 +1199,26 @@ Changes the layout: 'wells', 'panel' or 'terminal'.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `layout` | `('wells'\|'panel'\|'terminal')` |  |
+
+Returns `void`.
+
+#### `Grid.setTheme(params)`
+
+Sets theme parameters of this grid only, with no reload (spacing, headSpacing, fontSize, rowLine, columnLine, stripe, hover, headBackground, accent; null clears one). Throws on a name or a value that is not allowed.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `params` | `Object&lt;string, (string\|number\|null)&gt;` |  |
+
+Returns `void`.
+
+#### `Grid.setRowHeight(px)`
+
+Sets a row height of any size (16 to 160 px) in place of the density's; null goes back to the density's.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `px` | `?number` |  |
 
 Returns `void`.
 
@@ -1448,6 +1479,8 @@ Everything GridModel takes (columns, rows or datasource, serverPivot, explain, c
 | `[fitRows]` | `number` | the host as tall as its rows, up to this many (then it scrolls): a screen's small table |
 | `[pinnedTopRows]` | `Object[]` | rows kept under the headings as the others scroll (a spreadsheet's header rows): drawn by the columns' formats, classes and renderers, not sorted, filtered or counted; a click is pinnedCellClicked |
 | `[pinnedBottomRows]` | `Object[]` | rows kept under the body as the others scroll (a grand total the server computed, a footer note): drawn as pinnedTopRows are, in the same columns, not sorted, filtered or counted; a click is pinnedCellClicked with where 'bottom' |
+| `[exportServer]` | `function(Object): *` | the host's function that makes the workbook on its server (every row): it gets the state and the shown columns (GridModel.exportOnServer) and answers with the bytes; the menu's styled workbook uses it when it is given |
+| `[exportTitle]` | `string` | the title row of the styled workbook (merged across the columns) |
 | `[stickyGroups]` | `boolean` | a grouped grid keeps the group rows above the first row in view under the headings (one per level; the grid's own rows, no figure computed; a click scrolls to the group): the part drishti-grid-groups is loaded on first use |
 | `[groupFooters]` | `boolean` | a footer row closes each open group (client rows): the group's own figures under its rows, its first cell "Total" and the member; nothing is summed again (the figures are the group row's). A footer is not selectable |
 | `[groupFooterLabel='Total']` | `string` | the word before the member in a footer's first cell |
@@ -1455,6 +1488,7 @@ Everything GridModel takes (columns, rows or datasource, serverPivot, explain, c
 | `[grandTotalRow]` | `('top'\|'bottom')` | a grand row pinned over or under the rows: its figures are grandTotal (the host's) or, for server rows, the grandTotal of the top level's answer; the grid sums none of it |
 | `[grandTotal]` | `Object` | the grand row's figures by column field (a missing first-column value is grandTotalLabel) |
 | `[grandTotalLabel='Total']` | `string` | the grand row's first cell when its figures leave it empty |
+| `[fillHandle]` | `boolean` | a handle at the corner of the selected range drags the cells on as a series (numbers by their step, dates by days) or a copy, four ways, and Ctrl+D / Ctrl+R copy the first row or column through the range; one undo step; the part drishti-grid-fill is loaded on first use |
 | `[getRowClass]` | `function(Object): ?string` | more classes for a leaf's row from its data |
 | `[getRowData]` | `function(Object): ?Object&lt;string, *&gt;` | data-* attributes for a leaf's row ({key: 'A-1'}: data-key) |
 | `[chrome=true]` | `boolean` | false: the grid without its layout's chrome (no command line, toolbar, wells or function keys; the status bar and Explain stay), for a small table inside a screen that has its own command line and keys |

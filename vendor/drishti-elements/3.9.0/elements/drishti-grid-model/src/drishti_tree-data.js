@@ -35,6 +35,29 @@ import { SEP } from './drishti_pivot.js';
  */
 
 /**
+ * The paths of rows that name their parent (getParentId(row): the parent's row id, or null/undefined/'' for a top row): each row's path is its ancestors' ids
+ * and its own. A parent that is not among the rows makes the row a top row. A row that is its own ancestor is refused.
+ * @param {Object} model the ClientRowModel (rows, getRowId, getParentId)
+ * @returns {string[][]} by row number
+ */
+export function parentPaths(model) {
+  const rows = model.rows, ids = rows.map((r, i) => String(model.getRowId(r, i))), at = new Map();
+  ids.forEach((id, i) => { if (at.has(id)) { throw new Error('tree data: two rows have the id ' + id); } at.set(id, i); });
+  const out = new Array(rows.length), busy = new Set();
+  const pathOf = (i) => {
+    if (out[i]) { return out[i]; }
+    if (busy.has(i)) { throw new Error('tree data: the row ' + ids[i] + ' is its own ancestor'); }
+    busy.add(i);
+    const pid = model.getParentId(rows[i]), j = pid === null || pid === undefined || pid === '' ? undefined : at.get(String(pid));
+    out[i] = (j === undefined ? [] : pathOf(j)).concat([ids[i]]);
+    busy.delete(i);
+    return out[i];
+  };
+  for (let i = 0; i < rows.length; i++) { pathOf(i); }
+  return out;
+}
+
+/**
  * Builds the tree over the rows in sort order, keeping the rows that pass the filter and every node above them.
  * @param {Object} model the ClientRowModel (rows, columns, getDataPath, clientAggregation, value)
  * @param {Uint32Array} order every row number, sorted
@@ -42,6 +65,7 @@ import { SEP } from './drishti_pivot.js';
  * @returns {{nodes: TreeNode[], root: TreeNode, byKey: Map<string, TreeNode>, view: Uint32Array}} view: the rows kept, in tree order
  */
 export function buildTree(model, order, test) {
+  const paths = model.getParentId ? parentPaths(model) : null;
   const nodes = [], byKey = new Map(), root = { id: -1, path: [], depth: -1, row: -1, children: [], keep: false };
   const node = (path) => {
     const key = path.join(SEP);
@@ -55,7 +79,7 @@ export function buildTree(model, order, test) {
     return n;
   };
   for (let i = 0; i < order.length; i++) {
-    const r = order[i], p = model.getDataPath(model.rows[r]);
+    const r = order[i], p = paths ? paths[r] : model.getDataPath(model.rows[r]);
     if (!Array.isArray(p) || !p.length) { throw new Error('tree data: getDataPath gave no path for row ' + r); }
     const n = node(p.map(String));
     if (n.row >= 0) { throw new Error('tree data: two rows have the path ' + p.join(' / ')); }
@@ -65,8 +89,16 @@ export function buildTree(model, order, test) {
   for (let i = 0; i < order.length; i++) { at.set(order[i], i); }
   const rank = (n) => { let r = n.row >= 0 ? at.get(n.row) : Infinity; n.children.forEach((c) => { const x = rank(c); if (n.row < 0 && x < r) { r = x; } }); n.children.sort((x, y) => x.rank - y.rank); n.rank = r; return r; };
   rank(root);
-  const keep = (n) => { let k = n.row >= 0 && (!test || test(model.rows[n.row])); n.children.forEach((c) => { if (keep(c)) { k = true; } }); n.keep = k; return k; };
-  root.children.forEach(keep);
+  // a row that passes keeps the nodes above it; with the filter mode 'descendants' it keeps what is below it as well
+  const below = model.treeFilterMode === 'descendants';
+  const keep = (n, under) => {
+    const hit = n.row >= 0 && (!test || test(model.rows[n.row]));
+    let k = hit || under;
+    n.children.forEach((c) => { if (keep(c, below && (under || hit))) { k = true; } });
+    n.keep = k;
+    return k;
+  };
+  root.children.forEach((c) => keep(c, false));
   const prune = (n) => { n.children = n.children.filter((c) => c.keep); n.children.forEach(prune); };
   prune(root);
   const view = [];
@@ -81,8 +113,8 @@ function figures(model, nodes) {
   const valueCols = model.columns.all().filter((c) => c.aggFunc && c.type === 'number');
   const rowsUnder = (n, out) => { if (n.row >= 0) { out.push(n.row); } n.children.forEach((c) => rowsUnder(c, out)); return out; };
   nodes.forEach((n) => {
-    if (n.row >= 0 || !n.children.length) { return; }
-    const rows = [];
+    if ((n.row >= 0 && !model.treeRollup) || !n.children.length) { return; }
+    const rows = n.row >= 0 ? [n.row] : [];                 // a node with a row of its own counts it too when the figures roll up
     n.children.forEach((c) => rowsUnder(c, rows));
     valueCols.forEach((c) => {
       const f = aggFunc(c.aggFunc);
@@ -115,8 +147,8 @@ export function flattenTree(model) {
  * @returns {Object} a DisplayRow with tree: true and treeKey
  */
 export function treeRow(model, n) {
-  const row = n.row >= 0 ? model.rows[n.row] : null, key = n.path[n.path.length - 1];
+  const row = n.row >= 0 ? model.rows[n.row] : null, key = row && model.treeLabel ? String(model.treeLabel(row)) : n.path[n.path.length - 1];
   if (!n.children.length) { return { kind: 'leaf', tree: true, treeKey: key, id: model.getRowId(row, n.row), depth: n.depth, row: row, index: n.row, path: n.path }; }
   return { kind: 'group', tree: true, treeKey: key, id: row ? model.getRowId(row, n.row) : 'group:' + n.path.join(SEP), depth: n.depth, row: row, index: n.row >= 0 ? n.row : undefined,
-    field: null, value: key, path: n.path, expanded: model.isExpanded(n.path), aggregates: row ? null : n.aggregates, pendingServer: row ? [] : n.pendingServer };
+    field: null, value: key, path: n.path, expanded: model.isExpanded(n.path), aggregates: row && !model.treeRollup ? null : n.aggregates, pendingServer: row && !model.treeRollup ? [] : n.pendingServer };
 }

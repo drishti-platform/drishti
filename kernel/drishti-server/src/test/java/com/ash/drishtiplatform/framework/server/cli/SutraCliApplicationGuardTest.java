@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.server.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ash.drishtiplatform.framework.server.SutraCliApplication;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashSet;

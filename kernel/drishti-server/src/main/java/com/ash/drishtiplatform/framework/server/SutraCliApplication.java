@@ -13,10 +13,9 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.cli;
+package com.ash.drishtiplatform.framework.server;
 
 import com.ash.drishtiplatform.framework.engine.EngineConfiguration;
-import com.ash.drishtiplatform.framework.server.PackRegistryConfiguration;
 import org.springframework.context.annotation.Import;
 
 /**

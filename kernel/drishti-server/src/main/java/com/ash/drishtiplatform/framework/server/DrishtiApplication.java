@@ -97,7 +97,7 @@ public class DrishtiApplication {
         com.ash.drishtiplatform.framework.common.JvmTempDir.ensureExists();   // -Djava.io.tmpdir=<data>/tmp/server may name a folder a fresh clone lacks
         if (com.ash.drishtiplatform.framework.server.cli.CliLauncher.isCli(args)) {            // `sutra lint|test|shape|design|preview <path>`: no web server
             // no server temp folder under the data folder: the command's scratch folder is made in the JVM's temp folder (or DRISHTI_TMP_DIR)
-            System.exit(runCommand(() -> com.ash.drishtiplatform.framework.server.cli.CliLauncher.launch(com.ash.drishtiplatform.framework.server.cli.SutraCliApplication.class, args, System.out, System.err)));
+            System.exit(runCommand(() -> com.ash.drishtiplatform.framework.server.cli.CliLauncher.launch(SutraCliApplication.class, args, System.out, System.err)));
         }
         if (com.ash.drishtiplatform.framework.server.cli.ModuleCli.isCli(args)) {            // `module verify|inspect|visual PATH` (tools/drishti.py module): no Spring, no web server
             System.exit(runCommand(() -> com.ash.drishtiplatform.framework.server.cli.ModuleCli.run(args, System.out, System.err)));

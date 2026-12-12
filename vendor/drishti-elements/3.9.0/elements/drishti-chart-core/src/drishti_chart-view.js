@@ -32,6 +32,8 @@ import { FrameBar, frameValues, frameRows, reducedMotion } from './drishti_chart
 import { Studio } from './drishti_chart-studio.js';
 import { ChartIO } from './drishti_chart-io.js';
 
+
+let chartLinks = 0;
 /** Every event a chart emits (on chart.events and as DOM events drishti:<kebab-name> on its element). */
 export const CHART_EVENTS = Object.freeze(['rendered', 'markClicked', 'selectionChanged', 'legendToggled', 'zoomChanged', 'explainOpened', 'explainShown', 'exported',
   'tableToggled', 'dataUpdated', 'modeChanged', 'densityChanged', 'kindChanged', 'levelChanged', 'metricChanged', 'placeSelected', 'pointerMoved',
@@ -47,7 +49,7 @@ export const CHART_MODES = Object.freeze(['card', 'studio']);
  * @property {('comfortable'|'compact'|'terminal')} [density='compact']
  * @property {function(Object): Promise<*>} [explain] the Explain hook (the grid's): a mark's context ({kind, title, series, field, value,
  *   category, rows, ids}) to an ExplainResult, words or an element
- * @property {{channel: string, bus: Object}} [link] linked selection: the bus (default drishti-core's) and the channel a grid shares
+ * @property {{channel: string, bus: Object}} [link] linked selection: the bus (default drishti-core's) and the channel a grid shares; also coordinator (a drishti-linked LinkCoordinator: the selection then goes to its selectIds, channel = group) and id (the chart's panel id on it)
  * @property {function(string): Promise<Object>} [fetch] reads a spec's data.source (default: fetch, same origin, JSON)
  * @property {Object} [echarts] the engine (default window.echarts)
  * @property {string} [mapsBase] the folder of the map shapes (default: vendor/echarts/maps/ beside the elements folder the core bundle was loaded from; else required)
@@ -90,7 +92,8 @@ export class Chart extends ChartIO {
     this.mode = CHART_MODES.indexOf(this.o.mode) >= 0 ? this.o.mode : 'card';
     this.density = this.o.density;
     this.mount();
-    if (this.o.link) { this.offLink = this.bus.on(selectionTopic(this.o.link.channel), (p) => { if (p && p.source !== this) { this.setSelection(p.ids, { silent: true }); } }); }
+    if (this.o.link) { this.linkId = this.o.link.id || 'chart-' + (++chartLinks); }
+    if (this.o.link) { this.offLink = this.bus.on(selectionTopic(this.o.link.channel), (p) => { if (p && p.source !== this && (!this.o.link.coordinator || p.source !== this.linkId)) { this.setSelection(p.ids, { silent: true }); } }); }
     this.watch = new this.win.MutationObserver(() => this.draw());
     this.watch.observe(this.doc.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
     this.ready = this.load();
@@ -397,7 +400,10 @@ export class Chart extends ChartIO {
     this.selected = next;
     this.draw();
     this.emit('selectionChanged', { ids: Array.from(next), source: o && o.silent ? 'link' : 'chart' });
-    if (this.o.link && !(o && o.silent)) { this.bus.emit(selectionTopic(this.o.link.channel), { channel: this.o.link.channel, ids: Array.from(next), source: this }); }
+    if (this.o.link && !(o && o.silent)) {
+      const lk = this.o.link;
+      if (lk.coordinator) { lk.coordinator.selectIds(lk.channel, Array.from(next), this.linkId, lk.panel); } else { this.bus.emit(selectionTopic(lk.channel), { channel: lk.channel, ids: Array.from(next), source: this }); }
+    }
   }
 
   /**

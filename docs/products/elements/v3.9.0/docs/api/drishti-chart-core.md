@@ -18,7 +18,7 @@
 
 The chart's core: one engine-neutral spec over the vendored ECharts (the spec and its checks, the axis kinds, layers and the map kind, the card and studio modes, the map's ranking and table modes), Explain on any mark, the data table, export, linked selection and live updates, and &lt;drishti-chart&gt;
 
-Bundle `elements/drishti-chart-core/drishti_chart_core.js`, global `Drishti.elements.chart_core`, declarations `elements/drishti-chart-core/drishti-chart-core.d.ts`; layer 3, stability stable, since 3.7.0, bundle 146,784 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-core/drishti_chart_core.js`, global `Drishti.elements.chart_core`, declarations `elements/drishti-chart-core/drishti-chart-core.d.ts`; layer 3, stability stable, since 3.7.0, bundle 147,100 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -1329,7 +1329,7 @@ Links a drishti-grid (the Grid, the element's grid, or its GridModel) to a selec
 | Parameter | Type | Meaning |
 |---|---|---|
 | `grid` | `Object` |  |
-| `o` | `{channel: string, bus: Object}` | the channel the charts share; bus default drishti-core's |
+| `o` | `{channel: string, bus: Object}` | the channel the charts share; bus default drishti-core's; also coordinator (a drishti-linked LinkCoordinator, handed in by the page): the grid's selection then goes to its selectIds (channel = group), the old topic is emitted from there; id: the grid's panel id on it (default made here); panel: {entry, view, ask} for the coordinator when the grid is new to it |
 
 Returns `function(): void`: unlinks.
 
@@ -1504,7 +1504,7 @@ The options of a chart (the spec says what to draw; these say how it lives in it
 | `[mode='card']` | `('card'\|'studio')` |  |
 | `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` |  |
 | `[explain]` | `function(Object): Promise&lt;*&gt;` | the Explain hook (the grid's): a mark's context ({kind, title, series, field, value, category, rows, ids}) to an ExplainResult, words or an element |
-| `[link]` | `{channel: string, bus: Object}` | linked selection: the bus (default drishti-core's) and the channel a grid shares |
+| `[link]` | `{channel: string, bus: Object}` | linked selection: the bus (default drishti-core's) and the channel a grid shares; also coordinator (a drishti-linked LinkCoordinator: the selection then goes to its selectIds, channel = group) and id (the chart's panel id on it) |
 | `[fetch]` | `function(string): Promise&lt;Object&gt;` | reads a spec's data.source (default: fetch, same origin, JSON) |
 | `[echarts]` | `Object` | the engine (default window.echarts) |
 | `[mapsBase]` | `string` | the folder of the map shapes (default: vendor/echarts/maps/ beside the elements folder the core bundle was loaded from; else required) |

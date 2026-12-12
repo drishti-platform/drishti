@@ -23,8 +23,8 @@
 export const MANIFEST = Object.freeze(expand({
   "elements": "3.9.0",
   "libraries": {
-    "drishti-app": {"requires": ["drishti-kernel", "drishti-values", "drishti-keys", "drishti-resize"], "css": ["css/drishti_command-palette.css", "css/drishti_dock.css", "css/drishti_shell.css", "css/drishti_asof.css"]},
-    "drishti-core": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-keys", "drishti-resize", "drishti-app"], "css": ["css/drishti_tokens.css", "css/drishti_resize.css", "css/drishti_chips.css", "css/drishti_states.css", "css/drishti_command-palette.css", "css/drishti_dock.css", "css/drishti_shell.css", "css/drishti_asof.css", "css/drishti_figure.css", "css/drishti_toast.css"], "legacy": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-keys", "drishti-resize", "drishti-app"]},
+    "drishti-app": {"requires": ["drishti-kernel", "drishti-values", "drishti-keys", "drishti-resize"], "css": ["css/drishti_command-palette.css", "css/drishti_dock.css", "css/drishti_shell.css", "css/drishti_asof.css", "css/drishti_asof-strip.css"]},
+    "drishti-core": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-keys", "drishti-resize", "drishti-app"], "css": ["css/drishti_tokens.css", "css/drishti_resize.css", "css/drishti_chips.css", "css/drishti_states.css", "css/drishti_command-palette.css", "css/drishti_dock.css", "css/drishti_shell.css", "css/drishti_asof.css", "css/drishti_asof-strip.css", "css/drishti_figure.css", "css/drishti_toast.css"], "legacy": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-keys", "drishti-resize", "drishti-app"]},
     "drishti-kernel": {"css": ["css/drishti_tokens.css", "css/drishti_toast.css"]},
     "drishti-keys": {"requires": ["drishti-kernel"]},
     "drishti-modules": {"requires": ["drishti-kernel"], "css": ["css/drishti_states.css", "css/drishti_modules.css"]},
@@ -54,7 +54,7 @@ export const MANIFEST = Object.freeze(expand({
     "drishti-tree-sequence": {"entry": "drishti-tree-sequence/src/drishti_sequence.js", "requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-tree-core", "drishti-tree-spans"], "css": ["elements/drishti-tree-sequence/drishti_tree-sequence.css"], "provides": {"tree.part": ["sequence"]}},
     "drishti-tree-spans": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-tree-core"], "css": ["elements/drishti-tree-spans/drishti_tree-spans.css"]},
     "drishti-designer": {"requires": ["drishti-kernel", "drishti-values", "drishti-keys", "drishti-inputs-core", "drishti-inputs-forms", "drishti-inputs-code", "drishti-tree-core"], "css": ["elements/drishti-designer/drishti_designer.css"]},
-    "drishti-linked": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"]},
+    "drishti-linked": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"], "css": ["elements/drishti-linked/drishti_linked.css"]},
     "drishti-data": {"requires": ["drishti-core", "drishti-data-core", "drishti-data-rdp", "drishti-kernel", "drishti-values"], "legacy": ["drishti-data-core", "drishti-data-rdp"]},
     "drishti-data-core": {"requires": ["drishti-kernel", "drishti-values"]},
     "drishti-data-rdp": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"]},
@@ -80,6 +80,8 @@ export const MANIFEST = Object.freeze(expand({
     "drishti-views-kinds": {"requires": ["drishti-kernel", "drishti-values", "drishti-views-core"]},
     "drishti-views-shell": {"entry": "drishti-views-shell/src/drishti_shell.js", "requires": ["drishti-kernel", "drishti-views-core"], "css": ["elements/drishti-views-shell/drishti_views-shell.css"], "needs": ["views.part"], "provides": {"views.part": ["shell"]}},
     "drishti-views-spec": {},
+    "drishti-linked-brush": {"entry": "drishti-linked-brush/src/drishti_brush-entry.js", "requires": ["drishti-kernel", "drishti-linked"], "css": ["elements/drishti-linked-brush/drishti_linked-brush.css"], "provides": {"linked.part": ["brush"]}},
+    "drishti-linked-chips": {"entry": "drishti-linked-chips/src/drishti_chips-entry.js", "requires": ["drishti-kernel", "drishti-linked"], "css": ["elements/drishti-linked-chips/drishti_linked-chips.css"], "provides": {"linked.part": ["chips"]}},
     "drishti-views-board": {"entry": "drishti-views-board/src/drishti_board.js", "requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-views-core"], "css": ["elements/drishti-views-board/drishti_views-board.css"], "provides": {"views.part": ["board"]}},
     "drishti-views-dense": {"entry": "drishti-views-dense/src/drishti_dense.js", "requires": ["drishti-kernel", "drishti-views-core"], "provides": {"views.part": ["dense"]}},
     "drishti-views-makers": {"entry": "drishti-views-makers/src/drishti_makers.js", "requires": ["drishti-kernel", "drishti-values", "drishti-views-core", "drishti-views-kinds"], "uses": ["drishti-grid-columnar"], "provides": {"views.part": ["makers"]}},

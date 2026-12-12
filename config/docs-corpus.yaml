@@ -388,6 +388,8 @@ files:
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-kernel.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-keys.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-linked.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-linked-brush.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-linked-chips.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-maps.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-modules.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-resize.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}

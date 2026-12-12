@@ -1,0 +1,56 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The chip strip, the Filtered-by badge and the re-asking state (drishti-linked-chips). Tokens only. */
+.dl-badge { display: inline-flex; flex: 0 1 auto; min-width: 0; max-width: 16rem; align-items: center; border: 1px solid var(--d-border); border-radius: 999px; padding: 0 var(--d-sp-8, 8px); font: inherit; font-size: 0.85em; line-height: 1.3; cursor: pointer;
+  color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 10%, var(--d-surface)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-badge[hidden] { display: none; }
+.dl-badge:hover { border-color: var(--d-accent); }
+.dl-badge:focus-visible, .dl-chip:focus-visible, .dl-act:focus-visible, .dl-more-btn:focus-visible, .dl-zero-clear:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dl-badge.dl-warn-badge { color: var(--d-warn); background: color-mix(in srgb, var(--d-warn) 12%, var(--d-surface)); }
+.dl-asking-tag { position: absolute; top: var(--d-sp-4, 4px); right: var(--d-sp-8, 8px); z-index: 4; padding: 0 var(--d-sp-8, 8px); border-radius: 999px; font-size: 0.85em; line-height: 1.7; pointer-events: none;
+  color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 10%, var(--d-surface)); border: 1px solid var(--d-accent); }
+.dl-asking-tag[hidden] { display: none; }
+.dv-panel { position: relative; }
+.dl-zero { display: flex; gap: var(--d-sp-8, 8px); align-items: center; padding: var(--d-sp-6, 6px) var(--dv-pad, 8px); color: var(--d-ink); }
+.dl-zero[hidden] { display: none; }
+.dl-zero-clear { font: inherit; padding: 0 var(--d-sp-10, 10px); border: 1px solid var(--d-border); border-radius: var(--d-radius-4, 4px); background: var(--d-surface); color: var(--d-ink); cursor: pointer; }
+
+/* ---- S2: the chip strip (Set 1): one fixed row, never wrapping ---- */
+.dl-strip { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--d-sp-8, 8px); box-sizing: border-box; min-height: 2.5rem; width: 100%; padding: var(--d-sp-4, 4px) var(--d-sp-8, 8px); position: relative;
+  grid-column: 1 / -1; border: 1px solid var(--d-border); border-radius: var(--d-radius-4, 4px); background: var(--d-surface); color: var(--d-ink); overflow: visible; }
+.dl-chips { display: flex; flex-wrap: nowrap; gap: 6px; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.dl-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--d-muted); }
+.dl-hint[hidden], .dl-more-btn[hidden], .dl-chip[hidden] { display: none; }
+.dl-chip { display: inline-flex; gap: var(--d-sp-4, 4px); align-items: center; flex: 0 1 auto; min-width: 0; max-width: 22rem; border: 1px solid var(--d-border); border-radius: 999px; padding: 0 var(--d-sp-8, 8px); font: inherit; line-height: 1.8; cursor: pointer;
+  color: var(--d-ink); background: var(--d-surface-2, var(--d-surface)); white-space: nowrap; }
+.dl-chip:hover { border-color: var(--d-accent); }
+.dl-measure .dl-chip { flex: none; }
+.dl-mode { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--d-accent); flex: none; }
+.dl-chip-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dl-mode-mixed { border-style: dashed; }
+.dl-more-btn, .dl-act { flex: none; font: inherit; padding: 0 var(--d-sp-8, 8px); line-height: 1.8; border: 1px solid var(--d-border); border-radius: var(--d-radius-4, 4px); background: var(--d-surface); color: var(--d-ink); cursor: pointer; white-space: nowrap; }
+.dl-strip-acts { display: inline-flex; gap: 4px; flex: none; }
+.dl-act { display: inline-flex; gap: 4px; align-items: center; }
+.dl-act.dl-off { color: var(--d-muted); border-style: dashed; cursor: default; }
+.dl-strip .dl-pop { top: 100%; right: 0; margin-top: 4px; }
+.dl-effects { list-style: none; margin: var(--d-sp-6, 6px) 0; padding: 0; display: grid; gap: 4px; }
+.dl-eff { display: flex; gap: var(--d-sp-6, 6px); align-items: baseline; flex-wrap: wrap; }
+.dl-eff-panel { font-weight: 600; }
+.dl-eff-word { color: var(--d-ink); }
+.dl-eff-not-filtered .dl-eff-word, .dl-eff-refused .dl-eff-word { color: var(--d-warn); }
+.dl-from { margin: 0; color: var(--d-muted); }
+@media (max-width: 40rem) { .dl-badge { max-width: 100%; flex-basis: 100%; order: 6; } .dl-lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .dl-act { padding: 0 var(--d-sp-10, 10px); }
+  .dl-chip { max-width: 12rem; } .dl-hint { font-size: 0.85em; } }

@@ -100,6 +100,8 @@ let counter = 0;
  *   past value marks the view historical (dv-historical, a banner line, the historical event) and, when it says actionsDisabled, refuses what writes (the
  *   blocked event); handle.past is the state (set(on, {value, actionsDisabled}) by hand). A ViewModel with historical: true starts so
  * @property {import('./drishti_views-live.js').LiveOptions} [live] the view's live stream over drishti-events (subscribed after the first paint)
+ * @property {{panel: function(Object, Object): void, gone: function(string): void}} [linked] a linked painter (drishti-linked's linkedPainter): the view calls panel(frame, panel) each
+ *   time it draws a panel and gone(id) when the panel leaves; it registers the panel with the page's coordinator and draws the panel's marks. This library never imports drishti-linked
  * @property {(string|Object<string, *>|boolean)} [controls] the view's controls (ViewModel.controls) are drawn by the painter with drishti-inputs' components
  *   (in the bar under the title line, a side bar or a panel's header); a query text ("legs=2&ctl.when=2026-01-01..") or an object gives the values the
  *   reader had set (sent with every bind and added to a view's address); false: none drawn (the host draws its own and calls change()). A pick runs the
@@ -170,6 +172,7 @@ export class ViewHandle {
       frame: (c, p) => new PanelFrame(c, p),                      // a panel's own frame in a context (a group draws its panels in frames of their own)
       routeHref: (ref) => (o.links && typeof o.links.route === 'function' ? safeHref(o.links.route(ref)) : null),      // contract 1.5: host hook: the address of a RouteRef; the painter never builds one
       route: (ref) => self.emit('route', { route: ref }),                                                                // the cancelable route event: the host navigates; false when a listener cancelled it
+      linked: o.linked && typeof o.linked.panel === 'function' ? o.linked : null,              // options.linked: a painter from drishti-linked (it registers each panel with the coordinator and draws its marks); this library never imports it
       styles: (name) => self.styles(name),
       emit: (name, detail) => self.emit(name, detail),
       selecting: (id) => !!(self.vm && Array.isArray(self.vm.selects) && self.vm.selects.some((x) => x && String(x.panel) === String(id) && x.by)),

@@ -18,7 +18,7 @@
 
 The grid: its engine (columns, row models, virtual scrolling, pivot, selection, export, keyboard) and its look (Grid and &lt;drishti-grid&gt; in three layouts and three densities), cell editing with undo, paste, write-back and four eyes, and the AG Grid-style adapter (createGridFromAgOptions)
 
-Bundle `elements/drishti-grid/drishti_grid.js`, global `Drishti.elements.grid`, declarations `elements/drishti-grid/drishti-grid.d.ts`; layer 7, stability stable, since before 3.7.0, bundle 613,207 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid/drishti_grid.js`, global `Drishti.elements.grid`, declarations `elements/drishti-grid/drishti-grid.d.ts`; layer 7, stability stable, since before 3.7.0, bundle 613,320 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

@@ -151,6 +151,7 @@ export class FilterModelBar {
  * @property {FilterField[]} fields
  * @property {Object} [model] the filters at the start
  * @property {Object} [bus] the drishti-core EventBus it emits on (default: the page's shared bus)
+ * @property {Object} [coordinator] a drishti-linked LinkCoordinator (its setFilterModel, channel = group, instead of the bus)
  * @property {string} [channel] the filter channel's name (default 'default'); the topic is 'ui.filter.<channel>' (filterTopic)
  * @property {boolean} [quick=true] the quick-search field
  * @property {string} [asOf] the business date date presets count from
@@ -205,7 +206,8 @@ export class FilterBar extends InputBase {
     this.render();
     const p = this.state.payload();
     this.emit('change', p);
-    this.bus.emit(filterTopic(this.o.channel), Object.assign({ source: this.id }, p));
+    const c = this.o.coordinator;
+    if (c) { c.setFilterModel(this.o.channel, p, this.id); } else { this.bus.emit(filterTopic(this.o.channel), Object.assign({ source: this.id }, p)); }
     if (words) { announce(words); }
   }
 

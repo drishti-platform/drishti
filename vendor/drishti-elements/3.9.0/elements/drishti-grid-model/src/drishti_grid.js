@@ -312,12 +312,13 @@ export class GridModel extends GridModelBase {
    * filters on this grid's columns (by id or field) become its filter model, and its quick filter the grid's; filters on fields this
    * grid has not are left out.
    * @param {EventBus} bus drishti-core's bus (the page's shared bus, or the filter bar's)
-   * @param {{channel: string, source: string}} [o] channel default 'default' (the filter channel's name, not the topic); source: follow only the bar of this id
+   * @param {{channel: string, source: string}} [o] channel default 'default' (the filter channel's name, not the topic); source: follow only the bar of this id; also coordinator (a drishti-linked LinkCoordinator, heard instead of the bus)
    * @returns {function(): void} stops following
    */
   followFilters(bus, o) {
     o = o || {};
-    return bus.on(filterTopic(o.channel), (p) => {
+    const on = o.coordinator ? (f) => o.coordinator.onFilterModel(o.channel || 'default', f) : (f) => bus.on(filterTopic(o.channel), f);
+    return on((p) => {
       if (!p || (o.source && p.source !== o.source)) { return; }
       const known = {};
       Object.keys(p.model || {}).forEach((k) => { const c = this.columns.get(k) || this.columns.all().find((x) => x.field === k); if (c) { known[c.id] = p.model[k]; } });

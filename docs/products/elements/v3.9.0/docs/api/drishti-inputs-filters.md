@@ -18,7 +18,7 @@
 
 The filter bar, the query builder and the what-if controls
 
-Bundle `elements/drishti-inputs-filters/drishti_inputs_filters.js`, global `Drishti.elements.inputs_filters`, declarations `elements/drishti-inputs-filters/drishti-inputs-filters.d.ts`; layer 4, stability stable, since 3.7.0, bundle 28,400 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-inputs-filters/drishti_inputs_filters.js`, global `Drishti.elements.inputs_filters`, declarations `elements/drishti-inputs-filters/drishti-inputs-filters.d.ts`; layer 4, stability stable, since 3.7.0, bundle 28,504 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -310,6 +310,7 @@ A field the bar may filter.
 | `fields` | `FilterField[]` |  |
 | `[model]` | `Object` | the filters at the start |
 | `[bus]` | `Object` | the drishti-core EventBus it emits on (default: the page's shared bus) |
+| `[coordinator]` | `Object` | a drishti-linked LinkCoordinator (its setFilterModel, channel = group, instead of the bus) |
 | `[channel]` | `string` | the filter channel's name (default 'default'); the topic is 'ui.filter.&lt;channel&gt;' (filterTopic) |
 | `[quick=true]` | `boolean` | the quick-search field |
 | `[asOf]` | `string` | the business date date presets count from |

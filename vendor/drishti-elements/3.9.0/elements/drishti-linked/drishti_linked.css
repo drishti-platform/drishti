@@ -1,0 +1,58 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The marks of a panel (drishti-linked): corner pills, the inline note of a partial list, the reason popover. Colour is never alone: every pill carries its
+   glyph and its word. Tokens only, so every theme (Simple and Simple dark included) reads. */
+.dl-marks { display: inline-flex; gap: var(--d-sp-4, 4px); align-items: center; margin-left: auto; min-width: 0; flex-wrap: wrap; }
+.dl-marks[hidden], .dl-note[hidden] { display: none; }
+.dl-pill { display: inline-flex; gap: var(--d-sp-4, 4px); align-items: center; border: 1px solid var(--d-border); border-radius: 999px; padding: 0 var(--d-sp-8, 8px); font: inherit; font-size: 0.85em; line-height: 1.7;
+  background: var(--d-surface-2, var(--d-surface)); color: var(--d-ink); white-space: nowrap; cursor: pointer; }
+h5 > .dl-pill, .dl-pop .dl-pill { cursor: default; }
+.dl-pill:hover { border-color: var(--d-accent); }
+.dl-pill:focus-visible, .dl-note-btn:focus-visible, .dl-close:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dl-warn { color: var(--d-warn); border-color: currentColor; background: color-mix(in srgb, var(--d-warn) 12%, var(--d-surface)); }
+.dl-info { color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 10%, var(--d-surface)); }
+.dl-hist { color: var(--d-ink); border-style: double; border-width: 3px; }
+.dl-muted { color: var(--d-muted); border-style: dashed; }
+.dl-glyph { font-size: 0.95em; }
+.dl-note { margin: 0; padding: var(--d-sp-2, 2px) var(--dv-pad, 8px); }
+.dl-note-btn { display: flex; gap: var(--d-sp-6, 6px); align-items: center; width: 100%; text-align: left; font: inherit; font-size: 0.9em; padding: var(--d-sp-2, 2px) var(--d-sp-8, 8px); cursor: pointer;
+  border: 1px solid currentColor; border-radius: var(--d-radius-4, 4px); color: var(--d-warn); background: color-mix(in srgb, var(--d-warn) 12%, var(--d-surface)); }
+.dl-note-btn > span:nth-child(2) { flex: 1; color: var(--d-ink); }
+.dl-note-btn u { white-space: nowrap; }
+.dl-pop { position: absolute; z-index: 30; top: 2.6em; right: var(--d-sp-8, 8px); width: 20rem; max-width: calc(100% - 16px); max-height: calc(100% - 3em); overflow: auto; box-sizing: border-box;
+  background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border); border-radius: var(--d-radius-4, 4px); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); padding: var(--d-sp-10, 10px); font-size: 0.9em; }
+.dl-pop:focus-visible { outline: 2px solid var(--d-accent); }
+.dl-pop h5 { margin: 0 0 var(--d-sp-4, 4px); display: flex; gap: var(--d-sp-6, 6px); align-items: center; font-size: 1em; }
+.dl-pop p { margin: var(--d-sp-2, 2px) 0 var(--d-sp-6, 6px); }
+.dl-pop dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px var(--d-sp-8, 8px); font-size: 0.9em; }
+.dl-pop dt { color: var(--d-muted); } .dl-pop dd { margin: 0; }
+.dl-pop hr { border: 0; border-top: 1px solid var(--d-border); margin: var(--d-sp-8, 8px) 0; }
+.dl-close { display: block; margin: var(--d-sp-8, 8px) 0 0 auto; font: inherit; padding: var(--d-sp-2, 2px) var(--d-sp-10, 10px); border: 1px solid var(--d-border); border-radius: var(--d-radius-4, 4px); background: var(--d-surface); color: var(--d-ink); cursor: pointer; }
+/* phone width: the pills go on their own line under the title */
+.dv-panel-h:has(.dl-marks) { flex-wrap: wrap; }
+@container (max-width: 40rem) { .dl-marks { flex-basis: 100%; margin-left: 0; order: 5; } }
+@media (max-width: 40rem) { .dl-marks { flex-basis: 100%; margin-left: 0; order: 5; } }
+/* The re-asking state of any panel: the old figure stays, dimmed (the chips part adds its tag) */
+.dl-asking > .dv-panel-b { opacity: 0.62; }
+/* A table that keeps no history, in the past: nothing is drawn, the reason stands in its place */
+.dl-liveonly { margin: var(--d-sp-8, 8px); padding: var(--d-sp-12, 12px); border: 1px dashed var(--d-border); border-radius: var(--d-radius); color: var(--d-muted); text-align: center; }
+.dl-liveonly[hidden] { display: none; }
+.dl-liveonly b { color: var(--d-ink); }
+.dl-liveonly p { margin: var(--d-sp-4, 4px) 0 var(--d-sp-8, 8px); }
+.dl-lo-live { font: inherit; padding: 0 var(--d-sp-10, 10px); min-height: 28px; border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-bg-2); color: var(--d-ink); cursor: pointer; }
+.dl-lo-live:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .dl-asking > .dv-panel-b { transition: none; } }
+@media (max-width: 640px) { .dl-lo-live { min-height: 44px; } }

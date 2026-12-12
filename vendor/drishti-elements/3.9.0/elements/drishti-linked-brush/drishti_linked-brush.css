@@ -1,0 +1,36 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The brush of a panel (drishti-linked-brush): the dragged band, the handles, the picked and dimmed marks. Tokens only. */
+.dv-chart-box:has(> .dl-brush) { position: relative; }
+.dl-brush { position: absolute; z-index: 3; box-sizing: border-box; touch-action: pan-y; background: transparent; }
+.dl-brush:not(.dl-ptr) { pointer-events: none; }
+.dl-brush.dl-ptr { cursor: crosshair; }
+.dl-brush:focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+.dl-brush.dl-armed { outline: 2px dashed var(--d-accent); outline-offset: -2px; }
+.dl-band { position: absolute; top: 0; box-sizing: border-box; background: color-mix(in srgb, var(--d-accent) 16%, transparent); border-left: 3px solid var(--d-accent); border-right: 3px solid var(--d-accent); pointer-events: none; }
+.dl-cursorline { position: absolute; top: 0; width: 0; border-left: 2px dotted var(--d-ink); pointer-events: none; }
+.dl-handle { position: absolute; top: 40%; width: 24px; height: 28px; margin-left: -12px; display: none; border-radius: 6px; background: var(--d-accent); border: 2px solid var(--d-surface); touch-action: none; pointer-events: auto; cursor: ew-resize; }
+.dl-touch .dl-handle:not([hidden]) { display: block; }
+.dl-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dl-keys { position: relative; }
+.dl-keys:focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+.dl-picked { box-shadow: inset 4px 0 0 var(--d-accent); font-weight: 600; }
+tr.dl-picked > :first-child { box-shadow: inset 4px 0 0 var(--d-accent); }
+tr.dl-picked { box-shadow: none; }
+.dl-dim { opacity: 0.62; }
+.dl-cursor { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) { .dl-dim, .dl-picked { transition: opacity 0.15s; } }
+@media (prefers-reduced-motion: reduce) { .dl-dim, .dl-picked { transition: none; } }

@@ -18,7 +18,7 @@
 
 Inputs: business-date and range pickers with holiday calendars, the on/off switch, buttons and button groups, the tree picker, the multi-select, the combobox with server type-ahead (on its own field or a page's), forms from a schema (live or embedded, steps, named fields, hooks, custom widgets, time, date-and-time and money) with four eyes, the time and date-and-time pickers, the filter bar, the code editor over CodeMirror, a resizable split pane, tabs, a searchable grouped list and tree, a column-mapping table, and a page's own date fields and checkbox lists upgraded in place
 
-Bundle `elements/drishti-inputs/drishti_inputs.js`, global `Drishti.elements.inputs`, declarations `elements/drishti-inputs/drishti-inputs.d.ts`; layer 5, stability stable, since before 3.7.0, bundle 335,995 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-inputs/drishti_inputs.js`, global `Drishti.elements.inputs`, declarations `elements/drishti-inputs/drishti-inputs.d.ts`; layer 5, stability stable, since before 3.7.0, bundle 336,099 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

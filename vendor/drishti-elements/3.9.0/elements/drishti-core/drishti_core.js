@@ -335,8 +335,8 @@
     const MANIFEST = Object.freeze(expand({
       "elements": "3.9.0",
       "libraries": {
-        "drishti-app": {"requires": ["drishti-kernel", "drishti-values", "drishti-keys", "drishti-resize"], "css": ["css/drishti_command-palette.css", "css/drishti_dock.css", "css/drishti_shell.css", "css/drishti_asof.css"]},
-        "drishti-core": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-keys", "drishti-resize", "drishti-app"], "css": ["css/drishti_tokens.css", "css/drishti_resize.css", "css/drishti_chips.css", "css/drishti_states.css", "css/drishti_command-palette.css", "css/drishti_dock.css", "css/drishti_shell.css", "css/drishti_asof.css", "css/drishti_figure.css", "css/drishti_toast.css"], "legacy": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-keys", "drishti-resize", "drishti-app"]},
+        "drishti-app": {"requires": ["drishti-kernel", "drishti-values", "drishti-keys", "drishti-resize"], "css": ["css/drishti_command-palette.css", "css/drishti_dock.css", "css/drishti_shell.css", "css/drishti_asof.css", "css/drishti_asof-strip.css"]},
+        "drishti-core": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-keys", "drishti-resize", "drishti-app"], "css": ["css/drishti_tokens.css", "css/drishti_resize.css", "css/drishti_chips.css", "css/drishti_states.css", "css/drishti_command-palette.css", "css/drishti_dock.css", "css/drishti_shell.css", "css/drishti_asof.css", "css/drishti_asof-strip.css", "css/drishti_figure.css", "css/drishti_toast.css"], "legacy": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-keys", "drishti-resize", "drishti-app"]},
         "drishti-kernel": {"css": ["css/drishti_tokens.css", "css/drishti_toast.css"]},
         "drishti-keys": {"requires": ["drishti-kernel"]},
         "drishti-modules": {"requires": ["drishti-kernel"], "css": ["css/drishti_states.css", "css/drishti_modules.css"]},
@@ -366,7 +366,7 @@
         "drishti-tree-sequence": {"entry": "drishti-tree-sequence/src/drishti_sequence.js", "requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-tree-core", "drishti-tree-spans"], "css": ["elements/drishti-tree-sequence/drishti_tree-sequence.css"], "provides": {"tree.part": ["sequence"]}},
         "drishti-tree-spans": {"requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-tree-core"], "css": ["elements/drishti-tree-spans/drishti_tree-spans.css"]},
         "drishti-designer": {"requires": ["drishti-kernel", "drishti-values", "drishti-keys", "drishti-inputs-core", "drishti-inputs-forms", "drishti-inputs-code", "drishti-tree-core"], "css": ["elements/drishti-designer/drishti_designer.css"]},
-        "drishti-linked": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"]},
+        "drishti-linked": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"], "css": ["elements/drishti-linked/drishti_linked.css"]},
         "drishti-data": {"requires": ["drishti-core", "drishti-data-core", "drishti-data-rdp", "drishti-kernel", "drishti-values"], "legacy": ["drishti-data-core", "drishti-data-rdp"]},
         "drishti-data-core": {"requires": ["drishti-kernel", "drishti-values"]},
         "drishti-data-rdp": {"requires": ["drishti-kernel", "drishti-values", "drishti-data-core"]},
@@ -392,6 +392,8 @@
         "drishti-views-kinds": {"requires": ["drishti-kernel", "drishti-values", "drishti-views-core"]},
         "drishti-views-shell": {"entry": "drishti-views-shell/src/drishti_shell.js", "requires": ["drishti-kernel", "drishti-views-core"], "css": ["elements/drishti-views-shell/drishti_views-shell.css"], "needs": ["views.part"], "provides": {"views.part": ["shell"]}},
         "drishti-views-spec": {},
+        "drishti-linked-brush": {"entry": "drishti-linked-brush/src/drishti_brush-entry.js", "requires": ["drishti-kernel", "drishti-linked"], "css": ["elements/drishti-linked-brush/drishti_linked-brush.css"], "provides": {"linked.part": ["brush"]}},
+        "drishti-linked-chips": {"entry": "drishti-linked-chips/src/drishti_chips-entry.js", "requires": ["drishti-kernel", "drishti-linked"], "css": ["elements/drishti-linked-chips/drishti_linked-chips.css"], "provides": {"linked.part": ["chips"]}},
         "drishti-views-board": {"entry": "drishti-views-board/src/drishti_board.js", "requires": ["drishti-kernel", "drishti-values", "drishti-visual", "drishti-views-core"], "css": ["elements/drishti-views-board/drishti_views-board.css"], "provides": {"views.part": ["board"]}},
         "drishti-views-dense": {"entry": "drishti-views-dense/src/drishti_dense.js", "requires": ["drishti-kernel", "drishti-views-core"], "provides": {"views.part": ["dense"]}},
         "drishti-views-makers": {"entry": "drishti-views-makers/src/drishti_makers.js", "requires": ["drishti-kernel", "drishti-values", "drishti-views-core", "drishti-views-kinds"], "uses": ["drishti-grid-columnar"], "provides": {"views.part": ["makers"]}},
@@ -1367,13 +1369,19 @@
   __m["src/drishti_link.js"] = (function () {
     var sharedBus = __m["src/drishti_events.js"].bus;
     var selectionTopic = __m["src/drishti_topics.js"].selectionTopic;
+    let seq = 0;
     function linkGrid(grid, o) {
-      const model = grid && grid.model ? grid.model : grid, b = (o && o.bus) || sharedBus, channel = o && o.channel;
+      const model = grid && grid.model ? grid.model : grid, b = (o && o.bus) || sharedBus, channel = o && o.channel, co = (o && o.coordinator) || null;
       if (!model || !model.events || !model.selection) { throw new Error('linkGrid: give a drishti-grid (Grid, the element\'s grid, or its model)'); }
+      const me = (o && o.id) || 'grid-' + (++seq);
       let applying = false;
-      const off1 = model.events.on('selectionChanged', (p) => { if (!applying) { b.emit(selectionTopic(channel), { channel: channel, ids: (p && p.ids) || [], source: model }); } });
+      const off1 = model.events.on('selectionChanged', (p) => {
+        if (applying) { return; }
+        const ids = (p && p.ids) || [];
+        if (co) { co.selectIds(channel, ids, me, o && o.panel); } else { b.emit(selectionTopic(channel), { channel: channel, ids: ids, source: model }); }
+      });
       const off2 = b.on(selectionTopic(channel), (p) => {
-        if (!p || p.source === model) { return; }
+        if (!p || p.source === model || p.source === me) { return; }
         applying = true;
         try { model.selection.selectAll(p.ids || []); } finally { applying = false; }
       });
@@ -1709,13 +1717,24 @@
       if (n.position) { parts.push('position ' + n.position); }
       return 'As of ' + parts.join(' and ');
     }
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function asOfWords(v) {
+      const n = normalizeAsOf(v);
+      if (n === LIVE) { return 'Live'; }
+      const day = (d) => { const p = d.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0]; };
+      const parts = [];
+      if (n.date) { parts.push(day(n.date)); }
+      if (n.instant) { parts.push(day(n.instant.slice(0, 10)) + ' ' + n.instant.slice(11, 16) + ' UTC'); }
+      if (n.position) { parts.push('position ' + n.position); }
+      return parts.join(' and ');
+    }
     function asOfHeaders(v, names) {
       const n = normalizeAsOf(v), out = {};
       if (n === LIVE) { return out; }
       Object.keys(n).forEach((k) => { if (names && names[k]) { out[names[k]] = n[k]; } });
       return out;
     }
-    return { "ASOF_TOPIC": ASOF_TOPIC, "LIVE": LIVE, "normalizeAsOf": normalizeAsOf, "isHistorical": isHistorical, "asOfEquals": asOfEquals, "asOfLabel": asOfLabel, "asOfHeaders": asOfHeaders };
+    return { "ASOF_TOPIC": ASOF_TOPIC, "LIVE": LIVE, "normalizeAsOf": normalizeAsOf, "isHistorical": isHistorical, "asOfEquals": asOfEquals, "asOfLabel": asOfLabel, "asOfWords": asOfWords, "asOfHeaders": asOfHeaders };
   })();
   /* ---- src/drishti_chips.js ---- */
   __m["src/drishti_chips.js"] = (function () {
@@ -2591,7 +2610,7 @@
   /* ---- src/drishti_index.js ---- */
   __m["src/drishti_index.js"] = (function () {
 
-    return { "MINUS": __m["src/drishti_format.js"].MINUS, "EMPTY": __m["src/drishti_format.js"].EMPTY, "MASK": __m["src/drishti_format.js"].MASK, "COMPACT_UNITS": __m["src/drishti_format.js"].COMPACT_UNITS, "plainDigits": __m["src/drishti_format.js"].plainDigits, "roundHalfUp": __m["src/drishti_format.js"].roundHalfUp, "group": __m["src/drishti_format.js"].group, "formatNumber": __m["src/drishti_format.js"].formatNumber, "formatCount": __m["src/drishti_format.js"].formatCount, "formatPercent": __m["src/drishti_format.js"].formatPercent, "formatBasisPoints": __m["src/drishti_format.js"].formatBasisPoints, "formatCurrency": __m["src/drishti_format.js"].formatCurrency, "formatCompact": __m["src/drishti_format.js"].formatCompact, "defineFormats": __m["src/drishti_format.js"].defineFormats, "hasFormat": __m["src/drishti_format.js"].hasFormat, "namedFormat": __m["src/drishti_format.js"].namedFormat, "formatNames": __m["src/drishti_format.js"].formatNames, "formatSpec": __m["src/drishti_format.js"].formatSpec, "formatNamed": __m["src/drishti_format.js"].formatNamed, "formatter": __m["src/drishti_format.js"].formatter, "formatPythonFloat": __m["src/drishti_format.js"].formatPythonFloat, "BYTE_UNITS": __m["src/drishti_format.js"].BYTE_UNITS, "formatBytes": __m["src/drishti_format.js"].formatBytes, "formatDuration": __m["src/drishti_format.js"].formatDuration, "columnScale": __m["src/drishti_format.js"].columnScale, "formatScaled": __m["src/drishti_format.js"].formatScaled, "parseDate": __m["src/drishti_dates.js"].parseDate, "daysInMonth": __m["src/drishti_dates.js"].daysInMonth, "isoDate": __m["src/drishti_dates.js"].isoDate, "today": __m["src/drishti_dates.js"].today, "formatDate": __m["src/drishti_dates.js"].formatDate, "formatDateRange": __m["src/drishti_dates.js"].formatDateRange, "isBusinessDay": __m["src/drishti_dates.js"].isBusinessDay, "addBusinessDays": __m["src/drishti_dates.js"].addBusinessDays, "previousBusinessDay": __m["src/drishti_dates.js"].previousBusinessDay, "businessDaysBetween": __m["src/drishti_dates.js"].businessDaysBetween, "MONTHS": __m["src/drishti_dates.js"].MONTHS, "Chips": __m["src/drishti_chips.js"].Chips, "chipList": __m["src/drishti_chips.js"].chipList, "listValues": __m["src/drishti_chips.js"].listValues, "isListValue": __m["src/drishti_chips.js"].isListValue, "upgradeChips": __m["src/drishti_chips.js"].upgradeChips, "isBlank": __m["src/drishti_filters.js"].isBlank, "searchWords": __m["src/drishti_filters.js"].searchWords, "hasWords": __m["src/drishti_filters.js"].hasWords, "compareValues": __m["src/drishti_filters.js"].compareValues, "compareRows": __m["src/drishti_filters.js"].compareRows, "cycleSort": __m["src/drishti_filters.js"].cycleSort, "passes": __m["src/drishti_filters.js"].passes, "rowFilter": __m["src/drishti_filters.js"].rowFilter, "filterWords": __m["src/drishti_filters.js"].filterWords, "filterRows": __m["src/drishti_filters.js"].filterRows, "textSortKey": __m["src/drishti_filters.js"].textSortKey, "compareTextKeys": __m["src/drishti_filters.js"].compareTextKeys, "AGG_FUNCS": __m["src/drishti_aggregate.js"].AGG_FUNCS, "aggFunc": __m["src/drishti_aggregate.js"].aggFunc, "registerAggFunc": __m["src/drishti_aggregate.js"].registerAggFunc, "unregisterAggFunc": __m["src/drishti_aggregate.js"].unregisterAggFunc, "aggregate": __m["src/drishti_aggregate.js"].aggregate, "isMasked": __m["src/drishti_aggregate.js"].isMasked, "mergeMasks": __m["src/drishti_aggregate.js"].mergeMasks, "registerMaskReasons": __m["src/drishti_restricted.js"].registerMaskReasons, "maskReasons": __m["src/drishti_restricted.js"].maskReasons, "clearMaskReasons": __m["src/drishti_restricted.js"].clearMaskReasons, "restrictedValue": __m["src/drishti_restricted.js"].restrictedValue, "maskReason": __m["src/drishti_restricted.js"].maskReason, "maskWords": __m["src/drishti_restricted.js"].maskWords, "maskLabel": __m["src/drishti_restricted.js"].maskLabel, "maskText": __m["src/drishti_restricted.js"].maskText, "maskChip": __m["src/drishti_restricted.js"].maskChip, "NOTICE_TONES": __m["src/drishti_restricted.js"].NOTICE_TONES, "normalizeNotices": __m["src/drishti_restricted.js"].normalizeNotices, "noticeLine": __m["src/drishti_restricted.js"].noticeLine, "NoticeSlot": __m["src/drishti_restricted.js"].NoticeSlot, "noticeSlot": __m["src/drishti_restricted.js"].noticeSlot, "STATES": __m["src/drishti_states.js"].STATES, "skeleton": __m["src/drishti_states.js"].skeleton, "showState": __m["src/drishti_states.js"].showState, "stateBlock": __m["src/drishti_states.js"].stateBlock, "clearState": __m["src/drishti_states.js"].clearState, "parseNumberText": __m["src/drishti_parse.js"].parseNumberText, "numberEditText": __m["src/drishti_parse.js"].numberEditText, "toCsv": __m["src/drishti_files.js"].toCsv, "download": __m["src/drishti_files.js"].download, "ASOF_TOPIC": __m["src/drishti_asof-model.js"].ASOF_TOPIC, "LIVE": __m["src/drishti_asof-model.js"].LIVE, "normalizeAsOf": __m["src/drishti_asof-model.js"].normalizeAsOf, "isHistorical": __m["src/drishti_asof-model.js"].isHistorical, "asOfEquals": __m["src/drishti_asof-model.js"].asOfEquals, "asOfLabel": __m["src/drishti_asof-model.js"].asOfLabel, "asOfHeaders": __m["src/drishti_asof-model.js"].asOfHeaders };
+    return { "MINUS": __m["src/drishti_format.js"].MINUS, "EMPTY": __m["src/drishti_format.js"].EMPTY, "MASK": __m["src/drishti_format.js"].MASK, "COMPACT_UNITS": __m["src/drishti_format.js"].COMPACT_UNITS, "plainDigits": __m["src/drishti_format.js"].plainDigits, "roundHalfUp": __m["src/drishti_format.js"].roundHalfUp, "group": __m["src/drishti_format.js"].group, "formatNumber": __m["src/drishti_format.js"].formatNumber, "formatCount": __m["src/drishti_format.js"].formatCount, "formatPercent": __m["src/drishti_format.js"].formatPercent, "formatBasisPoints": __m["src/drishti_format.js"].formatBasisPoints, "formatCurrency": __m["src/drishti_format.js"].formatCurrency, "formatCompact": __m["src/drishti_format.js"].formatCompact, "defineFormats": __m["src/drishti_format.js"].defineFormats, "hasFormat": __m["src/drishti_format.js"].hasFormat, "namedFormat": __m["src/drishti_format.js"].namedFormat, "formatNames": __m["src/drishti_format.js"].formatNames, "formatSpec": __m["src/drishti_format.js"].formatSpec, "formatNamed": __m["src/drishti_format.js"].formatNamed, "formatter": __m["src/drishti_format.js"].formatter, "formatPythonFloat": __m["src/drishti_format.js"].formatPythonFloat, "BYTE_UNITS": __m["src/drishti_format.js"].BYTE_UNITS, "formatBytes": __m["src/drishti_format.js"].formatBytes, "formatDuration": __m["src/drishti_format.js"].formatDuration, "columnScale": __m["src/drishti_format.js"].columnScale, "formatScaled": __m["src/drishti_format.js"].formatScaled, "parseDate": __m["src/drishti_dates.js"].parseDate, "daysInMonth": __m["src/drishti_dates.js"].daysInMonth, "isoDate": __m["src/drishti_dates.js"].isoDate, "today": __m["src/drishti_dates.js"].today, "formatDate": __m["src/drishti_dates.js"].formatDate, "formatDateRange": __m["src/drishti_dates.js"].formatDateRange, "isBusinessDay": __m["src/drishti_dates.js"].isBusinessDay, "addBusinessDays": __m["src/drishti_dates.js"].addBusinessDays, "previousBusinessDay": __m["src/drishti_dates.js"].previousBusinessDay, "businessDaysBetween": __m["src/drishti_dates.js"].businessDaysBetween, "MONTHS": __m["src/drishti_dates.js"].MONTHS, "Chips": __m["src/drishti_chips.js"].Chips, "chipList": __m["src/drishti_chips.js"].chipList, "listValues": __m["src/drishti_chips.js"].listValues, "isListValue": __m["src/drishti_chips.js"].isListValue, "upgradeChips": __m["src/drishti_chips.js"].upgradeChips, "isBlank": __m["src/drishti_filters.js"].isBlank, "searchWords": __m["src/drishti_filters.js"].searchWords, "hasWords": __m["src/drishti_filters.js"].hasWords, "compareValues": __m["src/drishti_filters.js"].compareValues, "compareRows": __m["src/drishti_filters.js"].compareRows, "cycleSort": __m["src/drishti_filters.js"].cycleSort, "passes": __m["src/drishti_filters.js"].passes, "rowFilter": __m["src/drishti_filters.js"].rowFilter, "filterWords": __m["src/drishti_filters.js"].filterWords, "filterRows": __m["src/drishti_filters.js"].filterRows, "textSortKey": __m["src/drishti_filters.js"].textSortKey, "compareTextKeys": __m["src/drishti_filters.js"].compareTextKeys, "AGG_FUNCS": __m["src/drishti_aggregate.js"].AGG_FUNCS, "aggFunc": __m["src/drishti_aggregate.js"].aggFunc, "registerAggFunc": __m["src/drishti_aggregate.js"].registerAggFunc, "unregisterAggFunc": __m["src/drishti_aggregate.js"].unregisterAggFunc, "aggregate": __m["src/drishti_aggregate.js"].aggregate, "isMasked": __m["src/drishti_aggregate.js"].isMasked, "mergeMasks": __m["src/drishti_aggregate.js"].mergeMasks, "registerMaskReasons": __m["src/drishti_restricted.js"].registerMaskReasons, "maskReasons": __m["src/drishti_restricted.js"].maskReasons, "clearMaskReasons": __m["src/drishti_restricted.js"].clearMaskReasons, "restrictedValue": __m["src/drishti_restricted.js"].restrictedValue, "maskReason": __m["src/drishti_restricted.js"].maskReason, "maskWords": __m["src/drishti_restricted.js"].maskWords, "maskLabel": __m["src/drishti_restricted.js"].maskLabel, "maskText": __m["src/drishti_restricted.js"].maskText, "maskChip": __m["src/drishti_restricted.js"].maskChip, "NOTICE_TONES": __m["src/drishti_restricted.js"].NOTICE_TONES, "normalizeNotices": __m["src/drishti_restricted.js"].normalizeNotices, "noticeLine": __m["src/drishti_restricted.js"].noticeLine, "NoticeSlot": __m["src/drishti_restricted.js"].NoticeSlot, "noticeSlot": __m["src/drishti_restricted.js"].noticeSlot, "STATES": __m["src/drishti_states.js"].STATES, "skeleton": __m["src/drishti_states.js"].skeleton, "showState": __m["src/drishti_states.js"].showState, "stateBlock": __m["src/drishti_states.js"].stateBlock, "clearState": __m["src/drishti_states.js"].clearState, "parseNumberText": __m["src/drishti_parse.js"].parseNumberText, "numberEditText": __m["src/drishti_parse.js"].numberEditText, "toCsv": __m["src/drishti_files.js"].toCsv, "download": __m["src/drishti_files.js"].download, "ASOF_TOPIC": __m["src/drishti_asof-model.js"].ASOF_TOPIC, "LIVE": __m["src/drishti_asof-model.js"].LIVE, "normalizeAsOf": __m["src/drishti_asof-model.js"].normalizeAsOf, "isHistorical": __m["src/drishti_asof-model.js"].isHistorical, "asOfEquals": __m["src/drishti_asof-model.js"].asOfEquals, "asOfLabel": __m["src/drishti_asof-model.js"].asOfLabel, "asOfWords": __m["src/drishti_asof-model.js"].asOfWords, "asOfHeaders": __m["src/drishti_asof-model.js"].asOfHeaders };
   })();
   return Object.freeze(Object.assign({ library: "drishti-values", version: "3.9.0" }, __m["src/drishti_index.js"]));
   });
@@ -3661,7 +3680,7 @@
     var h = __lib("drishti-kernel").h, buttonEl = __lib("drishti-kernel").buttonEl;
     var announce = __lib("drishti-kernel").announce;
     var defaultBus = __lib("drishti-kernel").bus;
-    var ASOF_TOPIC = __lib("drishti-values").ASOF_TOPIC, LIVE = __lib("drishti-values").LIVE, normalizeAsOf = __lib("drishti-values").normalizeAsOf, asOfEquals = __lib("drishti-values").asOfEquals, asOfLabel = __lib("drishti-values").asOfLabel;
+    var ASOF_TOPIC = __lib("drishti-values").ASOF_TOPIC, LIVE = __lib("drishti-values").LIVE, normalizeAsOf = __lib("drishti-values").normalizeAsOf, asOfEquals = __lib("drishti-values").asOfEquals, asOfLabel = __lib("drishti-values").asOfLabel, asOfWords = __lib("drishti-values").asOfWords;
     const DAY = 86400000;
     function toInstant(ms) { return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z'); }
     function fieldText(kind, v) { return kind === 'instant' ? v.instant.slice(0, 16) : v.date; }
@@ -3677,6 +3696,7 @@
         this.id = 'drishti-asof-' + (++seq);
         this.value = normalizeAsOf(this.o.value);
         this.timer = 0;
+        this.paused = false;
         this.offs = [];
         this.build();
         this.draw();
@@ -3700,7 +3720,7 @@
           : h(doc, 'input', { cls: 'drishti-asof-field', attrs: { type: fieldType, 'aria-label': o.label + (o.kind === 'instant' ? ' (UTC)' : ' date'), min: o.min ? fieldText(o.kind, o.kind === 'date' ? { date: o.min } : { instant: o.min }) : null,
             max: o.max ? fieldText(o.kind, o.kind === 'date' ? { date: o.max } : { instant: o.max }) : null }, on: { change: () => this.fromField() } });
         this.slider = h(doc, 'input', { cls: 'drishti-asof-slider', attrs: { type: 'range', min: 0, max: g.n - 1, step: 1, value: g.n - 1, 'aria-label': o.label + ' slider', list: this.id + '-marks' },
-          on: { input: () => this.set(this.grid().at(Number(this.slider.value)), 'slider') } });
+          on: o.strip ? {} : { input: () => this.set(this.grid().at(Number(this.slider.value)), 'slider') } });      // the strip reads on release (change), see buildStrip
         this.marks = h(doc, 'datalist', { attrs: { id: this.id + '-marks' } });
         (o.markers || []).forEach((m) => {
           const v = o.kind === 'position' ? { position: m.at } : o.kind === 'date' ? { date: m.at } : { instant: m.at };
@@ -3714,7 +3734,48 @@
         this.words = h(doc, 'span', { cls: 'drishti-asof-words', attrs: { role: 'status', 'aria-live': 'polite' } });
         this.el = h(doc, 'div', { cls: 'drishti-asof', attrs: { role: 'group', 'aria-label': o.label }, data: { kind: o.kind } },
           [this.live, this.back, this.field, this.fwd, this.slider, this.marks, this.playBtn, this.words]);
+        if (o.strip) { this.buildStrip(); }
       }
+      buildStrip() {
+        const doc = this.doc, o = this.o, seg = (cls, text, fn) => buttonEl(doc, { cls: 'drishti-asof-opt ' + cls, text: text, attrs: { type: 'button', 'aria-pressed': 'false' }, on: { click: fn } });
+        this.optLive = seg('drishti-asof-live', 'Live', () => this.goLive());
+        this.optPause = seg('drishti-asof-paused', 'Paused', () => this.setPaused(!this.paused));
+        this.optDate = seg('drishti-asof-date', 'Date', () => this.set(this.lastPast(), 'date'));
+        this.toLive = buttonEl(doc, { cls: 'drishti-asof-btn drishti-asof-tolive', text: 'Back to live', attrs: { type: 'button' }, on: { click: () => this.goLive() } });
+        this.icon = h(doc, 'span', { cls: 'drishti-asof-icon', attrs: { 'aria-hidden': 'true' } });
+        this.seg = h(doc, 'span', { cls: 'drishti-asof-seg', attrs: { role: 'group', 'aria-label': o.label + ' mode' } }, [this.optLive, this.optPause, this.optDate]);
+        this.slider.addEventListener('input', () => this.draft(Number(this.slider.value)));
+        this.slider.addEventListener('change', () => this.set(this.grid().at(Number(this.slider.value)), 'slider'));
+        this.slider.addEventListener('keydown', (e) => { if (e.key === 'End') { e.preventDefault(); this.goLive(); } });
+        this.back.textContent = '‹'; this.fwd.textContent = '›';
+        this.back.setAttribute('aria-label', 'Earlier'); this.fwd.setAttribute('aria-label', 'Later');
+        this.back.title = 'Earlier'; this.fwd.title = 'Later';
+        Array.from(this.el.children).forEach((c) => { if (c !== this.slider && c !== this.back && c !== this.fwd && c !== this.field && c !== this.marks && c !== this.words) { c.remove(); } });
+        this.el.className = 'drishti-asof drishti-asof-strip';
+        this.el.setAttribute('data-mode', 'live');
+        this.el.insertBefore(this.seg, this.el.firstChild);
+        this.el.insertBefore(this.icon, this.words);
+        this.el.appendChild(this.toLive);
+        this.slider.setAttribute('aria-label', o.label + ' scrubber');
+      }
+      draft(i) { const v = this.grid().at(i); this.slider.setAttribute('aria-valuetext', asOfWords(v)); this.words.textContent = asOfWords(v) + ' (release to read)'; if (this.o.kind !== 'position') { this.field.value = fieldText(this.o.kind, v); } }
+      goLive() { const was = this.paused; this.paused = false; if (!this.set(LIVE, 'live') && was) { this.say('pause'); } }
+      setPaused(on) {
+        on = !!on;
+        if (on === this.paused) { return false; }
+        if (on && this.value !== LIVE) { this.set(LIVE, 'pause'); }       // a past view is left first (one change, read live)
+        this.paused = on;
+        this.say('pause');
+        return true;
+      }
+      say(source) {
+        this.draw();
+        const payload = { value: this.value, previous: this.value, live: this.value === LIVE, historical: this.value !== LIVE, actionsDisabled: this.value !== LIVE, paused: this.paused, mode: this.mode(), source: source };
+        if (this.o.announce !== false) { announce(this.paused ? 'Paused' : 'Live', { document: this.doc }); }
+        this.bus.emit(ASOF_TOPIC, payload);
+        if (this.o.onChange) { this.o.onChange(payload); }
+      }
+      mode() { return this.value !== LIVE ? 'date' : this.paused ? 'paused' : 'live'; }
       lastPast() { return this.past || this.grid().at(this.grid().n - 1); }
       fromField() {
         const t = this.field.value;
@@ -3734,6 +3795,16 @@
         this.slider.setAttribute('aria-valuetext', asOfLabel(live ? LIVE : this.value));
         this.words.textContent = asOfLabel(this.value);
         this.playBtn.disabled = live && g.n < 2;
+        if (this.o.strip) { this.drawStrip(live, shown); }
+      }
+      drawStrip(live, shown) {
+        const m = this.mode(), at = asOfWords(this.value);
+        this.el.setAttribute('data-mode', m);
+        this.optLive.setAttribute('aria-pressed', String(m === 'live')); this.optPause.setAttribute('aria-pressed', String(m === 'paused')); this.optDate.setAttribute('aria-pressed', String(m === 'date'));
+        this.toLive.disabled = m === 'live';
+        this.slider.setAttribute('aria-valuetext', asOfWords(live ? shown : this.value));
+        this.icon.textContent = m === 'date' ? '◷' : m === 'paused' ? '⏸' : '●';
+        this.words.textContent = m === 'date' ? 'Viewing ' + at + '. Figures are as of then; writes are off.' : m === 'paused' ? 'Paused. New changes are not shown.' : 'Live';
       }
       get() { return this.value; }
       get historical() { return this.value !== LIVE; }
@@ -3744,9 +3815,10 @@
         if (asOfEquals(n, this.value)) { this.draw(); return false; }
         const previous = this.value;
         this.value = n;
+        if (n !== LIVE) { this.paused = false; }
         this.draw();
-        const payload = { value: n, previous: previous, live: n === LIVE, historical: n !== LIVE, actionsDisabled: n !== LIVE, source: source || 'api' };
-        announce(asOfLabel(n), { document: this.doc });
+        const payload = { value: n, previous: previous, live: n === LIVE, historical: n !== LIVE, actionsDisabled: n !== LIVE, paused: this.paused, mode: this.mode(), source: source || 'api' };
+        if (this.o.announce !== false) { announce(asOfLabel(n), { document: this.doc }); }
         this.bus.emit(ASOF_TOPIC, payload);
         if (this.o.onChange) { this.o.onChange(payload); }
         return true;

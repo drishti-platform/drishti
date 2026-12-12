@@ -76,6 +76,25 @@ export function asOfLabel(v) {
   return 'As of ' + parts.join(' and ');
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * The value as a person says it, for a time strip and an announcement: "Live", "6 Nov 2026", "6 Nov 2026 16:00 UTC", "position 4812". No "As of": the
+ * sentence around it says that.
+ * @param {*} v
+ * @returns {string}
+ */
+export function asOfWords(v) {
+  const n = normalizeAsOf(v);
+  if (n === LIVE) { return 'Live'; }
+  const day = (d) => { const p = d.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0]; };
+  const parts = [];
+  if (n.date) { parts.push(day(n.date)); }
+  if (n.instant) { parts.push(day(n.instant.slice(0, 10)) + ' ' + n.instant.slice(11, 16) + ' UTC'); }
+  if (n.position) { parts.push('position ' + n.position); }
+  return parts.join(' and ');
+}
+
 /**
  * The headers a call carries for a value, named by the host: {date: 'X-As-Of', instant: 'X-Known-At', position: 'X-Position'}. A key the
  * value lacks, or the host did not name, sends nothing; live sends nothing.

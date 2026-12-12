@@ -57,6 +57,7 @@ export interface PaintOptions {
   rdp?: any;
   asOf?: (boolean | Record<string, any>);
   live?: LiveOptions;
+  linked?: { panel: ((a0: Record<string, any>, a1: Record<string, any>) => void); gone: ((a0: string) => void) };
   controls?: (string | Record<string, any> | boolean);
 }
 /** The painter's own words; a host's options.messages replaces any of them ({name} is filled in as text). */

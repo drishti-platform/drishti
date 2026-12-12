@@ -356,7 +356,7 @@
     var h = __lib("drishti-kernel").h, buttonEl = __lib("drishti-kernel").buttonEl;
     var announce = __lib("drishti-kernel").announce;
     var defaultBus = __lib("drishti-kernel").bus;
-    var ASOF_TOPIC = __lib("drishti-values").ASOF_TOPIC, LIVE = __lib("drishti-values").LIVE, normalizeAsOf = __lib("drishti-values").normalizeAsOf, asOfEquals = __lib("drishti-values").asOfEquals, asOfLabel = __lib("drishti-values").asOfLabel;
+    var ASOF_TOPIC = __lib("drishti-values").ASOF_TOPIC, LIVE = __lib("drishti-values").LIVE, normalizeAsOf = __lib("drishti-values").normalizeAsOf, asOfEquals = __lib("drishti-values").asOfEquals, asOfLabel = __lib("drishti-values").asOfLabel, asOfWords = __lib("drishti-values").asOfWords;
     const DAY = 86400000;
     function toInstant(ms) { return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z'); }
     function fieldText(kind, v) { return kind === 'instant' ? v.instant.slice(0, 16) : v.date; }
@@ -372,6 +372,7 @@
         this.id = 'drishti-asof-' + (++seq);
         this.value = normalizeAsOf(this.o.value);
         this.timer = 0;
+        this.paused = false;
         this.offs = [];
         this.build();
         this.draw();
@@ -395,7 +396,7 @@
           : h(doc, 'input', { cls: 'drishti-asof-field', attrs: { type: fieldType, 'aria-label': o.label + (o.kind === 'instant' ? ' (UTC)' : ' date'), min: o.min ? fieldText(o.kind, o.kind === 'date' ? { date: o.min } : { instant: o.min }) : null,
             max: o.max ? fieldText(o.kind, o.kind === 'date' ? { date: o.max } : { instant: o.max }) : null }, on: { change: () => this.fromField() } });
         this.slider = h(doc, 'input', { cls: 'drishti-asof-slider', attrs: { type: 'range', min: 0, max: g.n - 1, step: 1, value: g.n - 1, 'aria-label': o.label + ' slider', list: this.id + '-marks' },
-          on: { input: () => this.set(this.grid().at(Number(this.slider.value)), 'slider') } });
+          on: o.strip ? {} : { input: () => this.set(this.grid().at(Number(this.slider.value)), 'slider') } });      // the strip reads on release (change), see buildStrip
         this.marks = h(doc, 'datalist', { attrs: { id: this.id + '-marks' } });
         (o.markers || []).forEach((m) => {
           const v = o.kind === 'position' ? { position: m.at } : o.kind === 'date' ? { date: m.at } : { instant: m.at };
@@ -409,7 +410,48 @@
         this.words = h(doc, 'span', { cls: 'drishti-asof-words', attrs: { role: 'status', 'aria-live': 'polite' } });
         this.el = h(doc, 'div', { cls: 'drishti-asof', attrs: { role: 'group', 'aria-label': o.label }, data: { kind: o.kind } },
           [this.live, this.back, this.field, this.fwd, this.slider, this.marks, this.playBtn, this.words]);
+        if (o.strip) { this.buildStrip(); }
       }
+      buildStrip() {
+        const doc = this.doc, o = this.o, seg = (cls, text, fn) => buttonEl(doc, { cls: 'drishti-asof-opt ' + cls, text: text, attrs: { type: 'button', 'aria-pressed': 'false' }, on: { click: fn } });
+        this.optLive = seg('drishti-asof-live', 'Live', () => this.goLive());
+        this.optPause = seg('drishti-asof-paused', 'Paused', () => this.setPaused(!this.paused));
+        this.optDate = seg('drishti-asof-date', 'Date', () => this.set(this.lastPast(), 'date'));
+        this.toLive = buttonEl(doc, { cls: 'drishti-asof-btn drishti-asof-tolive', text: 'Back to live', attrs: { type: 'button' }, on: { click: () => this.goLive() } });
+        this.icon = h(doc, 'span', { cls: 'drishti-asof-icon', attrs: { 'aria-hidden': 'true' } });
+        this.seg = h(doc, 'span', { cls: 'drishti-asof-seg', attrs: { role: 'group', 'aria-label': o.label + ' mode' } }, [this.optLive, this.optPause, this.optDate]);
+        this.slider.addEventListener('input', () => this.draft(Number(this.slider.value)));
+        this.slider.addEventListener('change', () => this.set(this.grid().at(Number(this.slider.value)), 'slider'));
+        this.slider.addEventListener('keydown', (e) => { if (e.key === 'End') { e.preventDefault(); this.goLive(); } });
+        this.back.textContent = '‹'; this.fwd.textContent = '›';
+        this.back.setAttribute('aria-label', 'Earlier'); this.fwd.setAttribute('aria-label', 'Later');
+        this.back.title = 'Earlier'; this.fwd.title = 'Later';
+        Array.from(this.el.children).forEach((c) => { if (c !== this.slider && c !== this.back && c !== this.fwd && c !== this.field && c !== this.marks && c !== this.words) { c.remove(); } });
+        this.el.className = 'drishti-asof drishti-asof-strip';
+        this.el.setAttribute('data-mode', 'live');
+        this.el.insertBefore(this.seg, this.el.firstChild);
+        this.el.insertBefore(this.icon, this.words);
+        this.el.appendChild(this.toLive);
+        this.slider.setAttribute('aria-label', o.label + ' scrubber');
+      }
+      draft(i) { const v = this.grid().at(i); this.slider.setAttribute('aria-valuetext', asOfWords(v)); this.words.textContent = asOfWords(v) + ' (release to read)'; if (this.o.kind !== 'position') { this.field.value = fieldText(this.o.kind, v); } }
+      goLive() { const was = this.paused; this.paused = false; if (!this.set(LIVE, 'live') && was) { this.say('pause'); } }
+      setPaused(on) {
+        on = !!on;
+        if (on === this.paused) { return false; }
+        if (on && this.value !== LIVE) { this.set(LIVE, 'pause'); }       // a past view is left first (one change, read live)
+        this.paused = on;
+        this.say('pause');
+        return true;
+      }
+      say(source) {
+        this.draw();
+        const payload = { value: this.value, previous: this.value, live: this.value === LIVE, historical: this.value !== LIVE, actionsDisabled: this.value !== LIVE, paused: this.paused, mode: this.mode(), source: source };
+        if (this.o.announce !== false) { announce(this.paused ? 'Paused' : 'Live', { document: this.doc }); }
+        this.bus.emit(ASOF_TOPIC, payload);
+        if (this.o.onChange) { this.o.onChange(payload); }
+      }
+      mode() { return this.value !== LIVE ? 'date' : this.paused ? 'paused' : 'live'; }
       lastPast() { return this.past || this.grid().at(this.grid().n - 1); }
       fromField() {
         const t = this.field.value;
@@ -429,6 +471,16 @@
         this.slider.setAttribute('aria-valuetext', asOfLabel(live ? LIVE : this.value));
         this.words.textContent = asOfLabel(this.value);
         this.playBtn.disabled = live && g.n < 2;
+        if (this.o.strip) { this.drawStrip(live, shown); }
+      }
+      drawStrip(live, shown) {
+        const m = this.mode(), at = asOfWords(this.value);
+        this.el.setAttribute('data-mode', m);
+        this.optLive.setAttribute('aria-pressed', String(m === 'live')); this.optPause.setAttribute('aria-pressed', String(m === 'paused')); this.optDate.setAttribute('aria-pressed', String(m === 'date'));
+        this.toLive.disabled = m === 'live';
+        this.slider.setAttribute('aria-valuetext', asOfWords(live ? shown : this.value));
+        this.icon.textContent = m === 'date' ? '◷' : m === 'paused' ? '⏸' : '●';
+        this.words.textContent = m === 'date' ? 'Viewing ' + at + '. Figures are as of then; writes are off.' : m === 'paused' ? 'Paused. New changes are not shown.' : 'Live';
       }
       get() { return this.value; }
       get historical() { return this.value !== LIVE; }
@@ -439,9 +491,10 @@
         if (asOfEquals(n, this.value)) { this.draw(); return false; }
         const previous = this.value;
         this.value = n;
+        if (n !== LIVE) { this.paused = false; }
         this.draw();
-        const payload = { value: n, previous: previous, live: n === LIVE, historical: n !== LIVE, actionsDisabled: n !== LIVE, source: source || 'api' };
-        announce(asOfLabel(n), { document: this.doc });
+        const payload = { value: n, previous: previous, live: n === LIVE, historical: n !== LIVE, actionsDisabled: n !== LIVE, paused: this.paused, mode: this.mode(), source: source || 'api' };
+        if (this.o.announce !== false) { announce(asOfLabel(n), { document: this.doc }); }
         this.bus.emit(ASOF_TOPIC, payload);
         if (this.o.onChange) { this.o.onChange(payload); }
         return true;

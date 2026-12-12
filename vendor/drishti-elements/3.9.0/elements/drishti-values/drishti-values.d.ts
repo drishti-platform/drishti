@@ -296,5 +296,7 @@ export declare function isHistorical(v: any): boolean;
 export declare function asOfEquals(a: any, b: any): boolean;
 /** The value in words: "Live", "As of 2026-11-27", "As of 2026-11-27 16:00 UTC", "As of position 4812" (more than one key: joined by "and"). */
 export declare function asOfLabel(v: any): string;
+/** The value as a person says it, for a time strip and an announcement: "Live", "6 Nov 2026", "6 Nov 2026 16:00 UTC", "position 4812". No "As of": the sentence around it says that. */
+export declare function asOfWords(v: any): string;
 /** The headers a call carries for a value, named by the host: {date: 'X-As-Of', instant: 'X-Known-At', position: 'X-Position'}. A key the value lacks, or the host did not name, sends nothing; live sends nothing. */
 export declare function asOfHeaders(v: any, names: { date: string; instant: string; position: string }): Record<string, string>;

@@ -40,6 +40,8 @@
     "@drishti/elements/kernel": "./elements/drishti-kernel/src/drishti_index.js",
     "@drishti/elements/keys": "./elements/drishti-keys/src/drishti_index.js",
     "@drishti/elements/linked": "./elements/drishti-linked/src/drishti_index.js",
+    "@drishti/elements/linked-brush": "./elements/drishti-linked-brush/src/drishti_brush-entry.js",
+    "@drishti/elements/linked-chips": "./elements/drishti-linked-chips/src/drishti_chips-entry.js",
     "@drishti/elements/maps": "./elements/drishti-maps/src/drishti_index.js",
     "@drishti/elements/modules": "./elements/drishti-modules/src/drishti_index.js",
     "@drishti/elements/resize": "./elements/drishti-resize/src/drishti_index.js",

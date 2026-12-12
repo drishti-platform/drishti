@@ -375,7 +375,7 @@ keeps the id. Keys, paths, filters and figures use the id. A member with no name
 model: a level is asked of the server (`POST /api/pivot/blocks`, the server's `/api/v1/pivot/blocks`) a block at a time, opening a group asks
 for that group's level only, a sort or filter is asked of the server for the open levels, and a level of at most 2,000 rows is read whole
 and sorted on the page. A block comes as Arrow where the server can write it and as JSON where it cannot (a group level that carries
-members). Tick rows by clicking them; **Select all rows** is kept as "all except these rows", so rows not yet on the page count
+members). A column's menu has **Is in a list…** and **Is not in a list…**: type values separated by commas, or paste a column from Excel (new lines and tabs separate values; a value in double quotes keeps its commas); the server keeps (or drops) the rows whose value is in the list, before it adds anything up. Tick rows by clicking them; **Select all rows** is kept as "all except these rows", so rows not yet on the page count
 (`all except 2 (58 rows)`); **Hide ticked rows** takes ticked rows off the screen only. Values are the pivot's `sum`, `avg`, `min`, `max`,
 `count`, `count_distinct`, `median`, `first` and `last` figures; `first` and `last` take an order column (`"by"`, below). The pivot's own column axis,
 totals, compare and Explain stay in the pivot.

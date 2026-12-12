@@ -28,6 +28,9 @@
 - **`first` / `last` by an order column.** `first(MTM by TRADE_DATE)` is the MTM of each group's earliest row, `last(...)` of its latest; the server computes it (PIVOT.md, FUNCTION_CATALOGUE.md). Rows view value columns take `"aggFunc": "first"` with `"by"`; without `by` the request is refused in words. Equal orders give the smaller value; null orders and values are ignored. A model measure cannot use them yet (refused in words).
 - **`SqlAggFunction` split.** The analytics host reads a function's SQL form through `SqlForm` (a function with none is said so in words); the API's `AggFunction` no longer carries `sqlState`/`fromSql`. No behaviour change.
 - **A neutral synthetic data generator for the benchmarks (i10b item 15).** `tools/bench/schemagen.py` reads a small JSON schema (kinds, columns with types and `gen` expressions, keys, relations, params, a `bench` section) and writes seeded JSON Lines to an output folder you name (`--parquet` through `schemagen_parquet.py`, `--check` for keys and relations); the framework ships the `workplan` schema (tasks, projects, teams, vendors), `pivot_bench.py` takes `--schema` and no longer holds trade rows, and Banking ships the `trades` schema, which reproduces the old `trade_row` byte for byte. Tests: `tools/bench/test_schemagen.py`.
+## i10b (unreleased)
+
+- **Rows view: "Is in a list" / "Is not in a list".** The column menu of the Rows view's grid takes a typed or pasted list of values and keeps or drops those rows on the server (the grid's set filter: `values` / `excluded`, answered before aggregation; `PivotBlocksApiTest.aPastedListIsInOrNotInOnTheServer`). `first` and `last` stay refused: a group's rows keep no order, so they need an order column first (open design question, see the i10b notes).
 
 ## 2.9.11.i10a (2026-12-11)
 

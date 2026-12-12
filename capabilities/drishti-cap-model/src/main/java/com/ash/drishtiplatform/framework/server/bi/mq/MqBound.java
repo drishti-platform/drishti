@@ -56,9 +56,12 @@ public record MqBound(ModelView view, MqRunner runner, MqValidator.Context conte
         return SecuritySignature.of(view.flat(), security, personal());
     }
 
-    /** The model reads answers asked as the reader (unbuilt or other-model sources): its signature, and its row part, are the reader's own. */
+    /**
+     * The model reads answers asked as the reader (unbuilt or other-model sources), or a personal table: its signature, and its row part, are the
+     * reader's own.
+     */
     public boolean personal() {
-        return !view.unbuilt().isEmpty() || !ModelSources.aliases(view).isEmpty();
+        return !view.unbuilt().isEmpty() || !ModelSources.aliases(view).isEmpty() || DatasetScope.readsPersonal(view.flat());
     }
 
     /** The security a context stands for, when it comes without the catalogue's own (the tests of the engine). */

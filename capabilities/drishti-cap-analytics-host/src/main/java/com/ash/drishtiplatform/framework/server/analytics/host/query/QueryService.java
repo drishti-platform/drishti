@@ -498,7 +498,14 @@ public final class QueryService implements AutoCloseable {
             }
         }
         List<String> matched = ds.dataset().security().rows().stream().filter(r -> who.roles().contains(r.role())).map(r -> r.role() + "=" + r.where()).sorted().toList();
-        return ds.key() + "|" + ds.hash() + "|g" + layers.generation(ds.key()) + "|L" + liveTables.generation(ds.key()) + "|" + q + "|rows:" + who.enforce() + matched + who.attributes() + "|masked:" + masked
+        // the owner scope first (TableScope): an answer over a personal table is its reader's alone and never lands in a key another reader can make
+        String scope;
+        try {
+            scope = com.ash.drishtiplatform.framework.server.bi.mq.DatasetScope.of(ds.dataset(), who.user()).key();
+        } catch (IllegalArgumentException e) {
+            throw new DrishtiException(ErrorCode.TABLE_READ, "a personal table is read only by its signed-in owner");
+        }
+        return scope + "|" + ds.key() + "|" + ds.hash() + "|g" + layers.generation(ds.key()) + "|L" + liveTables.generation(ds.key()) + "|" + q + "|rows:" + who.enforce() + matched + who.attributes() + "|masked:" + masked
                 + "|denied:" + new java.util.TreeSet<>(who.denied()) + (who.enforce() ? TableRules.fingerprint(ds.dataset(), who.roles()) : "");
     }
 

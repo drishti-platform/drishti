@@ -30,6 +30,8 @@
     reverse (ArchitectureRulesTest).</description>
   <dependencies>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
+    <!-- TableScope (kernel-api data): personal versus shared tables -->
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
     <dependency>
       <groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-rachana</artifactId>
       <exclusions>

@@ -120,7 +120,7 @@ public final class PanelSources implements TabularSource.Resolver {
         }
         String masks = entitlements.masks(p) ? "m-" + p.user() : "raw";
         String version = (day == null ? "latest" : day.toString()) + "|" + Integer.toHexString(r.rows().hashCode()) + "|" + masks;
-        String table = "pp_" + Integer.toHexString((source + "|" + version).hashCode()).replace('-', 'n');
+        String table = StagedRows.name("pp_", source + "|" + version);
         Map<String, Object> view = SpecViews.view(source, day == null ? null : day.toString(), r.arrangement());
         return new Panel(source, kind + " " + entity + " · " + panel, fields, keepCols, masked, version, table, r, view);
     }
@@ -237,7 +237,7 @@ public final class PanelSources implements TabularSource.Resolver {
 
         @Override
         public Relation relation(DuckDbExecutor e) {
-            return staged.relation(e, table, fields, cols, records.rows());
+            return staged.relation(e, table, id + "|" + version, fields, cols, records.rows());
         }
     }
 

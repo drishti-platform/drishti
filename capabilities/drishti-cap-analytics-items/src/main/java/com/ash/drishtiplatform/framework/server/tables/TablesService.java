@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.tables;
 
 import com.ash.drishtiplatform.api.DataNode;
+import com.ash.drishtiplatform.api.kernel.data.TableScope;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.data.DataSelection;
@@ -27,6 +28,7 @@ import com.ash.drishtiplatform.framework.tables.TableCodes;
 import com.ash.drishtiplatform.framework.tables.answer.ModelAnswers;
 import com.ash.drishtiplatform.framework.tables.catalog.Catalogue;
 import com.ash.drishtiplatform.framework.tables.catalog.ItemStore;
+import com.ash.drishtiplatform.framework.tables.catalog.PersonalTables;
 import com.ash.drishtiplatform.framework.tables.def.TableDef;
 import com.ash.drishtiplatform.framework.tables.preview.Preview;
 import com.ash.drishtiplatform.framework.tables.read.SourceRows;
@@ -54,6 +56,10 @@ import org.slf4j.LoggerFactory;
  * masks on every document. Nothing here calls a SQL engine: consumers stage the rows through their own executor (the pivot's), V14.
  *
  * <p>A table named like a stored table (a kind or a lake table the Data view lists) is refused at load and never read (V12).
+ *
+ * <p><b>Per viewer ({@link TableScope}).</b> Every lookup is asked for one person: their catalogue is the shared one plus their own personal
+ * tables ({@code personal:<name>}, from {@link PersonalTables}), so one person's personal table is never listed, read, versioned or kept for
+ * another. Every key under which this service, or a consumer of its {@link #version}, keeps something carries the scope's {@link TableScope#key()}.
  */
 public final class TablesService {
 
@@ -73,6 +79,13 @@ public final class TablesService {
     private final long scanWarnRows;
     private final Clock clock;
     private volatile ItemStore items = ItemStore.NONE;
+    private volatile PersonalTables personal = PersonalTables.NONE;
+    /**
+     * The viewers' catalogues (the shared one plus each person's personal tables), by the shared catalogue's stamp, the viewer's scope key and their
+     * personal tables' stamp: an entry is one person's and is never served to another. Bounded; a changed stamp is a new entry.
+     */
+    private final com.github.benmanes.caffeine.cache.Cache<String, Catalogue> viewerCatalogues = com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .maximumSize(512).expireAfterAccess(java.time.Duration.ofMinutes(10)).build();
     private volatile Loaded loaded = new Loaded("", Catalogue.of(List.of(), List.of()), List.of(), Set.of());
 
     /** The catalogue as last read, with the stamp of the files it was read from and the names refused. */
@@ -104,9 +117,62 @@ public final class TablesService {
         this.items = store == null ? ItemStore.NONE : store;
     }
 
-    /** The catalogue, read again when a definition under the root or a stored one changed (added, edited, removed, published). */
+    /** Where personal tables come from (the declared-entry store); {@link PersonalTables#NONE} until one is set. Set once at start. */
+    public void personalTables(PersonalTables tables) {
+        this.personal = tables == null ? PersonalTables.NONE : tables;
+        viewerCatalogues.invalidateAll();
+    }
+
+    /**
+     * The <b>shared</b> catalogue, read again when a definition under the root or a stored one changed (added, edited, removed, published). It holds
+     * no personal table: what a person sees is {@link #catalogue(ViewerContext)}.
+     */
     public Catalogue catalogue() {
         return current().catalogue();
+    }
+
+    /** The catalogue as {@code who} sees it: the shared one plus their own personal tables (none for someone not signed in). */
+    public Catalogue catalogue(ViewerContext who) {
+        return catalogue(current(), who);
+    }
+
+    /** The scope of {@code who} reading {@code table}: their personal scope for a personal id, else shared. */
+    public TableScope scope(ViewerContext who, String table) {
+        return catalogue(who).scopeOf(table);
+    }
+
+    /** The viewer's scope: personal for a signed-in person (their tables may be in what they read), shared for no one. */
+    static TableScope viewerScope(ViewerContext who) {
+        return who != null && who.named() && who.user() != null && !who.user().isBlank() ? TableScope.personal(who.user()) : TableScope.SHARED;
+    }
+
+    private Catalogue catalogue(Loaded l, ViewerContext who) {
+        TableScope scope = viewerScope(who);
+        if (scope.isShared()) {
+            return l.catalogue();
+        }
+        PersonalTables pt = personal;
+        if (pt == PersonalTables.NONE) {
+            return l.catalogue();                                               // no personal tables on this server: the shared catalogue is everyone's
+        }
+        String stamp;
+        try {
+            stamp = pt.stamp(scope.owner());
+        } catch (RuntimeException e) {
+            LOG.warn("personal tables of a viewer could not be read: {}", e.getMessage());
+            return l.catalogue();
+        }
+        String key = l.stamp() + "|" + scope.key() + "|" + stamp;
+        return viewerCatalogues.get(key, k -> {
+            List<TableDef> mine;
+            try {
+                mine = pt.tables(scope.owner());
+            } catch (RuntimeException e) {
+                LOG.warn("personal tables of a viewer could not be read: {}", e.getMessage());
+                mine = List.of();
+            }
+            return mine.isEmpty() ? l.catalogue() : l.catalogue().forViewer(scope, mine);
+        });
     }
 
     /** What the last read of the catalogue found: each file's and definition's problems, and the name clashes. */
@@ -138,11 +204,12 @@ public final class TablesService {
     public List<Visible> visibleTables(ViewerContext who) {
         List<Visible> out = new ArrayList<>();
         Loaded l = current();
-        for (TableDef t : l.catalogue().tables()) {
+        Catalogue c = catalogue(l, who);
+        for (TableDef t : c.tables()) {
             if (l.refused().contains(t.name())) {
                 continue;
             }
-            String kind = rootKind(l.catalogue(), t);
+            String kind = rootKind(c, t);
             if (kind != null && who.mayOpen().test(kind) && edition.kindShown(kind)) {
                 out.add(new Visible(t, kind));
             }
@@ -163,7 +230,7 @@ public final class TablesService {
     /** The reads of one request for {@code p}: one per pivot view, Sutra page or Flight call, so a source is read once per date (V7). */
     public TableReads reads(ViewerContext who) {
         Loaded l = current();
-        TableReads r = new TableReads(l.catalogue(), new KindRows(who), null, maxRows, clock);
+        TableReads r = new TableReads(catalogue(l, who), new KindRows(who), null, maxRows, clock);
         return enforce.getAsBoolean() ? r : r.rulesOff();
     }
 
@@ -237,8 +304,9 @@ public final class TablesService {
     public String version(ViewerContext who, String table, String date) {
         Loaded l = current();
         String name = table;
-        TableDef t = l.catalogue().table(name).orElse(null);
-        String kind = t == null || l.refused().contains(name) || router == null ? null : rootKind(l.catalogue(), t);
+        Catalogue c = catalogue(l, who);
+        TableDef t = c.table(name).orElse(null);
+        String kind = t == null || l.refused().contains(name) || router == null ? null : rootKind(c, t);
         if (kind == null) {
             return null;
         }
@@ -260,7 +328,10 @@ public final class TablesService {
         if (!who.named()) {
             return null;
         }
-        return l.stamp() + "|" + name + "|" + day + "|" + dv.get() + "|" + who.user() + "|" + new java.util.TreeSet<>(who.roles()) + "|"
+        // the scope first: a personal table's version is its owner's alone, and names their definitions' stamp (an edit is a new version)
+        TableScope scope = c.scopeOf(name);
+        String mine = scope.isPersonal() ? "|" + personal.stamp(scope.owner()) : "";
+        return scope.key() + mine + "|" + l.stamp() + "|" + name + "|" + day + "|" + dv.get() + "|" + who.user() + "|" + new java.util.TreeSet<>(who.roles()) + "|"
                 + who.attributes() + "|" + who.raw() + "|" + enforce.getAsBoolean();
     }
 
@@ -270,6 +341,13 @@ public final class TablesService {
         String name = table;
         if (l.catalogue().retiredTo(table) != null) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no table '" + table + "'" + l.catalogue().retiredNote(table));
+        }
+        if (com.ash.drishtiplatform.framework.tables.def.TableName.reserved(name) && !reads.catalogue().personal(name)) {
+            // a personal id resolves in the reader's own catalogue only: someone else's personal table is unknown to them, never refused by name
+            throw new DrishtiException(ErrorCode.TABLE_NOT_FOUND, "no table '" + name + "'");
+        }
+        if (reads.catalogue().scope().isPersonal() && !reads.catalogue().scope().visibleTo(who.user())) {
+            throw new DrishtiException(ErrorCode.TABLE_READ, "these reads were made for another person: ask for your own (TablesService.reads)");
         }
         if (l.refused().contains(name)) {
             throw new DrishtiException(ErrorCode.TABLE_NAME_CLASH, name + " is a stored table's name: the virtual table is not served (choose another"

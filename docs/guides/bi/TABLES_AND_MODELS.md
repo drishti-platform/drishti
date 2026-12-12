@@ -76,10 +76,18 @@ Every file starts with `rachana: 3`, the language version of the layer's files: 
 | model | the model's name (reports, boards and bookmarks bind it by name and major) | `world-economics@1` |
 | a table's former name | `was: world-economics-economies` in the file: the old name resolves for one release, with a warning wherever it is used | |
 | reference with a version | `@^1` (or `@1`): the major asked for | `world_economy.economy@^1` |
+| personal table | `personal:<name>`: one person's own table, never a file of the tables folder or a stored item; the same id names each person's own table | `personal:sales` |
 
 A table's name is unique across virtual tables and stored tables: a virtual table named like a lake table or a kind is refused when it is
 defined (`DRS-9616`; `tables check --stored NAME,...` checks against a list, the server against its lakes and packs). Many tables may read
 one source, each with its own columns, grain and filter (`economy.economies` and `economy.growth_path`, both `from: { kind: economy }`).
+
+**Personal and shared tables.** Every table above is *shared*: one table for everyone who may see it. A *personal* table
+(`personal:<name>`) belongs to one person and is resolved for each viewer: only its owner sees it, in the catalogue, a read, the pivot, a model
+query, the editors' list, the AI's list of tables and its search. Someone else asking for `personal:sales` gets their own, or "no table". The
+id `personal:` is reserved: a file or stored item that takes it is not read (`DRS-9601`), and a shared table or model that reads a personal
+table (`from`, a lookup, an input, a model's table, or the lake `personal`) is not read either (`DRS-9609`), since it would answer differently
+for each person. A personal table may read shared tables it is allowed to see.
 
 ### 3. A table, key by key
 
@@ -232,7 +240,8 @@ items.
 | a table over a table | reads its base's source with the base's grain and filter, its own filter added, the base's columns and its own |
 | a condition | a reader's condition (a Sutra's `where:`, Flight's `filter`) is Rachana over the table's columns, bare or as `@.X`; a masked column cannot filter (`DRS-9615`) |
 | size | a read of more rows than `drishti.tables.read-max-rows` (2,000,000) is refused in words, never cut short |
-| reading again | a read's version is the definitions, the table, the date, the source kind's data version and who reads; a consumer keeps what it staged while the version holds (the pivot does), and a source without a data version is read every time |
+| reading again | a read's version is the table's scope (shared, or the owner of a personal table), the definitions, the table, the date, the source kind's data version and who reads; a consumer keeps what it staged while the version holds (the pivot does), and a source without a data version is read every time |
+| caches | every cache of table data or catalogue answers keys its entries with the scope: a viewer's catalogue, the pivot's opened tables, staged rows and partial states, the model query's result cache and its security signature. A personal table, or a join of personal and shared data, is never kept where another person's request can find it |
 | sources read here | a kind and a lake table; a SQL, Python or model source is computed by its runner |
 | models across connectors | a model may relate tables from different connectors; the engine joins them, and the scan estimate warns when a side is larger than the model's `scan-warn-rows`, else `drishti.tables.scan-warn-rows` (1,000,000), and unfiltered |
 | Sutra pages | a panel's `source: { table: economy.growth_path, where: "@.ISO3 == $.ISO3", limit: 50, as-of }` reads the table for the page's viewer on the page's date (or `as-of`); `where` keeps rows (`@` the row, `$` the page's document, the page's events), at most `limit` (default 20, at most 200); the rows are `$src`. Each viewer gets their own rows and masks; a page built for nobody in particular (an audience's snapshot) shows the panel's reason instead |

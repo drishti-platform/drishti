@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.tables.catalog;
 
+import com.ash.drishtiplatform.api.kernel.data.TableScope;
 import com.ash.drishtiplatform.framework.tables.Problem;
 import com.ash.drishtiplatform.framework.tables.TableCodes;
 import com.ash.drishtiplatform.framework.tables.check.ExpressionChecker;
@@ -48,6 +49,11 @@ import java.util.stream.Stream;
  * (planned in docs/architecture/ARCHITECTURE.md section 4, built here) and from the item store (Q16), by name (an old name is refused, naming the
  * current one), the checks of every definition and of the catalogue as a whole, and lineage (who uses a table). Immutable: a change is a
  * new catalogue ({@link #load}), swapped in whole by its holder.
+ *
+ * <p><b>Personal and shared tables ({@link TableScope}).</b> What {@link #load} reads is the <em>shared</em> catalogue: the governed
+ * {@code <domain>.<name>} tables. The reserved id {@code personal:<name>} is refused there, as is a shared definition that reads a personal
+ * table (it would read each viewer's own, so one shared definition would answer differently per person). A viewer's catalogue is
+ * {@link #forViewer}: the shared one plus that viewer's personal tables, asked per viewer and never shared between two.
  */
 public final class Catalogue {
 
@@ -62,8 +68,112 @@ public final class Catalogue {
     private final List<Problem> problems = new ArrayList<>();
     /** The names two definitions claimed (key: kind + name): refused, so neither is read and every reference to the name fails. */
     private final Map<String, List<String>> refusedTwice = new LinkedHashMap<>();
+    /** Whose catalogue this is: {@link TableScope#SHARED} for the shared one, the viewer's personal scope for {@link #forViewer}. */
+    private TableScope scope = TableScope.SHARED;
 
     private Catalogue() {}
+
+    /**
+     * The catalogue as {@code viewer} sees it: this shared catalogue plus the viewer's own personal tables ({@code personal:<name>}), which no
+     * other viewer's catalogue holds. A personal table whose id is not {@code personal:<name>}, or that two of the viewer's definitions claim, is
+     * refused with a problem. For the shared scope (no signed-in viewer) the shared catalogue itself.
+     */
+    public Catalogue forViewer(TableScope viewer, Collection<TableDef> personal) {
+        if (viewer == null || viewer.isShared()) {
+            return this;
+        }
+        if (scope.isPersonal()) {
+            throw new IllegalStateException("a viewer's catalogue is made from the shared one, not from another viewer's");
+        }
+        Catalogue c = new Catalogue();
+        c.scope = viewer;
+        c.tables.putAll(tables);
+        c.models.putAll(models);
+        c.problems.addAll(problems);
+        refusedTwice.forEach((k, v) -> c.refusedTwice.put(k, new ArrayList<>(v)));
+        Map<String, Entry> mine = new LinkedHashMap<>();
+        Set<String> twice = new HashSet<>();
+        for (TableDef t : personal == null ? List.<TableDef>of() : personal) {
+            if (t == null) {
+                continue;
+            }
+            if (!TableName.isPersonal(t.name())) {
+                c.problems.add(Problem.error(TableCodes.NAME, "table", "'" + t.name() + "' is not a personal table's id: personal:<name> (lower case,"
+                        + " letters, digits and underscores)").in("personal"));
+                continue;
+            }
+            if (mine.putIfAbsent(t.name(), new Entry(Entry.TABLE, t.name(), t.name(), t, null, List.of())) != null) {
+                twice.add(t.name());
+            }
+        }
+        for (Entry e : mine.values()) {
+            if (twice.contains(e.name())) {
+                c.problems.add(Problem.error(TableCodes.DUPLICATE, "table", "'" + e.name() + "' is declared twice; neither is read (keep one)").in(e.source()));
+            } else {
+                c.tables.put(e.name(), e);
+            }
+        }
+        return c;
+    }
+
+    /** Whose catalogue this is: {@link TableScope#SHARED}, or the personal scope of the viewer it was made for ({@link #forViewer}). */
+    public TableScope scope() {
+        return scope;
+    }
+
+    /**
+     * The scope of reading {@code table} through this catalogue: the viewer's personal scope for a personal id, else shared. A shared table never
+     * reads a personal one (refused at load), so a read's scope is its table's.
+     */
+    public TableScope scopeOf(String table) {
+        return TableName.reserved(TableName.Ref.parse(table).name()) && scope.isPersonal() ? scope : TableScope.SHARED;
+    }
+
+    /** True when {@code table} is one of this viewer's personal tables (never in the shared catalogue). */
+    public boolean personal(String table) {
+        String n = TableName.Ref.parse(table).name();
+        return TableName.reserved(n) && tables.containsKey(n);
+    }
+
+    /**
+     * Where a shared table reads a personal one ({@code personal:...} in its source, a table over it, a model, a lookup, an input or a lake named
+     * {@code personal}), as the problem's field; empty when it reads none.
+     */
+    static List<String> personalReads(TableDef t) {
+        List<String> out = new ArrayList<>();
+        TableDef.Source f = t.from();
+        if (f != null) {
+            if (TableName.reserved(f.table())) {
+                out.add("from.table");
+            }
+            if ("personal".equals(f.lake())) {
+                out.add("from.lake");
+            }
+            if (f.model() != null && (TableName.reserved(f.model()) || TableName.reserved(f.model().replaceFirst("^table:", "")))) {
+                out.add("from.model");
+            }
+            if (f.query() != null && f.query().contains(TableScope.PERSONAL_PREFIX)) {
+                out.add("from.query");
+            }
+            if (String.valueOf(f.inputs()).contains(TableScope.PERSONAL_PREFIX)) {
+                out.add("from.inputs");
+            }
+        }
+        if (t.filter() != null && t.filter().contains(TableScope.PERSONAL_PREFIX)) {
+            out.add("filter");
+        }
+        for (ColumnDef c : t.columns().values()) {
+            if (c.expr() != null && c.expr().contains(TableScope.PERSONAL_PREFIX)) {        // a lookup (related) of a personal table, parsed or not
+                out.add("columns." + c.name() + ".expr");
+            }
+        }
+        return out;
+    }
+
+    /** The aliases of a shared model that read a personal table, as the problem's field. */
+    static List<String> personalReads(ModelDef m) {
+        return m.tables().values().stream().filter(u -> u.table() != null && TableName.reserved(u.table().name())).map(u -> "tables." + u.alias()).toList();
+    }
 
     /** A catalogue of the given definitions, in order (the tests' and the migration's way in). */
     public static Catalogue of(Collection<TableDef> tableDefs, Collection<ModelDef> modelDefs) {
@@ -193,6 +303,19 @@ public final class Catalogue {
             into.put("unreadable:" + e.source(), e);
             return;
         }
+        if (TableName.reserved(e.name())) {
+            // personal:<name> is one owner's table, resolved per viewer (TableScope): a shared file or item never takes it, or every viewer would read it
+            problems.add(Problem.error(TableCodes.NAME, e.kind(), "'" + e.name() + "' uses the reserved scheme personal: (a personal table's id);"
+                    + " a shared definition is named <domain>.<name>; not read").in(e.source()));
+            return;
+        }
+        List<String> reads = e.table() != null ? personalReads(e.table()) : personalReads(e.model());
+        if (!reads.isEmpty()) {
+            // a shared definition over a personal table would read each viewer's own table: one shared name, a different answer per person; refused
+            problems.add(Problem.error(TableCodes.REFERENCE, reads.get(0), "'" + e.name() + "' is shared but reads a personal table (" + String.join(", ", reads)
+                    + "); a shared table or model reads shared tables only; not read").in(e.source()));
+            return;
+        }
         List<String> twice = refusedTwice.get(e.kind() + ":" + e.name());
         if (twice != null) {                                                  // a third definition of a refused name: refused too
             twice.add(e.source());
@@ -257,7 +380,7 @@ public final class Catalogue {
      * a reference to it is refused, naming the current table.
      */
     public String retiredTo(String name) {
-        if (name == null || tables.containsKey(name) || name.contains(".") && !name.startsWith("pack.")) {
+        if (name == null || TableName.reserved(name) || tables.containsKey(name) || name.contains(".") && !name.startsWith("pack.")) {
             return null;
         }
         if (name.startsWith("pack.")) {
@@ -327,7 +450,7 @@ public final class Catalogue {
     /** True when {@code name} is free for a new virtual table: neither a table, an old name of one nor a stored table's. */
     public boolean free(String name, Collection<String> stored) {
         String n = name.toLowerCase(java.util.Locale.ROOT);
-        return tables.keySet().stream().noneMatch(k -> k.equalsIgnoreCase(n)) && retiredTo(n) == null
+        return !TableName.reserved(n) && tables.keySet().stream().noneMatch(k -> k.equalsIgnoreCase(n)) && retiredTo(n) == null
                 && stored.stream().noneMatch(s -> s.equalsIgnoreCase(n));
     }
 

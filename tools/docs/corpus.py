@@ -99,6 +99,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"docs/architecture/mockups/capacity/README\.md", "delete", "B", "", ""),
     (r"docs/connectors/types/[^/]+/README\.md", "connector", "C", "", ""),
     (r"docs/contracts/packs/[^/]+\.md", "generate", "B", "", "tools/contracts.py docs"),
+    (r"(docs|modules/[^/]+/docs)/bring-your-data/[^/]+\.md", "generate", "A", "", "tools/docs/byd.py"),
     (r"docs/contracts/samples/[^/]+\.md", "delete", "B", "", ""),
     (r"docs/contracts/(CVA|LIM|COLL|NSET|GRP|SACCR|WWR|MC|PNL|STR|TVAL|TRADING_GROUPINGS)\.md", "move", "C", "docs/plans/contracts/{name}", ""),
     (r"docs/contracts/[^/]+\.md", "keep", "B", "", ""),

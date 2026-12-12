@@ -28,6 +28,31 @@
 {% set TIPS = {} %}
 
 <header class="tbar" role="banner">
+{# The phone bar (phone widths only, drishti_phone-bar.css): one 52 px row (menu, the page and its as-of line, Live, more); navigation and as-of / theme / search / account drop down as two sheets (static/js/drishti_phone-bar.js). The desktop bar below is unchanged. #}
+{% set bd0 = SH.business_date %}{% set live0 = bd0.asof == 'live' %}
+{% set here = namespace(menu='', item='') %}{% for m in MENU %}{% for col in m.columns %}{% for it in col['items'] %}{% if it.active and not here.item %}{% set here.menu = m.label %}{% set here.item = it.label %}{% endif %}{% endfor %}{% endfor %}{% endfor %}
+<div class="tbar-phone" data-phone-bar>
+  <button type="button" class="tbp-btn" data-phone-sheet="nav" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="tbpNav"><i class="bi bi-list" aria-hidden="true"></i></button>
+  <a class="tbp-title" href="{{ BASE }}/" aria-label="{{ SH.brand.product }} home"><b>{% if here.item %}{{ here.menu }} &rsaquo; {{ here.item }}{% else %}{{ SH.brand.product }}{% endif %}</b><span>{% if live0 %}Live &middot; {{ bd0.current or '' }}{% else %}As of {{ bd0.asof }}{% endif %}</span></a>
+  <a class="tbp-chip{% if live0 %} on{% endif %}" href="{{ BASE }}/asof?d={% if live0 %}{{ bd0.current or '' }}{% else %}live{% endif %}&amp;next={{ request.url.path | urlencode }}" data-phone-live aria-label="{{ 'Live updates on, tap to pause' if live0 else 'Live updates paused, tap to resume' }}"><i class="tbp-dot" aria-hidden="true"></i>{{ 'Live' if live0 else 'Paused' }}</a>
+  <button type="button" class="tbp-btn" data-phone-sheet="more" aria-label="More: business date, theme, search, account" aria-haspopup="dialog" aria-expanded="false" aria-controls="tbpMore"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
+</div>
+<div class="tbp-sheet" id="tbpNav" role="dialog" aria-modal="true" aria-label="Navigation" hidden>
+  {% for m in MENU %}<div class="tbp-group"><div class="tbp-gh">{{ m.label }}</div>
+  {% for col in m.columns %}{% for it in col['items'] %}<a class="tbp-item{% if it.active %} active{% endif %}" href="{{ it.href | u }}"{% if it.active %} aria-current="page"{% endif %}><i class="bi bi-{{ it.icon }}" aria-hidden="true"></i><span>{{ it.label }}</span></a>{% endfor %}{% endfor %}</div>{% endfor %}
+</div>
+<div class="tbp-sheet" id="tbpMore" role="dialog" aria-modal="true" aria-label="Business date, theme, search and account" hidden>
+  <form class="tbp-row" action="{{ BASE }}/asof" method="get" data-phone-asof><input type="hidden" name="next" value="{{ request.url.path }}">
+    <label class="tbp-lab" for="tbpDate">As of</label>
+    <input id="tbpDate" class="tbp-in" type="date" name="d" value="{{ bd0.selected or (bd0.asof if not live0 else bd0.current) or '' }}"{% if bd0.earliest %} min="{{ bd0.earliest }}"{% endif %}{% if bd0.current %} max="{{ bd0.current }}"{% endif %}>
+    <button type="submit" class="tbp-act">Go</button><button type="button" class="tbp-act" data-phone-prev data-current="{{ bd0.asof if not live0 else (bd0.current or '') }}">Previous day</button></form>
+  <div class="tbp-row"><span class="tbp-lab">Theme</span>{% for t in shell_model().themes %}<button type="button" class="tbp-act" data-theme-choice="{{ t.id }}"><span class="swatch swatch-{{ t.id }}" aria-hidden="true"></span>{{ t.label }}</button>{% endfor %}</div>
+  <div class="tbp-row"><button type="button" class="tbp-act" data-find-open aria-label="Search everything"><i class="bi bi-search" aria-hidden="true"></i> Search</button></div>
+  <div class="tbp-gh">{{ SH.user.display }}</div>
+  {% for l in SH.user.links %}<a class="tbp-item" href="{{ BASE }}{{ l.href }}"><i class="bi bi-{{ l.icon }}" aria-hidden="true"></i><span>{{ l.label }}</span></a>{% endfor %}
+  {% if SH.user.auth_enabled %}<form method="post" action="{{ BASE }}/logout" class="m-0"><button type="submit" class="tbp-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Sign out</span></button></form>{% endif %}
+</div>
+<div class="tbp-scrim" data-phone-scrim hidden></div>
  <div class="tbar-row1">
   <a class="tbar-brand" href="{{ BASE }}/{% if SH.user.signed_in and SH.path != "/" %}?from={{ (request.url.path ~ ("?" ~ request.url.query if request.url.query else "")) | urlencode }}{% endif %}" aria-label="{{ SH.brand.product }} home">{{ brand_mark("brand-mark") }}
     <span class="tbar-name"><span>{{ SH.brand.product }}</span></span></a>

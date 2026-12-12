@@ -22,7 +22,7 @@ carries a fingerprint of the source (the Markdown and every picture it shows), s
     python3 tools/docs/md_to_pdf.py                    # every guide of PDFS, rewritten
     python3 tools/docs/md_to_pdf.py --check            # exit 1 when a PDF is older than its Markdown or pictures
     python3 tools/docs/md_to_pdf.py docs/X.md out.pdf  # any one file
-    python3 tools/docs/md_to_pdf.py --root ../drishti-banking ../drishti-banking/docs/X.md   # a file of an application's repository
+    python3 tools/docs/md_to_pdf.py --root ../drishti-app ../drishti-app/docs/X.md   # a file of an application's repository
 
 The product name and the copyright line come from the console's settings (ui.product, ui.copyright), never from this file.
 """

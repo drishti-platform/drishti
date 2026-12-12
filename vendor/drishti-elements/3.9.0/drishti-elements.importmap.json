@@ -24,6 +24,7 @@
     "@drishti/elements/grid": "./elements/drishti-grid/src/drishti_index.js",
     "@drishti/elements/grid-ag": "./elements/drishti-grid-ag/src/drishti_index.js",
     "@drishti/elements/grid-columnar": "./elements/drishti-grid-columnar/src/drishti_index.js",
+    "@drishti/elements/grid-groups": "./elements/drishti-grid-groups/src/drishti_index.js",
     "@drishti/elements/grid-live": "./elements/drishti-grid-live/src/drishti_index.js",
     "@drishti/elements/grid-model": "./elements/drishti-grid-model/src/drishti_index.js",
     "@drishti/elements/grid-server": "./elements/drishti-grid-server/src/drishti_index.js",

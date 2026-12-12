@@ -88,6 +88,7 @@
   background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-6); display: flex; flex-direction: column; }
 .dv-panel[hidden] { display: none; }
 .dv-panel:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dv-panel[data-selected] { outline: 2px solid var(--d-accent); outline-offset: 2px; }
 .dv-panel-h { display: flex; align-items: center; gap: var(--d-sp-6); padding: var(--d-sp-6) var(--dv-pad); border-bottom: 1px solid var(--d-border); min-width: 0; }
 .dv-sep { color: var(--d-faint); }
 .dv-panel-title { margin: 0; font-size: var(--d-fs-13); font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

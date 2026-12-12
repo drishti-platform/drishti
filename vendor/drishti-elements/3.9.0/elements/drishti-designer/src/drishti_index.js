@@ -38,6 +38,7 @@ export { yamlScalar, dumpYaml, yamlRanges, pathAtLine } from './drishti_yaml-wri
 export { RACHANA_FUNCTION_ARGS, RACHANA_FUNCTION_HELP, YamlSchema, yamlPlace, yamlCompletions, yamlCheck, yamlHelp } from './drishti_yaml-assist.js';
 export { readYaml, YamlPane } from './drishti_yaml-pane.js';
 export { SHELL_ACTIONS, SHELL_MODES, SHELL_LAYOUTS, SHELL_FKEYS, statusWords, DesignerShell } from './drishti_shell.js';
+export { PANE_IDS, PANE_ARRANGEMENTS, PANE_DEFAULT, PANE_BREAKPOINTS, PANE_PHONE_ORDER, paneSize, layoutFor, nextPane } from './drishti_pane-layout.js';
 export { DESIGNER_ELEMENTS, defineDesignerElements } from './drishti_designer-element.js';
 import { defineDesignerElements } from './drishti_designer-element.js';
 import { parseYamlTree, yamlGet, yamlPlain, yamlChain, yamlContext, yamlUnquote } from './drishti_yaml-read.js';

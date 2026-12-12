@@ -94,7 +94,7 @@ class SourceRootsControllerTest {
 
     @Test
     void anAdministratorAddsARootAndItIsListed() throws Exception {
-        String body = "{\"name\":\"reports\",\"root\":\"" + data.toString().replace("\\", "\\\\") + "\",\"description\":\"monthly\"}";
+        String body = "{\"name\":\"reports\",\"root\":\"" + Files.createDirectories(base.resolve("reports-folder")).toString().replace("\\", "\\\\") + "\",\"description\":\"monthly\"}";
         mvc.perform(post("/api/v1/admin/sources/roots").requestAttr(Principal.ATTRIBUTE, admin).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("reports"));
         assertThat(Files.readString(lakes.resolve("reports.yaml"))).contains("managed: false");

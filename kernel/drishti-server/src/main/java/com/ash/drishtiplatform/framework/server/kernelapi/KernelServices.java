@@ -62,11 +62,13 @@ public class KernelServices implements Kernel {
     private final KernelAccess access;
     private final KernelOperations operations;
     private final ObjectProvider<com.ash.drishtiplatform.api.kernel.services.Engines> engines;
+    private final ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources;
 
     public KernelServices(com.ash.drishtiplatform.framework.engine.time.BusinessDates calendar, Entitlements entitlements,
             ObjectProvider<com.ash.drishtiplatform.framework.identity.UserService> users, KernelRecords records, KernelHistory history, KernelDates dates,
             KernelSettings settings, KernelLiveQueries live, KernelPivots pivots, KernelLenses lenses, KernelAccess access,
-            KernelOperations operations, ObjectProvider<com.ash.drishtiplatform.api.kernel.services.Engines> engines) {
+            KernelOperations operations, ObjectProvider<com.ash.drishtiplatform.api.kernel.services.Engines> engines,
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) {
         this.calendar = calendar;
         this.entitlements = entitlements;
         this.users = users;
@@ -80,6 +82,15 @@ public class KernelServices implements Kernel {
         this.access = access;
         this.operations = operations;
         this.engines = engines;
+        this.sources = sources;
+    }
+
+    @Override
+    public com.ash.drishtiplatform.api.kernel.services.Freshness freshness() {
+        return kind -> {
+            com.ash.drishtiplatform.framework.engine.source.SourceRegistry r = sources.getIfAvailable();
+            return r == null ? java.util.Optional.empty() : r.staleSince(kind);
+        };
     }
 
     @Override

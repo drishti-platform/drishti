@@ -501,6 +501,8 @@ def build_sdk(a, env: dict | None = None) -> int:
     import os
     import javacmd
     env = dict(os.environ if env is None else env)
+    if getattr(a, "maven_repo", None):
+        env["DRISHTI_LOCAL_MAVEN_REPO"] = str(Path(a.maven_repo).expanduser().resolve())      # --maven-repo wins over the environment
     roots = javacmd.launch_roots(None, None, env, javacmd.settings()[1])
     home = roots["home"][0]
     sdk = Path(a.out).expanduser().resolve() if getattr(a, "out", None) else home / "sdk"

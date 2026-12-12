@@ -126,7 +126,7 @@ public final class TableSources implements TabularSource.Resolver {
         // (keyed by this version) are its owner's alone, even when two people's tables of one id hold the same rows
         String version = known != null ? known
                 : tables.scope(p, name).key() + "|" + r.date() + "|" + r.rows().size() + "|" + Integer.toHexString(r.rows().hashCode()) + "|" + String.join(",", r.masked());
-        String table = "vt_" + Integer.toHexString((source + "|" + version).hashCode()).replace('-', 'n');
+        String table = StagedRows.name("vt_", source + "|" + version);
         List<String> dates = reads.dates(name).stream().map(Object::toString).toList();
         Object title = r.table().about().get("title");
         o = new Opened(source, title == null ? name : String.valueOf(title), List.copyOf(fields), List.copyOf(cols), r.table(), r.date().toString(), dates,
@@ -229,7 +229,7 @@ public final class TableSources implements TabularSource.Resolver {
 
         @Override
         public Relation relation(DuckDbExecutor e) {
-            return staged.relation(e, o.table(), o.fields(), o.cols(), rows);
+            return staged.relation(e, o.table(), o.id() + "|" + o.version(), o.fields(), o.cols(), rows);
         }
     }
 

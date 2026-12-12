@@ -424,6 +424,8 @@ drishti:
       - /api/v1/pivot/export
       - /api/v1/pivot/inline             # rows the caller already holds (a chart of a table's shown rows), aggregated by the engine
       - /api/v1/pivot/blocks             # the grid's server rows (sort, filter, group, window) answered by the engine as the caller: reads, writes nothing
+      - /api/v1/pivot/chart              # a pivot as a chart: the same answer thinned for the visual, computed as the caller, written nowhere (audited)
+      - /api/v1/sources/inspect          # the shape of a file in a source root, as the caller's root access allows: reads, writes nothing
       - /api/v1/calc/stats/*             # one risk statistic over the numbers in the body (hhi, kupiec...): computes, writes nothing
       - /api/v1/explain                  # Explain any number with a body (a pivot cell's view): computed as the caller, written nowhere
       - /api/v1/tables/editor/check      # the table and model editors (bi/TABLES_AND_MODELS.md section 11): checks, previews and proposals that store nothing
@@ -535,6 +537,9 @@ drishti:
           - POST /api/v1/bi/items/*/propose
           - POST /api/v1/tables/editor/save
           - POST /api/v1/tables/editor/propose
+          - POST /api/v1/tables/external             # declare a table over a file of a source root (a personal one, or a shared one: as the editor above)
+          - POST /api/v1/tables/external/*/refresh
+          - DELETE /api/v1/tables/external/*
           - POST /api/v1/bi/items/*/withdraw
           - POST /api/v1/bi/items/*/publish
           - POST /api/v1/bi/items/*/versions/*/restore
@@ -622,6 +627,8 @@ drishti:
           - POST /api/v1/admin/registry/**
           - POST /api/v1/admin/retry/*
           - POST /api/v1/admin/dataload/undo    # undo a load by its load id (drishti.py lake undo, Admin -> Data loads -> Undo a load; an administrator)
+          - POST /api/v1/admin/sources/roots    # add a source root (Admin -> Sources; an administrator, as the connectors above)
+          - POST /api/v1/admin/uploads/sweep    # the upload space's retention pass now (an administrator)
       "[loads:write]":
         description: "Announce that a batch of data has landed (or failed) for a pack: Drishti then refreshes, verifies, checks alerts and tells the people the pack names. Only for packs your roles reach; needs no admin role."
         allow:
@@ -673,6 +680,8 @@ drishti:
       - POST /api/v1/bi/python/steps     # a Transform's step-by-step run: an author in the console
       - POST /api/v1/tables/editor/python/run   # a Python-driven table's sample run: an author in the console
       - POST /api/v1/pivot/views         # a saved pivot view: a person's, in the console
+      - POST /api/v1/uploads             # a file put into the person's own upload space: a person's, from the console (the Add data drawer)
+      - DELETE /api/v1/uploads/*
       - DELETE /api/v1/pivot/views/*
       - POST /api/v1/pivot/promote       # a panel's pivot promoted to its Sutra: an author, in the console
       - POST /api/v1/pivot/views/*/restore   # an old version of a saved view saved again: a person's, in the console

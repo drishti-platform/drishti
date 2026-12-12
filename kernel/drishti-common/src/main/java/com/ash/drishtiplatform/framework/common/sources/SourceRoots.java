@@ -68,8 +68,33 @@ public final class SourceRoots {
         boolean holds(String permission);
     }
 
-    /** Reads every {@code *.yaml} of {@code dir}; a file that is a root but wrong is listed in {@link #refused()}, never skipped silently. */
+    /**
+     * Folders the server keeps for itself, by what they are ({@code "the data folder"}, {@code "the lake folder"}): a source root is never one of them
+     * or over one of them, nor inside one. Managed lakes, other roots and {@code personal/} folders are found by the reader itself.
+     */
+    public record Reserved(Map<String, Path> folders) {
+        /** Nothing reserved by the host (the reader's own rules still hold). */
+        public static final Reserved NONE = new Reserved(Map.of());
+
+        public Reserved {
+            folders = Map.copyOf(folders);
+        }
+    }
+
+    /** The name a root can never take: personal tables live under {@code personal/}. */
+    public static final String RESERVED_NAME = "personal";
+
+    /** As {@link #read(Path, Function, Reserved)} with nothing reserved by the host. */
     public static SourceRoots read(Path dir, Function<String, String> env) {
+        return read(dir, env, Reserved.NONE);
+    }
+
+    /**
+     * Reads every {@code *.yaml} of {@code dir}; a file that is a root but wrong is listed in {@link #refused()}, never skipped silently. A root
+     * that is, contains or lies inside the data folder or another reserved folder, a managed lake's root (raw files past the row rules and masks),
+     * another root, or any {@code personal/} folder is refused too, in words; the file read first keeps its place.
+     */
+    public static SourceRoots read(Path dir, Function<String, String> env, Reserved reserved) {
         Map<String, SourceRoot> found = new TreeMap<>();
         Map<String, String> refused = new TreeMap<>();
         if (dir != null && Files.isDirectory(dir)) {
@@ -79,13 +104,19 @@ public final class SourceRoots {
             } catch (IOException e) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "the lake folder " + dir + " cannot be listed");
             }
+            Map<String, Path> managed = managedRoots(files, env);
             for (Path f : files) {
                 String name = f.getFileName().toString().replaceFirst("\\.yaml$", "");
                 try {
                     if (Lakes.managedOf(f)) {
                         continue;                                   // a managed lake (the default): not a source root
                     }
-                    found.put(name, of(f, name, Lakes.readFile(f, env), env));
+                    SourceRoot r = of(f, name, Lakes.readFile(f, env), env);
+                    String why = conflict(name, r.folder(), reserved, found, managed);
+                    if (why != null) {
+                        throw bad(where(f) + ": " + why);
+                    }
+                    found.put(name, r);
                 } catch (IllegalArgumentException e) {              // the lake reader's refusals name the file and the key, never the value
                     refused.put(name, e.getMessage());
                 } catch (DrishtiException e) {
@@ -101,6 +132,9 @@ public final class SourceRoots {
         String where = "source root file " + file.getFileName();
         if (!NAME.matcher(name).matches()) {
             throw bad(where + ": a root's name is lower case letters, digits, '-' and '_'");
+        }
+        if (name.equals(RESERVED_NAME)) {
+            throw bad(where + ": the name '" + RESERVED_NAME + "' is reserved (personal tables live under it)");
         }
         if (!lake.tables().isEmpty() || !lake.catalog().isEmpty() || !lake.memory().isEmpty()) {
             throw bad(where + ": tables:, catalog: and memory: belong to a managed lake; a source root has no tables (users declare them, with the permission)");
@@ -198,6 +232,12 @@ public final class SourceRoots {
      */
     public static SourceRoot add(Access who, Path dir, String name, String folder, String description, Map<String, String> storage,
             Function<String, String> env) {
+        return add(who, dir, name, folder, description, storage, env, Reserved.NONE);
+    }
+
+    /** As above, refusing a folder that overlaps what {@link #read(Path, Function, Reserved)} refuses. */
+    public static SourceRoot add(Access who, Path dir, String name, String folder, String description, Map<String, String> storage,
+            Function<String, String> env, Reserved reserved) {
         if (!who.admin()) {
             throw new DrishtiException(ErrorCode.FORBIDDEN, "only an administrator adds a source root (it opens a folder of the server to the users who hold its permission)");
         }
@@ -228,6 +268,18 @@ public final class SourceRoots {
         } catch (IllegalArgumentException | IOException e) {
             throw bad(e.getMessage());
         }
+        List<Path> files = new ArrayList<>();
+        if (Files.isDirectory(dir)) {
+            try (Stream<Path> st = Files.list(dir)) {
+                st.filter(f -> f.getFileName().toString().endsWith(".yaml")).sorted().forEach(files::add);
+            } catch (IOException e) {
+                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the lake folder cannot be listed");
+            }
+        }
+        String why = conflict(name, r.folder(), reserved, read(dir, env, reserved).all(), managedRoots(files, env));
+        if (why != null) {
+            throw bad(where(file) + ": " + why);
+        }
         try {
             Files.createDirectories(dir);
             Files.writeString(file, "# A source root (managed: false): users declare external tables under it, with the permission " + r.permission()
@@ -237,6 +289,73 @@ public final class SourceRoots {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the lake file " + file.getFileName() + " could not be written: " + e.getClass().getSimpleName());
         }
         return r;
+    }
+
+    /** The root folders of the managed lakes among {@code files} (a local folder only; one that cannot be read is skipped: it is reported where it is read). */
+    private static Map<String, Path> managedRoots(List<Path> files, Function<String, String> env) {
+        Map<String, Path> out = new TreeMap<>();
+        for (Path f : files) {
+            try {
+                if (!Lakes.managedOf(f)) {
+                    continue;
+                }
+                Lake l = Lakes.readFile(f, env);
+                String root = l.root();
+                if (l.inMemory() || root == null || root.isBlank() || root.matches("^[A-Za-z][A-Za-z0-9+.-]*:.*") && !root.matches("^[A-Za-z]:[\\\\/].*")) {
+                    continue;
+                }
+                Path p = Path.of(root);
+                if (p.isAbsolute()) {
+                    out.put(l.name(), real(p));
+                }
+            } catch (RuntimeException e) {
+                // not a lake this reader can place: skipped
+            }
+        }
+        return out;
+    }
+
+    /** The folder as the file system has it (links resolved) where it exists, else normalised: a link cannot hide an overlap. */
+    private static Path real(Path p) {
+        try {
+            return p.toRealPath();
+        } catch (IOException | RuntimeException e) {
+            return p.toAbsolutePath().normalize();
+        }
+    }
+
+    private static boolean overlap(Path a, Path b) {
+        return a.startsWith(b) || b.startsWith(a);
+    }
+
+    /** The words for a root folder that must not be one, or null: the host's reserved folders, a managed lake's root, another root, a personal/ folder. */
+    private static String conflict(String name, Path folder, Reserved reserved, Map<String, SourceRoot> others, Map<String, Path> managed) {
+        Path f = real(folder);
+        for (Map.Entry<String, Path> e : reserved.folders().entrySet()) {
+            if (overlap(f, real(e.getValue()))) {
+                return "root: this folder is, contains or lies inside " + e.getKey() + ", which the server keeps for itself: choose a folder of its own";
+            }
+        }
+        for (Map.Entry<String, Path> e : managed.entrySet()) {
+            if (overlap(f, e.getValue())) {
+                return "root: this folder is, contains or lies inside the root of the managed lake '" + e.getKey() + "' (its raw files lie past the row rules "
+                        + "and masks): choose a folder of its own";
+            }
+        }
+        for (SourceRoot o : others.values()) {
+            if (!o.name().equals(name) && overlap(f, real(o.folder()))) {
+                return "root: this folder overlaps the source root '" + o.name() + "': two roots never share files";
+            }
+        }
+        for (Path part : f) {
+            if (part.toString().equalsIgnoreCase("personal")) {
+                return "root: this folder is, or lies inside, a personal/ folder (personal tables of one person are that person's alone)";
+            }
+        }
+        if (Files.isDirectory(f.resolve("personal"))) {
+            return "root: this folder holds a personal/ folder (personal tables of one person are that person's alone): choose a folder without it";
+        }
+        return null;
     }
 
     private static String where(Path file) {

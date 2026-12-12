@@ -67,11 +67,12 @@ class SourceRootsControllerTest {
         lakes = Files.createDirectories(base.resolve("lakes"));
         data = Files.createDirectories(base.resolve("data"));
         Files.writeString(lakes.resolve("files.yaml"), "lake: files\nmanaged: false\nroot: " + data + "\ndescription: shared files\n");
-        Files.writeString(lakes.resolve("main.yaml"), "lake: main\nroot: " + data + "\n");
+        Files.writeString(lakes.resolve("main.yaml"), "lake: main\nroot: " + base.resolve("main-data") + "\n");
         SecurityProperties props = new SecurityProperties(true, null, null, Map.of("analyst", new SecurityProperties.Role(List.of("*"), false, false, false,
                 false, false, false, false, false)), null, null, null, null, null, null, null, null, null);
         Entitlements e = new Entitlements(props, null, new RoleCatalog(props, Mockito.mock(RoleStore.class)));
-        mvc = MockMvcBuilders.standaloneSetup(new SourceRootsController(e, () -> lakes, () -> k -> null)).setControllerAdvice(new Refusals()).build();
+        mvc = MockMvcBuilders.standaloneSetup(new SourceRootsController(e, () -> lakes, () -> k -> null,
+                () -> new SourceRoots.Reserved(Map.of("the data folder", base.resolve("server-data"))))).setControllerAdvice(new Refusals()).build();
     }
 
     @Test
@@ -118,6 +119,18 @@ class SourceRootsControllerTest {
             assertThat(files.map(f -> f.getFileName().toString()).toList()).containsExactlyInAnyOrder("files.yaml", "main.yaml");
         }
         assertThat(base.resolveSibling("x.yaml")).doesNotExist();
+    }
+
+    @Test
+    void aRootOverTheDataFolderOrAManagedLakeOrAPersonalFolderIsRefusedAndNothingIsWritten() throws Exception {
+        Files.createDirectories(base.resolve("main-data"));
+        Files.createDirectories(base.resolve("server-data/declared"));
+        Files.createDirectories(base.resolve("else/personal/ann"));
+        for (Path bad : List.of(base.resolve("server-data"), base.resolve("server-data/declared"), base.resolve("main-data"), base, base.resolve("else/personal/ann"))) {
+            mvc.perform(post("/api/v1/admin/sources/roots").requestAttr(Principal.ATTRIBUTE, admin).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"nope\",\"root\":\"" + bad.toString().replace("\\", "\\\\") + "\"}")).andExpect(status().isBadRequest());
+        }
+        assertThat(lakes.resolve("nope.yaml")).doesNotExist();
     }
 
     @Test

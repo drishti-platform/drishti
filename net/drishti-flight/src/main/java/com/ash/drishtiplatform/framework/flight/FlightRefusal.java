@@ -50,7 +50,7 @@ public final class FlightRefusal extends RuntimeException {
     public FlightRuntimeException toFlight() {
         ErrorFlightMetadata meta = new ErrorFlightMetadata();
         meta.insert(CODE_KEY, code.code());
-        return status(code.httpStatus()).withDescription(code.code() + ": " + getMessage()).withMetadata(meta).toRuntimeException();
+        return status(code.httpStatus()).withDescription(code.code() + ": " + (code == ErrorCode.QUERY_ENGINE ? com.ash.drishtiplatform.framework.common.sources.PathWords.hide(getMessage()) : getMessage())).withMetadata(meta).toRuntimeException();
     }
 
     private static CallStatus status(int http) {

@@ -27,7 +27,6 @@ import com.ash.drishtiplatform.framework.tables.def.TableName;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -80,8 +79,9 @@ public final class DeclaredTables implements PersonalTables {
 
     /** Reads a file under a root the caller may declare under: proposed columns and a typed preview of the first {@code rows} rows. */
     public FileInspection inspect(SourceRoots.Access who, String root, String path, int rows) {
-        Path file = roots.get().resolve(who, root, path);
-        return FileInspector.inspect(file, maxFileBytes, rows);
+        SourceRoots r = roots.get();
+        TableFiles.Listing l = TableFiles.list(r, who, root, path);
+        return FileInspector.inspect(l, r.resolve(who, root, ""), root, maxFileBytes, rows, Map.of());
     }
 
     /**
@@ -90,8 +90,9 @@ public final class DeclaredTables implements PersonalTables {
      */
     public FileInspection preview(SourceRoots.Access who, String user, TableScope scope, String name, int rows) {
         DeclaredEntry e = require(user, scope, name);
-        Path file = roots.get().resolve(who, e.root(), e.path());
-        return FileInspector.inspect(file, maxFileBytes, rows, e.columns());
+        SourceRoots r = roots.get();
+        TableFiles.Listing l = TableFiles.list(r, who, e.root(), e.path());
+        return FileInspector.inspect(l, r.resolve(who, e.root(), ""), e.root(), maxFileBytes, rows, e.columns());
     }
 
     // ---- declare, read, delete --------------------------------------------------------------------------------------------
@@ -156,15 +157,6 @@ public final class DeclaredTables implements PersonalTables {
         return require(user, scope, name);
     }
 
-    /**
-     * One entry of {@code scope} for a trusted server caller whose scope was already derived from the request's viewer ({@link TableScope#of}); a
-     * handler that was given a scope by its client uses {@link #get(String, TableScope, String)} with the user.
-     */
-    public DeclaredEntry get(TableScope scope, String name) {
-        checkName(scope, name);
-        return content.get(key(scope, name)).map(DeclaredTables::read).orElseThrow(() -> notFound(scope, name));
-    }
-
     /** The entries of {@code scope} (every shared one, or one person's) as {@code user} may see them, by name; another person's personal scope is refused. */
     public List<DeclaredEntry> list(String user, TableScope scope) {
         visible(user, scope);
@@ -209,17 +201,16 @@ public final class DeclaredTables implements PersonalTables {
     /** The state of the file against the fingerprint: {@code current}, {@code changed} (size or time moved) or {@code missing}. No schema is read. */
     public String state(SourceRoots.Access who, String user, TableScope scope, String name) {
         DeclaredEntry e = require(user, scope, name);
-        Path file = roots.get().resolve(who, e.root(), e.path());
+        TableFiles.Listing l;
         try {
-            if (!java.nio.file.Files.isRegularFile(file)) {
+            l = TableFiles.list(roots.get(), who, e.root(), e.path());
+        } catch (DrishtiException ex) {
+            if (ex.errorCode() == ErrorCode.ENTITY_NOT_FOUND) {
                 return "missing";
             }
-            boolean same = java.nio.file.Files.size(file) == e.fingerprint().size()
-                    && java.nio.file.Files.getLastModifiedTime(file).toMillis() == e.fingerprint().modified();
-            return same ? "current" : "changed";
-        } catch (java.io.IOException ex) {
-            return "missing";
+            throw ex;
         }
+        return l.size() == e.fingerprint().size() && l.modified() == e.fingerprint().modified() ? "current" : "changed";
     }
 
     /**

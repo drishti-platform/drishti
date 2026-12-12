@@ -46,12 +46,30 @@ def lakes_dir() -> pathlib.Path:
     return ROOT / "config" / "lakes"                                 # this checkout's lake files, wherever the tool is run from
 
 
+def module_lake_files() -> list[str]:
+    """The lake files the modules that are on (and the kernel) bring: the resolver's ``lakes`` resources of every layer but the site's, which
+    the lake folder holds. This is the server's ``lake.lakes.files`` (LaunchRoots.lakeFiles), asked of the same resolver; no resolver (a checkout
+    with no built jar) or none of these: empty."""
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import resolved
+        return sorted({str(r.path) for r in resolved.current().resources.all("lakes") if r.layer != "site"})
+    except Exception:                                         # no jar, no resolver: the site's folder alone, as before
+        return []
+    finally:
+        if sys.path and sys.path[0] == str(ROOT / "tools"):
+            sys.path.pop(0)
+
+
 def is_lake_name(ref: str | None, folder: pathlib.Path | None = None) -> bool:
-    """Whether ``ref`` names a lake of the lake folder (a plain name with its file there) rather than a folder (the old form)."""
+    """Whether ``ref`` names a lake (a plain name with its file in the lake folder, or a module's lake file when no folder is given) rather
+    than a folder (the old form)."""
     if not ref or not set(ref) <= NAME_CHARS:
         return False
     d = folder or lakes_dir()                                     # the folder or one of its domain folders (Lakes.files)
-    return (d / f"{ref}.yaml").is_file() or any(d.glob(f"*/{ref}.yaml"))
+    if (d / f"{ref}.yaml").is_file() or any(d.glob(f"*/{ref}.yaml")):
+        return True
+    return folder is None and any(pathlib.Path(f).name == f"{ref}.yaml" for f in module_lake_files())
 
 
 def _version_key(v: str) -> tuple:
@@ -96,6 +114,9 @@ def run(args: list[str], folder: pathlib.Path | None = None, jar: str | None = N
     """One LakesCli command (``sub`` ``lakes``) or one other command of the lake host (``check``: Lake 0.9.4's ``LakeCheck``); its JSON. A refusal
     raises LakeConfigError with the reader's message. ``ok`` are the exit codes whose JSON is an answer (``check`` exits 1 with its findings)."""
     argv = command(jar, java, sub) + list(args) + ["--dir", str((folder or lakes_dir()).resolve())]
+    files = module_lake_files() if sub == "lakes" and folder is None else []   # the server's order: the site's folder, then the modules' files
+    if files:
+        argv += ["--files", ",".join(files)]                   # the reader refuses a lake defined in two files, as the server does
     proc = subprocess.run(argv, capture_output=True, text=True)
     try:
         out = json.loads(_answer(proc.stdout))

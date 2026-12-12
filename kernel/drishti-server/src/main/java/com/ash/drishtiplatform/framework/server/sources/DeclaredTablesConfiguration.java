@@ -40,6 +40,18 @@ public class DeclaredTablesConfiguration {
         return new DeclaredTables(content, () -> roots(env), Clock.systemUTC(), file, user);
     }
 
+    /**
+     * The columnar read branch of declared tables (k4): the query engine reads their files in place; CSV and JSON Lines through the Parquet layer
+     * under {@code <data>/columnar-cache} ({@code drishti.sources.columnar-cache}, an absolute folder, to put it elsewhere).
+     */
+    @Bean
+    public ColumnarLayer columnarLayer(DeclaredTables store, Environment env) {
+        long file = env.getProperty("drishti.sources.max-file-mb", Long.class, 200L) * 1_048_576L;
+        String dir = env.getProperty("drishti.sources.columnar-cache", "");
+        Path cache = dir.isBlank() ? Path.of(com.ash.drishtiplatform.api.pluginkit.DataDir.under("columnar-cache")) : Path.of(dir);
+        return new ColumnarLayer(store, () -> roots(env), cache, file);
+    }
+
     private static SourceRoots roots(Environment springEnv) {
         Path dir = com.ash.drishtiplatform.lake.config.Lakes.dir(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
         Map<String, String> settings = com.ash.drishtiplatform.lake.config.Lakes.environment(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());

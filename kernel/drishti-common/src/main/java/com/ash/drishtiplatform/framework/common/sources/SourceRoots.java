@@ -240,6 +240,81 @@ public final class SourceRoots {
         return r.resolve(relative);
     }
 
+    /** The most files one declared path, folder or glob may stand for. */
+    public static final int MAX_FILES = 10_000;
+
+    /**
+     * The files a declared path stands for, each a real path under the root: a file is itself; a folder is every file under it (hive partitions
+     * {@code day=2026-12-01/} included); a glob ({@code trades/*.csv}, {@code sales/year=*}{@code /*.parquet}) is the files it matches. Names
+     * starting with {@code .} or {@code _} ({@code _SUCCESS}, {@code _delta_log}, {@code .crc}) are never files of a table. The part before the
+     * first glob character is resolved by the guard, and <b>every hit is resolved by the guard again</b> (permission, then {@link PathGuard}),
+     * so a link planted under the root cannot lead a match out of it. Links are not followed while walking. Sorted by path; at most
+     * {@link #MAX_FILES}, else refused in words.
+     *
+     * @param accept which file names are table files (the format rule), checked on every hit
+     */
+    public List<Path> resolveAll(Access who, String root, String pattern, java.util.function.Predicate<String> accept) {
+        String rel = pattern == null ? "" : pattern;
+        int glob = firstGlob(rel);
+        String fixed = glob < 0 ? rel : rel.substring(0, rel.lastIndexOf('/', glob) + 1);
+        Path base = resolve(who, root, fixed);
+        Path realRoot = resolve(who, root, "");
+        if (glob < 0 && Files.isRegularFile(base, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            return List.of(base);
+        }
+        if (!Files.isDirectory(base, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "nothing at '" + (fixed.isEmpty() ? "." : fixed) + "' under the source root '" + root + "'");
+        }
+        java.nio.file.PathMatcher matcher = glob < 0 ? null : base.getFileSystem().getPathMatcher("glob:" + rel.substring(fixed.length()));
+        List<Path> out = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(base)) {
+            for (Path p : (Iterable<Path>) walk::iterator) {
+                if (p.equals(base) || !Files.isRegularFile(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                    continue;
+                }
+                Path under = base.relativize(p);
+                if (hiddenPart(under) || !accept.test(p.getFileName().toString()) || (matcher != null && !matcher.matches(under))) {
+                    continue;
+                }
+                String again = realRoot.relativize(p).toString().replace(java.io.File.separatorChar, '/');
+                Path checked = resolve(who, root, again);                       // every hit through the guard again
+                if (!Files.isRegularFile(checked, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                    continue;
+                }
+                out.add(checked);
+                if (out.size() > MAX_FILES) {
+                    throw new DrishtiException(ErrorCode.PAYLOAD_TOO_LARGE, "'" + rel + "' under the source root '" + root + "' stands for more than " + MAX_FILES
+                            + " files: narrow the folder or the glob");
+                }
+            }
+        } catch (java.io.IOException | java.io.UncheckedIOException e) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the files of '" + rel + "' under the source root '" + root + "' cannot be listed");
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    /** The index of the first glob character ({@code * ? [ {}) in a path, or -1. */
+    public static int firstGlob(String path) {
+        for (int i = 0; i < path.length(); i++) {
+            char c = path.charAt(i);
+            if (c == '*' || c == '?' || c == '[' || c == '{') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean hiddenPart(Path relative) {
+        for (Path part : relative) {
+            String n = part.toString();
+            if (n.startsWith(".") || n.startsWith("_")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Adds a root: writes {@code <dir>/<name>.yaml} with {@code managed: false}. Administrators only; an existing file is never overwritten;
      * the file is checked by the same rules as a read before it is written; a literal credential is refused and nothing is written.

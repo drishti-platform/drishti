@@ -86,6 +86,8 @@ class Dataload(unittest.TestCase):
         code, out, _ = self.go("dataload", "run")
         self.assertEqual(0, code)
         self.assertIn("Load now: a cycle started", out)
+        self.assertIn("stability window (drishti.dataload.stable-seconds, 30 s by default", out)   # without --wait: says why a fresh file is not loaded yet
+        self.assertIn("Add --wait", out)
         FakeServer.routes[("POST", "/api/v1/admin/dataload/run")] = (200, {"started": False, "by": "admin",
                                                                           "skipped": "skipped: run 20261103T150000Z-drishti-main still loading (3 min)"})
         code, out, _ = self.go("dataload", "run")

@@ -440,6 +440,8 @@ touch data/dataload/inbox/economy.2026-11-06.ready          # or economy.2026-11
 
 **Load now** (Admin → Data loads → Inbox, `drishti.py dataload run`, `POST /api/v1/admin/dataload/run`) starts a cycle at once, or
 answers *skipped* while one loads.
+A file is taken only once it has been unchanged for the stability window (`drishti.dataload.stable-seconds`, 30 s by default), so a cycle started
+at once may find nothing ready for a file put there a moment ago; `drishti.py dataload run --wait` stays until the cycle ends and prints each file's outcome.
 
 **The ledger** records each file's every step: claimed, loaded (with tables, dates, Delta versions, rows and rejects), duplicate,
 ignored (empty), failed, rolled back, undone. **A server stopped in the middle** finishes the run at its next start: files only claimed

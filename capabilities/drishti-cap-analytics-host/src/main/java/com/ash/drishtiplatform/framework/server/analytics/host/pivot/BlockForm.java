@@ -68,7 +68,7 @@ public class BlockForm implements QueryForm {
 
     private static final int PAGE = 10_000;
     private static final String COUNT = "childCount";
-    private static final Set<String> AGGS = Set.of("sum", "avg", "min", "max", "count", "count_distinct", "median");
+    private static final Set<String> AGGS = Set.of("sum", "avg", "min", "max", "count", "count_distinct", "median", "first", "last");
 
     private final PivotCore core;
     private final Entitlements entitlements;
@@ -92,7 +92,12 @@ public class BlockForm implements QueryForm {
     private record Req(String source, String date, String asOf, int start, int end, List<ColumnFilters.Sort> sorts, ColumnFilters filters,
             List<String> groups, List<String> keys, List<Measure> values, Map<String, Object> raw) {}
 
-    private record Measure(String col, String agg) {}
+    /** A value column's figure: {@code by} is the order column of {@code first} and {@code last} (null for every other aggregate). */
+    private record Measure(String col, String agg, String by) {
+        String text() {
+            return by == null ? agg + "(" + col + ")" : agg + "(" + col + " by " + by + ")";
+        }
+    }
 
     @Override
     public Map<String, Object> answer(Viewer v, Map<String, Object> request) {
@@ -176,7 +181,16 @@ public class BlockForm implements QueryForm {
                     if (!AGGS.contains(agg)) {
                         throw bad("aggFunc '" + agg + "' is not answered here: use one of " + new java.util.TreeSet<>(AGGS));
                     }
-                    values.add(new Measure(String.valueOf(vm.get("colId")), agg));
+                    String by = vm.get("by") == null || String.valueOf(vm.get("by")).isBlank() ? null : String.valueOf(vm.get("by")).strip();
+                    boolean ordered = "first".equals(agg) || "last".equals(agg);
+                    if (ordered && by == null) {
+                        throw bad(agg + " of '" + vm.get("colId") + "' needs an order, a group has none of its own: write the order column with "
+                                + "\"by\", {\"colId\": \"" + vm.get("colId") + "\", \"aggFunc\": \"" + agg + "\", \"by\": \"TRADE_DATE\"} (" + agg + "(MTM by TRADE_DATE))");
+                    }
+                    if (!ordered && by != null) {
+                        throw bad("\"by\" belongs to first and last only: '" + agg + "' has no order");
+                    }
+                    values.add(new Measure(String.valueOf(vm.get("colId")), agg, by));
                 }
             }
         }
@@ -235,7 +249,7 @@ public class BlockForm implements QueryForm {
         measures.add(Map.of("measure", "count()", "as", COUNT));
         for (Measure x : r.values()) {
             if (measures.stream().noneMatch(m -> m.get("as").equals(x.col()))) {
-                measures.add(Map.of("measure", x.agg() + "(" + x.col() + ")", "as", x.col()));
+                measures.add(Map.of("measure", x.text(), "as", x.col()));
             }
         }
         view.put("values", measures);

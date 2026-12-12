@@ -198,6 +198,13 @@ public final class BiMeasures {
             // calc(sum(x), where = c): the aggregate over its group's rows where the condition holds
             return "calc(" + call(ds, inner, fields, tables, path, false) + ", where = " + print(ds, c.named().get("where"), fields, tables, path, true) + ")";
         }
+        if ((name.equals("first") || name.equals("last")) && !inAgg) {
+            if (c.named().get("by") == null) {
+                throw new NotPivot(name + " needs an order, a group has none of its own: write it with by, " + name + "(trades.MTM, by = trades.TRADE_DATE)");
+            }
+            throw new NotPivot(name + "(x, by = o) is a pivot measure (" + name + "(MTM by TRADE_DATE) in a pivot view or a Rows-view value column), "
+                    + "not a model measure yet: the model's own query does not compute it");
+        }
         String agg = AGGREGATES.get(name);
         if (agg != null && !inAgg) {
             List<String> args = new ArrayList<>();

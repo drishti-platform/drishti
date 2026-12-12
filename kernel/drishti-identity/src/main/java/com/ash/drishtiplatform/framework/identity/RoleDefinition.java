@@ -46,9 +46,9 @@ public record RoleDefinition(String name, String description, List<String> kinds
     /**
      * The module permissions a role may hold (docs/architecture/KERNEL_AND_MODULES.md section 19.8): {@code var:system-baskets} creates, edits and
      * retires the engine's system baskets and imports them (VAR_GUIDE.md section 5.7); {@code modules:install} adds and removes modules
-     * (ADMIN_GUIDE.md, Modules).
+     * (ADMIN_GUIDE.md, Modules); {@code sources:upload} uploads a file into the person's own upload space (DATA_GUIDE.md, Upload space).
      */
-    public static final List<String> PERMISSIONS = List.of("var:system-baskets", "modules:install");
+    public static final List<String> PERMISSIONS = List.of("var:system-baskets", "modules:install", "sources:upload");
 
     /**
      * The permission families: a name with a parameter, {@code <prefix><parameter>}. {@code sources:declare:<root>} lets a role declare external

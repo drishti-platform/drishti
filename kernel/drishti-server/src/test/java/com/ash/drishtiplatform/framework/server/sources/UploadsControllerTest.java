@@ -64,6 +64,7 @@ class UploadsControllerTest {
     DeclaredTables store;
     Principal alice = new Principal("alice", List.of("any"), null);
     Principal bob = new Principal("bob", List.of("any"), null);
+    Principal carol = new Principal("carol", List.of("plain"), null);
     Principal admin = new Principal("ada", List.of("admin"), null);
 
     @RestControllerAdvice
@@ -88,6 +89,8 @@ class UploadsControllerTest {
         RoleStore roles = Mockito.mock(RoleStore.class);
         SecurityProperties props = new SecurityProperties(true, null, null, Map.of(), null, null, null, null, null, null, null, null, null);
         Mockito.when(roles.find("any")).thenReturn(java.util.Optional.of(new RoleDefinition("any", "", List.of("*"), false, false, false, false, false, true, true,
+                false, false, null, "", Set.of(), false, Set.of(UploadsController.PERMISSION))));
+        Mockito.when(roles.find("plain")).thenReturn(java.util.Optional.of(new RoleDefinition("plain", "", List.of("*"), false, false, false, false, false, true, true,
                 false, false, null, "", Set.of(), false, Set.of())));
         Entitlements entitlements = new Entitlements(props, null, new RoleCatalog(props, roles));
         UploadSpace space = new UploadSpace(base.resolve("data/personal"), new UploadSpace.Limits(200, 300, 90, 30), Clock.systemUTC());
@@ -193,5 +196,15 @@ class UploadsControllerTest {
         up(alice, "a.csv", "a,b\n1,2\n").andExpect(status().isOk());
         mvc.perform(post("/api/v1/admin/uploads/sweep").requestAttr(Principal.ATTRIBUTE, alice)).andExpect(status().is4xxClientError());
         mvc.perform(post("/api/v1/admin/uploads/sweep").requestAttr(Principal.ATTRIBUTE, admin)).andExpect(status().isOk()).andExpect(jsonPath("$.deleted.length()").value(0));
+    }
+
+    @Test
+    void uploadingNeedsTheGrantablePermissionAndAdministratorsHoldIt() throws Exception {
+        String why = up(carol, "a.csv", "a,b\n1,2\n").andExpect(status().isForbidden()).andReturn().getResponse().getContentAsString();
+        assertThat(why).contains("sources:upload").doesNotContain(base.toString());
+        mvc.perform(get("/api/v1/uploads").requestAttr(Principal.ATTRIBUTE, carol)).andExpect(jsonPath("$.canUpload").value(false))
+                .andExpect(jsonPath("$.refusal").value(org.hamcrest.Matchers.containsString("sources:upload")));
+        up(admin, "a.csv", "a,b\n1,2\n").andExpect(status().isOk());
+        mvc.perform(get("/api/v1/uploads").requestAttr(Principal.ATTRIBUTE, admin)).andExpect(jsonPath("$.canUpload").value(true));
     }
 }

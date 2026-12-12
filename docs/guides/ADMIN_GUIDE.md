@@ -1548,6 +1548,36 @@ singleton starred. A part with no placement runs nowhere, and the page says so. 
 another administrator **Applies** it (four eyes, `DRS-2007` for the proposer; `DRS-1031` when the cluster changed since the plan). It takes
 effect at once on every member, with no restart. A module still built into the server runs on every node. The rules: [CLUSTER_GUIDE.md section 1.9](CLUSTER_GUIDE.md#19-module-placement).
 
+### 23.1 Source roots: folders users may read external tables from
+
+A **source root** is an unmanaged lake: a lake file (`config/lakes/<root>.yaml`) with `managed: false`. It names one absolute folder of the server;
+Drishti never writes into it, and a user declares external tables *under* it (the Add data flow of Rūpaka). Only an administrator makes a root;
+users cannot enter folders, buckets or keys of their own.
+
+```yaml
+lake: reports
+managed: false
+description: month-end reports from finance
+root: /data/shared/reports          # absolute; a relative folder is refused
+storage:
+  access-key: ${REPORTS_KEY}          # a credential is ${ENV} or file:/run/secrets/name, never the value
+```
+
+* **Permission per root.** A role may use a root only with the permission `sources:declare:<root>` (Admin, Roles). Administrators hold every one.
+  Without it a request is refused in words naming the permission, before the path is looked at.
+* **Path guard.** A path is always given *under* the root. `..`, an absolute path, a drive, a scheme (`file:`, `s3:`), `~`, a backslash,
+  percent-coded dots and look-alikes of `..` (full-width dots, a trailing dot or blank) are refused. What remains is resolved with links
+  followed, and the real path must still be under the root's real path, so a link planted inside the root that leads out is refused.
+* **Secrets by reference.** A key whose name says credential (password, token, secret, access-key and the like) must be a reference; a literal value
+  refuses the file and names only the key. Values are never shown in Admin, the API, the audit or the log.
+* **Health.** Each root answers one health (UP, DEGRADED, DOWN, with reasons): DOWN when the folder is missing, is not a folder or cannot be read;
+  DEGRADED when a secret reference cannot be resolved (variable not set, file unreadable). The start log lists each root's resolved folder and health.
+* **Admin view (API).** `GET /api/v1/admin/sources/roots` lists every root with its resolved folder, permission, the names of its secrets and its health,
+  and the lake files that look like roots but were refused, with the words. `POST` to the same address (name, root, description, storage) adds a root;
+  an administrator only, it never overwrites a file and refuses before writing. `GET /api/v1/sources/roots` lists the roots the caller may use (name and
+  description only, no folder).
+* **Not in this release.** S3 roots come with the S3 piece; a root has no `tables:` (declarations are kept as rows by the tables piece).
+
 ## 24. White label: distributions
 
 A **distribution** makes the product: its name, tagline, copyright, logo and theme, its modules, lenses, menus, Home cards and Help.

@@ -1180,6 +1180,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             return out;
         }
         java.util.Map<String, String> byRoot = lakesByRoot();
+        java.util.Set<String> unmanaged = unmanagedLakes();
         new java.util.TreeMap<>(applied).forEach((name, c) -> {
             if (!isLakeConnector(c) || Boolean.FALSE.equals(c.enabled())) {
                 return;
@@ -1187,7 +1188,8 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             SourcePlugin p = plugins.get(name);
             boolean serves = !c.kinds().isEmpty() ? c.kinds().contains(kind) : p != null && p.manifest().kinds().contains(kind);
             if (serves) {
-                out.add(lakeOfConnector(c, byRoot));
+                String lake = lakeOfConnector(c, byRoot);
+                out.add(lake != null && unmanaged.contains(lake) ? null : lake);        // an unmanaged lake is read, never loaded into: not known as a target
             }
         });
         return out;
@@ -1203,6 +1205,17 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             return lake.strip();
         }
         return c.settings().get("root") != null ? byRoot.get(normal(c.settings().get("root"))) : null;
+    }
+
+    private static java.util.Set<String> unmanagedLakes() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        try {
+            com.ash.drishtiplatform.lake.config.Lakes.current(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime()).all().values().stream()
+                    .filter(l -> !l.managed()).forEach(l -> out.add(l.name()));
+        } catch (IllegalArgumentException | java.io.UncheckedIOException e) {
+            LOG.debug("the lakes cannot be read for the unmanaged check: {}", e.getMessage());
+        }
+        return out;
     }
 
     private static java.util.Map<String, String> lakesByRoot() {

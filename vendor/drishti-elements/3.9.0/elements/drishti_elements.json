@@ -1420,6 +1420,20 @@
           "threads"
         ]
       }
+    },
+    "drishti-linked-live": {
+      "title": "The live-delta adapter of a linked page: one adapter for an entry, fed by the server's live stream; row-level changes applied to the held rows, every aggregate asked of the server again (never summed, throttled), Paused counts the updates waiting and resuming catches up with one re-ask, the server's staleSince drives the stale mark (loaded only by a page whose entries stream)",
+      "summary": "Live-delta adapter of linked pages (a lazy part of drishti-linked)",
+      "entry": "src/drishti_live-entry.js",
+      "requires": [
+        "drishti-kernel",
+        "drishti-linked"
+      ],
+      "provides": {
+        "linked.part": [
+          "live"
+        ]
+      }
     }
   }
 }

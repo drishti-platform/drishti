@@ -214,12 +214,20 @@ public final class ModelCatalog {
                 throw e;
             }
             ReportModels.Ref rep = reports.parse(bi.publishedBody(c));
-            Found f = rep == null || rep.model() == null ? null : findPublished(ref);
+            Found f = rep == null ? null : ImplicitModels.isImplicitRef(ref) ? findPublishedTable(ref) : rep.model() == null ? null : findPublished(ref);
             if (f == null) {
                 throw e;
             }
             return bound(p, f).within(rep.envelope(c.id(), f.view()));
         }
+    }
+
+    /**
+     * The implicit model of the published table {@code table:<name>} (or {@code dataset:<name>}) names, whoever reads it: a report on a table (its {@code dataset:}, a visual's own,
+     * a promoted run) read within its envelope by a reader without read on the table. Null when no published table has the name.
+     */
+    private Found findPublishedTable(String ref) {
+        return ImplicitModels.nameOf(ref).flatMap(n -> resolveDataset(n, Semver.Range.ANY, new LinkedHashSet<>(), new ArrayList<>())).map(this::implicitOf).orElse(null);
     }
 
     /** The published model a reference names, whoever reads it (only a consumer's envelope uses it). */
@@ -1051,7 +1059,7 @@ public final class ModelCatalog {
             } catch (DrishtiException x) {
                 throw e;
             }
-            Found f = rep == null || rep.model() == null ? null : findPublished(ref);
+            Found f = rep == null ? null : ImplicitModels.isImplicitRef(ref) ? findPublishedTable(ref) : rep.model() == null ? null : findPublished(ref);
             if (f == null) {
                 throw e;
             }

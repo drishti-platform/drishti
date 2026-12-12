@@ -801,6 +801,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(functions_routes.router)         # Functions: FUNC, the command directory for everyone (docs/guides/ADMIN_GUIDE.md)
     app.include_router(datamap_routes.router)           # Data map: DATAMAP, the packs' kinds and joins, checked against the data (USER_GUIDE.md)
     app.include_router(data_routes.router)              # Export data: DATA, every dataset and a day as .jsonl.gz (DATA_GUIDE.md)
+    from routes import mydata_routes
+    app.include_router(mydata_routes.router)            # My data: declared tables, refresh, delete and the Add data drawer (DATA_GUIDE.md "Declared tables")
     app.include_router(compute_admin_routes.router)     # Admin -> Compute (docs/guides/OPERATIONS_GUIDE.md)
     app.include_router(admin_engines_routes.router)     # Admin -> Engines: compute engines on or off per server (ADMIN_GUIDE.md)
     from routes import config_editor_routes

@@ -3067,6 +3067,13 @@ folders). The steps:
    file's columns as they are now.
 6. **Delete.** `drishti.py data drop sales` removes the declaration; the file is never touched.
 
+**In the browser.** **My data** (Views menu, `/data/mine`) lists your declared tables with their drift in words, and **Add data** opens the one drawer in four
+steps: pick a root and type the file's path under it, check the columns found and set a type where the guess is wrong (a typed preview shows the rows),
+name the table (personal; an administrator may choose shared), then read the result in words. The same drawer opens from the Rūpaka designer's Fields pane
+(click it, press Enter, or drop a file on the pane: the browser cannot send the file, so the drawer offers its name to look for under the root you pick), and
+the new table is in the pane at once. A report that reads a personal table shows a **personal data** mark to you; anyone else sees a refusal in words and no
+numbers (the table is private to the person who declared it; ask a steward to publish it as a shared table).
+
 The HTTP routes are in [API_REFERENCE.md](API_REFERENCE.md#230-declared-tables-over-files-preview); the commands in
 [CLI_REFERENCE.md](CLI_REFERENCE.md#data-roots-inspect-declare-tables-refresh-drop-declared-tables-preview). Limits: `drishti.sources.max-file-mb` (200)
 and `drishti.sources.max-user-mb` (2048) per person.

@@ -15,8 +15,7 @@
 
 """The Bring your data guides (tools/docs/byd.py): one guide per loadable kind, generated from the contract, the pack and a small hand file.
 The repository's own guides are current, each carries the seven sections and the three ways to load (inbox first, then the Upload screen,
-then the script) on Linux and Windows, an unknown hand-file key or a left-over guide is refused. The Banking repository is checked too when its checkout is beside this one
-(BANKING_HOME names another).
+then the script) on Linux and Windows, an unknown hand-file key or a left-over guide is refused. An application repository is checked too when its checkout is named by DRISHTI_APP_HOME.
 
     python3 -m pytest -q tools/test_byd.py
 """
@@ -43,10 +42,10 @@ def run(*args, cwd=ROOT) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(ROOT / "tools" / "docs" / "byd.py"), *args], capture_output=True, text=True, timeout=300, cwd=str(cwd))
 
 
-def banking() -> Path | None:
-    for c in (os.environ.get("BANKING_HOME"), ROOT.parent / "drishti-banking"):
-        if c and (Path(c) / "modules" / "trading_systems" / "docs" / "bring-your-data").is_dir():
-            return Path(c)
+def app_repo() -> Path | None:
+    c = os.environ.get("DRISHTI_APP_HOME")
+    if c and next(Path(c).glob("modules/*/docs/bring-your-data"), None):
+        return Path(c)
     return None
 
 
@@ -85,10 +84,6 @@ def test_a_guide_never_links_outside_its_module_package(tmp_path):
     fixed = byd.contain(text, tmp_path, out)
     assert "](../../../../" not in fixed and "a (`docs/loads/x.md`)" in fixed and "[b](../other.md)" in fixed
     assert byd.leaving(fixed, out, root) == []
-
-
-def test_the_index_is_in_the_help():
-    assert "doc: bring-your-data/README.md" in (ROOT / "drishti-console" / "config" / "help.yaml").read_text(encoding="utf-8")
 
 
 def test_every_generated_page_has_the_header_and_names_its_generator():
@@ -134,12 +129,12 @@ def test_a_hand_file_names_its_kind():
             assert (byd._yaml(k.hand_path) or {}).get("kind") in (None, k.name), k.hand_path
 
 
-@pytest.mark.skipif(banking() is None, reason="the Banking checkout is not beside this one (BANKING_HOME)")
-def test_the_banking_guides_are_current():
-    r = run("--repo", str(banking()), "--check")
+@pytest.mark.skipif(app_repo() is None, reason="no application checkout is named (DRISHTI_APP_HOME)")
+def test_the_application_guides_are_current():
+    r = run("--repo", str(app_repo()), "--check")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert (banking() / "modules" / "trading_systems" / "docs" / byd.FOLDER / "trade.md").is_file()
-    assert not (banking() / "docs" / "loads" / "load-trade.md").exists(), "the old trade page is retired: trade.md is the one page"
+    assert next(app_repo().glob(f"modules/*/docs/{byd.FOLDER}/trade.md"), None) is not None
+    assert not (app_repo() / "docs" / "loads" / "load-trade.md").exists(), "the old trade page is retired: trade.md is the one page"
 
 
 

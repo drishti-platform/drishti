@@ -20,13 +20,12 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.data.TableScope;
 import com.ash.drishtiplatform.framework.common.sources.SourceRoots;
 import com.ash.drishtiplatform.framework.server.tables.DeclaredScans;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -67,7 +66,9 @@ public final class ColumnarLayer implements DeclaredScans {
     private final long maxFileBytes;
     /** One file's columns by path, size, time, format and partitioning: footers and headers are read once per version of a file. */
     private final com.github.benmanes.caffeine.cache.Cache<String, Map<String, String>> schemas = com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
-            .maximumSize(20_000).build();
+            .maximumWeight(64L << 20).weigher((String k, Map<String, String> v) -> (int) Math.min(Integer.MAX_VALUE,
+                    64L + 2L * k.length() + v.entrySet().stream().mapToLong(e -> 64L + 2L * (e.getKey().length() + e.getValue().length())).sum()))
+            .build();
 
     /**
      * @param cache the layer's folder ({@code <data>/columnar-cache}); created when first needed
@@ -291,15 +292,6 @@ public final class ColumnarLayer implements DeclaredScans {
     }
 
     static String sha(String s) {
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder();
-            for (byte b : d) {
-                hex.append(String.format("%02x", b));
-            }
-            return hex.toString();
-        } catch (java.security.NoSuchAlgorithmException ex) {
-            throw new IllegalStateException(ex);
-        }
+        return Hashes.sha256Hex(s);
     }
 }

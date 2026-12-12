@@ -343,11 +343,15 @@ class ArchitectureRulesTest {
             .allowEmptyShould(true)
             .because("tools-codec, tools-csv, tools-files, tools-net and tools-xlsx, Rachana Core's BusinessCalendar and Lake's RowFeed are the one copy");
 
-    /** The drishti-common layer reads no lake (the row feed is Drishti Lake's, used by the loaders). */
+    /**
+     * The drishti-common layer reads no lake (the row feed is Drishti Lake's, used by the loaders). The one exception is the lake FILE's own model
+     * ({@code lake.config}): the source roots (an unmanaged lake is a root) read it through lake-config, the one reader of a lake file.
+     */
     @ArchTest
     static final ArchRule commonDoesNotDependOnTheLake = noClasses()
             .that().resideInAPackage("com.ash.drishtiplatform.framework.common..")
-            .should().dependOnClassesThat().resideInAPackage("com.ash.drishtiplatform.lake..");
+            .should().dependOnClassesThat(com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage("com.ash.drishtiplatform.lake..")
+                    .and(com.tngtech.archunit.base.DescribedPredicate.not(com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage("com.ash.drishtiplatform.lake.config.."))));
 
     /** Zip writing: the archives that are written by the JDK's ZipOutputStream today; the list only shrinks (a new archive uses a tools writer). */
     @ArchTest

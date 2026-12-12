@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Hand-written from the Drishti UI kit (config/ui-kit/fragments) and the pack's own fragments (sutras/common).
-rachana: 1.6
+rachana: 1.7
 sutra: us-company
 version: 99
 description: "A US listed company: key facts, ten years of annual financials, recent SEC filings and index memberships, from public data."

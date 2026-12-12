@@ -505,6 +505,13 @@
         if (this._timer !== null) { this._cancel(this._timer); }
         this._timer = this._schedule(() => { this._timer = null; this._run(); }, this.debounce);
       }
+      reask(entry) {
+        let n = 0;
+        this._seq++;
+        this._panels.forEach((p, id) => { if (p.entry === entry && (p.ask || (p.view && p.view.mode === 'windowed'))) { this._pending.add(id); n++; } });
+        if (n) { this._arm(); }
+        return n;
+      }
       _abort() { if (this._ac) { this._ac.abort(); this._stats.aborted++; this._ac = null; } }
       _word(p) { const spec = p.entry ? this.frame.entry(p.entry) : null; return (spec && spec.asOf) || p.clockWord; }
       _step() {

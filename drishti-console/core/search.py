@@ -248,7 +248,7 @@ async def help_pages(request: Request, q: str, section: str = "", limit: int = 2
     lib = await library(request)
     sid = section or ""
     pages = [g for g in lib.guides.values()
-             if g.listed or not in_history(g.path, lib.docs_dir)       # the QA records and the plan documents are reachable by link, not search
+             if (g.listed or not in_history(g.path, lib.docs_dir))       # the QA records and the plan documents are reachable by link, not search
              and not (sid and (g.category != sid or not g.listed) or category and g.category != category)]
 
     def scan() -> list:

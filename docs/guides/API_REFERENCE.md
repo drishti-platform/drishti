@@ -2035,6 +2035,18 @@ any item (`404 DRS-9001` otherwise); what a visual shows is the dataset engine's
 | `GET` | `/bi/reports/dataset?ref=` | (needs `bi-author`) the model of the dataset a report names (a catalogue id, a file name or the dataset's name): what the designer's Fields pane shows |
 | `POST` | `/bi/reports/{id}/python` | body `{page, visual}`: what the console's runner runs for one python visual: `{id, title, version, status, draft, manifest, measure, params, run, visual}`; `manifest` holds the Python item as the caller reads it (the published version, or the draft for those who edit it) with its `source`; `measure` is `{name, inputs, by}` for a Python measure or null. A read: on the token read allow-list. `422 DRS-9035` (no such python visual), `DRS-9070` (the item is not valid) |
 
+**Rupaka Studio routes** (`/api/v1/bi/studio`, the server half of the report canvas; each answers as the caller, so row rules and masks apply):
+
+| Method | Path | What it does |
+|---|---|---|
+| `POST` | `/bi/studio/check` | body `{sutra}`: `{problems: [{code, severity, message, range}]}`, the server's own compiler |
+| `POST` | `/bi/studio/preview` | body `{sutra, controls?, date?}`: `{viewModel, marks}` as the caller (`marks`: masked, partial, stale, no access) |
+| `POST` | `/bi/studio/suggest` | body `{fields: [{name, measure?, date?}]}`: `{visual, panel, wells}`, the best visual for the dropped fields (`visual` is null when none fits) |
+| `GET` | `/bi/studio/visuals` | `{visuals: [{id, label, panel, wells}]}`: the Properties picker |
+| `GET` | `/bi/studio/format-schemas` | `{types, families}`: each visual type's format family and each family's section `order` and resolved `properties` (the Format section is generated from them) |
+| `POST` | `/bi/studio/open` | body `{body}` (an item's text): `{text, migrated, notes}`; an old report is converted for the canvas, nothing is written |
+| `POST` | `/bi/studio/passage` | needs `rupaka:passage` (power `bi-author`). Body `{op, passage, text?, textDigest?, model?, models?, ...}`, `op` one of `read`, `compose`, `answer`, `describe`; answers `{state, words?, plan?, questions?, ops \| text?, conflicts?, findings?}` with `Cache-Control: no-store`. `compose`, `answer` and `describe` need `textDigest`, the SHA-256 (lower-case hex) of the text as the page holds it, and answer `RMK-808` without it. The names are the caller's offer: a masked or hidden field is absent, so it cannot be named. `state` is `none` (no passage yet), `refused` (with `code` and `words`) or the pipeline's own. The strict pipeline uses no model; the codes are in Rachana's `docs/PASSAGE.md` |
+
 **The state** of a visual query is what the person has done on the page: `{"slicers": {"income": ["High income"], "gdp": {"from": 100, "to": 3000}}, "selections": [{"visual": "by-region", "field": "economy.REGION_NAME", "values": ["East Asia & Pacific"], "highlight": false}],
 "drill": ["East Asia & Pacific"], "carry": [{"field": "economy.NAME", "op": "in", "values": ["Japan"]}], "dates": {"from": "2026-10-01", "to": "2026-10-08"}, "rows": true, "limit": 200}`. Slicers are by the slicer's visual id (a list, or `{from, to}`); selections are the marks selected on
 other visuals (`highlight: true` asks a bar or column chart for the highlighted answer as well); `drill` is the values clicked down the visual's hierarchy; `carry` is what a drill-through or a bookmark carries; `rows` shows the rows behind the visual

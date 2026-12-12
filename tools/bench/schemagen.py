@@ -16,7 +16,7 @@
 """The domain-free synthetic data generator of the benchmarks (docs/admin/BENCHMARK.md, section 4.2): it reads a small SCHEMA file (kinds,
 columns with their types and distributions, keys and relations, the dates and the row count) and writes JSON Lines to an output folder you
 name, seeded: the same schema, seed and arguments make the same bytes. The framework ships one schema, ``workplan`` (tasks, projects,
-teams, vendors: tools/bench/schemas/workplan.schema.json); an application ships its own beside its own tools (Banking: ``trades``,
+teams, vendors: tools/bench/schemas/workplan.schema.json); an application ships its own beside its own tools (for example ``trades``,
 found through DRISHTI_APP_HOME). The generator names no domain.
 
     python tools/bench/schemagen.py describe --schema workplan

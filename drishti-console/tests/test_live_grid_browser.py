@@ -86,9 +86,11 @@ def test_a_live_update_arrives_and_ticks(browser, stack):
     text = row_text(pg, "T-003")
     assert "AMENDED" in text and "9.9999" in text and "\n2\n" in "\n" + text.replace("\t", "\n") + "\n"      # version 2 as the feed sent it
     assert pg.locator("[data-key='T-003'] [class*='dg-flash-']").count() >= 1, "the changed cell flashes"
-    stale = pg.evaluate("window.Drishti.LivePage.grid.stats.stale")
+    a = "document.querySelector('[data-live-host]').drishtiLiveAdapter.stats"      # the adapter (LiveDeltaAdapter) applies the stream's changes
+    before = pg.evaluate("() => ({...%s})" % a)
     backend.push(["T-003"])                                                   # the same version again: harmless, and not applied twice
-    pg.wait_for_function("(n) => window.Drishti.LivePage.grid.stats.stale > n", arg=stale)
+    pg.wait_for_function("(n) => %s.batches > n" % a, arg=before["batches"])
+    assert pg.evaluate("() => %s.upserts" % a) == before["upserts"]
     held = "(id) => window.Drishti.LivePage.grid.grid.model.rowModel.idIndex.has(id)"
     backend.docs["T-040"] = {**backend.docs["T-003"], "TRADE_ID": "T-040", "TRADE_VERSION": 1}
     backend.push(["T-040"])                                                   # a new trade arrives
@@ -96,6 +98,19 @@ def test_a_live_update_arrives_and_ticks(browser, stack):
     backend.docs.pop("T-040")
     backend.push([], ["T-040"])                                               # and goes
     pg.wait_for_function("(id) => !(" + held[len("(id) => "):] + ")", arg="T-040")
+    assert not pg.errors, pg.errors
+
+
+def test_the_server_says_the_source_is_stale_and_fresh_again(browser, stack):
+    url, backend = stack
+    pg = opened(browser, url)
+    assert pg.locator("[data-records-stale]:visible").count() == 0
+    backend.push(kind="stale", upserts=(1765500000000,))                       # the live stream's staleSince (epoch ms), as the adapter shows it
+    pg.wait_for_selector("[data-records-stale]:visible")
+    assert "Stale since 2025-12-12" in pg.locator("[data-records-stale]").inner_text()
+    assert pg.get_attribute("[data-live-host]", "data-stale-since") == "1765500000000"
+    backend.push(kind="stale")                                                 # fresh again: the mark goes
+    pg.wait_for_selector("[data-records-stale]", state="hidden")
     assert not pg.errors, pg.errors
 
 

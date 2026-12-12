@@ -54,18 +54,43 @@ public class SourceRootsController {
     private final Entitlements entitlements;
     private final Supplier<Path> lakeDir;
     private final Supplier<Function<String, String>> environment;
+    private final Supplier<SourceRoots.Reserved> reserved;
 
     /** The server's: the runtime's lake folder and settings (the one constructor Spring uses; the other is for tests). */
     @org.springframework.beans.factory.annotation.Autowired
     public SourceRootsController(Entitlements entitlements) {
-        this(entitlements, SourceRootsController::runtimeDir, SourceRootsController::runtimeEnv);
+        this(entitlements, SourceRootsController::runtimeDir, SourceRootsController::runtimeEnv, null);
     }
 
-    /** For tests: the lake folder and the settings the roots are read with. */
+    /** For tests: the lake folder and the settings the roots are read with; the folders the server keeps for itself are the data folder and the lake folder. */
     SourceRootsController(Entitlements entitlements, Supplier<Path> lakeDir, Supplier<Function<String, String>> environment) {
+        this(entitlements, lakeDir, environment, null);
+    }
+
+    /** As above, with the reserved folders given (null: the data folder, the lake folder and the identity database's folder, from the settings). */
+    SourceRootsController(Entitlements entitlements, Supplier<Path> lakeDir, Supplier<Function<String, String>> environment,
+            Supplier<SourceRoots.Reserved> reserved) {
         this.entitlements = entitlements;
         this.lakeDir = lakeDir;
         this.environment = environment;
+        this.reserved = reserved != null ? reserved : this::defaultReserved;
+    }
+
+    /** The data folder (everything Drishti creates, the content store among it), the lake folder, and the folder of a file-based identity database. */
+    private SourceRoots.Reserved defaultReserved() {
+        Map<String, Path> m = new LinkedHashMap<>();
+        Function<String, String> env = env();
+        String data = env.apply("drishti.data.dir");
+        m.put("the data folder", Path.of(data != null && !data.isBlank() ? data : com.ash.drishtiplatform.api.pluginkit.Roots.data()).toAbsolutePath().normalize());
+        m.put("the lake folder", dir().toAbsolutePath().normalize());
+        String db = env.apply("drishti.identity.database-url");
+        if (db != null && db.startsWith("jdbc:sqlite:") && db.length() > "jdbc:sqlite:".length()) {
+            Path f = Path.of(db.substring("jdbc:sqlite:".length())).toAbsolutePath().normalize();
+            if (f.getParent() != null) {
+                m.put("the content store's folder", f.getParent());
+            }
+        }
+        return new SourceRoots.Reserved(m);
     }
 
     private SourceRoots.Access access(Principal p) {
@@ -92,13 +117,13 @@ public class SourceRootsController {
     @GetMapping("/api/v1/admin/sources/roots")
     public Map<String, Object> list(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return view(SourceRoots.read(dir(), env()), env());
+        return view(SourceRoots.read(dir(), env(), reserved.get()), env());
     }
 
     @GetMapping("/api/v1/sources/roots")
     public Map<String, Object> mine(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (SourceRoot r : SourceRoots.read(dir(), env()).usableBy(access(p))) {
+        for (SourceRoot r : SourceRoots.read(dir(), env(), reserved.get()).usableBy(access(p))) {
             out.add(Map.of("name", r.name(), "description", r.description()));
         }
         return Map.of("roots", out);
@@ -112,7 +137,7 @@ public class SourceRootsController {
         if (body.get("storage") instanceof Map<?, ?> m) {
             m.forEach((k, v) -> storage.put(String.valueOf(k), String.valueOf(v)));
         }
-        SourceRoot r = SourceRoots.add(access(p), dir(), str(body.get("name")), str(body.get("root")), str(body.get("description")), storage, env());
+        SourceRoot r = SourceRoots.add(access(p), dir(), str(body.get("name")), str(body.get("root")), str(body.get("description")), storage, env(), reserved.get());
         LOG.info("source root {} added by {}: {}", r.name(), p.user(), r.folder());
         return row(r, env());
     }
@@ -143,7 +168,7 @@ public class SourceRootsController {
     @EventListener(ApplicationReadyEvent.class)
     void logRoots() {
         try {
-            SourceRoots roots = SourceRoots.read(dir(), env());
+            SourceRoots roots = SourceRoots.read(dir(), env(), reserved.get());
             roots.all().values().forEach(r -> {
                 Health h = r.health(env(), Instant.now());
                 LOG.info("source root {}: {} ({}{})", r.name(), r.folder(), h.state(), h.reasons().isEmpty() ? "" : ": " + String.join("; ", h.reasons()));

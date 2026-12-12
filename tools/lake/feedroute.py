@@ -192,13 +192,17 @@ def pack_tables(pack: pathlib.Path) -> list[tuple[str, str, str | None]]:
 
 
 def _packs(root) -> list[pathlib.Path]:
+    """The pack folders ``root`` names: a list of pack folders (the resolver's answer for this process: the site's AND the modules' packs), or
+    one folder of packs read as a site of its own."""
+    if isinstance(root, (list, tuple)):
+        return [pathlib.Path(p) for p in root]
     root = pathlib.Path(root)
     return list(pack_dirs(root).values()) if root.is_dir() else []
 
 
 def resolve(table: str, packs_root, pack=None, kind: str | None = None, connector: str | None = None) -> Target:
     """The pack and kind ``table`` names (module doc). ``pack``: the pack given; ``kind``, ``connector``: given too. ``packs_root``: the
-    site's packs folder, or a function that gives it, called only when no pack is given (asking it may need the kernel jar)."""
+    site's packs folder, a list of pack folders, or a function that gives either, called only when no pack is given (asking it may need the kernel jar)."""
     if pack is not None:
         p = pathlib.Path(pack)
         if kind:

@@ -425,7 +425,10 @@ def render_pack(pack_dir: Path, generator: str | None = None, files: dict | None
     """A pack's README.md. ``files``: {path: text} a generator is about to write (pack.yaml, samples), read before the disk."""
     pack_dir = Path(pack_dir)
     F = _Files(pack_dir, files)
-    m = GD._load(F.text("pack.yaml")) or {}
+    manifest = F.text("pack.yaml")
+    if manifest is None:   # the resolver found no pack here: a generator for a repository's packs needs that repository's modules on the launch roots
+        raise SystemExit(f"{pack_dir}: no pack.yaml (is the repository that holds this pack among the resolver's modules and sites?)")
+    m = GD._load(manifest) or {}
     name = m.get("pack") or pack_dir.name
     about = GD._load(F.text(m.get("about") or "config/about.yaml") or "{}") or {}
     imeta, isec = split_intro({"intro": intro} if intro is not None else about)

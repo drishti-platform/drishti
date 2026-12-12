@@ -48,7 +48,12 @@ def _have_jar() -> bool:
         return False
 
 
-HAVE_JAR = _have_jar()
+def _have_packages() -> bool:
+    """Sutra design loads the built module packages (<home>/modules/*.dmod, or DRISHTI_MODULES_HOME): a source checkout has none until `build modules`."""
+    return any(pathlib.Path(os.environ.get("DRISHTI_MODULES_HOME") or ROOT / "modules").glob("*.dmod"))
+
+
+HAVE_JAR = _have_jar() and _have_packages()
 
 
 def trades(n=12):
@@ -131,7 +136,7 @@ class Detect(unittest.TestCase):
         self.assertIn("no dated store", why)
 
 
-@unittest.skipUnless(HAVE_JAR, "needs the drishti-server exec jar (<home>/lib) for sutra lint and test")
+@unittest.skipUnless(HAVE_JAR, "needs the drishti-server exec jar (<home>/lib) and the built module packages (modules/*.dmod: python tools/drishti.py build modules) for sutra design, lint and test")
 @pytest.mark.slow_test(seconds=900, reason="set-up runs pack make: five JVM starts (design, lint, test, verify's lint and test), 250 s on a drill machine at load 40")
 class Make(unittest.TestCase):
     @classmethod

@@ -30,13 +30,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "common"))
-sys.path.insert(0, str(HERE.parent / "banking"))
 sys.path.insert(0, str(HERE.parent.parent / "realdata"))
 import packbuild as PB  # noqa: E402
-import taxonomy as T  # noqa: E402
 import build_docs as BD  # noqa: E402
 import packrun as PR  # noqa: E402
-from risk_model import Kind, Panel as P  # noqa: E402
+from kindspec import Kind, Panel as P  # noqa: E402
 
 G = "Economics"
 SRC = P("kv", "source", "Data source and licence", "$.provenance", area="right")

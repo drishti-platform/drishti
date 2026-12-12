@@ -35,10 +35,9 @@ PACKS = Path(os.environ["DRISHTI_PACKS_OUT"]) if os.environ.get("DRISHTI_PACKS_O
 #: the folder of the application whose generators run (its tools/packgen/<name>/make.py, its examples/packs): the framework's own when unset
 APP = Path(os.environ["DRISHTI_GENERATORS_ROOT"]).resolve() if os.environ.get("DRISHTI_GENERATORS_ROOT") else ROOT
 EXAMPLES = APP / "examples" / "packs"               # the retired example packs (PackSpec.retired): not shipped, loadable with DRISHTI_PACKS_EXTRA_DIRS
-# appended, never first: an application's generator that put its own folders on the path first keeps them (its taxonomy, its risk_model)
-for _dir in (ROOT / "tools" / "packgen" / "banking", ROOT / "tools"):
-    if str(_dir) not in sys.path:
-        sys.path.append(str(_dir))
+# appended, never first: an application's generator that put its own folders on the path first keeps them
+if str(ROOT / "tools") not in sys.path:
+    sys.path.append(str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sutradoc as SD  # noqa: E402  (the structured doc fields of a Sutra)
 sys.path.insert(0, str(ROOT / "tools" / "testdata"))
@@ -50,10 +49,10 @@ def _lake_form(m: dict) -> dict:
     return packlake.lake_form(m)
 
 
-import make_sutras as MS  # noqa: E402  (the Rachana writer the banking packs use)
+import sutrawriter as MS  # noqa: E402  (the Rachana writer every pack generator uses)
 import packsamples as SAMPLES  # noqa: E402  (samples/<kind>.jsonl, one document a line)
 import packform as PF  # noqa: E402  (the form: section: query by form, FORM <pack>)
-from risk_model import Kind  # noqa: E402
+from kindspec import Kind  # noqa: E402
 
 DOC_HEADER = "\n".join((ROOT / "docs" / "guides" / "RACHANA_REFERENCE.md").read_text(encoding="utf-8").splitlines()[:15])
 YAML_HEADER = "\n".join("#" + (" " + x if x.strip() else "") for x in DOC_HEADER.splitlines()[1:14])
@@ -87,7 +86,7 @@ class PackSpec:
     # kinds whose Sutra is written by hand since Sutra Next phase 1 (built from the Drishti UI kit, config/ui-kit/fragments): never written or removed here
     hand_written: set[str] = field(default_factory=set)
     # write the generated Sutras in the Sutra Next form: panels as Drishti UI kit fragment uses where one draws them exactly, and a
-    # generated doc: docstring (tools/packgen/banking/kit_sutras.py; proved by the pack's PackSutraNextEquivalence test)
+    # generated doc: docstring (tools/packgen/common/kit_sutras.py; proved by the pack's PackSutraNextEquivalence test)
     fragments: bool = False
     # link fields that link from this pack's own kinds only (pack.yaml graph.fields.<F>.scope: pack): a generic name another pack's
     # documents also carry (world-economy's JURISDICTION, a JUR- id; gleif's is US-DE, core's DE) stays plain data there

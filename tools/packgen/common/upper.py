@@ -208,7 +208,7 @@ def pivot(pv: object) -> object:
 
 
 def panel(p: object) -> object:
-    """A taxonomy panel (tools/packgen/banking/risk_model.py) in the names its documents carry: rows, columns, axes, series, options and
+    """A taxonomy panel (tools/packgen/common/kindspec.py) in the names its documents carry: rows, columns, axes, series, options and
     pivot renamed; a panel reading another kind's record keeps that record's names."""
     if isinstance(p.opts.get("source"), dict):
         # a panel reading another kind's record ($src: a derived or computed page) keeps its names as written: that record's own names
@@ -221,7 +221,7 @@ def panel(p: object) -> object:
 
 
 def kind(k: object) -> object:
-    """A taxonomy Kind (tools/packgen/banking/risk_model.py) in the names its documents carry."""
+    """A taxonomy Kind (tools/packgen/common/kindspec.py) in the names its documents carry."""
     return dataclasses.replace(
         k, id_field=name(k.id_field), strip=[(s[0], rachana(s[1]), *s[2:]) for s in k.strip], panels=[panel(p) for p in k.panels],
         links={name(f): v for f, v in k.links.items()}, badge=rachana(k.badge), live={path(f): v for f, v in k.live.items()},

@@ -13,7 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Inflation, fixed income, securities financing, money market and structured products for the risk pack taxonomy."""
-from risk_model import MD, Product, fields
+from kindspec import fields
+from risk_model import MD, Product
 
 I, B, S, M, H = "Inflation", "Fixed income", "Securities financing", "Money market", "Structured"
 BOND = "coupon:Coupon:pct4:rate(0,0.07); couponFrequency:Coupon frequency::choice(Annual|Semi-annual|Quarterly); faceAmount:Face amount:amount0:num(1000000,100000000,0); cleanPrice:Clean price:price2:num(85,110,3); yield:Yield:pct4:rate(0.02,0.07)"

@@ -23,9 +23,10 @@ import products_credit_equity_cmd
 import products_other
 import products_rates_fx
 import risk_data
-from risk_model import Kind
+from kindspec import Kind
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import graphfields as GF  # noqa: E402  (the shared reference-field mechanism)
 import upper as U  # noqa: E402  (every name a pack writes is UPPER_SNAKE; the specifications keep the generator's short names)
 
 PRODUCTS = products_rates_fx.PRODUCTS + products_credit_equity_cmd.PRODUCTS + products_other.PRODUCTS
@@ -45,29 +46,14 @@ TRADE = Kind("trade", "TRD", "MX-", "Trade", "Trades", "A trade from any source 
 
 
 def graph_fields(raw: bool = False) -> dict[str, tuple[str, str]]:
-    """Every reference field in the pack -> (kind, label). A field name must mean one kind. raw: the generator's short names (what the
-    retired example packs built on the banking data were written with), else the UPPER_SNAKE names the shipped packs carry."""
+    """Every reference field in the pack -> (kind, label). A field name must mean one kind (the shared mechanism: tools/packgen/common/graphfields.py).
+    raw: the generator's short names (what the retired example packs built on the banking data were written with), else the UPPER_SNAKE names
+    the shipped packs carry."""
     name = (lambda f: f) if raw else U.name
-    out: dict[str, tuple[str, str]] = {}
-
-    def claim(f, kind, label):
-        prev = out.get(f)
-        if prev and prev[0] != kind:
-            raise SystemExit(f"field {f!r} means both {prev[0]} and {kind}")
-        out.setdefault(f, (kind, label))
-
-    for f, (k, lab) in TRADE_LINKS.items():
-        claim(name(f), k, lab)
-    for p in PRODUCTS:
-        for f, k, _ in p.md:
-            claim(name(f), k, f[0].upper() + "".join(" " + c.lower() if c.isupper() else c for c in f[1:]))
-    for k in RAW_KINDS if raw else KINDS:
-        for f, (kind, lab) in k.links.items():
-            claim(f, kind, lab)
-    unknown = {k for k, _ in out.values()} - set(KIND) - {"trade"}
-    if unknown:
-        raise SystemExit(f"links to unknown kinds: {unknown}")
-    return out
+    claims = [(name(f), k, lab) for f, (k, lab) in TRADE_LINKS.items()]
+    claims += [(name(f), k, f[0].upper() + "".join(" " + c.lower() if c.isupper() else c for c in f[1:])) for p in PRODUCTS for f, k, _ in p.md]
+    claims += GF.link_claims(RAW_KINDS if raw else KINDS)
+    return GF.graph_fields(claims, set(KIND) | {"trade"})
 
 
 def check() -> None:

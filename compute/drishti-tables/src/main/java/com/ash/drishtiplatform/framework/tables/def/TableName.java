@@ -49,8 +49,30 @@ public final class TableName {
         return name != null && MODEL.matcher(name).matches();
     }
 
-    /** The domain of a table's name ({@code trading} of {@code trading.trade_legs}), or null. */
+    /**
+     * True when {@code name} is a personal table's id: {@code personal:<name>}, the name lower case, letters, digits and underscores, starting
+     * with a letter ({@link com.ash.drishtiplatform.api.kernel.data.TableScope}). One owner's: the same id names each viewer's own table.
+     */
+    public static boolean isPersonal(String name) {
+        return com.ash.drishtiplatform.api.kernel.data.TableScope.isPersonal(name)
+                && PART.matcher(com.ash.drishtiplatform.api.kernel.data.TableScope.localName(name)).matches();
+    }
+
+    /** True when {@code name} uses the reserved scheme {@code personal:} at all (a shared definition may never take such a name). */
+    public static boolean reserved(String name) {
+        return name != null && name.startsWith(com.ash.drishtiplatform.api.kernel.data.TableScope.PERSONAL_PREFIX);
+    }
+
+    /** True when {@code name} is a table's id of either scope: a shared {@code <domain>.<name>} or a personal {@code personal:<name>}. */
+    public static boolean isTableId(String name) {
+        return isTable(name) || isPersonal(name);
+    }
+
+    /** The domain of a table's name ({@code trading} of {@code trading.trade_legs}), or null (a personal table has none). */
     public static String domain(String name) {
+        if (reserved(name)) {
+            return null;
+        }
         int dot = name == null ? -1 : name.indexOf('.');
         return dot > 0 ? name.substring(0, dot) : null;
     }

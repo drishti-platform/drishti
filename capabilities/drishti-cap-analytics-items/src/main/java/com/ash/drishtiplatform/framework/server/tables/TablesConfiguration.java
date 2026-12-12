@@ -42,7 +42,8 @@ public class TablesConfiguration {
 
     @Bean
     public TablesService tablesService(Environment env, DataViewService data, com.ash.drishtiplatform.framework.engine.source.SourceRouter router,
-            EditionCommands edition, SecurityProperties security, com.ash.drishtiplatform.framework.identity.bi.BiStore store) {
+            EditionCommands edition, SecurityProperties security, com.ash.drishtiplatform.framework.identity.bi.BiStore store,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.tables.catalog.PersonalTables> personal) {
         var dir = com.ash.drishtiplatform.framework.packs.PackPaths.resourceDirs(env).get("tables");     // the one resolution's folders
         Path root = (dir.kernel() != null ? dir.kernel() : dir.site()).toAbsolutePath().normalize();
         long maxRows = env.getProperty("drishti.tables.read-max-rows", Long.class, 2_000_000L);
@@ -52,6 +53,7 @@ public class TablesConfiguration {
         tables.resolved(() -> com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, "tables"));                                                          // the files come from the one resolution (module, site, kernel)
         tables.itemStore(new BiItemTableStore(store));
         tables.domains(com.ash.drishtiplatform.framework.server.modules.DomainFolders.on(env));    // an off module's tables and models are not read                     // the editors' published tables and models beside the files (Q16)
+        personal.ifAvailable(tables::personalTables);                  // personal tables (personal:<name>, TableScope): the declared-entry store's, when there is one
         return tables;
     }
 

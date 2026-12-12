@@ -114,8 +114,10 @@ public final class TableSources implements TabularSource.Resolver {
             fields.add(new PivotProvider.Field(c, type(r.types().get(i)), c.toLowerCase(Locale.ROOT).replace('_', ' '), about, unit(def)));
             cols.add(i);
         }
+        // the scope leads every version (TableScope): a personal table's staged rows, its opened description and the engine's partial states
+        // (keyed by this version) are its owner's alone, even when two people's tables of one id hold the same rows
         String version = known != null ? known
-                : r.date() + "|" + r.rows().size() + "|" + Integer.toHexString(r.rows().hashCode()) + "|" + String.join(",", r.masked());
+                : tables.scope(p, name).key() + "|" + r.date() + "|" + r.rows().size() + "|" + Integer.toHexString(r.rows().hashCode()) + "|" + String.join(",", r.masked());
         String table = "vt_" + Integer.toHexString((source + "|" + version).hashCode()).replace('-', 'n');
         List<String> dates = reads.dates(name).stream().map(Object::toString).toList();
         Object title = r.table().about().get("title");

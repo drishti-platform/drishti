@@ -203,7 +203,7 @@ public final class EditorService {
     public Map<String, Object> objects(Principal p) {
         requireRead(p);
         ViewerContext who = entitlements.viewer(p);
-        Catalogue c = tables.catalogue();
+        Catalogue c = tables.catalogue(who);                                   // per viewer: the shared tables and the person's own personal ones
         List<Map<String, Object>> tableList = new ArrayList<>();
         List<Map<String, Object>> pythonList = new ArrayList<>();
         List<Map<String, Object>> modelList = new ArrayList<>();
@@ -214,9 +214,10 @@ public final class EditorService {
                 continue;
             }
             Map<String, Object> o = tableEntry(t, c);
-            o.put("origin", "file");
+            boolean mine = c.personal(t.name());
+            o.put("origin", mine ? "personal" : "file");
             o.put("readOnly", true);
-            o.put("status", "shipped");
+            o.put("status", mine ? "personal" : "shipped");
             (isPython(t) ? pythonList : tableList).add(o);
             listed.add("table:" + t.name());
         }

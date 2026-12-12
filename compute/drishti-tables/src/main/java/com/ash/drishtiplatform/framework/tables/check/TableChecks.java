@@ -60,7 +60,9 @@ public final class TableChecks {
      */
     public List<Problem> check(TableDef t, String folderDomain) {
         List<Problem> out = new ArrayList<>();
-        if (!TableName.isTable(t.name())) {
+        if (TableName.isPersonal(t.name()) && folderDomain == null) {
+            // a personal table (personal:<name>): one owner's, never a file of a domain folder (TableScope); the catalogue refuses a shared one
+        } else if (!TableName.isTable(t.name())) {
             out.add(Problem.error(TableCodes.NAME, "table", "'" + t.name() + "' is not <domain>.<name> (lower case, letters, digits and underscores)"));
         } else if (folderDomain != null && !folderDomain.equals(t.domain())) {
             out.add(Problem.error(TableCodes.NAME, "table", "the file is in the folder '" + folderDomain + "' but names the domain '" + t.domain() + "'"));

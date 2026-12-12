@@ -76,8 +76,11 @@ public final class SecuritySignature {
         }
         all.forEach((t, a) -> b.append(t).append('=').append(a).append(';'));
         b.append("deniedKinds=").append(new TreeSet<>(reader.denied()));
-        if (personal || flat.framed()) {
+        if (personal || flat.framed() || DatasetScope.readsPersonal(flat)) {
             b.append(";reader=").append(reader.user()).append(new TreeSet<>(reader.roles())).append(new TreeMap<>(reader.attributes()));
+        }
+        if (DatasetScope.readsPersonal(flat)) {
+            b.append(";scope=").append(scope(flat, reader));                   // only a personal model's: a shared one's signature is unchanged
         }
         return "s_" + sha(b.toString()).substring(0, 16);
     }
@@ -99,10 +102,25 @@ public final class SecuritySignature {
             b.append(t).append("=rules").append(a.rules()).append(",denied=").append(a.denied()).append(",hidden=").append(a.hidden()).append(';');
         }
         b.append("deniedKinds=").append(new TreeSet<>(reader.denied()));
-        if (personal || flat.framed()) {
+        if (personal || flat.framed() || DatasetScope.readsPersonal(flat)) {
             b.append(";reader=").append(reader.user()).append(new TreeSet<>(reader.roles())).append(new TreeMap<>(reader.attributes()));
         }
+        if (DatasetScope.readsPersonal(flat)) {
+            b.append(";scope=").append(scope(flat, reader));                   // only a personal model's: a shared one's signature is unchanged
+        }
         return b.toString();
+    }
+
+    /**
+     * The owner scope's part of the signature ({@link com.ash.drishtiplatform.api.kernel.data.TableScope#key()}): a model over a personal table is
+     * its reader's alone, so no other reader's signature, result cache entry or shared run can equal it. Without a signed-in reader such a model
+     * has a scope no one else shares.
+     */
+    static String scope(Dataset flat, Reader reader) {
+        if (!DatasetScope.readsPersonal(flat)) {
+            return com.ash.drishtiplatform.api.kernel.data.TableScope.SHARED.key();
+        }
+        return reader.user() == null || reader.user().isBlank() ? "personal:none" : DatasetScope.of(flat, reader.user()).key();
     }
 
     /** The <b>mask part</b>: every column masked for the reader, as {@code alias.column}, sorted. */

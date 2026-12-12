@@ -371,6 +371,7 @@ files:
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-graph.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-ag.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-columnar.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-groups.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-live.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-model.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-grid-server.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -389,6 +390,7 @@ files:
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-keys.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-linked-brush.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-linked-chips.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-linked-live.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-linked.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-maps.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.9.0/docs/api/drishti-modules.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}

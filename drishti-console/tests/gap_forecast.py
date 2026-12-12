@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Forecast of the shadow gaps (i9d, analysis lane): tags every open gap with a root CAUSE and the step expected to CLOSE it, and prints the tables
-that ``docs/plans/GAP_FORECAST.md`` carries. Read-only: it reads ``shadow/gaps/<family>/<page>.json`` and ``fixtures/pages/*.json.gz`` and writes nothing.
+that the gap forecast of the i9d release carried. Read-only: it reads ``shadow/gaps/<family>/<page>.json`` and ``fixtures/pages/*.json.gz`` and writes nothing.
 
     python drishti-console/tests/gap_forecast.py            # the tables (markdown)
     python drishti-console/tests/gap_forecast.py --other    # the gaps no rule explains (should be empty)

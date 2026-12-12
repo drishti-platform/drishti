@@ -92,7 +92,7 @@
       root.setAttribute('data-genui-state', 'failed');
       return Promise.resolve();
     }
-    return D.elements.load('drishti-views-core').then(function () {
+    return Promise.all([D.elements.load('drishti-views-core'), D.elements.load('drishti-views-kinds')]).then(function () {
       /* the host hooks (drishti_app.js hostOptions): routes through the one table; no host action (host.run runs none, gate L4), no form
          sent, no file kept, overlays drawn as the board holds them */
       var hooks = D.hostOptions({});

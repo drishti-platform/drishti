@@ -19,6 +19,7 @@
    tells the host what happens through drishti:* events on the container. The painter draws every panel, the header, the strip, the
    freshness line and the keys; the host bar above it holds Back and About this page. */
 import { paint as paintView } from '../../../vendor/drishti-elements/4.0.0/elements/drishti-views-core/src/drishti_index.js';
+import '../../../vendor/drishti-elements/4.0.0/elements/drishti-views-kinds/src/drishti_index.js';      // the standard kinds register themselves with the painter
 import * as ChartLib_0 from '../../../vendor/drishti-elements/4.0.0/elements/drishti-chart-core/src/drishti_index.js';
 import * as ChartLib_1 from '../../../vendor/drishti-elements/4.0.0/elements/drishti-chart-kinds/src/drishti_index.js';
 import * as ChartLib_2 from '../../../vendor/drishti-elements/4.0.0/elements/drishti-chart-panels/src/drishti_index.js';

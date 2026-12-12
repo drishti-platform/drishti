@@ -114,7 +114,7 @@
     if (marking) { marking.disconnect(); marking = null; }
     host.textContent = '';
     var hooks = D.hostOptions({});
-    return D.elements.load('drishti-views-core').then(function () {
+    return Promise.all([D.elements.load('drishti-views-core'), D.elements.load('drishti-views-kinds')]).then(function () {
       handle = D.elements.views_core.paint(host, view, {
         shadow: false, header: 'full', density: view.layout && view.layout.density === 'compact' ? 'compact' : 'comfortable',
         links: hooks.links,

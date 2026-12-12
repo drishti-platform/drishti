@@ -23,7 +23,11 @@
 {% block title %}{{ id }} · History · {{ PRODUCT }}{% endblock %}
 {% block screen %}history{% endblock %}
 {% block body_class %}terminal{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_history.css?v={{ ASSET_V }}">{% if page and page.market %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart/drishti_chart.css?v={{ ASSET_V }}">{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_history.css?v={{ ASSET_V }}">{% if page and page.market %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-head.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_bullet.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-print.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_bullet-forced.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-tail.css?v={{ ASSET_V }}">{% endif %}{% endblock %}
 {% block nav %}{% with command_text=((mn ~ ' ') if mn else '') ~ id ~ ' ' ~ typed_range ~ (' DIFF' if params.get('diff') else '') ~ ' <GO>' %}{% include "terminal/_topbar.html" %}{% endwith %}{% endblock %}
 {% block content %}
 {% if error %}

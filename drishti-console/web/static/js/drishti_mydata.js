@@ -36,7 +36,7 @@
   }
   function q(t) { return '?scope=' + (t.scope === 'shared' ? 'shared' : 'personal'); }
   function button(label, hook, fn) {
-    var b = W.Drishti.elements.inputs.button(document, { label: label, cls: 'md-act', attrs: { 'data-act': hook }, onClick: fn });
+    var b = W.Drishti.elements.inputs_core.button(document, { label: label, cls: 'md-act', attrs: { 'data-act': hook }, onClick: fn });
     return b;
   }
   function draw(tables) {

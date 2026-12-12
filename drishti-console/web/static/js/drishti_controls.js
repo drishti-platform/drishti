@@ -44,7 +44,7 @@
 
   function init(root, options) {
     options = options || {};
-    var I = window.Drishti.elements && window.Drishti.elements.inputs;     // drishti-inputs (Drishti Elements): base.html, or the renderer, loads it
+    var I = window.Drishti.elements && Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_dates);     // drishti-inputs (Drishti Elements): base.html, or the renderer, loads it
     if (!I) { if (window.console) { console.warn('controls: drishti-inputs is not on this page'); } return null; }
     var view = options.view || (root.querySelector ? root.querySelector('[data-view]') : null);
     if (!view) { return null; }
@@ -206,7 +206,7 @@
             e.preventDefault(); t.focus();
             var r = track.getBoundingClientRect();
             function to(ev, pause) { slMove(i, lo + Math.max(0, Math.min(1, (ev.clientX - r.left) / (r.width || 1))) * (hi - lo), pause); }
-            window.Drishti.elements.core.trackPointer(e, { move: function (ev) { to(ev, 120); }, end: function (ev) { to(ev, 0); } }, { threshold: 0, capture: t });   // drishti-core's tracked pointer
+            window.Drishti.elements.kernel.trackPointer(e, { move: function (ev) { to(ev, 120); }, end: function (ev) { to(ev, 0); } }, { threshold: 0, capture: t });   // drishti-core's tracked pointer
           });
         });
         track.addEventListener('pointerdown', function (e) {                // a press on the track moves the nearest thumb there, then it can be dragged

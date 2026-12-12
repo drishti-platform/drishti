@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Resizable panels and columns (drishti-core's resize, static/elements/drishti-core/src/drishti_resize.js), the one component every screen uses, in a real browser on a page of its
+"""Resizable panels and columns (drishti-resize's resize, static/elements/drishti-resize/src/drishti_resize.js), the one component every screen uses, in a real browser on a page of its
 own markup under a strict CSP (script-src and style-src 'self'): no server, the per-worker browser only.
 
 * a splitter: dragged, kept after a reload, held between its least and most, reset by a double-click;
@@ -28,6 +28,7 @@ import pytest
 
 from browser_harness import settled
 from core import elements_pin
+from elements_libs import CORE, bundles
 
 pytestmark = pytest.mark.spread
 
@@ -43,7 +44,7 @@ table { border-collapse: collapse; }
 @media (max-width: 639.98px) { .lay { grid-template-columns: minmax(0, 1fr); } }
 """
 HTML = """<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta charset="utf-8"><title>resize</title>
-<link rel="stylesheet" href="/static/vendor/drishti-elements/3.9.0/css/drishti_tokens.css"><link rel="stylesheet" href="/static/vendor/drishti-elements/3.9.0/css/drishti_resize.css">
+<link rel="stylesheet" href="/static/vendor/drishti-elements/4.0.0/css/drishti_tokens.css"><link rel="stylesheet" href="/static/vendor/drishti-elements/4.0.0/css/drishti_resize.css">
 <link rel="stylesheet" href="/rz.css"></head><body>
 <div class="lay" id="lay" data-resize-mode="historical">
   <aside id="side"><div data-resize="panel" data-resize-key="t.side" data-resize-var="--side" data-resize-min="150" data-resize-max="500"
@@ -59,7 +60,7 @@ HTML = """<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta chars
     <div id="later"></div>
   </main>
 </div>
-<script src="/static/vendor/drishti-elements/3.9.0/elements/drishti-core/drishti_core.js"></script></body></html>"""
+""" + "".join(f'<script src="{elements_pin.URL}/{b}"></script>' for b in bundles(CORE)) + """</body></html>"""
 HEADERS = {"content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'"}
 
 

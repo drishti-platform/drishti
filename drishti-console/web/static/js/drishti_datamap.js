@@ -81,8 +81,8 @@
   }
   function mountGraph() {
     var E = window.Drishti && window.Drishti.elements;
-    if (!host || !E || !E.graph) { return; }
-    graph = new E.graph.Graph(host, {
+    if (!host || !E || !E.graph_core) { return; }
+    graph = new E.graph_core.Graph(host, {
       data: graphData(), mode: 'table', tables: false, card: false, layout: st.layout, layoutOptions: { groupBy: 'domain' }, density: 'compact',
       height: Math.max(380, Math.min(640, window.innerHeight - 300)),
       title: 'Data map', measures: [{ field: 'count', label: 'Count', format: 'integer' }],

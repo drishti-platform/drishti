@@ -316,7 +316,7 @@
     if (text === (x.formula || '')) { select(true); return; }
     step({ op: 'formula', cell: x.ref, text: text }).then(function (ok) { if (ok) { select(true); } });
   }
-  input = new window.Drishti.elements.inputs.CodeEditor(bar, { mode: 'rachana', lineNumbers: false, lineWrapping: true, height: 'auto', minHeight: 60, maxHeight: 190,
+  input = new window.Drishti.elements.inputs_code.CodeEditor(bar, { mode: 'rachana', lineNumbers: false, lineWrapping: true, height: 'auto', minHeight: 60, maxHeight: 190,
     label: "The cell's formula: Enter keeps it, Shift+Enter a new line (another panel in the cell), Esc goes back", tabLeaves: true,
     complete: suggest, completeAfter: function (before) { return /[(,;]\s*$/.test(before); },
     keys: { Enter: keepFormula, 'Shift-Enter': function () { input.insert('\n'); }, Esc: function () { select(true); } } });   /* Esc: back to the cell, the formula as it was */

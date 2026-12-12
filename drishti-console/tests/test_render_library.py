@@ -75,9 +75,9 @@ def test_every_file_has_the_licence_and_stays_under_the_cap():
 
 
 def test_every_kind_of_the_grammar_is_drawn_by_the_painter():
-    """Every panel kind the console's macros draw has a painter in Drishti Elements' drishti-views (the one way to draw a ViewModel in the
+    """Every panel kind the console's macros draw has a painter in Drishti Elements' drishti-views-core (the one way to draw a ViewModel in the
     browser); facets, the old renderer's kind that no server sends, is gone (I7B_DUPLICATES DD-11)."""
-    # drishti-views is a pack of drishti-views-spec, -core and -kinds (3.7.0): the kinds are defined in the libraries that make it up
+    # the kinds are defined in drishti-views-core and drishti-views-kinds
     text = "\n".join(p.read_text(encoding="utf-8") for lib in ("drishti-views-core", "drishti-views-kinds")
                      for p in (elements_pin.ROOT / "elements" / lib / "src").glob("*.js"))
     drawn = set(re.findall(r"defineKind\('([a-z-]+)'", text))
@@ -88,13 +88,13 @@ def test_every_kind_of_the_grammar_is_drawn_by_the_painter():
 
 
 def test_the_host_part_draws_no_panel_and_keeps_no_grid_chart_format_or_live_code_of_its_own():
-    """No dual machinery (owner 11-16): every panel is drawn by the painter (drishti-views paint()); the host part only fetches, signs in,
+    """No dual machinery (owner 11-16): every panel is drawn by the painter (drishti-views-core's paint()); the host part only fetches, signs in,
     navigates and draws its own bar, sign-in card and About sheet. Streams are drishti-events' (raw mode)."""
     src = {p.name: code(p) for p in rd.LIBRARY.glob("*.js")}
     engine = re.compile(r"echarts\.init|\.setOption\(|getInstanceByDom|new EventSource|\.toFixed\(|Intl\.NumberFormat|createElement\('table'\)|h\('table'|h\('td'")
     assert {k: engine.findall(v) for k, v in src.items() if engine.search(v)} == {}
     joined = "\n".join(src.values())
-    for lib in ("drishti-views", "drishti-core", "drishti-events"):
+    for lib in ("drishti-views-core", "drishti-kernel", "drishti-events-link"):
         assert f"/vendor/drishti-elements/{elements_pin.VERSION}/elements/{lib}/src/drishti_index.js" in joined, lib   # the vendored copy
     assert "paint as paintView" in src["drishti_screen.js"]
     assert not (rd.WEB / "static" / "elements" / "drishti-renderer").exists(), "the old renderer library is gone"

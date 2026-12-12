@@ -40,10 +40,10 @@
   function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function status(text, bad) { statusEl.textContent = text; statusEl.classList.toggle('t-bad', !!bad); }
   function say(text, bad) { msg.textContent = text || ''; msg.classList.toggle('t-bad', !!bad); }
-  function secs(ms) { return window.Drishti.elements.core.formatDuration(ms); }
+  function secs(ms) { return window.Drishti.elements.values.formatDuration(ms); }
   function code() { return editor ? editor.getValue() : ''; }
   function setCode(text) { if (editor) { editor.setValue(text); editor.focus(); } }
-  var I = window.Drishti.elements.libs && window.Drishti.elements.libs['drishti-inputs'];   // the code editor (Drishti Elements)
+  var I = window.Drishti.elements.libs && window.Drishti.elements.inputs_code;   // the code editor (Drishti Elements)
   function json(r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, status: r.status, b: b }; }); }
 
   // ---- the drawer ---------------------------------------------------------------------------------------------------
@@ -249,7 +249,7 @@
     if (typeof v === 'number') {
       if (!isFinite(v)) { return ''; }
       var a = Math.abs(v);
-      return window.Drishti.elements.core.formatNumber(v, { maxDecimals: a >= 1e5 ? 0 : a >= 1 ? 4 : 6 });
+      return window.Drishti.elements.values.formatNumber(v, { maxDecimals: a >= 1e5 ? 0 : a >= 1 ? 4 : 6 });
     }
     if (typeof v === 'boolean') { return v ? 'true' : 'false'; }
     return String(v);
@@ -271,7 +271,7 @@
       body.appendChild(r);
     });
     t.appendChild(body); wrap.appendChild(t);
-    var foot = el('p', 'calc-foot text-muted-d', window.Drishti.elements.core.formatNumber(item.total) + (item.total === 1 ? ' row' : ' rows'));
+    var foot = el('p', 'calc-foot text-muted-d', window.Drishti.elements.values.formatNumber(item.total) + (item.total === 1 ? ' row' : ' rows'));
     out.appendChild(wrap); out.appendChild(foot);
   }
   /** A figure of the run as drishti-chart's spec: a line, bars (a histogram's bins), or points (one colour per series). */
@@ -292,9 +292,9 @@
     heading(item.title);
     var box = el('div', 'calc-chart');
     out.appendChild(box);
-    window.Drishti.elements.core.load('drishti-chart').then(function (E) {
+    window.Drishti.elements.kernel.load('drishti-chart-core').then(function (E) {
       if (box.isConnected) { charts.push(new E.Chart(box, chartSpec(item), { height: 260 })); }
-    }, function () { box.textContent = 'The chart could not be drawn: drishti-chart did not load.'; });
+    }, function () { box.textContent = 'The chart could not be drawn: drishti-chart-core did not load.'; });
   }
   function render(item) {
     if (item.kind === 'table') { table(item); }

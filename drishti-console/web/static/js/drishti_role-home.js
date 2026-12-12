@@ -82,10 +82,10 @@
     if (groups[label] && groups[label].destroy) { groups[label].destroy(); groups[label] = null; }
     box.textContent = '';
     if (!list.length) { return Promise.resolve(); }
-    return D.elements.load('drishti-inputs').then(function () {
+    return D.elements.load('drishti-inputs-core').then(function () {
       var o = { label: label, mode: plain ? 'none' : 'single', buttons: list.map(function (b) { return { label: b.label, data: { value: b.value }, attrs: { title: b.title || '' } }; }) };
       if (!plain) { o.value = list.filter(function (b) { return b.pressed; }).map(function (b) { return b.value; })[0] || list[0].value; }
-      var group = new D.elements.inputs.ButtonGroup(box, o);
+      var group = new D.elements.inputs_core.ButtonGroup(box, o);
       if (plain) {        // a plain group raises no event of its own (drishti-inputs ButtonGroup: change in mode single only): each button's click
         group.buttons.forEach(function (el) { el.component.on('click', function () { onPick({ value: el.component.value }); }); });
       } else {
@@ -114,8 +114,8 @@
     if (marking) { marking.disconnect(); marking = null; }
     host.textContent = '';
     var hooks = D.hostOptions({});
-    return D.elements.load('drishti-views').then(function () {
-      handle = D.elements.views.paint(host, view, {
+    return D.elements.load('drishti-views-core').then(function () {
+      handle = D.elements.views_core.paint(host, view, {
         shadow: false, header: 'full', density: view.layout && view.layout.density === 'compact' ? 'compact' : 'comfortable',
         links: hooks.links,
         host: Object.assign({}, hooks.host, { run: run })      /* the Home's own host actions (explain, open, the panel states) */

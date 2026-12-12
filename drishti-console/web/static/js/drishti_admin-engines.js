@@ -37,7 +37,7 @@
   function mb(bytes) {
     var n = Number(bytes || 0);
     if (n <= 0) { return '-'; }
-    if (n >= 1 << 30) { return window.Drishti.elements.core.formatBytes(n); }
+    if (n >= 1 << 30) { return window.Drishti.elements.values.formatBytes(n); }
     return Math.max(1, Math.round(n / (1 << 20))) + ' MB';
   }
   function byId(id) { return (view.engines || []).filter(function (e) { return e.id === id; })[0]; }
@@ -212,7 +212,7 @@
     return refusals;
   }
 
-  var RF = window.Drishti.elements.inputs.formOf($('[data-field-of=reason]'));     // the reason: drishti-inputs' Form (core/admin_forms.py)
+  var RF = window.Drishti.elements.inputs_forms.formOf($('[data-field-of=reason]'));     // the reason: drishti-inputs' Form (core/admin_forms.py)
   function drawPanel() {
     var panel = $('[data-eng-panel]');
     if (!staged.length) { panel.hidden = true; return; }

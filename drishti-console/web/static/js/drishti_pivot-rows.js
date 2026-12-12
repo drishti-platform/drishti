@@ -100,7 +100,7 @@
   }
 
   function build(o) {
-    var v = P.view(), c = P.catalogue(), G = E.grid, D = E.data;
+    var v = P.view(), c = P.catalogue(), G = Object.assign({}, E.tables, E.grid_model, E.grid_window, E.grid_view, E.grid_ag, E.grid_live), D = Object.assign({}, E.data_core, E.data_rdp);
     if (!v || !c || !G || !D) { P.notice("The Rows view needs the pivot's source first."); return; }
     var cols = columnsOf(c, v), key = keyOf(c);
     var ds = watch(D.serverSideSource(API, {source: v.source, date: v.date || c.date}));
@@ -140,7 +140,7 @@
   /** Opens the view; ``o.fullBelow`` is the most rows a level may have to be read whole (0: every level asked of the server, sorted there). */
   function open(o) {
     if (state.busy) { return state.busy; }
-    state.busy = Promise.all([E.load("drishti-grid-server"), E.load("drishti-data")]).then(function () {
+    state.busy = Promise.all([E.load("drishti-grid-server"), E.load("drishti-data-core")]).then(function () {
       state.on = true;
       toggle.setAttribute("aria-pressed", "true");
       plain.hidden = true;

@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from core import elements_pin
+from elements_libs import CORE, INPUTS, CHART, bundles
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
@@ -50,8 +51,7 @@ def page():
 
 def _doc(tmp_path, body: str, scripts: bool = False) -> str:
     css = "".join(f'<link rel="stylesheet" href="{elements_pin.static_path("css/" + f).as_uri()}">' for f in ("drishti_tokens.css", "drishti_theme.css", "drishti_terminal.css", "drishti_layout.css"))
-    js = "".join(f'<script src="{elements_pin.static_path(s).as_uri()}"></script>' for s in ("elements/drishti-core/drishti_core.js", "elements/drishti-inputs/drishti_inputs.js", "vendor/echarts/echarts.min.js", "elements/drishti-chart/drishti_chart.js",
-                                                                         "js/drishti_charts.js")) if scripts else ""
+    js = "".join(f'<script src="{elements_pin.static_path(s).as_uri()}"></script>' for s in (*bundles(CORE, INPUTS), "vendor/echarts/echarts.min.js", *bundles(CHART), "js/drishti_charts.js")) if scripts else ""
     f = tmp_path / "p.html"
     f.write_text(f"<!doctype html><meta charset=utf-8>{css}<body>{body}{js}", encoding="utf-8")
     return f.as_uri()

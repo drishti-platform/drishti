@@ -97,12 +97,12 @@
   }
   function valueCell(c) { var r = c.row; return r.more ? '' : r.box ? el('span', 'jt-sum', summary(r.v)) : scalarEl(r.v); }
 
-  /** The library (drishti-tree, on demand). */
+  /** The library (drishti-tree-core, on demand). */
   function library() {
     var E = window.Drishti && window.Drishti.elements;
-    if (E && E.tree) { return Promise.resolve(E.tree); }
-    var load = E && (E.load || (E.core && E.core.load));
-    return load ? load('drishti-tree') : Promise.reject(new Error('the tree library is not on this page'));
+    if (E && E.tree_core) { return Promise.resolve(E.tree_core); }
+    var load = E && E.load;
+    return load ? load('drishti-tree-core') : Promise.reject(new Error('the tree library is not on this page'));
   }
 
   /**

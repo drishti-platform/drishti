@@ -22,7 +22,7 @@
   'use strict';
   var root = document.querySelector('[data-ready-page]');
   if (!root) { return; }
-  var I = window.Drishti.elements.inputs;
+  var I = Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_code, window.Drishti.elements.inputs_forms);
   var API = drishti_url('/admin/api/dataload');
   var $ = function (s) { return root.querySelector(s); };
   var S = { choices: null, item: null, state: null, form: null, values: {}, edited: {}, drop: null, code: null, checks: null, tick: false, timer: 0, polling: 0, seq: 0, tables: [] };
@@ -36,8 +36,8 @@
   function problem(b) { return (b.code ? b.code + ' ' : '') + (b.detail || 'the server said no'); }
   function say(text, bad) { var s = $('[data-ready-said]'); s.textContent = text || ''; s.classList.toggle('t-bad', !!bad); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined) { e.textContent = text; } return e; }
-  function num(n) { return window.Drishti.elements.core.formatNumber(Number(n || 0)); }
-  function size(n) { return n === null || n === undefined || n < 0 ? '-' : window.Drishti.elements.core.formatBytes(n); }
+  function num(n) { return window.Drishti.elements.values.formatNumber(Number(n || 0)); }
+  function size(n) { return n === null || n === undefined || n < 0 ? '-' : window.Drishti.elements.values.formatBytes(n); }
 
   // ---- the file -----------------------------------------------------------------------------------------------------------------------
   function setSource(which) {

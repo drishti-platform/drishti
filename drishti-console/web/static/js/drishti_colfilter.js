@@ -35,7 +35,7 @@
   var keys = null;                                      // drishti-core's, from the page (or given by a host that imports the libraries)
   function sortKeys() {
     if (!keys) {
-      var c = window.Drishti.elements && window.Drishti.elements.core;
+      var c = window.Drishti.elements && window.Drishti.elements.values;
       if (!c) { throw new Error('drishti_colfilter.js reads cells with drishti-core: load it first'); }
       keys = { value: c.textSortKey, compare: c.compareTextKeys };
     }
@@ -424,7 +424,7 @@
       if (current && current.c) { sel.value = current.c.op; ia.value = current.c.a || ''; ib.value = current.c.b || ''; }
       cw.appendChild(sel); cw.appendChild(ia); cw.appendChild(ib); menu.appendChild(cw); menu.appendChild(err);
       showArgs();
-      var DI = window.Drishti && window.Drishti.elements && window.Drishti.elements.inputs;
+      var DI = window.Drishti && window.Drishti.elements && window.Drishti.elements.inputs_forms;
       if (type === 'date' && DI) { DI.upgradeDateInput(ia, { label: 'From', placeholder: 'T-1, ME or 6 Nov 2026' }); DI.upgradeDateInput(ib, { label: 'To', placeholder: 'T-1, ME or 6 Nov 2026' }); }   // drishti-inputs' date pickers
       sel.addEventListener('drishti:change', function () { showArgs(); err.textContent = ''; if (sel.value && !ia.hidden) { ia.focus(); } });
 

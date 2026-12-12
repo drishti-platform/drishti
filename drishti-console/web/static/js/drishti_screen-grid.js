@@ -243,7 +243,7 @@
         e.preventDefault();
         var over = null;
         function mark(x, cls) { if (over) { over.el.classList.remove(over.cls); } over = x ? { el: x, cls: cls } : null; if (x) { x.classList.add(cls); } }
-        window.Drishti.elements.core.trackPointer(e, {
+        window.Drishti.elements.kernel.trackPointer(e, {
           start: function () { dragged = p; p.classList.add('sg-dragging'); },
           move: function (ev) {
             var t = document.elementFromPoint(ev.clientX, ev.clientY), q = t && t.closest('[data-sg-cells] > .pnl[data-panel]'), c = t && t.closest('[data-sg-cells]');
@@ -283,7 +283,7 @@
       grip.addEventListener('pointerdown', function (e) {
         e.preventDefault(); e.stopPropagation();
         var cells = p.parentNode.getBoundingClientRect(), left = p.getBoundingClientRect().left;
-        window.Drishti.elements.core.trackPointer(e, { move: function (ev) { to(Math.round((ev.clientX - left) / (cells.width / 12))); }, end: function () { record(); } },
+        window.Drishti.elements.kernel.trackPointer(e, { move: function (ev) { to(Math.round((ev.clientX - left) / (cells.width / 12))); }, end: function () { record(); } },
           { threshold: 0, capture: grip });
       });
       p.appendChild(grip);

@@ -33,7 +33,7 @@
 import { compareAgain, mountWhyPage, whyPageFits } from './drishti_insight-why.js';
 import { explainLink, upgradeLinks, drawNote } from './drishti_insight-link.js';
 import { showBusy, answerError } from './drishti_insight-busy.js';
-import { url as drishtiUrl, ELEMENTS_VERSION } from '../../../vendor/drishti-elements/3.9.0/elements/drishti-core/src/drishti_index.js';
+import { url as drishtiUrl, ELEMENTS_VERSION } from '../../../vendor/drishti-elements/4.0.0/elements/drishti-kernel/src/drishti_index.js';
 /**
  * Installs the one Explain in a page (once): the preview, the drawer, the full page when the page is /explain, the keys, and Drishti.Explain.
  * @param {Window} win the page's window
@@ -367,7 +367,7 @@ export function installExplain(win) {
         + '<label>To <input type="date" data-dx-to aria-label="To: the later business date"></label><button type="submit" class="dx-btn">Explain</button>';
       f.querySelector("[data-dx-from]").value = x.from || "";
       f.querySelector("[data-dx-to]").value = x.to || "";
-      var I = window.Drishti.elements && window.Drishti.elements.inputs;     // drishti-inputs' date pickers (typed T-1, ME or 6 Nov 2026, or the calendar)
+      var I = window.Drishti.elements && window.Drishti.elements.inputs_forms;     // drishti-inputs' date pickers (typed T-1, ME or 6 Nov 2026, or the calendar)
       if (I) { I.upgradeDateInput(f.querySelector("[data-dx-from]")); I.upgradeDateInput(f.querySelector("[data-dx-to]")); }
       f.addEventListener("submit", function (ev) {
         ev.preventDefault();

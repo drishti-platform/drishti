@@ -255,12 +255,12 @@ def test_the_inbox_the_share_banner_and_comments_show_local_times():
 
 HARNESS = r"""
 global.window = global;
+require(process.argv[5]);   // drishti-values first: the page's numbers are its (Drishti Elements)
 const cells = JSON.parse(process.argv[2]);
 function node() { return { children: [], attrs: {}, className: '', textContent: '',
   appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } }; }
 global.document = { createElement: node, createTextNode: (t) => ({ text: t }),
   querySelectorAll: () => cells.map((c) => ({ getAttribute: () => c.path, textContent: c.text, closest: () => null })) };
-eval(require('fs').readFileSync(process.argv[5], 'utf8'));   // drishti-core first: the page's numbers are its (Drishti Elements)
 eval(require('fs').readFileSync(process.argv[1], 'utf8'));
 const c = JSON.parse(process.argv[3]), ctx = JSON.parse(process.argv[4]);
 const p = window.Drishti.ThreadView.comment(c, {}, ctx);
@@ -274,7 +274,7 @@ def quoted(parts, cells, pin_gen=1742, page_gen="1742"):
         pytest.skip("needs node")
     c = {"id": "cm_1", "revision": 1, "author": "a", "pin": {"generation": pin_gen}, "state": "live", "parts": parts}
     out = subprocess.run(["node", "-e", HARNESS, str(JS / "drishti_discussion-view.js"), json.dumps(cells), json.dumps(c), json.dumps({"pageGen": page_gen}),
-                          str(elements_pin.static_path("elements/drishti-core/drishti_core.js"))],
+                          str(elements_pin.static_path("elements/drishti-values/drishti_values.js"))],
                          capture_output=True, text=True, check=True).stdout
     return json.loads(out)
 

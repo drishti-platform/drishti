@@ -1,0 +1,91 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The graph canvas of a designer. Every colour is a drishti-core token, so Parchment, Simple and Simple Dark (and every other theme) draw it;
+   an error or a warning is a word as well as a colour. Below 640 px the minimap goes, ports are finger-sized and the toolbar wraps. */
+.dg-canvas { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--d-ink); }
+.dg-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dg-btn, .dg-select { background: var(--d-surface-2); border: 1px solid var(--d-border); color: var(--d-ink); border-radius: var(--d-radius-control); padding: 4px 10px; font-size: 12px; cursor: pointer; min-height: 28px; }
+.dg-btn:disabled, .dg-select:disabled { opacity: .5; cursor: not-allowed; }
+.dg-btn:focus-visible, .dg-select:focus-visible, .dg-node:focus-visible, .dg-scroll:focus-visible, .dg-choose:focus-visible { outline: 2px solid var(--d-link); outline-offset: 1px; }
+.dg-status { min-height: 1.3em; font-size: 12px; color: var(--d-muted); overflow-wrap: anywhere; }
+.dg-scroll { position: relative; overflow: auto; height: 420px; min-height: 240px; background: var(--d-bg-2, var(--d-surface)); border: 1px solid var(--d-border); border-radius: var(--d-radius);
+  background-image: radial-gradient(var(--d-border) 1px, transparent 1px); background-size: 24px 24px; }
+.dg-world { position: relative; min-width: 100%; min-height: 100%; }
+.dg-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.dg-edge .dg-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.dg-edge .dg-line { fill: none; stroke: var(--d-muted); stroke-width: 2; pointer-events: none; }
+.dg-edge .dg-arrow { fill: var(--d-muted); pointer-events: none; }
+.dg-edge.dg-selected .dg-line { stroke: var(--d-link); stroke-width: 3.5; }
+.dg-edge.dg-selected .dg-arrow { fill: var(--d-link); }
+.dg-edge.dg-error .dg-line { stroke: var(--d-bad); stroke-dasharray: 7 4; }
+.dg-edge.dg-warning .dg-line { stroke: var(--d-warn); stroke-dasharray: 3 3; }
+.dg-edge.dg-error .dg-arrow { fill: var(--d-bad); }
+.dg-edge.dg-warning .dg-arrow { fill: var(--d-warn); }
+.dg-emark rect { fill: var(--d-surface); stroke: var(--d-bad); }
+.dg-warning .dg-emark rect { stroke: var(--d-warn); }
+.dg-emark text { fill: var(--d-ink); font-size: 11px; font-weight: 700; }
+.dg-temp { fill: none; stroke: var(--d-link); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.dg-temp[hidden] { display: none; }
+.dg-node { position: absolute; box-sizing: border-box; background: var(--d-surface); border: 1.5px solid var(--d-border); border-radius: var(--d-radius); box-shadow: var(--d-shadow); user-select: none; }
+.dg-node.dg-selected { border-color: var(--d-link); box-shadow: 0 0 0 2px var(--d-link); }
+.dg-node.dg-target { border-color: var(--d-ok); box-shadow: 0 0 0 3px var(--d-ok); }
+.dg-node.dg-error { border-color: var(--d-bad); }
+.dg-node.dg-warning { border-color: var(--d-warn); }
+.dg-head { display: flex; align-items: baseline; gap: 6px; height: 30px; box-sizing: border-box; padding: 6px 10px 0; cursor: grab; touch-action: none; border-bottom: 1px solid var(--d-border); overflow: hidden; white-space: nowrap; }
+body.dd-dragging .dg-head { cursor: grabbing; }
+.dg-title { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.dg-kind { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--d-muted); margin-left: auto; }
+.dg-badge { font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: var(--d-radius-pill); border: 1px solid var(--d-bad); color: var(--d-bad); }
+.dg-warning .dg-badge { border-color: var(--d-warn); color: var(--d-warn); }
+.dg-badge[hidden] { display: none; }
+.dg-port { position: absolute; width: 50%; display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0 12px; color: var(--d-ink); font-size: 11px; cursor: crosshair; touch-action: none; }
+.dg-port.dg-in { left: 0; justify-content: flex-start; }
+.dg-port.dg-out { right: 0; justify-content: flex-end; flex-direction: row-reverse; }
+.dg-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--d-surface); border: 2px solid var(--d-muted); box-sizing: border-box; }
+.dg-in .dg-dot { left: -7px; }
+.dg-out .dg-dot { right: -7px; }
+.dg-port.dg-used .dg-dot { background: var(--d-muted); }
+.dg-port:hover .dg-dot, .dg-port:focus-visible .dg-dot { border-color: var(--d-link); }
+.dg-port.dg-fit .dg-dot { border-color: var(--d-ok); background: var(--d-ok); transform: scale(1.4); }
+.dg-port.dg-nofit .dg-dot { border-color: var(--d-bad); background: var(--d-bad); transform: scale(1.4); }
+.dg-ptype { font-size: 9px; color: var(--d-muted); }
+.dg-plabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-handle { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--d-link); border: 2px solid var(--d-surface); cursor: grab; touch-action: none; z-index: 2; }
+.dg-marquee { position: absolute; border: 1px dashed var(--d-link); background: var(--d-surface-2); opacity: .6; pointer-events: none; z-index: 3; }
+.dg-marquee[hidden] { display: none; }
+.dg-mini { position: absolute; right: 10px; bottom: 10px; background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); opacity: .92; cursor: pointer; touch-action: none; }
+.dg-mini-svg { display: block; }
+.dg-mn { fill: var(--d-muted); }
+.dg-mn.dg-selected { fill: var(--d-link); }
+.dg-mn.dg-error { fill: var(--d-bad); }
+.dg-view { fill: none; stroke: var(--d-link); stroke-width: 1.5; }
+.dg-choose { position: absolute; z-index: 20; min-width: 200px; background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); box-shadow: var(--d-shadow); }
+.dg-choose[hidden] { display: none; }
+.dg-choice { padding: 8px 12px; cursor: pointer; font-size: 13px; }
+.dg-choice[aria-selected="true"], .dg-choice:hover { background: var(--d-fill-strong); color: var(--d-on-fill); }
+.dg-connecting .dg-node:not(.dg-target) { opacity: .85; }
+@media (max-width: 640px) {
+  .dg-mini { display: none; }
+  .dg-scroll { height: 360px; }
+  .dg-btn, .dg-select { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+  .dg-port { font-size: 12px; }
+  .dg-dot { width: 18px; height: 18px; margin-top: -9px; }
+  .dg-in .dg-dot { left: -10px; }
+  .dg-out .dg-dot { right: -10px; }
+  .dg-handle { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+  .dg-ptype { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) { .dg-dot { transition: transform .12s; } }

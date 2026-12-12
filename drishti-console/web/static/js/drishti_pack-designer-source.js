@@ -23,7 +23,7 @@
   'use strict';
   var D = window.Drishti.PackDesigner;
   if (!D) { return; }
-  var E = window.Drishti.elements, C = E.core, I = E.inputs, G = E.grid;
+  var E = window.Drishti.elements, C = E.values, I = E.inputs_core, G = E.grid_view;
   var root = D.root, S = D.S;
   var $ = function (s) { return root.querySelector(s); };
   var inp = function (n) { return $('[data-s="' + n + '"]'); };

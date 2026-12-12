@@ -36,7 +36,7 @@
   }
 
   function send(action, body) {
-    return window.Drishti.elements.core.api.send('POST', drishti_url('/admin/api/bindings/') + action, body || {})   // drishti-core's client: never rejects
+    return window.Drishti.elements.app.api.send('POST', drishti_url('/admin/api/bindings/') + action, body || {})   // drishti-core's client: never rejects
       .then(function (res) {
         var j = res.body || {};
         if (!res.ok) {
@@ -54,7 +54,7 @@
   }
 
   function open(btn) {
-    F = F || window.Drishti.elements.inputs.formOf(host);
+    F = F || window.Drishti.elements.inputs_forms.formOf(host);
     kind = btn.getAttribute('data-binding-edit');
     F.setValue({ read: btn.getAttribute('data-read') || '', live: btn.getAttribute('data-live') || '',
       union: !!btn.getAttribute('data-union'), demo: !!btn.getAttribute('data-demo'), reason: '' });

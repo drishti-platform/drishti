@@ -150,7 +150,7 @@
     var t = part.table, box = el('div', { 'class': 'dz-cols', role: 'group', 'aria-label': 'Columns' });
     var chosen = t.chosen.slice(), host = el('div', { 'class': 'dz-cols-form' });
     box.appendChild(host);                                       // drishti-inputs' Form: the columns a row of checkboxes
-    var form = new window.Drishti.elements.inputs.Form(host, { embedded: true, label: 'Columns', schema: { type: 'object', properties: { columns: { type: 'array', title: 'Columns', widget: 'checkboxes',
+    var form = new window.Drishti.elements.inputs_forms.Form(host, { embedded: true, label: 'Columns', schema: { type: 'object', properties: { columns: { type: 'array', title: 'Columns', widget: 'checkboxes',
       items: { type: 'string', 'enum': t.fields.slice(), enumLabels: t.fields.map(function (f) { return f.replace(/_/g, ' ').toLowerCase(); }) } } } },
       value: { columns: t.fields.filter(function (f) { return chosen.indexOf(f) >= 0; }) } });
     box.appendChild(el('button', { type: 'button', 'class': 'dz-btn dz-primary', 'data-dz-cols-apply': '', text: 'Show these columns', on: { click: function () {

@@ -76,7 +76,7 @@
     var pal = null;
     function palette() {
       if (pal) { return pal; }
-      pal = new window.Drishti.elements.core.CommandPalette(document, {
+      pal = new window.Drishti.elements.app.CommandPalette(document, {
         label: 'Command palette', empty: 'No command matches. Try "add", "go to", "sample", "check", "undo" or "save".',
         source: function () {
           return items().map(function (it, i) {

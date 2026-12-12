@@ -22,7 +22,7 @@
   'use strict';
   var root = document.querySelector('[data-conn-designer]');
   if (!root) { return; }
-  var E = window.Drishti.elements, C = E.core, I = E.inputs, G = E.grid, CS = window.Drishti.connSettings;
+  var E = window.Drishti.elements, C = E.app, I = E.inputs_core, G = E.grid_view, CS = window.Drishti.connSettings;
   var $ = function (s) { return root.querySelector(s); };
   var ORDER = ['type', 'settings', 'test', 'preview', 'bind', 'review'];
   var NAME_OK = /^[a-z0-9][a-z0-9-]*$/;

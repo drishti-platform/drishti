@@ -32,7 +32,7 @@
 
   function attach(input, opts) {
     opts = opts || {};
-    var I = window.Drishti.elements && window.Drishti.elements.inputs;
+    var I = window.Drishti.elements && window.Drishti.elements.inputs_core;
     if (!input || !I) { return { close: function () {}, isOpen: function () { return false; } }; }
     var found = {};                                      // this field's last answer: an option's value to its directory entry
     var host = document.createElement('span');

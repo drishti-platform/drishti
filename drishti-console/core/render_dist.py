@@ -45,9 +45,24 @@ RECORD = "integrity.json"
 DEMO = ("demo.html", "demo.js", "demo.css")      # the playground: served with the library, not part of a host's integrity list
 # Drishti Elements' sheets the painter draws with, in the order of their libraries (the tokens with every theme first), and the console's
 # About sheet (the host's About this page): all of them adopted by the screen's shadow root, so a host page loads no stylesheet
-SHEETS = ("css/drishti_tokens.css", "css/drishti_resize.css", "css/drishti_chips.css", "css/drishti_states.css", "elements/drishti-inputs/drishti_inputs.css",
-          "elements/drishti-chart/drishti_chart.css", "elements/drishti-graph/drishti_graph.css", "elements/drishti-grid/drishti_grid.css", "elements/drishti-tree/drishti_tree.css",
-          "elements/drishti-views/drishti_views.css", "elements/drishti-views/drishti_views-pages.css", "elements/drishti-views/drishti_views-overlays.css", "css/drishti_about.css")
+SHEETS = ("css/drishti_tokens.css", "css/drishti_resize.css", "css/drishti_chips.css", "css/drishti_states.css", "elements/drishti-inputs-core/drishti_inputs-core.css",
+          "elements/drishti-inputs-dates/drishti_inputs-dates.css", "elements/drishti-inputs-core/drishti_inputs-core-pickers.css",
+          "elements/drishti-inputs-forms/drishti_inputs-forms.css", "elements/drishti-inputs-filters/drishti_inputs-filters.css",
+          "elements/drishti-inputs-code/drishti_inputs-code.css", "elements/drishti-inputs-core/drishti_inputs-core-select.css",
+          "elements/drishti-inputs-forms/drishti_inputs-forms-fields.css", "elements/drishti-inputs-dates/drishti_inputs-dates-time.css",
+          "elements/drishti-inputs-forms/drishti_inputs-forms-live.css", "elements/drishti-inputs-core/drishti_inputs-core-controls.css",
+          "elements/drishti-inputs-filters/drishti_inputs-filters-query.css", "elements/drishti-inputs-core/drishti_inputs-core-layout.css",
+          "elements/drishti-inputs-forms/drishti_inputs-forms-map.css", "elements/drishti-chart-core/drishti_chart-head.css",
+          "elements/drishti-visual/drishti_bullet.css", "elements/drishti-chart-core/drishti_chart-print.css",
+          "elements/drishti-visual/drishti_bullet-forced.css", "elements/drishti-chart-core/drishti_chart-tail.css",
+          "elements/drishti-graph-core/drishti_graph-core.css", "elements/drishti-grid-view/drishti_grid-view.css",
+          "elements/drishti-grid-live/drishti_grid-live.css", "elements/drishti-grid-view/drishti_grid-cells.css",
+          "elements/drishti-tree-core/drishti_tree-core.css", "elements/drishti-tree-grid/drishti_tree-grid.css",
+          "elements/drishti-tree-core/drishti_tree-core-chrome.css", "elements/drishti-tree-grid/drishti_tree-grid-panel.css",
+          "elements/drishti-tree-core/drishti_tree-core-outline.css", "elements/drishti-tree-decomposition/drishti_tree-decomposition.css",
+          "elements/drishti-tree-spans/drishti_tree-spans.css", "elements/drishti-views-core/drishti_views-core.css",
+          "elements/drishti-views-pages/drishti_views-pages.css", "elements/drishti-views-overlays/drishti_views-overlays.css",
+          "css/drishti_about.css")
 ICON_SOURCES = tuple(f"static/render/{VERSION}/m/drishti_{m}.js" for m in ("screen", "about", "signin"))
 
 ADDENDUM = """\

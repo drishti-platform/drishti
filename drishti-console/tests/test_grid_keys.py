@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The keys that move and size a panel (drishti-core's panel keys, Drishti.GridKeys), shared by layout mode and the workbench canvas, run in Node: layout mode's
+"""The keys that move and size a panel (drishti-keys' panel keys, Drishti.GridKeys), shared by layout mode and the workbench canvas, run in Node: layout mode's
 arrows move the panel; the workbench's arrows select and Alt+arrows move; Shift+arrows size in both."""
 import json
 from pathlib import Path
@@ -22,7 +22,7 @@ import subprocess
 import pytest
 from core import elements_pin  # noqa: E402  (the vendored Drishti Elements)
 
-JS = elements_pin.ROOT / "elements" / "drishti-core" / "drishti_core.js"
+JS = elements_pin.ROOT / "elements" / "drishti-keys" / "drishti_keys.js"
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="needs node")
 

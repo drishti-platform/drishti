@@ -32,7 +32,7 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
   }
 
-  var F = window.Drishti.elements.core;                                         // numbers by drishti-core
+  var F = window.Drishti.elements.values;                                         // numbers by drishti-core
   function at1(p) { return Math.round(p * 10) / 10; }                       // a position in per cent of a track (geometry, not a figure)
   function fmt(v, unit) {
     if (v == null || v === '') { return '—'; }
@@ -311,7 +311,7 @@
   function buildInputs() {
     var host = $('[data-cap-inputs]');
     if (!st.form) {
-      st.form = new window.Drishti.elements.inputs.Form(host, { schema: inputSchema(), value: inputValue(), live: true, label: 'Inputs', pathAttr: 'data-cap-path' });
+      st.form = new window.Drishti.elements.inputs_forms.Form(host, { schema: inputSchema(), value: inputValue(), live: true, label: 'Inputs', pathAttr: 'data-cap-path' });
       st.form.on('change', onInput);
     } else { st.form.setValue(inputValue()); }
     markChanged();
@@ -446,7 +446,7 @@
     st.timer = setInterval(function () { if (!document.hidden) { loadLive(); } }, 60000);
   }
 
-  function growth() { return window.Drishti.elements.inputs.formOf(page.querySelector('[data-cap-growth-fields]')); }   // the sliders (core/admin_forms.py)
+  function growth() { return window.Drishti.elements.inputs_forms.formOf(page.querySelector('[data-cap-growth-fields]')); }   // the sliders (core/admin_forms.py)
 
   function seedGrowth() {
     var t = value('Trades'), u = value('IntradayUpdatesDay');

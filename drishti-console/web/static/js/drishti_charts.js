@@ -26,7 +26,7 @@
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }   // drishti-core's base helper when the page has it; a page without it (the renderer, an embed) keeps the URL as it is
   var SELECTOR = '.chart[data-chart], .xchart[data-xchart], .surface[data-surface]';
 
-  function lib() { return window.Drishti.elements && window.Drishti.elements.chart; }
+  function lib() { return window.Drishti.elements && window.Drishti.elements.chart_panels; }
   /** A container's kind and data, from the attribute the server wrote. */
   function specOf(el) {
     var attr = el.hasAttribute('data-xchart') ? 'data-xchart' : el.hasAttribute('data-surface') ? 'data-surface' : 'data-chart';
@@ -83,16 +83,16 @@
       engine: function () { return window.echarts ? Promise.resolve(window.echarts) : Promise.reject(new Error('ECharts is not loaded')); },
       gl: options.glUrl === null ? null : function () {
         if (window.echarts && window.echarts.graphicGL) { return Promise.resolve(); }
-        gl = gl || window.Drishti.elements.core.loadScript(options.glUrl || window.Drishti.elements.core.staticUrl('vendor/echarts-gl/echarts-gl.min.js'));
+        gl = gl || window.Drishti.elements.kernel.loadScript(options.glUrl || window.Drishti.elements.kernel.staticUrl('vendor/echarts-gl/echarts-gl.min.js'));
         return gl;
       },
       geo: function () {      // drishti-chart's geo part, over the vendored shapes (an embed names where they are: drishtiBi.mapsBase)
         var E = window.Drishti.elements, P = E.chart_geo, given = window.drishtiBi && window.drishtiBi.mapsBase;
         // one helper for the folder: every map of the page shares its shapes and its one fetch (a helper without a folder is a new one each time, and each fetched the world again)
-        if (P) { return Promise.resolve(P.geoHelper({ base: given || E.core.staticUrl('vendor/echarts/maps/') })); }
+        if (P) { return Promise.resolve(P.geoHelper({ base: given || E.kernel.staticUrl('vendor/echarts/maps/') })); }
         return window.drishtiGeo ? Promise.resolve(window.drishtiGeo) : Promise.reject(new Error('the geo part of drishti-chart is not loaded'));   // the frozen embed v1 loads drishti_geomap.js instead (it goes with that embed)
       },
-      graph: function () { var G = window.Drishti.elements.graph; return G ? Promise.resolve(G) : window.Drishti.elements.core.load('drishti-graph'); },   // a graph panel: drishti-graph (the page's, or loaded when a view has one)
+      graph: function () { var G = window.Drishti.elements.graph_core; return G ? Promise.resolve(G) : window.Drishti.elements.kernel.load('drishti-graph-core'); },   // a graph panel: drishti-graph-core (the page's, or loaded when a view has one)
       onLink: function (link, el) { open(el, link, options); },
       onPlaces: places
     });

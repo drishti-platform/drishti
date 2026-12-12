@@ -52,8 +52,8 @@
   X.table = function (host, columns, rows, max) {
     clear(host);
     var E = window.Drishti && window.Drishti.elements;
-    if (!E || !(E.grid || E.load)) { host.appendChild(h('p', { class: 'text-muted-d', text: 'The table needs the Elements grid (drishti-grid), which this page did not load.' })); return; }
-    if (!E.grid) { E.load('drishti-grid').then(function () { X.table(host, columns, rows, max); }); return; }
+    if (!E || !(E.grid_view || E.load)) { host.appendChild(h('p', { class: 'text-muted-d', text: 'The table needs the Elements grid (drishti-grid-view), which this page did not load.' })); return; }
+    if (!E.grid_view) { E.load('drishti-grid-view').then(function () { X.table(host, columns, rows, max); }); return; }
     var shown = rows.slice(0, max || MAX_SHOWN);
     var cols = columns.map(function (c, i) {
       var num = shown.some(function (r) { return typeof r[i] === 'number'; });
@@ -64,7 +64,7 @@
     var box = h('div', { class: 'bi-nb-grid', 'data-grid': '' });
     box.style.height = (Math.min(Math.max(data.length, 1), 15) + 2) * 28 + 6 + 'px';
     host.appendChild(box);
-    new E.grid.Grid(box, { columns: cols, rows: data, getRowId: function (r) { return r.__k; }, layout: 'wells', density: 'compact', chrome: false,
+    new E.grid_view.Grid(box, { columns: cols, rows: data, getRowId: function (r) { return r.__k; }, layout: 'wells', density: 'compact', chrome: false,
       checkboxes: false, rowSelection: 'none', clientAggregation: false, label: 'The cell\u2019s result' });
     if (rows.length > shown.length) { host.appendChild(h('p', { class: 'text-muted-d', text: 'Showing the first ' + shown.length + ' of ' + rows.length + ' rows.' })); }
   };

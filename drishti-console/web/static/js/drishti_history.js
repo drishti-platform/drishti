@@ -34,12 +34,12 @@
   var NUMBER = /^[+\-−]?[\d,]+(\.\d+)?\s*(%|bp|k|m|bn)?$/i;
   var dlg = null, chart = null, current = null;
 
-  var F = window.Drishti.elements.core;                                       // numbers by drishti-core
+  var F = window.Drishti.elements.values;                                       // numbers by drishti-values
   function shown(v) { return v == null ? '—' : typeof v === 'number' ? F.formatNumber(v, { maxDecimals: 3, minus: '-' }) : v; }
-  /** drishti-chart, loaded with its engine the first time a history is opened (a page with numbers pays nothing until then) */
+  /** drishti-chart-core, loaded with its engine the first time a history is opened (a page with numbers pays nothing until then) */
   var chartLib = null;
   function charts() {
-    if (!chartLib) { chartLib = F.load('drishti-chart'); chartLib.catch(function () { chartLib = null; }); }
+    if (!chartLib) { chartLib = window.Drishti.elements.load('drishti-chart-core'); chartLib.catch(function () { chartLib = null; }); }
     return chartLib;
   }
   function build() {

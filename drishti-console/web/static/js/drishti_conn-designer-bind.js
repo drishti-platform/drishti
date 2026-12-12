@@ -22,7 +22,7 @@
   'use strict';
   var D = window.Drishti.ConnDesigner;
   if (!D) { return; }
-  var E = window.Drishti.elements, I = E.inputs, G = E.grid;
+  var E = window.Drishti.elements, I = Object.assign({}, E.inputs_core, E.inputs_code), G = E.grid_view;
   var S = D.S, root = D.root;
   var $ = function (s) { return root.querySelector(s); };
   var MODES = ['read', 'union', 'live', 'write'];

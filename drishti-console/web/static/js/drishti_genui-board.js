@@ -34,15 +34,15 @@
   function api(board, part) { return drishti_url('/api/genui/boards/' + encodeURIComponent(board)) + (part ? '/' + part : ''); }
   var href = D.linkHref;   /* the one place a Sutra link becomes an address (drishti_app.js) */
   function confirmDelete(what) {
-    return D.elements.load('drishti-inputs').then(function () {
-      return D.elements.inputs.guardedAction({ title: 'Delete ' + what + '?', intro: 'Every version of this board is removed. This cannot be undone.', reason: 'none',
+    return D.elements.load('drishti-inputs-forms').then(function () {
+      return D.elements.inputs_forms.guardedAction({ title: 'Delete ' + what + '?', intro: 'Every version of this board is removed. This cannot be undone.', reason: 'none',
         actions: [{ id: 'delete', label: 'Delete', tone: 'bad' }] });
     }).then(function (a) { return !!(a && a.ok && a.action === 'delete'); });
   }
 
   function confirmSave() {
-    return D.elements.load('drishti-inputs').then(function () {
-      return D.elements.inputs.guardedAction({ title: 'Save as Sutra?', intro: 'The Sutra is proposed for review: a second person approves or rejects it in Approvals, with your question, its hash and the check\'s verdict attached. Until then only you can see this board.', reason: 'none',
+    return D.elements.load('drishti-inputs-forms').then(function () {
+      return D.elements.inputs_forms.guardedAction({ title: 'Save as Sutra?', intro: 'The Sutra is proposed for review: a second person approves or rejects it in Approvals, with your question, its hash and the check\'s verdict attached. Until then only you can see this board.', reason: 'none',
         actions: [{ id: 'save', label: 'Propose it', tone: 'good' }] });
     }).then(function (a) { return !!(a && a.ok && a.action === 'save'); });
   }
@@ -92,11 +92,11 @@
       root.setAttribute('data-genui-state', 'failed');
       return Promise.resolve();
     }
-    return D.elements.load('drishti-views').then(function () {
+    return D.elements.load('drishti-views-core').then(function () {
       /* the host hooks (drishti_app.js hostOptions): routes through the one table; no host action (host.run runs none, gate L4), no form
          sent, no file kept, overlays drawn as the board holds them */
       var hooks = D.hostOptions({});
-      handle = hooks.follow(D.elements.views.paint(boardHost, data.view, { shadow: false, header: 'full', density: 'comfortable', links: hooks.links, host: hooks.host }));
+      handle = hooks.follow(D.elements.views_core.paint(boardHost, data.view, { shadow: false, header: 'full', density: 'comfortable', links: hooks.links, host: hooks.host }));
       handle.on('link', function (e) { var to = href(e.detail && e.detail.link); if (to) { g.location.href = to; } });
       root.setAttribute('data-genui-state', 'drawn');
     });
@@ -111,8 +111,8 @@
     h.appendChild(note);
     var body = document.createElement('div'); body.className = 'dg-sutra-b'; body.setAttribute('data-genui-sutra-text', '');
     sutraHost.append(h, body);
-    D.elements.load('drishti-inputs').then(function () {
-      editor = new D.elements.inputs.CodeEditor(body, { value: data.sutra, mode: 'yaml', readOnly: true, label: 'The generated Sutra', height: 'auto', minHeight: 80, maxHeight: 480 });
+    D.elements.load('drishti-inputs-code').then(function () {
+      editor = new D.elements.inputs_code.CodeEditor(body, { value: data.sutra, mode: 'yaml', readOnly: true, label: 'The generated Sutra', height: 'auto', minHeight: 80, maxHeight: 480 });
     });
   }
 
@@ -187,11 +187,11 @@
   function stop() { if (timer) { g.clearInterval(timer); timer = null; } }
 
   var tabs = null;
-  Promise.all([D.elements.load('drishti-inputs'), D.elements.load('drishti-insight')]).then(function () {
+  Promise.all([D.elements.load('drishti-inputs-core'), D.elements.load('drishti-insight')]).then(function () {
     drawBanner();
     try { if (new URLSearchParams(g.location.search).get('from') === 'fallback') { say(noteHost, 'dg-raw-note', 'The question could not be composed into a view, so this is a plain table of the data that fits it: every column you may read, nothing computed.'); } } catch (e) { /* no note */ }
     sutraPanel();
-    tabs = new D.elements.inputs.Tabs(tabsHost, { label: 'Board', value: 'board', tabs: [
+    tabs = new D.elements.inputs_core.Tabs(tabsHost, { label: 'Board', value: 'board', tabs: [
       { id: 'board', label: 'Board', content: boardHost },
       { id: 'raw', label: 'Raw data', content: rawHost }
     ] });

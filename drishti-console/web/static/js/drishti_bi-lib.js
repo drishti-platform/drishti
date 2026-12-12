@@ -266,7 +266,7 @@
    */
   B.select = function (attrs, items, value, more) {
     const a = Object.assign({ class: 'studio-select' }, attrs);
-    return window.Drishti.elements.inputs.selectElement(document, Object.assign({ options: items || [], value: value === null ? undefined : value, label: a['aria-label'] || a.title, name: a.name }, more || {}), a);
+    return window.Drishti.elements.inputs_core.selectElement(document, Object.assign({ options: items || [], value: value === null ? undefined : value, label: a['aria-label'] || a.title, name: a.name }, more || {}), a);
   };
   /** Fills a <drishti-select> with those workspaces (value `me` for the personal one, the id otherwise); `want` picks one when it is among them. */
   B.fillWorkspaces = function (select, want) {

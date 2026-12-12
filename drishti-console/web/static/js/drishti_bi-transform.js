@@ -237,7 +237,7 @@
       else { f = { type: 'string', placeholder: p.kind === 'values' ? 'a, b, c' : '' }; value[p.name] = def == null ? undefined : Array.isArray(def) ? def.join(', ') : String(def); }
       props[p.name] = Object.assign(f, { title: p.label, hook });
     });
-    paramsForm = new window.Drishti.elements.inputs.Form(paramsEl, { schema: { type: 'object', properties: props }, value, embedded: true, label: 'The step\'s settings' });
+    paramsForm = new window.Drishti.elements.inputs_forms.Form(paramsEl, { schema: { type: 'object', properties: props }, value, embedded: true, label: 'The step\'s settings' });
   }
   function paramValues(s) {
     const out = {}, v = paramsForm ? paramsForm.getValue() : {};

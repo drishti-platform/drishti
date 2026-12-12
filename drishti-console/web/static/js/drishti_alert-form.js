@@ -25,7 +25,7 @@
   var form = document.querySelector('[data-alert-form]');
   var host = form && form.querySelector('[data-alert-fields][data-di-form]');
   if (!form || !host) { return; }
-  var I = window.Drishti.elements.inputs;
+  var I = window.Drishti.elements.inputs_forms;
   var F = I.formOf(host);                                   // the one server-drawn form (core/form_kit.py): embedded, its fields named as before
   var V = 'source.visual.', M = 'source.model.';
   function wrapOf(path) { return form.querySelector('[data-form-path="' + path + '"]'); }
@@ -152,7 +152,7 @@
     return body;
   }
   function say(text, bad) { out.textContent = text; out.classList.toggle('t-bad', !!bad); }
-  function number(v) { return typeof v === 'number' ? window.Drishti.elements.core.formatNumber(v, { maxDecimals: 4, minus: '-' }) : String(v); }
+  function number(v) { return typeof v === 'number' ? window.Drishti.elements.values.formatNumber(v, { maxDecimals: 4, minus: '-' }) : String(v); }
   function preview() {
     return fetch(drishti_url('/alerts/preview'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(fields()) });
   }

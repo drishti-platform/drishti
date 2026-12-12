@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""How a figure of the server's pivot answer is shown (drishti-grid's measureText, the Pivot screen's pivotFormat; bi/PIVOT.md), driven
+"""How a figure of the server's pivot answer is shown (drishti-grid-model's measureText, the Pivot screen's pivotFormat; bi/PIVOT.md), driven
 only by the answer's own fields (a text value, the measure's unit and show-as); it formats and computes nothing. Run in Node, no browser:
 the drawn grid is test_pivot_screen_browser.py's. The grid sets text, never markup, so a text answer is shown as it is."""
 from __future__ import annotations
@@ -25,8 +25,8 @@ from pathlib import Path
 import pytest
 from core import elements_pin  # noqa: E402  (the vendored Drishti Elements)
 
-GRID_JS = elements_pin.ROOT / "elements" / "drishti-grid" / "drishti_grid.js"
-needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run drishti-grid's bundle")
+GRID_JS = elements_pin.ROOT / "elements" / "drishti-grid-model" / "drishti_grid_model.js"
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run drishti-grid-model's bundle")
 
 CASES = [
     ("a<b, Ann & Bo", {"id": "string_agg(TRADER)", "unit": ""}, "a<b, Ann & Bo"),          # string_agg: the text (drawn as text)

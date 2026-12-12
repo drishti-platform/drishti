@@ -14,7 +14,7 @@
 
 """The workbench (/build/d/{id}) in a real browser, over a real server: the all-panels showcase built from its samples by mouse and by
 keyboard alone, a panel moved and sized with the YAML changing and its comments kept, a stale revision (409), undo and redo,
-"Preview with a file...", the tests matrix following the design, and layout mode still working on the shared panel keys (drishti-core's Drishti.GridKeys).
+"Preview with a file...", the tests matrix following the design, and layout mode still working on the shared panel keys (drishti-keys' Drishti.GridKeys).
 
 Runs Chromium through Playwright against ``wb_live.py``'s server; skipped when Playwright, its Chromium, the server jar or JDK 25 is
 missing."""
@@ -28,6 +28,7 @@ import pytest
 from conftest import CONSOLE
 from wb_live import BROWSER_WAIT_MS, should_reload, live_console, new_design, post, showcase_json, showcase_sutra  # noqa: F401 - the fixture
 from core import elements_pin  # noqa: E402  (the vendored Drishti Elements)
+from elements_libs import bundles  # noqa: E402
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 ALL_KINDS = ["kv", "status", "provenance", "markdown", "table", "ladder", "pivot", "tabs", "line", "area", "candlestick", "surface", "histogram",
@@ -393,7 +394,8 @@ def test_layout_mode_still_moves_and_sizes_with_the_shared_grid_keys(browser):
     root = CONSOLE / "web" / "static" / "js"
     page = browser.new_page()
     page.set_content(LAYOUT_PAGE)
-    page.add_script_tag(path=str(elements_pin.ROOT / "elements" / "drishti-core" / "drishti_core.js"))   # the shared panel keys
+    for b in bundles("drishti-kernel", "drishti-keys"):   # the shared panel keys
+        page.add_script_tag(path=str(elements_pin.ROOT / b))
     for f in ("drishti_keys.js", "drishti_layout-rules.js", "drishti_layout.js"):   # the one keymap first, as base.html loads it
         page.add_script_tag(path=str(root / f))
     page.keyboard.press("Alt+l")

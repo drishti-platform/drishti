@@ -122,7 +122,7 @@ def test_every_vendored_elements_library_and_part_is_served_by_the_embed_route(b
 
 def test_one_renderer_version_is_served_and_the_retired_ones_say_so(backend, client):
     """One page renderer (Jinja); the client-side renderer draws embeds and Explain: the one Elements version (Drishti's host part in m/, every panel
-    drawn by Elements' painter, drishti-views) and nothing beside it: every earlier version is gone (410, no redirect)."""
+    drawn by Elements' painter, drishti-views-core) and nothing beside it: every earlier version is gone (410, no redirect)."""
     V = rd.VERSION          # the one Elements version (drishti_elements.json)
     assert rd.versions() == [V]
     for v in ("0.1.0", "1.0.0", "1.1.0"):
@@ -132,10 +132,10 @@ def test_one_renderer_version_is_served_and_the_retired_ones_say_so(backend, cli
     embed = make_client(backend)
     two = embed.get("/embed/v2/elements/2/drishti-elements.js", follow_redirects=False)
     assert two.headers["location"] == f"/embed/v2/render/{V}/drishti-elements.js"
-    lib = embed.get("/embed/v2/elements/drishti-views/src/drishti_index.js")
-    assert lib.status_code == 200 and "drishti-views" in lib.text
+    lib = embed.get("/embed/v2/elements/drishti-views-core/src/drishti_index.js")
+    assert lib.status_code == 200 and "drishti-views-core" in lib.text
     assert embed.get("/embed/v2/elements/drishti-renderer/src/drishti_index.js").status_code == 404          # the old renderer library is gone
-    assert embed.get("/embed/v2/elements/drishti-views/src/../../../js/drishti_app.js").status_code == 404
+    assert embed.get("/embed/v2/elements/drishti-views-core/src/../../../js/drishti_app.js").status_code == 404
     prev = embed.get("/embed/v2/render/3.1.0/drishti-render.js", follow_redirects=False)   # the previous pin: gone, no redirect (no shim)
     assert prev.status_code == 410 and prev.json()["code"] == "DRS-8006" and V in prev.json()["detail"]
     assert client.get("/static/render/3.1.0/drishti-render.js", follow_redirects=False).status_code == 404

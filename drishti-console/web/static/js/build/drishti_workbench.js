@@ -73,7 +73,7 @@ store.state.baseMoved = init.baseMoved || null;
   // ---- the parts ---------------------------------------------------------------------------------------------------------------
   var canvas, inspector, actions, data, versions, about, form, controls;
   var schemaP = fetch(drishti_url('/studio/schema')).then(function (r) { return r.json(); });
-  var toasts = new window.Drishti.elements.core.ToastTray({ bare: true, single: true, timeout: 8000 });     // one toast at a time, with its action (drishti-core)
+  var toasts = new window.Drishti.elements.kernel.ToastTray({ bare: true, single: true, timeout: 8000 });     // one toast at a time, with its action (drishti-core)
   function toast(text, label, run) {
     toasts.show({ className: 'wb-toast', attrs: { 'data-toast': '' }, text: text + ' · ', action: { label: label, className: 'btn-pill btn-accent', run: run } });
   }
@@ -149,7 +149,7 @@ store.state.baseMoved = init.baseMoved || null;
     var f = pf.files[0];
     pf.value = '';
     if (!f) { return; }
-    if (f.size > parseFloat(d.maxFileMb) * 1048576) { store.emit('say', 'This file is too large: ' + window.Drishti.elements.core.formatBytes(f.size) + '; the limit is ' + d.maxFileMb + ' MB', true); return; }
+    if (f.size > parseFloat(d.maxFileMb) * 1048576) { store.emit('say', 'This file is too large: ' + window.Drishti.elements.values.formatBytes(f.size) + '; the limit is ' + d.maxFileMb + ' MB', true); return; }
     f.text().then(function (t) {
       var doc;
       try { doc = /\.jsonl$/i.test(f.name) ? JSON.parse(t.split('\n').filter(Boolean)[0]) : JSON.parse(t); } catch (e) { store.emit('say', f.name + ' is not valid JSON: ' + e.message, true); return; }

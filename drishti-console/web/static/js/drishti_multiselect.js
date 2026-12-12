@@ -21,17 +21,17 @@
   "use strict";
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }   // drishti-core's base helper when the page has it; a page without it (the renderer, an embed) keeps the URL as it is
   var me = document.currentScript, D = window.Drishti || {};
-  if (!me || !me.src || (D.elements && D.elements.inputs)) { return; }
+  if (!me || !me.src || (D.elements && D.elements.inputs_core)) { return; }
   var base = me.src.replace(/js\/(?:drishti_)?multiselect\.js.*$/, "");
-  if (D.elements && D.elements.core) { base = D.elements.core.staticUrl(""); }   // a console page: the vendored Drishti Elements (an embed: its routes beside it)
+  if (D.elements && D.elements.kernel) { base = D.elements.kernel.staticUrl(""); }   // a console page: the vendored Drishti Elements (an embed: its routes beside it)
   var v = /[?&]v=([^&]+)/.exec(me.src), q = v ? "?v=" + v[1] : "";
   try {
     var l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = drishti_url(base + "elements/drishti-inputs/drishti_inputs.css" + q);
+    l.rel = "stylesheet"; l.href = drishti_url(base + "elements/drishti-inputs-core/drishti_inputs-core.css" + q);
     document.head.appendChild(l);
   } catch (e) { /* no style sheet: the pickers still work */ }
-  ["elements/drishti-core/drishti_core.js", "elements/drishti-inputs/drishti_inputs.js"].forEach(function (p) {
-    if (p.indexOf("core") > 0 && D.elements && D.elements.core) { return; }
+  ["elements/drishti-kernel/drishti_kernel.js", "elements/drishti-values/drishti_values.js", "elements/drishti-inputs-core/drishti_inputs_core.js"].forEach(function (p) {
+    if (p.indexOf("kernel") > 0 && D.elements && D.elements.kernel) { return; }
     try {
       var s = document.createElement("script");
       s.src = drishti_url(base + p + q);

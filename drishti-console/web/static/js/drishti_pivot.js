@@ -27,7 +27,7 @@
   "use strict";
   var root = document.querySelector("[data-pivot-screen]");
   if (!root) { return; }
-  var G = window.Drishti.elements && window.Drishti.elements.grid;
+  var G = window.Drishti.elements && Object.assign({}, window.Drishti.elements.grid_model, window.Drishti.elements.grid_view);
   var $ = function (s) { return root.querySelector(s); };
   var API = drishti_url("/api/pivot");
   // the aggregations only the engine computes, offered in the wells beside the grid's own (the grid never computes one here)
@@ -465,7 +465,7 @@
     $("[data-pv-chart-sub]").textContent = "suggested: " + (holistic ? "bars beside the total (it does not stack)" : "bar") + " · linked to the pivot";
     $("[data-pv-chart-note]").textContent = note;
     var box = $("[data-pv-chart-box]");
-    var C = window.Drishti.elements && window.Drishti.elements.chart;
+    var C = window.Drishti.elements && window.Drishti.elements.chart_core;
     if (!C) { box.textContent = names.map(function (n, i) { return n + ": " + fmt(values[i], m); }).join(" · "); return; }
     // drishti-chart: one bar per figure as the engine gave it (the diversification and the total beside the parts, never stacked)
     var roles = values.map(function (x, i) { return holistic && total != null && gap != null && sel.length <= 1 ? (i === values.length - 1 ? "total" : i === values.length - 2 ? "div" : "part") : "part"; });
@@ -808,7 +808,7 @@
   /** Custom ƒ…: the Rachana formula editor (drishti-inputs' code editor in a dialog); the server checks the formula before it is used. */
   function formulaEditor(o) {
     var dlg = $("[data-pv-formula]"), ta = dlg.querySelector("[data-pv-formula-text]"), problem = dlg.querySelector("[data-pv-formula-problem]");
-    var I = window.Drishti.elements && window.Drishti.elements.inputs, C = window.Drishti.elements && window.Drishti.elements.core;
+    var I = window.Drishti.elements && window.Drishti.elements.inputs_code, C = window.Drishti.elements && window.Drishti.elements.kernel;
     dlg.querySelector("[data-pv-formula-field]").textContent = o.field ? "on " + o.field.header : "";
     dlg.querySelector("[data-pv-formula-label]").value = o.value && o.value.as ? o.value.as : "";
     problem.hidden = true;

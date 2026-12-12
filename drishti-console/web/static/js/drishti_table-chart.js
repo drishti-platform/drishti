@@ -482,9 +482,9 @@
   Dialog.prototype.drawTable = function (m) {
     var g = E().exportGrid(m, this.settings, this.src.title), PE = window.Drishti.pivotEngine || (window.drishtiModules || {}).pivotEngine, self = this;
     var EL = window.Drishti.elements;
-    if (!EL || !(EL.grid || EL.load)) { this.tableBox.textContent = 'The table needs the Elements grid (drishti-grid), which this page did not load.'; return; }
-    if (!EL.grid) {
-      EL.load('drishti-grid').then(function () { if (self.view === 'table' && self.last === m) { self.drawTable(m); } },
+    if (!EL || !(EL.tables || EL.load)) { this.tableBox.textContent = 'The table needs the Elements grid (drishti-grid-view), which this page did not load.'; return; }
+    if (!EL.grid_view) {
+      EL.load('drishti-grid-view').then(function () { if (self.view === 'table' && self.last === m) { self.drawTable(m); } },
         function (err) { self.tableBox.textContent = 'The table could not be drawn: ' + (err && err.message ? err.message : err); });
       return;
     }
@@ -499,7 +499,7 @@
     this.tableBox.textContent = '';
     var box = el('div', { cls: 'tc-grid' });
     this.tableBox.appendChild(box);
-    this.tgrid = new EL.grid.Grid(box, { columns: cols, rows: rows, getRowId: function (r) { return r.__id; }, layout: 'wells', density: 'compact', chrome: false,
+    this.tgrid = new EL.grid_view.Grid(box, { columns: cols, rows: rows, getRowId: function (r) { return r.__id; }, layout: 'wells', density: 'compact', chrome: false,
       clientAggregation: false, checkboxes: false, rowSelection: 'none', label: 'The chart’s data' });
   };
   Dialog.prototype.toggleTable = function () {

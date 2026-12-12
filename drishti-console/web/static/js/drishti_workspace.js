@@ -296,7 +296,7 @@
     moving = start;
     moving.on = false;
     // drishti-core's tracked pointer, captured here: it crosses panes (other documents) and every move and the release still come to this page
-    window.Drishti.elements.core.trackPointer(e, {
+    window.Drishti.elements.kernel.trackPointer(e, {
       start: function (ev) { if (window.Drishti.command && moving.from < 0) { window.Drishti.command.close(); } begin(moving.ref, moving.label, ev, moving.from); },
       move: function (ev) { if (moving && moving.on) { follow(ev); } },
       end: function (ev, committed, moved) { if (moving) { finish(ev, moved ? committed : true); } }        // no move: a click (open it)

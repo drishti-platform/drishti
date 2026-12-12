@@ -35,7 +35,7 @@
   function hide(d) { if (d.close) { d.close(); } else { d.removeAttribute('open'); } }
   /** a dialog's one field: drishti-inputs' Form the server drew (core/admin_forms.py); its change goes to whoever listens now (form.hear) */
   function formOf(box) {
-    var F = window.Drishti.elements.inputs.formOf(box.querySelector('[data-di-form]'));
+    var F = window.Drishti.elements.inputs_forms.formOf(box.querySelector('[data-di-form]'));
     if (!F.heard) { F.heard = true; F.on('change', function () { if (F.hear) { F.hear(); } }); }
     return F;
   }

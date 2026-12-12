@@ -113,7 +113,7 @@
 
   // ---- a BI file: check it, see the impact, place it ----------------------------------------------------------------------------------
   var card = root.querySelector('[data-bi-install]'), file = card.querySelector('[data-bi-file]'), out = card.querySelector('[data-bi-result]');
-  var place = card.querySelector('[data-bi-place]'), BF = window.Drishti.elements.inputs.formOf(card.querySelector('[data-bi-fields]'));   // the file and Replace (core/admin_forms.py)
+  var place = card.querySelector('[data-bi-place]'), BF = window.Drishti.elements.inputs_forms.formOf(card.querySelector('[data-bi-fields]'));   // the file and Replace (core/admin_forms.py)
   function replacing() { return BF.getField('replace') === true; }
   var picked = null;
   function send(path, f, ok) {

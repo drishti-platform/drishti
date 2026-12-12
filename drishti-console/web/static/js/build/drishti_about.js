@@ -40,7 +40,7 @@
     host.setAttribute('data-about-editor', '');
     ta.hidden = true;
     ta.after(host);
-    var editor = new window.Drishti.elements.inputs.CodeEditor(host, { mode: 'yaml', label: 'About text (about.yaml)', lineWrapping: true, height: 260, tabLeaves: true, value: ta.value });
+    var editor = new window.Drishti.elements.inputs_code.CodeEditor(host, { mode: 'yaml', label: 'About text (about.yaml)', lineWrapping: true, height: 260, tabLeaves: true, value: ta.value });
     var base = drishti_url('/build/designs/') + encodeURIComponent(store.state.id), previewT = 0, saveT = 0, token = 0, applying = false, loaded = false, last = null;
 
     function value() { return editor.getValue(); }

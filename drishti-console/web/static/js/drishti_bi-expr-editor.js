@@ -108,7 +108,7 @@
       keys: input.tagName === 'INPUT' ? { Enter: () => commit() } : {}
     };
     input.setAttribute('data-di-code', 'rachana');
-    const editor = window.Drishti.elements.inputs.upgradeCodeArea(input);
+    const editor = window.Drishti.elements.inputs_code.upgradeCodeArea(input);
     row.append(help, tryBtn || '');
     const fold = wrap.closest('details');                     // drawn while folded away: laid out again when it opens
     if (fold) { fold.addEventListener('toggle', () => { if (fold.open) { editor.refresh(); } }); }

@@ -19,7 +19,7 @@
    number on each date, the change, the tail scenario), the waterfall first and wide with, on its right, the clicked step's biggest
    contributors and its plain words, then Formula, Inputs & lineage and Checks folded below. Every figure is the server's; the browser
    only places it. A number whose explanation has no steps keeps the four-card page. */
-import { url as drishtiUrl } from '../../../vendor/drishti-elements/3.9.0/elements/drishti-core/src/drishti_index.js';
+import { url as drishtiUrl } from '../../../vendor/drishti-elements/4.0.0/elements/drishti-kernel/src/drishti_index.js';
 
 /** True when an answer's why it moved can be drawn as layout A (it has the engine's steps). @param {Object} a @returns {boolean} */
 export function whyPageFits(a) {
@@ -95,7 +95,7 @@ export function renderWhyPage(root, a, k, asked) {
   pick.addEventListener('change', () => { if (pick.value) { k.recompare(compareDate('pick', x.to, pick.value)); } });
   chips.appendChild(pick);
   cmp.appendChild(chips);
-  const I = win.Drishti && win.Drishti.elements && win.Drishti.elements.inputs;   // drishti-inputs' date picker (T-1, ME, 6 Nov 2026, the calendar)
+  const I = win.Drishti && win.Drishti.elements && win.Drishti.elements.inputs_forms;   // drishti-inputs' date picker (T-1, ME, 6 Nov 2026, the calendar)
   if (I && I.upgradeDateInput) { try { I.upgradeDateInput(pick); } catch (e) { /* the plain date field stays */ } }
   grid.appendChild(cmp);
 
@@ -157,7 +157,7 @@ export function renderWhyPage(root, a, k, asked) {
     return k.paint(paint, { title: line.label, from: x.from, to: x.to }, mine);
   }
   const biggest = lines.slice().sort((p, q) => Math.abs(q.effect) - Math.abs(p.effect))[0];
-  const chartLib = () => win.Drishti && win.Drishti.elements && win.Drishti.elements.chart;
+  const chartLib = () => win.Drishti && win.Drishti.elements && win.Drishti.elements.chart_core;
   // drishti-chart is the page's last script: an answer already cached can come before it has run, so the page's load is awaited first
   const loaded = chartLib() || doc.readyState === 'complete' ? Promise.resolve() : new Promise((r) => win.addEventListener('load', r, { once: true }));
   const drawn = loaded.then(() => new Promise((resolve) => {

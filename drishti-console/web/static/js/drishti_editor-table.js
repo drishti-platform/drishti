@@ -26,7 +26,7 @@
   var E = window.Drishti.editors;
   var TYPES = ['string', 'integer', 'decimal', 'boolean', 'date', 'timestamp'];
   var text = false;     // the Text toggle, for this page
-  var I = window.Drishti.elements && window.Drishti.elements.inputs;
+  var I = window.Drishti.elements && window.Drishti.elements.inputs_forms;
 
   function kindOf(ctx, doc) {
     var k = doc.from && doc.from.kind;

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Vega-Lite translated by drishti-chart (the product owner's decision O1): the two shipped specifications (the python-desk-risk report's
+"""Vega-Lite translated by drishti-chart-vega (the product owner's decision O1): the two shipped specifications (the python-desk-risk report's
 vega-lite visual and what the pnl-vega Python item returns) translate whole and draw what Vega drew (the chart's data and encodings, read
 from drishti-chart's built option in Node), and an unsupported feature is refused in words with the alternative. Starts Node, so it runs in
 the console's lane (the guard against the Vega library is a quick file check: test_bi_wave_c.py)."""
@@ -24,10 +24,11 @@ import pytest
 
 from conftest import CONSOLE
 from core import elements_pin  # the vendored Drishti Elements
+from elements_libs import bundles
 
 ROOT = CONSOLE.parent
 NODE = shutil.which("node")
-CHART = elements_pin.ROOT / "elements" / "drishti-chart" / "drishti_chart.js"
+CHART = [str(elements_pin.ROOT / b) for b in bundles("drishti-chart-core", "drishti-chart-kinds", "drishti-chart-vega")]
 
 
 #: a report's vega-lite visual (a bar per desk, red below zero) and a Python BI item that returns a layered strip plot: the two shapes the
@@ -66,11 +67,11 @@ def _shipped():
 
 
 def _translate(spec, rows):
-    code = ("const C = require(%s); const t = C.fromVegaLite(%s, {rows: %s});"
+    code = ("const C = Object.assign({}, ...%s.map((p) => require(p))); const t = C.fromVegaLite(%s, {rows: %s});"
             " const out = {t}; if (t.spec) { const layers = t.spec.layers || [t.spec]; out.built = layers.map((l) => { const s = C.normalizeSpec(l);"
             " const b = C.kindOf(s.kind).build(s, C.rowsOf(s.data), {theme: C.chartTheme({}), fmt: C.formatterFor(null), xfmt: C.formatterFor(null)});"
             " return {xAxis: b.option.xAxis, yAxis: b.option.yAxis, series: b.option.series.map((x) => ({type: x.type, data: x.data}))}; }); }"
-            " process.stdout.write(JSON.stringify(out));") % (json.dumps(str(CHART)), json.dumps(spec), json.dumps(rows))
+            " process.stdout.write(JSON.stringify(out));") % (json.dumps(CHART), json.dumps(spec), json.dumps(rows))
     run = subprocess.run([NODE, "-e", code], capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr[-3000:]
     return json.loads(run.stdout)

@@ -50,7 +50,7 @@
   var box = null, state = null, opts = {}, close = null, mine = [];
 
   function build() {
-    var E = W.Drishti.elements, I = E.inputs;
+    var E = W.Drishti.elements, I = Object.assign({}, E.inputs_core, E.inputs_dates, E.inputs_code, E.inputs_forms, E.inputs_filters);
     box = el('aside', 'ad', null, { 'data-adddata': '', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'adTitle' });
     var head = el('header', 'ad-head');
     head.appendChild(el('h2', 'ad-title', 'Add data', { id: 'adTitle' }));
@@ -76,7 +76,7 @@
 
   // ---- step 1: a root and a file ---------------------------------------------------------------------------------------------------
   function drawSource() {
-    var p = $('[data-panel=source]'), I = W.Drishti.elements.inputs;
+    var p = $('[data-panel=source]'), I = W.Drishti.elements.inputs_core;
     p.textContent = '';
     p.appendChild(el('p', 'ad-help', 'Bring a file from your computer, or pick a folder your administrator approved (a root) and the file under it. Parquet, CSV and JSON Lines, each optionally .gz, are read; a file you bring is kept in your own upload space, visible to you only.'));
     p.appendChild(el('p', 'ad-drop-note', '', { 'data-ad-dropnote': '', hidden: true }));
@@ -129,7 +129,7 @@
 
   // ---- step 2: types and the typed preview -------------------------------------------------------------------------------------------
   function drawTypes() {
-    var p = $('[data-panel=types]'), I = W.Drishti.elements.inputs, ins = state.inspection;
+    var p = $('[data-panel=types]'), I = W.Drishti.elements.inputs_core, ins = state.inspection;
     p.textContent = '';
     p.appendChild(el('p', 'ad-help', 'Format found: ' + ins.format + ', ' + words(ins.size || 0, 'byte', 'bytes') + '. ' + words((ins.columns || []).length, 'column', 'columns') +
       '. Change a type where the guess is wrong; the table keeps the types you set (nothing is guessed at query time).'));
@@ -180,7 +180,7 @@
 
   // ---- step 3: the name and the scope -------------------------------------------------------------------------------------------------
   function drawName() {
-    var p = $('[data-panel=name]'), I = W.Drishti.elements.inputs;
+    var p = $('[data-panel=name]'), I = W.Drishti.elements.inputs_core;
     p.textContent = '';
     var l = el('label', 'ad-field', 'Name');
     state.name = el('input', 'ad-input', null, { type: 'text', 'data-ad-name': '', autocomplete: 'off', spellcheck: 'false', maxlength: 80 });
@@ -222,7 +222,7 @@
       { 'data-ad-result': '', role: 'status' }));
     (entry.drift || []).forEach(function (d) { p.appendChild(el('p', 'ad-warn', d)); });
     p.appendChild(previewTable(rows || [], cols, 'data-ad-final'));
-    var row = el('div', 'ad-actions'), I = W.Drishti.elements.inputs;
+    var row = el('div', 'ad-actions'), I = W.Drishti.elements.inputs_core;
     if (typeof opts.onUse === 'function') {
       row.appendChild(I.button(document, { label: opts.useLabel || 'Use it', variant: 'primary', attrs: { 'data-ad-use': '' }, onClick: function () { var e = entry; shut(); opts.onUse(e); } }));
     }
@@ -306,7 +306,7 @@
   function open(o) {
     opts = o || {};
     var E = W.Drishti.elements;
-    if (!E || !E.inputs || !E.core) { throw new Error('The libraries the drawer is built from are not on this page'); }
+    if (!E || !E.inputs_core || !E.kernel) { throw new Error('The libraries the drawer is built from are not on this page'); }
     if (!box) { state = { step: 1, admin: false }; build(); }
     state.admin = !!opts.admin;
     if (!!opts.admin !== !!(state.scopeGroup && state.scopeGroup.buttons.length > 1)) { drawName(); }
@@ -324,7 +324,7 @@
     nav();
     loadMine();
     var roots = loadRoots();
-    close = E.core.openDrawer(box, { initial: state.path, onClose: function () { close = null; } });
+    close = E.kernel.openDrawer(box, { initial: state.path, onClose: function () { close = null; } });
     focusFirst();
     if (opts.file && typeof opts.file === 'object') { roots.then(function () { uploadFile(opts.file); }); }
     return box;

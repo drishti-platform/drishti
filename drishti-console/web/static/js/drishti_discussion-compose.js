@@ -29,7 +29,7 @@
 
   function attach(ta, opts) {
     opts = opts || {};
-    var I = window.Drishti.elements && window.Drishti.elements.inputs;
+    var I = window.Drishti.elements && window.Drishti.elements.inputs_core;
     if (!ta || !I) { return { close: function () {} }; }
     var trigger = null;
     var list = new I.Listbox(document, { label: 'Suggestions', onPick: function (it) { pick(it); }, render: function (it, el) {

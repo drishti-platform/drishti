@@ -329,7 +329,7 @@
     if (!head || e.target.closest('a, button, input, select')) { return; }
     e.preventDefault();
     drag = { p: p, on: false, head: head };
-    window.Drishti.elements.core.trackPointer(e, {                     // drishti-core's tracked pointer: a press becomes a drag after a few pixels
+    window.Drishti.elements.kernel.trackPointer(e, {                     // drishti-core's tracked pointer: a press becomes a drag after a few pixels
       start: function (ev) { startDrag(drag.p, ev); },
       move: function (ev) { if (drag && drag.on) { track(ev); } },
       end: function (ev, committed, moved) { if (drag && drag.on) { endDrag(committed); } else { drag = null; } }
@@ -344,7 +344,7 @@
     var gap = parseFloat(cs.columnGap) || 0, cw = col.getBoundingClientRect().width;
     resize = { p: p, wide: e.target.classList.contains('lh-e'), gap: gap, unit: (cw - gap * (GRID - 1)) / GRID, row: rowPx() };
     p.classList.add('resizing');
-    window.Drishti.elements.core.trackPointer(e, { move: function (ev) { if (resize) { resizeTo(ev); } },
+    window.Drishti.elements.kernel.trackPointer(e, { move: function (ev) { if (resize) { resizeTo(ev); } },
       end: function (ev, committed, moved) { if (resize) { endResize(moved || committed ? { type: 'pointerup', clientX: ev.clientX, clientY: ev.clientY } : null); } } }, { threshold: 0, capture: e.target });
   }
   function resizeTo(e) {

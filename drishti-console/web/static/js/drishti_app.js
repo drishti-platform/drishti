@@ -130,7 +130,7 @@ window.Drishti.hostOptions = function (cfg) {
 };
 /* "Back to where I was" on the not-active page (a command an administrator turned off): the page before, when it was one of ours. */
 (function () {                                      /* list attributes the server page wrote: chips (drishti-core) */
-  var C = window.Drishti.elements && window.Drishti.elements.core;
+  var C = window.Drishti.elements && window.Drishti.elements.values;
   if (C && C.upgradeChips) { C.upgradeChips(document); }
 })();
 document.addEventListener('click', function (e) {
@@ -170,7 +170,7 @@ document.addEventListener('click', function (e) {
   // value, so forms submit as before); the as-of date is a business-date picker keyed by the server's holidays (data-holidays), from the
   // oldest kept date to the current business date, with T-1 and month-end: a weekend or holiday is refused in words, naming the
   // business day before it. A picked date shows that day's data as a static snapshot.
-  var I = window.Drishti.elements && window.Drishti.elements.inputs;
+  var I = window.Drishti.elements && window.Drishti.elements.inputs_forms;
   var asof = document.querySelector('form[data-asof]');
   var box = asof ? asof.querySelector('#asofDate') : null;
   if (box && !box.max) { var now = new Date(); box.max = box.getAttribute('data-current') || now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'); }

@@ -1,0 +1,40 @@
+# Drishti Elements
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY.
+#
+# This file is the proprietary property of Ashutosh Sinha.
+# Copying, use, modification or distribution of this file, via any medium,
+# is not permitted except with the express prior written permission of the
+# copyright holder.
+#
+# See the LICENSE file in the root of this repository.
+
+# Core named formats for Sutra `fmt:` keys and fmt(...) calls (domain-neutral; packs add their own). A site can override or add formats with
+# drishti.rachana.formats-file. Negative numbers use the true minus sign (U+2212).
+formats:
+  text:     { type: text }
+  amount0:  { type: number, decimals: 0 }
+  amount2:  { type: number, decimals: 2 }
+  signed0:  { type: number, decimals: 0, sign: always }
+  signed2:  { type: number, decimals: 2, sign: always }
+  pct0:     { type: number, decimals: 0, scale: 100, suffix: "%" }
+  pct2:     { type: number, decimals: 2, scale: 100, suffix: "%" }
+  price2:   { type: number, decimals: 2 }
+  compact:  { type: compact, decimals: 1 }
+  date:     { type: date, pattern: yyyy-MM-dd }
+  dmy:      { type: date, pattern: dd MMM yyyy }
+  # Language level 1.2 (Rachana): four names Drishti's packs declared first, promoted into Core with Drishti's own definitions (compat/promotions.yaml
+  # in drishti-rachana). Below 1.2 Rachana's runtime does not know them (they print as text, as any unknown name); a painter draws them from any view.
+  pct4:     { type: number, decimals: 4, scale: 100, suffix: "%", since: "1.2" }
+  bp1:      { type: number, decimals: 1, sign: always, suffix: " bp", since: "1.2" }
+  df4:      { type: number, decimals: 4, since: "1.2" }
+  price4:   { type: number, decimals: 4, since: "1.2" }
+  # Language level 1.7 (Rachana): a plain number and the two percent names the report words use, defined from the report builder's own formatter. maxDecimals makes
+  # decimals the fewest digits (up to maxDecimals are kept, no trailing zero below decimals); scaleUpTo applies scale only to a figure of at most that size (pct: 0.425
+  # is 42.5%, a 12.5 is already a percent).
+  amount:   { type: number, decimals: 0, maxDecimals: 2, since: "1.7" }
+  share:    { type: number, decimals: 0, maxDecimals: 2, scale: 100, suffix: "%", since: "1.7" }
+  pct:      { type: number, decimals: 0, maxDecimals: 2, scale: 100, scaleUpTo: 1, suffix: "%", since: "1.7" }

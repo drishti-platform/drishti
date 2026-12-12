@@ -28,7 +28,13 @@
 {% block title %}{% if cube %}{{ cube.title }}{% else %}Pivot{% if source %} · {{ source }}{% endif %}{% endif %} · {{ PRODUCT }}{% endblock %}
 {% block screen %}pivot{% endblock %}
 {% block body_class %}terminal{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid/drishti_grid.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart/drishti_chart.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_pivot-screen.css?v={{ ASSET_V }}">{% for href in screen_parts('pivot', 'css', lens=lens) %}<link rel="stylesheet" href="{{ BASE }}/static/{{ href }}?v={{ ASSET_V }}">{% endfor %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid-view.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-live/drishti_grid-live.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid-cells.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-head.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_bullet.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-print.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_bullet-forced.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-tail.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_pivot-screen.css?v={{ ASSET_V }}">{% for href in screen_parts('pivot', 'css', lens=lens) %}<link rel="stylesheet" href="{{ BASE }}/static/{{ href }}?v={{ ASSET_V }}">{% endfor %}{% endblock %}
 {% block nav %}{% with command_text=command_text ~ ' <GO>' %}{% include "terminal/_topbar.html" %}{% endwith %}{% endblock %}
 {% block content %}
 <div class="pv{% if lens %} {{ lens }}{% endif %}" data-pivot-screen{% if cube %} data-preset-name="{{ cube.name }}"{% endif %} data-source="{{ source }}" data-view-id="{{ view_id }}" data-date="{{ date }}"{% if lens %} data-lens="{{ lens }}"{% endif %}{% if preset %} data-preset="{{ preset }}"{% endif %}{% if live_on %} data-live-start="1"{% endif %}
@@ -175,4 +181,17 @@
   </section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid/drishti_grid.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-rows.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-switches.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-functions.js?v={{ ASSET_V }}"></script>{% for src in screen_parts('pivot', 'js', lens=lens) %}<script src="{{ BASE }}/static/{{ src }}?v={{ ASSET_V }}"></script>{% endfor %}{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-kernel/drishti_kernel.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-values/drishti_values.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-core/drishti_inputs_core.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-tables/drishti_tables.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-keys/drishti_keys.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-model/drishti_grid_model.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-window/drishti_grid_window.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_visual.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-dates/drishti_inputs_dates.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-code/drishti_inputs_code.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-forms/drishti_inputs_forms.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid_view.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-ag/drishti_grid_ag.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-live/drishti_grid_live.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-rows.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-switches.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-functions.js?v={{ ASSET_V }}"></script>{% for src in screen_parts('pivot', 'js', lens=lens) %}<script src="{{ BASE }}/static/{{ src }}?v={{ ASSET_V }}"></script>{% endfor %}{% endblock %}

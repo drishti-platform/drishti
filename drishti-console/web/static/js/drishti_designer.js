@@ -73,7 +73,7 @@
     var body = { op: 'add', ref: k.ref, 'with': k['with'] };
     if (at != null) { body.at = at; }
     step(body).then(function (r) { if (r && r.index != null) { openSettings(r.index, true); } })
-      .catch(function () {}).then(function () { adding = false; side.querySelectorAll('[data-dz-add]').forEach(function (c) { c.removeAttribute('aria-disabled'); }); });
+      .catch(function () {} /* silent: step() said the reason in the status line */).then(function () { adding = false; side.querySelectorAll('[data-dz-add]').forEach(function (c) { c.removeAttribute('aria-disabled'); }); });
   }
   function openSettings(index, focus) {
     opened = index;
@@ -156,7 +156,7 @@
     box.appendChild(el('button', { type: 'button', 'class': 'dz-btn dz-primary', 'data-dz-cols-apply': '', text: 'Show these columns', on: { click: function () {
       var picked = (form.getField('columns') || []).slice();
       var order = chosen.filter(function (f) { return picked.indexOf(f) >= 0; }).concat(picked.filter(function (f) { return chosen.indexOf(f) < 0; }));
-      step({ op: 'columns', panel: t.id, fields: order }).catch(function () {});
+      step({ op: 'columns', panel: t.id, fields: order }).catch(function () {} /* silent: step() said the reason in the status line */);
     } } }));
     sec.appendChild(box);
   }
@@ -170,15 +170,15 @@
       el('strong', { text: part.title }),
       el('span', { 'class': 'dz-grow' }),
       el('button', { type: 'button', 'class': 'dz-mini', 'data-dz-up': '', 'aria-label': 'Move ' + part.title + ' up', disabled: part.index === 0 ? '' : null, text: '↑',
-                     on: { click: function () { step({ op: 'move', index: part.index, to: part.index - 1 }).catch(function () {}); } } }),
+                     on: { click: function () { step({ op: 'move', index: part.index, to: part.index - 1 }).catch(function () {} /* silent: step() said the reason in the status line */); } } }),
       el('button', { type: 'button', 'class': 'dz-mini', 'data-dz-down': '', 'aria-label': 'Move ' + part.title + ' down', text: '↓',
-                     on: { click: function () { step({ op: 'move', index: part.index, to: part.index + 1 }).catch(function () {}); } } }),
+                     on: { click: function () { step({ op: 'move', index: part.index, to: part.index + 1 }).catch(function () {} /* silent: step() said the reason in the status line */); } } }),
       (part.table || part.tables.length) && first ? el('button', { type: 'button', 'class': 'dz-mini', 'data-dz-columns': '', text: 'Columns', on: { click: function () {
         if (part.table) { var old = sec.querySelector('.dz-cols'); if (old) { old.remove(); } else { columnsBox(part, sec); } return; }
-        step({ op: 'unpack', index: part.index }).catch(function () {});              // a used table is written out first, then it takes columns
+        step({ op: 'unpack', index: part.index }).catch(function () {} /* silent: step() said the reason in the status line */);              // a used table is written out first, then it takes columns
       } } }) : null,
       first && state.grid ? layoutHandles(part) : null,
-      first ? el('button', { type: 'button', 'class': 'dz-mini', 'data-dz-hide': '', text: 'Hide', on: { click: function () { step({ op: 'hide', index: part.index, title: part.title }).catch(function () {}); } } }) : null
+      first ? el('button', { type: 'button', 'class': 'dz-mini', 'data-dz-hide': '', text: 'Hide', on: { click: function () { step({ op: 'hide', index: part.index, title: part.title }).catch(function () {} /* silent: step() said the reason in the status line */); } } }) : null
     ]);
     if (part.index === 0) { row.querySelector('[data-dz-up]').disabled = true; }
     if (part.index === n - 1) { row.querySelector('[data-dz-down]').disabled = true; }
@@ -191,7 +191,7 @@
     hub.target({ el: sec, over: function () { sec.classList.add('dz-over'); }, leave: function () { sec.classList.remove('dz-over'); },      // a panel inside a panel: the innermost takes it
       drop: function (x, y, d) {
         sec.classList.remove('dz-over');
-        if (d.part !== undefined) { if (d.part !== here()) { step({ op: 'move', index: d.part, to: here() }).catch(function () {}); } }
+        if (d.part !== undefined) { if (d.part !== here()) { step({ op: 'move', index: d.part, to: here() }).catch(function () {} /* silent: step() said the reason in the status line */); } }
         else if (d.kit) { addPart(d.kit, here()); }
       } });
   }
@@ -200,14 +200,14 @@
   function layoutHandles(part) {
     var span = part.span || 12, box = el('span', { 'class': 'dz-lay', role: 'group', 'aria-label': 'Size and place of ' + part.title }, [
       el('button', { type: 'button', 'class': 'dz-mini', 'data-dz-narrower': '', 'aria-label': 'Narrower', title: 'Narrower (' + span + ' of 12 columns now)', text: '−', disabled: span <= 2 ? '' : null,
-                     on: { click: function () { step({ op: 'span', index: part.index, value: span - 1 }).catch(function () {}); } } }),
+                     on: { click: function () { step({ op: 'span', index: part.index, value: span - 1 }).catch(function () {} /* silent: step() said the reason in the status line */); } } }),
       el('span', { 'class': 'dz-span', text: span + '/12' }),
       el('button', { type: 'button', 'class': 'dz-mini', 'data-dz-wider': '', 'aria-label': 'Wider', title: 'Wider', text: '+', disabled: span >= 12 ? '' : null,
-                     on: { click: function () { step({ op: 'span', index: part.index, value: span + 1 }).catch(function () {}); } } })]);
+                     on: { click: function () { step({ op: 'span', index: part.index, value: span + 1 }).catch(function () {} /* silent: step() said the reason in the status line */); } } })]);
     if (state.areas && state.areas.length) {
       var s = select('Area of ' + part.title, state.areas.map(function (a) { return [a, a.replace(/-/g, ' ')]; }), 'data-dz-area');
       s.value = part.area && state.areas.indexOf(part.area) >= 0 ? part.area : state.areas[0];
-      s.addEventListener('drishti:change', function () { step({ op: 'area', index: part.index, value: s.value }).catch(function () {}); });
+      s.addEventListener('drishti:change', function () { step({ op: 'area', index: part.index, value: s.value }).catch(function () {} /* silent: step() said the reason in the status line */); });
       box.appendChild(s);
     }
     return box;
@@ -254,9 +254,9 @@
             say('Opening up the table…', true);
             api('POST', drishti_url('/designer/op/') + encodeURIComponent(draft), { op: 'unpack', index: +bits[1], kind: kind, id: id })
               .then(function () { return step({ op: 'click', panel: bits[2], place: where.value, show: (shows[+what.value] || {}).spec }); }).catch(function (e) { say(e.message); });
-          } else { step({ op: 'click', panel: v.slice(2), place: where.value, show: (shows[+what.value] || {}).spec }).catch(function () {}); }
+          } else { step({ op: 'click', panel: v.slice(2), place: where.value, show: (shows[+what.value] || {}).spec }).catch(function () {} /* silent: step() said the reason in the status line */); }
         } } }),
-        set ? el('button', { type: 'button', 'class': 'dz-btn', text: 'Stop', on: { click: function () { step({ op: 'unclick', panel: set.id }).catch(function () {}); } } }) : null
+        set ? el('button', { type: 'button', 'class': 'dz-btn', text: 'Stop', on: { click: function () { step({ op: 'unclick', panel: set.id }).catch(function () {} /* silent: step() said the reason in the status line */); } } }) : null
       ]));
     }
     if (window.Drishti.designerForms) { window.Drishti.designerForms(side, state, { el: el, select: select, step: step }); }   // Let people edit (forms)
@@ -276,7 +276,7 @@
     side.appendChild(el('div', { 'class': 'dz-sentence' }, ['Refresh ', rpart, ' every ', rsecs]));
     side.appendChild(el('div', { 'class': 'dz-row' }, [
       el('button', { type: 'button', 'class': 'dz-btn dz-primary', 'data-dz-refresh-apply': '', text: 'Set', on: { click: function () {
-        step({ op: 'refresh', index: +rpart.value, seconds: +rsecs.value }).catch(function () {});
+        step({ op: 'refresh', index: +rpart.value, seconds: +rsecs.value }).catch(function () {} /* silent: step() said the reason in the status line */);
       } } })]));
     /* Add to this page */
     side.appendChild(el('h3', { 'class': 'dz-h', text: 'Add to this page' }));
@@ -308,7 +308,7 @@
       side.appendChild(el('h3', { 'class': 'dz-h', text: 'Hidden' }));
       state.hidden.forEach(function (h) {
         side.appendChild(el('div', { 'class': 'dz-row' }, [el('span', { 'class': 'dz-grow', text: h.title }),
-          el('button', { type: 'button', 'class': 'dz-mini', 'data-dz-show': h.title, text: 'Show', on: { click: function () { step({ op: 'show', hidden: h.index }).catch(function () {}); } } })]));
+          el('button', { type: 'button', 'class': 'dz-mini', 'data-dz-show': h.title, text: 'Show', on: { click: function () { step({ op: 'show', hidden: h.index }).catch(function () {} /* silent: step() said the reason in the status line */); } } })]));
       });
     }
     /* your page */
@@ -333,7 +333,7 @@
   hub.target({ el: drop, over: function () { drop.classList.add('dz-over'); }, leave: function () { drop.classList.remove('dz-over'); },
     drop: function (x, y, d) {
       drop.classList.remove('dz-over');
-      if (d.kit) { addPart(d.kit); } else if (d.part !== undefined) { step({ op: 'move', index: d.part, to: state.parts.length - 1 }).catch(function () {}); }
+      if (d.kit) { addPart(d.kit); } else if (d.part !== undefined) { step({ op: 'move', index: d.part, to: state.parts.length - 1 }).catch(function () {} /* silent: step() said the reason in the status line */); }
     } });
 
   function load() {

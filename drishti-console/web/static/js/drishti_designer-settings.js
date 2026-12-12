@@ -109,7 +109,7 @@
           } } })]);
         document.body.appendChild(toast);
         timer = setTimeout(function () { if (toast) { toast.remove(); toast = null; } }, UNDO_MS);
-      }).catch(function () {});
+      }).catch(function () {} /* silent: step() said the reason in the status line */);
     }
 
     return { box: box, tools: tools };

@@ -134,7 +134,7 @@
     var t = X.time ? X.time.value() : { mode: 'now' };                // wave B: the extract is asked now, as of a date or over a window (one plan answers all three)
     var spec = { dataset: dsSel.value, fields: fields };
     if (t.mode === 'asof') { spec.dates = t.asOf; } else if (t.mode === 'window') { spec.dates = { from: t.from, to: t.to }; }
-    X.open(spec).catch(function () {});
+    X.open(spec).catch(function () {} /* silent: X.open said the reason in the message line */);
   });
 
   // ---- promote a SQL cell -------------------------------------------------------------------------------------------------------------
@@ -195,7 +195,7 @@
   }).then(function (lists) {
     var reports = [].concat.apply([], lists.map(function (l) { return Array.isArray(l) ? l : (l.items || []); })).filter(function (it) { return it.kind === 'report'; });
     targetSel.component.setOptions(targetSel.component.options.concat(reports.map(function (it) { return { value: it.id, label: 'the report: ' + it.title }; })));      // drishti-inputs' Select
-  }).catch(function () {});
+  }).catch(function () {} /* silent: the list of report drafts is optional; saving as a new report still works */);
   function link(it) { var a = q('[data-saved]', root); a.href = drishti_url('/bi/i/' + B.id2path(it.id)); a.hidden = false; }
   X.link = link;
 
@@ -232,14 +232,14 @@
     var dsPick = dsSel.component;                                                                   // drishti-inputs' Select
     if (!dsPick.options.some(function (o) { return o.value === nb.dataset; })) { dsPick.setOptions(dsPick.options.concat([{ value: nb.dataset, label: nb.dataset }])); }
     dsSel.value = nb.dataset;                                                                       // the Dataset select and its fields show what the notebook was saved with
-    return loadModel(nb.dataset, nb.fields).catch(function () {}).then(function () { return X.open({ dataset: nb.dataset, fields: nb.fields }); });
+    return loadModel(nb.dataset, nb.fields).catch(function () {} /* silent: the notebook opens without its model */).then(function () { return X.open({ dataset: nb.dataset, fields: nb.fields }); });
   };
 
   var notebookSel = q('[data-notebooks]', root);
   function loadNotebooks() {
     return B.api('GET', '/catalogue?kind=notebook').then(function (d) {
       notebookSel.component.setOptions(notebookSel.component.options.concat((d.items || []).map(function (it) { return { value: it.id, label: it.title }; })));
-    }).catch(function () {});
+    }).catch(function () {} /* silent: the notebook list is optional */);
   }
   function openNotebook(id) {
     return B.api('GET', '/items/' + B.id2path(id)).then(function (it) {

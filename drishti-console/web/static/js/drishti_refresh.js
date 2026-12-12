@@ -173,7 +173,7 @@
       var body = { refresh: {} };
       body.refresh[d.screen] = { all: !!prefs.all, panels: prefs.panels };
       fetch(drishti_url('/api/settings'), { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-        .catch(function () {});
+        .catch(function () {} /* silent: the choice stays on this page and the next change saves it again */);
     }, 400);
   }
 

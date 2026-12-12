@@ -83,7 +83,7 @@
           if (!r) { return; }
           var m = r.model || (r.dataset ? '' : '');
           note.textContent = m ? 'The figures are asked of the model ' + m + ', as each recipient.' : r.dataset ? 'The figures are asked of the dataset ' + r.dataset + ', as each recipient.' : '';
-        }).catch(function () {});
+        }).catch(function () {} /* silent: the note under the field is a hint; the subscription works without it */);
     }
   } catch (e) { /* no target to describe */ }
 })();

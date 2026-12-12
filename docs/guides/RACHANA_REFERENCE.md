@@ -5996,7 +5996,7 @@ Reading it against the rules:
 - `shock` values such as `-0.0164` get `amount0` and would show as `-0`: nothing tells inference they are
   percentages.
 
-The pack's hand-written Sutra (`examples/packs/climate-risk/sutras/climate/climate-scenario.v1.sutra.yaml`) fixes each
+The pack's hand-written Sutra (`climate-scenario.v1.sutra.yaml` of the climate-risk example pack, in the Banking repository) fixes each
 of these: it titles the view by `$.scenarioId`, draws the carbon path as a **line** over `year`, and shows the
 shocks with `fmt: pct0, tone: sign`. That is the normal workflow: start from inference, then correct what a
 person knows better. Open the scenario in the terminal by the pack's command word and `NGFS-DELAYED` to see the result.
@@ -6072,7 +6072,7 @@ The usual way to write a Sutra for a new kind is to start from inference and cor
    file in a Sutra directory (`drishti.rachana.dirs`, or a pack's `sutras/` folder); it loads at once.
 
 After these steps you have, nearly line for line, the pack's own
-`examples/packs/climate-risk/sutras/climate/climate-scenario.v1.sutra.yaml`. Check the
+`climate-scenario.v1.sutra.yaml` (the climate-risk example pack, in the Banking repository). Check the
 result:
 
 ```bash

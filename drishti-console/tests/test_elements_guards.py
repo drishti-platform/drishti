@@ -127,6 +127,8 @@ def test_the_allow_list_only_shrinks():
     sources = _sources()
     stale = []
     for name, rules in ALLOWED.items():
+        if name.startswith("plugins/rupaka/") and rupaka_assets.plugin_root() is None:
+            continue                                                 # the rupaka checkout is not beside this one: its entries cannot be read
         if name not in sources:
             stale.append(f"{name}: gone (take it off the list)")
             continue

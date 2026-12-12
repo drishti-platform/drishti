@@ -17,6 +17,10 @@
 
 # Bring your data: Press release (`press-release`)
 
+[Index](README.md) › [Official news](pack-official-news.md) › Press release
+
+Previous: none (first kind of the pack) · Next: [Official press releases](release-source.md) · [All kinds of the pack](pack-official-news.md)
+
 Your own press release data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `PREL` · kind `press-release` · pack `official-news` · module `news_and_events`.
 
 ## 1. What the data is
@@ -250,3 +254,5 @@ schtasks /Create /F /TN "Drishti load press-release" /SC WEEKLY /D MON,TUE,WED,T
 | Upload refuses: required fields missing | a line lacks `RELEASE_ID`, `TITLE`, `URL`, `RELEASE_SOURCE`, `PUBLISHER_NAME`, `PUBLISHER_TYPE`, `COUNTRY`, `INTERNAL_ONLY`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: none (first kind of the pack) · Next: [Official press releases](release-source.md) · [All kinds of the pack](pack-official-news.md)

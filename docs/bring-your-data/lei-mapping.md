@@ -17,6 +17,10 @@
 
 # Bring your data: ISIN or BIC to LEI (`lei-mapping`)
 
+[Index](README.md) › [GLEIF legal entities](pack-gleif.md) › ISIN or BIC to LEI
+
+Previous: [LEI legal entity](lei-entity.md) · Next: [LEI parent relationship](lei-relationship.md) · [All kinds of the pack](pack-gleif.md)
+
 Your own isin or bic to lei data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `LEIM` · kind `lei-mapping` · pack `gleif` · module `reference_data`.
 
 ## 1. What the data is
@@ -220,3 +224,5 @@ schtasks /Create /F /TN "Drishti load lei-mapping" /SC WEEKLY /D MON,TUE,WED,THU
 | Upload refuses: required fields missing | a line lacks `IDENTIFIER`, `TYPE`, `ENTITY_LEI`, `ENTITY_NAME`, `COUNTRY`, `LEI_GROUP`, `MAPPING_FILE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [LEI legal entity](lei-entity.md) · Next: [LEI parent relationship](lei-relationship.md) · [All kinds of the pack](pack-gleif.md)

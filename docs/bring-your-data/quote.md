@@ -17,6 +17,10 @@
 
 # Bring your data: Quote and price history (`quote`)
 
+[Index](README.md) › [News and markets](pack-news-and-markets.md) › Quote and price history
+
+Previous: [Headlines](news.md) · Next: none (last kind of the pack) · [All kinds of the pack](pack-news-and-markets.md)
+
 Your own quote and price history data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `QUOTE` · kind `quote` · pack `news-and-markets` · module `news_and_events`.
 
 ## 1. What the data is
@@ -238,3 +242,5 @@ schtasks /Create /F /TN "Drishti load quote" /SC WEEKLY /D MON,TUE,WED,THU,FRI /
 | Upload refuses: required fields missing | a line lacks `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, `ANALYTICS` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Headlines](news.md) · Next: none (last kind of the pack) · [All kinds of the pack](pack-news-and-markets.md)

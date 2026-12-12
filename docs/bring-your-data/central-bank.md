@@ -17,6 +17,10 @@
 
 # Bring your data: Central bank (`central-bank`)
 
+[Index](README.md) › [Central banks](pack-central-banks.md) › Central bank
+
+Previous: none (first kind of the pack) · Next: [Central bank series](rate-series.md) · [All kinds of the pack](pack-central-banks.md)
+
 Your own central bank data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `CBANK` · kind `central-bank` · pack `central-banks` · module `external_data`.
 
 ## 1. What the data is
@@ -282,3 +286,5 @@ schtasks /Create /F /TN "Drishti load central-bank" /SC WEEKLY /D MON,TUE,WED,TH
 | Upload refuses: required fields missing | a line lacks `BANK_ID`, `NAME`, `COUNTRY`, `POLICY_HISTORY`, `SERIES`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: none (first kind of the pack) · Next: [Central bank series](rate-series.md) · [All kinds of the pack](pack-central-banks.md)

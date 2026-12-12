@@ -17,6 +17,10 @@
 
 # Bring your data: World region (`region`)
 
+[Index](README.md) › [World economy](pack-world-economy.md) › World region
+
+Previous: [Region economy](region-economy.md) · Next: [Social indicator](social-indicator.md) · [All kinds of the pack](pack-world-economy.md)
+
 Your own world region data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `REGN` · kind `region` · pack `world-economy` · module `external_data`.
 
 ## 1. What the data is
@@ -285,3 +289,5 @@ schtasks /Create /F /TN "Drishti load region" /SC WEEKLY /D MON,TUE,WED,THU,FRI 
 | Upload refuses: required fields missing | a line lacks `REGION_ID`, `NAME`, `COUNTRIES`, `POPULATION_M`, `LIFE_EXPECTANCY`, `YEAR`, `INTERNET`, `WOMEN_PARLIAMENT`, `URBAN`, `LIFE_TREND`, `INTERNET_TREND`, `GOVERNMENT_TYPES`, `MEMBER_STATES`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Region economy](region-economy.md) · Next: [Social indicator](social-indicator.md) · [All kinds of the pack](pack-world-economy.md)

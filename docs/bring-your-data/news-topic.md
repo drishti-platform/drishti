@@ -17,6 +17,10 @@
 
 # Bring your data: News topic (`news-topic`)
 
+[Index](README.md) › [News and markets](pack-news-and-markets.md) › News topic
+
+Previous: [Listed company](listed-company.md) · Next: [Headlines](news.md) · [All kinds of the pack](pack-news-and-markets.md)
+
 Your own news topic data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `TOPIC` · kind `news-topic` · pack `news-and-markets` · module `news_and_events`.
 
 ## 1. What the data is
@@ -220,3 +224,5 @@ schtasks /Create /F /TN "Drishti load news-topic" /SC WEEKLY /D MON,TUE,WED,THU,
 | Upload refuses: required fields missing | a line lacks `TOPIC_ID`, `NAME`, `CATEGORY`, `ALIASES`, `ALIAS_TEXT`, `EDITION`, `NEWS_ID`, `NEWS_ALL_ID` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Listed company](listed-company.md) · Next: [Headlines](news.md) · [All kinds of the pack](pack-news-and-markets.md)

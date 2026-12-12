@@ -17,6 +17,10 @@
 
 # Bring your data: Election (`election`)
 
+[Index](README.md) › [World economy](pack-world-economy.md) › Election
+
+Previous: [Economy](economy.md) · Next: [Fiscal position](fiscal-position.md) · [All kinds of the pack](pack-world-economy.md)
+
 Your own election data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `ELEC` · kind `election` · pack `world-economy` · module `external_data`.
 
 ## 1. What the data is
@@ -260,3 +264,5 @@ schtasks /Create /F /TN "Drishti load election" /SC WEEKLY /D MON,TUE,WED,THU,FR
 | Upload refuses: required fields missing | a line lacks `ELECTION_ID`, `TITLE`, `COUNTRY_NAME`, `CHAMBER`, `RESULTS`, `SUMMARY`, `JURISDICTION`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Economy](economy.md) · Next: [Fiscal position](fiscal-position.md) · [All kinds of the pack](pack-world-economy.md)

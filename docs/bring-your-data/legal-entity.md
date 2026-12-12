@@ -17,6 +17,10 @@
 
 # Bring your data: Bank legal entity (`legal-entity`)
 
+[Index](README.md) › [Core](pack-core.md) › Bank legal entity
+
+Previous: [Issuer](issuer.md) · Next: [Trader](trader.md) · [All kinds of the pack](pack-core.md)
+
 Your own bank legal entity data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `LE` · kind `legal-entity` · pack `core` · module `reference_data`.
 
 ## 1. What the data is
@@ -220,3 +224,5 @@ schtasks /Create /F /TN "Drishti load legal-entity" /SC WEEKLY /D MON,TUE,WED,TH
 | Upload refuses: required fields missing | a line lacks `ENTITY_ID`, `NAME`, `LEI`, `JURISDICTION` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Issuer](issuer.md) · Next: [Trader](trader.md) · [All kinds of the pack](pack-core.md)

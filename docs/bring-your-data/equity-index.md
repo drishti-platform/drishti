@@ -17,6 +17,10 @@
 
 # Bring your data: Equity index (`equity-index`)
 
+[Index](README.md) › [Market data](pack-market_data.md) › Equity index
+
+Previous: [Dividend curve](dividend-curve.md) · Next: [Equity volatility surface](equity-vol-surface.md) · [All kinds of the pack](pack-market_data.md)
+
 Your own equity index data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `EQX` · kind `equity-index` · pack `market_data` · module `market_data`.
 
 ## 1. What the data is
@@ -223,3 +227,5 @@ schtasks /Create /F /TN "Drishti load equity-index" /SC WEEKLY /D MON,TUE,WED,TH
 | Upload refuses: required fields missing | a line lacks `INDEX_ID`, `NAME`, `LEVEL`, `CHANGE_1D`, `CONSTITUENT_COUNT`, `CURRENCY`, `CONSTITUENTS`, `HISTORY`, `EQUITY_VOL_SURFACE`, `DIVIDEND_CURVE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Dividend curve](dividend-curve.md) · Next: [Equity volatility surface](equity-vol-surface.md) · [All kinds of the pack](pack-market_data.md)

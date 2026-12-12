@@ -17,6 +17,10 @@
 
 # Bring your data: Dividend curve (`dividend-curve`)
 
+[Index](README.md) › [Market data](pack-market_data.md) › Dividend curve
+
+Previous: [Credit curve](credit-curve.md) · Next: [Equity index](equity-index.md) · [All kinds of the pack](pack-market_data.md)
+
 Your own dividend curve data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `DIV` · kind `dividend-curve` · pack `market_data` · module `market_data`.
 
 ## 1. What the data is
@@ -219,3 +223,5 @@ schtasks /Create /F /TN "Drishti load dividend-curve" /SC WEEKLY /D MON,TUE,WED,
 | Upload refuses: required fields missing | a line lacks `CURVE_ID`, `UNDERLIER`, `DIVIDEND_YIELD`, `POINTS` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: [Credit curve](credit-curve.md) · Next: [Equity index](equity-index.md) · [All kinds of the pack](pack-market_data.md)

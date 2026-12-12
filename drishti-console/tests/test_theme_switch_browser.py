@@ -46,7 +46,8 @@ def test_every_theme_sticks_on_home_and_on_a_view_page(stack, browser):
                 pg.goto(str(stack) + path)
                 wait(pg, "document.querySelector('.theme-btn')")
                 _pick(pg, t)
-                pg.wait_for_timeout(300)                                # the preference's save is a request of its own
+                pg.wait_for_load_state("networkidle")                   # the preference's save is a request of its own: wait for it, not a fixed time
+                pg.wait_for_timeout(300)
                 pg.reload()
                 wait(pg, "document.querySelector('.theme-btn')")
                 seen.append((path, t, pg.evaluate("document.documentElement.getAttribute('data-theme')")))

@@ -17,6 +17,10 @@
 
 # Bring your data: Book (`book`)
 
+[Index](README.md) › [Core](pack-core.md) › Book
+
+Previous: none (first kind of the pack) · Next: [Holiday calendar](calendar.md) · [All kinds of the pack](pack-core.md)
+
 Your own book data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `BOOK` · kind `book` · pack `core` · module `reference_data`.
 
 ## 1. What the data is
@@ -224,3 +228,5 @@ schtasks /Create /F /TN "Drishti load book" /SC WEEKLY /D MON,TUE,WED,THU,FRI /S
 | Upload refuses: required fields missing | a line lacks `BOOK_ID`, `NAME`, `DESK` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
+
+Previous: none (first kind of the pack) · Next: [Holiday calendar](calendar.md) · [All kinds of the pack](pack-core.md)

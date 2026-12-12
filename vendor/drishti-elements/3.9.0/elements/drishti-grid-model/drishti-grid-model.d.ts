@@ -16,7 +16,7 @@
 /* drishti-grid-model 3.9.0: TypeScript declarations, generated from the typed JSDoc by tools/elements/dts.py. */
 /** A row as the grid sees it at a display index. */
 export interface DisplayRow {
-  kind: ('leaf' | 'group');
+  kind: ('leaf' | 'group' | 'footer');
   id: string;
   depth: number;
   row: Record<string, any> | null;
@@ -169,6 +169,7 @@ export interface BlockRequest {
 export interface BlockAnswer {
   rows: Record<string, any>[];
   rowCount?: number;
+  grandTotal?: Record<string, any>;
 }
 /** A data source: the one function the model calls. */
 export interface Datasource {
@@ -422,6 +423,12 @@ export declare class ClientRowModel {
   expandToLevel(level: number): void;
   /** Filters, sorts, groups and flattens again. */
   refresh(reason?: string): void;
+  /** Shows or hides the footers of the open groups. */
+  setGroupFooters(on: boolean): void;
+  /** The open state of the groups, to keep: the level opened by default and the groups that differ from it. */
+  getOpen(): { level: (number | string); toggled: string[][] };
+  /** Gives back a kept open state (getOpen's). */
+  setOpen(o: { level: (number | string); toggled: string[][] }): void;
   /** How many rows are displayed (groups and the rows of open groups). */
   rowCount(): number;
   /** How many data rows pass the filters. */

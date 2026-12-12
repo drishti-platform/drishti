@@ -1439,8 +1439,8 @@
       }
     },
     "drishti-linked-live": {
-      "title": "The live-delta adapter of a linked page: one adapter for an entry, fed by the server's live stream; row-level changes applied to the held rows, every aggregate asked of the server again (never summed, throttled), Paused counts the updates waiting and resuming catches up with one re-ask, the server's staleSince drives the stale mark (loaded only by a page whose entries stream)",
-      "summary": "Live-delta adapter of linked pages (a lazy part of drishti-linked)",
+      "title": "The live and frame part of a linked page: the live-delta adapter of an entry fed by the server's live stream (row-level changes applied to the held rows, every aggregate asked of the server again, never summed, throttled; Paused counts the updates waiting; staleSince drives the stale mark), the live chart (incremental drawing of a line or area, one apply per paint, a rolling window by count or time), the frame consumers (a chart, a map, a tree and a graph take their rows from the page's frame) and the link state of a route (brushes, link groups and as-of kept as text and read back); loaded only by a page that streams or keeps its link state",
+      "summary": "Live-delta adapter, incremental live chart, frame consumers and link state of linked pages (a lazy part of drishti-linked)",
       "entry": "src/drishti_live-entry.js",
       "requires": [
         "drishti-kernel",

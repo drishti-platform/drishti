@@ -1053,7 +1053,7 @@
   __m["src/drishti_yaml-write.js"] = (function () {
     var parseYamlTree = __m["src/drishti_yaml-read.js"].parseYamlTree;
     var isObject = __lib("drishti-kernel").isObject;
-    const PLAIN = /^[A-Za-z_/$@(][^\n#{}[\],"'`]*$/;
+    const PLAIN = /^[A-Za-z_/$(][^\n#{}[\],"'`]*$/;
     const RESERVED = /^(true|false|null|yes|no|on|off|~|-?\d+(\.\d+)?([eE][-+]?\d+)?)$/i;
     function yamlScalar(v) {
       if (v === null || v === undefined) { return 'null'; }
@@ -1121,7 +1121,148 @@
       ranges.forEach((r, p) => { if (r[0] <= line && line <= r[1] && (!only || only(p)) && (r[1] - r[0] < size || (r[1] - r[0] === size && p.length > best.length))) { best = p; size = r[1] - r[0]; } });
       return best;
     }
-    return { "yamlScalar": yamlScalar, "dumpYaml": dumpYaml, "yamlRanges": yamlRanges, "pathAtLine": pathAtLine };
+    const ADVANCED = ' (edit it in Advanced)';
+    const ANCHOR = /(^|[\s:,[{-])[&*][A-Za-z0-9_-]+(\s|$)/;
+    function openDoc(text) {
+      const t = String(text === undefined || text === null ? '' : text), bom = t.charCodeAt(0) === 0xFEFF ? '﻿' : '';
+      const raw = t.slice(bom.length).split('\n'), noFinal = t.length > bom.length && raw[raw.length - 1] !== '';
+      if (raw[raw.length - 1] === '') { raw.pop(); }
+      const lines = [], eols = [];
+      raw.forEach((l, i) => { const cr = l.endsWith('\r'); lines.push(cr ? l.slice(0, -1) : l); eols.push(i === raw.length - 1 && noFinal ? '' : cr ? '\r\n' : '\n'); });
+      return { bom, lines, eols, noFinal, eol: eols.find((e) => e) || '\n' };
+    }
+    function splice(d, at, del, items) {
+      d.lines.splice(at, del, ...items);
+      d.eols.splice(at, del, ...items.map(() => d.eol));
+    }
+    function closeDoc(d) { return d.bom + d.lines.map((l, i) => l + (i === d.lines.length - 1 && d.noFinal ? '' : d.eols[i] || d.eol)).join(''); }
+    function segments(path) {
+      const out = [], re = /([^.[\]]+)|\[(\d+)\]/g;
+      let m;
+      while ((m = re.exec(path || ''))) { out.push(m[2] !== undefined ? Number(m[2]) : m[1]); }
+      return out;
+    }
+    function nodeAt(root, path) {
+      let cur = root;
+      for (const s of segments(path)) {
+        if (!cur) { return undefined; }
+        if (typeof s === 'number') { cur = cur.t === 'seq' ? cur.items[s] : undefined; } else { const e = cur.t === 'map' ? cur.entries.find((x) => x.key === s) : undefined; cur = e ? e.value : undefined; }
+      }
+      return cur;
+    }
+    function readDoc(text) {
+      const d = openDoc(text);
+      if (d.lines.some((l, i) => i > 0 && /^(---|\.\.\.)(\s|$)/.test(l)) || (d.lines.length && /^\.\.\.(\s|$)/.test(d.lines[0]))) { return { error: 'this text has more than one YAML document' + ADVANCED }; }
+      const flat = d.lines.join('\n');
+      return { d, root: parseYamlTree(flat), ranges: yamlRanges(flat) };
+    }
+    const refuse = (what) => ({ error: what + ADVANCED });
+    function anchored(d, a, b) {
+      for (let i = a; i <= b && i < d.lines.length; i++) { if (ANCHOR.test(d.lines[i].replace(/(^|\s)#.*$/, ''))) { return true; } }
+      return false;
+    }
+    const indentOf = (l) => l.length - l.replace(/^ +/, '').length;
+    const emptyFlow = (n) => n && n.flow && ((n.t === 'map' && !n.entries.length) || (n.t === 'seq' && !n.items.length));
+    function dumpLines(value) { return dumpYaml(value).replace(/\n$/, '').split('\n'); }
+    function lastLine(d, to) { let e = Math.min(to, d.lines.length - 1); while (e > 0 && !d.lines[e].trim()) { e--; } return e; }
+    function setKeyText(text, path, key, lines) {
+      const r = readDoc(text);
+      if (r.error) { return r; }
+      const { d, root, ranges } = r, at = path || '', map = at ? nodeAt(root, at) : root;
+      if (!map || map.t !== 'map') { return refuse('there is no mapping at ' + (at || 'the top of the document')); }
+      if (map.flow && !emptyFlow(map)) { return refuse(at + ' is written inline ({ })'); }
+      const p = (k) => (at ? at + '.' + k : String(k)), hit = map.entries.find((e) => e.key === key);
+      const col = map.entries.length && !map.flow ? map.entries[0].ch : at ? (ranges.get(at) ? indentOf(d.lines[ranges.get(at)[0]]) + 2 : 2) : 0;
+      const pad = ' '.repeat(col), block = lines.map((l) => (l ? pad + l : l));
+      if (hit) {
+        const [a, b] = ranges.get(p(key));
+        if (anchored(d, a, b)) { return refuse('the line of ' + key + ' holds an anchor or an alias'); }
+        block[0] = d.lines[a].slice(0, hit.ch) + block[0].slice(col);               // a key that opens a list item keeps its dash: "- key: v"
+        splice(d, a, b - a + 1, block);
+        return { text: closeDoc(d) };
+      }
+      if (emptyFlow(map)) {                                                         // key: {} becomes a block holding the key
+        const [a] = ranges.get(at);
+        d.lines[a] = d.lines[a].replace(/\s*\{\s*\}\s*(#.*)?$/, (m, c) => (c ? ' ' + c : ''));
+        splice(d, a + 1, 0, lines.map((l) => (l ? ' '.repeat(indentOf(d.lines[a]) + 2) + l : l)));
+        return { text: closeDoc(d) };
+      }
+      if (!map.entries.length) { splice(d, at ? ranges.get(at)[0] + 1 : d.lines.length, 0, block); return { text: closeDoc(d) }; }
+      const end = lastLine(d, ranges.get(p(map.entries[map.entries.length - 1].key))[1]);
+      splice(d, end + 1, 0, block);
+      return { text: closeDoc(d) };
+    }
+    function setKey(text, path, key, value) {
+      return setKeyText(text, path, key, dumpLines({ [key]: value }));
+    }
+    function removeKey(text, path, key) {
+      const r = readDoc(text);
+      if (r.error) { return r; }
+      const { d, root, ranges } = r, at = path || '', map = at ? nodeAt(root, at) : root;
+      if (!map || map.t !== 'map') { return refuse('there is no mapping at ' + (at || 'the top of the document')); }
+      if (map.flow) { return refuse(at + ' is written inline ({ })'); }
+      const hit = map.entries.find((e) => e.key === key);
+      if (!hit) { return { error: key + ' is not in ' + (at || 'the document') }; }
+      const [a, b] = ranges.get(at ? at + '.' + key : key);
+      if (anchored(d, a, b)) { return refuse('the line of ' + key + ' holds an anchor or an alias'); }
+      if (map.entries.length === 1 && at) { return refuse(key + ' is the only key of ' + at); }
+      if (d.lines[a].slice(0, hit.ch).includes('-')) { return refuse(key + ' opens a list item'); }
+      splice(d, a, b - a + 1, []);
+      return { text: closeDoc(d) };
+    }
+    function listAt(r, listPath, make) {
+      const { d, root, ranges } = r, node = nodeAt(root, listPath);
+      if (!node) { return make ? { missing: true } : { error: 'there is no list at ' + listPath }; }
+      if (node.t !== 'seq') { return refuse(listPath + ' is not a list'); }
+      if (node.flow && !emptyFlow(node)) { return refuse(listPath + ' is written inline ([ ])'); }
+      const items = node.items.map((_, i) => { const [a, b] = ranges.get(listPath + '[' + i + ']'); return { from: a, to: lastLine(d, b) }; });
+      return { node, items, empty: !!node.flow, dash: node.items.length && !node.flow ? node.ch : null };
+    }
+    function insertItemText(text, listPath, at, lines) {
+      const r = readDoc(text);
+      if (r.error) { return r; }
+      const { d, ranges } = r, l = listAt(r, listPath, true);
+      if (l.error) { return l; }
+      if (l.missing) {                                                              // the list does not exist: made at the end of its map
+        const cut = segments(listPath), key = cut.pop();
+        if (typeof key !== 'string') { return { error: 'there is no list at ' + listPath }; }
+        const parent = cut.reduce((p, s) => p + (typeof s === 'number' ? '[' + s + ']' : (p ? '.' : '') + s), '');
+        return setKeyText(text, parent, key, [key + ':', ...lines.map((x) => (x ? '  ' + x : x))]);
+      }
+      if (at < 0 || at > l.items.length) { return { error: 'there is no place ' + at + ' in ' + listPath + ' (it has ' + l.items.length + ' items)' }; }
+      const keyLine = ranges.get(listPath), host = keyLine ? keyLine[0] : -1;
+      const dash = l.dash !== null ? l.dash : (keyLine ? indentOf(d.lines[host]) + 2 : 0), pad = ' '.repeat(dash), block = lines.map((x) => (x ? pad + x : x));
+      if (l.empty) {                                                                // key: [] becomes a block list
+        d.lines[host] = d.lines[host].replace(/\s*\[\s*\]\s*(#.*)?$/, (m, c) => (c ? ' ' + c : ''));
+        splice(d, host + 1, 0, block);
+      } else if (at === 0) { splice(d, l.items[0].from, 0, block); } else { splice(d, l.items[at - 1].to + 1, 0, block); }
+      return { text: closeDoc(d) };
+    }
+    function insertItem(text, listPath, at, value) {
+      return insertItemText(text, listPath, at, dumpLines([value]));
+    }
+    function removeItem(text, listPath, at) {
+      const r = readDoc(text), l = r.error ? r : listAt(r, listPath, false);
+      if (l.error) { return l; }
+      if (l.empty || !l.items[at]) { return { error: 'there is no item ' + at + ' in ' + listPath }; }
+      const { from, to } = l.items[at];
+      if (anchored(r.d, from, to)) { return refuse('item ' + at + ' of ' + listPath + ' holds an anchor or an alias'); }
+      splice(r.d, from, to - from + 1, []);
+      return { text: closeDoc(r.d) };
+    }
+    function moveItem(text, listPath, from, to) {
+      const r = readDoc(text), l = r.error ? r : listAt(r, listPath, false);
+      if (l.error) { return l; }
+      if (l.empty || !l.items[from]) { return { error: 'there is no item ' + from + ' in ' + listPath }; }
+      if (to < 0 || to >= l.items.length) { return { error: 'there is no place ' + to + ' in ' + listPath }; }
+      if (from === to) { return { text: String(text) }; }
+      const { d } = r, a = l.items[from];
+      if (anchored(d, a.from, a.to)) { return refuse('item ' + from + ' of ' + listPath + ' holds an anchor or an alias'); }
+      const block = d.lines.slice(a.from, a.to + 1), target = to < from ? l.items[to].from : l.items[to].to + 1;   // before the item now at `to`, or after it
+      if (to > from) { splice(d, target, 0, block); splice(d, a.from, a.to - a.from + 1, []); } else { splice(d, a.from, a.to - a.from + 1, []); splice(d, target, 0, block); }
+      return { text: closeDoc(d) };
+    }
+    return { "yamlScalar": yamlScalar, "dumpYaml": dumpYaml, "yamlRanges": yamlRanges, "pathAtLine": pathAtLine, "setKeyText": setKeyText, "setKey": setKey, "removeKey": removeKey, "insertItemText": insertItemText, "insertItem": insertItem, "removeItem": removeItem, "moveItem": moveItem };
   })();
   /* ---- src/drishti_yaml-pane.js ---- */
   __m["src/drishti_yaml-pane.js"] = (function () {
@@ -2277,7 +2418,7 @@
       D.yaml = { parse: parseYamlTree, context: yamlContext, chain: yamlChain, get: yamlGet, plain: yamlPlain, unquote: yamlUnquote };
       if (root.document && root.customElements) { defineDesignerElements(root.customElements, root); }
     }
-    return { "install": install, "CommandStack": __m["src/drishti_commands.js"].CommandStack, "SnapshotHistory": __m["src/drishti_commands.js"].SnapshotHistory, "Selection": __m["src/drishti_selection.js"].Selection, "GRID": __m["src/drishti_layout-rules.js"].GRID, "MAX_H": __m["src/drishti_layout-rules.js"].MAX_H, "DEFAULT_MIN_SPAN": __m["src/drishti_layout-rules.js"].DEFAULT_MIN_SPAN, "clampSpan": __m["src/drishti_layout-rules.js"].clampSpan, "clampHeight": __m["src/drishti_layout-rules.js"].clampHeight, "hideRefused": __m["src/drishti_layout-rules.js"].hideRefused, "sizeText": __m["src/drishti_layout-rules.js"].sizeText, "rowsFromPixels": __m["src/drishti_layout-rules.js"].rowsFromPixels, "snap": __m["src/drishti_layout-rules.js"].snap, "clampRect": __m["src/drishti_layout-rules.js"].clampRect, "overlaps": __m["src/drishti_layout-rules.js"].overlaps, "settle": __m["src/drishti_layout-rules.js"].settle, "bounds": __m["src/drishti_layout-rules.js"].bounds, "ALIGN_EDGES": __m["src/drishti_layout-rules.js"].ALIGN_EDGES, "alignRects": __m["src/drishti_layout-rules.js"].alignRects, "distributeRects": __m["src/drishti_layout-rules.js"].distributeRects, "LayoutModel": __m["src/drishti_layout-model.js"].LayoutModel, "KEY_SCHEMES": __m["src/drishti_keymap.js"].KEY_SCHEMES, "designerBindings": __m["src/drishti_keymap.js"].designerBindings, "designerKeys": __m["src/drishti_keymap.js"].designerKeys, "keyHelp": __m["src/drishti_keymap.js"].keyHelp, "DragHub": __m["src/drishti_pointer.js"].DragHub, "sortableList": __m["src/drishti_pointer.js"].sortableList, "flowHit": __m["src/drishti_layout-flow.js"].flowHit, "showFlowDrop": __m["src/drishti_layout-flow.js"].showFlowDrop, "clearFlowDrop": __m["src/drishti_layout-flow.js"].clearFlowDrop, "LayoutCanvas": __m["src/drishti_layout-canvas.js"].LayoutCanvas, "clamp": __lib("drishti-kernel").clamp, "searchPalette": __m["src/drishti_palette.js"].searchPalette, "paletteGroups": __m["src/drishti_palette.js"].paletteGroups, "entryAttrs": __m["src/drishti_palette.js"].entryAttrs, "Palette": __m["src/drishti_palette.js"].Palette, "commonValues": __m["src/drishti_inspector.js"].commonValues, "sharedSchema": __m["src/drishti_inspector.js"].sharedSchema, "Inspector": __m["src/drishti_inspector.js"].Inspector, "flattenTree": __lib("drishti-tree-core").flattenTree, "findNode": __lib("drishti-tree-core").findNode, "isWithin": __lib("drishti-tree-core").isWithin, "moveNode": __lib("drishti-tree-core").moveNode, "Outline": __lib("drishti-tree-core").TreeOutline, "yamlUnquote": __m["src/drishti_yaml-read.js"].yamlUnquote, "parseYamlTree": __m["src/drishti_yaml-read.js"].parseYamlTree, "yamlGet": __m["src/drishti_yaml-read.js"].yamlGet, "yamlPlain": __m["src/drishti_yaml-read.js"].yamlPlain, "yamlChain": __m["src/drishti_yaml-read.js"].yamlChain, "yamlContext": __m["src/drishti_yaml-read.js"].yamlContext, "yamlScalar": __m["src/drishti_yaml-write.js"].yamlScalar, "dumpYaml": __m["src/drishti_yaml-write.js"].dumpYaml, "yamlRanges": __m["src/drishti_yaml-write.js"].yamlRanges, "pathAtLine": __m["src/drishti_yaml-write.js"].pathAtLine, "RACHANA_FUNCTION_ARGS": __m["src/drishti_yaml-assist.js"].RACHANA_FUNCTION_ARGS, "RACHANA_FUNCTION_HELP": __m["src/drishti_yaml-assist.js"].RACHANA_FUNCTION_HELP, "YamlSchema": __m["src/drishti_yaml-assist.js"].YamlSchema, "yamlPlace": __m["src/drishti_yaml-assist.js"].yamlPlace, "yamlCompletions": __m["src/drishti_yaml-assist.js"].yamlCompletions, "yamlCheck": __m["src/drishti_yaml-assist.js"].yamlCheck, "yamlHelp": __m["src/drishti_yaml-assist.js"].yamlHelp, "readYaml": __m["src/drishti_yaml-pane.js"].readYaml, "YamlPane": __m["src/drishti_yaml-pane.js"].YamlPane, "SHELL_ACTIONS": __m["src/drishti_shell.js"].SHELL_ACTIONS, "SHELL_MODES": __m["src/drishti_shell.js"].SHELL_MODES, "SHELL_LAYOUTS": __m["src/drishti_shell.js"].SHELL_LAYOUTS, "SHELL_FKEYS": __m["src/drishti_shell.js"].SHELL_FKEYS, "statusWords": __m["src/drishti_shell.js"].statusWords, "DesignerShell": __m["src/drishti_shell.js"].DesignerShell, "PANE_IDS": __m["src/drishti_pane-layout.js"].PANE_IDS, "PANE_ARRANGEMENTS": __m["src/drishti_pane-layout.js"].PANE_ARRANGEMENTS, "PANE_DEFAULT": __m["src/drishti_pane-layout.js"].PANE_DEFAULT, "PANE_BREAKPOINTS": __m["src/drishti_pane-layout.js"].PANE_BREAKPOINTS, "PANE_PHONE_ORDER": __m["src/drishti_pane-layout.js"].PANE_PHONE_ORDER, "paneSize": __m["src/drishti_pane-layout.js"].paneSize, "layoutFor": __m["src/drishti_pane-layout.js"].layoutFor, "nextPane": __m["src/drishti_pane-layout.js"].nextPane, "DESIGNER_ELEMENTS": __m["src/drishti_designer-element.js"].DESIGNER_ELEMENTS, "defineDesignerElements": __m["src/drishti_designer-element.js"].defineDesignerElements };
+    return { "install": install, "CommandStack": __m["src/drishti_commands.js"].CommandStack, "SnapshotHistory": __m["src/drishti_commands.js"].SnapshotHistory, "Selection": __m["src/drishti_selection.js"].Selection, "GRID": __m["src/drishti_layout-rules.js"].GRID, "MAX_H": __m["src/drishti_layout-rules.js"].MAX_H, "DEFAULT_MIN_SPAN": __m["src/drishti_layout-rules.js"].DEFAULT_MIN_SPAN, "clampSpan": __m["src/drishti_layout-rules.js"].clampSpan, "clampHeight": __m["src/drishti_layout-rules.js"].clampHeight, "hideRefused": __m["src/drishti_layout-rules.js"].hideRefused, "sizeText": __m["src/drishti_layout-rules.js"].sizeText, "rowsFromPixels": __m["src/drishti_layout-rules.js"].rowsFromPixels, "snap": __m["src/drishti_layout-rules.js"].snap, "clampRect": __m["src/drishti_layout-rules.js"].clampRect, "overlaps": __m["src/drishti_layout-rules.js"].overlaps, "settle": __m["src/drishti_layout-rules.js"].settle, "bounds": __m["src/drishti_layout-rules.js"].bounds, "ALIGN_EDGES": __m["src/drishti_layout-rules.js"].ALIGN_EDGES, "alignRects": __m["src/drishti_layout-rules.js"].alignRects, "distributeRects": __m["src/drishti_layout-rules.js"].distributeRects, "LayoutModel": __m["src/drishti_layout-model.js"].LayoutModel, "KEY_SCHEMES": __m["src/drishti_keymap.js"].KEY_SCHEMES, "designerBindings": __m["src/drishti_keymap.js"].designerBindings, "designerKeys": __m["src/drishti_keymap.js"].designerKeys, "keyHelp": __m["src/drishti_keymap.js"].keyHelp, "DragHub": __m["src/drishti_pointer.js"].DragHub, "sortableList": __m["src/drishti_pointer.js"].sortableList, "flowHit": __m["src/drishti_layout-flow.js"].flowHit, "showFlowDrop": __m["src/drishti_layout-flow.js"].showFlowDrop, "clearFlowDrop": __m["src/drishti_layout-flow.js"].clearFlowDrop, "LayoutCanvas": __m["src/drishti_layout-canvas.js"].LayoutCanvas, "clamp": __lib("drishti-kernel").clamp, "searchPalette": __m["src/drishti_palette.js"].searchPalette, "paletteGroups": __m["src/drishti_palette.js"].paletteGroups, "entryAttrs": __m["src/drishti_palette.js"].entryAttrs, "Palette": __m["src/drishti_palette.js"].Palette, "commonValues": __m["src/drishti_inspector.js"].commonValues, "sharedSchema": __m["src/drishti_inspector.js"].sharedSchema, "Inspector": __m["src/drishti_inspector.js"].Inspector, "flattenTree": __lib("drishti-tree-core").flattenTree, "findNode": __lib("drishti-tree-core").findNode, "isWithin": __lib("drishti-tree-core").isWithin, "moveNode": __lib("drishti-tree-core").moveNode, "Outline": __lib("drishti-tree-core").TreeOutline, "yamlUnquote": __m["src/drishti_yaml-read.js"].yamlUnquote, "parseYamlTree": __m["src/drishti_yaml-read.js"].parseYamlTree, "yamlGet": __m["src/drishti_yaml-read.js"].yamlGet, "yamlPlain": __m["src/drishti_yaml-read.js"].yamlPlain, "yamlChain": __m["src/drishti_yaml-read.js"].yamlChain, "yamlContext": __m["src/drishti_yaml-read.js"].yamlContext, "yamlScalar": __m["src/drishti_yaml-write.js"].yamlScalar, "dumpYaml": __m["src/drishti_yaml-write.js"].dumpYaml, "yamlRanges": __m["src/drishti_yaml-write.js"].yamlRanges, "pathAtLine": __m["src/drishti_yaml-write.js"].pathAtLine, "setKey": __m["src/drishti_yaml-write.js"].setKey, "setKeyText": __m["src/drishti_yaml-write.js"].setKeyText, "removeKey": __m["src/drishti_yaml-write.js"].removeKey, "insertItem": __m["src/drishti_yaml-write.js"].insertItem, "insertItemText": __m["src/drishti_yaml-write.js"].insertItemText, "removeItem": __m["src/drishti_yaml-write.js"].removeItem, "moveItem": __m["src/drishti_yaml-write.js"].moveItem, "RACHANA_FUNCTION_ARGS": __m["src/drishti_yaml-assist.js"].RACHANA_FUNCTION_ARGS, "RACHANA_FUNCTION_HELP": __m["src/drishti_yaml-assist.js"].RACHANA_FUNCTION_HELP, "YamlSchema": __m["src/drishti_yaml-assist.js"].YamlSchema, "yamlPlace": __m["src/drishti_yaml-assist.js"].yamlPlace, "yamlCompletions": __m["src/drishti_yaml-assist.js"].yamlCompletions, "yamlCheck": __m["src/drishti_yaml-assist.js"].yamlCheck, "yamlHelp": __m["src/drishti_yaml-assist.js"].yamlHelp, "readYaml": __m["src/drishti_yaml-pane.js"].readYaml, "YamlPane": __m["src/drishti_yaml-pane.js"].YamlPane, "SHELL_ACTIONS": __m["src/drishti_shell.js"].SHELL_ACTIONS, "SHELL_MODES": __m["src/drishti_shell.js"].SHELL_MODES, "SHELL_LAYOUTS": __m["src/drishti_shell.js"].SHELL_LAYOUTS, "SHELL_FKEYS": __m["src/drishti_shell.js"].SHELL_FKEYS, "statusWords": __m["src/drishti_shell.js"].statusWords, "DesignerShell": __m["src/drishti_shell.js"].DesignerShell, "PANE_IDS": __m["src/drishti_pane-layout.js"].PANE_IDS, "PANE_ARRANGEMENTS": __m["src/drishti_pane-layout.js"].PANE_ARRANGEMENTS, "PANE_DEFAULT": __m["src/drishti_pane-layout.js"].PANE_DEFAULT, "PANE_BREAKPOINTS": __m["src/drishti_pane-layout.js"].PANE_BREAKPOINTS, "PANE_PHONE_ORDER": __m["src/drishti_pane-layout.js"].PANE_PHONE_ORDER, "paneSize": __m["src/drishti_pane-layout.js"].paneSize, "layoutFor": __m["src/drishti_pane-layout.js"].layoutFor, "nextPane": __m["src/drishti_pane-layout.js"].nextPane, "DESIGNER_ELEMENTS": __m["src/drishti_designer-element.js"].DESIGNER_ELEMENTS, "defineDesignerElements": __m["src/drishti_designer-element.js"].defineDesignerElements };
   })();
   return Object.freeze(Object.assign({ library: "drishti-designer", version: "3.9.0" }, __m["src/drishti_index.js"]));
 });

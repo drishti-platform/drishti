@@ -493,6 +493,20 @@ export declare function dumpYaml(value: any, o?: { indent: number }): string;
 export declare function yamlRanges(text: string): any;
 /** The deepest path whose lines hold a line (the item a click in the YAML belongs to), or ''. */
 export declare function pathAtLine(ranges: any, line: number, only?: ((a0: string) => boolean)): string;
+/** The value of a key of a map, patched into the text: the key's own lines are replaced, or the key is added at the end of the map; every other line keeps its bytes (line endings, BOM, a missing final newline). */
+export declare function setKey(text: string, path: string, key: string, value: any): { text: string } | { error: string };
+/** setKey with the lines already written (`key: value` and what follows, at column 0): a host that writes its values in its own style. */
+export declare function setKeyText(text: string, path: string, key: string, lines: string[]): { text: string } | { error: string };
+/** A key of a map taken out of the text (its lines only). */
+export declare function removeKey(text: string, path: string, key: string): { text: string } | { error: string };
+/** A new item put into a block list of the text, before item `at` (at = the length: at the end); a list that is not there yet is made, an empty `[]` becomes a block list. */
+export declare function insertItem(text: string, listPath: string, at: number, value: any): { text: string } | { error: string };
+/** insertItem with the item's lines already written (the first starts with "- "), at column 0: a host that writes its items in its own style. */
+export declare function insertItemText(text: string, listPath: string, at: number, lines: string[]): { text: string } | { error: string };
+/** An item of a block list taken out of the text (its lines only). */
+export declare function removeItem(text: string, listPath: string, at: number): { text: string } | { error: string };
+/** An item of a block list moved so it ends at index `to`: its lines are cut and put back, nothing else is touched. */
+export declare function moveItem(text: string, listPath: string, from: number, to: number): { text: string } | { error: string };
 /** The argument names of Rachana's expression functions (their signatures in completion). */
 export declare const RACHANA_FUNCTION_ARGS: any;
 /** What each of Rachana's expression functions gives, in words. */

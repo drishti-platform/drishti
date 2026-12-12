@@ -18,7 +18,7 @@
 
 Linked and live: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels' brushes and asks the server for every figure again, the page clock (as-of follow, fixed or a date), the partial, thinned and stale marks, and the marks drawn as pills with popovers (the linked painter a view takes)
 
-Bundle `elements/drishti-linked/drishti_linked.js`, global `Drishti.elements.linked`, declarations `elements/drishti-linked/drishti-linked.d.ts`; layer 3, stability stable, since 3.9.0, bundle 67,122 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-linked/drishti_linked.js`, global `Drishti.elements.linked`, declarations `elements/drishti-linked/drishti-linked.d.ts`; layer 3, stability stable, since 3.9.0, bundle 67,843 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -536,6 +536,12 @@ One row as a small object reading the columns (made when asked; nothing else mak
 
 Returns `?Object`.
 
+#### `FrameView.rows()`
+
+The rows that pass, as views over the columns (no row is copied: a view reads its cells when asked).
+
+Returns `Object[]`.
+
 #### `FrameView.on(type, fn)`
 
 Listens to changes: `change` {reason: filter \| data \| marks, length}.
@@ -567,7 +573,7 @@ The one coordinator of a page's linking.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{frame: Object, clock: ?Object, debounce: ?number, schedule: ?function, cancel: ?function, toWire: ?function(Object): *, fallback: ?Object, bus: ?Object}` | frame: a PageFrame; clock: a PageClock; debounce: ms (default 150); schedule(fn, ms) and cancel(handle): timers (default setTimeout and clearTimeout); toWire(tree): the host's form of a filter tree (default: the tree itself; a Data Protocol host passes drishti-data-rdp's toRdpFilter, the one converter); fallback: the mapping a panel without `interact` takes, FOR THE OLD OPTIONS ONLY (default none: not linked). The Rachana painter never passes it: a page links its panels only when it says so (`interact`), and a panel whose view says nothing stays out; bus: where the old topics are emitted outward (default none: nothing is emitted) |
+| `o` | `{frame: Object, clock: ?Object, debounce: ?number, schedule: ?function, cancel: ?function, toWire: ?function(Object): *, fallback: ?Object, bus: ?Object}` | frame: a PageFrame; clock: a PageClock; debounce: ms (default 150); schedule(fn, ms) and cancel(handle): timers (default setTimeout and clearTimeout); toWire(tree): the host's form of a filter tree (default: the tree itself; a Data Protocol host passes drishti-data-rdp's toRdpFilter, the one converter); fallback: the mapping a panel without `interact` takes, FOR THE OLD OPTIONS ONLY (default none: not linked). The Rachana painter never passes it: a page links its panels only when it says so (`interact`), and a panel whose view says nothing stays out; bus: where the old topics are emitted outward (default none: nothing is emitted); retry: {retries: 1, delay: 250}, the one policy of every read of an entry: a failed read (not an abort, not a 4xx answer) is read again `retries` times, `delay` ms apart (a superseded read stops, waiting or not) |
 
 #### `LinkCoordinator.register(panel, o)`
 
@@ -747,6 +753,22 @@ Hears the moment every figure of a change has come back (or been dropped): one c
 | `fn` | `function({change: ?Object, rows: ?number, counts: Object&lt;string, number&gt;}): void` | rows: the count the server gave for the first row-listing panel that gave one, as given (never a sum) |
 
 Returns `function(): void`: stops listening.
+
+#### `LinkCoordinator.state()`
+
+The brushes as they are now (what a route or a view state keeps).
+
+Returns `Array`: [group, panel id, context] each.
+
+#### `LinkCoordinator.setState(snap)`
+
+Puts brushes back (a route read again): what went and what came are emitted and every group is applied again.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `snap` | `Array` | [group, panel id, context] each |
+
+Returns `void`.
 
 #### `LinkCoordinator.undo()`
 

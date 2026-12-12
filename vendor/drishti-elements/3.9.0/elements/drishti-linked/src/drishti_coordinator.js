@@ -44,20 +44,21 @@ export class LinkCoordinator {
    *   toWire(tree): the host's form of a filter tree (default: the tree itself; a Data Protocol host passes drishti-data-rdp's toRdpFilter, the one converter);
    *   fallback: the mapping a panel without `interact` takes, FOR THE OLD OPTIONS ONLY (default none: not linked). The Rachana painter never passes it: a page
    *   links its panels only when it says so (`interact`), and a panel whose view says nothing stays out;
-   *   bus: where the old topics are emitted outward (default none: nothing is emitted)
+   *   bus: where the old topics are emitted outward (default none: nothing is emitted);
+   *   retry: {retries: 1, delay: 250}, the one policy of every read of an entry: a failed read (not an abort, not a 4xx answer) is read again `retries` times, `delay` ms apart (a superseded read stops, waiting or not)
    */
   constructor(o) {
     this.frame = o.frame; this.clock = o.clock || null;
     this.debounce = o.debounce === undefined ? 150 : o.debounce;
     this._schedule = o.schedule || ((fn, ms) => setTimeout(fn, ms)); this._cancel = o.cancel || ((h) => clearTimeout(h));
-    this.toWire = o.toWire || ((t) => t); this.fallback = o.fallback || null; this.bus = o.bus || null; this._models = new Map(); this._listeners = new Map();
+    this.toWire = o.toWire || ((t) => t); this.fallback = o.fallback || null; this.bus = o.bus || null; this.retry = Object.assign({ retries: 1, delay: 250 }, o.retry); this._models = new Map(); this._listeners = new Map();
     this._panels = new Map(); this._ctx = new Map(); this._seq = 0; this._timer = null; this._pending = new Set(); this._asked = new Map();
     this._marks = new Map(); this._markFns = []; this._ac = null;
-    this._hist = { undo: [], redo: [] }; this._last = null; this._changeFns = []; this._askFns = []; this._answerFns = []; this._settleFns = []; this._counts = new Map(); this._inflight = new Set(); this._stats = { asks: 0, reads: 0, aborted: 0, dropped: 0 };
+    this._hist = { undo: [], redo: [] }; this._last = null; this._changeFns = []; this._askFns = []; this._answerFns = []; this._settleFns = []; this._counts = new Map(); this._inflight = new Set(); this._stats = { asks: 0, reads: 0, aborted: 0, dropped: 0, retries: 0 };
     this._offClock = this.clock ? this.clock.onChange(() => this._step()) : null;
   }
 
-  /** @returns {{asks: number, reads: number, aborted: number, dropped: number}} counters (tests and the benchmark read them) */
+  /** @returns {{asks: number, reads: number, aborted: number, dropped: number, retries: number}} counters (tests and the benchmark read them) */
   get stats() { return Object.assign({}, this._stats); }
 
   /**
@@ -306,6 +307,18 @@ export class LinkCoordinator {
     this._settleFns.slice().forEach((fn) => fn({ change: change, rows: rows, counts: counts }));
   }
 
+  /**
+   * The brushes as they are now (what a route or a view state keeps).
+   * @returns {Array} [group, panel id, context] each
+   */
+  state() { return this._snapshot(); }
+  /**
+   * Puts brushes back (a route read again): what went and what came are emitted and every group is applied again.
+   * @param {Array} snap [group, panel id, context] each
+   * @returns {void}
+   */
+  setState(snap) { this._remember(); this._restore(snap, 'state'); }
+
   /** @private the brushes as they are now: one step of the history */
   _snapshot() { const out = []; this._ctx.forEach((g, group) => g.forEach((c, id) => out.push([group, id, c]))); return out; }
 
@@ -517,7 +530,15 @@ export class LinkCoordinator {
     if (!this.frame.reader) { return; }
     this._stats.reads++;
     let a;
-    try { a = await this.frame.reader({ entry: entry, query: request.query && { filter: this.toWire(request.query.filter) }, asOf: at.value, signal: ac.signal }); } catch (e) { if (ac.signal.aborted || (e && e.aborted)) { return; } throw e; }
+    for (let k = 0; ; k++) {
+      try { a = await this.frame.reader({ entry: entry, query: request.query && { filter: this.toWire(request.query.filter) }, asOf: at.value, signal: ac.signal }); break; } catch (e) {
+        if (ac.signal.aborted || (e && e.aborted)) { return; }
+        if (k >= this.retry.retries || (e && e.status >= 400 && e.status < 500)) { throw e; }
+        this._stats.retries++;
+        await new Promise((ok) => { const t = this._schedule(ok, this.retry.delay); ac.signal.addEventListener('abort', () => { this._cancel(t); ok(); }, { once: true }); });
+        if (ac.signal.aborted) { return; }
+      }
+    }
     if (ac.signal.aborted || seq !== this._seq) { this._stats.dropped++; return; }
     this.frame.ingest(entry, request, a);
   }

@@ -446,6 +446,7 @@
     var RecordPanel = __m["src/drishti_live-panel.js"].RecordPanel, isPending = __m["src/drishti_live-panel.js"].isPending, itemsText = __m["src/drishti_live-panel.js"].itemsText, stateWords = __m["src/drishti_live-panel.js"].stateWords;
     const LIVE_STATES = Object.freeze(['connecting', 'live', 'reconnecting', 'paused', 'ended', 'failed']);
     const SNAPSHOT_ROWS = 5000;
+    const staleAt = (ms) => new Date(ms).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
     const WINDOW_DELAY_MS = 200;
     const PEEK_HOVER_MS = 450, PEEK_LEAVE_MS = 400, PEEK_PRESS_MS = 500;      // the quick card: the hover delay, the grace after leaving, the long press
     class LiveSetGrid {
@@ -506,8 +507,14 @@
         const n = this.rows ? this.rows.size : 0, total = this.rows ? this.rows.total : 0;
         const count = (this.paged ? formatCount(n) + ' of ' + formatCount(total) : formatCount(total)) + ' ' + (this.spec.noun || 'rows');
         this.status.textContent = ({ connecting: 'CONNECTING', live: this.live ? 'LIVE' : 'STATIC', reconnecting: 'RECONNECTING', paused: 'PAUSED', ended: 'ENDED', failed: 'FAILED' })[s] + ' · ' + count
-          + (note ? ' · ' + note : '');
+          + (note ? ' · ' + note : '') + (this.staleSince === null || this.staleSince === undefined ? '' : ' · STALE since ' + staleAt(this.staleSince));
         this.status.setAttribute('data-rows', total);
+        if (this.staleSince === null || this.staleSince === undefined) { this.status.removeAttribute('data-tone'); this.status.removeAttribute('data-stale-since'); }
+        else { this.status.setAttribute('data-tone', 'warn'); this.status.setAttribute('data-stale-since', String(this.staleSince)); }
+      }
+      setStale(at) {
+        this.staleSince = at === undefined ? null : at;
+        this.setState(this.state);
       }
       start() {
         return this.snapshot().then((rows) => {
@@ -525,6 +532,7 @@
           this.wirePeek();
           this.gridHost.addEventListener('scroll', () => this.windowSoon(), true);
           this.off = this.o.channel.subscribe({ hello: (m) => this.onHello(m || {}), rows: (m) => this.onRows(m || {}), resync: () => this.resync('the server asked'),
+            stale: (m) => this.setStale(m && m.staleSince !== undefined ? m.staleSince : null),
             gone: (m) => this.setState('ended', (m && m.detail) || 'the stream ended'), error: () => { if (this.state !== 'paused') { this.setState('reconnecting'); } } });
           this.setState(this.state === 'connecting' ? 'connecting' : this.state);
           if (this.static) { this.setState('live'); }

@@ -209,6 +209,9 @@ export function linkTo(ctx, link, content, label) {
  */
 export function cellMask(cell) { return cell && isMasked(cell.masked) ? cell.masked : null; }
 
+/** A share the server wrote (contract 1.7: Cell.bar, Cell.level), 0 to 1, or null. */
+function unit(v) { return typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : null; }
+
 /**
  * Draws a Cell: its text as the producer wrote it (a dash when it has none), its tone, emphasis and link; a masked Cell (contract 1.3)
  * is the mask chip, whose label says why when the view's maskReasons name its reason. The label is not drawn here: a strip or a list of
@@ -222,7 +225,8 @@ export function drawCell(ctx, cell, tag) {
   cell = cell || {};
   const items = textList(cell), url = items ? null : externalUrl(cell), inactive = cell.tone === 'inactive' && !cellMask(cell);
   const text = typeof cell.text === 'string' && cell.text !== '' ? cell.text : DASH, mask = cellMask(cell);
-  const cls = ['dv-cell', toneClass(cell.tone), cell.emphasis ? 'dv-emph' : '', mask ? 'dv-masked' : ''].filter(Boolean).join(' ');
+  const bar = unit(cell.bar), level = unit(cell.level);      // contract 1.7: the server's data bar and colour scale (0 to 1), never worked out here
+  const cls = ['dv-cell', toneClass(cell.tone), cell.emphasis ? 'dv-emph' : '', mask ? 'dv-masked' : '', bar !== null && !mask ? 'dv-cell-bar' : '', level !== null && !mask ? 'dv-cell-heat' : ''].filter(Boolean).join(' ');
   const doc = ctx.doc;
   let content = text;
   if (mask) { content = maskChip(doc, mask, { compact: true }); }
@@ -234,6 +238,9 @@ export function drawCell(ctx, cell, tag) {
   const inner = cell.link && typeof cell.link === 'object' ? linkTo(ctx, cell.link, content, mask ? maskLabel(mask) : undefined) : rhref ? h(doc, 'a', { cls: 'dv-link', text: text, attrs: { href: rhref, 'data-route': ref.route || null }, on: { click: (e) => { if (!ctx.route(ref)) { e.preventDefault(); } } } }) : content;
   const node = h(doc, tag || 'span', { cls: cls }, [inner]);
   if (typeof cell.path === 'string' && cell.path) { node.setAttribute('data-path', cell.path); }      // the explain and lineage hooks of a host read it
+  if (bar !== null && !mask) { node.style.setProperty('--dv-bar', String(bar)); }
+  if (level !== null && !mask) { node.style.setProperty('--dv-level', String(level)); }
+  if (typeof cell.icon === 'string' && cell.icon && !mask) { iconInto(ctx, node, cell.icon); }      // contract 1.7: an icon name of the one icon set; the text beside it names the thing
   if (typeof cell.sub === 'string' && cell.sub) { node.appendChild(h(doc, 'span', { cls: 'dv-sub', text: cell.sub })); }      // contract 1.5: a second, quieter line, never formatted or toned
   if (inactive) {                                  // colour is never the whole signal: the words, hidden visually, and a tooltip
     node.setAttribute('title', say(ctx.messages, 'inactiveTitle'));
@@ -279,7 +286,7 @@ function externalUrl(cell) {
 export function updateCell(ctx, node, cell) {
   cell = cell || {};
   const hadLink = !!node.querySelector('.dv-link'), hasLink = !!((cell.link && typeof cell.link === 'object') || (cell.route && typeof cell.route === 'object'));
-  if (hadLink || hasLink || cellMask(cell) || textList(cell) || externalUrl(cell) || cell.tone === 'inactive' || cell.sub || node.querySelector('.drishti-visually-hidden, .dv-chips, .dv-sub') || /(^|\s)dv-masked(\s|$)/.test(node.className)) {      // a link or a mask, before or now: drawn again
+  if (hadLink || hasLink || cellMask(cell) || textList(cell) || externalUrl(cell) || cell.tone === 'inactive' || cell.sub || unit(cell.bar) !== null || unit(cell.level) !== null || cell.icon || node.querySelector('.drishti-visually-hidden, .dv-chips, .dv-sub, .dv-ic') || /(^|\s)dv-cell-(bar|heat)(\s|$)/.test(node.className) || /(^|\s)dv-masked(\s|$)/.test(node.className)) {      // a link or a mask, before or now: drawn again
     const fresh = drawCell(ctx, cell, node.tagName.toLowerCase());
     node.replaceWith(fresh);
     return fresh;

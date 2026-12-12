@@ -41,6 +41,6 @@
       g.grid.model.rowModel.expandToLevel(2);
       return { target: g, element: g, ready: Promise.resolve(), destroy: () => { g.grid.destroy(); g.remove(); } };
     },
-    code: () => ({ js: "const grid = document.createElement('drishti-grid');\ndocument.body.appendChild(grid);\ngrid.options = {\n  columns, rows,\n  stickyGroups: true,                              // loads drishti-grid-groups on first use\n  pinnedBottomRows: [{ desk: 'All desks', mtm: serverTotal }],   // the server's figure\n};\ngrid.grid.model.setRowGroups(['desk', 'book']);\ngrid.grid.model.rowModel.expandToLevel(2);" })
+    code: () => ({ js: "import { defineGridElement } from '/elements/drishti-grid-view/src/drishti_index.js';   // defines <drishti-grid> (called once)\n\nconst grid = document.createElement('drishti-grid');\ndocument.body.appendChild(grid);\ngrid.options = {\n  columns, rows,\n  stickyGroups: true,                              // loads drishti-grid-groups on first use\n  pinnedBottomRows: [{ desk: 'All desks', mtm: serverTotal }],   // the server's figure\n};\ngrid.grid.model.setRowGroups(['desk', 'book']);\ngrid.grid.model.rowModel.expandToLevel(2);" })
   }));
 }(typeof window !== 'undefined' ? window : globalThis));

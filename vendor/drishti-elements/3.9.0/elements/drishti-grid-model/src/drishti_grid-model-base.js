@@ -271,7 +271,9 @@ export class GridModelBase {
    * @returns {Object}
    */
   getState() {
-    return { columns: this.columns.getState(), sort: this.sortModel.slice(), filters: JSON.parse(JSON.stringify(this.filterModel)), wells: this.wells.getState(),
+    const rm = this.rowModel, grouped = rm.getOpen && rm.groupBy && rm.groupBy.length;
+    return { version: 2, groupBy: grouped ? rm.groupBy.slice() : [], open: grouped ? rm.getOpen() : null, selected: this.selection.selectedIds(),
+      ranges: this.selection.ranges.map((r) => ({ r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2 })), columns: this.columns.getState(), sort: this.sortModel.slice(), filters: JSON.parse(JSON.stringify(this.filterModel)), wells: this.wells.getState(),
       pivot: this.pivotMode, pivotView: this.pivotMode ? this.pivotView() : null, pivotOptions: Object.assign({}, this.pivotExtra), layout: this.layout, density: this.density };
   }
 
@@ -285,6 +287,10 @@ export class GridModelBase {
     if (s.layout) { this.setLayout(s.layout); }
     if (s.density) { this.setDensity(s.density); }
     if (s.sort) { this.setSortModel(s.sort); }
+    if (s.groupBy && s.groupBy.length && this.rowModel.setOpen) { this.setRowGroups(s.groupBy); }
+    if (s.open && this.rowModel.setOpen) { this.rowModel.setOpen(s.open); }
+    if (Array.isArray(s.selected)) { this.selection.selectAll(s.selected); }
+    if (Array.isArray(s.ranges)) { this.selection.ranges = s.ranges.map((r) => ({ r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2 })); }
     if (s.filters) { this.filterModel = Object.assign({}, s.filters); this.rowModel.setFilterModel(this.filterModel); }
     if (s.wells) { this.wells.state = JSON.parse(JSON.stringify(s.wells)); }
     if (s.pivotOptions) { this.pivotExtra = Object.assign({}, s.pivotOptions); }

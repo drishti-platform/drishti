@@ -142,6 +142,12 @@ export class FrameView {
   row(i) { const t = this.table; return t ? t.rowView(i) : null; }
 
   /**
+   * The rows that pass, as views over the columns (no row is copied: a view reads its cells when asked).
+   * @returns {Object[]}
+   */
+  rows() { const t = this.table; return t ? Array.from(this.indices(), (i) => t.rowView(i)) : []; }
+
+  /**
    * Listens to changes: `change` {reason: filter | data | marks, length}.
    * @param {string} type only 'change'
    * @param {function(Object): void} fn

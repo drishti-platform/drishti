@@ -19,6 +19,7 @@
    the producer's text; nothing is formatted or computed here. A kind whose cells keep their count updates them in place (the live path). */
 import { h } from '../../drishti-kernel/src/drishti_index.js';
 import { formatCount } from '../../drishti-values/src/drishti_index.js';
+import { sparkline } from '../../drishti-visual/src/drishti_index.js';
 import { defineKind } from './drishti_views-kinds.js';
 import { drawCell, updateCell, linkTo, safeHref, toneClass, say } from './drishti_views-cells.js';
 import { marksOf, clickable } from './drishti_views-state.js';
@@ -94,10 +95,20 @@ const metric = {
       if (vl) { box.append(h(doc, 'span', { cls: 'dv-metric-label', text: vl })); }
       const mv = m.value || {}, md = m.delta && typeof m.delta === 'object' ? m.delta : null;
       box.setAttribute('role', 'group');
+      if (Array.isArray(m.spark) && m.spark.length) { box.setAttribute('data-spark', m.spark.join(',')); } else { box.removeAttribute('data-spark'); }      // contract 1.7: what the series was, to see a change on a live patch
       box.setAttribute('aria-label', (panel.title || panel.id) + ': ' + (typeof mv.text === 'string' ? mv.text : '') + (m.unit ? ' ' + m.unit : '') + (md ? ', ' + say(ctx.messages, 'change') + ' ' + (md.text || '') : ''));
       const line = h(doc, 'div', { cls: 'dv-metric-line' }, [value, typeof m.unit === 'string' && m.unit ? h(doc, 'span', { cls: 'dv-metric-unit', text: m.unit }) : null]);
       box.append(line);
       if (m.delta) { const dl = drawCell(ctx, m.delta, 'span'); dl.classList.add('dv-metric-delta'); box.append(dl); }
+      const series = Array.isArray(m.spark) ? m.spark.filter((x) => typeof x === 'number' && isFinite(x)) : [];      // contract 1.7: the server's series, every point written
+      if (series.length > 1) {
+        const svg = sparkline(doc, series, undefined, 'dv');
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.setAttribute('class', 'dv-spark dv-spark-m dv-metric-spark');
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', 'from ' + series[0] + ' to ' + series[series.length - 1]);
+        box.append(svg);
+      }
       if (typeof m.caption === 'string' && m.caption) { box.append(h(doc, 'div', { cls: 'dv-metric-caption', text: m.caption })); }
     };
     draw(d);
@@ -107,7 +118,7 @@ const metric = {
       update(p) {
         const m = p.data || {}, v = box.querySelector('.dv-metric-value'), dl = box.querySelector('.dv-metric-delta');
         panel = p;
-        if (!v || !!m.delta !== !!dl || !!box.querySelector('.dv-metric-label') !== !!(m.value && m.value.label) || (m.value && m.value.label)) { draw(m); return; }
+        if (!v || !!m.delta !== !!dl || (Array.isArray(m.spark) && m.spark.length ? m.spark.join(',') : '') !== (box.getAttribute('data-spark') || '') || !!box.querySelector('.dv-metric-label') !== !!(m.value && m.value.label) || (m.value && m.value.label)) { draw(m); return; }
         const was = v.textContent, wasDelta = dl ? dl.textContent : '';
         const nv = updateCell(ctx, v, m.value);
         nv.classList.add('dv-metric-value');

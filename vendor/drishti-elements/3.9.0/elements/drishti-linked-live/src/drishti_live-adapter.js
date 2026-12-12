@@ -28,7 +28,7 @@
 const DEFAULTS = { askEvery: 1000, maxQueue: 10000 };
 
 /** @private */
-const frameTimer = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
+export const frameTimer = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
 
 /**
  * The live-delta adapter of one entry.
@@ -47,7 +47,7 @@ export class LiveDeltaAdapter {
     this._now = o.now || (() => Date.now());
     this.rows = new Map(); this.names = o.names || null; this.version = null;
     this.paused = false; this.queue = []; this.waiting = 0; this.overflow = false; this._dirty = false; this._paintOn = false; this._askTimer = null; this._lastAsk = -Infinity; this._askDue = false;
-    this._dead = false; this._fns = []; this._el = null;
+    this._dead = false; this._fns = []; this._el = null; this._sinks = []; this._delta = { add: [], update: [], remove: [] };
     this.stats = { batches: 0, upserts: 0, removes: 0, stale: 0, asks: 0, writes: 0, resyncs: 0, queued: 0 };
     this._off = o.channel ? o.channel.subscribe({ hello: () => undefined, snapshot: (m) => this.load(m || {}), rows: (m) => this.onRows(m || {}), resync: () => this.resync('the server asked'),
       stale: (m) => this.onStale(m || {}), gone: () => this.onStale({ staleSince: this._now() }), error: () => undefined }) : null;
@@ -104,16 +104,27 @@ export class LiveDeltaAdapter {
       if (held && e.version < held.version) { return; }
       if (held && e.version === held.version && e.version !== 0) { return; }
       this.rows.set(id, e); this.stats.upserts++;
+      (held ? this._delta.update : this._delta.add).push(e.doc);
     });
-    (ev.removes || []).forEach((id) => { if (this.rows.delete(String(id))) { this.stats.removes++; } });
+    (ev.removes || []).forEach((id) => { if (this.rows.delete(String(id))) { this.stats.removes++; this._delta.remove.push(String(id)); } });
     if (ev.seq !== undefined) { this.version = { epoch: ev.epoch === undefined ? (v ? v.epoch : 0) : ev.epoch, seq: ev.seq }; }
     this._dirty = true;
     this._wantWrite();
     this._wantAsk();
   }
 
-  /** @private one frame write per paint */
-  _wantWrite() { if (this._paintOn) { return; } this._paintOn = true; this._paint(() => { this._paintOn = false; if (this._dirty) { this._dirty = false; this._write(); } }); }
+  /** @private one frame write per paint (and one delta to each sink: what changed since the last paint) */
+  _wantWrite() { if (this._paintOn) { return; } this._paintOn = true; this._paint(() => { this._paintOn = false; if (this._dirty) { this._dirty = false; this._write(); this._sendDelta(); } }); }
+
+  /**
+   * Listens to the changes of the held rows, once per paint: {add, update, remove} (rows as the server's documents, removes as ids). A live chart takes it.
+   * @param {function({add: Object[], update: Object[], remove: string[]}): void} fn
+   * @returns {function(): void} stops listening
+   */
+  onDelta(fn) { this._sinks.push(fn); return () => { this._sinks = this._sinks.filter((f) => f !== fn); }; }
+
+  /** @private */
+  _sendDelta() { const d = this._delta; this._delta = { add: [], update: [], remove: [] }; if (d.add.length || d.update.length || d.remove.length) { this._sinks.slice().forEach((fn) => fn(d)); } }
 
   /** @private the held rows go to the frame (the entry's current request keeps its marks; the version moves to the stream's) */
   _write() {
@@ -232,7 +243,7 @@ export class LiveDeltaAdapter {
     if (this._off) { this._off(); this._off = null; }
     if (this._offPause) { this._offPause(); this._offPause = null; }
     if (this._offClock) { this._offClock(); this._offClock = null; }
-    this._cancelAsk(); this.queue = []; this.rows.clear(); this._fns = [];
+    this._cancelAsk(); this.queue = []; this.rows.clear(); this._fns = []; this._sinks = [];
     if (this._el && this._el.parentNode) { this._el.parentNode.removeChild(this._el); }
     this._el = null;
   }

@@ -23,7 +23,7 @@
    Everything it says about a library comes from the catalogue (drishti_catalogue.js, generated with docs/API.md); the demos
    (drishti_gallery-demos*.js) run on the sample data and stand-in server of drishti_gallery-data.js, so the page needs no server and opens
    from the file system too (the maps then cannot read their shapes: a browser refuses file:// reads). The address keeps the state:
-   #mode=docs&c=pivot&tab=api&o={"layout":"terminal"}. window.__gallery is the instance (the browser test drives it). */
+   #mode=docs&c=pivot&tab=api&o={"layout":"terminal"} (and &ex=2 for the third example of the Examples tab: each example has a Copy link button). window.__gallery is the instance (the browser test drives it). */
 (function (root) {
   'use strict';
   const NS = (root.Drishti = root.Drishti || {});
@@ -60,6 +60,7 @@
       this.codeTab = 'element';
       this.docTab = DOC_TABS.some((t) => t[0] === s.tab) ? s.tab : 'examples';
       this.q = '';
+      this.exAt = /^\d+$/.test(s.ex || '') ? { id: this.id, ex: Number(s.ex) } : null;       // a shared link names one example: the page opens on it
       if (s.o && this.demo()) { this.values[this.id] = Object.assign(this.initial(this.demo()), s.o); }
       this.ctx = this.makeContext();
       this.build();
@@ -385,13 +386,21 @@
       (d.examples || [{ title: d.title, values: {} }]).forEach((ex, i) => {
         const v = Object.assign(this.initial(d), ex.values);
         const stage = h(doc, 'div', { cls: 'gx-stage gx-stage-ex', attrs: { 'data-demo': d.id, 'data-example': String(i) } });
-        const card = h(doc, 'article', { cls: 'gx-example', attrs: { 'aria-label': ex.title } }, [h(doc, 'header', { cls: 'gx-ex-head' }, [h(doc, 'h2', { text: ex.title }), h(doc, 'span', { cls: 'gx-sp' }),
+        const card = h(doc, 'article', { cls: 'gx-example', attrs: { 'aria-label': ex.title, id: 'gx-ex-' + i } }, [h(doc, 'header', { cls: 'gx-ex-head' }, [h(doc, 'h2', { text: ex.title }), h(doc, 'span', { cls: 'gx-sp' }),
+          this.E.inputs.button(doc, { label: 'Copy link', action: 'copy-link', title: 'Copy the address of this example', onClick: () => this.copy(this.exampleLink(d, i)) }),
           this.E.inputs.button(doc, { label: 'Open in playground', action: 'open-playground', onClick: () => { this.values[d.id] = v; this.mode = 'playground'; this.render(); } })]), stage,
           h(doc, 'pre', { cls: 'gx-code gx-code-ex', text: this.snippets(d, v).js, attrs: { tabindex: '0', 'aria-label': ex.title + ', JavaScript' } }),
           h(doc, 'footer', { cls: 'gx-ex-foot', text: 'runs in the browser · ' + BADGES[l.server][1] })]);
         panel.appendChild(card);
         this.mountDemo(d, v, stage);
+        if (this.exAt && this.exAt.id === d.id && this.exAt.ex === i) { card.scrollIntoView({ block: 'start' }); }
       });
+    }
+
+    /** The address of one example of the Documentation page, to copy and share: this page, the component, the Examples tab and the example's place. */
+    exampleLink(d, i) {
+      const w = this.doc.defaultView, p = new URLSearchParams({ mode: 'docs', c: d.id, tab: 'examples', ex: String(i) });
+      return w.location.href.split('#')[0] + '#' + p.toString();
     }
 
     typeTable(t) {

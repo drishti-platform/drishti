@@ -188,12 +188,13 @@ const bars = {
 /* ---- gauge: a level out of a maximum ---- */
 const gauge = {
   paint(body, panel, ctx) {
-    const doc = ctx.doc, d = panel.data, v = Number(d.value), max = Number(d.max) || 0;
-    const share = max > 0 && isFinite(v) ? Math.max(0, Math.min(1, v / max)) : 0;
+    const doc = ctx.doc, d = panel.data, v = Number(d.value), max = Number(d.max) || 0, min = typeof d.min === 'number' && isFinite(d.min) ? d.min : 0;      // contract 1.7: the dial starts at min
+    const span = max - min, share = span > 0 && isFinite(v) ? Math.max(0, Math.min(1, (v - min) / span)) : 0;
     const text = typeof d.text === 'string' && d.text ? d.text : str(d.value);
-    const meter = h(doc, 'div', { cls: 'dv-gauge', attrs: { role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': str(max), 'aria-valuenow': isFinite(v) ? str(v) : null,
+    const own = typeof d.tone === 'string' && d.tone ? toneClass(d.tone) : '';      // contract 1.7: the server's tone; with none a 1.6 view keeps the dial's own 80 and 100 per cent colours
+    const meter = h(doc, 'div', { cls: 'dv-gauge', attrs: { role: 'meter', 'aria-valuemin': str(min), 'aria-valuemax': str(max), 'aria-valuenow': isFinite(v) ? str(v) : null,
       'aria-valuetext': text, 'aria-label': typeof d.label === 'string' && d.label ? d.label : (panel.title || panel.id) } },
-    [h(doc, 'span', { cls: 'dv-gauge-fill' + (share >= 1 ? ' dv-t-bad' : share >= 0.8 ? ' dv-t-warn' : ' dv-t-accent'), style: { '--dv-share': String(Math.round(share * 1000) / 1000) } })]);
+    [h(doc, 'span', { cls: 'dv-gauge-fill' + (typeof d.tone === 'string' && d.tone ? (own ? ' ' + own : ' dv-t-accent') : share >= 1 ? ' dv-t-bad' : share >= 0.8 ? ' dv-t-warn' : ' dv-t-accent'), style: { '--dv-share': String(Math.round(share * 1000) / 1000) } })]);
     const box = h(doc, 'div', { cls: 'dv-gauge-box' }, [h(doc, 'div', { cls: 'dv-gauge-text', text: text }), meter,
       typeof d.label === 'string' && d.label ? h(doc, 'div', { cls: 'dv-metric-caption', text: d.label }) : null]);
     body.appendChild(box);

@@ -75,6 +75,12 @@ export interface GridViewOptions {
   pinnedTopRows?: Record<string, any>[];
   pinnedBottomRows?: Record<string, any>[];
   stickyGroups?: boolean;
+  groupFooters?: boolean;
+  groupFooterLabel?: string;
+  groupDisplay?: ('first' | 'wide');
+  grandTotalRow?: ('top' | 'bottom');
+  grandTotal?: Record<string, any>;
+  grandTotalLabel?: string;
   getRowClass?: ((a0: Record<string, any>) => string | null);
   getRowData?: ((a0: Record<string, any>) => Record<string, any> | null);
   chrome?: boolean;

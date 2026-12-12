@@ -21,6 +21,7 @@ import com.ash.drishtiplatform.api.analytics.preview.CellKey;
 import com.ash.drishtiplatform.api.analytics.preview.CellSet;
 import com.ash.drishtiplatform.api.analytics.preview.Dim;
 import com.ash.drishtiplatform.engines.analytics.formula.FormulaFunction;
+import com.ash.drishtiplatform.engines.analytics.functions.SqlForm;
 import com.ash.drishtiplatform.engines.analytics.sql.GroupingSetsCompiler;
 import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
@@ -291,12 +292,12 @@ public final class BiAggregate {
                 }
                 int k = nd + 2;
                 for (FunctionCall fc : calls) {
-                    int n = fc.fn().sqlState(fc.inputs().stream().map(x -> "x").toList()).size();
+                    int n = SqlForm.state(fc.fn(), fc.inputs().stream().map(x -> "x").toList()).size();
                     Object[] parts = new Object[n];
                     for (int j = 0; j < n; j++) {
                         parts[j] = cols.get(k++).values()[row];
                     }
-                    Double v = masked.contains(fc.id()) ? null : fc.fn().finish(fc.fn().fromSql(parts));
+                    Double v = masked.contains(fc.id()) ? null : fc.fn().finish(SqlForm.fromSql(fc.fn(), parts));
                     out.add(v);
                 }
                 rows.get(s).add(out);

@@ -58,7 +58,7 @@ export declare class FilterRefused {
 /** The names of the server's marks: the only place this library spells them (a renamed mark is one line). */
 export declare const MARK_NAMES: any;
 /** The marks of an answer, normalised and frozen. */
-export declare function marksOf(a: Record<string, any> | null): Readonly<{ version: { epoch: number; seq: number } | null; partial: boolean; cap: number | null; rowsSeen: number | null; cut: string | null; reason: string | null; why: string | null; order: string | null; thinned: boolean; thinnedIn: number | null; thinnedOut: number | null; method: string | null; rule: string | null; historical: boolean; stale: boolean; liveOnly: boolean; staleSince: number | null; asOf: string | null; notices: string[] }>;
+export declare function marksOf(a: Record<string, any> | null): Readonly<{ version: { epoch: number; seq: number } | null; partial: boolean; cap: number | null; rowsSeen: number | null; cut: string | null; reason: string | null; why: string | null; order: string | null; thinned: boolean; thinnedIn: number | null; thinnedOut: number | null; method: string | null; rule: string | null; asOf: string | null; staleSince: number | null; count: number | null; highlighted: string[]; historical: boolean; stale: boolean; liveOnly: boolean; notices: string[] }>;
 /** The marks with some fields changed (a stale mark set by the coordinator, a partial mark set by the frame when it windows an entry). */
 export declare function withMarks(marks: Record<string, any>, change: Record<string, any>): Record<string, any>;
 /** Whether two answers are of one snapshot (the same epoch and seq): what makes the figures of one brush agree. */

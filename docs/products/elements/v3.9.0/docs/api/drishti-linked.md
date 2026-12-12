@@ -18,7 +18,7 @@
 
 Linked and live: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels' brushes and asks the server for every figure again, the page clock (as-of follow, fixed or a date), the partial, thinned and stale marks, and the marks drawn as pills with popovers (the linked painter a view takes)
 
-Bundle `elements/drishti-linked/drishti_linked.js`, global `Drishti.elements.linked`, declarations `elements/drishti-linked/drishti-linked.d.ts`; layer 3, stability stable, since 3.9.0, bundle 66,611 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-linked/drishti_linked.js`, global `Drishti.elements.linked`, declarations `elements/drishti-linked/drishti-linked.d.ts`; layer 3, stability stable, since 3.9.0, bundle 66,849 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -216,9 +216,9 @@ The marks of an answer, normalised and frozen.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `a` | `?Object` | an answer: the server's marks in `a.marks` (or the same names flat on `a`), and {version, historical, stale, staleSince?, asOf?, liveOnly, asOfNotices?} on `a` |
+| `a` | `?Object` | an answer: the server's marks in `a.marks` (or the same names flat on `a`), and {version, historical, stale, liveOnly, asOfNotices?} on `a` |
 
-Returns `Readonly&lt;{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, historical: boolean, stale: boolean, liveOnly: boolean, staleSince: ?number, asOf: ?string, notices: string[]}&gt;`: staleSince: when the last good answer came (ms); asOf: the past date the page shows.
+Returns `Readonly&lt;{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, asOf: ?string, staleSince: ?number, count: ?number, highlighted: string[], historical: boolean, stale: boolean, liveOnly: boolean, notices: string[]}&gt;`.
 
 ### `withMarks(marks, change)`
 

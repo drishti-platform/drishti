@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository.
  */
-/* The marks an answer carries. The server's own are {partial, thinned, thinnedIn, thinnedOut, method, rule, cap, rowsSeen, cut, reason, why, order}, in
+/* The marks an answer carries. The server's own are {partial, thinned, thinnedIn, thinnedOut, method, rule, cap, rowsSeen, cut, reason, why, order, asOf, staleSince (epoch ms), count, highlighted (labels)}, in
    the answer's `marks` (/pivot/chart, /pivot/rows, the m4 detail); the page adds {version: {epoch, seq}, historical, stale, liveOnly, asOfNotices} beside
    them. They are read as given: the browser never infers a mark from the rows it holds, and the server's `cut`, `rule` and `why` are words shown as
    given, never re-worded. A panel shows them in its status line. An official or sign-off figure is refused when an answer is partial or thinned, never
@@ -22,16 +22,17 @@
 /** The names of the server's marks: the only place this library spells them (a renamed mark is one line). */
 export const MARK_NAMES = Object.freeze({
   partial: 'partial', thinned: 'thinned', thinnedIn: 'thinnedIn', thinnedOut: 'thinnedOut', method: 'method', rule: 'rule', cap: 'cap', rowsSeen: 'rowsSeen',
-  cut: 'cut', reason: 'reason', why: 'why', order: 'order'
+  cut: 'cut', reason: 'reason', why: 'why', order: 'order', asOf: 'asOf', staleSince: 'staleSince', count: 'count', highlighted: 'highlighted'
 });
 
 const text = (x) => (typeof x === 'string' ? x : null);
 const count = (x) => (typeof x === 'number' ? x : null);
+const labels = (x) => (Array.isArray(x) ? x.map(String) : []);
 
 /**
  * The marks of an answer, normalised and frozen.
- * @param {?Object} a an answer: the server's marks in `a.marks` (or the same names flat on `a`), and {version, historical, stale, staleSince?, asOf?, liveOnly, asOfNotices?} on `a`
- * @returns {Readonly<{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, historical: boolean, stale: boolean, liveOnly: boolean, staleSince: ?number, asOf: ?string, notices: string[]}>} staleSince: when the last good answer came (ms); asOf: the past date the page shows
+ * @param {?Object} a an answer: the server's marks in `a.marks` (or the same names flat on `a`), and {version, historical, stale, liveOnly, asOfNotices?} on `a`
+ * @returns {Readonly<{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, asOf: ?string, staleSince: ?number, count: ?number, highlighted: string[], historical: boolean, stale: boolean, liveOnly: boolean, notices: string[]}>}
  */
 export function marksOf(a) {
   a = a || {};
@@ -51,11 +52,13 @@ export function marksOf(a) {
     thinnedOut: count(s[N.thinnedOut]),
     method: text(s[N.method]),
     rule: text(s[N.rule]),
+    asOf: text(s[N.asOf]),
+    staleSince: count(s[N.staleSince]),
+    count: count(s[N.count]),
+    highlighted: labels(s[N.highlighted]),
     historical: !!a.historical,
     stale: !!a.stale,
     liveOnly: !!a.liveOnly,
-    staleSince: count(a.staleSince),
-    asOf: text(a.asOf),
     notices: Array.isArray(a.asOfNotices) ? a.asOfNotices.map(String) : (Array.isArray(a.notices) ? a.notices.map(String) : [])
   });
 }

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The gleif pack's own fragment (RACHANA_REFERENCE.md 3a), hand-written, used as { use: gleif/entity-list@1 }.
-rachana: 1.6
+rachana: 1.7
 fragment: entity-list
 version: 1
 description: "Legal entities as a table whose rows, clicked, fire open with the entity's LEI: the master of an entity screen."

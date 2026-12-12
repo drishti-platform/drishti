@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-rachana: 1.6
+rachana: 1.7
 sutra: news-topic
 version: 1
 libraries: [core@1]

@@ -2137,7 +2137,7 @@ GREEN  repo config/packs/      <your folder>/config/packs
 GREEN  configured directories  none of DRISHTI_DELTA_ROOT, DRISHTI_FILES_ROOT, DRISHTI_PACKS_INSTALLED is set
 GREEN  port 18480              in use by Drishti: status UP
 GREEN  port 17480              in use by Drishti: answers 404 on /actuator/health, as the Drishti console does
-YELLOW server                  http://localhost:18480: version 2.9.2, java 21.0.12.1, status DEGRADED
+YELLOW server                  http://localhost:18480: version <version>, java 21.0.12.1, status DEGRADED
 GREEN  token                   accepted; this token acts as drishti-dev-admin: scopes bi:write, design:write, loads:write, packs:admin
 doctor: 0 red, 3 yellow
 ```

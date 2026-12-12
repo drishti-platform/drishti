@@ -2327,7 +2327,7 @@ The painter draws into the host's shadow root without its own (`shadow: false`);
 whose policy is `style-src 'self'` needs nothing more: the host hands the painter that sheet (`sheets`) and the painter links no stylesheet.
 ECharts is loaded by the painter when a view first has a chart, through the host's `engine` (the `drishti-render` Trusted Types policy). The
 public entry finds Elements, the console's static files and the sheet from its own address, so the same files work under
-`/embed/v2/render/<version>/`. A GenUI stream's messages are not drawn (GenUI inside Drishti will use the painter's pieces, release i9).
+`/embed/v2/render/<version>/`. A GenUI stream's messages are not drawn.
 `behaviours: 'console'` gives every table the painter's table tools (`tableTools`): a funnel on each column heading (values with counts,
 search, Select all, a number condition) and Chart any table (the rows as shown, opened as a chart in a dialog inside the container).
 

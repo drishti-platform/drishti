@@ -335,10 +335,9 @@ drishti.modules.home=<app install folder>/modules    # ONE folder (a list is not
 drishti.modules.<id>.enabled=true                    # false switches one module off for this run
 ```
 
-`drishti.modules.home` names **one** folder, the one the server's boot reads (`first-party.yaml` is the file of that folder). So an application
-either installs its `.dmod` files into the framework's modules folder (the way an application's own install guide does today) or is run with its own folder that holds the
-framework's packages as well. A modules folder made only of the application's packages beside the framework's is not supported until the setting
-takes a list (an i9f item).
+`drishti.modules.home` names one folder or a comma-joined list of absolute folders, which the server's boot reads in order (each folder has its own
+`first-party.yaml`). So an application either installs its `.dmod` files into the framework's modules folder (the way an application's own install guide does) or
+keeps a modules folder of its own and lists it after the framework's.
 
 ### 1.6c A third-party module and the first-party list
 
@@ -2111,7 +2110,7 @@ Releases are numbered `MAJOR.MINOR.PATCH` and tagged `vX.Y.Z` on `main` (`git ta
 7. **Tag `main`** with an annotated tag and push it:
 
    ```bash
-   TAG=$(python3 tools/version.py --tag)          # for example v2.9.11.i_5
+   TAG=$(python3 tools/version.py --tag)          # for example v2.9.11.i_10a
    git tag -a "$TAG" -m "Drishti <version>: <headline>" main
    python3 tools/version.py --check "$TAG"        # fails when the tag is not the version file's
    git push origin "$TAG"
@@ -3261,7 +3260,7 @@ module (V1). The fields that matter, in a minimal real manifest:
 
 ```yaml
 format: 1                                   # required, always 1
-id: freight                                 # required: the module id rule (KERNEL_AND_MODULES: lower-case letters, digits, underscores, one letter at least; dashes accepted until i9f); names the folder <id>/<version>
+id: freight                                 # required: the module id rule (KERNEL_AND_MODULES: lower-case letters, digits, underscores, one letter at least); names the folder <id>/<version>
 version: 0.1.0                              # required: a version; a stored version is never rebuilt with other bytes
 title: Freight                              # required
 about: Shipments, lanes and their costs     # required: one line

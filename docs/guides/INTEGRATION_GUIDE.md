@@ -737,7 +737,7 @@ pinned to an old version tells you to move the pin.
 **Renderer 3.5.1.** Every panel is drawn by Drishti Elements' painter (`drishti-views`); the API, the options, the events, the element
 attributes and the contract are the same. What you may see: the painter's look (its title line, freshness line and function keys, a
 filter box and pages on long tables, a Data table under each chart), a dash in an empty cell, a pivot's corner in its fields' own case;
-`behaviours: 'console'` gives the painter's tables their tools (column funnels, Chart any table, in the container); the console's nested-pivot grid, drills in place and zoom are the painter's own pivots, trees and tabs; a GenUI stream's messages are not drawn (release i9).
+`behaviours: 'console'` gives the painter's tables their tools (column funnels, Chart any table, in the container); the console's nested-pivot grid, drills in place and zoom are the painter's own pivots, trees and tabs; a GenUI stream's messages are not drawn.
 The `3.1.0` paths are gone (`410` with `DRS-8006` under `/embed/v2/`): pin `3.5.1`.
 
 #### 1.10.4 The npm package layout

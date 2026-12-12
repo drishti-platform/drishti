@@ -1177,10 +1177,10 @@ The contract of Admin → Modules and of `module add / remove / status / list --
 ```json
 {
   "contract": "admin-modules/2",
-  "self": "drishti-main", "kernel": "2.9.11.i9", "counts": {"modules": 10, "…": 0},
+  "self": "drishti-main", "kernel": "2.9.11.i_10a", "counts": {"modules": 10, "…": 0},
   "fingerprint": {"…": "…"}, "nodes": [{"id": "drishti-main", "…": "…", "hostLibraries": {}}],   // hostLibraries: per node, the host libraries of its modules ({module: {library: version, ready, refusal}}; KERNEL_AND_MODULES.md section 4.2.2)
   "modules": [{
-    "id": "acme", "title": "Acme", "installed": true, "enabled": true, "on": true, "loaded": true, "version": "2.9.11.i9",
+    "id": "acme", "title": "Acme", "installed": true, "enabled": true, "on": true, "loaded": true, "version": "1.0.0",
     "state": "loaded", "cells": [{"node": "drishti-main", "state": "loaded", "differs": false}], "problems": [],
     "required": false,                       // + the core: it cannot be removed
     "requiredBy": ["trading"],               // + installed, on modules that require it
@@ -1188,11 +1188,11 @@ The contract of Admin → Modules and of `module add / remove / status / list --
     "removeNote": "required by trading: remove those first"   // + the words, or null
   }],
   "available": [{                            // + packages the module set does not name
-    "id": "esg", "version": "2.9.11.i9", "title": "ESG", "file": "/opt/drishti/modules/esg-2.9.11.i9.dmod", "fileName": "esg-2.9.11.i9.dmod",
+    "id": "esg", "version": "1.0.0", "title": "ESG", "file": "/opt/drishti/modules/esg-1.0.0.dmod", "fileName": "esg-1.0.0.dmod",
     "bytes": 184320, "sha256": "…64 hex…", "short": "5d1c0b6a", "requires": ["market_data"], "addable": true, "problem": null
   }],
   "pending": [{                              // + four-eyes proposals still waiting
-    "id": "mod-3f9a1c7e2b40", "action": "add", "module": "esg", "version": "2.9.11.i9", "file": null, "entitle": "admins",
+    "id": "mod-3f9a1c7e2b40", "action": "add", "module": "esg", "version": "1.0.0", "file": null, "entitle": "admins",
     "reason": "…", "proposedBy": "ana", "proposedAt": "2026-12-06T14:00:00Z", "state": "pending",
     "decidedBy": null, "decidedAt": null, "comment": null
   }],
@@ -1217,7 +1217,7 @@ page shows `install.runtime.says`.
 `POST /api/v1/admin/modules/add` and `/remove` answer:
 
 ```json
-{"contract": "admin-modules/2", "action": "add", "module": "esg", "version": "2.9.11.i9",
+{"contract": "admin-modules/2", "action": "add", "module": "esg", "version": "1.0.0",
  "mode": "applied", "state": "active", "message": "esg is added", "proposal": null}
 ```
 

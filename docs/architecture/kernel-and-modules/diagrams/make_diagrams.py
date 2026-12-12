@@ -305,7 +305,7 @@ def analogy():
     rows = [("kernel", "Drishti kernel (server, console, Elements core, connectors)"), (".ko module", ".dmod module package"),
             ("module ABI · vermagic", "kernel API version · manifest's kernel: range"), ("modinfo", "module.yaml · module info"),
             ("depmod · modprobe", "requires: with version ranges, resolved first"), ("module signing · Secure Boot", "signed .dmod · trusted publishers · licence"),
-            ("insmod · rmmod · lsmod", "module install · remove · list · Admin → Modules"), ("taint", "Health: TAINTED (dev-signed, override …)"),
+            ("insmod · rmmod · lsmod", "module add · remove · list · Admin → Modules"), ("taint", "Health: TAINTED (dev-signed, override …)"),
             ("device drivers", "connectors: the kernel's, bound to kinds"), ("distribution (Debian …)", "distribution file (drishti.finance …)")]
     b = [f'<rect x="24" y="80" width="712" height="34" rx="6" fill="{NAVY}"/>',
          text(40, 102, "Linux", 14, "#ffffff", 700), text(276, 102, "Drishti", 14, "#ffffff", 700)]
@@ -385,7 +385,7 @@ def dev_path():
           ("test", "mvn verify", "unit tests, the kernel harness, the conformance suite (the absence test too)", GREEN),
           ("package", "mvn package", "drishti:validate → compile → test → conformance → assemble the .dmod", AMBER),
           ("sign", "mvn deploy -Prelease", "drishti:sign with the publisher key (HSM), publish .dmod + .sha256", AMBER),
-          ("install", "drishti.py module install", "verify V1–V9 · four eyes · pages live at once · code at the rolling restart", VIOLET)]
+          ("install", "drishti.py module add", "verify V1–V9 · four eyes · pages live at once · code at the rolling restart", VIOLET)]
     b, y = [], 84
     for i, (h, cmd, d, c) in enumerate(st):
         b.append(f'<path d="M24,{y} L130,{y} L148,{y + 30} L130,{y + 60} L24,{y + 60} Z" fill="{c}"/>')

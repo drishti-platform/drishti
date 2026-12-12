@@ -28,7 +28,7 @@
 <text x="276" y="340" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">signed .dmod · trusted publishers · licence</text>
 <rect x="24" y="354" width="712" height="40" fill="#ffffff"/>
 <text x="40" y="380" font-size="14" font-weight="700" fill="#12324f" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">insmod · rmmod · lsmod</text>
-<text x="276" y="380" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">module install · remove · list · Admin → Modules</text>
+<text x="276" y="380" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">module add · remove · list · Admin → Modules</text>
 <rect x="24" y="394" width="712" height="40" fill="#e3eaf3"/>
 <text x="40" y="420" font-size="14" font-weight="700" fill="#12324f" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">taint</text>
 <text x="276" y="420" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">Health: TAINTED (dev-signed, override …)</text>

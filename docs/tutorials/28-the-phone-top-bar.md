@@ -36,19 +36,23 @@ About 10 minutes.
 
 ## Step 1 · Read the row
 
-**In the UI.** Open `/home` in the narrow window. The top bar is one row, 52 pixels high: the menu button at the left; the page you are on (`Views › Your Home`) with a second line (`Live · 2026-12-11`); a **Live** chip; the more button (three dots).
+**In the UI.** Open `/t` (the terminal) in the narrow window. The top bar is one row, 52 pixels high: the menu button at the left; the page you are on (`Views › Terminal`) with a second line (`Live · 2026-12-11`); a **Live** chip; the more button (three dots).
 
-*Screenshot needed: the phone top bar: the menu button, the page and its as-of line, the Live chip and the more button.*
+![The phone top bar at 390 pixels: the menu button, Views › Terminal with Live · 2026-12-11 under it, the Live chip and the more button](img/t28-bar/01-the-row.jpg)
+
+*The one row, in the Simple theme at 390 pixels.*
 
 **You should see** only that row; the five desktop menus are not in it. **On the command line** there is nothing to run: the bar is drawn by the console.
 
 ## Step 2 · Go to a page
 
-**In the UI.** Tap the menu button. A sheet opens under the bar with every menu as a heading and its items in 44 pixel rows; the page you are on is marked, and the rest of the page is dimmed under a scrim. Tap **Compare**.
+**In the UI.** Tap the menu button. A sheet opens under the bar with every menu as a heading and its items in 44 pixel rows; the page you are on is marked, and the rest of the page is dimmed under a scrim. Tap **Pivot**.
 
-*Screenshot needed: the navigation sheet: the menus as headings, the current page marked.*
+![The navigation sheet: the Views menu as a heading with its items in tall rows, Terminal marked as the current page, the rest of the page dimmed under a scrim](img/t28-bar/02-navigation-sheet.jpg)
 
-**You should see** the Compare page, the sheet closed and the title line saying `Views › Compare`.
+*The navigation sheet: the menu's items in 44 pixel rows, the current page marked, the page behind it dimmed.*
+
+**You should see** the Pivot page, the sheet closed and the title line saying `Views › Pivot`.
 
 ## Step 3 · Pause live updates
 
@@ -60,7 +64,9 @@ About 10 minutes.
 
 **In the UI.** Tap the more button. The second sheet holds the **As of** date with **Go** and **Previous day**, one button per theme, **Search**, and your name with *My account*, *Settings* and *Sign out* (when sign-in is on). Tap **Previous day**: the page opens for the business day before the picked one (a weekend or a holiday is rolled back by the server). Open the sheet again and tap a theme: the page changes theme at once.
 
-*Screenshot needed: the more sheet: As of with Go and Previous day, themes, Search, the account.*
+![The more sheet: the As of date with Go and Previous day, one button per theme, Search, and the account with My account, Settings and Sign out](img/t28-bar/03-more-sheet.jpg)
+
+*The more sheet: the business day, the themes, Search and the account.*
 
 **You should see** the as-of line change to the earlier day, and the Live chip say **Paused**: a past day is not live ([Business dates](../guides/USER_GUIDE.md#business-dates-live-or-a-day-in-the-past)).
 

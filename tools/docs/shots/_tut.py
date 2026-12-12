@@ -148,3 +148,11 @@ def light(c: Ctx) -> None:
         return
     c.page.context.add_init_script("try { localStorage.setItem('drishti.theme', 'light'); } catch (e) {}")
     c._light = True
+
+
+def simple(c: Ctx) -> None:
+    """The Simple theme for every page this browser opens from now on: the theme the i10 pictures are taken in (Elements' `drishti.theme` key)."""
+    if getattr(c, "_simple", False):
+        return
+    c.page.context.add_init_script("try { localStorage.setItem('drishti.theme', 'simple'); } catch (e) {}")
+    c._simple = True

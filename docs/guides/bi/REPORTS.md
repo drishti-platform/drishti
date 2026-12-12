@@ -921,7 +921,19 @@ bookmarks:
 
 Open the report, tap a bar: you should see a card with the number of economies of that region, with **Drill through** and **Close**. Press `Esc`: it closes and the bar has the focus. Open the star in the header and choose `Europe only`: the page filters as for a slicer. There is no command-line form of the card (it is a screen); the figure it shows is the same as `drishti.py bi mq --model world-economics@1 --select economies.REGION_NAME --measures "Economies"`.
 
-Screenshots needed (`tools/docs/shots/t10.py`, a new shot): the card on a wide screen, the card as a sheet at 390 px, the open star menu.
+![The card of a mark on a wide screen](img/report-tooltip-card.jpg)
+
+*The card on a wide screen, anchored to the mark.*
+
+![The card as a bottom sheet at 390 px](img/report-card-sheet.jpg)
+
+*The card as a sheet at 390 px.*
+
+![The open star menu](img/report-star-menu.jpg)
+
+*The open star menu.*
+
+(`tools/docs/shots/i10b.py` takes these pictures.)
 
 ### Step 10 · On a phone
 

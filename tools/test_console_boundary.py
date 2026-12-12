@@ -28,6 +28,15 @@ import console_boundary as cb  # noqa: E402
 pytestmark = pytest.mark.static
 
 
+def test_the_walk_skips_the_generated_sdk_folder_at_the_root_only(tmp_path, monkeypatch):
+    (tmp_path / "sdk" / "x").mkdir(parents=True)
+    (tmp_path / "sdk" / "x" / "gen.py").write_text("x = 1\n")
+    (tmp_path / "core" / "sdk").mkdir(parents=True)
+    (tmp_path / "core" / "sdk" / "own.py").write_text("x = 1\n")
+    monkeypatch.setattr(cb, "ROOT", tmp_path)
+    assert [p.relative_to(tmp_path).as_posix() for p in cb._walk(tmp_path, (".py",))] == ["core/sdk/own.py"]
+
+
 def test_the_console_boundary_holds_no_new_reach_and_the_baseline_is_today():
     bad = cb.problems(cb.found(), cb.baseline())
     assert not bad, "\n".join(bad)

@@ -1,0 +1,50 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-views's makers part: the live chart panel (Rachana 1.7 chart `last`): the toolbar over the chart, the stale banner and the grey line of a feed that
+   stopped. Colours are theme tokens. */
+.dv-live-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-6); margin: 0 0 var(--d-sp-6); }
+.dv-live-gap { flex: 1 1 auto; }
+.dv-live-wins { display: inline-flex; border: 1px solid var(--d-border); border-radius: var(--d-radius-control); overflow: hidden; }
+.dv-live-win { border: 0; background: var(--d-surface); color: var(--d-ink); font: inherit; font-size: var(--d-fs-12); padding: var(--d-sp-4) var(--d-sp-8); min-height: 2rem; cursor: pointer; }
+.dv-live-win + .dv-live-win { border-left: 1px solid var(--d-border); }
+.dv-live-win[aria-pressed='true'] { background: var(--d-accent); color: var(--d-on-accent, #fff); }
+.dv-live-pause { border: 1px solid var(--d-border); background: var(--d-surface); color: var(--d-ink); border-radius: var(--d-radius-control); font: inherit; font-size: var(--d-fs-12); padding: var(--d-sp-4) var(--d-sp-8); min-height: 2rem; cursor: pointer; }
+.dv-live-win:focus-visible, .dv-live-pause:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dv-live-stale { margin: 0 0 var(--d-sp-6); padding: var(--d-sp-4) var(--d-sp-8); border: 1px solid var(--d-border); border-radius: var(--d-radius-control); color: var(--d-muted); font-size: var(--d-fs-12); }
+.dv-live-stale.dv-hide { display: none; }
+.dv-live-grey { filter: grayscale(1) opacity(0.65); }
+@media (max-width: 600px) { .dv-live-bar { gap: var(--d-sp-4); } .dv-live-win, .dv-live-pause { min-height: 2.75rem; } }
+/* The explorer (Rachana 1.7 `pivot` on a live or grid panel): the field bar, the Grid / Chart / Both switch, the chart of the pivot. */
+.dv-ex-bar { margin: 0 0 var(--d-sp-6); }
+.dv-ex-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-6); margin: 0 0 var(--d-sp-6); }
+.dv-ex-gap { flex: 1 1 auto; }
+.dv-ex-switch { display: inline-flex; border: 1px solid var(--d-border); border-radius: var(--d-radius-control); overflow: hidden; }
+.dv-ex-view { border: 0; background: var(--d-surface); color: var(--d-ink); font: inherit; font-size: var(--d-fs-12); padding: var(--d-sp-4) var(--d-sp-8); min-height: 2rem; cursor: pointer; }
+.dv-ex-view + .dv-ex-view { border-left: 1px solid var(--d-border); }
+.dv-ex-view[aria-pressed='true'] { background: var(--d-accent); color: var(--d-on-accent, #fff); }
+.dv-ex-fields { border: 1px solid var(--d-border); border-radius: var(--d-radius-control); padding: var(--d-sp-4) var(--d-sp-8); background: var(--d-surface); }
+.dv-ex-fields > summary { cursor: pointer; font-size: var(--d-fs-12); color: var(--d-muted); }
+.dv-ex-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-4); margin: var(--d-sp-4) 0; }
+.dv-ex-label { min-width: 4.5rem; font-size: var(--d-fs-12); color: var(--d-muted); }
+.dv-ex-chip { display: inline-flex; align-items: center; border: 1px solid var(--d-border); border-radius: var(--d-radius-control); background: var(--d-bg); }
+.dv-ex-chipname, .dv-ex-chipx { border: 0; background: transparent; color: var(--d-ink); font: inherit; font-size: var(--d-fs-12); padding: var(--d-sp-4) var(--d-sp-6); min-height: 2rem; cursor: pointer; }
+.dv-ex-chipx { color: var(--d-muted); border-left: 1px solid var(--d-border); }
+.dv-ex-view:focus-visible, .dv-ex-chipname:focus-visible, .dv-ex-chipx:focus-visible, .dv-ex-add:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dv-ex-add { font: inherit; font-size: var(--d-fs-12); min-height: 2rem; border: 1px dashed var(--d-border); border-radius: var(--d-radius-control); background: var(--d-surface); color: var(--d-ink); }
+.dv-ex-note { margin: var(--d-sp-4) 0 0; }
+.dv-ex-chart { min-height: 260px; margin-top: var(--d-sp-6); }
+.dv-ex-chart.dv-hide, .dv-ds-host.dv-hide { display: none; }
+@media (max-width: 600px) { .dv-ex-view, .dv-ex-chipname, .dv-ex-chipx, .dv-ex-add { min-height: 2.75rem; } }

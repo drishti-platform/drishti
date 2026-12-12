@@ -91,6 +91,13 @@ export function normalizeView(view) {
   return v;
 }
 
+/** @private the sort as the server takes it: the order by a column of the pivot (`column`) is the browser's, applied to the answer */
+function serverSort(sort) {
+  const out = {};
+  Object.keys(sort || {}).forEach((d) => { const s = sort[d]; out[d] = s && s.column !== undefined ? { by: s.by, desc: !!s.desc } : s; });
+  return out;
+}
+
 /**
  * The body of a server pivot request (POST /api/pivot/query on the console): {view} in the server's PivotView shape. Only the server's
  * fields go (valueFilters are the browser's).
@@ -102,7 +109,7 @@ export function serverRequest(view, o) {
   const v = normalizeView(view);
   const values = o && o.only ? v.values.filter((x) => o.only.indexOf(valueLabel(x)) >= 0) : v.values;
   const out = { rows: v.rows, columns: v.columns, values: values.map((x) => Object.assign({ measure: x.measure }, x.as ? { as: x.as } : {}, x.showAs ? { showAs: x.showAs } : {})),
-    filters: v.filters, expanded: v.expanded, expandTo: v.expandTo, sort: v.sort, top: v.top, subtotals: v.subtotals };
+    filters: v.filters, expanded: v.expanded, expandTo: v.expandTo, sort: serverSort(v.sort), top: v.top, subtotals: v.subtotals };
   ['source', 'date', 'asOf', 'options', 'currency', 'slicers'].forEach((k) => { if (v[k] !== undefined) { out[k] = v[k]; } });
   return { view: out };
 }
@@ -164,6 +171,27 @@ export class PivotState {
       if (view.expandTo) { this.expandTo = { rows: view.expandTo.rows || 1, columns: view.expandTo.columns || 1 }; }
       (view.expanded || []).forEach((e) => this.open[e.axis === 'columns' ? 'columns' : 'rows'].set(keyOf(e.path.map((p) => p[1])), e));
     }
+  }
+
+  /**
+   * The state as plain data, to cross a message to a worker (PivotState.fromPlain makes it again).
+   * @returns {{expandTo: Object, open: Array, closed: Object}}
+   */
+  toPlain() {
+    const o = (m) => Array.from(m.entries());
+    return { expandTo: Object.assign({}, this.expandTo), open: { rows: o(this.open.rows), columns: o(this.open.columns) }, closed: { rows: Array.from(this.closed.rows), columns: Array.from(this.closed.columns) } };
+  }
+
+  /**
+   * A state made again from toPlain's data.
+   * @param {Object} p
+   * @returns {PivotState}
+   */
+  static fromPlain(p) {
+    const s = new PivotState();
+    s.expandTo = Object.assign({ rows: 1, columns: 1 }, p.expandTo);
+    ['rows', 'columns'].forEach((a) => { s.open[a] = new Map(p.open[a]); s.closed[a] = new Set(p.closed[a]); });
+    return s;
   }
 
   /**

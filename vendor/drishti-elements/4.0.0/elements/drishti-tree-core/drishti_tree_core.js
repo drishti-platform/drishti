@@ -370,6 +370,10 @@
       return el;
     }
     function nodeColour(c, n) {
+      if (c.toneField) {                                                     // the server's conditional colour (Tree.toneBy): the node's tone word; a row without a known word falls back below
+        const w = n.values && n.values[c.toneField] !== undefined && n.values[c.toneField] !== null ? n.values[c.toneField] : n.data ? n.data[c.toneField] : null;
+        if (typeof w === 'string' && c.theme.tones && c.theme.tones[w]) { return toneColour(c.theme, w); }
+      }
       const m = c.colourBy && c.model.measure(c.colourBy);
       if (m && m.bar && m.bar.status) { const t = statusTone(n, m.bar); if (t) { return toneColour(c.theme, t); } return c.theme.nodata; }
       const kinds = c.kinds || (c.kinds = Array.from(new Set(c.model.all().map((x) => x.kind))));
@@ -772,7 +776,7 @@
           return;
         }
         if (this.grid) { this.grid.destroy(); this.grid = null; }
-        const doc = this.doc, c = { model: this.model, theme: this.theme, text: (f, v) => this.text(f, v), selected: this.selected, hits: this.hits, colourBy: this.colourBy,
+        const doc = this.doc, c = { model: this.model, theme: this.theme, text: (f, v) => this.text(f, v), selected: this.selected, hits: this.hits, colourBy: this.colourBy, toneField: this.o.toneField || null,
           shown: this.shown, sizeBy: this.sizeBy, focus: this.focus, editing: this.editing, status: { field: this.o.statusField || 'status', tones: this.o.statusTones || {} } };
         this.view.textContent = '';
         try {

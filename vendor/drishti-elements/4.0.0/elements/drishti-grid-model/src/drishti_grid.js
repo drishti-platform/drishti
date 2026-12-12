@@ -17,7 +17,7 @@
    (wells, open state, the answer: computed in the browser for rows in the page, asked of the server for the rest, non-additive totals
    always the server's), selection, keyboard focus, the viewport, export, copy and the Explain hook. It knows nothing of the DOM or of
    the layout: wells, panel and terminal are shells over the same state (getState carries the layout's name only to give it back). */
-import { EventBus } from '../../drishti-kernel/src/drishti_index.js';
+import { EventBus, need } from '../../drishti-kernel/src/drishti_index.js';
 import { ColumnModel, getValue, formatValue, restrictedWords } from './drishti_columns.js';
 import { Viewport } from './drishti_viewport.js';
 import { SelectionModel, rangeStats, toTsv, rangeCells } from './drishti_selection.js';
@@ -28,6 +28,7 @@ import { resultColumns, cellValue } from './drishti_pivot-answer.js';
 import { GridLive } from './drishti_grid-live.js';
 import { GridEditing } from './drishti_grid-edit.js';
 import { GridModelBase, LAYOUTS, DENSITIES } from './drishti_grid-model-base.js';
+import { parseAdvanced, formatAdvanced, compileAdvanced } from './drishti_advanced-filter.js';
 import { rowModelFor } from './drishti_row-model.js';
 import { rowHeightOf, themeStyle } from './drishti_grid-look.js';
 import { cycleSort } from '../../drishti-values/src/drishti_index.js';
@@ -63,9 +64,14 @@ import { filterTopic } from '../../drishti-kernel/src/drishti_index.js';
  *   pivot offers those its server knows)
  * @property {function(Object): ?(string|Object|function(*, Object): string)} [pivotFormat] a pivot measure's format, given the answer's
  *   measure ({label, id, kind, unit, showAs}); default: its value column's
- * @property {{render: function(Object, Document): (Node|string), height: number, isMaster: function(Object): boolean}} [detail] master-detail rows: a leaf row opens
- *   a detail panel under it (render: the row and the document to the panel's content; height in pixels, default 160; isMaster: which rows have one,
- *   default all); the twisty in the first cell, Alt+Down opens and Alt+Up closes the focused row's; a sort, a filter or a new answer closes them
+ * @property {boolean} [cellFormulas] a cell whose supplied value is text that begins with "=" is a formula of its row (E39: spreadsheet-style arithmetic over the row's
+ *   other columns, NOTIONAL@T7 for another row's; #DIV/0! and the like are values); the part drishti-grid-formula is loaded on first use. A column with `formula` is calculated
+ * @property {{render: function(Object, Document): (Node|string|Promise), load: function(Object, Document): Promise, grid: (Object|function(Object): Object), height: (number|string), maxHeight: number, isMaster: function(Object): boolean}} [detail]
+ *   master-detail rows: a leaf row opens a detail panel under it. The content is render (the row and the document to a Node or text, or a promise of them), load (a promise
+ *   of a Node or text: the panel says Loading until it lands), or grid (a nested grid, {columns, rows: a function of the row | field: the row's own array, default
+ *   "children", maxHeight, options}, its rows at once or by promise); height in pixels (default 160) or "auto" (the content's height, up to maxHeight, 480);
+ *   isMaster: which rows have one, default all. The twisty in the first cell, Alt+Down opens (again: moves into the panel) and Alt+Up closes the focused row's
+ *   (inside the panel, Escape or Alt+Up goes back to the row); a sort, a filter or a new answer closes them
  * @property {function(Object): ?{cls: string, title: string, style: Object<string, string>, before: Node, content: Node, after: (string|Node)}} [decorateCell]
  *   a host's marks on a cell, given its context (cellContext with value and text): classes (a comment, a change since a date), a hover
  *   note, colours (color, background-color, font-weight, font-style: a conditional format), a node before the figure (an icon), a node
@@ -85,6 +91,12 @@ import { filterTopic } from '../../drishti-kernel/src/drishti_index.js';
  * @property {number} [groupDefaultExpanded=0] groups and tree nodes open down to this level (-1: all)
  */
 
+/** @private E12: the row-number column (option rowNumbers): pinned left, the view position of each row, a handle that selects the row's cells */
+function rowNumberColumn() {
+  return { id: '__rownum', field: '__rownum', header: '#', rowNumber: true, system: true, pinned: 'left', width: 48, minWidth: 36, sortable: false, filterable: false,
+    resizable: false, enableRowGroup: false, enablePivot: false, enableValue: false, aggFunc: null, additive: false, type: 'text' };
+}
+
 /**
  * The grid model.
  */
@@ -96,7 +108,8 @@ export class GridModel extends GridModelBase {
     this.o = o;
     /** @type {EventBus} changed {what}: rows, columns, selection, focus, pivot, state; pivotError {error} */
     this.events = new EventBus();
-    this.columns = new ColumnModel(o.columns);
+    this.columns = new ColumnModel(o.rowNumbers ? [rowNumberColumn()].concat(o.columns) : o.columns);
+    if (Array.isArray(o.columnGroupsClosed)) { this.columns.setClosedGroups(o.columnGroupsClosed); }
     this.layout = LAYOUTS.indexOf(o.layout) >= 0 ? o.layout : 'wells';
     this.density = DENSITIES[o.density] ? o.density : 'compact';
     /** @type {?number} a row height of any size in px (E38), or null: the density's */
@@ -105,6 +118,7 @@ export class GridModel extends GridModelBase {
     this.theme = o.theme ? Object.assign({}, o.theme) : {};
     themeStyle(this.theme);
     this.rowModel = rowModelFor(o, this.columns);
+    if (this.wantsFormulas()) { this.askFormulas(); }       // E39: the lazy part makes the calculated columns work, then the grid draws again
     this.serverSide = !!o.datasource;
     this.viewport = new Viewport({ rowHeight: this.rowHeightPx || DENSITIES[this.density] });
     this.selection = new SelectionModel({ mode: o.rowSelection });
@@ -135,6 +149,7 @@ export class GridModel extends GridModelBase {
     this.rowModel.events.on('loadFailed', (p) => this.live.emit('blockFailed', p));
     const colEvent = { order: 'columnMoved', width: 'columnResized', pinned: 'columnPinned', visible: 'columnVisible' };
     this.columns.events.on('changed', (p) => {
+      if (p.what === 'columns' && !this.formulaAsk && this.wantsFormulas()) { this.askFormulas(); }
       this.events.emit('changed', { what: 'columns' });
       if (colEvent[p.what]) { const c = this.columns.get(p.id); this.live.emit(colEvent[p.what], { colId: p.id, width: c && c.width, pinned: c && c.pinned, visible: c && !c.hidden }); }
     });
@@ -145,6 +160,18 @@ export class GridModel extends GridModelBase {
     this.wells.events.on('changed', () => { if (this.pivotMode) { this.runPivot(); } });
     this.viewport.setRowCount(this.rowCount());
   }
+
+  /** @private loads drishti-grid-formula (on the page; in Node it is imported) and attaches it to the columns as they are now */
+  askFormulas() {
+    if (!this.formulaAsk) {
+      this.formulaAsk = need('grid.formula', 'formula').then((p) => { this.formulaPart = p; p.attach(this); }, () => {});
+      this.columns.events.on('changed', (e) => { if (e && e.what === 'columns' && this.formulaPart && this.wantsFormulas()) { this.formulaPart.attach(this); } });
+    }
+    return this.formulaAsk;
+  }
+
+  /** @private whether any column has a formula, or cell formulas are on */
+  wantsFormulas() { return !!(this.o.cellFormulas || this.columns.all().some((c) => c.formula)); }
 
   /**
    * Which row model the grid holds and why: {requested, name, reason} (shown in the grid's about).
@@ -213,6 +240,7 @@ export class GridModel extends GridModelBase {
   cellValue(r, c) {
     const row = this.rowAt(r), col = this.shownColumns()[c];
     if (!row || !col) { return undefined; }
+    if (col.rowNumber) { return row.kind === 'leaf' || row.kind === 'pivot' || row.tree ? r + 1 : null; }          // E12: the row's place in the view
     if (row.kind === 'pivot') {
       if (col.rowHeader) { return row.entry.label; }
       if (row.entry.kind === 'header') { return null; }
@@ -221,7 +249,7 @@ export class GridModel extends GridModelBase {
     if (row.tree && c === 0) { return row.treeKey; }
     if (row.kind === 'group' || row.kind === 'footer') {
       if (c === 0) { return row.value; }
-      if (row.tree && row.row) { return getValue(row.row, col); }
+      if (row.tree && row.row && !row.aggregates) { return getValue(row.row, col); }      // a rolled-up node (treeRollup) shows its figures
       const agg = row.aggregates || (row.row || {});
       return agg[col.id] !== undefined ? agg[col.id] : null;
     }
@@ -322,6 +350,48 @@ export class GridModel extends GridModelBase {
   setQuickFilter(q) { this.rowModel.setQuickFilter(q); this.live.emit('filterChanged', { quickFilter: q || '' }); }
 
   /**
+   * Sets the advanced filter (E25): a condition over several columns with AND, OR and NOT, as text (`Desk = 'RATES' AND (Qty > 5 OR Qty < -5)`) or a tree
+   * ({join, conditions} / {not, condition} / {column, op, value}); null or an empty text clears it. It narrows the rows beside the column filters.
+   * @param {(string|Object|null)} input
+   * @returns {{ok: boolean, error: ?string, text: string}} a text that is not a filter changes nothing and says why
+   */
+  setAdvancedFilter(input) {
+    if (!this.rowModel.setAdvancedTest) { return { ok: false, error: 'the advanced filter is for the rows in the page', text: this.advancedText() }; }
+    let tree;
+    try {
+      tree = typeof input === 'string' ? parseAdvanced(input, this.columns) : input || null;
+      const test = compileAdvanced(tree, this.columns, (r, c) => this.rowModel.value(r, c));
+      this.advanced = tree;
+      this.rowModel.setAdvancedTest(test);
+    } catch (e) { return { ok: false, error: e.message, text: this.advancedText() }; }
+    this.live.emit('filterChanged', { advancedFilter: this.advancedText() });
+    if (this.pivotMode) { this.runPivot(); }
+    return { ok: true, error: null, text: this.advancedText() };
+  }
+
+  /** The advanced filter's tree (a copy), or null. @returns {?Object} */
+  getAdvancedFilter() { return this.advanced ? JSON.parse(JSON.stringify(this.advanced)) : null; }
+
+  /** The advanced filter as text ('' for none). @returns {string} */
+  advancedText() { return this.advanced ? formatAdvanced(this.advanced, this.columns) : ''; }
+
+  /**
+   * The cells of the rows shown whose text has the words (case and accents ignored), in reading order: what a find in the grid walks.
+   * @param {string} text
+   * @param {number} [limit=100000]
+   * @returns {Array<{row: number, col: number}>}
+   */
+  findCells(text, limit) {
+    const fold = (z) => String(z).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), q = fold(String(text || '').trim());
+    if (!q) { return []; }
+    const R = this.rowCount(), C = this.shownColumns().length, out = [], max = limit || 100000;
+    for (let r = 0; r < R && out.length < max; r++) {
+      for (let c = 0; c < C && out.length < max; c++) { if (fold(this.cellText(r, c)).indexOf(q) >= 0) { out.push({ row: r, col: c }); } }
+    }
+    return out;
+  }
+
+  /**
    * Follows a filter bar (drishti-inputs) or any page part that emits the filter model on a bus under the topic 'ui.filter.<channel>': each payload's
    * filters on this grid's columns (by id or field) become its filter model, and its quick filter the grid's; filters on fields this
    * grid has not are left out.
@@ -398,7 +468,7 @@ export class GridModel extends GridModelBase {
    * Whether the grid has master-detail rows (GridOptions.detail).
    * @returns {boolean}
    */
-  detailEnabled() { return !!(this.o && this.o.detail && typeof this.o.detail.render === 'function'); }
+  detailEnabled() { const d = this.o && this.o.detail; return !!(d && (typeof d.render === 'function' || typeof d.load === 'function' || d.grid)); }
 
   /**
    * A key press on the grid: moves the focus, changes the selection and runs the action the layout needs no part in
@@ -475,9 +545,9 @@ export class GridModel extends GridModelBase {
    * @returns {?CellRange}
    */
   selectRowCells(r, mods) {
-    const C = this.shownColumns().length;
-    if (!C || r < 0 || r >= this.rowCount()) { return null; }
-    return this.selectRange(r, 0, r, C - 1, mods);
+    const cols = this.shownColumns(), C = cols.length, first = cols.length && cols[0].rowNumber ? 1 : 0;   // the row-number column is the handle, not a cell of the range
+    if (C <= first || r < 0 || r >= this.rowCount()) { return null; }
+    return this.selectRange(r, first, r, C - 1, mods);
   }
 
   /**

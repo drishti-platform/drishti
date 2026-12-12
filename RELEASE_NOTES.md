@@ -13,13 +13,71 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
-# Drishti 2.9.11.i10b (unreleased): release notes
+# Drishti 2.9.11.i10b: release notes
+
+Release date: 2026-12-12. Tag: `v2.9.11.i_10b`.
+
+*The function release.* i10a moved things; i10b adds what people use. Rūpaka draws reports and the Studio canvas through Rachana's one painter, Rachana 1.8.0 (language level 1.7) and Elements 4.0.0 (the fine libraries; the nine old library names are gone) ship together,
+users bring their own data (declared tables over files under a source root, personal and shared tables, the Add data drawer, Bring your data guides for every kind), the Simple themes join the console, and Drishti Risk 0.2.6 adds the smoothed tail rule of VaR.
+The figures are held: Drishti Banking on this release answers VaR 99% 167,372,692 and expected shortfall 97.5% 210,131,972 on the stack's data. API 1.0.0 follows the i11a breaking release; Drishti API 0.10.0 is pre-1.0.
+
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (this framework) | 2.9.11.i10b | `v2.9.11.i_10b` |
+| Drishti API (module API, engine API and kit, HTTP spec, Python SDK; engine API contract 0.1.3) | 0.10.0 | `v0.10.0` |
+| Drishti AI (optional add-on) | 0.9.0 | `v0.9.0` |
+| Drishti Platform Engines | 0.3.0 | `v0.3.0` |
+| Rachana (language level 1.7) | 1.8.0 | `v1.8.0` |
+| Drishti Elements | 4.0.0 | `v4.0.0` |
+| Drishti Lake | 0.9.6 | `v0.9.6` |
+| Drishti Tools | 1.2.0 | `v1.2.0` |
+| GenUI sample | 1.3.0 | `v1.3.0` |
+| Drishti Rūpaka (the `rupaka` module) | 0.10.0 | `v0.10.0` |
+| Drishti Banking (requires Drishti Risk 0.2.6 and Rūpaka 0.9 or later) | 1.2.0 | `v1.2.0` |
+| Drishti Risk | 0.2.6 | `v0.2.6` |
+| Drishti Genomics | 0.1.3 | `v0.1.3` |
+
+The index repository's `COMPATIBILITY.md` row `i10b` lists the same tags.
+
+## What changes for users
+
+- **Reports and the Studio canvas** are drawn by Rūpaka 0.10.0 through the Sutra painter: data labels and smooth lines, field parameters, matrix cell words, the TEXT view, the report page's card, star and sheet; a histogram is selected by click and shift-click (it has no drag brush).
+- **Your own data.** Files under a source root (an unmanaged lake, `managed: false`) can be declared as tables, shared or personal (`personal:<name>`); the Add data drawer and My data say what a person owns; a role may hold `sources:declare:<root>`; uploading needs `sources:upload`. The Bring your data guides, one for each kind of each pack, have a landing page per pack and an index.
+- **The Simple and Simple dark themes** (twelve themes in all); Elements owns the theme menu; the phone top bar is one slim row.
+- **The live grid shows the server's stale mark** itself; the Rows view offers "Is in a list" and "Is not in a list".
+- **A load without a lake goes to the lake its kind's connector reads** when the kind has one enabled connector (a behaviour change; Lake 0.9.6).
+- **A model query with `top` and `having`** ranks the top N among the groups that pass `having` (before, `top` picked first and `having` filtered after).
+- **First and last by an order column** (`first(x by o)`, `last(x by o)`) in the Analytics engine (Drishti Platform Engines 0.3.0).
 
 ## What changes for operators
 
 - **A fresh install answers for the newest date the data holds.** With no business date configured (`DRISHTI_BUSINESS_TODAY`, `drishti.business-date.today`), the default business date is the newest date any source holds, never later than the clock's today. Set the variable to pin another date; it always wins. A date with no VaR data names the dates the lake holds.
 - **Old cluster file key.** A lake entry that says `systems:` is refused with a message naming `kinds:`.
 - **A console distribution given as a file path** stops the console at start with a message; give the file to the server.
+
+## What changes for developers
+
+- **Drishti API 0.10.0** (pre-1.0; API 1.0.0 follows i11a): `TableScope` and `Freshness.staleSince` in the kernel API; the SQL form of an aggregate function moves to the preview interface `SqlAggFunction` (a plug-in jar built on 0.9.0 with a SQL form must be rebuilt).
+- **Elements 4.0.0**: the nine old library names are removed; a page names the fine libraries (`tools/elements/migrate.py`). **Rachana 1.8.0**: language level 1.7.
+- **An application is a module** on an exact framework revision (`-Drevision=2.9.11.i10b` in its `.mvn/maven.config`); the framework names no application.
+- `tools/api_docs.py check-java` tells a Javadoc outside the repository by its whole path (it no longer crashes), whether or not the Javadoc was built first; the console boundary guard skips the generated root `sdk/` folder.
+
+## Known issues
+
+- **Load-sensitive tools tests.** A handful of the Python tools tests that start a JVM fail on a loaded machine and pass alone; run them one at a time.
+- **The Rūpaka standalone host is not in i10b.** Rūpaka 0.10.0 is the `rupaka` module on a framework (and Banking requires it).
+- **Twelve framework mechanisms are covered only through Banking** (the list is in the Banking repository's `tests/DECISIONS.tsv`).
+- **The Analytics engine is off by default until it is measured** at scale.
+- **`python3 tools/testdata/make_testdata.py --check` fails on a framework-only checkout** (it reads a file of Banking).
+- **Polars tests.** The tests that need Polars are skipped when the test interpreter has none.
+- **Drishti Risk 0.2.6:** when two requests for different currencies need a book at the same moment and the 256 MB market-risk budget is full, the second is refused with HTTP 503 (`DRS-1022`); retry.
+
+## Upgrade steps from i10a
+
+1. Back up the data folder, stop the server, put the new release beside the old, start it on the same data folder. No migration step is run.
+2. Build or install the products in this order: Tools, Rachana, Lake, Drishti API, Drishti AI, Drishti Platform Engines, then this framework (the index repository's `build_all.py` and `clone_all.py --release i10b` do it from the tags).
+3. Rebuild and install the modules (Rūpaka 0.10.0, Banking 1.2.0, Genomics 0.1.3) with `tools/app.py`: a package of i10a does not load on i10b (the revision is stamped).
+4. Plug-ins built on Drishti API 0.9.0 with an aggregate function's SQL form: implement `SqlAggFunction` and rebuild against 0.10.0.
 
 # Drishti 2.9.11.i10a: release notes
 

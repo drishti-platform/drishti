@@ -35,6 +35,7 @@ export interface ColumnDef {
   header?: string;
   type?: ('text' | 'number' | 'date' | 'boolean');
   format?: (string | Record<string, any> | ((a0: any, a1: Record<string, any>) => string));
+  formula?: string;
   valueGetter?: ((a0: Record<string, any>) => any);
   comparator?: ((a0: any, a1: any) => number);
   width?: number;
@@ -45,8 +46,9 @@ export interface ColumnDef {
   sortable?: boolean;
   filterable?: boolean;
   resizable?: boolean;
-  editable?: boolean;
-  editor?: ('text' | 'number' | 'date' | 'select' | 'checkbox' | 'code');
+  editable?: (boolean | ((a0: Record<string, any>, a1: { rowId: string; colId: string; field: string; value: any }) => boolean));
+  editor?: ('text' | 'number' | 'date' | 'select' | 'checkbox' | 'code' | 'largeText' | 'datetime' | string);
+  loadOptions?: ((a0: Record<string, any>) => (any[] | Promise<any[]>));
   codeMode?: string;
   complete?: ((a0: Record<string, any>) => (any[] | Promise<any[]>));
   aggFunc?: string;
@@ -58,6 +60,15 @@ export interface ColumnDef {
   enablePivot?: boolean;
   enableValue?: boolean;
   group?: string;
+  columnGroupShow?: ('open' | 'closed');
+  colSpan?: (number | ((...args: any[]) => any) | { when: (Record<string, any> | any[] | ((...args: any[]) => any)); span: number });
+  movable?: boolean;
+  lockPosition?: boolean;
+  lockPinned?: boolean;
+  tooltip?: (string | ((a0: any, a1: Record<string, any>) => string | null));
+  tooltipField?: string;
+  headerTooltip?: string;
+  rowSpan?: (number | ((...args: any[]) => any) | { when: (Record<string, any> | any[] | ((...args: any[]) => any)); span: number });
   description?: string;
   role?: ('field' | 'measure');
   folder?: string;
@@ -120,7 +131,8 @@ export interface GridOptions {
   serverFuncs?: ((string | { name: string; label: string }))[];
   valueFuncs?: string[];
   pivotFormat?: ((a0: Record<string, any>) => (string | Record<string, any> | ((a0: any, a1: Record<string, any>) => string)) | null);
-  detail?: { render: ((a0: Record<string, any>, a1: Document) => (Node | string)); height: number; isMaster: ((a0: Record<string, any>) => boolean) };
+  cellFormulas?: boolean;
+  detail?: { render: ((a0: Record<string, any>, a1: Document) => (Node | string | Promise<any>)); load: ((a0: Record<string, any>, a1: Document) => Promise<any>); grid: (Record<string, any> | ((a0: Record<string, any>) => Record<string, any>)); height: (number | string); maxHeight: number; isMaster: ((a0: Record<string, any>) => boolean) };
   decorateCell?: ((a0: Record<string, any>) => { cls: string; title: string; style: Record<string, string>; before: Node; content: Node; after: (string | Node) } | null);
   treeData?: boolean;
   getDataPath?: ((a0: Record<string, any>) => string[]);
@@ -208,6 +220,12 @@ export interface Hierarchy {
   title: string;
   levels: { id: string; label: string }[];
 }
+/** Reads the text of an advanced filter into its tree. */
+export declare function parseAdvanced(text: string, columns: { all: (() => Record<string, any>[]) }): Record<string, any> | null;
+/** The text of an advanced filter's tree. */
+export declare function formatAdvanced(tree: Record<string, any> | null, columns: { get: ((a0: string) => Record<string, any>) }): string;
+/** A test of a row from an advanced filter's tree. */
+export declare function compileAdvanced(tree: Record<string, any> | null, columns: { get: ((a0: string) => Record<string, any>) }, value: ((a0: Record<string, any>, a1: Record<string, any>) => any)): ((a0: Record<string, any>) => boolean) | null;
 /** Aggregation functions the browser computes from members (never from other totals). */
 export declare const ADDITIVE_FUNCS: readonly string[];
 /** A column definition with every default filled in. */
@@ -237,6 +255,16 @@ export declare class ColumnModel {
   layout(): { left: Record<string, any>[]; center: Record<string, any>[]; right: Record<string, any>[]; centerOffsets: Float64Array; centerWidth: number; leftWidth: number; rightWidth: number };
   /** Sets a column's width, within its least and most. */
   setWidth(id: string, width: number): number;
+  /** The groups that can open and close: those with a column that says columnGroupShow. */
+  collapsibleGroups(): string[];
+  /** Whether a column group is open (a group nobody closed is open). */
+  isGroupOpen(name: string): boolean;
+  /** Opens or closes a column group (E19): its 'open' columns show or go, its 'closed' columns the other way. */
+  setGroupOpen(name: string, open?: boolean): void;
+  /** The closed groups, to keep (state) or to give back. */
+  getClosedGroups(): string[];
+  /** Gives back the closed groups (every other column group is open). */
+  setClosedGroups(names: string[]): void;
   /** Shows or hides a column. */
   setVisible(id: string, shown: boolean): void;
   /** Pins a column left or right, or unpins it (null). */
@@ -282,6 +310,10 @@ export declare function memberFilters(model: Record<string, Record<string, any>>
 /** The open state of a pivot's nodes, rows and columns: which members are expanded (by path), what level every node is opened to, and the change of either; toView() puts it in a view. A collapsed column group shows only its total. */
 export declare class PivotState {
   constructor(view?: { expanded: any[]; expandTo: Record<string, any> });
+  /** The state as plain data, to cross a message to a worker (PivotState.fromPlain makes it again). */
+  toPlain(): { expandTo: Record<string, any>; open: any[]; closed: Record<string, any> };
+  /** A state made again from toPlain's data. */
+  static fromPlain(p: Record<string, any>): PivotState;
   /** Whether a node is open. */
   isOpen(axis: ('rows' | 'columns'), path: string[]): boolean;
   /** Opens or closes a node. */
@@ -294,6 +326,10 @@ export declare class PivotState {
 }
 /** A pivot of rows the page holds, answered in the server's shape. */
 export declare function pivotLocal(records: Record<string, any>[], view: PivotView, o?: Record<string, any>): Record<string, any>;
+/** Orders the rows of every level by the figure of one pivot column: sort = {dimension: {by: a measure's label, desc, column: a column entry's key}}. A dimension with no `column` (or by "label") is left as the answer has it (the view's own sort did it). A member with no figure goes last whichever way the order runs; an Others row stays last; the grand total rows stay where the answer put them. */
+export declare function sortPivotRows(answer: Record<string, any>, sort?: Record<string, { by: string; desc: boolean; column: string }>): boolean;
+/** Puts the column totals (the total of an open column group, the grand total) before the members they total, or after (the answer's own way). */
+export declare function placeColumnTotals(answer: Record<string, any>, where?: ('before' | 'after')): boolean;
 /** Changes a local pivot's figures for rows that changed (pivotLocal's answer, in place): each changed row's old values out of every cell it is in, its new ones in, by difference: exact for sums, counts and averages. The other cases (a row moved to another member, a min or max, top N, value filters) answer false: compute the pivot again. Non-additive measures are untouched: ask the server again. */
 export declare function pivotApplyUpdates(answer: Record<string, any>, updates: { old: Record<string, any>; value: Record<string, any> }[]): { applied: boolean; cells: string[] };
 /** Puts a server answer's figures into a local answer's pending cells, matched by coordinates; the cells the server did not answer keep their note. Returns how many figures came in. */
@@ -400,6 +436,8 @@ export declare class ClientRowModel {
   rowOf(i: number): Record<string, any>;
   /** The filter and the quick filter as one test of a row. */
   rowTest(): ((a0: Record<string, any>) => boolean) | null;
+  /** The advanced filter's test of a row (E25), or null. */
+  setAdvancedTest(test: ((a0: Record<string, any>) => boolean) | null): void;
   /** The numbers of the rows that pass the filters, in the data's order. */
   matching(): any;
   /** The rows of a range are in (they all are): the contract's ensureRange. */
@@ -611,6 +649,14 @@ export declare class GridModel extends GridModelBase {
   setFilterModel(model: Record<string, Record<string, any>>): void;
   /** Filters by words across the shown columns. */
   setQuickFilter(q: string): void;
+  /** Sets the advanced filter (E25): a condition over several columns with AND, OR and NOT, as text (`Desk = 'RATES' AND (Qty > 5 OR Qty < -5)`) or a tree ({join, conditions} / {not, condition} / {column, op, value}); null or an empty text clears it. It narrows the rows beside the column filters. */
+  setAdvancedFilter(input: (string | Record<string, any> | null)): { ok: boolean; error: string | null; text: string };
+  /** The advanced filter's tree (a copy), or null. */
+  getAdvancedFilter(): Record<string, any> | null;
+  /** The advanced filter as text ('' for none). */
+  advancedText(): string;
+  /** The cells of the rows shown whose text has the words (case and accents ignored), in reading order: what a find in the grid walks. */
+  findCells(text: string, limit?: number): { row: number; col: number }[];
   /** Follows a filter bar (drishti-inputs) or any page part that emits the filter model on a bus under the topic 'ui.filter.<channel>': each payload's filters on this grid's columns (by id or field) become its filter model, and its quick filter the grid's; filters on fields this grid has not are left out. */
   followFilters(bus: import('../drishti-kernel/drishti-kernel').EventBus, o?: { channel: string; source: string }): (() => void);
   /** Groups rows (grid mode). */
@@ -707,6 +753,12 @@ export declare class GridModelBase {
   exportXlsx(o?: { sheetName: string }): Uint8Array;
   /** A workbook of the grid as shown, with the second writer (the lazy part drishti-grid-export, loaded on first use): the grid's own sheet with its styles, a title, merged group headings, formulas, a totals row, list validation and deflate, and any more sheets. */
   exportWorkbook(o?: { sheetName: string; title: string; groups: any[]; totals: (boolean | Record<string, any>); more: Record<string, any>[]; deflate: boolean; borders: boolean }): Promise<Uint8Array>;
+  /** The grid as shown as a PDF (the lazy part drishti-grid-export, loaded on first use): paper, orientation, margins, fit to the page's width or a scale, the heading row on every page, a title, a header and a footer with {page} {pages} {title} {date}. */
+  exportPdf(o?: { paper: string; orientation: string; margins: (number | Record<string, any>); fit: (string | number); fontSize: number; repeatHeader: boolean; gridlines: boolean; title: string; header: Record<string, any>; footer: Record<string, any>; zebra: boolean; dir: string }): Promise<Uint8Array>;
+  /** The page layout a print or PDF of the grid would have: {pages, scale, widths, ...} (drishti-grid-export's layout). */
+  printLayout(o?: Record<string, any>): Promise<Record<string, any>>;
+  /** The print document of the grid as shown (an HTML document with @page, a repeated heading row and rows that do not split), or, with `dialog`, the browser's print dialog. */
+  printGrid(o?: Record<string, any>): Promise<(string | { pages: number })>;
   /** CSV of the grid as shown, with the options of drishti-grid-export (separator, quote all, line ending, decimal comma, no heading). */
   exportCsvWith(o?: Record<string, any>): Promise<string>;
   /** The file the host's server makes of what the grid shows (every row, not the rows in the page): the hook gets the state and the shown columns. */
@@ -779,6 +831,18 @@ export declare class GridEditing {
   commit(cells: { r: number; c: number; value: any }[], source?: string): Promise<EditTransaction>;
   /** Applies prepared edits (by row and column id) as one transaction. */
   apply(edits: CellEdit[], source: string): Promise<EditTransaction>;
+  /** Whether edits are kept as unsaved changes until commitBatch (the option editing.batch). */
+  isBatch(): boolean;
+  /** The unsaved changes: one per cell, from what it held to what it holds now. */
+  batchEdits(rowIds?: string[]): CellEdit[];
+  /** The rows with unsaved changes. */
+  dirtyRows(): string[];
+  /** What is wrong with the unsaved changes, in words: {rowId, colId, field, message} per cell the column's rules refuse in its row as it is now. */
+  batchProblems(rowIds?: string[]): { rowId: any; colId: string; field: string; message: string }[];
+  /** Sends the unsaved changes as one transaction (source batch) to the write-back hook, validated first: a problem sends nothing. */
+  commitBatch(rowIds?: string[]): Promise<EditTransaction>;
+  /** Puts the old values back and forgets the unsaved changes. */
+  discardBatch(rowIds?: string[]): number;
   /** Takes the last transaction back (a new transaction, source undo). */
   undo(): Promise<EditTransaction | null>;
   /** Does the last undone transaction again. */

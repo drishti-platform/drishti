@@ -31,6 +31,7 @@ export { LayoutCanvas } from './drishti_layout-canvas.js';
 export { clamp } from '../../drishti-kernel/src/drishti_index.js';
 export { searchPalette, paletteGroups, entryAttrs, Palette } from './drishti_palette.js';
 export { commonValues, sharedSchema, Inspector } from './drishti_inspector.js';
+export { formatSections, formatValues, formatChange } from './drishti_format-schema.js';
 // the one outline is drishti-tree's TreeOutline
 export { flattenTree, findNode, isWithin, moveNode, TreeOutline as Outline } from '../../drishti-tree-core/src/drishti_index.js';
 export { yamlUnquote, parseYamlTree, yamlGet, yamlPlain, yamlChain, yamlContext } from './drishti_yaml-read.js';

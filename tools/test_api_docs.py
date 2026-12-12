@@ -34,6 +34,16 @@ class JavaCheck(unittest.TestCase):
         page = PAGE.format(desc="", size="")
         self.assertEqual(api_docs.undocumented_in_page(page, "a.Foo"), ["a.Foo", "a.Foo#size()", "a.Foo#<init>(int)"])
 
+    def test_a_javadoc_outside_the_root_is_told_by_its_whole_path_not_a_crash(self):
+        outside = Path("/nonexistent-drishti-api-checkout/java/m/target/apidocs")
+        self.assertEqual(api_docs.shown(outside), outside)
+        self.assertEqual(api_docs.shown(api_docs.ROOT / "kernel" / "x"), Path("kernel/x"))
+        try:
+            problems = api_docs.check_java({"java": [{"module": "drishti-api"}]})     # built or not, the check answers in words
+        except SystemExit:
+            self.skipTest("no drishti-api checkout beside this one (DRISHTI_API_HOME)")
+        self.assertIsInstance(problems, list)
+
     def test_a_package_without_a_description_is_reported(self):
         self.assertEqual(api_docs.undocumented_in_page("<main>no description</main>", "a.b (package)"), ["a.b (package)"])
         ok = '<section class="package-description" id="package-description"><div class="block">The b things.</div></section>'

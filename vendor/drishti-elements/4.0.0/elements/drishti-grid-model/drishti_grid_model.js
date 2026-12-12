@@ -35,6 +35,153 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (__lib) {
   'use strict';
   var __m = {};
+  /* ---- src/drishti_advanced-filter.js ---- */
+  __m["src/drishti_advanced-filter.js"] = (function () {
+    var passes = __lib("drishti-values").passes;
+    const WORD_OPS = { contains: 'contains', startswith: 'startsWith', endswith: 'endsWith', in: 'in' };
+    const SYMBOLS = { '=': 'equals', '==': 'equals', '!=': 'notEquals', '<>': 'notEquals', '>': 'gt', '>=': 'gte', '<': 'lt', '<=': 'lte' };
+    const TEXTS = { equals: '=', notEquals: '!=', gt: '>', gte: '>=', lt: '<', lte: '<=', contains: 'contains', notContains: 'not contains', startsWith: 'startsWith', endsWith: 'endsWith' };
+    function tokens(text) {
+      const out = [], s = String(text);
+      let i = 0;
+      while (i < s.length) {
+        const c = s[i];
+        if (/\s/.test(c)) { i++; continue; }
+        if (c === '(' || c === ')' || c === ',') { out.push({ t: c, v: c, at: i }); i++; continue; }
+        if (c === '\'' || c === '"') {
+          let j = i + 1, v = '';
+          while (j < s.length && s[j] !== c) { v += s[j] === '\\' && j + 1 < s.length ? s[++j] : s[j]; j++; }
+          if (j >= s.length) { throw new Error('a quote opened at ' + (i + 1) + ' is not closed'); }
+          out.push({ t: 'str', v: v, at: i }); i = j + 1; continue;
+        }
+        if (c === '[') {
+          const j = s.indexOf(']', i);
+          if (j < 0) { throw new Error('a [ opened at ' + (i + 1) + ' is not closed'); }
+          out.push({ t: 'field', v: s.slice(i + 1, j), at: i }); i = j + 1; continue;
+        }
+        const sym = /^(==|!=|<>|>=|<=|=|>|<)/.exec(s.slice(i));
+        if (sym) { out.push({ t: 'op', v: sym[1], at: i }); i += sym[1].length; continue; }
+        const w = /^[^\s()=,<>!'"[\]]+/.exec(s.slice(i));
+        if (!w) { throw new Error('unexpected "' + c + '" at ' + (i + 1)); }
+        out.push({ t: 'word', v: w[0], at: i }); i += w[0].length;
+      }
+      return out;
+    }
+    function parseAdvanced(text, columns) {
+      const toks = tokens(text);
+      if (!toks.length) { return null; }
+      const cols = columns.all().filter((c) => !c.system);
+      let p = 0;
+      const peek = () => toks[p], word = (w) => toks[p] && toks[p].t === 'word' && toks[p].v.toLowerCase() === w;
+      const fail = (m) => { throw new Error(m); };
+      const find = (name) => {
+        const n = String(name).toLowerCase();
+        const c = cols.find((x) => String(x.id).toLowerCase() === n) || cols.find((x) => String(x.field).toLowerCase() === n) || cols.find((x) => String(x.header).toLowerCase() === n);
+        if (!c) { fail('no column "' + name + '"'); }
+        return c;
+      };
+      const value = (col) => {
+        const t = toks[p++];
+        if (!t || (t.t !== 'word' && t.t !== 'str')) { return fail('a value is missing' + (t ? ' at ' + (t.at + 1) : ' at the end')); }
+        if (col.type === 'number' && (t.v === '' || isNaN(Number(t.v)))) { fail('"' + t.v + '" is not a number (' + col.header + ')'); }
+        return t.v;
+      };
+      const cond = () => {
+        const f = toks[p++];
+        if (!f || (f.t !== 'word' && f.t !== 'str' && f.t !== 'field')) { return fail('a column is expected' + (f ? ' at ' + (f.at + 1) : ' at the end')); }
+        const col = find(f.v), leaf = { column: col.id };
+        const o = peek();
+        if (!o) { return fail('what to test ' + col.header + ' for is missing'); }
+        if (o.t === 'op') { p++; leaf.op = SYMBOLS[o.v]; leaf.value = value(col); return leaf; }
+        if (word('not')) {
+          p++;
+          if (word('contains')) { p++; leaf.op = 'notContains'; leaf.value = value(col); return leaf; }
+          if (word('in')) { p++; leaf.op = 'notIn'; leaf.values = list(col); return leaf; }
+          return fail('after not: contains or in');
+        }
+        if (word('is')) {
+          p++;
+          const neg = word('not');
+          if (neg) { p++; }
+          if (!word('blank')) { fail('after is: blank or not blank'); }
+          p++; leaf.op = neg ? 'notBlank' : 'blank'; return leaf;
+        }
+        if (word('between')) { p++; leaf.op = 'between'; leaf.value = value(col); if (!word('and')) { fail('between a and b: and is missing'); } p++; leaf.valueTo = value(col); return leaf; }
+        const key = o.t === 'word' ? WORD_OPS[o.v.toLowerCase()] : null;
+        if (!key) { return fail('"' + o.v + '" is not a test (= != > >= < <= contains startsWith endsWith in between is blank)'); }
+        p++;
+        if (key === 'in') { leaf.op = 'in'; leaf.values = list(col); return leaf; }
+        leaf.op = key; leaf.value = value(col); return leaf;
+      };
+      const list = (col) => {
+        if (!peek() || peek().t !== '(') { fail('in ( a, b, ... ): the ( is missing'); }
+        p++;
+        const vs = [];
+        while (peek() && peek().t !== ')') { vs.push(value(col)); if (peek() && peek().t === ',') { p++; } }
+        if (!peek()) { fail('the list is not closed'); }
+        p++;
+        return vs;
+      };
+      const atom = () => {
+        if (peek() && peek().t === '(') {
+          p++;
+          const e = or();
+          if (!peek() || peek().t !== ')') { fail('a ( is not closed'); }
+          p++;
+          return e;
+        }
+        return cond();
+      };
+      const not = () => { if (word('not')) { p++; return { not: true, condition: not() }; } return atom(); };
+      const chain = (next, w) => {
+        const parts = [next()];
+        while (word(w)) { p++; parts.push(next()); }
+        return parts.length === 1 ? parts[0] : { join: w, conditions: parts };
+      };
+      const and = () => chain(not, 'and');
+      const or = () => chain(and, 'or');
+      const tree = or();
+      if (p < toks.length) { fail('"' + toks[p].v + '" at ' + (toks[p].at + 1) + ' does not belong here'); }
+      return tree;
+    }
+    const quote = (v) => (/^-?\d+(\.\d+)?$/.test(String(v)) || /^[A-Za-z_][\w.-]*$/.test(String(v)) ? String(v) : '\'' + String(v).replace(/\\/g, '\\\\').replace(/'/g, '\\\'') + '\'');
+    function formatAdvanced(tree, columns) {
+      const name = (id) => { const c = columns.get(id), h = c ? c.header : id; return /^[A-Za-z_][\w.-]*$/.test(h) ? h : '[' + h + ']'; };
+      const one = (n, top) => {
+        if (!n) { return ''; }
+        if (n.not) { return 'NOT ' + (n.condition && (n.condition.join || n.condition.not) ? '(' + one(n.condition, true) + ')' : one(n.condition, true)); }
+        if (n.join) { const t = n.conditions.map((x) => one(x, false)).join(' ' + n.join.toUpperCase() + ' '); return top ? t : '(' + t + ')'; }
+        const c = name(n.column);
+        if (n.op === 'blank') { return c + ' is blank'; }
+        if (n.op === 'notBlank') { return c + ' is not blank'; }
+        if (n.op === 'between') { return c + ' between ' + quote(n.value) + ' and ' + quote(n.valueTo); }
+        if (n.op === 'in' || n.op === 'notIn') { return c + (n.op === 'notIn' ? ' not in (' : ' in (') + (n.values || []).map(quote).join(', ') + ')'; }
+        return c + ' ' + (TEXTS[n.op] || n.op) + ' ' + quote(n.value);
+      };
+      return one(tree, true);
+    }
+    function compileAdvanced(tree, columns, value) {
+      if (!tree) { return null; }
+      const leaf = (n) => {
+        const col = columns.get(n.column);
+        if (!col) { throw new Error('no column ' + n.column); }
+        const kind = col.type === 'number' ? 'number' : col.type === 'date' ? 'date' : 'text';
+        let f;
+        if (n.op === 'blank' || n.op === 'notBlank') { f = { type: 'blank', op: n.op }; }
+        else if (n.op === 'in' || n.op === 'notIn') { f = { type: 'set', values: n.values || [] }; }
+        else { f = { type: kind, op: n.op, value: n.value, valueTo: n.valueTo }; }
+        const neg = n.op === 'notIn';
+        return (row) => { const ok = passes(value(row, col), f); return neg ? !ok : ok; };
+      };
+      const build = (n) => {
+        if (n.not) { const c = build(n.condition); return (r) => !c(r); }
+        if (n.join) { const parts = n.conditions.map(build); return n.join === 'or' ? (r) => parts.some((f) => f(r)) : (r) => parts.every((f) => f(r)); }
+        return leaf(n);
+      };
+      return build(tree);
+    }
+    return { "parseAdvanced": parseAdvanced, "formatAdvanced": formatAdvanced, "compileAdvanced": compileAdvanced };
+  })();
   /* ---- src/drishti_aggregate.js ---- */
   __m["src/drishti_aggregate.js"] = (function () {
     var aggFunc = __lib("drishti-values").aggFunc;
@@ -72,7 +219,7 @@
     function normalizeColumn(def, index) {
       const id = def.id || def.field;
       if (!id) { throw new Error('column ' + (index || 0) + ': give it an id or a field'); }
-      const type = def.type || 'text';
+      const type = def.type || (def.formula ? 'number' : 'text');             // a calculated column (E39) is a number unless it says otherwise
       const num = type === 'number';
       const drawn = !def.cellRenderer && (def.link || def.chips) ? { cellRenderer: def.link ? linkRenderer(def.link) : chipRenderer(def.chips) } : null;
       const shut = def.restricted ? { sortable: false, filterable: false, enableRowGroup: false, enablePivot: false, enableValue: false, editable: false, aggFunc: null } : null;
@@ -134,6 +281,7 @@
     class ColumnModel {
       constructor(defs) {
         this.events = new EventBus();
+        /** @private the names of the column groups that are closed (E19) */ this.closed = new Set();
         this.setColumns(defs || []);
       }
       setColumns(defs) {
@@ -151,7 +299,7 @@
       get(id) { return this.cols.find((c) => c.id === id) || null; }
       need(id) { const c = this.get(id); if (!c) { throw new Error('no column ' + id); } return c; }
       visible() {
-        const v = this.cols.filter((c) => !c.hidden);
+        const v = this.cols.filter((c) => !c.hidden && this.shownByGroup(c));
         return v.filter((c) => c.pinned === 'left').concat(v.filter((c) => !c.pinned), v.filter((c) => c.pinned === 'right'));
       }
       layout() {
@@ -171,6 +319,24 @@
         this.changed('width', id);
         return c.width;
       }
+      shownByGroup(c) {
+        if (!c.group || !c.columnGroupShow) { return true; }
+        return c.columnGroupShow === 'open' ? !this.closed.has(c.group) : this.closed.has(c.group);
+      }
+      collapsibleGroups() {
+        const out = [];
+        this.cols.forEach((c) => { if (c.group && c.columnGroupShow && out.indexOf(c.group) < 0) { out.push(c.group); } });
+        return out;
+      }
+      isGroupOpen(name) { return !this.closed.has(name); }
+      setGroupOpen(name, open) {
+        const on = open === undefined ? this.closed.has(name) : !!open;
+        if (on === !this.closed.has(name)) { return; }
+        if (on) { this.closed.delete(name); } else { this.closed.add(name); }
+        this.changed('groups', name);
+      }
+      getClosedGroups() { return Array.from(this.closed); }
+      setClosedGroups(names) { this.closed = new Set(names || []); this.changed('groups'); }
       setVisible(id, shown) { this.need(id).hidden = !shown; this.changed('visible', id); }
       pin(id, side) {
         if (side !== null && side !== 'left' && side !== 'right') { throw new Error('pin: left, right or null'); }
@@ -232,11 +398,16 @@
       v.expandTo = { rows: Math.max(1, (v.expandTo && v.expandTo.rows) || 1), columns: Math.max(1, (v.expandTo && v.expandTo.columns) || 1) };
       return v;
     }
+    function serverSort(sort) {
+      const out = {};
+      Object.keys(sort || {}).forEach((d) => { const s = sort[d]; out[d] = s && s.column !== undefined ? { by: s.by, desc: !!s.desc } : s; });
+      return out;
+    }
     function serverRequest(view, o) {
       const v = normalizeView(view);
       const values = o && o.only ? v.values.filter((x) => o.only.indexOf(valueLabel(x)) >= 0) : v.values;
       const out = { rows: v.rows, columns: v.columns, values: values.map((x) => Object.assign({ measure: x.measure }, x.as ? { as: x.as } : {}, x.showAs ? { showAs: x.showAs } : {})),
-        filters: v.filters, expanded: v.expanded, expandTo: v.expandTo, sort: v.sort, top: v.top, subtotals: v.subtotals };
+        filters: v.filters, expanded: v.expanded, expandTo: v.expandTo, sort: serverSort(v.sort), top: v.top, subtotals: v.subtotals };
       ['source', 'date', 'asOf', 'options', 'currency', 'slicers'].forEach((k) => { if (v[k] !== undefined) { out[k] = v[k]; } });
       return { view: out };
     }
@@ -282,6 +453,16 @@
           if (view.expandTo) { this.expandTo = { rows: view.expandTo.rows || 1, columns: view.expandTo.columns || 1 }; }
           (view.expanded || []).forEach((e) => this.open[e.axis === 'columns' ? 'columns' : 'rows'].set(keyOf(e.path.map((p) => p[1])), e));
         }
+      }
+      toPlain() {
+        const o = (m) => Array.from(m.entries());
+        return { expandTo: Object.assign({}, this.expandTo), open: { rows: o(this.open.rows), columns: o(this.open.columns) }, closed: { rows: Array.from(this.closed.rows), columns: Array.from(this.closed.columns) } };
+      }
+      static fromPlain(p) {
+        const s = new PivotState();
+        s.expandTo = Object.assign({ rows: 1, columns: 1 }, p.expandTo);
+        ['rows', 'columns'].forEach((a) => { s.open[a] = new Map(p.open[a]); s.closed[a] = new Set(p.closed[a]); });
+        return s;
       }
       isOpen(axis, path) {
         const k = keyOf(path);
@@ -711,7 +892,11 @@
       }
       init() { /* nothing: the rows are objects */ }
       rowOf(i) { return this.rows[i]; }
-      rowTest() { return rowFilter(this.filterModel, this.quickFilter, this.quickFilter ? this.columns.visible() : this.columns.all(), (r, c) => this.value(r, c)); }
+      rowTest() {
+        const base = rowFilter(this.filterModel, this.quickFilter, this.quickFilter ? this.columns.visible() : this.columns.all(), (r, c) => this.value(r, c)), adv = this.advancedTest;
+        return adv ? (base ? (r) => base(r) && adv(r) : adv) : base;
+      }
+      setAdvancedTest(test) { this.advancedTest = test || null; this.refresh('filter'); }
       matching() {
         const test = this.rowTest(), n = this.rows.length;
         let idx = new Uint32Array(n), k = 0;
@@ -1181,12 +1366,12 @@
   __m["src/drishti_grid-edit.js"] = (function () {
     var parseNumberText = __lib("drishti-values").parseNumberText;
     var asOption = __lib("drishti-kernel").asOption;
-    const EDITORS = Object.freeze(['text', 'number', 'date', 'select', 'checkbox', 'code']);
+    const EDITORS = Object.freeze(['text', 'number', 'date', 'select', 'checkbox', 'code', 'largeText', 'datetime']);
     function editorOf(col) {
       if (col.editor && EDITORS.indexOf(col.editor) >= 0) { return col.editor; }
       if (col.type === 'boolean') { return 'checkbox'; }
       if (col.type === 'date') { return 'date'; }
-      if (col.options) { return 'select'; }
+      if (col.options || col.loadOptions) { return 'select'; }
       if (col.type === 'number') { return 'number'; }
       return 'text';
     }
@@ -1195,6 +1380,7 @@
       const t = String(text === null || text === undefined ? '' : text).trim(), ed = editorOf(col), L = col.header;
       if (col.parse) { try { return { value: col.parse(t), error: null }; } catch (e) { return { value: undefined, error: e.message }; } }
       if (!t) { return { value: null, error: null }; }
+      if (col.hasCellFormulas && t.charAt(0) === '=') { return { value: t, error: null }; }       // E39: a formula is typed as it is and kept as text; the cell shows its figure
       if (ed === 'number') { const v = parseNumberText(t, o && o.locale); return v === null ? { value: undefined, error: L + ': "' + t + '" is not a number (write 1,250,000, 1.25m or −5k)' } : { value: v, error: null }; }
       if (ed === 'checkbox') {
         if (/^(true|yes|y|1|x|✓|☑)$/i.test(t)) { return { value: true, error: null }; }
@@ -1209,6 +1395,14 @@
         const ok = y && mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(y, mo, 0)).getUTCDate();
         return ok ? { value: String(y).padStart(4, '0') + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'), error: null } : { value: undefined, error: L + ': "' + t + '" is not a date (write 2026-11-06 or 6 Nov 2026)' };
       }
+      if (ed === 'datetime') {
+        const m = /^(\d{4})-(\d{1,2})-(\d{1,2})[T ]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t), y = m && +m[1], mo = m && +m[2], d = m && +m[3], hh = m && +m[4], mi = m && +m[5], ss = m && m[6] ? +m[6] : 0;
+        const ok = m && mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(y, mo, 0)).getUTCDate() && hh <= 23 && mi <= 59 && ss <= 59;
+        const two = (n) => String(n).padStart(2, '0');
+        return ok ? { value: String(y).padStart(4, '0') + '-' + two(mo) + '-' + two(d) + 'T' + two(hh) + ':' + two(mi) + (m[6] ? ':' + two(ss) : ''), error: null }
+          : { value: undefined, error: L + ': "' + t + '" is not a date and time (write 2026-11-06 14:30)' };
+      }
+      if (ed === 'largeText') { return { value: String(text).replace(/\r\n?/g, '\n').replace(/^\s+|\s+$/g, ''), error: null }; }
       if (ed === 'select') {
         const opts = (col.options || []).map(opt), hit = opts.find((x) => x.label.toLowerCase() === t.toLowerCase() || String(x.value).toLowerCase() === t.toLowerCase());
         return hit ? { value: hit.value, error: null } : { value: undefined, error: L + ': "' + t + '" is not one of ' + opts.map((x) => x.label).slice(0, 8).join(', ') + (opts.length > 8 ? ', …' : '') };
@@ -1223,7 +1417,7 @@
         if (col.max !== undefined && v > col.max) { return L + ' must be at most ' + col.max; }
       }
       if (typeof v === 'string' && col.maxLength && v.length > col.maxLength) { return L + ' may have at most ' + col.maxLength + ' characters'; }
-      if (col.options && editorOf(col) === 'select' && !(col.options.map(opt).some((x) => x.value === v))) { return L + ' must be one of the options'; }
+      if (col.options && !col.loadOptions && editorOf(col) === 'select' && !(col.options.map(opt).some((x) => x.value === v))) { return L + ' must be one of the options'; }
       if (col.validate) {
         const r = col.validate(v, row);
         if (typeof r === 'string' && r) { return r; }
@@ -1261,6 +1455,7 @@
         this.marks = new Map();
         this.notes = new Map();
         this.proposals = new Map();
+        this.original = new Map();
       }
       setMark(rowId, colId, mark, note) {
         const k = rowId + '\u001f' + colId;
@@ -1270,9 +1465,9 @@
       noteOf(rowId, colId) { return this.notes.get(rowId + '\u001f' + colId) || null; }
       canEdit(r, c) {
         const g = this.grid, x = g.rowAt(r), col = g.shownColumns()[c];
-        if (!x || x.kind !== 'leaf' || !col || g.pivotMode || g.serverSide || col.valueGetter || col.rowHeader) { return false; }
+        if (!x || x.kind !== 'leaf' || !col || g.pivotMode || g.serverSide || (col.valueGetter && !col.hasCellFormulas) || col.rowHeader) { return false; }
         if (HOLDS.indexOf(this.marks.get(x.id + '\u001f' + col.id)) >= 0) { return false; }
-        return typeof col.editable === 'function' ? !!col.editable(x.row) : !!col.editable;
+        return typeof col.editable === 'function' ? !!col.editable(x.row, { rowId: x.id, colId: col.id, field: col.field, value: x.row[col.field] }) : !!col.editable;   // the rule sees the row and which cell
       }
       markOf(rowId, colId) { return this.marks.get(rowId + '\u001f' + colId) || null; }
       plan(cells) {
@@ -1300,6 +1495,7 @@
         const g = this.grid;
         if (!edits.length) { return Promise.resolve({ id: 0, source: source, edits: [], status: 'applied', proposalId: null }); }
         const tx = { id: ++this.seq, source: source, edits: edits, status: 'pending', proposalId: null };
+        if (this.o.batch && !this.o.propose) { return Promise.resolve(this.stage(tx, source)); }
         if (this.o.propose && source !== 'undo' && source !== 'redo') {            // a live table: the hook sends it, the row stays as it is
           return Promise.resolve().then(() => this.o.propose(this.describe(tx))).then(() => tx);
         }
@@ -1307,6 +1503,10 @@
         edits.forEach((e) => this.marks.set(e.rowId + '\u001f' + e.colId, this.o.fourEyes ? 'proposed' : 'edited'));
         if (source !== 'undo' && source !== 'redo') { this.undoStack.push(tx); if (this.undoStack.length > this.o.undoLimit) { this.undoStack.shift(); } this.redoStack = []; }
         edits.forEach((e) => g.live.emit('cellValueChanged', { rowId: e.rowId, colId: e.colId, old: e.old, value: e.value, source: source, transaction: tx.id }));
+        return this.send(tx);
+      }
+      send(tx) {
+        const g = this.grid, edits = tx.edits;
         const settle = (res) => {
           res = res || {};
           if (res.status === 'refused') { return this.refuse(tx, res.message || 'The server refused the change'); }
@@ -1322,6 +1522,72 @@
         };
         if (!this.o.writeBack) { return Promise.resolve(settle({ status: this.o.fourEyes ? 'proposed' : 'applied' })); }
         return Promise.resolve().then(() => this.o.writeBack(this.describe(tx))).then(settle, (err) => this.refuse(tx, err && err.message ? err.message : String(err)));
+      }
+      stage(tx, source) {
+        const g = this.grid, same = (a, b) => a === b || ((a === null || a === undefined) && (b === null || b === undefined));
+        this.write(tx.edits, 'value');
+        tx.edits.forEach((e) => {
+          const k = e.rowId + '\u001f' + e.colId;
+          if (!this.original.has(k)) { this.original.set(k, { rowId: e.rowId, colId: e.colId, field: e.field, old: e.old }); }
+          if (same(this.original.get(k).old, e.value)) { this.original.delete(k); this.marks.delete(k); this.notes.delete(k); }
+          else { this.marks.set(k, 'dirty'); this.notes.set(k, 'Not saved yet'); }
+        });
+        tx.status = 'staged';
+        tx.batch = true;
+        if (source !== 'undo' && source !== 'redo') { this.undoStack.push(tx); if (this.undoStack.length > this.o.undoLimit) { this.undoStack.shift(); } this.redoStack = []; }
+        tx.edits.forEach((e) => g.live.emit('cellValueChanged', { rowId: e.rowId, colId: e.colId, old: e.old, value: e.value, source: source, transaction: tx.id }));
+        g.events.emit('changed', { what: 'edit' });
+        return tx;
+      }
+      pendingOf(rowIds) {
+        const g = this.grid, out = [], rows = new Map();
+        this.original.forEach((o) => {
+          if (rowIds && rowIds.indexOf(o.rowId) < 0) { return; }
+          let row = rows.get(o.rowId);
+          if (!row) { try { row = plain(g.rowModel.getRowById(o.rowId)); } catch (e) { row = null; } rows.set(o.rowId, row); }
+          if (row) { out.push({ rowId: o.rowId, colId: o.colId, field: o.field, old: o.old, value: row[o.field] === undefined ? null : row[o.field] }); }
+        });
+        return out;
+      }
+      dropStaged(rowIds) {
+        const touches = (t) => t.batch && (!rowIds || t.edits.some((e) => rowIds.indexOf(e.rowId) >= 0));
+        this.undoStack = this.undoStack.filter((t) => !touches(t));
+        this.redoStack = this.redoStack.filter((t) => !touches(t));
+      }
+      isBatch() { return !!this.o.batch; }
+      batchEdits(rowIds) { return this.pendingOf(rowIds); }
+      dirtyRows() { const seen = new Set(); this.original.forEach((o) => seen.add(o.rowId)); return Array.from(seen); }
+      batchProblems(rowIds) {
+        const g = this.grid, out = [];
+        this.pendingOf(rowIds).forEach((e) => {
+          const col = g.columns.get(e.colId), row = plain(g.rowModel.getRowById(e.rowId));
+          const why = col ? validateCell(col, e.value, row) : null;
+          if (why) { out.push({ rowId: e.rowId, colId: e.colId, field: e.field, message: why }); }
+        });
+        return out;
+      }
+      commitBatch(rowIds) {
+        const problems = this.batchProblems(rowIds);
+        if (problems.length) { const e = new Error(problems[0].message); e.problems = problems; return Promise.reject(e); }
+        const edits = this.pendingOf(rowIds);
+        if (!edits.length) { return Promise.resolve({ id: 0, source: 'batch', edits: [], status: 'applied', proposalId: null }); }
+        const tx = { id: ++this.seq, source: 'batch', edits: edits, status: 'pending', proposalId: null };
+        const rows = rowIds || null;
+        this.original.forEach((o, k) => { if (!rows || rows.indexOf(o.rowId) >= 0) { this.original.delete(k); } });
+        this.dropStaged(rows);
+        edits.forEach((e) => { const k = e.rowId + '\u001f' + e.colId; this.marks.set(k, this.o.fourEyes ? 'proposed' : 'edited'); this.notes.delete(k); });
+        this.undoStack.push(tx);
+        return Promise.resolve().then(() => this.send(tx));
+      }
+      discardBatch(rowIds) {
+        const edits = this.pendingOf(rowIds);
+        if (!edits.length) { return 0; }
+        this.write(edits, 'old');
+        edits.forEach((e) => { const k = e.rowId + '\u001f' + e.colId; this.original.delete(k); this.marks.delete(k); this.notes.delete(k); });
+        this.dropStaged(rowIds || null);
+        this.grid.live.emit('batchDiscarded', { cells: edits.length });
+        this.grid.events.emit('changed', { what: 'edit' });
+        return edits.length;
       }
       refuse(tx, message) {
         this.write(tx.edits, 'old');
@@ -1418,7 +1684,7 @@
     const GRID_EVENTS = Object.freeze(['cellClicked', 'cellDoubleClicked', 'cellValueChanged', 'focusChanged', 'selectionChanged', 'rangeChanged',
       'sortChanged', 'filterChanged', 'pivotChanged', 'groupChanged', 'rowExpanded', 'rowCollapsed', 'columnMoved', 'columnResized', 'columnPinned',
       'columnVisible', 'rowDataUpdated', 'blockLoaded', 'blockFailed', 'explainOpened', 'serverTotalsUpdated', 'serverTotalsFailed', 'cellEditStarted',
-      'cellEditStopped', 'editTransaction', 'editUndone', 'editRedone', 'proposalResolved', 'pinnedCellClicked', 'refused']);
+      'cellEditStopped', 'editTransaction', 'editUndone', 'editRedone', 'batchDiscarded', 'proposalResolved', 'pinnedCellClicked', 'refused']);
     function domEventName(name) { return 'drishti:' + name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()); }
     class GridLive {
       constructor(grid, o) {
@@ -1745,12 +2011,77 @@
     }
     return { "pivotApplyUpdates": pivotApplyUpdates, "mergeAnswer": mergeAnswer, "applyValueFilters": applyValueFilters, "resultColumns": resultColumns, "cellValue": cellValue, "measureText": measureText, "answerFormat": answerFormat, "answerScales": answerScales };
   })();
+  /* ---- src/drishti_pivot-order.js ---- */
+  __m["src/drishti_pivot-order.js"] = (function () {
+    var cellValue = __m["src/drishti_pivot-answer.js"].cellValue;
+    function blocksOf(list) {
+      const out = [];
+      let i = 0;
+      while (i < list.length) {
+        const e = list[i];
+        let j = i + 1, tail = null;
+        if (e.kind === 'header') {                                                     // group, its members, then its total (the same key)
+          while (j < list.length && !(list[j].kind === 'total' && list[j].key === e.key)) { j++; }
+          if (j < list.length) { tail = list[j]; }
+          out.push({ head: e, inner: list.slice(i + 1, j), tail: tail });
+          i = j + 1;
+        } else {
+          while (j < list.length && (list[j].depth || 0) > (e.depth || 0)) { j++; }
+          out.push({ head: e, inner: list.slice(i + 1, j), tail: null });
+          i = j;
+        }
+      }
+      return out;
+    }
+    function sortPivotRows(answer, sort) {
+      if (!answer || !answer.rows || !sort) { return false; }
+      const dims = answer.rowDimensions || [];
+      const rules = dims.map((d) => { const s = sort[d]; return s && s.column !== undefined && s.column !== null && s.by && s.by !== 'label' ? s : null; });
+      if (!rules.some(Boolean)) { return false; }
+      const figure = (b, r) => { const v = cellValue(answer, b.head.key, r.column, r.by).value; return typeof v === 'number' && isFinite(v) ? v : null; };
+      const emit = (list, level, out) => {
+        const blocks = blocksOf(list), r = rules[level];
+        if (r) {
+          const movable = blocks.filter((b) => b.head.kind !== 'others'), rest = blocks.filter((b) => b.head.kind === 'others');
+          const keyed = movable.map((b, i) => ({ b: b, i: i, v: figure(b, r) }));
+          keyed.sort((x, y) => (x.v === null ? (y.v === null ? 0 : 1) : y.v === null ? -1 : (r.desc ? y.v - x.v : x.v - y.v)) || x.i - y.i);
+          blocks.splice(0, blocks.length, ...keyed.map((k) => k.b), ...rest);
+        }
+        blocks.forEach((b) => { out.push(b.head); emit(b.inner, level + 1, out); if (b.tail) { out.push(b.tail); } });
+        return out;
+      };
+      const grand = (e) => e.kind === 'grand';
+      const first = answer.rows.findIndex((e) => !grand(e));
+      if (first < 0) { return false; }
+      let last = answer.rows.length - 1;
+      while (last > first && grand(answer.rows[last])) { last--; }
+      const body = answer.rows.slice(first, last + 1);
+      answer.rows = answer.rows.slice(0, first).concat(emit(body, 0, []), answer.rows.slice(last + 1));
+      return true;
+    }
+    function placeColumnTotals(answer, where) {
+      if (!answer || !answer.columns || where !== 'before') { return false; }
+      const cols = answer.columns;
+      let moved = false;
+      for (let t = 0; t < cols.length; t++) {
+        const T = cols[t];
+        if (T.kind !== 'total' && T.kind !== 'grand') { continue; }
+        const under = (e) => (T.key === '' ? e !== T : e.key !== undefined && String(e.key).indexOf(T.key + '\u001f') === 0);
+        let s = t;
+        while (s > 0 && under(cols[s - 1])) { s--; }
+        if (s < t) { cols.splice(t, 1); cols.splice(s, 0, T); moved = true; }
+      }
+      return moved;
+    }
+    return { "sortPivotRows": sortPivotRows, "placeColumnTotals": placeColumnTotals };
+  })();
   /* ---- src/drishti_grid-model-base.js ---- */
   __m["src/drishti_grid-model-base.js"] = (function () {
     var toCsv = __lib("drishti-values").toCsv, aggFunc = __lib("drishti-values").aggFunc;
     var getValue = __m["src/drishti_columns.js"].getValue;
     var PivotState = __m["src/drishti_pivot.js"].PivotState, pivotLocal = __m["src/drishti_pivot.js"].pivotLocal, serverRequest = __m["src/drishti_pivot.js"].serverRequest;
     var pivotApplyUpdates = __m["src/drishti_pivot-answer.js"].pivotApplyUpdates, mergeAnswer = __m["src/drishti_pivot-answer.js"].mergeAnswer, applyValueFilters = __m["src/drishti_pivot-answer.js"].applyValueFilters;
+    var sortPivotRows = __m["src/drishti_pivot-order.js"].sortPivotRows, placeColumnTotals = __m["src/drishti_pivot-order.js"].placeColumnTotals;
     var toXlsx = __m["src/drishti_export.js"].toXlsx;
     var rowHeightOf = __m["src/drishti_grid-look.js"].rowHeightOf, themeStyle = __m["src/drishti_grid-look.js"].themeStyle;
     var need = __lib("drishti-kernel").need;
@@ -1788,6 +2119,8 @@
         const done = (a) => {
           if (ctl && ctl.signal.aborted) { return; }
           placeGrandRow(a, this.pivotExtra.grandTotalRow);
+          placeColumnTotals(a, this.pivotExtra.columnTotals);
+          sortPivotRows(a, view.sort);                                 // the order by one column of the pivot (a heading's click), on any answer
           this.answer = a;
           this._pivotCols = null;
           this.viewport.setRowCount(this.rowCount());
@@ -1801,15 +2134,23 @@
         }
         const byField = {};
         this.columns.all().forEach((c) => { byField[c.field] = c; });
+        const nonAdditive = this.columns.all().filter((c) => c.additive === false).map((c) => c.field);
+        const asked = this.rowModel.pivotAsync ? this.rowModel.pivotAsync(view, { state: this.pivotState, nonAdditive: nonAdditive }) : null;     // E11: a columnar model pivots in the data worker
+        if (asked && !asked.then) { return this.finishLocalPivot(asked, view, ctl, done, fail); }
+        if (asked) { return asked.then((a) => this.finishLocalPivot(a, view, ctl, done, fail), fail); }
         const rows = this.rowModel.filteredRows();
         const a = pivotLocal(rows, view, { state: this.pivotState, column: (f) => byField[f] || null, value: (r, f) => (byField[f] ? getValue(r, byField[f]) : r[f]) });
+        return this.finishLocalPivot(a, view, ctl, done, fail);
+      }
+      finishLocalPivot(a, view, ctl, done, fail) {
+        if (ctl && ctl.signal.aborted) { return Promise.resolve(); }
         done(a);
         if (a.pending.length && this.o.serverPivot) {
           const only = Array.from(new Set(a.pending.map((p) => p.measure)));
           this.asking = (this.asking || 0) + 1;                      // figures asked of the server and not yet answered: the grid is not finished
           const answered = () => { if (--this.asking === 0) { this.events.emit('changed', { what: 'pivot' }); } };   // the last answer, of whatever kind, draws the grid once more
           return this.o.serverPivot(serverRequest(view, { only: only }), ctl && ctl.signal, this.rowModel.rowsForServer()).then((s) => {
-            if (this.answer === a) { mergeAnswer(a, s); this.events.emit('changed', { what: 'pivot' }); }
+            if (this.answer === a) { mergeAnswer(a, s); sortPivotRows(a, view.sort); this.events.emit('changed', { what: 'pivot' }); }
             answered();
           }, (e) => { fail(e); answered(); });
         }
@@ -1879,6 +2220,9 @@
         const sheets = [t].concat(o.more || []);
         return o.deflate === false ? part.toWorkbook(sheets, o) : part.toWorkbookDeflated(sheets, o);
       }
+      async exportPdf(o) { return (await need('grid.export', 'workbook')).toPdf(this.toTable(), o); }
+      async printLayout(o) { return (await need('grid.export', 'workbook')).layout(this.toTable(), o); }
+      async printGrid(o) { const part = await need('grid.export', 'workbook'); return o && o.dialog ? part.printTable(this.toTable(), o) : part.printHtml(this.toTable(), o); }
       async exportCsvWith(o) { return (await need('grid.export', 'workbook')).toCsvWith(this.toTable(), o); }
       async exportOnServer(hook, o) { return (await need('grid.export', 'workbook')).serverExport(this, hook, o); }
       setDensity(d) {
@@ -1918,12 +2262,13 @@
       getState() {
         const rm = this.rowModel, grouped = rm.getOpen && rm.groupBy && rm.groupBy.length;
         return { version: 2, groupBy: grouped ? rm.groupBy.slice() : [], open: grouped ? rm.getOpen() : null, selected: this.selection.selectedIds(),
-          ranges: this.selection.ranges.map((r) => ({ r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2 })), columns: this.columns.getState(), sort: this.sortModel.slice(), filters: JSON.parse(JSON.stringify(this.filterModel)), wells: this.wells.getState(),
+          ranges: this.selection.ranges.map((r) => ({ r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2 })), columns: this.columns.getState(), closedGroups: this.columns.getClosedGroups(), sort: this.sortModel.slice(), filters: JSON.parse(JSON.stringify(this.filterModel)), wells: this.wells.getState(),
           paging: rm.pager && rm.getPaging ? rm.getPaging() : null, pivot: this.pivotMode, pivotView: this.pivotMode ? this.pivotView() : null, pivotOptions: Object.assign({}, this.pivotExtra), layout: this.layout, density: this.density,
           rowHeight: this.rowHeightPx, theme: Object.assign({}, this.theme) };
       }
       setState(s) {
         if (s.columns) { this.columns.setState(s.columns); }
+        if (s.closedGroups) { this.columns.setClosedGroups(s.closedGroups); }
         if (s.layout) { this.setLayout(s.layout); }
         if (s.density) { this.setDensity(s.density); }
         if (s.rowHeight !== undefined) { this.setRowHeight(s.rowHeight); }
@@ -2466,7 +2811,7 @@
   })();
   /* ---- src/drishti_grid.js ---- */
   __m["src/drishti_grid.js"] = (function () {
-    var EventBus = __lib("drishti-kernel").EventBus;
+    var EventBus = __lib("drishti-kernel").EventBus, need = __lib("drishti-kernel").need;
     var ColumnModel = __m["src/drishti_columns.js"].ColumnModel, getValue = __m["src/drishti_columns.js"].getValue, formatValue = __m["src/drishti_columns.js"].formatValue, restrictedWords = __m["src/drishti_columns.js"].restrictedWords;
     var Viewport = __m["src/drishti_viewport.js"].Viewport;
     var SelectionModel = __m["src/drishti_selection.js"].SelectionModel, rangeStats = __m["src/drishti_selection.js"].rangeStats, toTsv = __m["src/drishti_selection.js"].toTsv, rangeCells = __m["src/drishti_selection.js"].rangeCells;
@@ -2477,23 +2822,30 @@
     var GridLive = __m["src/drishti_grid-live.js"].GridLive;
     var GridEditing = __m["src/drishti_grid-edit.js"].GridEditing;
     var GridModelBase = __m["src/drishti_grid-model-base.js"].GridModelBase, LAYOUTS = __m["src/drishti_grid-model-base.js"].LAYOUTS, DENSITIES = __m["src/drishti_grid-model-base.js"].DENSITIES;
+    var parseAdvanced = __m["src/drishti_advanced-filter.js"].parseAdvanced, formatAdvanced = __m["src/drishti_advanced-filter.js"].formatAdvanced, compileAdvanced = __m["src/drishti_advanced-filter.js"].compileAdvanced;
     var rowModelFor = __m["src/drishti_row-model.js"].rowModelFor;
     var rowHeightOf = __m["src/drishti_grid-look.js"].rowHeightOf, themeStyle = __m["src/drishti_grid-look.js"].themeStyle;
     var cycleSort = __lib("drishti-values").cycleSort;
     var filterTopic = __lib("drishti-kernel").filterTopic;
+    function rowNumberColumn() {
+      return { id: '__rownum', field: '__rownum', header: '#', rowNumber: true, system: true, pinned: 'left', width: 48, minWidth: 36, sortable: false, filterable: false,
+        resizable: false, enableRowGroup: false, enablePivot: false, enableValue: false, aggFunc: null, additive: false, type: 'text' };
+    }
     class GridModel extends GridModelBase {
       constructor(o) {
         super();
         if (!o || !o.columns) { throw new Error('a grid needs columns'); }
         this.o = o;
         this.events = new EventBus();
-        this.columns = new ColumnModel(o.columns);
+        this.columns = new ColumnModel(o.rowNumbers ? [rowNumberColumn()].concat(o.columns) : o.columns);
+        if (Array.isArray(o.columnGroupsClosed)) { this.columns.setClosedGroups(o.columnGroupsClosed); }
         this.layout = LAYOUTS.indexOf(o.layout) >= 0 ? o.layout : 'wells';
         this.density = DENSITIES[o.density] ? o.density : 'compact';
         this.rowHeightPx = rowHeightOf(o.rowHeight);
         this.theme = o.theme ? Object.assign({}, o.theme) : {};
         themeStyle(this.theme);
         this.rowModel = rowModelFor(o, this.columns);
+        if (this.wantsFormulas()) { this.askFormulas(); }       // E39: the lazy part makes the calculated columns work, then the grid draws again
         this.serverSide = !!o.datasource;
         this.viewport = new Viewport({ rowHeight: this.rowHeightPx || DENSITIES[this.density] });
         this.selection = new SelectionModel({ mode: o.rowSelection });
@@ -2522,6 +2874,7 @@
         this.rowModel.events.on('loadFailed', (p) => this.live.emit('blockFailed', p));
         const colEvent = { order: 'columnMoved', width: 'columnResized', pinned: 'columnPinned', visible: 'columnVisible' };
         this.columns.events.on('changed', (p) => {
+          if (p.what === 'columns' && !this.formulaAsk && this.wantsFormulas()) { this.askFormulas(); }
           this.events.emit('changed', { what: 'columns' });
           if (colEvent[p.what]) { const c = this.columns.get(p.id); this.live.emit(colEvent[p.what], { colId: p.id, width: c && c.width, pinned: c && c.pinned, visible: c && !c.hidden }); }
         });
@@ -2532,6 +2885,14 @@
         this.wells.events.on('changed', () => { if (this.pivotMode) { this.runPivot(); } });
         this.viewport.setRowCount(this.rowCount());
       }
+      askFormulas() {
+        if (!this.formulaAsk) {
+          this.formulaAsk = need('grid.formula', 'formula').then((p) => { this.formulaPart = p; p.attach(this); }, () => {});
+          this.columns.events.on('changed', (e) => { if (e && e.what === 'columns' && this.formulaPart && this.wantsFormulas()) { this.formulaPart.attach(this); } });
+        }
+        return this.formulaAsk;
+      }
+      wantsFormulas() { return !!(this.o.cellFormulas || this.columns.all().some((c) => c.formula)); }
       get rowModelChoice() { return this.rowModel.choice || { requested: 'default', name: 'client', reason: 'the default' }; }
       rowCount() {
         if (this.pivotMode) { return this.answer ? this.pivotRows().length : 0; }
@@ -2566,6 +2927,7 @@
       cellValue(r, c) {
         const row = this.rowAt(r), col = this.shownColumns()[c];
         if (!row || !col) { return undefined; }
+        if (col.rowNumber) { return row.kind === 'leaf' || row.kind === 'pivot' || row.tree ? r + 1 : null; }          // E12: the row's place in the view
         if (row.kind === 'pivot') {
           if (col.rowHeader) { return row.entry.label; }
           if (row.entry.kind === 'header') { return null; }
@@ -2574,7 +2936,7 @@
         if (row.tree && c === 0) { return row.treeKey; }
         if (row.kind === 'group' || row.kind === 'footer') {
           if (c === 0) { return row.value; }
-          if (row.tree && row.row) { return getValue(row.row, col); }
+          if (row.tree && row.row && !row.aggregates) { return getValue(row.row, col); }      // a rolled-up node (treeRollup) shows its figures
           const agg = row.aggregates || (row.row || {});
           return agg[col.id] !== undefined ? agg[col.id] : null;
         }
@@ -2624,6 +2986,30 @@
         if (this.pivotMode) { this.runPivot(); }
       }
       setQuickFilter(q) { this.rowModel.setQuickFilter(q); this.live.emit('filterChanged', { quickFilter: q || '' }); }
+      setAdvancedFilter(input) {
+        if (!this.rowModel.setAdvancedTest) { return { ok: false, error: 'the advanced filter is for the rows in the page', text: this.advancedText() }; }
+        let tree;
+        try {
+          tree = typeof input === 'string' ? parseAdvanced(input, this.columns) : input || null;
+          const test = compileAdvanced(tree, this.columns, (r, c) => this.rowModel.value(r, c));
+          this.advanced = tree;
+          this.rowModel.setAdvancedTest(test);
+        } catch (e) { return { ok: false, error: e.message, text: this.advancedText() }; }
+        this.live.emit('filterChanged', { advancedFilter: this.advancedText() });
+        if (this.pivotMode) { this.runPivot(); }
+        return { ok: true, error: null, text: this.advancedText() };
+      }
+      getAdvancedFilter() { return this.advanced ? JSON.parse(JSON.stringify(this.advanced)) : null; }
+      advancedText() { return this.advanced ? formatAdvanced(this.advanced, this.columns) : ''; }
+      findCells(text, limit) {
+        const fold = (z) => String(z).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), q = fold(String(text || '').trim());
+        if (!q) { return []; }
+        const R = this.rowCount(), C = this.shownColumns().length, out = [], max = limit || 100000;
+        for (let r = 0; r < R && out.length < max; r++) {
+          for (let c = 0; c < C && out.length < max; c++) { if (fold(this.cellText(r, c)).indexOf(q) >= 0) { out.push({ row: r, col: c }); } }
+        }
+        return out;
+      }
       followFilters(bus, o) {
         o = o || {};
         const on = o.coordinator ? (f) => o.coordinator.onFilterModel(o.channel || 'default', f) : (f) => bus.on(filterTopic(o.channel), f);
@@ -2661,7 +3047,7 @@
         return Promise.resolve();
       }
       idAt(r) { const x = this.rowAt(r); return !x ? null : x.kind === 'leaf' ? x.id : x.kind === 'pivot' && x.entry.kind !== 'header' ? x.id : null; }
-      detailEnabled() { return !!(this.o && this.o.detail && typeof this.o.detail.render === 'function'); }
+      detailEnabled() { const d = this.o && this.o.detail; return !!(d && (typeof d.render === 'function' || typeof d.load === 'function' || d.grid)); }
       key(e) {
         const before = this.navigator.focus ? Object.assign({}, this.navigator.focus) : null;
         const k = this.navigator.handleKey(e), f = this.navigator.focus;
@@ -2707,9 +3093,9 @@
         return this.selectRange(0, c, R - 1, c, mods);
       }
       selectRowCells(r, mods) {
-        const C = this.shownColumns().length;
-        if (!C || r < 0 || r >= this.rowCount()) { return null; }
-        return this.selectRange(r, 0, r, C - 1, mods);
+        const cols = this.shownColumns(), C = cols.length, first = cols.length && cols[0].rowNumber ? 1 : 0;   // the row-number column is the handle, not a cell of the range
+        if (C <= first || r < 0 || r >= this.rowCount()) { return null; }
+        return this.selectRange(r, first, r, C - 1, mods);
       }
       selectRange(r1, c1, r2, c2, mods) {
         const R = this.rowCount(), C = this.shownColumns().length;
@@ -3001,6 +3387,7 @@
           this.inFlight.delete(id);
           if (stamp !== this.stamp || (e && (e.aborted || e.name === 'AbortError'))) { return; }
           this.events.emit('loadFailed', { error: e, keys: lv.keys, block: block });
+          this.events.emit('rowsChanged', { reason: 'block' });         // draws again, so a grid waiting on its blocks (data-dg-drawing) is finished
         });
         this.inFlight.set(id, { p: p, ctl: ctl });
         return p;
@@ -3089,7 +3476,7 @@
   /* ---- src/drishti_index.js ---- */
   __m["src/drishti_index.js"] = (function () {
 
-    return { "ADDITIVE_FUNCS": __m["src/drishti_columns.js"].ADDITIVE_FUNCS, "normalizeColumn": __m["src/drishti_columns.js"].normalizeColumn, "flexWidths": __m["src/drishti_columns.js"].flexWidths, "restrictedWords": __m["src/drishti_columns.js"].restrictedWords, "getValue": __m["src/drishti_columns.js"].getValue, "formatValue": __m["src/drishti_columns.js"].formatValue, "nestedText": __m["src/drishti_columns.js"].nestedText, "ColumnModel": __m["src/drishti_columns.js"].ColumnModel, "AGG_FUNCS": __m["src/drishti_aggregate.js"].AGG_FUNCS, "aggFunc": __m["src/drishti_aggregate.js"].aggFunc, "registerAggFunc": __m["src/drishti_aggregate.js"].registerAggFunc, "unregisterAggFunc": __m["src/drishti_aggregate.js"].unregisterAggFunc, "parseMeasure": __m["src/drishti_aggregate.js"].parseMeasure, "isServerMeasure": __m["src/drishti_aggregate.js"].isServerMeasure, "aggregate": __m["src/drishti_aggregate.js"].aggregate, "SEP": __m["src/drishti_pivot.js"].SEP, "BLANK": __m["src/drishti_pivot.js"].BLANK, "memberText": __m["src/drishti_pivot.js"].memberText, "valueLabel": __m["src/drishti_pivot.js"].valueLabel, "normalizeView": __m["src/drishti_pivot.js"].normalizeView, "serverRequest": __m["src/drishti_pivot.js"].serverRequest, "memberFilters": __m["src/drishti_pivot.js"].memberFilters, "PivotState": __m["src/drishti_pivot.js"].PivotState, "pivotLocal": __m["src/drishti_pivot.js"].pivotLocal, "pivotApplyUpdates": __m["src/drishti_pivot-answer.js"].pivotApplyUpdates, "mergeAnswer": __m["src/drishti_pivot-answer.js"].mergeAnswer, "applyValueFilters": __m["src/drishti_pivot-answer.js"].applyValueFilters, "resultColumns": __m["src/drishti_pivot-answer.js"].resultColumns, "cellValue": __m["src/drishti_pivot-answer.js"].cellValue, "measureText": __m["src/drishti_pivot-answer.js"].measureText, "answerFormat": __m["src/drishti_pivot-answer.js"].answerFormat, "answerScales": __m["src/drishti_pivot-answer.js"].answerScales, "WELLS": __m["src/drishti_wells.js"].WELLS, "VALUE_FUNCS": __m["src/drishti_wells.js"].VALUE_FUNCS, "FUNC_LABELS": __m["src/drishti_wells.js"].FUNC_LABELS, "FUNC_ARGS": __m["src/drishti_wells.js"].FUNC_ARGS, "funcLabel": __m["src/drishti_wells.js"].funcLabel, "WellsModel": __m["src/drishti_wells.js"].WellsModel, "ROW_MODEL_CAPABILITIES": __m["src/drishti_row-model.js"].ROW_MODEL_CAPABILITIES, "ROW_MODEL_METHODS": __m["src/drishti_row-model.js"].ROW_MODEL_METHODS, "rowModelProblems": __m["src/drishti_row-model.js"].rowModelProblems, "registerRowModel": __m["src/drishti_row-model.js"].registerRowModel, "unregisterRowModel": __m["src/drishti_row-model.js"].unregisterRowModel, "rowModelNames": __m["src/drishti_row-model.js"].rowModelNames, "rowModelFor": __m["src/drishti_row-model.js"].rowModelFor, "autoRowModel": __m["src/drishti_row-model.js"].autoRowModel, "AUTO_ROWS": __m["src/drishti_row-model.js"].AUTO_ROWS, "AUTO_UNIQUE": __m["src/drishti_row-model.js"].AUTO_UNIQUE, "ClientRowModel": __m["src/drishti_client-rows.js"].ClientRowModel, "ServerRowModel": __m["src/drishti_server-rows.js"].ServerRowModel, "memoryDatasource": __m["src/drishti_server-rows.js"].memoryDatasource, "MAX_SCROLL_HEIGHT": __m["src/drishti_viewport.js"].MAX_SCROLL_HEIGHT, "columnAt": __m["src/drishti_viewport.js"].columnAt, "Viewport": __m["src/drishti_viewport.js"].Viewport, "SelectionModel": __m["src/drishti_selection.js"].SelectionModel, "rangeStats": __m["src/drishti_selection.js"].rangeStats, "toTsv": __m["src/drishti_selection.js"].toTsv, "rangeCells": __m["src/drishti_selection.js"].rangeCells, "crc32": __m["src/drishti_export.js"].crc32, "zipStore": __m["src/drishti_export.js"].zipStore, "excelFormat": __m["src/drishti_export.js"].excelFormat, "toXlsx": __m["src/drishti_export.js"].toXlsx, "XLSX_TYPE": __m["src/drishti_export.js"].XLSX_TYPE, "GridNavigator": __m["src/drishti_keyboard.js"].GridNavigator, "keyLabel": __m["src/drishti_keyboard.js"].keyLabel, "GridModel": __m["src/drishti_grid.js"].GridModel, "createGridModel": __m["src/drishti_grid.js"].createGridModel, "LAYOUTS": __m["src/drishti_grid-model-base.js"].LAYOUTS, "DENSITIES": __m["src/drishti_grid-model-base.js"].DENSITIES, "placeGrandRow": __m["src/drishti_grid-model-base.js"].placeGrandRow, "GridModelBase": __m["src/drishti_grid-model-base.js"].GridModelBase, "GRID_EVENTS": __m["src/drishti_grid-live.js"].GRID_EVENTS, "domEventName": __m["src/drishti_grid-live.js"].domEventName, "GridLive": __m["src/drishti_grid-live.js"].GridLive, "EDITORS": __m["src/drishti_grid-edit.js"].EDITORS, "editorOf": __m["src/drishti_grid-edit.js"].editorOf, "parseCellText": __m["src/drishti_grid-edit.js"].parseCellText, "validateCell": __m["src/drishti_grid-edit.js"].validateCell, "parseTsv": __m["src/drishti_grid-edit.js"].parseTsv, "GridEditing": __m["src/drishti_grid-edit.js"].GridEditing, "isMaskedValue": __lib("drishti-values").isMasked, "THEME_PARAMETERS": __m["src/drishti_grid-look.js"].THEME_PARAMETERS, "ROW_HEIGHT_MIN": __m["src/drishti_grid-look.js"].ROW_HEIGHT_MIN, "ROW_HEIGHT_MAX": __m["src/drishti_grid-look.js"].ROW_HEIGHT_MAX, "CLASS_RULE_OPS": __m["src/drishti_grid-look.js"].CLASS_RULE_OPS, "themeProblems": __m["src/drishti_grid-look.js"].themeProblems, "themeStyle": __m["src/drishti_grid-look.js"].themeStyle, "rowHeightOf": __m["src/drishti_grid-look.js"].rowHeightOf, "compileRule": __m["src/drishti_grid-look.js"].compileRule, "classesFor": __m["src/drishti_grid-look.js"].classesFor };
+    return { "parseAdvanced": __m["src/drishti_advanced-filter.js"].parseAdvanced, "formatAdvanced": __m["src/drishti_advanced-filter.js"].formatAdvanced, "compileAdvanced": __m["src/drishti_advanced-filter.js"].compileAdvanced, "ADDITIVE_FUNCS": __m["src/drishti_columns.js"].ADDITIVE_FUNCS, "normalizeColumn": __m["src/drishti_columns.js"].normalizeColumn, "flexWidths": __m["src/drishti_columns.js"].flexWidths, "restrictedWords": __m["src/drishti_columns.js"].restrictedWords, "getValue": __m["src/drishti_columns.js"].getValue, "formatValue": __m["src/drishti_columns.js"].formatValue, "nestedText": __m["src/drishti_columns.js"].nestedText, "ColumnModel": __m["src/drishti_columns.js"].ColumnModel, "AGG_FUNCS": __m["src/drishti_aggregate.js"].AGG_FUNCS, "aggFunc": __m["src/drishti_aggregate.js"].aggFunc, "registerAggFunc": __m["src/drishti_aggregate.js"].registerAggFunc, "unregisterAggFunc": __m["src/drishti_aggregate.js"].unregisterAggFunc, "parseMeasure": __m["src/drishti_aggregate.js"].parseMeasure, "isServerMeasure": __m["src/drishti_aggregate.js"].isServerMeasure, "aggregate": __m["src/drishti_aggregate.js"].aggregate, "SEP": __m["src/drishti_pivot.js"].SEP, "BLANK": __m["src/drishti_pivot.js"].BLANK, "memberText": __m["src/drishti_pivot.js"].memberText, "valueLabel": __m["src/drishti_pivot.js"].valueLabel, "normalizeView": __m["src/drishti_pivot.js"].normalizeView, "serverRequest": __m["src/drishti_pivot.js"].serverRequest, "memberFilters": __m["src/drishti_pivot.js"].memberFilters, "PivotState": __m["src/drishti_pivot.js"].PivotState, "pivotLocal": __m["src/drishti_pivot.js"].pivotLocal, "sortPivotRows": __m["src/drishti_pivot-order.js"].sortPivotRows, "placeColumnTotals": __m["src/drishti_pivot-order.js"].placeColumnTotals, "pivotApplyUpdates": __m["src/drishti_pivot-answer.js"].pivotApplyUpdates, "mergeAnswer": __m["src/drishti_pivot-answer.js"].mergeAnswer, "applyValueFilters": __m["src/drishti_pivot-answer.js"].applyValueFilters, "resultColumns": __m["src/drishti_pivot-answer.js"].resultColumns, "cellValue": __m["src/drishti_pivot-answer.js"].cellValue, "measureText": __m["src/drishti_pivot-answer.js"].measureText, "answerFormat": __m["src/drishti_pivot-answer.js"].answerFormat, "answerScales": __m["src/drishti_pivot-answer.js"].answerScales, "WELLS": __m["src/drishti_wells.js"].WELLS, "VALUE_FUNCS": __m["src/drishti_wells.js"].VALUE_FUNCS, "FUNC_LABELS": __m["src/drishti_wells.js"].FUNC_LABELS, "FUNC_ARGS": __m["src/drishti_wells.js"].FUNC_ARGS, "funcLabel": __m["src/drishti_wells.js"].funcLabel, "WellsModel": __m["src/drishti_wells.js"].WellsModel, "ROW_MODEL_CAPABILITIES": __m["src/drishti_row-model.js"].ROW_MODEL_CAPABILITIES, "ROW_MODEL_METHODS": __m["src/drishti_row-model.js"].ROW_MODEL_METHODS, "rowModelProblems": __m["src/drishti_row-model.js"].rowModelProblems, "registerRowModel": __m["src/drishti_row-model.js"].registerRowModel, "unregisterRowModel": __m["src/drishti_row-model.js"].unregisterRowModel, "rowModelNames": __m["src/drishti_row-model.js"].rowModelNames, "rowModelFor": __m["src/drishti_row-model.js"].rowModelFor, "autoRowModel": __m["src/drishti_row-model.js"].autoRowModel, "AUTO_ROWS": __m["src/drishti_row-model.js"].AUTO_ROWS, "AUTO_UNIQUE": __m["src/drishti_row-model.js"].AUTO_UNIQUE, "ClientRowModel": __m["src/drishti_client-rows.js"].ClientRowModel, "ServerRowModel": __m["src/drishti_server-rows.js"].ServerRowModel, "memoryDatasource": __m["src/drishti_server-rows.js"].memoryDatasource, "MAX_SCROLL_HEIGHT": __m["src/drishti_viewport.js"].MAX_SCROLL_HEIGHT, "columnAt": __m["src/drishti_viewport.js"].columnAt, "Viewport": __m["src/drishti_viewport.js"].Viewport, "SelectionModel": __m["src/drishti_selection.js"].SelectionModel, "rangeStats": __m["src/drishti_selection.js"].rangeStats, "toTsv": __m["src/drishti_selection.js"].toTsv, "rangeCells": __m["src/drishti_selection.js"].rangeCells, "crc32": __m["src/drishti_export.js"].crc32, "zipStore": __m["src/drishti_export.js"].zipStore, "excelFormat": __m["src/drishti_export.js"].excelFormat, "toXlsx": __m["src/drishti_export.js"].toXlsx, "XLSX_TYPE": __m["src/drishti_export.js"].XLSX_TYPE, "GridNavigator": __m["src/drishti_keyboard.js"].GridNavigator, "keyLabel": __m["src/drishti_keyboard.js"].keyLabel, "GridModel": __m["src/drishti_grid.js"].GridModel, "createGridModel": __m["src/drishti_grid.js"].createGridModel, "LAYOUTS": __m["src/drishti_grid-model-base.js"].LAYOUTS, "DENSITIES": __m["src/drishti_grid-model-base.js"].DENSITIES, "placeGrandRow": __m["src/drishti_grid-model-base.js"].placeGrandRow, "GridModelBase": __m["src/drishti_grid-model-base.js"].GridModelBase, "GRID_EVENTS": __m["src/drishti_grid-live.js"].GRID_EVENTS, "domEventName": __m["src/drishti_grid-live.js"].domEventName, "GridLive": __m["src/drishti_grid-live.js"].GridLive, "EDITORS": __m["src/drishti_grid-edit.js"].EDITORS, "editorOf": __m["src/drishti_grid-edit.js"].editorOf, "parseCellText": __m["src/drishti_grid-edit.js"].parseCellText, "validateCell": __m["src/drishti_grid-edit.js"].validateCell, "parseTsv": __m["src/drishti_grid-edit.js"].parseTsv, "GridEditing": __m["src/drishti_grid-edit.js"].GridEditing, "isMaskedValue": __lib("drishti-values").isMasked, "THEME_PARAMETERS": __m["src/drishti_grid-look.js"].THEME_PARAMETERS, "ROW_HEIGHT_MIN": __m["src/drishti_grid-look.js"].ROW_HEIGHT_MIN, "ROW_HEIGHT_MAX": __m["src/drishti_grid-look.js"].ROW_HEIGHT_MAX, "CLASS_RULE_OPS": __m["src/drishti_grid-look.js"].CLASS_RULE_OPS, "themeProblems": __m["src/drishti_grid-look.js"].themeProblems, "themeStyle": __m["src/drishti_grid-look.js"].themeStyle, "rowHeightOf": __m["src/drishti_grid-look.js"].rowHeightOf, "compileRule": __m["src/drishti_grid-look.js"].compileRule, "classesFor": __m["src/drishti_grid-look.js"].classesFor };
   })();
   return Object.freeze(Object.assign({ library: "drishti-grid-model", version: "4.0.0" }, __m["src/drishti_index.js"]));
 });

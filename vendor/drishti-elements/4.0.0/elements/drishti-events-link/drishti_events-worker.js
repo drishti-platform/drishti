@@ -17,7 +17,12 @@
    the modules, then run the build; a static test refuses a stale file). A classic script: it registers as
    window.Drishti.elements.events_link_worker (and .libs["drishti-events-link:worker"]) and reaches drishti-events-link through its bundle. */
 if (typeof importScripts === 'function' && typeof document === 'undefined') {
-  importScripts("../drishti-kernel/drishti_kernel.js", "../drishti-values/drishti_values.js", "../drishti-events-core/drishti_events_core.js", "drishti_events_link.js");   /* relative to this file's address */
+  (function () {
+    var here = self.DRISHTI_ELEMENTS_BASE, m;   /* the importer's base: the folder of this file */
+    if (!here && (m = /((?:https?|file|blob):[^\s)]*\/)drishti_events-worker\.js/.exec(new Error().stack || ''))) { here = m[1]; }
+    var at = function (p) { return here ? new URL(p, here.charAt(here.length - 1) === '/' ? here : here + '/').href : p; };
+    importScripts.apply(null, ["../drishti-kernel/drishti_kernel.js", "../drishti-values/drishti_values.js", "../drishti-events-core/drishti_events_core.js", "drishti_events_link.js"].map(at));   /* from this file's own address */
+  })();
 }
 (function (root, factory) {
   'use strict';

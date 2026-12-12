@@ -23,6 +23,7 @@ import { readColumn } from './src/drishti_arrow.js';
 import { binCounts } from './src/drishti_data-compute.js';
 import { runQuery, answerBuffers } from './src/drishti_query.js';
 import { ColumnTable, vectorFromParts } from './src/drishti_vectors.js';
+import { OPS } from './src/drishti_worker-ops.js';
 
 /* The tables held for queries: key -> {names, vectors, table}; the queries waiting (the newest of a table is the only one run) and the ones cancelled. */
 const tables = new Map(), waiting = [], cancelled = new Set();
@@ -84,6 +85,9 @@ self.onmessage = async (e) => {
       waiting.push(m);
       if (!draining) { draining = true; setTimeout(drain, 0); }                      // messages that arrived meanwhile are read first: a newer query supersedes this one
     } else if (m.op === 'cancel') { if (waiting.some((w) => w.id === m.target)) { cancelled.add(m.target); }
+    } else if (OPS.has(m.op)) {                                                       // an operation a library added (registerOp): run now, answered by transfer where it says
+      const r = OPS.get(m.op)(m, { tableOf: tableOf });
+      if (r && r.transfer) { self.postMessage({ id: m.id, ok: true, result: r.result }, r.transfer); } else { self.postMessage({ id: m.id, ok: true, result: r }); }
     } else { throw new Error('the data worker has no operation ' + m.op); }
   } catch (err) { self.postMessage({ id: m.id, ok: false, error: String((err && err.message) || err) }); }
 };

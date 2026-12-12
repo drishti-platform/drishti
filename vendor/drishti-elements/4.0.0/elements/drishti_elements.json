@@ -272,7 +272,8 @@
         ]
       },
       "needs": [
-        "grid.export"
+        "grid.export",
+        "grid.formula"
       ]
     },
     "drishti-grid-view": {
@@ -300,8 +301,13 @@
       ],
       "needs": [
         "grid.band",
+        "grid.charts",
         "grid.clipboard",
-        "grid.fill"
+        "grid.detail",
+        "grid.fill",
+        "grid.headings",
+        "grid.chrome",
+        "grid.tools"
       ]
     },
     "drishti-tables": {
@@ -325,6 +331,9 @@
         "drishti-data-core"
       ],
       "css": [],
+      "workers": [
+        "drishti_pivot-worker.js"
+      ],
       "entry": "src/drishti_index.js",
       "provides": {
         "grid.rowModel": [
@@ -476,6 +485,9 @@
       ],
       "css": [
         "elements/drishti-designer/drishti_designer.css"
+      ],
+      "needs": [
+        "designer.control"
       ]
     },
     "drishti-grid-clipboard": {
@@ -533,6 +545,29 @@
         "elements/drishti-linked/drishti_linked.css"
       ],
       "entry": "src/drishti_index.js"
+    },
+    "drishti-tree-compare": {
+      "title": "Run compare: two span waterfalls aligned by a matching the host gives (or by id), on one shared axis and window, with change tones, a changes-only filter, previous and next change, the deltas of duration and figures, and the table of pairs (a part of the tree family, loaded when a page compares two runs)",
+      "summary": "Run compare: two aligned span waterfalls with change tones and deltas (a lazy part)",
+      "entry": "src/drishti_index.js",
+      "requires": [
+        "drishti-kernel",
+        "drishti-values",
+        "drishti-visual",
+        "drishti-tree-core",
+        "drishti-tree-spans"
+      ],
+      "css": [
+        "elements/drishti-tree-compare/drishti_tree-compare.css"
+      ],
+      "elements": [
+        "drishti-spans-compare"
+      ],
+      "provides": {
+        "tree.part": [
+          "compare"
+        ]
+      }
     },
     "drishti-data-core": {
       "title": "Data: one data-source contract (in memory, REST pages, server-side rows, Arrow, live: any feed, a drishti-events subscription among them), the Arrow client with rows as views over the columns, the compute kernels and the data worker",
@@ -670,6 +705,87 @@
       ],
       "css": []
     },
+    "drishti-designer-rules": {
+      "title": "The rules editor of a designer's Format pane: the conditional formatting a format schema holds under x-control rules and conditional, as a card per rule (a rule on a measure, a colour scale, icons, a colour per value) with Add a rule, move, remove, a preview and the words of what is wrong, and the 2.1 short form as rows; the value in and out is the JSON the key already holds (loaded only by a Format pane that draws such a key)",
+      "summary": "The Format pane's rules and conditional-format editor: rule cards, colour scales, icons, colour per value (a lazy part of drishti-designer)",
+      "entry": "src/drishti_index.js",
+      "requires": [
+        "drishti-kernel"
+      ],
+      "css": [
+        "elements/drishti-designer-rules/drishti_designer-rules.css"
+      ],
+      "provides": {
+        "designer.control": [
+          "rules"
+        ]
+      }
+    },
+    "drishti-grid-charts": {
+      "title": "The grid's charts: a chart docked beside or under the grid, linked to its last range or to its pivot, with a settings pane; a mark of a pivot chart filters the grid; the picture comes down as a PNG or an SVG; a lazy part loaded by a grid whose charts option is on",
+      "summary": "Range charts and pivot charts of a grid (a lazy part)",
+      "requires": [
+        "drishti-kernel",
+        "drishti-values",
+        "drishti-inputs-core",
+        "drishti-grid-model",
+        "drishti-chart-core"
+      ],
+      "css": [
+        "elements/drishti-grid-charts/drishti_grid-charts.css"
+      ],
+      "entry": "src/drishti_index.js",
+      "provides": {
+        "grid.charts": [
+          "charts"
+        ]
+      }
+    },
+    "drishti-grid-detail": {
+      "title": "The grid's master-detail panels: a row's detail as a Node, a promise (loaded when the row opens) or a nested grid of the row's own rows, a fixed or automatic height, a panel kept while its row is open; a lazy part loaded when a row's detail is first opened",
+      "summary": "Master-detail panels of a grid (a lazy part)",
+      "requires": [
+        "drishti-kernel"
+      ],
+      "css": [],
+      "entry": "src/drishti_index.js",
+      "provides": {
+        "grid.detail": [
+          "detail"
+        ]
+      }
+    },
+    "drishti-grid-formula": {
+      "title": "The grid's formulas: calculated columns and cell formulas, spreadsheet-style arithmetic over the values the grid was supplied (a parser and evaluator with no eval; no pricing), errors as values (#DIV/0!, #NAME?, #CYCLE!); a lazy part loaded when a column has a formula or cellFormulas is on",
+      "summary": "Calculated columns and cell formulas of a grid (a lazy part)",
+      "requires": [
+        "drishti-kernel",
+        "drishti-grid-model"
+      ],
+      "css": [],
+      "entry": "src/drishti_index.js",
+      "provides": {
+        "grid.formula": [
+          "formula"
+        ]
+      }
+    },
+    "drishti-grid-headings": {
+      "title": "The grid's headings dragged and locked: a heading dragged to another place, into a pin zone at an edge (pin left, pin right) or onto the group well, locks (movable, lockPosition, lockPinned), the keyboard (Alt+Shift+arrows, Home, End) and the group well above the grid; a lazy part loaded by a grid whose headingDrag or groupWell option is on",
+      "summary": "Heading drag, pin zones, group well, locks and keys of a grid (a lazy part)",
+      "requires": [
+        "drishti-kernel"
+      ],
+      "css": [
+        "elements/drishti-grid-headings/drishti_grid-headings.css"
+      ],
+      "entry": "src/drishti_index.js",
+      "provides": {
+        "grid.headings": [
+          "headings"
+        ]
+      }
+    },
     "drishti-maps": {
       "title": "Geography with no chart: the projections (Equal Earth, Albers, a fitted conic), the world's continents and sub-regions, the loader of the vendored Natural Earth shapes (the world and every country's first-level regions, read on demand) and the map helper a view's map panels draw with",
       "summary": "Map projections, the world's regions, the shape loader and the map helper",
@@ -723,6 +839,40 @@
         ]
       },
       "css": []
+    },
+    "drishti-grid-chrome": {
+      "title": "The grid's chrome beyond the rows: a side bar (Columns with search, show, hide and pin, Filters in words, the host's own panes, autosize all, size to fit), status panels, the host's items in the column and cell menus with submenus, overlays (loading, error, custom), tooltips of cells and headings and notes on cells, and the row drag (reorder, several rows, between grids, a drop zone, re-parent in a tree); a lazy part loaded by a grid whose sideBar, statusPanels, menuItems, cellNotes, overlay, rowDrag or a column tooltip is set",
+      "summary": "Side bar, status panels, menu items, overlays, tooltips and cell notes of a grid (a lazy part)",
+      "requires": [
+        "drishti-kernel",
+        "drishti-values",
+        "drishti-grid-model"
+      ],
+      "css": [
+        "elements/drishti-grid-chrome/drishti_grid-chrome.css"
+      ],
+      "entry": "src/drishti_index.js",
+      "provides": {
+        "grid.chrome": [
+          "sidebar",
+          "extras",
+          "rowdrag"
+        ]
+      }
+    },
+    "drishti-grid-words": {
+      "title": "The grid's words: the table of every fixed label the grid says (keyed by its English text), a pseudo-locale that marks what is not translated or does not fit, and sample French and Arabic locales; a lazy part",
+      "summary": "The grid's word table, pseudo-locale and sample locales (a lazy part)",
+      "requires": [
+        "drishti-kernel"
+      ],
+      "css": [],
+      "entry": "src/drishti_index.js",
+      "provides": {
+        "grid.words": [
+          "words"
+        ]
+      }
     },
     "drishti-events-core": {
       "title": "Events in the page and across tabs: topics with wildcards, publish and subscribe, request and reply, streams as async iterators, typed topics and checked kinds, routes between the page and its tabs, the frame protocol, flow control into a grid, metrics, the trace and one clock for every timer",
@@ -788,6 +938,49 @@
         "drishti-events-link"
       ],
       "css": []
+    },
+    "drishti-grid-tools": {
+      "title": "The grid's optional tools, moved out of the view: find in the grid, the batch editing bar, the set filter panel and the advanced filter builder; a lazy part the grid asks for the first time each is used",
+      "summary": "Find, batch bar, set filter and advanced filter of a grid (a lazy part)",
+      "requires": [
+        "drishti-kernel",
+        "drishti-grid-model"
+      ],
+      "css": [
+        "elements/drishti-grid-tools/drishti_grid-tools.css"
+      ],
+      "entry": "src/drishti_index.js",
+      "provides": {
+        "grid.tools": [
+          "find",
+          "batch",
+          "setfilter",
+          "advanced",
+          "spans",
+          "align",
+          "frameworks"
+        ]
+      }
+    },
+    "drishti-events-agui": {
+      "title": "The AG-UI codec for drishti-events and a turn view: AG-UI's events (run, step, text message, tool call, state snapshot and delta, custom, error) decoded from JSON or a server-sent-events stream, encoded again, and mapped to messages on a topic with no replay; a reducer that keeps one turn (text per message, tool calls, the state object with JSON Patch applied only to it, provisional until the host commits the journal step, resumed from the last committed step after a reconnect); a feed for the threads component's streaming API; and the turn view (a part of the events family, loaded when a page shows an agent's turn)",
+      "summary": "AG-UI codec, turn reducer and turn view (a lazy part)",
+      "entry": "src/drishti_index.js",
+      "requires": [
+        "drishti-kernel",
+        "drishti-events-core"
+      ],
+      "css": [
+        "elements/drishti-events-agui/drishti_events-agui.css"
+      ],
+      "elements": [
+        "drishti-turn"
+      ],
+      "provides": {
+        "events.part": [
+          "agui"
+        ]
+      }
     },
     "drishti-icons": {
       "title": "The one icon library of Drishti Elements: one set (Bootstrap Icons, MIT), drawn as aria-hidden SVG in the colour of the text beside it, on a 16 by 16 grid; Rachana's closed set of icon names names them semantically, a host may draw any Bootstrap Icons id",
@@ -967,13 +1160,17 @@
         "drishti-tree-spans",
         "drishti-chart-core",
         "drishti-chart-kinds",
-        "drishti-chart-report"
+        "drishti-chart-report",
+        "drishti-linked-live"
       ],
       "provides": {
         "views.part": [
           "makers"
         ]
-      }
+      },
+      "css": [
+        "elements/drishti-views-makers/drishti_views-makers.css"
+      ]
     },
     "drishti-views-overlays": {
       "title": "Dialogs and drawers over the view (contract 1.5, part B), the form answer, the form fields of password, checklist, radio, file, code and hidden, and an action's menu",

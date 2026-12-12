@@ -17,6 +17,7 @@
    items, headings, separators, an item with a field), the hover note and the short message at the grid's foot. The element maker and
    the placement are drishti-core's (h, placeAt), the one home of both. */
 import { h, placeAt } from '../../drishti-kernel/src/drishti_index.js';
+import { trItem } from './drishti_grid-words.js';
 
 let menuSeq = 0;
 
@@ -57,8 +58,11 @@ export class Menu {
     this.before = this.focused();
     this.at = at;
     this.items = items;
+    this.stack = null;
     const el = this.el = h(this.doc, 'div', { cls: this.o.className || 'dg-menu', attrs: { role: 'menu', id: 'dg-menu-' + (++menuSeq), 'aria-label': at.label || 'Menu', tabindex: '-1' } });
     if (at.theme) { ['data-density', 'data-layout'].forEach((a) => { if (at.theme.getAttribute(a)) { el.setAttribute(a, at.theme.getAttribute(a)); } }); }
+    const rt = at.theme && at.theme.querySelector ? at.theme.querySelector('.dg-root[dir]') : null;
+    if (rt && rt.getAttribute('dir') === 'rtl') { el.setAttribute('dir', 'rtl'); el.classList.add('dg-rtl'); }          // a menu of an RTL grid reads right to left too
     el.addEventListener('keydown', (e) => this.key(e));
     this.fill();
     (this.shadow || this.doc.body).appendChild(el);
@@ -75,11 +79,12 @@ export class Menu {
 
   /** @private draws the items */
   fill() {
-    const el = this.el, doc = this.doc, list = typeof this.items === 'function' ? this.items() : this.items;
+    const el = this.el, doc = this.doc, list = (typeof this.items === 'function' ? this.items() : this.items).map(trItem);
     el.textContent = '';
     list.forEach((it) => {
       if (it.sep) { el.appendChild(h(doc, 'div', { cls: 'dg-menu-sep', attrs: { role: 'separator' } })); return; }
       if (it.heading) { el.appendChild(h(doc, 'div', { cls: 'dg-menu-head', text: it.heading, attrs: { role: 'presentation' } })); return; }
+      if (it.panel) { el.appendChild(it.panel(el)); return; }                  // a panel of its own (the set filter): an element the item makes, kept between draws
       if (it.note) { el.appendChild(h(doc, 'div', { cls: 'dg-menu-note', text: it.note, attrs: { role: 'note' } })); return; }
       if (it.input) {
         const field = h(doc, 'input', { cls: 'dg-menu-input', attrs: { type: 'text', placeholder: it.input.placeholder || '', 'aria-label': it.label, value: it.input.value || '' } });
@@ -108,7 +113,7 @@ export class Menu {
         data: { action: it.id }
       }, [h(doc, 'span', { cls: 'dg-menu-ic', text: it.checked ? '✓' : (it.icon || ''), attrs: { 'aria-hidden': 'true' } }), h(doc, 'span', { cls: 'dg-menu-label', text: it.label }),
         it.disabled && it.why && it.showWhy ? h(doc, 'span', { cls: 'dg-menu-why', text: it.why }) : null,
-        it.key ? h(doc, 'span', { cls: 'dg-menu-key', text: it.key }) : null]);
+        it.key || it.items ? h(doc, 'span', { cls: 'dg-menu-key', text: it.items ? '▸' : it.key }) : null]);
       item.addEventListener('click', (e) => { e.stopPropagation(); this.run(it); });
       item.addEventListener('mousemove', () => { if (this.focused() !== item) { item.focus(); } });
       el.appendChild(item);
@@ -121,6 +126,14 @@ export class Menu {
   /** @private runs an item */
   run(it, value) {
     if (it.disabled) { return; }
+    if (it.items || it.id === '__back') {                              // a submenu drills in (a back item above its items); Back goes up one level
+      const up = it.id === '__back', now = typeof this.items === 'function' ? this.items() : this.items;
+      this.stack = this.stack || [];
+      if (up) { this.items = this.stack.pop(); } else { this.stack.push(now); this.items = [{ id: '__back', label: '‹ ' + it.label, icon: '↩' }].concat(it.items); }
+      this.fill();
+      (this.enabled()[up ? 0 : 1] || this.enabled()[0] || this.el).focus();
+      return;
+    }
     const keep = it.keep && typeof this.items === 'function';
     const at = this.at;
     if (!keep) { this.close(); }
@@ -159,6 +172,7 @@ export class Menu {
     if (!this.el) { return; }
     this.el.remove();
     this.el = null;
+    this.stack = null;
     this.doc.removeEventListener('mousedown', this.onDown, true);
     if (refocus && this.before && this.before.focus) { this.before.focus(); }
     if (this.o.onClose) { this.o.onClose(); }

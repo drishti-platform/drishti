@@ -17,9 +17,11 @@
    server-side row models, virtual scrolling for a million rows, the pivot (the server's view and answer: client-side for rows in the
    page, server-side for the rest, non-additive totals always the server's), the wells, selection with range figures, CSV and Excel
    export, keyboard navigation and the editing model. It draws nothing and runs in Node and in a worker. */
+export { parseAdvanced, formatAdvanced, compileAdvanced } from './drishti_advanced-filter.js';
 export { ADDITIVE_FUNCS, normalizeColumn, flexWidths, restrictedWords, getValue, formatValue, nestedText, ColumnModel } from './drishti_columns.js';
 export { AGG_FUNCS, aggFunc, registerAggFunc, unregisterAggFunc, parseMeasure, isServerMeasure, aggregate } from './drishti_aggregate.js';
 export { SEP, BLANK, memberText, valueLabel, normalizeView, serverRequest, memberFilters, PivotState, pivotLocal } from './drishti_pivot.js';
+export { sortPivotRows, placeColumnTotals } from './drishti_pivot-order.js';
 export { pivotApplyUpdates, mergeAnswer, applyValueFilters, resultColumns, cellValue, measureText, answerFormat, answerScales } from './drishti_pivot-answer.js';
 export { WELLS, VALUE_FUNCS, FUNC_LABELS, FUNC_ARGS, funcLabel, WellsModel } from './drishti_wells.js';
 export { ROW_MODEL_CAPABILITIES, ROW_MODEL_METHODS, rowModelProblems, registerRowModel, unregisterRowModel, rowModelNames, rowModelFor, autoRowModel, AUTO_ROWS, AUTO_UNIQUE } from './drishti_row-model.js';

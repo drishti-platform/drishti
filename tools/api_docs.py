@@ -60,6 +60,14 @@ def config() -> dict:
     return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
 
 
+def shown(path: Path) -> Path:
+    """A path as it is told to the reader: under the repository root when it is, else whole (the API's modules sit in the drishti-api checkout, outside ROOT)."""
+    try:
+        return path.relative_to(ROOT)
+    except ValueError:
+        return path
+
+
 def module_dir(name: str) -> Path:
     """A module's folder from its artifact id (the modules sit in subject folders: kernel/, compute/, lake/, ...)."""
     found = sorted(p.parent for p in ROOT.glob(f"*/{name}/pom.xml")) or sorted(p.parent for p in ROOT.glob(f"{name}/pom.xml"))
@@ -108,7 +116,7 @@ def check_java(cfg: dict) -> list[str]:
     for m in cfg["java"]:
         folder = module_dir(m["module"]) / APIDOCS
         if not (folder / "index.html").is_file():
-            problems.append(f"{m['module']}: no Javadoc at {folder.relative_to(ROOT)} (build it: ./mvnw -o -P api-docs -pl :{m['module']} -am process-classes)")
+            problems.append(f"{m['module']}: no Javadoc at {shown(folder)} (build it: ./mvnw -o -P api-docs -pl :{m['module']} -am process-classes)")
             continue
         for page in sorted(folder.rglob("*.html")):
             rel = page.relative_to(folder)
@@ -229,7 +237,7 @@ def build_java(cfg: dict, dest: Path, maven: bool) -> None:
     for m in cfg["java"]:
         src = module_dir(m["module"]) / APIDOCS
         if not (src / "index.html").is_file():
-            raise SystemExit(f"api_docs: no Javadoc for {m['module']} at {src.relative_to(ROOT)}: run with --maven, or ./mvnw -o -P api-docs "
+            raise SystemExit(f"api_docs: no Javadoc for {m['module']} at {shown(src)}: run with --maven, or ./mvnw -o -P api-docs "
                              f"-pl :{m['module']} -am process-classes")
         shutil.copytree(src, dest / m["module"], ignore=shutil.ignore_patterns("options", "argfile", "packages", "files", "javadoc.sh"))
 

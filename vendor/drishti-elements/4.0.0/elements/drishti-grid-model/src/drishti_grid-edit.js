@@ -49,7 +49,8 @@ import { asOption } from '../../drishti-kernel/src/drishti_index.js';
 
 /** The editors a column may name; a column without one gets its type's. 'code' is a formula: drishti-inputs' one-line CodeEditor (the
  *  column's codeMode, default Rachana, and its complete hook) when that library is on the page, else text. */
-export const EDITORS = Object.freeze(['text', 'number', 'date', 'select', 'checkbox', 'code']);
+export const EDITORS = Object.freeze(['text', 'number', 'date', 'select', 'checkbox', 'code', 'largeText', 'datetime']);
+/* largeText: several lines in a larger box (Enter is a new line, Ctrl+Enter saves); datetime: a date and a time to the minute (YYYY-MM-DDTHH:mm). */
 
 /**
  * A column's editor: its editor, else checkbox for a boolean, date for a date, number for a number, select when it has options, text.
@@ -60,7 +61,7 @@ export function editorOf(col) {
   if (col.editor && EDITORS.indexOf(col.editor) >= 0) { return col.editor; }
   if (col.type === 'boolean') { return 'checkbox'; }
   if (col.type === 'date') { return 'date'; }
-  if (col.options) { return 'select'; }
+  if (col.options || col.loadOptions) { return 'select'; }
   if (col.type === 'number') { return 'number'; }
   return 'text';
 }
@@ -79,6 +80,7 @@ export function parseCellText(col, text, o) {
   const t = String(text === null || text === undefined ? '' : text).trim(), ed = editorOf(col), L = col.header;
   if (col.parse) { try { return { value: col.parse(t), error: null }; } catch (e) { return { value: undefined, error: e.message }; } }
   if (!t) { return { value: null, error: null }; }
+  if (col.hasCellFormulas && t.charAt(0) === '=') { return { value: t, error: null }; }       // E39: a formula is typed as it is and kept as text; the cell shows its figure
   if (ed === 'number') { const v = parseNumberText(t, o && o.locale); return v === null ? { value: undefined, error: L + ': "' + t + '" is not a number (write 1,250,000, 1.25m or −5k)' } : { value: v, error: null }; }
   if (ed === 'checkbox') {
     if (/^(true|yes|y|1|x|✓|☑)$/i.test(t)) { return { value: true, error: null }; }
@@ -93,6 +95,14 @@ export function parseCellText(col, text, o) {
     const ok = y && mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(y, mo, 0)).getUTCDate();
     return ok ? { value: String(y).padStart(4, '0') + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'), error: null } : { value: undefined, error: L + ': "' + t + '" is not a date (write 2026-11-06 or 6 Nov 2026)' };
   }
+  if (ed === 'datetime') {
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})[T ]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t), y = m && +m[1], mo = m && +m[2], d = m && +m[3], hh = m && +m[4], mi = m && +m[5], ss = m && m[6] ? +m[6] : 0;
+    const ok = m && mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(y, mo, 0)).getUTCDate() && hh <= 23 && mi <= 59 && ss <= 59;
+    const two = (n) => String(n).padStart(2, '0');
+    return ok ? { value: String(y).padStart(4, '0') + '-' + two(mo) + '-' + two(d) + 'T' + two(hh) + ':' + two(mi) + (m[6] ? ':' + two(ss) : ''), error: null }
+      : { value: undefined, error: L + ': "' + t + '" is not a date and time (write 2026-11-06 14:30)' };
+  }
+  if (ed === 'largeText') { return { value: String(text).replace(/\r\n?/g, '\n').replace(/^\s+|\s+$/g, ''), error: null }; }
   if (ed === 'select') {
     const opts = (col.options || []).map(opt), hit = opts.find((x) => x.label.toLowerCase() === t.toLowerCase() || String(x.value).toLowerCase() === t.toLowerCase());
     return hit ? { value: hit.value, error: null } : { value: undefined, error: L + ': "' + t + '" is not one of ' + opts.map((x) => x.label).slice(0, 8).join(', ') + (opts.length > 8 ? ', …' : '') };
@@ -116,7 +126,7 @@ export function validateCell(col, v, row) {
     if (col.max !== undefined && v > col.max) { return L + ' must be at most ' + col.max; }
   }
   if (typeof v === 'string' && col.maxLength && v.length > col.maxLength) { return L + ' may have at most ' + col.maxLength + ' characters'; }
-  if (col.options && editorOf(col) === 'select' && !(col.options.map(opt).some((x) => x.value === v))) { return L + ' must be one of the options'; }
+  if (col.options && !col.loadOptions && editorOf(col) === 'select' && !(col.options.map(opt).some((x) => x.value === v))) { return L + ' must be one of the options'; }
   if (col.validate) {
     const r = col.validate(v, row);
     if (typeof r === 'string' && r) { return r; }
@@ -175,6 +185,8 @@ export class GridEditing {
     this.marks = new Map();
     this.notes = new Map();
     this.proposals = new Map();
+    /** @private (E27, batch mode) cell key to what the cell held before the first unsaved change */
+    this.original = new Map();
   }
 
   /**
@@ -207,9 +219,9 @@ export class GridEditing {
    */
   canEdit(r, c) {
     const g = this.grid, x = g.rowAt(r), col = g.shownColumns()[c];
-    if (!x || x.kind !== 'leaf' || !col || g.pivotMode || g.serverSide || col.valueGetter || col.rowHeader) { return false; }
+    if (!x || x.kind !== 'leaf' || !col || g.pivotMode || g.serverSide || (col.valueGetter && !col.hasCellFormulas) || col.rowHeader) { return false; }
     if (HOLDS.indexOf(this.marks.get(x.id + '\u001f' + col.id)) >= 0) { return false; }
-    return typeof col.editable === 'function' ? !!col.editable(x.row) : !!col.editable;
+    return typeof col.editable === 'function' ? !!col.editable(x.row, { rowId: x.id, colId: col.id, field: col.field, value: x.row[col.field] }) : !!col.editable;   // the rule sees the row and which cell
   }
 
   /**
@@ -264,6 +276,7 @@ export class GridEditing {
     const g = this.grid;
     if (!edits.length) { return Promise.resolve({ id: 0, source: source, edits: [], status: 'applied', proposalId: null }); }
     const tx = { id: ++this.seq, source: source, edits: edits, status: 'pending', proposalId: null };
+    if (this.o.batch && !this.o.propose) { return Promise.resolve(this.stage(tx, source)); }
     if (this.o.propose && source !== 'undo' && source !== 'redo') {            // a live table: the hook sends it, the row stays as it is
       return Promise.resolve().then(() => this.o.propose(this.describe(tx))).then(() => tx);
     }
@@ -271,6 +284,12 @@ export class GridEditing {
     edits.forEach((e) => this.marks.set(e.rowId + '\u001f' + e.colId, this.o.fourEyes ? 'proposed' : 'edited'));
     if (source !== 'undo' && source !== 'redo') { this.undoStack.push(tx); if (this.undoStack.length > this.o.undoLimit) { this.undoStack.shift(); } this.redoStack = []; }
     edits.forEach((e) => g.live.emit('cellValueChanged', { rowId: e.rowId, colId: e.colId, old: e.old, value: e.value, source: source, transaction: tx.id }));
+    return this.send(tx);
+  }
+
+  /** @private tells the write-back hook (or settles without one) and gives the transaction its status; a refusal puts the old values back */
+  send(tx) {
+    const g = this.grid, edits = tx.edits;
     const settle = (res) => {
       res = res || {};
       if (res.status === 'refused') { return this.refuse(tx, res.message || 'The server refused the change'); }
@@ -286,6 +305,113 @@ export class GridEditing {
     };
     if (!this.o.writeBack) { return Promise.resolve(settle({ status: this.o.fourEyes ? 'proposed' : 'applied' })); }
     return Promise.resolve().then(() => this.o.writeBack(this.describe(tx))).then(settle, (err) => this.refuse(tx, err && err.message ? err.message : String(err)));
+  }
+
+  // ---- batch mode (E27) -------------------------------------------------------------------------------------------------------------------
+  /** @private a batch-mode edit: the rows show the value at once, the cell is marked dirty, and nothing is sent until commitBatch */
+  stage(tx, source) {
+    const g = this.grid, same = (a, b) => a === b || ((a === null || a === undefined) && (b === null || b === undefined));
+    this.write(tx.edits, 'value');
+    tx.edits.forEach((e) => {
+      const k = e.rowId + '\u001f' + e.colId;
+      if (!this.original.has(k)) { this.original.set(k, { rowId: e.rowId, colId: e.colId, field: e.field, old: e.old }); }
+      if (same(this.original.get(k).old, e.value)) { this.original.delete(k); this.marks.delete(k); this.notes.delete(k); }
+      else { this.marks.set(k, 'dirty'); this.notes.set(k, 'Not saved yet'); }
+    });
+    tx.status = 'staged';
+    tx.batch = true;
+    if (source !== 'undo' && source !== 'redo') { this.undoStack.push(tx); if (this.undoStack.length > this.o.undoLimit) { this.undoStack.shift(); } this.redoStack = []; }
+    tx.edits.forEach((e) => g.live.emit('cellValueChanged', { rowId: e.rowId, colId: e.colId, old: e.old, value: e.value, source: source, transaction: tx.id }));
+    g.events.emit('changed', { what: 'edit' });
+    return tx;
+  }
+
+  /** @private the unsaved edits of the given rows (all when none are named), each as what it was and what it is now */
+  pendingOf(rowIds) {
+    const g = this.grid, out = [], rows = new Map();
+    this.original.forEach((o) => {
+      if (rowIds && rowIds.indexOf(o.rowId) < 0) { return; }
+      let row = rows.get(o.rowId);
+      if (!row) { try { row = plain(g.rowModel.getRowById(o.rowId)); } catch (e) { row = null; } rows.set(o.rowId, row); }
+      if (row) { out.push({ rowId: o.rowId, colId: o.colId, field: o.field, old: o.old, value: row[o.field] === undefined ? null : row[o.field] }); }
+    });
+    return out;
+  }
+
+  /** @private the staged transactions touching these rows leave the undo and redo lists (they are settled, or gone) */
+  dropStaged(rowIds) {
+    const touches = (t) => t.batch && (!rowIds || t.edits.some((e) => rowIds.indexOf(e.rowId) >= 0));
+    this.undoStack = this.undoStack.filter((t) => !touches(t));
+    this.redoStack = this.redoStack.filter((t) => !touches(t));
+  }
+
+  /**
+   * Whether edits are kept as unsaved changes until commitBatch (the option editing.batch).
+   * @returns {boolean}
+   */
+  isBatch() { return !!this.o.batch; }
+
+  /**
+   * The unsaved changes: one per cell, from what it held to what it holds now.
+   * @param {string[]} [rowIds] only these rows
+   * @returns {CellEdit[]}
+   */
+  batchEdits(rowIds) { return this.pendingOf(rowIds); }
+
+  /**
+   * The rows with unsaved changes.
+   * @returns {string[]}
+   */
+  dirtyRows() { const seen = new Set(); this.original.forEach((o) => seen.add(o.rowId)); return Array.from(seen); }
+
+  /**
+   * What is wrong with the unsaved changes, in words: {rowId, colId, field, message} per cell the column's rules refuse in its row as it is now.
+   * @param {string[]} [rowIds]
+   * @returns {Array<{rowId: *, colId: string, field: string, message: string}>}
+   */
+  batchProblems(rowIds) {
+    const g = this.grid, out = [];
+    this.pendingOf(rowIds).forEach((e) => {
+      const col = g.columns.get(e.colId), row = plain(g.rowModel.getRowById(e.rowId));
+      const why = col ? validateCell(col, e.value, row) : null;
+      if (why) { out.push({ rowId: e.rowId, colId: e.colId, field: e.field, message: why }); }
+    });
+    return out;
+  }
+
+  /**
+   * Sends the unsaved changes as one transaction (source batch) to the write-back hook, validated first: a problem sends nothing.
+   * @param {string[]} [rowIds] only these rows (one row's changes: a row save)
+   * @returns {Promise<EditTransaction>} rejects with .problems, or the server's refusal (the old values come back)
+   */
+  commitBatch(rowIds) {
+    const problems = this.batchProblems(rowIds);
+    if (problems.length) { const e = new Error(problems[0].message); e.problems = problems; return Promise.reject(e); }
+    const edits = this.pendingOf(rowIds);
+    if (!edits.length) { return Promise.resolve({ id: 0, source: 'batch', edits: [], status: 'applied', proposalId: null }); }
+    const tx = { id: ++this.seq, source: 'batch', edits: edits, status: 'pending', proposalId: null };
+    const rows = rowIds || null;
+    this.original.forEach((o, k) => { if (!rows || rows.indexOf(o.rowId) >= 0) { this.original.delete(k); } });
+    this.dropStaged(rows);
+    edits.forEach((e) => { const k = e.rowId + '\u001f' + e.colId; this.marks.set(k, this.o.fourEyes ? 'proposed' : 'edited'); this.notes.delete(k); });
+    this.undoStack.push(tx);
+    return Promise.resolve().then(() => this.send(tx));
+  }
+
+  /**
+   * Puts the old values back and forgets the unsaved changes.
+   * @param {string[]} [rowIds] only these rows
+   * @returns {number} how many cells went back
+   */
+  discardBatch(rowIds) {
+    const edits = this.pendingOf(rowIds);
+    if (!edits.length) { return 0; }
+    this.write(edits, 'old');
+    edits.forEach((e) => { const k = e.rowId + '\u001f' + e.colId; this.original.delete(k); this.marks.delete(k); this.notes.delete(k); });
+    this.dropStaged(rowIds || null);
+    this.grid.live.emit('batchDiscarded', { cells: edits.length });
+    this.grid.events.emit('changed', { what: 'edit' });
+    return edits.length;
   }
 
   /** @private the server said no: the old values back, the transaction off the undo stack */

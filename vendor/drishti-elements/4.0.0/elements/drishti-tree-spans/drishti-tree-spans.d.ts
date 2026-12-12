@@ -147,6 +147,10 @@ export declare class Spans {
   destroy(): void;
   [member: string]: any;
 }
+/** Draws one bar of a layout (a rect, its clip marks and its markers, in a group) into an SVG: the one drawing of a span's bar, used by the spans component and by the run compare (drishti-tree-compare). */
+export declare function drawSpanBar(d: Document, parent: Element, b: Record<string, any>, o: any): Element | null;
+/** The height of a row in pixels, by density (the run compare draws the same rows). */
+export declare const SPAN_ROW_HEIGHTS: any;
 /** The element's tag name. */
 export declare const SPANS_ELEMENT: string;
 /** Defines <drishti-spans> in a registry (once; the bundle does it when it loads in a page). */

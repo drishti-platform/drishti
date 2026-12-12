@@ -20,12 +20,14 @@ import { DATA_MAKERS } from './drishti_makers-data.js';
 import { FLOW_MAKERS } from './drishti_makers-flow.js';
 import { pivot } from './drishti_makers-pivot.js';
 import { MAKER_WORDS } from './drishti_makers-words.js';
+import { liveChart, LiveWindow, lastChoices, windowText } from './drishti_makers-livechart.js';
+import { explorer, asksExplorer, explorerFields, pivotChart, chartSpecOf, EXPLORER_VIEWS } from './drishti_makers-explorer.js';
 import { columnMenu } from './drishti_makers-menu.js';
 import { drill } from './drishti_makers-drill.js';
 import { chartExtras } from './drishti_makers-chart.js';
 import { phoneBody, computeStrip } from './drishti_makers-states.js';
 import { provide } from '../../drishti-kernel/src/drishti_index.js';
-export { columnMenu, MAKER_WORDS, pivot, drill, chartExtras, phoneBody, computeStrip };
+export { columnMenu, MAKER_WORDS, pivot, drill, chartExtras, phoneBody, computeStrip, liveChart, LiveWindow, lastChoices, windowText, explorer, asksExplorer, explorerFields, pivotChart, chartSpecOf, EXPLORER_VIEWS };
 
 /** The part's name. */
 export const MAKERS_PART = 'makers';

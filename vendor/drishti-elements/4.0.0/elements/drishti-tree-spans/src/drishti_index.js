@@ -17,7 +17,7 @@
 import { defineSpansElement } from './drishti_spans-element.js';
 
 export { SPAN_MODES, SPAN_TONES, SpansModel, spanTime, axisTicks } from './drishti_spans-model.js';
-export { SPANS_EVENTS, Spans } from './drishti_spans-view.js';
+export { SPANS_EVENTS, Spans, drawSpanBar, SPAN_ROW_HEIGHTS } from './drishti_spans-view.js';
 export { SPANS_ELEMENT, defineSpansElement } from './drishti_spans-element.js';
 
 /**

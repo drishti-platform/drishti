@@ -22,7 +22,7 @@ import { classesFor } from '../../drishti-grid-model/src/drishti_index.js';
 
 /** The view's own events (the engine's are GRID_EVENTS): dispatched on the element as drishti:<kebab-name> and on the grid's bus. */
 export const VIEW_EVENTS = Object.freeze(['layoutChanged', 'densityChanged', 'menuOpened', 'menuAction', 'chartRequested', 'drillThrough',
-  'viewSaved', 'measureSwitched', 'phoneChanged', 'explainShown', 'copied', 'cut', 'filled', 'exported', 'customizeChanged']);
+  'viewSaved', 'measureSwitched', 'phoneChanged', 'explainShown', 'copied', 'cut', 'filled', 'exported', 'customizeChanged', 'detailFailed', 'rowsMoved', 'rowsDropped']);
 
 /** Below this width (px) the grid is drawn for a phone. */
 export const PHONE_WIDTH = 640;
@@ -372,7 +372,7 @@ export function cellMenuItems(c) {
     { id: 'explain', label: 'Explain this figure', key: 'E', icon: '?', disabled: !c.explain, why: c.explain ? null : 'this grid has no Explain hook' },
     { sep: true },
     { id: 'copy', label: 'Copy ' + cells, key: 'Ctrl+C', icon: '⧉' }, { id: 'copy-headers', label: 'Copy with headers', key: 'Ctrl+Shift+C' },
-    { id: 'export-csv', label: 'Export CSV (as shown)', icon: '⤓' }, { id: 'export-xlsx', label: 'Export Excel (values and outline)', key: 'F8' }, { id: 'export-report', label: 'Export Excel (styled workbook)' },
+    { id: 'export-csv', label: 'Export CSV (as shown)', icon: '⤓' }, { id: 'export-xlsx', label: 'Export Excel (values and outline)', key: 'F8' }, { id: 'export-report', label: 'Export Excel (styled workbook)' }, { id: 'export-pdf', label: 'Export PDF (as shown)' }, { id: 'print', label: 'Print' },
     { sep: true },
     { id: 'chart', label: 'Chart this range', key: 'F7', icon: '▤' },
     { id: 'drill', label: 'Show the rows behind it', key: 'F9', icon: '≡', disabled: !c.drill, why: c.drill ? null : 'no rows behind this cell' },

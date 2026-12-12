@@ -20,9 +20,10 @@
    (a number's own value, a word's rank) and the ids (found only when asked). Groups, aggregates, open state, ids and events are the client model's,
    so the answers equal its answers on the same data. The row the grid draws is a view: a small object over the columns, made for the rows in view. */
 import { ClientRowModel, getValue, memberText, SEP } from '../../drishti-grid-model/src/drishti_index.js';
-import { provide } from '../../drishti-kernel/src/drishti_index.js';
+import { provide, staticUrl } from '../../drishti-kernel/src/drishti_index.js';
 import { compareValues, rowFilter, searchWords, aggFunc, isBlank } from '../../drishti-values/src/drishti_index.js';
 import { ColumnTable, columnBits, sortKeyOf, BitSet, queryable, runQuery, DataWorker, TableStream } from '../../drishti-data-core/src/drishti_index.js';
+import { pivotColumnar } from './drishti_columnar-pivot.js';
 
 /** @private a column's vector, or null when the column is not read straight from one (a value getter, a restricted column, a field that is not there) */
 function vectorFor(table, col) {
@@ -32,6 +33,8 @@ function vectorFor(table, col) {
 
 /** From this many rows a table is queried in the data worker when the page has one (the option workerRows changes it). */
 const WORKER_ROWS = 100000;
+/** The worker file of this library: the data worker with the pivot operation registered. */
+export const PIVOT_WORKER = 'elements/drishti-grid-columnar/drishti_pivot-worker.js';
 let TABLES = 0;
 
 /**
@@ -224,7 +227,7 @@ export class ColumnarRowModel extends ClientRowModel {
     if (e.dw) { return e.dw.usesWorker() ? e.dw : null; }
     if (opt === false || (opt === undefined && (this.table.length < e.rows || typeof Worker === 'undefined'))) { return null; }
     if (opt && typeof opt === 'object') { e.dw = opt; }
-    else { e.dw = new DataWorker({ worker: opt !== false }); e.own = true; }
+    else { e.dw = new DataWorker({ worker: opt !== false, url: staticUrl(PIVOT_WORKER) }); e.own = true; }          // the data worker with the pivot beside the kernels
     return e.dw.usesWorker() ? e.dw : null;
   }
 
@@ -261,6 +264,15 @@ export class ColumnarRowModel extends ClientRowModel {
     });
     this.inflight = run;
   }
+
+  /**
+   * E11: the pivot of the rows that pass the filters, in the data worker for a large table (else on the page's thread); null when the view
+   * reads a field the kernels cannot (the grid then computes it from row views).
+   * @param {Object} view a PivotView
+   * @param {{state: Object, nonAdditive: string[]}} o the open state and the fields that are not additive
+   * @returns {(Object|Promise<Object>|null)} the answer when the page's thread made it, a promise for the worker's, null when not eligible
+   */
+  pivotAsync(view, o) { return pivotColumnar(this, view, o); }
 
   /**
    * A promise that settles when no request is waiting for its answer (the rows shown are then the newest request's).

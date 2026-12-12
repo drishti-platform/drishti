@@ -29,6 +29,8 @@ export const ADDITIVE_FUNCS = Object.freeze(['sum', 'count']);
  * @property {string} [header] the heading (default: the field)
  * @property {('text'|'number'|'date'|'boolean')} [type='text']
  * @property {(string|Object|function(*, Object): string)} [format] a named format (amount0, pct2, compact, dmy), number options, or a function
+ * @property {string} [formula] a calculated column (E39): spreadsheet-style arithmetic over the row's other columns, e.g. "NOTIONAL * RATE / 10000" (drishti-grid-formula);
+ *   read only, a number unless the column has a type; no pricing, only the values the grid was supplied
  * @property {function(Object): *} [valueGetter] the value from the row (default: row[field])
  * @property {function(*, *): number} [comparator] the order of two values
  * @property {number} [width=120]
@@ -39,8 +41,9 @@ export const ADDITIVE_FUNCS = Object.freeze(['sum', 'count']);
  * @property {boolean} [sortable=true]
  * @property {boolean} [filterable=true]
  * @property {boolean} [resizable=true]
- * @property {boolean} [editable=false] a person may change its values (setCellValue)
- * @property {('text'|'number'|'date'|'select'|'checkbox'|'code')} [editor] the cell editor (default: by type); 'code' is a one-line formula
+ * @property {(boolean|function(Object, {rowId: string, colId: string, field: string, value: *}): boolean)} [editable=false] a person may change its values (setCellValue); a function is the rule per row (and says which cell)
+ * @property {('text'|'number'|'date'|'select'|'checkbox'|'code'|'largeText'|'datetime'|string)} [editor] the cell editor (default: by type); 'code' is a one-line formula, 'largeText' several lines, 'datetime' a date and a time; any other name is a host editor, registered in the grid's `editors` option
+ * @property {function(Object): (Array|Promise<Array>)} [loadOptions] a select's options asked of the host when the editor opens (the row is given): the search then runs over what came back
  * @property {string} [codeMode='rachana'] the code editor's mode (rachana, yaml, python, text) for editor 'code'
  * @property {function(Object): (Array|Promise<Array>)} [complete] the code editor's completion hook for editor 'code' (drishti-inputs' CodeEditor)
  * @property {string} [aggFunc] the aggregation of a value column (sum, count, min, max, avg, first, last, distinct, median, p0..p100, wavg, or a server measure)
@@ -53,6 +56,17 @@ export const ADDITIVE_FUNCS = Object.freeze(['sum', 'count']);
  * @property {boolean} [enablePivot] may be a column pivot (default: text and date columns)
  * @property {boolean} [enableValue] may be a value (default: numbers)
  * @property {string} [group] a heading above several columns
+ * @property {('open'|'closed')} [columnGroupShow] with a group: 'open' = shown only while its group is open, 'closed' = only while it is closed (a summary
+ *   column); unset = always shown. A group with such a column gets a toggle in its heading
+ * @property {(number|Function|{when: (Object|Array|Function), span: number})} [colSpan] the columns a cell takes (itself and those after it in its pane, left or
+ *   centre; the ones it covers are not drawn): a number, a function of the record and its place, or data {when: rule, span: n}
+ * @property {boolean} [movable=true] false: its heading cannot be dragged (headingDrag)
+ * @property {boolean} [lockPosition=false] it stays where it is: not dragged, not pinned or unpinned, and no heading is dropped across it (headingDrag)
+ * @property {boolean} [lockPinned=false] its pin (left, right or none) stays as it is; it may still move inside its pane (headingDrag)
+ * @property {(string|function(*, Object): ?string)} [tooltip] the words a cell shows on hover or focus (a function of the value and the row), as a tooltip
+ * @property {string} [tooltipField] a field of the row whose value is the cell's tooltip
+ * @property {string} [headerTooltip] the words the heading shows on hover
+ * @property {(number|Function|{when: (Object|Array|Function), span: number})} [rowSpan] the rows a cell takes (itself and those after it in the same column; the cells it covers are hidden): a number, a function of the record and its place, or data {when: rule, span: n}; the rows keep one height (the lazy part drishti-grid-tools)
  * @property {string} [description] words for the field list
  * @property {('field'|'measure')} [role] the field pickers' group: a field to group or filter by, or a measure (default: a column with a
  *   server measure that cannot group rows is a measure)
@@ -107,7 +121,7 @@ function chipRenderer(tones) {
 export function normalizeColumn(def, index) {
   const id = def.id || def.field;
   if (!id) { throw new Error('column ' + (index || 0) + ': give it an id or a field'); }
-  const type = def.type || 'text';
+  const type = def.type || (def.formula ? 'number' : 'text');             // a calculated column (E39) is a number unless it says otherwise
   const num = type === 'number';
   const drawn = !def.cellRenderer && (def.link || def.chips) ? { cellRenderer: def.link ? linkRenderer(def.link) : chipRenderer(def.chips) } : null;
   const shut = def.restricted ? { sortable: false, filterable: false, enableRowGroup: false, enablePivot: false, enableValue: false, editable: false, aggFunc: null } : null;
@@ -216,6 +230,7 @@ export class ColumnModel {
   constructor(defs) {
     /** @type {EventBus} column events: changed {what, id} */
     this.events = new EventBus();
+    /** @private the names of the column groups that are closed (E19) */ this.closed = new Set();
     this.setColumns(defs || []);
   }
 
@@ -259,7 +274,7 @@ export class ColumnModel {
    * @returns {Object[]}
    */
   visible() {
-    const v = this.cols.filter((c) => !c.hidden);
+    const v = this.cols.filter((c) => !c.hidden && this.shownByGroup(c));
     return v.filter((c) => c.pinned === 'left').concat(v.filter((c) => !c.pinned), v.filter((c) => c.pinned === 'right'));
   }
 
@@ -291,6 +306,55 @@ export class ColumnModel {
     this.changed('width', id);
     return c.width;
   }
+
+  /** @private whether a column's group state lets it show: 'open' columns need their group open, 'closed' ones need it closed */
+  shownByGroup(c) {
+    if (!c.group || !c.columnGroupShow) { return true; }
+    return c.columnGroupShow === 'open' ? !this.closed.has(c.group) : this.closed.has(c.group);
+  }
+
+  /**
+   * The groups that can open and close: those with a column that says columnGroupShow.
+   * @returns {string[]} the group names, in column order
+   */
+  collapsibleGroups() {
+    const out = [];
+    this.cols.forEach((c) => { if (c.group && c.columnGroupShow && out.indexOf(c.group) < 0) { out.push(c.group); } });
+    return out;
+  }
+
+  /**
+   * Whether a column group is open (a group nobody closed is open).
+   * @param {string} name
+   * @returns {boolean}
+   */
+  isGroupOpen(name) { return !this.closed.has(name); }
+
+  /**
+   * Opens or closes a column group (E19): its 'open' columns show or go, its 'closed' columns the other way.
+   * @param {string} name the group's name (a column's group)
+   * @param {boolean} [open] true to open, false to close; omitted: the other state
+   * @returns {void}
+   */
+  setGroupOpen(name, open) {
+    const on = open === undefined ? this.closed.has(name) : !!open;
+    if (on === !this.closed.has(name)) { return; }
+    if (on) { this.closed.delete(name); } else { this.closed.add(name); }
+    this.changed('groups', name);
+  }
+
+  /**
+   * The closed groups, to keep (state) or to give back.
+   * @returns {string[]}
+   */
+  getClosedGroups() { return Array.from(this.closed); }
+
+  /**
+   * Gives back the closed groups (every other column group is open).
+   * @param {string[]} names the groups that are closed; every other is open
+   * @returns {void}
+   */
+  setClosedGroups(names) { this.closed = new Set(names || []); this.changed('groups'); }
 
   /**
    * Shows or hides a column.

@@ -20,6 +20,7 @@ import { toCsv, aggFunc } from '../../drishti-values/src/drishti_index.js';
 import { getValue } from './drishti_columns.js';
 import { PivotState, pivotLocal, serverRequest } from './drishti_pivot.js';
 import { pivotApplyUpdates, mergeAnswer, applyValueFilters } from './drishti_pivot-answer.js';
+import { sortPivotRows, placeColumnTotals } from './drishti_pivot-order.js';
 import { toXlsx } from './drishti_export.js';
 import { rowHeightOf, themeStyle } from './drishti_grid-look.js';
 import { need } from '../../drishti-kernel/src/drishti_index.js';
@@ -93,6 +94,8 @@ export class GridModelBase {
     const done = (a) => {
       if (ctl && ctl.signal.aborted) { return; }
       placeGrandRow(a, this.pivotExtra.grandTotalRow);
+      placeColumnTotals(a, this.pivotExtra.columnTotals);
+      sortPivotRows(a, view.sort);                                 // the order by one column of the pivot (a heading's click), on any answer
       this.answer = a;
       this._pivotCols = null;
       this.viewport.setRowCount(this.rowCount());
@@ -106,15 +109,25 @@ export class GridModelBase {
     }
     const byField = {};
     this.columns.all().forEach((c) => { byField[c.field] = c; });
+    const nonAdditive = this.columns.all().filter((c) => c.additive === false).map((c) => c.field);
+    const asked = this.rowModel.pivotAsync ? this.rowModel.pivotAsync(view, { state: this.pivotState, nonAdditive: nonAdditive }) : null;     // E11: a columnar model pivots in the data worker
+    if (asked && !asked.then) { return this.finishLocalPivot(asked, view, ctl, done, fail); }
+    if (asked) { return asked.then((a) => this.finishLocalPivot(a, view, ctl, done, fail), fail); }
     const rows = this.rowModel.filteredRows();
     const a = pivotLocal(rows, view, { state: this.pivotState, column: (f) => byField[f] || null, value: (r, f) => (byField[f] ? getValue(r, byField[f]) : r[f]) });
+    return this.finishLocalPivot(a, view, ctl, done, fail);
+  }
+
+  /** @private a local pivot's answer is shown, and the figures a server owns asked */
+  finishLocalPivot(a, view, ctl, done, fail) {
+    if (ctl && ctl.signal.aborted) { return Promise.resolve(); }
     done(a);
     if (a.pending.length && this.o.serverPivot) {
       const only = Array.from(new Set(a.pending.map((p) => p.measure)));
       this.asking = (this.asking || 0) + 1;                      // figures asked of the server and not yet answered: the grid is not finished
       const answered = () => { if (--this.asking === 0) { this.events.emit('changed', { what: 'pivot' }); } };   // the last answer, of whatever kind, draws the grid once more
       return this.o.serverPivot(serverRequest(view, { only: only }), ctl && ctl.signal, this.rowModel.rowsForServer()).then((s) => {
-        if (this.answer === a) { mergeAnswer(a, s); this.events.emit('changed', { what: 'pivot' }); }
+        if (this.answer === a) { mergeAnswer(a, s); sortPivotRows(a, view.sort); this.events.emit('changed', { what: 'pivot' }); }
         answered();
       }, (e) => { fail(e); answered(); });
     }
@@ -261,6 +274,28 @@ export class GridModelBase {
   }
 
   /**
+   * The grid as shown as a PDF (the lazy part drishti-grid-export, loaded on first use): paper, orientation, margins, fit to the page's width or a scale, the heading row
+   * on every page, a title, a header and a footer with {page} {pages} {title} {date}.
+   * @param {{paper: string, orientation: string, margins: (number|Object), fit: (string|number), fontSize: number, repeatHeader: boolean, gridlines: boolean, title: string, header: Object, footer: Object, zebra: boolean, dir: string}} [o]
+   * @returns {Promise<Uint8Array>}
+   */
+  async exportPdf(o) { return (await need('grid.export', 'workbook')).toPdf(this.toTable(), o); }
+
+  /**
+   * The page layout a print or PDF of the grid would have: {pages, scale, widths, ...} (drishti-grid-export's layout).
+   * @param {Object} [o] as exportPdf
+   * @returns {Promise<Object>}
+   */
+  async printLayout(o) { return (await need('grid.export', 'workbook')).layout(this.toTable(), o); }
+
+  /**
+   * The print document of the grid as shown (an HTML document with @page, a repeated heading row and rows that do not split), or, with `dialog`, the browser's print dialog.
+   * @param {Object} [o] as exportPdf; dialog: true prints it
+   * @returns {Promise<(string|{pages: number})>}
+   */
+  async printGrid(o) { const part = await need('grid.export', 'workbook'); return o && o.dialog ? part.printTable(this.toTable(), o) : part.printHtml(this.toTable(), o); }
+
+  /**
    * CSV of the grid as shown, with the options of drishti-grid-export (separator, quote all, line ending, decimal comma, no heading).
    * @param {Object} [o] see toCsvWith
    * @returns {Promise<string>}
@@ -350,7 +385,7 @@ export class GridModelBase {
   getState() {
     const rm = this.rowModel, grouped = rm.getOpen && rm.groupBy && rm.groupBy.length;
     return { version: 2, groupBy: grouped ? rm.groupBy.slice() : [], open: grouped ? rm.getOpen() : null, selected: this.selection.selectedIds(),
-      ranges: this.selection.ranges.map((r) => ({ r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2 })), columns: this.columns.getState(), sort: this.sortModel.slice(), filters: JSON.parse(JSON.stringify(this.filterModel)), wells: this.wells.getState(),
+      ranges: this.selection.ranges.map((r) => ({ r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2 })), columns: this.columns.getState(), closedGroups: this.columns.getClosedGroups(), sort: this.sortModel.slice(), filters: JSON.parse(JSON.stringify(this.filterModel)), wells: this.wells.getState(),
       paging: rm.pager && rm.getPaging ? rm.getPaging() : null, pivot: this.pivotMode, pivotView: this.pivotMode ? this.pivotView() : null, pivotOptions: Object.assign({}, this.pivotExtra), layout: this.layout, density: this.density,
       rowHeight: this.rowHeightPx, theme: Object.assign({}, this.theme) };
   }
@@ -362,6 +397,7 @@ export class GridModelBase {
    */
   setState(s) {
     if (s.columns) { this.columns.setState(s.columns); }
+    if (s.closedGroups) { this.columns.setClosedGroups(s.closedGroups); }
     if (s.layout) { this.setLayout(s.layout); }
     if (s.density) { this.setDensity(s.density); }
     if (s.rowHeight !== undefined) { this.setRowHeight(s.rowHeight); }

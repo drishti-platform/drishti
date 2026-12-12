@@ -61,6 +61,7 @@ const MODE_NAMES = { grid: 'Tree grid', org: 'Org chart', sunburst: 'Sunburst', 
  * @property {string[]} [shown] the measures an org chart box shows (default: the first two)
  * @property {number} [openDepth=1] nodes open down to this depth at the start (-1: all)
  * @property {string[]} [status] more words for the status line (the business date)
+ * @property {string} [toneField] the node's field holding its tone word (ok, warn, bad, ...): it colours the node's mark (sunburst, icicle) in place of its kind; a node without a known word keeps the default colour
  * @property {string} [statusField='status'] the node's field holding its status word, drawn as a chip beside the label in the grid, the org chart and the outline (the word is always shown)
  * @property {Object<string, string>} [statusTones] the host's status words to tones (good, warn, bad, info, muted): a word not named is drawn muted
  * @property {Array<{id: string, text: string, tone: string}>} [notices] facts about the whole tree ("partial data", "as of 10:04"), one status line in the card chrome, announced once (setNotices changes them)
@@ -211,7 +212,7 @@ export class Tree {
       return;
     }
     if (this.grid) { this.grid.destroy(); this.grid = null; }
-    const doc = this.doc, c = { model: this.model, theme: this.theme, text: (f, v) => this.text(f, v), selected: this.selected, hits: this.hits, colourBy: this.colourBy,
+    const doc = this.doc, c = { model: this.model, theme: this.theme, text: (f, v) => this.text(f, v), selected: this.selected, hits: this.hits, colourBy: this.colourBy, toneField: this.o.toneField || null,
       shown: this.shown, sizeBy: this.sizeBy, focus: this.focus, editing: this.editing, status: { field: this.o.statusField || 'status', tones: this.o.statusTones || {} } };
     this.view.textContent = '';
     try {

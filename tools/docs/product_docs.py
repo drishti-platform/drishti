@@ -56,9 +56,14 @@ def show(clone: Path, tag: str, path: str) -> bytes | None:
     return r.stdout if r.returncode == 0 else None
 
 
+def files_of(p: dict) -> list[str]:
+    """The pinned documents and the ``assets`` (pictures the pages show) of a product: all copied, only ``files`` are Help pages."""
+    return list(p["files"]) + list(p.get("assets", []))
+
+
 def targets() -> list[tuple[str, str, str, Path]]:
     """(product, tag, repo path, committed file) for every pinned document."""
-    return [(name, p["tag"], f, OUT / name / p["tag"] / f) for name, p in pins().items() for f in p["files"]]
+    return [(name, p["tag"], f, OUT / name / p["tag"] / f) for name, p in pins().items() for f in files_of(p)]
 
 
 def run(check: bool, out=sys.stdout, refs: dict[str, str] | None = None) -> int:
@@ -72,7 +77,7 @@ def run(check: bool, out=sys.stdout, refs: dict[str, str] | None = None) -> int:
                                                      capture_output=True).returncode == 0
         if not have:
             print(f"  {name}: no clone with tag {p['tag']} beside this repository: the committed copy is used as it is", file=out)
-        for f in p["files"]:
+        for f in files_of(p):
             dest = OUT / name / p["tag"] / f
             if have:
                 data = show(clone, ref, f)
@@ -88,7 +93,7 @@ def run(check: bool, out=sys.stdout, refs: dict[str, str] | None = None) -> int:
             elif not dest.is_file():
                 bad.append(f"{dest.relative_to(ROOT)} is missing and there is no clone to copy it from")
         if not check and have:
-            keep = {OUT / name / p["tag"] / f for f in p["files"]}
+            keep = {OUT / name / p["tag"] / f for f in files_of(p)}
             for old in (OUT / name).rglob("*") if (OUT / name).is_dir() else []:   # a copy of an older pin or a dropped file goes
                 if old.is_file() and old not in keep:
                     old.unlink()
@@ -106,7 +111,7 @@ def run(check: bool, out=sys.stdout, refs: dict[str, str] | None = None) -> int:
     if bad:
         print("fix with: python3 tools/docs/product_docs.py", file=out)
         return 1
-    print(f"  {sum(len(p['files']) for p in pins().values())} product documents " + ("are current" if check else "written"), file=out)
+    print(f"  {sum(len(files_of(p)) for p in pins().values())} product documents " + ("are current" if check else "written"), file=out)
     return 0
 
 

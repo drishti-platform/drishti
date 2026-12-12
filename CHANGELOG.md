@@ -15,9 +15,9 @@
 -->
 # Changelog
 
-## Unreleased (i10b)
+## 2.9.11.i10b (2026-12-12; tag `v2.9.11.i_10b`)
 
-- **Docs: the Rupaka Studio routes in API_REFERENCE (10).** `check`, `preview`, `suggest`, `visuals`, `format-schemas`, `open` and `passage` under `/api/v1/bi/studio`.
+- **Docs: the Rupaka Studio routes in API_REFERENCE.** `check`, `preview`, `suggest`, `visuals`, `format-schemas`, `open` and `passage` under `/api/v1/bi/studio`.
 
 - **Docs: the phone top bar, the card of a mark and the bookmarks star.** The user guide's *On a phone* gains *The phone top bar* (the console help shows it), with [tutorial 28](docs/tutorials/28-the-phone-top-bar.md); the BI reports guide and the report-file reference describe the card (a tap or Enter, a sheet on a phone, no hover), the drill-through button and the star menu in place of the old popover and Bookmarks select, with a check step in the reports tutorial. Screenshots are listed in each document where they are still to be taken.
 - **The phone top bar (Elements-complete screen 1, option A).** On a phone (640 px and below) the console's top bar is one slim 52 px row: the menu button, the page and its as-of line, the Live chip (a link: tap to pause or resume) and the more button. Navigation (every menu's items, the current one marked) and as-of date (with Previous day), theme, search and account drop down as two sheets (`terminal/_topbar.html`, `css/drishti_phone-bar.css`, `js/drishti_phone-bar.js`): one sheet at a time, 44 px rows, a scrim under them, the buttons say whether they are expanded, Tab stays in the sheet and its button, Escape (the one keymap) and a tap on the scrim close it and give the focus back. The desktop bar is unchanged. The bar is the console's own markup, not Elements' shell bar (the console does not draw its top bar from the shell), so nothing reusable moves to Elements. The old phone wrap of the menus is gone (`test_topbar_menus_phone_browser.py` is now the phone bar's test; the Live toggle test is wide only). The report page's Bookmarks select is the star menu of Elements (E5-3, Rūpaka): `test_bi_reports_browser.py`, `test_bi_studio_browser.py` and the `t10` shots follow.
@@ -63,6 +63,24 @@
 - **Two new themes: Simple and Simple dark** (`simple`, `simple-dark`; the look of the Rūpaka studio mock-up: cool grey page, white panels, one blue accent, 1px hairlines, flat chrome, 8px panels). Their colours are in Elements' `css/drishti_tokens.css` only (Elements 3.9.0, re-vendored); the console's gradients are 0% for them; a saved Simple is accepted by `PATCH /api/v1/me/settings`. `terminal` stays the default.
 - **Drishti Elements owns theme switching** (fix: on every signed-in page the theme menu did nothing, because `drishti_app.js` declared `function known` and, further down the same function, `var known`, so the first theme call threw `known is not a function`; the page kept the theme the server rendered). The console's own apply/switch code is gone (`drishti_app.js`, `drishti_theme-init.js`): `base.html` and the embed sign-in page include Elements' `themes/drishti-theme-boot.js` (the theme before first paint) and its core (the menu, the browser's pick, the `drishti:theme` event), and pass the person's saved theme only as `data-user-theme` (and the default as `data-default-theme`); the server never renders `data-theme`. One rule, in Elements: an explicit pick, else the saved preference, else the browser's pick, else the default. The console registers the one optional hook, `Drishti.theme.onThemeSaved`, which keeps a signed-in person's pick through its settings API. Guard: `test_theme_list_guard.py` (no `data-theme` write outside Elements); browser check: `test_theme_switch_browser.py` (every theme on `/home` and on a Sutra view page, reloaded).
 - **One generated list of themes.** Elements writes `drishti-themes.json` (id, label, light or dark, menu order) from its token sheet; the console's menu and account page, the server's settings allow-list (a jar resource copied from the vendored tree) and every test read it. The hand-written lists in `shell_model.py`, `drishti_app.js`, `SettingsController.java`, the contrast, landing and browser tests, `render_harness.py` and `css_visual_check.py` are gone, and `tests/test_theme_list_guard.py` fails when one reappears.
+
+**Part of Drishti i10b (2026-12-12).** The versions that go together:
+
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (framework) | i10b | `v2.9.11.i_10b` |
+| Drishti API | 0.10.0 | `v0.10.0` |
+| Drishti AI | 0.9.0 | `v0.9.0` |
+| Drishti Platform Engines | 0.3.0 | `v0.3.0` |
+| Rachana | 1.8.0 | `v1.8.0` |
+| Drishti Elements | 4.0.0 | `v4.0.0` |
+| Drishti Lake | 0.9.6 | `v0.9.6` |
+| Drishti Tools | 1.2.0 | `v1.2.0` |
+| GenUI sample | 1.3.0 | `v1.3.0` |
+| Drishti Rūpaka | 0.10.0 | `v0.10.0` |
+| Drishti Banking | 1.2.0 | `v1.2.0` |
+| Drishti Risk | 0.2.6 | `v0.2.6` |
+| Drishti Genomics | 0.1.3 | `v0.1.3` |
 
 ## 2.9.11.i10a (2026-12-11)
 

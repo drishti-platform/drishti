@@ -54,3 +54,25 @@
 .dg-chip[data-tone="good"] { border-color: var(--d-ok); }
 .dg-chip[data-tone="warn"] { border-color: var(--d-warn); }
 .dg-chip[data-tone="bad"] { border-color: var(--d-bad); }
+
+/* Right to left (E37): the grid root carries dir=rtl and the class dg-rtl; rows flow from the right, a pin at the start sticks to the right, and the physical
+   edges (the resize handle, the borders, the margins, the number alignment) mirror. */
+.dg-rtl .dg-scroll { direction: rtl; }
+.dg-rtl .dg-rows, .dg-rtl .dg-sticky-row, .dg-rtl .dg-sf-rows { left: auto; right: 0; }
+.dg-rtl .dg-hcell { border-right: 0; border-left: 1px solid var(--dg-col-line, color-mix(in srgb, var(--d-border) 60%, transparent)); }
+.dg-rtl .dg-resize { right: auto; left: 0; }
+.dg-rtl .dg-left { box-shadow: -1px 0 0 var(--d-border); }
+.dg-rtl .dg-num, .dg-rtl .dg-hcell.dg-num { text-align: left; }
+.dg-rtl .dg-editor-input.dg-num { text-align: left; }
+.dg-rtl .dg-side, .dg-rtl .dg-drawer { border-left: 0; border-right: 1px solid var(--d-border); }
+.dg-rtl .dg-build { border-right: 0; border-left: 1px solid var(--d-border); }
+.dg-rtl .dg-customize, .dg-rtl .dg-vp-badge, .dg-rtl .dg-vp-key, .dg-rtl .dg-pane-close, .dg-rtl .dg-fcount, .dg-rtl .dg-fin, .dg-rtl .dg-ftype, .dg-rtl .dg-menu-key, .dg-rtl .dg-dialog-close { margin-left: 0; margin-right: auto; }
+.dg-rtl .dg-menu-key { padding-left: 0; padding-right: 14px; }
+.dg-rtl .dg-find { right: auto; left: 18px; }
+.dg-rtl .dg-batch { left: auto; right: 12px; }
+.dg-rtl .dg-cell .dg-blank-q, .dg-rtl .dg-cell .dg-cell-btn, .dg-rtl .dg-le-btn { margin-left: 0; margin-right: 4px; }
+.dg-rtl .dg-fkey b { margin-right: 0; margin-left: 3px; }
+.dg-rtl .dg-ex-fig { float: left; }
+.dg-rtl .dg-ex-close { right: auto; left: 10px; }
+.dg-rtl .dg-editor-msg { left: auto; right: 0; }
+.dg-rtl .dg-field.dg-level { padding-left: 0; padding-right: 26px; }

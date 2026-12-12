@@ -291,6 +291,8 @@ export declare function numberEditText(v: any, locale?: string): string;
 export declare function toCsv(t: ExportTable, o?: { formatted: boolean; separator: string; bom: boolean; quote: ('needed' | 'all'); eol: ('crlf' | 'lf'); decimal: string; heading: boolean }): string;
 /** Hands the person a file: text, bytes or a data: URL, through a blob link (nothing leaves the page). */
 export declare function download(doc: Document, name: string, content: (string | Uint8Array | Blob), type?: string): void;
+/** A calendar date as text, YYYY-MM-DD (the one test of it: the as-of's date, a filled series). */
+export declare const ISO_DATE: any;
 /** The topic the control publishes on. */
 export declare const ASOF_TOPIC: string;
 /** The value of the present. */

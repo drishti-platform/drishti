@@ -102,7 +102,7 @@ export class PanelBrush {
 
   /** @private a chart: an overlay over the drawing (keys always; the mouse and touch for a range or a rectangle) */
   syncCanvas(spec) {
-    const body = this.frame.body, el = body.querySelector('.dv-chart');
+    const body = this.frame.body, el = typeof this.frame.plot === 'function' ? this.frame.plot() : body.querySelector('[data-dv-plot]');   // the frame knows its plot (no drawer's class is read here)
     if (!el) { return; }
     const box = el.parentNode;
     if (!this.overlay || this.overlay.parentNode !== box || this.chartEl !== el) {
@@ -221,7 +221,7 @@ export class PanelBrush {
     if (chart && chart.convertToPixel) {
       for (let p = 0; p < n; p++) {
         const it = m.spec.items[m.spec.order[p]];
-        const v = m.spec.kind === 'scatter' ? chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [it.x, it.y]) : chart.convertToPixel({ xAxisIndex: 0 }, it.label);
+        const v = m.spec.kind === 'scatter' ? chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [it.x, it.y]) : chart.convertToPixel({ xAxisIndex: 0 }, m.spec.kind === 'histogram' ? it.mid : it.label);   // a histogram's axis is values: a bin sits at its middle
         const x = Array.isArray(v) ? v[0] : v;
         if (typeof x !== 'number' || !isFinite(x)) { out.length = 0; break; }
         out.push(x);

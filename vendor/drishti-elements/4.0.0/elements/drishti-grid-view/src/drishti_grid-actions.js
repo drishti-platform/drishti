@@ -61,7 +61,7 @@ export function onKey(v, e) {
     case 'cut': runAction(v, 'cut'); break;
     case 'explain': v.explainFocused(); break;
     case 'open': if (f) { m.toggleRow(f.row); v.announceRow(f.row); } break;
-    case 'detail-open': case 'detail-close': if (f) { v.body.setDetail(f.row, res.action === 'detail-open'); } break;
+    case 'detail-open': case 'detail-close': if (f) { if (res.action === 'detail-open' && v.body.openDetails.has(f.row) && v.body.focusDetail(f.row)) { return; } v.body.setDetail(f.row, res.action === 'detail-open'); } break;
     case 'expand': case 'collapse': if (f) { v.announceRow(f.row); } break;
     case 'expand-all': runAction(v, 'expand-all'); break;
     case 'collapse-all': runAction(v, 'collapse-all'); break;
@@ -153,7 +153,8 @@ export function openColumnMenu(v, c, anchor) {
     numeric: col.type === 'number', additive: col.additive, aggs: aggs, aggFunc: piv ? (vi >= 0 ? v.activeWells().state.values[vi].aggFunc : null) : col.aggFunc,
     pinned: col.pinned, pinTotals: v.ui.pinTotals, explain: !!v.o.explain, rowHeader: !!col.rowHeader, list: col.type === 'list' });
   if (piv && col.additive === false) { items.forEach((it) => { if (it.id === 'agg:server') { it.label = col.measure; } }); }
-  v.menu.open(items, { anchor: anchor, label: 'Column menu: ' + col.header, theme: v.host, run: (id, val) => columnAction(v, c, id, val, anchor) });
+  (v.menuHooks || []).forEach((f) => f('column', { column: col.id, header: col.header }, items));      // the host's items and a part's (E35)
+  v.menu.open(items, { anchor: anchor, label: 'Column menu: ' + col.header, theme: v.host, run: (id, val) => { if (!(v.hostRun && v.hostRun(id))) { columnAction(v, c, id, val, anchor); } } });
   v.emitView('menuOpened', { menu: 'column', column: col.id });
 }
 
@@ -192,7 +193,7 @@ function columnAction(v, c, id, val, anchor) {
     } });
     return;
   }
-  if (id === 'member-filter') { memberMenu(v, col, anchor); return; }
+  if (id === 'member-filter') { v.tool('setfilter', (p) => p.openSetFilter(v, col, anchor)); return; }
   if (id === 'filter-in' || id === 'filter-not-in') { listMenu(v, col, anchor, id === 'filter-in'); return; }
   if (id === 'list-has' || id === 'list-any' || id === 'list-all') {              // a list column: contains, any of, all of (values separated by commas)
     const op = id === 'list-has' ? 'has' : id === 'list-any' ? 'anyOf' : 'allOf';
@@ -216,7 +217,7 @@ function columnAction(v, c, id, val, anchor) {
   if (id === 'show-all') { if (piv) { v.ui.hidden.clear(); v.refresh(); } else { m.columns.all().forEach((x) => { if (x.hidden) { m.columns.setVisible(x.id, true); } }); } return; }
   if (id === 'autosize') { v.autosize(c); return; }
   if (id === 'autosize-all') { v.autosize(-1); return; }
-  if (id === 'pin-left' || id === 'pin-right' || id === 'unpin') { m.columns.pin(col.id, id === 'unpin' ? null : id === 'pin-left' ? 'left' : 'right'); return; }
+  if (id === 'pin-left' || id === 'pin-right' || id === 'unpin') { if (col.lockPinned || col.lockPosition) { v.say(col.header + ' stays ' + (col.pinned ? 'pinned ' + col.pinned : 'unpinned')); return; } m.columns.pin(col.id, id === 'unpin' ? null : id === 'pin-left' ? 'left' : 'right'); return; }
   if (id === 'pin-totals') { runAction(v, 'pin-totals'); return; }
   if (id === 'explain-column') {
     let r = 0;
@@ -237,24 +238,6 @@ function listMenu(v, col, anchor, inList) {
     if (!vs.length) { v.say('Write or paste at least one value, separated by commas or new lines'); return; }
     m.setFilterModel(Object.assign({}, m.filterModel, { [col.id]: inList ? { type: 'set', values: vs } : { type: 'set', excluded: vs } }));
     v.say(col.header + (inList ? ' is in ' : ' is not in ') + vs.length + (vs.length === 1 ? ' value' : ' values'));
-  } });
-}
-
-/** @private a grid column's member filter (a check per member, kept open) */
-function memberMenu(v, col, anchor) {
-  const m = v.model;
-  const items = () => {
-    const f = m.filterModel[col.id], ex = new Set(f && f.excluded ? f.excluded.map(String) : []);
-    return [{ heading: 'Show ' + col.header }].concat(v.membersOf(col.id).slice(0, 200).map((x) => ({ id: 'member:' + x.text, label: x.text + (x.count !== undefined ? '  (' + x.count + ')' : ''), checked: !ex.has(x.text), keep: true })),
-      [{ sep: true }, { id: 'all', label: 'Select all' }]);
-  };
-  v.menu.open(items, { anchor: anchor, label: 'Filter ' + col.header, theme: v.host, run: (id) => {
-    const fm = Object.assign({}, m.filterModel);
-    if (id === 'all') { delete fm[col.id]; m.setFilterModel(fm); return; }
-    const t = id.slice(7), f = fm[col.id], ex = new Set(f && f.excluded ? f.excluded.map(String) : []);
-    if (ex.has(t)) { ex.delete(t); } else { ex.add(t); }
-    if (ex.size) { fm[col.id] = { type: 'set', excluded: Array.from(ex) }; } else { delete fm[col.id]; }
-    m.setFilterModel(fm);
   } });
 }
 
@@ -279,7 +262,8 @@ export function openCellMenu(v, r, c, at) {
       { id: 'redo', label: 'Redo', key: 'Ctrl+Y', disabled: !hist.redo, why: hist.redo ? null : 'nothing to redo' },
       { id: 'clear-cells', label: 'Clear ' + (cells > 1 ? 'the ' + cells + ' cells' : 'the cell'), key: 'Delete' });
   }
-  v.menu.open(items, { x: at.x, y: at.y, label: 'Cell menu', theme: v.host, run: (id) => { v.emitView('menuAction', { menu: 'cell', action: id, row: r, column: col.id }); runAction(v, id, { row: r, col: c }); } });
+  (v.menuHooks || []).forEach((f) => f('cell', { row: r, rowId: m.idAt(r), column: col.id, at: at }, items));
+  v.menu.open(items, { x: at.x, y: at.y, label: 'Cell menu', theme: v.host, run: (id) => { if (v.hostRun && v.hostRun(id)) { return; } v.emitView('menuAction', { menu: 'cell', action: id, row: r, column: col.id }); runAction(v, id, { row: r, col: c }); } });
   v.emitView('menuOpened', { menu: 'cell', row: r, column: col.id });
 }
 
@@ -342,7 +326,7 @@ function drill(v, at) {
 /**
  * Runs one of the view's actions (a toolbar button, a function key, a menu item).
  * @param {Object} v the Grid
- * @param {string} id explain, copy, copy-headers, export-csv, export-xlsx, export-report, chart, drill, group, pin-totals, pin-left, unpin, expand-all,
+ * @param {string} id explain, copy, copy-headers, export-csv, export-xlsx, export-report, export-pdf, print, chart, drill, group, pin-totals, pin-left, unpin, expand-all,
  *   collapse-all, toggle-pivot, save-view, toggle-fields
  * @param {{row: number, col: number}} [at] the cell (default: the focus)
  * @returns {*}
@@ -351,6 +335,8 @@ export function runAction(v, id, at) {
   const m = v.model, f = at || m.navigator.focus;
   const col = f ? m.shownColumns()[f.col] : null;
   switch (id) {
+    case 'advanced-filter': return m.pivotMode ? v.say('The advanced filter is for a list of records') : v.tool('advanced', (p) => p.openAdvancedFilter(v));
+    case 'find': return v.find ? v.find.open() : v.o.findInGrid ? v.tool('find', () => v.find && v.find.open()) : v.say('Find in the grid is not on (option findInGrid)');
     case 'explain': return f ? v.explain(f.row, f.col) : v.say('Select a figure first');
     case 'copy': case 'copy-headers': return copied(v, m.copy({ headers: id === 'copy-headers' }), id === 'copy-headers', htmlOf(v, { headers: id === 'copy-headers' }));
     case 'cut': return cutCells(v);
@@ -361,6 +347,14 @@ export function runAction(v, id, at) {
       const done = (b) => { const size = b.length === undefined ? b.size : b.length; download(v, (v.o.fileName || 'grid') + '.xlsx', b, XLSX_TYPE); v.emitView('exported', { format: 'xlsx', size: size, report: true }); v.say('Excel workbook made'); };
       (server ? m.exportOnServer(server, { format: 'xlsx', sheetName: v.o.title || 'Grid' }) : m.exportWorkbook({ sheetName: v.o.title || 'Grid', title: v.o.exportTitle, borders: true })).then(done, (e) => v.say('The workbook could not be made: ' + e.message));
       return v.say('Making the workbook');
+    }
+    case 'export-pdf': case 'print': {                                // E44: the page setup is the grid's option printSetup (paper, orientation, margins, fit, header, footer)
+      const setup = Object.assign({ title: v.o.title || v.o.exportTitle || '' }, v.o.printSetup || {}, { dir: v.o.dir || (v.doc.documentElement && v.doc.documentElement.dir === 'rtl' ? 'rtl' : 'ltr') });
+      const pdf = id === 'export-pdf';
+      (pdf ? m.exportPdf(setup).then((b) => { download(v, (v.o.fileName || 'grid') + '.pdf', b, 'application/pdf'); v.emitView('exported', { format: 'pdf', size: b.length }); v.say('PDF of the grid as shown'); })
+        : m.printGrid(Object.assign({ dialog: true, doc: v.doc }, setup)).then((r) => { v.emitView('exported', { format: 'print', pages: r.pages }); v.say('Print dialog opened'); }))
+        .catch((e) => v.say('The ' + (pdf ? 'PDF' : 'print') + ' could not be made: ' + e.message));
+      return v.say(pdf ? 'Making the PDF' : 'Preparing the print');
     }
     case 'chart': {
       const ranges = m.selection.ranges.slice(), cols = m.shownColumns(), table = { columns: [], rows: [] };
@@ -442,7 +436,7 @@ export function toolbarAction(v, act, btn) {
     return;
   }
   if (act === 'menu-export') {
-    v.menu.open([{ id: 'export-csv', label: 'CSV of the grid as shown', icon: '⤓' }, { id: 'export-xlsx', label: 'Excel: values and outline', key: 'F8' }, { id: 'export-report', label: 'Excel: styled workbook' },
+    v.menu.open([{ id: 'export-csv', label: 'CSV of the grid as shown', icon: '⤓' }, { id: 'export-xlsx', label: 'Excel: values and outline', key: 'F8' }, { id: 'export-report', label: 'Excel: styled workbook' }, { id: 'export-pdf', label: 'PDF of the grid as shown' }, { id: 'print', label: 'Print the grid' },
       { sep: true }, { id: 'copy-headers', label: 'Copy the selection with headers', key: 'Ctrl+Shift+C' }, { id: 'save-view', label: 'Save the view', key: 'F10' }],
     { anchor: btn, label: 'Export', theme: v.host, run: (id) => runAction(v, id) });
     return;

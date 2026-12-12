@@ -100,7 +100,7 @@ export class GridBase {
     const s = dims.length ? sort[dims[0]] : null;
     if (!s) { return null; }
     if (col.rowHeader) { return s.by === 'label' ? (s.desc ? 'desc' : 'asc') : null; }
-    return s.by === col.measure && col.kind === 'grand' ? (s.desc ? 'desc' : 'asc') : null;
+    return s.by === col.measure && (s.column || '') === (col.colKey || '') ? (s.desc ? 'desc' : 'asc') : null;      // the column the rows are ordered by (E11: any column of the pivot)
   }
 
   /**
@@ -162,7 +162,7 @@ export class GridBase {
       if (r && r.then && !cache[colId]) { r.then((list) => { cache[colId] = list || []; if (this.menu.isOpen()) { this.menu.fill(); } }); }
       return cache[colId] || [];
     }
-    return this.model.rowModel.members ? this.model.rowModel.members(colId, 500) : [];
+    return this.model.rowModel.members ? this.model.rowModel.members(colId, 200000) : [];
   }
 
   // ---- changes a layout asks for --------------------------------------------------------------------------------------------------------
@@ -200,7 +200,7 @@ export class GridBase {
 
   /**
    * A switch of the panel layout: pivot mode, the grand total column, subtotals above, deferred update.
-   * @param {string} id pivot, grand, above or defer
+   * @param {string} id pivot, grand, above, colbefore or defer
    * @param {boolean} on
    * @returns {void}
    */
@@ -208,6 +208,7 @@ export class GridBase {
     const m = this.model;
     if (id === 'pivot') { this.setPivotMode(on); return; }
     if (id === 'grand') { this.ui.grandColumn = on; this._disp = null; this.refresh(); return; }
+    if (id === 'colbefore') { this.setPivotOptions({ columnTotals: on ? 'before' : 'after' }, 'Column totals ' + (on ? 'before' : 'after') + ' their members'); return; }
     if (id === 'above') { this.setPivotOptions({ subtotals: on ? 'above' : 'below' }, 'Subtotals ' + (on ? 'above' : 'below')); return; }
     if (id === 'defer') {
       if (on) { this.draft = new WellsModel(m.columns, m.wells.getState()); this.draft.serverFuncs = m.wells.serverFuncs; this.draft.allowedFuncs = m.wells.allowedFuncs; this.draft.hierarchies = m.wells.hierarchies; this.draftDirty = false; } else { const d = this.draftDirty; if (d) { this.applyDraft(); } this.draft = null; }
@@ -245,7 +246,7 @@ export class GridBase {
     const dims = m.answer ? m.answer.rowDimensions : [], cur = this.sortOf({ col: col });
     const sort = {};
     if (col.rowHeader) { dims.forEach((d) => { sort[d] = { by: 'label', desc: cur === 'asc' }; }); }
-    else if (cur !== 'asc') { dims.forEach((d) => { sort[d] = { by: col.measure, desc: cur !== 'desc' }; }); }
+    else if (cur !== 'asc') { dims.forEach((d) => { sort[d] = Object.assign({ by: col.measure, desc: cur !== 'desc' }, col.colKey ? { column: col.colKey } : {}); }); }
     this.setPivotOptions({ sort: sort }, Object.keys(sort).length ? 'Rows ordered by ' + (col.rowHeader ? 'name' : col.measure) : 'Order cleared');
   }
 

@@ -38,4 +38,4 @@ export {
 export { STATES, skeleton, showState, stateBlock, clearState } from './drishti_states.js';
 export { parseNumberText, numberEditText } from './drishti_parse.js';
 export { toCsv, download } from './drishti_files.js';
-export { ASOF_TOPIC, LIVE, normalizeAsOf, isHistorical, asOfEquals, asOfLabel, asOfWords, asOfHeaders } from './drishti_asof-model.js';
+export { ISO_DATE, ASOF_TOPIC, LIVE, normalizeAsOf, isHistorical, asOfEquals, asOfLabel, asOfWords, asOfHeaders } from './drishti_asof-model.js';

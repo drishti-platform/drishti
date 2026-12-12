@@ -145,6 +145,16 @@ function column(d, group, ctx, i) {
   const c = { id: id, field: def.field || id, type: typeOf(def, flags, ctx.sample) };
   if (def.headerName !== undefined) { c.header = def.headerName; }
   if (def.headerTooltip) { c.description = def.headerTooltip; }
+  if (def.tooltipField) { c.tooltipField = def.tooltipField; }
+  if (def.suppressMovable) { c.movable = false; }
+  if (def.lockPosition) { c.lockPosition = true; }
+  if (def.lockPinned) { c.lockPinned = true; }
+  if (def.rowDrag) { ctx.rowDrag = true; }
+  if (def.rowSpan !== undefined && def.rowSpan !== null) {
+    const rs = def.rowSpan;
+    if (typeof rs === 'function') { c.rowSpan = (row, i) => rs({ data: row, node: { data: row, rowIndex: i }, context: ctx.context, api: ctx.api }); }
+    else { ctx.report.add(where + '.rowSpan', 'unsupported', 'a function of {data, node} giving the rows to take'); }
+  }
   if (group.length) { c.group = group.join(' › '); }
   const width = def.width !== undefined ? def.width : def.initialWidth;
   if (width !== undefined) { c.width = width; }
@@ -224,7 +234,7 @@ export function translateAgOptions(go, o) {
   const dx = go.drishti || {};
   const rmt = go.rowModelType || 'clientSide';
   const ctx = { go: go, report: report, seq: ++seq, registered: new Set(), aggFuncs: go.aggFuncs, context: go.context, api: o.api || null, flex: {}, groups: [], pivots: [],
-    values: [], sort: [], aggNames: {}, checkboxes: false, serverSide: rmt === 'serverSide' || rmt === 'infinite', serverPivot: !!dx.serverPivot,
+    values: [], sort: [], aggNames: {}, checkboxes: false, rowDrag: false, serverSide: rmt === 'serverSide' || rmt === 'infinite', serverPivot: !!dx.serverPivot,
     sample: Array.isArray(go.rowData) ? go.rowData.find((r) => r) : null };
   const events = {};
   Object.keys(go).forEach((k) => {
@@ -261,9 +271,10 @@ export function translateAgOptions(go, o) {
   if (rmt === 'clientSide' && (go.grandTotalRow || go.groupTotalRow || go.groupIncludeFooter || go.groupIncludeTotalFooter) && !go.pivotMode) {
     report.add('grandTotalRow / groupTotalRow on grouped rows', 'partial', 'total rows are drawn in pivot mode; grouped rows carry their figures on the group row');
   }
+  const rowDrag = !!(go.rowDragManaged || ctx.rowDrag);
   const out = Object.assign({ columns: cols, rowSelection: mode, checkboxes: checkboxes, layout: dx.layout || (go.sideBar ? 'panel' : 'wells'), density: density,
     pinTotals: false, grandColumn: !!go.pivotRowTotals, columnGroupTotals: !!go.pivotColumnGroupTotals, treeData: tree,
-    groupDefaultExpanded: go.groupDefaultExpanded || 0 }, ctx.serverSide ? {} : { rows: go.rowData || [] });
+    groupDefaultExpanded: go.groupDefaultExpanded || 0 }, rowDrag && !ctx.serverSide && !tree ? { rowDrag: true } : {}, ctx.serverSide ? {} : { rows: go.rowData || [] });
   if (tree && ctx.serverSide) {                                                 // server-side tree data: the server answers one level at a time
     if (typeof go.isServerSideGroup !== 'function' || typeof go.getServerSideGroupKey !== 'function') { throw new Error('treeData with rowModelType serverSide needs isServerSideGroup(data) and getServerSideGroupKey(data)'); }
     out.isServerSideGroup = (row) => !!go.isServerSideGroup(row);

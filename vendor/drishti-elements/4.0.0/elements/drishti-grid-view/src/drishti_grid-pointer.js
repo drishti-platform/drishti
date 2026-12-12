@@ -28,6 +28,15 @@ export class GridPointer {
     if (!x) { return; }
     e.preventDefault();
     this.scroller.focus({ preventScroll: true });
+    const col = this.model.shownColumns()[x.c];
+    if (col && col.rowNumber) {                                     // E12: a row number selects the row's cells; dragged down it takes the rows between
+      const anchor = this.model.selection.ranges.length ? this.model.selection.ranges[this.model.selection.ranges.length - 1] : null;
+      if (e.shiftKey && anchor) { this.model.selectRange(anchor.r1, anchor.c1, x.r, anchor.c2, {}); }
+      else { this.model.selectRowCells(x.r, { ctrl: e.ctrlKey || e.metaKey }); }
+      this.drag = { r: x.r, c: x.c, rows: true };
+      this.view.afterFocus(false);
+      return;
+    }
     this.model.cellClicked(x.r, x.c, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey });
     this.drag = { r: x.r, c: x.c };
     this.view.afterFocus(false);
@@ -37,8 +46,9 @@ export class GridPointer {
   over(e) {
     const x = this.cellOf(e);
     if (this.drag && x && (x.r !== this.drag.r || x.c !== this.drag.c)) {
-      this.drag = { r: x.r, c: x.c };
-      this.model.selection.extendRange(x.r, x.c);
+      const rows = this.drag.rows;
+      this.drag = { r: x.r, c: x.c, rows: rows };
+      this.model.selection.extendRange(x.r, rows ? this.model.shownColumns().length - 1 : x.c);
     }
     if (x && x.el.classList.contains('dg-nadd') && !this.drag) {
       const col = this.model.shownColumns()[x.c];
@@ -62,7 +72,13 @@ export class GridPointer {
       return;
     }
     const ct = t.closest('.dg-ctoggle');
-    if (ct) { const sp = this.groupAt(ct); if (sp) { m.togglePivotNode('columns', sp.group.path); v.say((sp.group.open ? 'Collapsed ' : 'Expanded ') + sp.label); } return; }
+    if (ct) {
+      const sp = this.groupAt(ct);
+      if (!sp) { return; }
+      if (sp.group.column) { m.columns.setGroupOpen(sp.group.name, !sp.group.open); v.say((sp.group.open ? 'Closed ' : 'Opened ') + sp.label); }   // E19: a column group
+      else { m.togglePivotNode('columns', sp.group.path); v.say((sp.group.open ? 'Collapsed ' : 'Expanded ') + sp.label); }
+      return;
+    }
     const menu = t.closest('.dg-hmenu');
     if (menu) { e.stopPropagation(); v.openColumnMenu(+menu.dataset.c, menu); return; }
     if (t.closest('.dg-resize')) { return; }
@@ -96,7 +112,7 @@ export class GridPointer {
     e.preventDefault();
     e.stopPropagation();
     const x0 = e.clientX, w0 = d.width, win = this.doc.defaultView;
-    const move = (ev) => { this.view.setColumnWidth(d, Math.max(40, w0 + ev.clientX - x0)); this.resized = true; };
+    const move = (ev) => { this.view.setColumnWidth(d, Math.max(40, w0 + (this.view.rtl ? x0 - ev.clientX : ev.clientX - x0))); this.resized = true; };
     const up = () => { win.removeEventListener('pointermove', move); win.removeEventListener('pointerup', up); };
     win.addEventListener('pointermove', move);
     win.addEventListener('pointerup', up);

@@ -1,0 +1,29 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-grid-headings: the heading drag's layers (ghost, drop mark, pin zones), the group well and its chips. Every colour a drishti-core token. */
+.dg-heading-dragging, .dg-heading-dragging * { cursor: grabbing !important; user-select: none; }
+.dg-hghost { padding: 3px 10px; border-radius: var(--d-radius-4); background: var(--d-accent-tint); border: 1px solid var(--d-accent); color: var(--d-accent); font: 650 12px var(--d-font-sans); white-space: nowrap; box-shadow: var(--d-shadow); }
+.dg-hghost.dg-refused { background: var(--d-surface-2); border-color: var(--d-bad); color: var(--d-bad); }
+.dg-hdrop { background: var(--d-accent); border-radius: var(--d-radius-2); }
+.dg-pinzone { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px dashed var(--d-accent); background: var(--d-accent-tint); color: var(--d-accent); font: 650 10px var(--d-font-sans); text-transform: uppercase; writing-mode: vertical-rl; opacity: 0.55; }
+.dg-pinzone.dg-over { opacity: 1; background: var(--d-accent); color: var(--d-surface); }
+.dg-groupwell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 3px 8px; border-bottom: 1px solid var(--d-border); background: var(--d-surface); color: var(--d-muted); font-size: 12px; }
+.dg-groupwell.dg-gw-over { background: var(--d-accent-tint); outline: 2px dashed var(--d-accent); outline-offset: -2px; }
+.dg-gw-hint { font-style: italic; }
+.dg-gw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--d-radius-14); border: 1px solid var(--d-accent); background: var(--d-accent-tint); color: var(--d-ink); }
+.dg-gw-x { background: none; border: 0; padding: 0 2px; cursor: pointer; color: var(--d-faint); line-height: 1; font-size: 14px; }
+.dg-gw-x:hover, .dg-gw-x:focus-visible { color: var(--d-accent); }
+@media (forced-colors: active) { .dg-pinzone, .dg-gw-chip, .dg-hghost { border: 1px solid CanvasText; } .dg-hdrop { background: Highlight; } }

@@ -30,8 +30,8 @@ const count = (x) => (typeof x === 'number' ? x : null);
 
 /**
  * The marks of an answer, normalised and frozen.
- * @param {?Object} a an answer: the server's marks in `a.marks` (or the same names flat on `a`), and {version, historical, stale, liveOnly, asOfNotices?} on `a`
- * @returns {Readonly<{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, historical: boolean, stale: boolean, liveOnly: boolean, notices: string[]}>}
+ * @param {?Object} a an answer: the server's marks in `a.marks` (or the same names flat on `a`), and {version, historical, stale, staleSince?, asOf?, liveOnly, asOfNotices?} on `a`
+ * @returns {Readonly<{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, historical: boolean, stale: boolean, liveOnly: boolean, staleSince: ?number, asOf: ?string, notices: string[]}>} staleSince: when the last good answer came (ms); asOf: the past date the page shows
  */
 export function marksOf(a) {
   a = a || {};
@@ -54,6 +54,8 @@ export function marksOf(a) {
     historical: !!a.historical,
     stale: !!a.stale,
     liveOnly: !!a.liveOnly,
+    staleSince: count(a.staleSince),
+    asOf: text(a.asOf),
     notices: Array.isArray(a.asOfNotices) ? a.asOfNotices.map(String) : (Array.isArray(a.notices) ? a.notices.map(String) : [])
   });
 }
@@ -74,7 +76,7 @@ export function withMarks(marks, change) { return marksOf(Object.assign({}, mark
  */
 export function sameVersion(a, b) { return !!a && !!b && a.epoch === b.epoch && a.seq === b.seq; }
 
-const nf = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+export const nf = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /**
  * The marks in words, for a panel's status line (none when nothing is marked). The server's `cut` and `rule` are the words of a partial and a thinned

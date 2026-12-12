@@ -91,6 +91,8 @@ export interface AsOfOptions {
   onChange?: ((a0: Record<string, any>) => void);
   snap?: ((a0: (string | Record<string, any>)) => (string | Record<string, any>));
   label?: string;
+  strip?: boolean;
+  announce?: boolean;
 }
 export interface BulletOptions {
   value: number;
@@ -726,6 +728,8 @@ export declare function isHistorical(v: any): boolean;
 export declare function asOfEquals(a: any, b: any): boolean;
 /** The value in words: "Live", "As of 2026-11-27", "As of 2026-11-27 16:00 UTC", "As of position 4812" (more than one key: joined by "and"). */
 export declare function asOfLabel(v: any): string;
+/** The value as a person says it, for a time strip and an announcement: "Live", "6 Nov 2026", "6 Nov 2026 16:00 UTC", "position 4812". No "As of": the sentence around it says that. */
+export declare function asOfWords(v: any): string;
 /** The headers a call carries for a value, named by the host: {date: 'X-As-Of', instant: 'X-Known-At', position: 'X-Position'}. A key the value lacks, or the host did not name, sends nothing; live sends nothing. */
 export declare function asOfHeaders(v: any, names: { date: string; instant: string; position: string }): Record<string, string>;
 /** A small line of figures over time, as SVG (the colours are the style sheet's: .<prefix>-spark). */
@@ -884,6 +888,10 @@ export declare function commandLine(doc: Document, o?: Record<string, any>): Com
 /** The as-of control. */
 export declare class AsOf {
   constructor(doc: Document, o?: AsOfOptions);
+  /** Paused: the page stops taking live changes and stays on the present (the value is still live); a past view is left first. One asof.changed, with paused set. */
+  setPaused(on: boolean): boolean;
+  /** The mode in words: live, paused or date. */
+  mode(): string;
   /** The value now. */
   get(): (string | Record<string, any>);
   /** Sets the value; one asof.changed when it differs. */

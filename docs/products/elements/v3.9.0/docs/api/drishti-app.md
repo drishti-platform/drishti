@@ -18,7 +18,7 @@
 
 The application workbench: the API client, the route state, the command line, the as-of control, the application shell, the command palette, the dock, the selection chip and the tour
 
-Bundle `elements/drishti-app/drishti_app.js`, global `Drishti.elements.app`, declarations `elements/drishti-app/drishti-app.d.ts`; layer 2, stability stable, since 3.7.0, bundle 67,851 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-app/drishti_app.js`, global `Drishti.elements.app`, declarations `elements/drishti-app/drishti-app.d.ts`; layer 2, stability stable, since 3.7.0, bundle 72,266 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -356,6 +356,22 @@ The as-of control.
 |---|---|---|
 | `doc` | `Document` |  |
 | `[o]` | `AsOfOptions` |  |
+
+#### `AsOf.setPaused(on)`
+
+Paused: the page stops taking live changes and stays on the present (the value is still live); a past view is left first. One asof.changed, with paused set.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `on` | `boolean` |  |
+
+Returns `boolean`: whether it changed.
+
+#### `AsOf.mode()`
+
+The mode in words: live, paused or date.
+
+Returns `string`.
 
 #### `AsOf.get()`
 
@@ -1053,6 +1069,8 @@ Returns `void`.
 | `[onChange]` | `function(Object): void` | also told of a change, with the same payload |
 | `[snap]` | `function((string\|Object)): (string\|Object)` | the host moves a value to one it has (the previous business day) |
 | `[label='As of']` | `string` | the group's name for a screen reader |
+| `[strip=false]` | `boolean` | the time strip face of the same control (a linked page): the words Live \| Paused \| Date, a scrubber that reads on release (a phone gets step buttons instead), Back to live, and the past in amber saying "figures are as of then" |
+| `[announce=true]` | `boolean` | the control announces a change itself (a page that announces once, with its counts, says false) |
 
 ### `Mnemonic` : `Object`
 

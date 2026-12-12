@@ -217,6 +217,7 @@ export interface FilterBarOptions {
   fields: FilterField[];
   model?: Record<string, any>;
   bus?: Record<string, any>;
+  coordinator?: Record<string, any>;
   channel?: string;
   quick?: boolean;
   asOf?: string;

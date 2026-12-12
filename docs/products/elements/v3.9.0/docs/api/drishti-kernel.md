@@ -18,7 +18,7 @@
 
 What every library stands on: the base path, the element maker and escape, accessibility helpers, the event bus and topics, selection links, the theme and its tokens, dialogs, drawers and toasts, the pointer tracker, the loader and the table of libraries, the registry and the words hook
 
-Bundle `elements/drishti-kernel/drishti_kernel.js`, global `Drishti.elements.kernel`, declarations `elements/drishti-kernel/drishti-kernel.d.ts`; layer 0, stability stable, since 3.7.0, bundle 101,281 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-kernel/drishti_kernel.js`, global `Drishti.elements.kernel`, declarations `elements/drishti-kernel/drishti-kernel.d.ts`; layer 0, stability stable, since 3.7.0, bundle 102,141 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 ## drishti_base.js
 
@@ -475,7 +475,7 @@ Links a drishti-grid (the Grid, the element's grid, or its GridModel) to a selec
 | Parameter | Type | Meaning |
 |---|---|---|
 | `grid` | `Object` |  |
-| `o` | `{channel: string, bus: Object}` | the channel the charts share; bus default drishti-core's |
+| `o` | `{channel: string, bus: Object}` | the channel the charts share; bus default drishti-core's; also coordinator (a drishti-linked LinkCoordinator, handed in by the page): the grid's selection then goes to its selectIds (channel = group), the old topic is emitted from there; id: the grid's panel id on it (default made here); panel: {entry, view, ask} for the coordinator when the grid is new to it |
 
 Returns `function(): void`: unlinks.
 

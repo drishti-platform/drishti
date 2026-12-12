@@ -171,7 +171,7 @@ public final class RoleStore {
                     }
                 }
                 for (String x : role.permissions()) {
-                    if (RoleDefinition.PERMISSIONS.contains(x)) {
+                    if (RoleDefinition.isPermission(x)) {
                         e.powers.add(x);                                // kept by its own name (var:system-baskets)
                     }
                 }
@@ -237,6 +237,6 @@ public final class RoleStore {
                 e.powers.contains(CALC), !e.powers.contains(NO_LAYOUT), !e.powers.contains(NO_COLLABORATE), e.powers.contains(COMPLIANCE), false,
                 e.updatedAt, e.updatedBy, e.powers.stream().filter(x -> x.startsWith(BI_PREFIX)).map(x -> x.substring(BI_PREFIX.length()))
                 .collect(Collectors.toUnmodifiableSet()), e.powers.contains(EDIT),
-                e.powers.stream().filter(RoleDefinition.PERMISSIONS::contains).collect(Collectors.toUnmodifiableSet()));
+                e.powers.stream().filter(RoleDefinition::isPermission).collect(Collectors.toUnmodifiableSet()));
     }
 }

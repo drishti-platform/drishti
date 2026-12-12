@@ -33,8 +33,10 @@ export class PageClock {
     o = o || {};
     this._v = normalizeAsOf(o.value === undefined ? LIVE : o.value);
     this._on = [];
+    this._paused = false;
+    this._onPause = [];
     this._pins = new Map();
-    this._off = o.bus && typeof o.bus.on === 'function' ? o.bus.on(ASOF_TOPIC, (p) => { if (p && p.value !== undefined) { this.set(p.value); } }) : null;
+    this._off = o.bus && typeof o.bus.on === 'function' ? o.bus.on(ASOF_TOPIC, (p) => { if (p && p.value !== undefined) { this.set(p.value); this.pause(!!p.paused); } }) : null;
   }
 
   /** @returns {*} the clock's value (live, or {date?, instant?, position?}) */
@@ -52,9 +54,33 @@ export class PageClock {
     if (asOfEquals(next, this._v)) { return false; }
     const previous = this._v;
     this._v = next;
+    if (isHistorical(next)) { this.pause(false); }
     this._on.slice().forEach((fn) => fn({ value: next, previous: previous, live: next === LIVE, historical: isHistorical(next) }));
     return true;
   }
+
+  /** @returns {boolean} whether the page is paused: still on the present, but no live change is taken (the time strip's Paused) */
+  get paused() { return this._paused; }
+
+  /**
+   * Pauses or resumes. A pause never reads anything again: the value is the same, the page only stops taking live changes.
+   * @param {boolean} on
+   * @returns {boolean} whether it changed
+   */
+  pause(on) {
+    on = !!on && !this.historical;
+    if (on === this._paused) { return false; }
+    this._paused = on;
+    this._onPause.slice().forEach((fn) => fn({ paused: on }));
+    return true;
+  }
+
+  /**
+   * Listens to a pause or a resume.
+   * @param {function(Object): void} fn
+   * @returns {function(): void} stops listening
+   */
+  onPause(fn) { this._onPause.push(fn); return () => { this._onPause = this._onPause.filter((x) => x !== fn); }; }
 
   /**
    * Listens to changes.
@@ -109,5 +135,5 @@ export class PageClock {
    * Stops listening to the bus.
    * @returns {void}
    */
-  dispose() { if (this._off) { this._off(); this._off = null; } this._on = []; }
+  dispose() { if (this._off) { this._off(); this._off = null; } this._on = []; this._onPause = []; }
 }

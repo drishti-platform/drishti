@@ -82,6 +82,8 @@ export interface AsOfOptions {
   onChange?: ((a0: Record<string, any>) => void);
   snap?: ((a0: (string | Record<string, any>)) => (string | Record<string, any>));
   label?: string;
+  strip?: boolean;
+  announce?: boolean;
 }
 export interface Mnemonic {
   word: string;
@@ -211,6 +213,10 @@ export declare function commandLine(doc: Document, o?: Record<string, any>): Com
 /** The as-of control. */
 export declare class AsOf {
   constructor(doc: Document, o?: AsOfOptions);
+  /** Paused: the page stops taking live changes and stays on the present (the value is still live); a past view is left first. One asof.changed, with paused set. */
+  setPaused(on: boolean): boolean;
+  /** The mode in words: live, paused or date. */
+  mode(): string;
   /** The value now. */
   get(): (string | Record<string, any>);
   /** Sets the value; one asof.changed when it differs. */

@@ -18,7 +18,7 @@
 
 Values and their meaning: the server's number and date formats, business dates, parsing typed numbers, the CSV writer, the filter and sort model, chips for list attributes, aggregation functions, restricted values and their notices, component states, and the as-of value
 
-Bundle `elements/drishti-values/drishti_values.js`, global `Drishti.elements.values`, declarations `elements/drishti-values/drishti-values.d.ts`; layer 1, stability stable, since 3.7.0, bundle 58,771 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-values/drishti_values.js`, global `Drishti.elements.values`, declarations `elements/drishti-values/drishti-values.d.ts`; layer 1, stability stable, since 3.7.0, bundle 59,463 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -999,6 +999,16 @@ Returns `boolean`.
 ### `asOfLabel(v)`
 
 The value in words: "Live", "As of 2026-11-27", "As of 2026-11-27 16:00 UTC", "As of position 4812" (more than one key: joined by "and").
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `*` |  |
+
+Returns `string`.
+
+### `asOfWords(v)`
+
+The value as a person says it, for a time strip and an announcement: "Live", "6 Nov 2026", "6 Nov 2026 16:00 UTC", "position 4812". No "As of": the sentence around it says that.
 
 | Parameter | Type | Meaning |
 |---|---|---|

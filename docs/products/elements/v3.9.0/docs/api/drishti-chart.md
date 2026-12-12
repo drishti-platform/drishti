@@ -18,7 +18,7 @@
 
 The chart: one engine-neutral spec over the vendored ECharts (the general kinds, the maps from world to every country's first-level regions, the card and studio modes, the map's ranking and table modes), Explain on any mark, the data table, export, linked selection and live updates; Vega-Lite translated into the spec
 
-Bundle `elements/drishti-chart/drishti_chart.js`, global `Drishti.elements.chart`, declarations `elements/drishti-chart/drishti-chart.d.ts`; layer 6, stability stable, since before 3.7.0, bundle 325,757 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart/drishti_chart.js`, global `Drishti.elements.chart`, declarations `elements/drishti-chart/drishti-chart.d.ts`; layer 6, stability stable, since before 3.7.0, bundle 326,073 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

@@ -1020,6 +1020,7 @@
         this.notices.set(panel.notices);
         this.computeStrip(panel);
         this.phoneAll(panel);
+        if (ctx.linked) { try { ctx.linked.panel(this, panel); } catch (e) { ctx.emit('error', { code: 'panel.linked', panel: this.id, error: e, message: (e && e.message) || 'the linked painter failed' }); } }
         if (panel.compute && typeof panel.compute.state === 'string') { el.setAttribute('data-compute', panel.compute.state); } else { el.removeAttribute('data-compute'); }
         if (panel.span && Number.isInteger(panel.span)) { el.style.setProperty('--dv-span', String(Math.max(1, Math.min(12, panel.span)))); } else { el.style.removeProperty('--dv-span'); }
         if (panel.height && Number.isInteger(panel.height)) { el.style.setProperty('--dv-rows', String(Math.max(1, Math.min(48, panel.height)))); } else { el.style.removeProperty('--dv-rows'); }
@@ -1110,7 +1111,10 @@
         this.instance = null;
         while (this.body.firstChild) { this.body.removeChild(this.body.firstChild); }
       }
-      dispose() { this.clearBody(); }
+      dispose() {
+        this.clearBody();
+        if (this.ctx.linked && typeof this.ctx.linked.gone === 'function') { try { this.ctx.linked.gone(this.id); } catch (e) { this.ctx.emit('error', { code: 'panel.linked', panel: this.id, error: e, message: (e && e.message) || 'the linked painter failed' }); } }
+      }
     }
     return { "PANEL_STATES": PANEL_STATES, "PanelFrame": PanelFrame };
   })();
@@ -2375,6 +2379,7 @@
           frame: (c, p) => new PanelFrame(c, p),                      // a panel's own frame in a context (a group draws its panels in frames of their own)
           routeHref: (ref) => (o.links && typeof o.links.route === 'function' ? safeHref(o.links.route(ref)) : null),      // contract 1.5: host hook: the address of a RouteRef; the painter never builds one
           route: (ref) => self.emit('route', { route: ref }),                                                                // the cancelable route event: the host navigates; false when a listener cancelled it
+          linked: o.linked && typeof o.linked.panel === 'function' ? o.linked : null,              // options.linked: a painter from drishti-linked (it registers each panel with the coordinator and draws its marks); this library never imports it
           styles: (name) => self.styles(name),
           emit: (name, detail) => self.emit(name, detail),
           selecting: (id) => !!(self.vm && Array.isArray(self.vm.selects) && self.vm.selects.some((x) => x && String(x.panel) === String(id) && x.by)),

@@ -134,6 +134,7 @@ export class PanelFrame {
     this.notices.set(panel.notices);
     this.computeStrip(panel);
     this.phoneAll(panel);
+    if (ctx.linked) { try { ctx.linked.panel(this, panel); } catch (e) { ctx.emit('error', { code: 'panel.linked', panel: this.id, error: e, message: (e && e.message) || 'the linked painter failed' }); } }
     if (panel.compute && typeof panel.compute.state === 'string') { el.setAttribute('data-compute', panel.compute.state); } else { el.removeAttribute('data-compute'); }
     if (panel.span && Number.isInteger(panel.span)) { el.style.setProperty('--dv-span', String(Math.max(1, Math.min(12, panel.span)))); } else { el.style.removeProperty('--dv-span'); }
     if (panel.height && Number.isInteger(panel.height)) { el.style.setProperty('--dv-rows', String(Math.max(1, Math.min(48, panel.height)))); } else { el.style.removeProperty('--dv-rows'); }
@@ -252,5 +253,8 @@ export class PanelFrame {
    * Disposes the kind's drawing; the frame leaves the page with its container.
    * @returns {void}
    */
-  dispose() { this.clearBody(); }
+  dispose() {
+    this.clearBody();
+    if (this.ctx.linked && typeof this.ctx.linked.gone === 'function') { try { this.ctx.linked.gone(this.id); } catch (e) { this.ctx.emit('error', { code: 'panel.linked', panel: this.id, error: e, message: (e && e.message) || 'the linked painter failed' }); } }
+  }
 }

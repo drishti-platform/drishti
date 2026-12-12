@@ -15,7 +15,8 @@
         "css/drishti_command-palette.css",
         "css/drishti_dock.css",
         "css/drishti_shell.css",
-        "css/drishti_asof.css"
+        "css/drishti_asof.css",
+        "css/drishti_asof-strip.css"
       ],
       "entry": "src/drishti_index.js"
     },
@@ -40,6 +41,7 @@
         "css/drishti_dock.css",
         "css/drishti_shell.css",
         "css/drishti_asof.css",
+        "css/drishti_asof-strip.css",
         "css/drishti_figure.css",
         "css/drishti_toast.css"
       ],
@@ -662,14 +664,16 @@
       ]
     },
     "drishti-linked": {
-      "title": "Linked and live, the headless part: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels' brushes and asks the server for every figure again, the page clock (as-of follow, fixed or a date) and the partial, thinned and stale marks",
-      "summary": "The page frame, selection contexts, the re-ask coordinator, the page clock and the answer marks (no drawing)",
+      "title": "Linked and live: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels' brushes and asks the server for every figure again, the page clock (as-of follow, fixed or a date), the partial, thinned and stale marks, and the marks drawn as pills with popovers (the linked painter a view takes)",
+      "summary": "The page frame, selection contexts, the re-ask coordinator, the page clock, the answer marks and their pills (a linked painter for views)",
       "requires": [
         "drishti-kernel",
         "drishti-values",
         "drishti-data-core"
       ],
-      "css": [],
+      "css": [
+        "elements/drishti-linked/drishti_linked.css"
+      ],
       "entry": "src/drishti_index.js"
     },
     "drishti-data": {
@@ -1251,6 +1255,40 @@
       "summary": "The contract of views: schema, validator and builders (no DOM)",
       "entry": "src/drishti_index.js",
       "requires": []
+    },
+    "drishti-linked-brush": {
+      "title": "The brush of a linked panel: a range dragged on a line or area, a rectangle on a scatter, marks picked on bars, rows and points; touch and keys on every kind (loaded only by a page that says interact)",
+      "summary": "Brushing of linked panels (a lazy part of drishti-linked)",
+      "entry": "src/drishti_brush-entry.js",
+      "requires": [
+        "drishti-kernel",
+        "drishti-linked"
+      ],
+      "css": [
+        "elements/drishti-linked-brush/drishti_linked-brush.css"
+      ],
+      "provides": {
+        "linked.part": [
+          "brush"
+        ]
+      }
+    },
+    "drishti-linked-chips": {
+      "title": "The chip strip of a linked page (one fixed row, undo and redo, per-panel effects), the Filtered-by badge and the re-asking state of a panel (loaded only by a page that says interact)",
+      "summary": "Chip strip and panel badges of linked pages (a lazy part of drishti-linked)",
+      "entry": "src/drishti_chips-entry.js",
+      "requires": [
+        "drishti-kernel",
+        "drishti-linked"
+      ],
+      "css": [
+        "elements/drishti-linked-chips/drishti_linked-chips.css"
+      ],
+      "provides": {
+        "linked.part": [
+          "chips"
+        ]
+      }
     },
     "drishti-views-board": {
       "title": "A board of cards in columns and lanes",

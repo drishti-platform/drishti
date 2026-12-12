@@ -16,9 +16,9 @@
 
 # drishti-linked
 
-Linked and live, the headless part: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels' brushes and asks the server for every figure again, the page clock (as-of follow, fixed or a date) and the partial, thinned and stale marks
+Linked and live: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels' brushes and asks the server for every figure again, the page clock (as-of follow, fixed or a date), the partial, thinned and stale marks, and the marks drawn as pills with popovers (the linked painter a view takes)
 
-Bundle `elements/drishti-linked/drishti_linked.js`, global `Drishti.elements.linked`, declarations `elements/drishti-linked/drishti-linked.d.ts`; layer 3, stability stable, since 3.9.0, bundle 39,458 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-linked/drishti_linked.js`, global `Drishti.elements.linked`, declarations `elements/drishti-linked/drishti-linked.d.ts`; layer 3, stability stable, since 3.9.0, bundle 66,611 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -46,7 +46,7 @@ What a panel's `interact` says, resolved.
 |---|---|---|
 | `panel` | `Object` | a ViewModel panel ({id, kind, interact?, data?}) |
 
-Returns `?{joins: boolean, as: string, brush: ?string, by: string[], group: string, publishes: boolean}`: null: the view says nothing (the panel is not linked).
+Returns `?{joins: boolean, as: string, brush: ?string, by: string[], group: string, publishes: boolean, to: Object&lt;string, string&gt;, combine: string}`: to: the mode this panel's brush has on a named target (filter, highlight or none), else `as`; combine: 'single' (one brush in the group at a time) or 'all'; null: the view says nothing (the panel is not linked).
 
 ### `entryOf(panel, given)`
 
@@ -68,6 +68,10 @@ The clock word of a panel's table: follow, fixed or a date (YYYY-MM-DD); null wh
 | `panel` | `Object` |  |
 
 Returns `?string`.
+
+### `fieldLabel`
+
+The words of a field's label when the host gives none: `week_no` reads "Week no".
 
 ## drishti_contexts.js
 
@@ -212,9 +216,9 @@ The marks of an answer, normalised and frozen.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `a` | `?Object` | an answer: the server's marks in `a.marks` (or the same names flat on `a`), and {version, historical, stale, liveOnly, asOfNotices?} on `a` |
+| `a` | `?Object` | an answer: the server's marks in `a.marks` (or the same names flat on `a`), and {version, historical, stale, staleSince?, asOf?, liveOnly, asOfNotices?} on `a` |
 
-Returns `Readonly&lt;{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, historical: boolean, stale: boolean, liveOnly: boolean, notices: string[]}&gt;`.
+Returns `Readonly&lt;{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, historical: boolean, stale: boolean, liveOnly: boolean, staleSince: ?number, asOf: ?string, notices: string[]}&gt;`: staleSince: when the last good answer came (ms); asOf: the past date the page shows.
 
 ### `withMarks(marks, change)`
 
@@ -279,6 +283,26 @@ Moves the clock; listeners hear one change when the value is different.
 | `v` | `*` |  |
 
 Returns `boolean`: whether it changed.
+
+#### `PageClock.pause(on)`
+
+Pauses or resumes. A pause never reads anything again: the value is the same, the page only stops taking live changes.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `on` | `boolean` |  |
+
+Returns `boolean`: whether it changed.
+
+#### `PageClock.onPause(fn)`
+
+Listens to a pause or a resume.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `fn` | `function(Object): void` |  |
+
+Returns `function(): void`: stops listening.
 
 #### `PageClock.onChange(fn)`
 
@@ -577,15 +601,26 @@ Publishes a brush of a panel: it replaces the panel's earlier one.
 
 Returns `{ok: boolean, reason: ?string}`.
 
-#### `LinkCoordinator.clear(id)`
+#### `LinkCoordinator.clear(id, quiet)`
 
 Clears a panel's brush.
 
 | Parameter | Type | Meaning |
 |---|---|---|
 | `id` | `string` |  |
+| `[quiet]` | `boolean` | a panel leaving the page: not a step of the history |
 
 Returns `boolean`: whether it had one.
+
+#### `LinkCoordinator.clearMany(ids)`
+
+Clears several panels' brushes as one step of the history ("No rows match" has a Clear beside it).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `ids` | `string[]` | the publishing panels |
+
+Returns `number`: how many brushes went.
 
 #### `LinkCoordinator.clearGroup(group)`
 
@@ -616,6 +651,26 @@ What a panel receives: the AND of the other panels' contexts of its group, each 
 | `id` | `string` |  |
 
 Returns `{filter: ?Object, highlight: ?Object, from: string[], skipped: {from: string, field: ?string, code: string}[]}`: from: the panels whose brush applies; skipped: what did not (code masked-column, unknown-column, or no-key for a keys brush whose publisher has no key columns).
+
+#### `LinkCoordinator.marksFor(id)`
+
+The marks of a panel's last answer (marksOf), as given: the browser infers none.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+
+Returns `?Object`.
+
+#### `LinkCoordinator.onMarks(fn)`
+
+Hears every change of a panel's marks (a painter draws them).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `fn` | `function(string, Object, ?Object): void` | (panel id, marks, the earlier marks) |
+
+Returns `function(): void`: stops listening.
 
 #### `LinkCoordinator.selectIds(channel, ids, source, o)`
 
@@ -653,6 +708,109 @@ The old `followFilters` calls this: hears the filter model of a channel (and get
 
 Returns `function(): void`: stops listening.
 
+#### `LinkCoordinator.onChange(fn)`
+
+Hears every change of the brushes (a chip strip and the badges draw from it).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `fn` | `function({type: string, id: ?string, group: string}): void` | type: publish, clear, clearAll, undo or redo |
+
+Returns `function(): void`: stops listening.
+
+#### `LinkCoordinator.onAsk(fn)`
+
+Hears a panel start and stop being asked ("re-asking...").
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `fn` | `function(string, boolean): void` | (panel id, asking) |
+
+Returns `function(): void`: stops listening.
+
+#### `LinkCoordinator.onAnswered(fn)`
+
+Hears each answer of the server (the painter draws what the answer says: its count, the marks it highlights).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `fn` | `function(string, Object): void` | (panel id, answer) |
+
+Returns `function(): void`: stops listening.
+
+#### `LinkCoordinator.onSettled(fn)`
+
+Hears the moment every figure of a change has come back (or been dropped): one call per change, with the change and the server's count.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `fn` | `function({change: ?Object, rows: ?number, counts: Object&lt;string, number&gt;}): void` | rows: the count the server gave for the first row-listing panel that gave one, as given (never a sum) |
+
+Returns `function(): void`: stops listening.
+
+#### `LinkCoordinator.undo()`
+
+Undoes the last change of the brushes.
+
+Returns `boolean`: whether there was one.
+
+#### `LinkCoordinator.redo()`
+
+Does the last undone change again.
+
+Returns `boolean`: whether there was one.
+
+#### `LinkCoordinator.panelsOf(group)`
+
+The panels that join a group.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[group]` | `?string` |  |
+
+Returns `{id: string, title: string, kind: string, publishes: boolean}[]`.
+
+#### `LinkCoordinator.effectOn(pubId, targetId)`
+
+What a brush does to a panel: the publisher's word for it, and whether the panel can take its fields.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `pubId` | `string` | the publishing panel |
+| `targetId` | `string` |  |
+
+Returns `{effect: string, mode: ?string, fields: string[], skipped: {field: ?string, code: string}[]}`: effect: own (the publisher), filtered, highlighted, left-out (the Sutra's `none`), not-filtered (no such field), refused (restricted field).
+
+#### `LinkCoordinator.effectsOf(pubId)`
+
+The effect of a brush on every panel of its group, in page order.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `pubId` | `string` |  |
+
+Returns `{id: string, title: string, effect: string, mode: ?string, fields: string[], skipped: Object[]}[]`.
+
+#### `LinkCoordinator.modeOf(pubId)`
+
+The mode of a brush over the panels it reaches: filter, highlight or mixed.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `pubId` | `string` |  |
+
+Returns `string`.
+
+#### `LinkCoordinator.panelInfo(id)`
+
+A registered panel's mapping and title (what a chip says about the publisher).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+
+Returns `?{id: string, title: string, kind: string, by: string[], brush: ?string, group: string, entry: ?string}`.
+
 #### `LinkCoordinator.flush()`
 
 Runs what is due now instead of waiting for the timer, and resolves when everything asked has been answered or dropped.
@@ -664,3 +822,109 @@ Returns `Promise&lt;void&gt;`.
 Stops listening to the clock and drops every panel and brush.
 
 Returns `void`.
+
+## drishti_mark-pills.js
+
+### class `MarkPills`
+
+The marks of one panel, drawn: a span of pill buttons (put it beside the title) and an inline note (put it under the heading).
+
+#### `new MarkPills(doc, o)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `doc` | `Document` |  |
+| `[o]` | `{title: string, announce: ?function(string): void, now: ?function(): number, max: ?number}` | title: the panel's name (the popover's and the announcement's) |
+
+#### `MarkPills.set(m, o)`
+
+Draws the marks.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `m` | `Object` | marksOf(...) |
+| `[o]` | `{rowListing: boolean, title: ?string}` |  |
+
+Returns `Object[]`: the pills.
+
+#### `MarkPills.open(opener, list)`
+
+Opens the popover for some pills: it takes focus; Esc or Close shuts it and returns focus to the button.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `opener` | `HTMLElement` |  |
+| `list` | `Object[]` | the pills it explains |
+
+Returns `HTMLElement`.
+
+#### `MarkPills.close(restore)`
+
+Closes the popover.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[restore]` | `boolean` | return focus to the button that opened it |
+
+Returns `void`.
+
+#### `MarkPills.dispose()`
+
+Closes the popover and takes the pills and the note out of the page.
+
+Returns `void`.
+
+### `pillsOf(m, o)`
+
+The pills of a panel's marks, in the fixed order. Each is {key, word, number, text, glyph, tone, why, fields}: number is the part a warn pill says without a click; why is the server's words as given (never re-worded); fields are the server's marks as name and value.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `m` | `Object` | marksOf(...) |
+| `[o]` | `{now: ?number}` |  |
+
+Returns `Object[]`.
+
+### `partialNote(m)`
+
+The sentence the inline note carries for a partial answer: what the cut does and does not touch.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `m` | `Object` | marksOf(...) |
+
+Returns `string`.
+
+### `ageText(ms)`
+
+How long ago, in words ("under 1 min", "4 min", "2 h").
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `ms` | `number` |  |
+
+Returns `string`.
+
+### `PILL_ORDER`
+
+The fixed order of the pills.
+
+### `ROW_LISTING`
+
+The kinds that list rows (the inline note of a partial answer is for these only).
+
+### `MAX_PILLS`
+
+The pills shown beside a title before "+N".
+
+## drishti_painter.js
+
+### `linkedPainter(o)`
+
+A linked painter.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `o` | `{live: ?function(): void, parts: ?Object, coordinator: Object, views: ?function(Object): ?Object, ask: ?function(Object): ?function(Object): Promise&lt;Object&gt;, now: ?function(): number, announce: ?function(string): void, strip: ?(boolean\|{host: ?Element, group: ?string}), labels: ?function(string): string, brush: ?boolean}` | strip: the chip strip: false for none, {host} for where it goes (default: the top of the panels' container; it exists only on a page whose panels say `interact`); labels(field): a field's label; brush: false turns the dragging and picking off; coordinator: a LinkCoordinator; views(panel): the panel's FrameView, when the host keeps one; ask(panel): the panel's request function (the server's figures) |
+
+Returns `{coordinator: Object, panel: function(Object, Object): void, gone: function(string): void, pills: function(string): ?Object, dispose: function(): void}`.

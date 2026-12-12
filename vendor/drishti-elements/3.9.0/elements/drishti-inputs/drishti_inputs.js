@@ -4613,7 +4613,8 @@
         this.render();
         const p = this.state.payload();
         this.emit('change', p);
-        this.bus.emit(filterTopic(this.o.channel), Object.assign({ source: this.id }, p));
+        const c = this.o.coordinator;
+        if (c) { c.setFilterModel(this.o.channel, p, this.id); } else { this.bus.emit(filterTopic(this.o.channel), Object.assign({ source: this.id }, p)); }
         if (words) { announce(words); }
       }
       addMenu() {

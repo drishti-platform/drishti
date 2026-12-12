@@ -21,11 +21,13 @@ export declare const PAGE_GROUP: string;
 /** What a panel publishes when its mapping says nothing, by kind (the painter's default of each kind; a mapping's `brush` overrides it). */
 export declare const DEFAULT_BRUSH: any;
 /** What a panel's `interact` says, resolved. */
-export declare function readInteract(panel: Record<string, any>): { joins: boolean; as: string; brush: string | null; by: string[]; group: string; publishes: boolean } | null;
+export declare function readInteract(panel: Record<string, any>): { joins: boolean; as: string; brush: string | null; by: string[]; group: string; publishes: boolean; to: Record<string, string>; combine: string } | null;
 /** The data entry a panel reads: the ViewModel's `PanelView.entry` (the compiler maps panel to base entry; the painter never infers it). A panel of an older view, with no such field, is read by its `data.dataset` reference. */
 export declare function entryOf(panel: Record<string, any>, given?: string | null): string | null;
 /** The clock word of a panel's table: follow, fixed or a date (YYYY-MM-DD); null when the Sutra said nothing. */
 export declare function clockWordOf(panel: Record<string, any>): string | null;
+/** The words of a field's label when the host gives none: `week_no` reads "Week no". */
+export declare const fieldLabel: any;
 /** A context of row ids. */
 export declare function keysContext(ids: any[]): { kind: string; ids: any[] };
 /** A context of a filter tree. */
@@ -56,7 +58,7 @@ export declare class FilterRefused {
 /** The names of the server's marks: the only place this library spells them (a renamed mark is one line). */
 export declare const MARK_NAMES: any;
 /** The marks of an answer, normalised and frozen. */
-export declare function marksOf(a: Record<string, any> | null): Readonly<{ version: { epoch: number; seq: number } | null; partial: boolean; cap: number | null; rowsSeen: number | null; cut: string | null; reason: string | null; why: string | null; order: string | null; thinned: boolean; thinnedIn: number | null; thinnedOut: number | null; method: string | null; rule: string | null; historical: boolean; stale: boolean; liveOnly: boolean; notices: string[] }>;
+export declare function marksOf(a: Record<string, any> | null): Readonly<{ version: { epoch: number; seq: number } | null; partial: boolean; cap: number | null; rowsSeen: number | null; cut: string | null; reason: string | null; why: string | null; order: string | null; thinned: boolean; thinnedIn: number | null; thinnedOut: number | null; method: string | null; rule: string | null; historical: boolean; stale: boolean; liveOnly: boolean; staleSince: number | null; asOf: string | null; notices: string[] }>;
 /** The marks with some fields changed (a stale mark set by the coordinator, a partial mark set by the frame when it windows an entry). */
 export declare function withMarks(marks: Record<string, any>, change: Record<string, any>): Record<string, any>;
 /** Whether two answers are of one snapshot (the same epoch and seq): what makes the figures of one brush agree. */
@@ -70,6 +72,10 @@ export declare class PageClock {
   constructor(o?: { value: any; bus: Record<string, any> | null });
   /** Moves the clock; listeners hear one change when the value is different. */
   set(v: any): boolean;
+  /** Pauses or resumes. A pause never reads anything again: the value is the same, the page only stops taking live changes. */
+  pause(on: boolean): boolean;
+  /** Listens to a pause or a resume. */
+  onPause(fn: ((a0: Record<string, any>) => void)): (() => void);
   /** Listens to changes. */
   onChange(fn: ((a0: Record<string, any>) => void)): (() => void);
   /** How an entry reads the clock now. */
@@ -145,22 +151,77 @@ export declare class LinkCoordinator {
   /** Publishes a brush of a panel: it replaces the panel's earlier one. */
   publish(id: string, ctx: Record<string, any>): { ok: boolean; reason: string | null };
   /** Clears a panel's brush. */
-  clear(id: string): boolean;
+  clear(id: string, quiet?: boolean): boolean;
+  /** Clears several panels' brushes as one step of the history ("No rows match" has a Clear beside it). */
+  clearMany(ids: string[]): number;
   /** Clears every brush of a group (Shift+Esc). */
   clearGroup(group?: string): number;
   /** The brushes of a group, by panel. */
   contexts(group?: string | null): Record<string, Record<string, any>>;
   /** What a panel receives: the AND of the other panels' contexts of its group, each resolved with its PUBLISHER's key and then pruned for THIS panel: a leaf on a masked column or on a field the panel's entry lacks is dropped alone (it is neither applied to the held rows nor sent) and listed in `skipped`. An entry whose columns are not known yet (a host table not read) is sent every leaf; the server's refusal is the same drop. */
   filterFor(id: string): { filter: Record<string, any> | null; highlight: Record<string, any> | null; from: string[]; skipped: ({ from: string; field: string | null; code: string })[] };
+  /** The marks of a panel's last answer (marksOf), as given: the browser infers none. */
+  marksFor(id: string): Record<string, any> | null;
+  /** Hears every change of a panel's marks (a painter draws them). */
+  onMarks(fn: ((a0: string, a1: Record<string, any>, a2: Record<string, any> | null) => void)): (() => void);
   /** The old selection options (linkGrid, a chart's, graph's or tree's `link: {channel}`) call this instead of the bus: the ids a panel selected on a channel (channel = group). The panel is registered as a publisher on the channel when it is new; no ids clears its brush. The old topic goes out from here. */
   selectIds(channel: string, ids: any[], source: string, o?: { entry: string | null; view: Record<string, any> | null; ask: (...args: any[]) => any | null }): { ok: boolean; reason: string | null };
   /** The old filter option (a filter bar's `channel`) calls this instead of the bus: the bar's model {model, quickFilter}. It is kept per channel, the old topic ui.filter.<channel> goes out from here, and `followFilters` listeners (onFilterModel) hear it. */
   setFilterModel(channel: string, payload: { model: Record<string, any>; quickFilter: string | null }, source: string): void;
   /** The old `followFilters` calls this: hears the filter model of a channel (and gets the current one at once). */
   onFilterModel(channel: string, fn: ((a0: Record<string, any>) => void)): (() => void);
+  /** Hears every change of the brushes (a chip strip and the badges draw from it). */
+  onChange(fn: ((a0: { type: string; id: string | null; group: string }) => void)): (() => void);
+  /** Hears a panel start and stop being asked ("re-asking..."). */
+  onAsk(fn: ((a0: string, a1: boolean) => void)): (() => void);
+  /** Hears each answer of the server (the painter draws what the answer says: its count, the marks it highlights). */
+  onAnswered(fn: ((a0: string, a1: Record<string, any>) => void)): (() => void);
+  /** Hears the moment every figure of a change has come back (or been dropped): one call per change, with the change and the server's count. */
+  onSettled(fn: ((a0: { change: Record<string, any> | null; rows: number | null; counts: Record<string, number> }) => void)): (() => void);
+  /** Undoes the last change of the brushes. */
+  undo(): boolean;
+  /** Does the last undone change again. */
+  redo(): boolean;
+  /** The panels that join a group. */
+  panelsOf(group?: string | null): { id: string; title: string; kind: string; publishes: boolean }[];
+  /** What a brush does to a panel: the publisher's word for it, and whether the panel can take its fields. */
+  effectOn(pubId: string, targetId: string): { effect: string; mode: string | null; fields: string[]; skipped: ({ field: string | null; code: string })[] };
+  /** The effect of a brush on every panel of its group, in page order. */
+  effectsOf(pubId: string): ({ id: string; title: string; effect: string; mode: string | null; fields: string[]; skipped: Record<string, any>[] })[];
+  /** The mode of a brush over the panels it reaches: filter, highlight or mixed. */
+  modeOf(pubId: string): string;
+  /** A registered panel's mapping and title (what a chip says about the publisher). */
+  panelInfo(id: string): { id: string; title: string; kind: string; by: string[]; brush: string | null; group: string; entry: string | null } | null;
   /** Runs what is due now instead of waiting for the timer, and resolves when everything asked has been answered or dropped. */
   flush(): Promise<void>;
   /** Stops listening to the clock and drops every panel and brush. */
   dispose(): void;
   [member: string]: any;
 }
+/** The marks of one panel, drawn: a span of pill buttons (put it beside the title) and an inline note (put it under the heading). */
+export declare class MarkPills {
+  constructor(doc: Document, o?: { title: string; announce: ((a0: string) => void) | null; now: (() => number) | null; max: number | null });
+  /** Draws the marks. */
+  set(m: Record<string, any>, o?: { rowListing: boolean; title: string | null }): Record<string, any>[];
+  /** Opens the popover for some pills: it takes focus; Esc or Close shuts it and returns focus to the button. */
+  open(opener: HTMLElement, list: Record<string, any>[]): HTMLElement;
+  /** Closes the popover. */
+  close(restore?: boolean): void;
+  /** Closes the popover and takes the pills and the note out of the page. */
+  dispose(): void;
+  [member: string]: any;
+}
+/** The pills of a panel's marks, in the fixed order. Each is {key, word, number, text, glyph, tone, why, fields}: number is the part a warn pill says without a click; why is the server's words as given (never re-worded); fields are the server's marks as name and value. */
+export declare function pillsOf(m: Record<string, any>, o?: { now: number | null }): Record<string, any>[];
+/** The sentence the inline note carries for a partial answer: what the cut does and does not touch. */
+export declare function partialNote(m: Record<string, any>): string;
+/** How long ago, in words ("under 1 min", "4 min", "2 h"). */
+export declare function ageText(ms: number): string;
+/** The fixed order of the pills. */
+export declare const PILL_ORDER: any;
+/** The kinds that list rows (the inline note of a partial answer is for these only). */
+export declare const ROW_LISTING: any;
+/** The pills shown beside a title before "+N". */
+export declare const MAX_PILLS: number;
+/** A linked painter. */
+export declare function linkedPainter(o: { live: (() => void) | null; parts: Record<string, any> | null; coordinator: Record<string, any>; views: ((a0: Record<string, any>) => Record<string, any> | null) | null; ask: ((a0: Record<string, any>) => ((a0: Record<string, any>) => Promise<Record<string, any>>) | null) | null; now: (() => number) | null; announce: ((a0: string) => void) | null; strip: (boolean | { host: Element | null; group: string | null }) | null; labels: ((a0: string) => string) | null; brush: boolean | null }): { coordinator: Record<string, any>; panel: ((a0: Record<string, any>, a1: Record<string, any>) => void); gone: ((a0: string) => void); pills: ((a0: string) => Record<string, any> | null); dispose: (() => void) };

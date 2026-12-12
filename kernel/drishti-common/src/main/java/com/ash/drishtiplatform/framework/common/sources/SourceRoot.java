@@ -44,9 +44,12 @@ public record SourceRoot(String name, Path folder, String description, Map<Strin
         return permissionOf(name);
     }
 
+    /** The permission family of the roots ({@code RoleDefinition.PERMISSION_FAMILIES} lists the same text; a test keeps them equal). */
+    public static final String PERMISSION_PREFIX = "sources:declare:";
+
     /** {@code sources:declare:<root>}. */
     public static String permissionOf(String root) {
-        return "sources:declare:" + root;
+        return PERMISSION_PREFIX + root;
     }
 
     /** The real path of a path a user gave under this root, or a refusal in words ({@link PathGuard}). */

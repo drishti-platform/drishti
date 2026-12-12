@@ -201,7 +201,7 @@ class DeclaredColumnarTest {
                 "{\"remove\":{\"path\":\"part-0.parquet\",\"deletionTimestamp\":1765500001000,\"dataChange\":true}}", add(t, "part-2.parquet")) + "\n");
 
         store.declare(MAY, "alice", ALICE, "delta", "files", "marts/trades_delta", Map.of(), null, false);
-        assertThat(store.get(ALICE, "delta").format()).isEqualTo("delta");
+        assertThat(store.get("alice", ALICE, "delta").format()).isEqualTo("delta");
         DeclaredScans.Scan s = layer.scan(MAY, "alice", ALICE, "personal:delta").orElseThrow();
         assertThat(s.files()).extracting(p -> p.getFileName().toString()).containsExactly("part-1.parquet", "part-2.parquet");   // part-0 was removed
         assertThat(s.route()).contains("delta table").contains("version 1");

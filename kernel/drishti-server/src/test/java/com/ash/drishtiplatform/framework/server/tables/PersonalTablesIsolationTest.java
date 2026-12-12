@@ -119,7 +119,7 @@ class PersonalTablesIsolationTest {
     @TestConfiguration
     static class Personal {
         @Bean
-        @org.springframework.context.annotation.Primary
+        @org.springframework.context.annotation.Primary          // the server's own DeclaredTables is a PersonalTables too: this test's fixed people win
         PersonalTables personalTables() {
             return owner -> switch (owner) {
                 case "alice" -> List.of(personal("ALICE_ONLY"));

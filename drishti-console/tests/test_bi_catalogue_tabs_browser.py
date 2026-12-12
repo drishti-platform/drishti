@@ -29,7 +29,7 @@ from test_bi_catalogue_tabs import CatalogueBackend  # noqa: E402
 
 pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
-THEMES = ("terminal", "light", "wallstreet", "blue", "green", "crimson", "crimson-dark", "terminal-green", "terminal-crimson", "terminal-blue")
+from core.themes import IDS as THEMES  # noqa: E402  (the one list of themes: Elements' drishti-themes.json, read by the console)
 SHOTS = os.environ.get("DRISHTI_SHOTS")          # a folder: the dark-theme screenshot is saved there
 
 

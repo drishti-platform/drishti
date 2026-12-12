@@ -93,7 +93,7 @@ public final class ColumnarLayer implements DeclaredScans {
         String name = scope.isPersonal() ? (table.startsWith(TableScope.personalId("")) ? table.substring(TableScope.personalId("").length()) : table) : table;
         DeclaredEntry e;
         try {
-            e = store.get(scope, name);
+            e = store.get(user, scope, name);
         } catch (DrishtiException ex) {
             if (ex.errorCode() == ErrorCode.ENTITY_NOT_FOUND || ex.errorCode() == ErrorCode.BAD_REQUEST) {
                 return Optional.empty();

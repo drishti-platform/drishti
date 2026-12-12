@@ -79,6 +79,20 @@ public final class SourceRoots {
         public Reserved {
             folders = Map.copyOf(folders);
         }
+
+        /** The folders every server keeps: the data folder, the lake folder and the folder of a file-based (sqlite) identity database; {@code dbUrl} may be null. */
+        public static Reserved standard(Path data, Path lakes, String dbUrl) {
+            Map<String, Path> m = new LinkedHashMap<>();
+            m.put("the data folder", data.toAbsolutePath().normalize());
+            m.put("the lake folder", lakes.toAbsolutePath().normalize());
+            if (dbUrl != null && dbUrl.startsWith("jdbc:sqlite:") && dbUrl.length() > "jdbc:sqlite:".length()) {
+                Path parent = Path.of(dbUrl.substring("jdbc:sqlite:".length())).toAbsolutePath().normalize().getParent();
+                if (parent != null) {
+                    m.put("the content store's folder", parent);
+                }
+            }
+            return new Reserved(m);
+        }
     }
 
     /** The name a root can never take: personal tables live under {@code personal/}. */

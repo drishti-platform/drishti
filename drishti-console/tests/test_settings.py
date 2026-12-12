@@ -38,7 +38,8 @@ def test_settings_shape_every_page(client, backend, monkeypatch):
     _settings(backend, monkeypatch)
     client.app.state.user_settings.forget("ash")
     page = client.get("/v/trade/IRS-48213").text
-    assert 'data-theme="crimson"' in page and 'data-user-theme="crimson"' in page
+    assert 'data-user-theme="crimson"' in page and "data-theme=" not in page.split(">", 3)[2].split("<html")[-1]   # the server passes the preference; Elements' boot script decides
+    assert "drishti-theme-boot.js" in page
     assert "density-compact" in page and "no-flash" in page
     assert 'data-tz="Europe/London"' in page and 'data-tz-label="London"' in page
     assert "Pinned" in page and "pin-on" in page

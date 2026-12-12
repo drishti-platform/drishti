@@ -487,7 +487,7 @@ a pair of consoles are enough and the latency budget is met, keep the thin Pytho
 | **Q3** | A console may today run its own distribution over a Drishti All server (`--distribution` on the console). Keep that? | **Keep the feature, move the compile**: the console names the distribution (`GET /api/v1/console/bootstrap?distribution=finance`) and the server compiles it and answers only if the installation holds that distribution's modules. The console reads no distribution file |
 | **Q4** | Delete the console's own AI providers (S7), leaving the server as the only place a model is called? | **Yes.** Keys, policy, masking, limits and audit in one place; the recommended setting is already the `server` provider. Sites with a console-only provider file move it to the server |
 | **Q5** | The console's start-up file: keep its small placeholder grammar, or read it with the Java settings-file rules too? | **Keep it small and say so**: `${NAME}` and `${NAME:default}`, one level, nothing else, since after i5 it holds only start-up keys. No twin to hold in step because the two files never share a key |
-| **Q6** | Home's fact of the day: leave its expression language in the console, or move it to the server? | **Moved to the server (i9c)**: Rachana-EL, `FactService`, the `home_fact` table; was: leave it in i5 (it draws from served answers, risk L) with the facts file served by the pack answer; revisit with i7, since a Java console would otherwise have to port the expression language |
+| **Q6** | Home's fact of the day: leave its expression language in the console, or move it to the server? | **Moved to the server**: Rachana-EL, `FactService`, the `home_fact` table |
 | **Q7** | Is S8 (lake build, lake maintenance, pack design as server jobs; landing figures in the modules) in i5 or the release after? | **Landing figures in i5** (the rule that the server computes every figure, and they are module work that can run beside S1 to S4); **the three jobs in the release after**, unless the detached console must also do Admin → Lakes in i5. Until then those three pages say they need a console on the server's machine (built for Admin → Lakes and a lake table's page: a console with no lake engine beside it says so and lists the server's read-only lake files) |
 | **Q8** | Push of the stamps (the event stream) in i5, or the 5-second poll only? | **Both in i5**: the poll is S0, the push is a small addition in Drill B once the answers are stable. The poll alone already matches today's delay |
 | **Q9** | The release numbers in [the release notes](../../RELEASE_NOTES.md) still describe i5 as the cluster and the Spring Boot console. Where does the cluster on standard libraries go? | Keep the cluster item where the plan has it and replace only the console item with this design; move the Spring Boot console row to i7 with "decided after i5". The plan's table is edited once the owner confirms |
@@ -595,7 +595,7 @@ Mock-up: [g1-editor-shell.html](mockups/editors/g1-editor-shell.html), option **
   Impact and **Propose for review**.
 - **+ New** opens guided steps in plain language (option B); when the object exists it opens in the three-pane editor.
 - **As built**: the shell is drishti-designer's `DesignerShell` and the YAML its `YamlPane` over drishti-inputs' `CodeEditor`
-  ([ELEMENTS.md section 8.9](https://github.com/drishti-platform/drishti-elements/blob/v3.8.1/docs/DESIGN.md)), the same for every designer: the table,
+  ([ELEMENTS.md section 8.9](https://github.com/drishti-platform/drishti-elements/blob/v3.9.0/docs/DESIGN.md)), the same for every designer: the table,
   model and Python editors, the Build workbench's canvas and YAML, the BI report designer's canvas, undo and YAML. Its look is mock-up
   g7's: **studio** (option A, the default: the left rail's tabs, the canvas with the YAML docked under it, the inspector, the preview),
   **side by side** (B: the canvas and the YAML side by side, the inspector a card by the selection) and **terminal** (C: a command line
@@ -672,7 +672,7 @@ Mock-up: [g6-apikeys.html](mockups/editors/g6-apikeys.html); all three options.
 - **Impact before change**: every editor shows what uses the object (models, Sutras, reports, boards, keys) before it is changed.
 - **One grammar**: every formula, filter, row rule and computed column is Rachana, typed in drishti-inputs' code editor (one line for a
   field, the whole text for the statement) with the function catalogue and the editor's names as its completion.
-- **Built from Drishti Elements, never by hand** ([ELEMENTS.md section 3.1](https://github.com/drishti-platform/drishti-elements/blob/v3.8.1/docs/DESIGN.md)): every pane of
+- **Built from Drishti Elements, never by hand** ([ELEMENTS.md section 3.1](https://github.com/drishti-platform/drishti-elements/blob/v3.9.0/docs/DESIGN.md)): every pane of
   fields is drishti-inputs' `Form` (live, with the formula widget for a Rachana field: the table's name, rows and look-ups, the model's
   Overview and masks, the Build workbench's inspector through drishti-designer's `Inspector`); the rows of a table of settings (a model's
   tables, relationships, measures, hierarchies, row rules, fields and access matrix; a table's source and look-ups and its columns
@@ -708,11 +708,11 @@ in its own repository, [github.com/drishti-platform/drishti-elements](https://gi
 [drishti-platform.github.io/drishti-elements](https://drishti-platform.github.io/drishti-elements/). Drishti uses it as an external, vendored component at a
 pinned version. Everything about the libraries themselves (the design, the API, the contracts, theming, using them in an app, moving from
 AG Grid) is in its docs, one home for each fact:
-[DESIGN.md](https://github.com/drishti-platform/drishti-elements/blob/v3.8.1/docs/DESIGN.md),
-[API.md](https://github.com/drishti-platform/drishti-elements/blob/v3.8.1/docs/API.md),
-[CONTRACTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.8.1/docs/CONTRACTS.md),
+[DESIGN.md](https://github.com/drishti-platform/drishti-elements/blob/v3.9.0/docs/DESIGN.md),
+[API.md](https://github.com/drishti-platform/drishti-elements/blob/v3.9.0/docs/API.md),
+[CONTRACTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.9.0/docs/CONTRACTS.md),
 [THEMING.md](https://github.com/drishti-platform/drishti-elements/blob/v2.4.0/docs/THEMING.md),
-[USING.md](https://github.com/drishti-platform/drishti-elements/blob/v3.8.1/docs/USING.md) and
+[USING.md](https://github.com/drishti-platform/drishti-elements/blob/v3.9.0/docs/USING.md) and
 [MOVING_FROM_AG_GRID.md](https://github.com/drishti-platform/drishti-elements/blob/v2.4.0/docs/MOVING_FROM_AG_GRID.md).
 This page says how Drishti holds and uses it.
 

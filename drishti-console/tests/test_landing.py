@@ -23,7 +23,8 @@ def test_landing_renders(client):
     assert "One grammar." in html                                  # the tagline, under the headline
     assert "See what your data" in html and 'class="lp-grad">hasn&#39;t told you yet.</span>' in html
     assert "Copyright © 2026 Ashutosh Sinha" in html
-    for theme in ("terminal", "light", "wallstreet", "blue", "green", "crimson", "crimson-dark", "terminal-green", "terminal-crimson", "terminal-blue"):
+    from core.themes import IDS as THEMES
+    for theme in THEMES:
         assert f'data-theme-choice="{theme}"' in html
     for shot in ("irs", "fx-swap", "commodity-future", "netting-set"):
         assert f"drishti_shot-{shot}.png" in html
@@ -57,7 +58,7 @@ def test_security_headers(client):
 
 
 def test_static_assets_served(client):
-    for path in ("/static/js/drishti_landing.js", "/static/vendor/drishti-elements/3.8.1/css/drishti_tokens.css", "/static/vendor/bootstrap/css/bootstrap.min.css"):
+    for path in ("/static/js/drishti_landing.js", "/static/vendor/drishti-elements/3.9.0/css/drishti_tokens.css", "/static/vendor/bootstrap/css/bootstrap.min.css"):
         assert client.get(path).status_code == 200
 
 

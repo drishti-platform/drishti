@@ -92,10 +92,10 @@ class DeclaredTablesTest {
         assertThat(p.preview()).hasSize(2);
         assertThat(p.preview().get(0)).containsEntry("desk", "A").containsEntry("qty", 1L).containsEntry("price", 1.5).containsEntry("day", "2026-12-01").containsEntry("live", true);
         store.declare(MAY, "alice", ALICE, "sales", "files", "sales.csv", Map.of("qty", "string"), "one row per sale", false);
-        FileInspection edited = store.preview(MAY, ALICE, "sales", 3);
+        FileInspection edited = store.preview(MAY, "alice", ALICE, "sales", 3);
         assertThat(edited.preview()).hasSize(3);
         assertThat(edited.preview().get(2)).containsEntry("qty", "3");               // cast to the declared type
-        assertThat(store.get(ALICE, "sales").columns()).containsEntry("qty", "string").containsEntry("price", "decimal");
+        assertThat(store.get("alice", ALICE, "sales").columns()).containsEntry("qty", "string").containsEntry("price", "decimal");
     }
 
     @Test
@@ -111,7 +111,7 @@ class DeclaredTablesTest {
         DeclaredEntry e = store.declare(MAY, "alice", ALICE, "sales", "files", "sales.csv", Map.of(), null, false);
         assertThat(e.fingerprint().size()).isEqualTo(data.resolve("sales.csv").toFile().length());
         assertThat(e.fingerprint().schema()).hasSize(64);
-        assertThat(store.state(MAY, ALICE, "sales")).isEqualTo("current");
+        assertThat(store.state(MAY, "alice", ALICE, "sales")).isEqualTo("current");
         DeclaredTables.Refresh r = store.refresh(MAY, "alice", ALICE, "sales", false);
         assertThat(r.drift().none()).isTrue();
         assertThat(r.fileChanged()).isFalse();
@@ -122,11 +122,11 @@ class DeclaredTablesTest {
     void moreRowsInTheSameColumnsChangeTheFileButDriftNothing() throws Exception {
         store.declare(MAY, "alice", ALICE, "sales", "files", "sales.csv", Map.of(), null, false);
         Files.writeString(data.resolve("sales.csv"), Files.readString(data.resolve("sales.csv")) + "C,4,4.5,2026-12-04,false\n");
-        assertThat(store.state(MAY, ALICE, "sales")).isEqualTo("changed");
+        assertThat(store.state(MAY, "alice", ALICE, "sales")).isEqualTo("changed");
         DeclaredTables.Refresh r = store.refresh(MAY, "alice", ALICE, "sales", false);
         assertThat(r.fileChanged()).isTrue();
         assertThat(r.drift().none()).isTrue();
-        assertThat(store.state(MAY, ALICE, "sales")).isEqualTo("current");
+        assertThat(store.state(MAY, "alice", ALICE, "sales")).isEqualTo("current");
     }
 
     @Test
@@ -137,11 +137,11 @@ class DeclaredTablesTest {
         assertThat(r.drift().added()).containsEntry("desk", "string");
         assertThat(r.drift().breaking()).isFalse();
         assertThat(r.words()).singleElement().asString().contains("new column 'desk'").contains("not added");
-        assertThat(store.get(ALICE, "trades").columns()).doesNotContainKey("desk");
+        assertThat(store.get("alice", ALICE, "trades").columns()).doesNotContainKey("desk");
         assertThat(store.tables("alice").get(0).columns()).doesNotContainKey("desk").containsKey("amt");
         store.refresh(MAY, "alice", ALICE, "trades", true);
-        assertThat(store.get(ALICE, "trades").columns()).containsKey("desk");
-        assertThat(store.get(ALICE, "trades").drift().none()).isTrue();
+        assertThat(store.get("alice", ALICE, "trades").columns()).containsKey("desk");
+        assertThat(store.get("alice", ALICE, "trades").drift().none()).isTrue();
     }
 
     @Test
@@ -167,7 +167,7 @@ class DeclaredTablesTest {
     void aMissingFileIsSaidInWords() throws Exception {
         store.declare(MAY, "alice", ALICE, "sales", "files", "sales.csv", Map.of(), null, false);
         Files.delete(data.resolve("sales.csv"));
-        assertThat(store.state(MAY, ALICE, "sales")).isEqualTo("missing");
+        assertThat(store.state(MAY, "alice", ALICE, "sales")).isEqualTo("missing");
         assertThatThrownBy(() -> store.refresh(MAY, "alice", ALICE, "sales", false)).isInstanceOf(DrishtiException.class);
     }
 
@@ -181,14 +181,14 @@ class DeclaredTablesTest {
         assertThatThrownBy(() -> store.declare(MAY, "alice", ALICE, "x", "files", "link.csv", Map.of(), null, false)).isInstanceOf(DrishtiException.class);
         assertThatThrownBy(() -> store.declare(NOT, "alice", ALICE, "x", "files", "sales.csv", Map.of(), null, false)).hasMessageContaining("sources:declare:files");
         assertThatThrownBy(() -> store.declare(MAY, "alice", ALICE, "x", "nosuchroot", "sales.csv", Map.of(), null, false)).hasMessageContaining("no source root");
-        assertThat(store.list(ALICE)).isEmpty();
+        assertThat(store.list("alice", ALICE)).isEmpty();
         // a link planted after the declaration is caught at the next read too
         store.declare(MAY, "alice", ALICE, "sales", "files", "sales.csv", Map.of(), null, false);
         Files.delete(data.resolve("sales.csv"));
         Files.createSymbolicLink(data.resolve("sales.csv"), outside);
-        assertThatThrownBy(() -> store.preview(MAY, ALICE, "sales", 5)).isInstanceOf(DrishtiException.class);
+        assertThatThrownBy(() -> store.preview(MAY, "alice", ALICE, "sales", 5)).isInstanceOf(DrishtiException.class);
         // a permission taken away stops the read of an existing entry
-        assertThatThrownBy(() -> store.preview(NOT, ALICE, "sales", 5)).hasMessageContaining("sources:declare:files");
+        assertThatThrownBy(() -> store.preview(NOT, "alice", ALICE, "sales", 5)).hasMessageContaining("sources:declare:files");
     }
 
     @Test
@@ -199,7 +199,7 @@ class DeclaredTablesTest {
         store.declare(MAY, "alice", ALICE, "sales", "files", "sales.csv", Map.of(), null, false);
         assertThatThrownBy(() -> store.declare(MAY, "alice", ALICE, "sales", "files", "sales.csv", Map.of(), null, false)).hasMessageContaining("declared already");
         store.declare(MAY, "alice", ALICE, "sales", "files", "sales.csv", Map.of("qty", "string"), null, true);     // an edit
-        assertThat(store.get(ALICE, "sales").columns()).containsEntry("qty", "string");
+        assertThat(store.get("alice", ALICE, "sales").columns()).containsEntry("qty", "string");
         long size = data.resolve("sales.csv").toFile().length();
         DeclaredTables tight = new DeclaredTables(new FileContentStore(base.resolve("content")), () -> SourceRoots.read(base.resolve("lakes"), k -> null), Clock.systemUTC(), 0, size + 10);
         assertThatThrownBy(() -> tight.declare(MAY, "alice", ALICE, "more", "files", "sales.csv", Map.of(), null, false)).hasMessageContaining("limit per person");
@@ -226,7 +226,7 @@ class DeclaredTablesTest {
         assertThat(store.tables("bob")).extracting(TableDef::name).containsExactlyInAnyOrder("personal:sales", "personal:marks");
         assertThat(store.tables("carol")).isEmpty();
         assertThat(store.tables(null)).isEmpty();
-        assertThat(store.list(ALICE)).hasSize(1);
+        assertThat(store.list("alice", ALICE)).hasSize(1);
         // one person may not touch the other's
         assertThatThrownBy(() -> store.declare(MAY, "alice", BOB, "x", "files", "sales.csv", Map.of(), null, false)).hasMessageContaining("owner");
         assertThatThrownBy(() -> store.delete(MAY, "alice", BOB, "sales")).hasMessageContaining("owner");
@@ -269,5 +269,62 @@ class DeclaredTablesTest {
         assertThat(store.delete(MAY, "alice", ALICE, "sales")).isFalse();
         assertThat(data.resolve("sales.csv")).exists();
         assertThat(store.tables("alice")).isEmpty();
+    }
+
+    // G3 F2: every read checks the scope against the requesting user
+
+    @Test
+    void aPersonalTableIsReadByItsOwnerOnly() {
+        store.declare(MAY, "alice", ALICE, "sales", "files", "sales.csv", Map.of(), null, false);
+        assertThat(store.get("alice", ALICE, "sales").name()).isEqualTo("sales");
+        assertThat(store.list("alice", ALICE)).hasSize(1);
+        assertThat(store.preview(MAY, "alice", ALICE, "sales", 1).preview()).hasSize(1);
+        assertThat(store.state(MAY, "alice", ALICE, "sales")).isEqualTo("current");
+        // bob (and an administrator, and nobody signed in) ask for alice's scope: refused on every way in, whatever the permission
+        for (String who : new String[] {"bob", "admin", null}) {
+            SourceRoots.Access a = who == null || who.equals("bob") ? MAY : ADMIN;
+            assertThatThrownBy(() -> store.get(who, ALICE, "sales")).isInstanceOf(DrishtiException.class).hasMessageContaining("owner's alone");
+            assertThatThrownBy(() -> store.list(who, ALICE)).isInstanceOf(DrishtiException.class).hasMessageContaining("owner's alone");
+            assertThatThrownBy(() -> store.preview(a, who, ALICE, "sales", 1)).isInstanceOf(DrishtiException.class).hasMessageContaining("owner's alone");
+            assertThatThrownBy(() -> store.state(a, who, ALICE, "sales")).isInstanceOf(DrishtiException.class).hasMessageContaining("owner's alone");
+        }
+        assertThat(store.list("bob", BOB)).isEmpty();
+        // the shared scope is for everyone (its own rules apply)
+        assertThat(store.list("bob", TableScope.SHARED)).isEmpty();
+    }
+
+    // G3 F6: no absolute server path in an error; a file swapped for a link is not opened
+
+    @Test
+    void errorsNameTheFileNeverTheServerPath() throws Exception {
+        Files.writeString(data.resolve("broken.parquet"), "this is not parquet");
+        Path dir = Files.createDirectories(data.resolve("adir.csv"));
+        for (String f : List.of("broken.parquet", "adir.csv", "absent.csv")) {
+            Throwable t = org.assertj.core.api.Assertions.catchThrowable(() -> store.inspect(MAY, "files", f, 5));
+            assertThat(t).as(f).isInstanceOf(DrishtiException.class);
+            assertThat(t.getMessage()).as(f).doesNotContain(base.toString()).doesNotContain(data.toString()).doesNotContain(System.getProperty("java.io.tmpdir"));
+        }
+        // the file inspector alone, handed the real path of a broken file
+        Throwable t = org.assertj.core.api.Assertions.catchThrowable(() -> FileInspector.inspect(data.resolve("broken.parquet").toRealPath(), 0, 5));
+        assertThat(t.getMessage()).contains("broken.parquet").doesNotContain(data.toRealPath().toString());
+        assertThat(dir).isDirectory();
+    }
+
+    @Test
+    void theEngineWordsLoseEveryAbsolutePath() {
+        Path f = Path.of("/srv/data/files/x.parquet");
+        assertThat(FileInspector.withoutPaths("No files found that match the pattern \"/srv/data/files/x.parquet\" in /srv/other/place/y", f))
+                .doesNotContain("/srv").contains("x.parquet");
+    }
+
+    @Test
+    void aLinkWhereTheGuardGaveARealPathIsNotOpened() throws Exception {
+        Path secret = Files.writeString(base.resolve("outside.csv"), "a,b\n1,2\n");
+        Path link = Files.createSymbolicLink(data.resolve("planted.csv"), secret);
+        // the guard resolved a real file; before the read a link was planted at that path: the check against the real path refuses it
+        assertThatThrownBy(() -> FileInspector.inspect(link, 0, 5)).isInstanceOf(DrishtiException.class).hasMessageContaining("not a file under the source root")
+                .satisfies(e -> assertThat(e.getMessage()).doesNotContain(base.toString()));
+        // and through the store: the guard refuses the link itself
+        assertThatThrownBy(() -> store.inspect(MAY, "files", "planted.csv", 5)).isInstanceOf(DrishtiException.class);
     }
 }

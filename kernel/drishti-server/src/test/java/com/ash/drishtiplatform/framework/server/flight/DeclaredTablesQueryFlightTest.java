@@ -140,6 +140,7 @@ class DeclaredTablesQueryFlightTest {
     @Autowired TableSources pivotTables;
     @Autowired PivotController pivot;
     @Autowired ServerFlightBackend flight;
+    @Autowired com.ash.drishtiplatform.framework.server.sources.ColumnarLayer layer;
     @Autowired UserService users;
     @Autowired ApiTokenStore tokens;
 
@@ -150,7 +151,7 @@ class DeclaredTablesQueryFlightTest {
     }
 
     void declareBoth() {
-        if (declared.list(TableScope.personal("alice")).isEmpty()) {
+        if (declared.list("alice", TableScope.personal("alice")).isEmpty()) {
             declared.declare(MAY, "alice", TableScope.personal("alice"), "sales", "files", "alice.csv", Map.of(), "alice's", false);
             declared.declare(MAY, "bob", TableScope.personal("bob"), "sales", "files", "bob.parquet", Map.of(), "bob's", false);
         }
@@ -218,6 +219,34 @@ class DeclaredTablesQueryFlightTest {
         String bobRows = read(flight.authenticate(token("bob"), null), req);
         assertThat(aliceRows).contains("4.0").doesNotContain("100.0");
         assertThat(bobRows).contains("100.0").doesNotContain("4.0");
+    }
+
+    @Test
+    void anotherPersonsPersonalScopeIsRefusedOnEveryPathNotJustHidden() throws Exception {
+        declareBoth();
+        if (declared.list("alice", TableScope.personal("alice")).stream().noneMatch(e -> e.name().equals("secret"))) {
+            declared.declare(MAY, "alice", TableScope.personal("alice"), "secret", "files", "alice.csv", Map.of(), "alice's own", false);
+        }
+        TableScope aliceScope = TableScope.personal("alice");
+        // the checked read is the only read: a scope the client gave is compared with the requesting user
+        assertThatThrownBy(() -> declared.get("bob", aliceScope, "secret")).isInstanceOf(com.ash.drishtiplatform.api.error.DrishtiException.class)
+                .satisfies(e -> assertThat(((com.ash.drishtiplatform.api.error.DrishtiException) e).errorCode()).isEqualTo(com.ash.drishtiplatform.api.error.ErrorCode.FORBIDDEN));
+        assertThat(java.util.Arrays.stream(com.ash.drishtiplatform.framework.server.sources.DeclaredTables.class.getMethods())
+                .filter(m -> m.getName().equals("get") && m.getParameterCount() == 2)).as("no unchecked get(scope, name)").isEmpty();
+        // the columnar layer asked for alice's scope on bob's behalf serves nothing
+        assertThat(layer.scan(MAY, "bob", aliceScope, "personal:secret")).isEmpty();
+        // the query path: bob names alice's table
+        Viewer bob = new Viewer("bob", person("bob"));
+        assertThat(pivotTables.sources(bob)).doesNotContainKey("table:personal:secret");
+        assertThatThrownBy(() -> pivotTables.open(bob, "table:personal:secret", null)).isInstanceOf(RuntimeException.class)
+                .satisfies(e -> assertThat(String.valueOf(e.getMessage())).doesNotContain("alice.csv").doesNotContain(DATA.toString()));
+        java.util.Map<String, Object> v = new java.util.HashMap<>(view());
+        v.put("source", "table:personal:secret");
+        assertThatThrownBy(() -> pivot.query(person("bob"), v)).isInstanceOf(RuntimeException.class);
+        // Flight: the same ticket for bob is refused
+        byte[] ticket = new FlightRequest(FlightRequest.Form.PIVOT, new ObjectMapper().valueToTree(v), -1, false, -1).toBytes();
+        FlightRequest req = FlightRequest.parse(ticket);
+        assertThatThrownBy(() -> flight.plan(flight.authenticate(token("bob"), null), req)).isInstanceOf(RuntimeException.class);
     }
 
     String read(FlightBackend.Caller caller, FlightRequest req) throws Exception {

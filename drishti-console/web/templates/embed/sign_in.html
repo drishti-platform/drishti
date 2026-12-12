@@ -17,12 +17,13 @@
   to the page that opened it, at that page's exact origin, and the window closes; or it says why not. Standalone: no console chrome.
 #}
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-default-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Sign in · {{ PRODUCT }}</title>
+  <script src="{{ BASE }}{{ ELEMENTS_DIR }}/themes/drishti-theme-boot.js?v={{ ASSET_V }}"></script>
   <link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/css/drishti_tokens.css?v={{ ASSET_V }}">
   <link rel="stylesheet" href="{{ BASE }}/static/css/drishti_embed-sign-in.css?v={{ ASSET_V }}">
 </head>

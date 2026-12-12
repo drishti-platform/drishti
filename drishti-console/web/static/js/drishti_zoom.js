@@ -139,7 +139,7 @@
 
     // ---- true fullscreen (wall displays), where the browser has it; silently nothing where it has not ---------------------
     function leaveFullscreen() {
-      if (fsOn && document.exitFullscreen && document.fullscreenElement) { try { var r = document.exitFullscreen(); if (r && r.catch) { r.catch(function () {}); } } catch (e) { /* none */ } }
+      if (fsOn && document.exitFullscreen && document.fullscreenElement) { try { var r = document.exitFullscreen(); if (r && r.catch) { r.catch(function () {} /* silent: leaving full screen that already ended */); } } catch (e) { /* none */ } }
       fsOn = false;
     }
     function fullscreen(p) {

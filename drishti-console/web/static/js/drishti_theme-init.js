@@ -14,21 +14,13 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
-/* Applies the saved theme before first paint (no inline script, strict CSP), and gives every page the one way to name what it keeps in
+/* Gives every page the one way to name what it keeps in
    this browser: window.Drishti.key(name) is the name with the person's mark (server and user, the page's <meta name="drishti-me">), so
    one person's basket, drafts, filters and settings are never read by the next person signing in on the same browser. */
 window.Drishti.key = function (name) {
   var m = document.querySelector('meta[name="drishti-me"]');
   return name + '@' + ((m && m.content) || 'anonymous');
 };
-(function () {
-  'use strict';
-  try {
-    // a theme saved in the user's settings (server side) wins over this browser's last choice
-    var t = document.documentElement.getAttribute('data-user-theme') || localStorage.getItem('drishti.theme');
-    if (t) { document.documentElement.setAttribute('data-theme', t); }
-  } catch (e) { /* storage blocked: keep the server default */ }
-})();
 /* The links that change something (a lens opened or left, Home's landing chosen) are posted, never fetched by GET: a crawler, a prefetch or
    another site's link changes nothing (a GET of the address shows a confirmation form). */
 document.addEventListener('click', function (ev) {

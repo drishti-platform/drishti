@@ -94,7 +94,7 @@ The index repository's `COMPATIBILITY.md` row `i10a` lists the same tags.
 ## Upgrade steps from i9f
 
 1. Back up the data folder, stop the server, put the new release beside the old, start it on the same data folder. No migration step is run.
-2. Read the [Deployment and QA guide](docs/DEPLOYMENT_AND_QA_GUIDE.md) section 4.1 (starting from a clean state) and, on Windows, [WINDOWS_DEPLOYMENT_i10a.md](docs/WINDOWS_DEPLOYMENT_i10a.md).
+2. Read the [Deployment and QA guide](docs/DEPLOYMENT_AND_QA_GUIDE.md) section 4.1 (starting from a clean state) and, on Windows, [WINDOWS_DEPLOYMENT_i10a.md](docs/WINDOWS_DEPLOYMENT.md).
 3. Build or install the products in this order: Tools, Rachana, Lake, Drishti API, Drishti AI, Drishti Platform Engines, then this framework (the index repository's `build_all.py` and `clone_all.py --release i10a` do it from the tags; `clone_all.py --mirror` updates the whole folder).
 4. **Engines.** Re-clone `drishti-platform-engines` (the repository was renamed; GitHub redirects the old address). Put `DRISHTI_API_HOME`, `DRISHTI_AI_HOME` and `DRISHTI_ENGINES_HOME` where the guide's variable table says.
 5. **Rūpaka.** If your site used the BI pages, install the `rupaka` module (`python3 tools/app.py install` of the Drishti Rūpaka repository, or Banking's, which installs it): without it the report pages are not offered.

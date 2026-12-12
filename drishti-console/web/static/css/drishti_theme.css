@@ -79,6 +79,8 @@ a:hover { text-decoration: underline; }
 .swatch-terminal-green { background: linear-gradient(135deg, var(--d-swatch-terminal-green-ground) 50%, var(--d-swatch-terminal-green-mark) 50%); }
 .swatch-terminal-crimson { background: linear-gradient(135deg, var(--d-swatch-terminal-crimson-ground) 50%, var(--d-swatch-terminal-crimson-mark) 50%); }
 .swatch-terminal-blue { background: linear-gradient(135deg, var(--d-swatch-terminal-blue-ground) 50%, var(--d-swatch-terminal-blue-mark) 50%); }
+.swatch-simple { background: linear-gradient(135deg, var(--d-swatch-simple-ground) 50%, var(--d-swatch-simple-mark) 50%); }
+.swatch-simple-dark { background: linear-gradient(135deg, var(--d-swatch-simple-dark-ground) 50%, var(--d-swatch-simple-dark-mark) 50%); }
 
 /* ---- Buttons ---- */
 .btn-pill { border-radius: var(--d-radius-pill); padding: var(--d-sp-9_6) var(--d-sp-21_6); font-weight: 600; border: 1px solid transparent; }

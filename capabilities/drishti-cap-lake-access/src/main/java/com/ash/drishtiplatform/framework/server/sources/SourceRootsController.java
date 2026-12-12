@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -51,20 +52,37 @@ public class SourceRootsController {
     private static final Logger LOG = LoggerFactory.getLogger(SourceRootsController.class);
 
     private final Entitlements entitlements;
+    private final Supplier<Path> lakeDir;
+    private final Supplier<Function<String, String>> environment;
 
     SourceRootsController(Entitlements entitlements) {
+        this(entitlements, SourceRootsController::runtimeDir, SourceRootsController::runtimeEnv);
+    }
+
+    /** For tests: the lake folder and the settings the roots are read with. */
+    SourceRootsController(Entitlements entitlements, Supplier<Path> lakeDir, Supplier<Function<String, String>> environment) {
         this.entitlements = entitlements;
+        this.lakeDir = lakeDir;
+        this.environment = environment;
     }
 
     private SourceRoots.Access access(Principal p) {
         return SourceRoots.access(entitlements.isAdmin(p), s -> entitlements.holds(p, s));
     }
 
-    private static Path dir() {
+    private Path dir() {
+        return lakeDir.get();
+    }
+
+    private Function<String, String> env() {
+        return environment.get();
+    }
+
+    private static Path runtimeDir() {
         return com.ash.drishtiplatform.lake.config.Lakes.dir(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
     }
 
-    private static Function<String, String> env() {
+    private static Function<String, String> runtimeEnv() {
         Map<String, String> settings = com.ash.drishtiplatform.lake.config.Lakes.environment(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
         return k -> settings.getOrDefault(k, System.getenv(k));
     }

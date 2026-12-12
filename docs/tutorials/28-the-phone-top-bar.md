@@ -1,0 +1,84 @@
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+-->
+# Tutorial 28 · The phone top bar
+
+> Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments).
+
+On a phone the console's top bar is one slim row, and everything else (the menus, the business date, the theme, search and your account) drops down in two sheets. This tutorial walks the bar on a narrow window, with the keyboard and with a finger.
+
+## Time to complete
+
+About 10 minutes.
+
+## Before you start
+
+- [Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done: a running server and console, signed in.
+- A narrow window: a phone, or a desktop browser window made 640 pixels wide or narrower (the bar changes at 640 pixels; wider windows keep the desktop bar).
+
+## What you will learn
+
+- what the one row holds and what each sheet holds;
+- how to go to a page, pause live updates and move to the previous business day from a phone;
+- the keys that close a sheet and keep the focus in it.
+
+## Step 1 · Read the row
+
+**In the UI.** Open `/home` in the narrow window. The top bar is one row, 52 pixels high: the menu button at the left; the page you are on (`Views › Your Home`) with a second line (`Live · 2026-12-11`); a **Live** chip; the more button (three dots).
+
+*Screenshot needed: the phone top bar: the menu button, the page and its as-of line, the Live chip and the more button.*
+
+**You should see** only that row; the five desktop menus are not in it. **On the command line** there is nothing to run: the bar is drawn by the console.
+
+## Step 2 · Go to a page
+
+**In the UI.** Tap the menu button. A sheet opens under the bar with every menu as a heading and its items in 44 pixel rows; the page you are on is marked, and the rest of the page is dimmed under a scrim. Tap **Compare**.
+
+*Screenshot needed: the navigation sheet: the menus as headings, the current page marked.*
+
+**You should see** the Compare page, the sheet closed and the title line saying `Views › Compare`.
+
+## Step 3 · Pause live updates
+
+**In the UI.** Tap the **Live** chip: it is a link, and the page reloads with live updates paused; the chip now says **Paused** and the second line says `As of ...`. Tap it again to resume.
+
+**You should see** the chip change between *Live* and *Paused* (its accessible name says which and what a tap does).
+
+## Step 4 · Choose a business day, the theme and search
+
+**In the UI.** Tap the more button. The second sheet holds the **As of** date with **Go** and **Previous day**, one button per theme, **Search**, and your name with *My account*, *Settings* and *Sign out* (when sign-in is on). Tap **Previous day**: the page opens for the business day before the picked one (a weekend or a holiday is rolled back by the server). Open the sheet again and tap a theme: the page changes theme at once.
+
+*Screenshot needed: the more sheet: As of with Go and Previous day, themes, Search, the account.*
+
+**You should see** the as-of line change to the earlier day, and the Live chip say **Paused**: a past day is not live ([Business dates](../guides/USER_GUIDE.md#business-dates-live-or-a-day-in-the-past)).
+
+## Step 5 · Close a sheet, with a finger and with keys
+
+**In the UI.** Open a sheet. Tap the scrim: it closes. Open it again and press `Esc` on a keyboard: it closes. In both cases the focus is back on the button you used. Open it again and press `Tab` repeatedly: the focus goes through the sheet's controls, then the button that opened it, and round again; it never leaves for the page behind.
+
+**You should see** the button's state change: an open sheet's button is announced as *expanded*, a closed one's as *collapsed*. Widen the window past 640 pixels with a sheet open: the sheet closes and the desktop bar returns.
+
+## Next steps
+
+- [On a phone](../guides/USER_GUIDE.md#on-a-phone) in the user guide: the tiers of a page's panels, *More on this page*, *Show everything*.
+- [The top bar](../guides/USER_GUIDE.md#the-top-bar) on a desktop.
+
+## If something goes wrong
+
+| You see | Because | Do |
+|---|---|---|
+| the desktop bar on a phone | the window is wider than 640 pixels, or *Show everything* is on | narrow the window; choose *Phone view* |
+| *Previous day* does nothing | the date is at the earliest day the data has | pick a later day and try again |
+| no *Sign out* in the more sheet | sign-in is off on this server | turn sign-in on ([Tutorial 1](01-first-15-minutes.md)) |

@@ -333,10 +333,10 @@ N is 1 to 3,660. `default` applies until the person chooses (and in exports and 
 * **Edit interactions.** A page's `interactions: { <source visual>: { <target visual>: filter | highlight | none } }` says, pair by pair, how a
   selection (or a slicer's choice) on one visual acts on another; a pair not listed follows the viewer's *Click a mark to* choice. In the
   designer: select the source, then Format, *Interactions*, or **Edit on the canvas** (Filter, Highlight and None over each other visual).
-* **Tooltip pages.** A page with `tooltip: true` is left out of the tabs; a visual with `tooltip: <page id>` opens it in a popover when the
-  pointer rests on a mark, each of its visuals asked with the mark's value carried. In the designer: Format, *Tooltip*, **New tooltip page**.
-* **Drill through.** A visual offers *Drill through to <page>* for each page whose `drillthrough: fields` lists the selected mark's field.
-* **Bookmarks** (`bookmarks: [{ name, page, slicers: { <slicer id>: [values] }, filters }]`): choosing one applies the page, slicer choices
+* **Tooltip pages.** A page with `tooltip: true` is left out of the tabs; a visual with `tooltip: <page id>` opens it as one **card** when a reader taps a mark (or focuses it and presses `Enter`; hovering alone opens
+  nothing): a card anchored to the mark on a wide screen, a bottom sheet over a scrim at 640 px and below. Each of its visuals is asked of the server with the mark's value carried, so every figure is the engine's and the reader's own. In the designer: Format, *Tooltip*, **New tooltip page**.
+* **Drill through.** A visual offers *Drill through to <page>* for each page whose `drillthrough: fields` lists the selected mark's field; the card has the same **Drill through** button, which opens the page carrying the mark's value (there is no *Filter page* button on the card: choosing a mark already filters the page).
+* **Bookmarks** (`bookmarks: [{ name, page, slicers: { <slicer id>: [values] }, filters }]`): choosing one in the **star menu** of the report's header (the star button; the current one is marked, and **Save current view** is in it) applies the page, slicer choices
   and filters. In the designer, with nothing selected, Format's **Bookmarks** box writes them: a name, a choice for each slicer (a
   relative-date slicer offers its windows and writes `{ relative: name }`), and **Save this page as a bookmark**; a bookmark can be renamed,
   updated from the page's filters or removed.

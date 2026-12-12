@@ -43,7 +43,7 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | [Layout mode](#layout-mode-arrange-a-view-your-way) | `Alt+L`: drag, resize and hide panels for yourself; promote your layout to the Sutra |
 | [Screens that respond](#screens-that-respond-clicks-refresh-editing-and-your-own-page) | A click that opens a panel, refresh and freshness, Pause all, editing a record (drafts), a screen you arrange, *Your page* |
 | [Zoom a panel](#zoom-a-panel) | `Z`: one panel fills the view area; restore with `Esc`; shareable as `#zoom=<panel>` |
-| [On a phone](#on-a-phone) | What a phone shows first, *More on this page*, *On desktop*, *Show everything*, the Domains menu |
+| [On a phone](#on-a-phone) | The phone top bar, what a phone shows first, *More on this page*, *On desktop*, *Show everything*, the Domains menu |
 | [Pivot](#pivot-slice-a-table-your-way) | Rows, columns, values and filters over a table or a search's results, by drag or by key; totals, drill-down, chart, export |
 | [Tables and models](#tables-and-models-the-editors) | The editors of virtual tables, semantic models and Python-driven tables: live YAML, a preview as you, review before live |
 | [Keyboard](#keyboard) | Every key in one table |
@@ -248,7 +248,7 @@ it changes); a test holds every page of the console to an entry or to the page i
 
 Each entry shows its command beside its name and runs it as if you had typed it, so a menu never holds anything the command line does not; an entry ending in `…` (*A country*) puts its words in the command line for you to type the id. An entry shows only when the edition keeps its command. Administrators set the menus in the edition's file ([LENSES.md](ADMIN_GUIDE.md#12-what-a-lens-is)).
 
-**On a phone** the same five menus stay in the bar as finger-sized buttons; **Domains** opens as a list with a heading per column, each entry with its command beside it ([On a phone](#on-a-phone)).
+**On a phone** the bar is one slim row ([The phone top bar](#the-phone-top-bar)); **Domains** opens in the menu sheet as a list with a heading per column, each entry with its command beside it.
 
 **BI and the `BI` keyword (alias `RUPAKA`).** Where your roles hold the `bi` power, BI sits in the **Create** menu, and the reserved command
 word `BI` goes there from the command line, in any case: `BI <GO>` the Build home (BI's own home, `/bi`, is folded into it), `BI WORKSPACE <GO>` your personal workspace, `BI CATALOGUE <GO>` the
@@ -1145,6 +1145,19 @@ stays compact as its values change, and a panel under *More* starts ticking once
 - **Turning the phone** sideways redraws the page for the new width once. A desktop is never changed.
 
 **Home.** The same tiers apply. A Home stacks its panels in your order, one column wide; tables show a few rows with *Show all*.
+
+### The phone top bar
+
+At 640 pixels and below the top bar is **one slim row, 52 pixels high**: the **menu button** at the left, the **page** and its as-of line (`Views › Compare`, then `Live · 2026-12-11` or `As of 2026-12-09`) beside it, the **Live chip** and the **more button** at the right. The desktop bar is not changed.
+
+| Control | What it does |
+|---|---|
+| Menu button | opens the **navigation sheet**: every menu with its items in finger-sized 44 px rows, the page you are on marked |
+| Page title | a link to the landing page |
+| Live chip | a link: tap to pause live updates, tap again to resume (it says *Live* or *Paused*) |
+| More button | opens the **more sheet**: the **As of** date with **Go** and **Previous day** (the server rolls a weekend or holiday back), the **theme**, **Search** and your account (My account, Settings, Sign out when sign-in is on) |
+
+One sheet is open at a time, over a scrim. A tap on the scrim, `Esc` or a choice closes it and the focus goes back to the button you used; `Tab` stays inside the open sheet and its button, and each button tells a screen reader whether its sheet is expanded. Turning the phone to a wide width closes the sheet. The step-by-step is [tutorial 28](../tutorials/28-the-phone-top-bar.md).
 
 **The Domains menu on a phone** opens as a list with a heading per column (Markets, Economies ...); each entry runs its command as on a desktop (44 px rows, the command on the right), and an entry ending in `…` puts its words in the command line for you to finish.
 

@@ -81,6 +81,7 @@ Several servers as one, with health and a rolling upgrade. The single-server pro
 |---|---|---|---|
 | 22 | [A cluster of three (Drishti\*net)](22-a-cluster-of-three.md) | `config/net/` with the CLI and the UI, three servers from one seed, a record only one holds, a console with several servers, who may reach which node, drain and stop a node | written |
 | 27 | [Switches and connector edits](27-switches-and-connector-edits.md) | switch an engine off and on and read its History, the layer that decides, edit a connector, reset and restore, delete one a file defines, restart | written |
+| 28 | [The phone top bar](28-the-phone-top-bar.md) | read the one-row bar on a narrow window, go to a page, pause live updates, choose a business day, the theme and search, close a sheet by finger and by key | written |
 
 ## What you need once
 

@@ -1234,7 +1234,8 @@ def default_settings() -> str | None:
     """The settings file setup writes, ``~/drishti-envs/dev.ini`` (Windows ``%USERPROFILE%\\drishti-envs\\dev.ini``), when no --settings is
     given and it names THIS checkout as drishti.home (another copy's file is never picked up by default): its path, else None."""
     base = (os.environ.get("USERPROFILE") if os.name == "nt" else None) or str(pathlib.Path.home())
-    ini = pathlib.Path(base) / "drishti-envs" / "dev.ini"
+    named = (os.environ.get("DRISHTI_ENVS") or "").strip()          # the folder setup writes to (envsetup.envs_dir): the same one is read
+    ini = (pathlib.Path(named).expanduser() if named else pathlib.Path(base) / "drishti-envs") / "dev.ini"
     if not ini.is_file():
         return None
     try:

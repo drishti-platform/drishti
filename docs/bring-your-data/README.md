@@ -193,9 +193,3 @@ Legal Entity Identifiers from GLEIF (CC0): the legal entities of the us-equities
 | `lei-entity` | `LEI` | A legal entity from its LEI record: key facts, addresses, registration and renewal, parents, children and identifiers. | [LEI legal entity](lei-entity.md) |
 | `lei-mapping` | `LEIM` | An ISIN, BIC or MIC and the legal entity GLEIF's mapping files give it. | [ISIN or BIC to LEI](lei-mapping.md) |
 | `lei-relationship` | `LEIR` | One consolidation relationship from GLEIF's level 2 data: the child, its direct or ultimate parent, status and periods. | [LEI parent relationship](lei-relationship.md) |
-
-## The other indexes
-
-Written as paths, as a page never links out of its own package:
-
-- the framework: `drishti/docs/bring-your-data/README.md`

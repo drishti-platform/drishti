@@ -167,3 +167,9 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_the_framework_index_does_not_depend_on_the_checkout_folder_name():
+    done, _ = byd.kinds(ROOT)
+    text = byd.render_index(ROOT, ROOT / "docs", done)
+    assert "The other indexes" not in text, "the framework's own index lists itself as another index"

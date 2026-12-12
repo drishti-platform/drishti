@@ -192,6 +192,323 @@
     }
     return { "chartEnv": chartEnv, "paintChartPanel": paintChartPanel };
   })();
+  /* ---- src/drishti_makers-livechart.js ---- */
+  __m["src/drishti_makers-livechart.js"] = (function () {
+    var h = __lib("drishti-kernel").h;
+    var say = __lib("drishti-views-core").say, rowKey = __lib("drishti-views-core").rowKey, derive = __lib("drishti-views-core").derive, tbtn = __lib("drishti-views-core").tbtn;
+    var chartSpec = __lib("drishti-views-kinds").chartSpec;
+    var list = __lib("drishti-kernel").asList;
+    const MOST = 5000;
+    function timeOf(v) {
+      if (typeof v === 'number') { return v; }
+      if (v instanceof Date) { return v.getTime(); }
+      if (v === null || v === undefined) { return NaN; }
+      const t = String(v);
+      return Date.parse(t.length === 10 ? t + 'T00:00:00Z' : t);
+    }
+    function lastChoices(d) {
+      const l = d && d.last;
+      if (!l || !Array.isArray(l.choicesMs)) { return null; }
+      const choices = l.choicesMs.filter((n) => typeof n === 'number' && isFinite(n) && n > 0);
+      if (!choices.length) { return null; }
+      return { choices: choices, def: choices.indexOf(l.defaultMs) >= 0 ? l.defaultMs : choices[0] };
+    }
+    function windowText(ms) {
+      if (ms % 3600000 === 0) { return ms / 3600000 + 'h'; }
+      if (ms % 60000 === 0) { return ms / 60000 + 'm'; }
+      if (ms % 1000 === 0) { return ms / 1000 + 's'; }
+      return ms + 'ms';
+    }
+    class LiveWindow {
+      constructor(o) {
+        this.x = o.x; this.key = o.key || []; this.ms = o.ms; this.size = Math.min(o.size > 0 ? o.size : MOST, MOST);
+        this.held = new Map(); this.paused = false; this.frozen = null; this.behind = 0; this.stale = false;
+      }
+      id(r) { return rowKey(r, this.key, -1); }
+      apply(p) {
+        const added = []; let rebuild = false;
+        if (!p) { return { added: added, rebuild: false }; }
+        if (Array.isArray(p.reset)) { this.held.clear(); p.reset.forEach((r) => this.held.set(this.id(r), Object.assign({}, r))); rebuild = true; }
+        list(p.remove).forEach((k) => { if (this.held.delete(Array.isArray(k) ? k.map((v) => (v === null || v === undefined ? '' : String(v))).join('\u001f') : String(k))) { rebuild = true; } });
+        list(p.update).forEach((r) => { const id = this.id(r), was = this.held.get(id); if (was) { this.held.set(id, Object.assign({}, was, r)); rebuild = true; } else { this.held.set(id, Object.assign({}, r)); added.push(r); } });
+        list(p.add).forEach((r) => { const id = this.id(r); if (this.held.has(id)) { this.held.set(id, Object.assign({}, this.held.get(id), r)); rebuild = true; } else { this.held.set(id, Object.assign({}, r)); added.push(r); } });
+        if (this.held.size > this.size) { this.trim(); rebuild = true; }
+        if (this.paused) { this.behind += added.length + (rebuild ? 1 : 0); }
+        return { added: added, rebuild: rebuild };
+      }
+      trim() {
+        const all = this.sorted(Array.from(this.held.entries()).map((e) => e[1])), drop = all.length - this.size;
+        for (let i = 0; i < drop; i++) { this.held.delete(this.id(all[i])); }
+      }
+      sorted(rows) { return rows.map((r, i) => [r, i, timeOf(r[this.x])]).sort((a, b) => (a[2] === b[2] ? a[1] - b[1] : (isNaN(a[2]) ? -1 : isNaN(b[2]) ? 1 : a[2] - b[2]))).map((e) => e[0]); }
+      rows() {
+        const all = this.paused && this.frozen ? this.frozen : this.sorted(Array.from(this.held.values()));
+        let newest = -Infinity;
+        all.forEach((r) => { const t = timeOf(r[this.x]); if (t > newest) { newest = t; } });
+        return newest === -Infinity ? all.slice() : all.filter((r) => { const t = timeOf(r[this.x]); return isNaN(t) || newest - t <= this.ms; });
+      }
+      setWindow(ms) { this.ms = ms; }
+      pause() { if (!this.paused) { this.frozen = this.sorted(Array.from(this.held.values())); this.paused = true; this.behind = 0; } }
+      resume() { this.paused = false; this.frozen = null; this.behind = 0; }
+      status() { return this.paused ? 'paused' : this.stale ? 'stale' : 'live'; }
+    }
+    const chip = (doc, ms, on, onPick) => {
+      const b = tbtn(doc, { cls: 'dv-live-win', text: windowText(ms), attrs: { 'aria-pressed': on ? 'true' : 'false', 'data-ms': String(ms) } });
+      b.addEventListener('click', () => onPick(ms));
+      return b;
+    };
+    function liveChart(C, box, panel, ds, ctx) {
+      const d = panel.data, ref = ds.def.live || {}, t = ctx.tables(ref), last = lastChoices(d), doc = ctx.doc;
+      if (!t) { throw new Error(say(ctx.messages, 'noTables', { name: String(ref.table) })); }
+      const size = ref.window > 0 ? ref.window : MOST, win = new LiveWindow({ x: d.x, key: ds.key, ms: last.def, size: size });
+      const q = { x: d.x, by: d.by, split: d.split, y: list(d.y), carry: [], limit: 0 };
+      const bar = h(doc, 'div', { cls: 'dv-live-bar', attrs: { role: 'toolbar', 'aria-label': say(ctx.messages, 'liveWindows') } });
+      const chips = h(doc, 'span', { cls: 'dv-live-wins', attrs: { role: 'group' } });
+      const pz = tbtn(doc, { cls: 'dv-live-pause', attrs: { 'aria-pressed': 'false' } });
+      const st = h(doc, 'span', { cls: 'dv-chip dv-live-status', attrs: { role: 'status', 'aria-live': 'polite' } });
+      const banner = h(doc, 'p', { cls: 'dv-live-stale dv-hide', attrs: { role: 'status' } });
+      [st, h(doc, 'span', { cls: 'dv-live-gap' }), chips, pz].forEach((e) => bar.appendChild(e));
+      box.parentNode.insertBefore(bar, box);
+      box.parentNode.insertBefore(banner, box);
+      let chart = null, live = null, gone = false, timer = null, lastApply = 0, queued = [], dirty = false, schemaTimer = null;
+      const paintBar = () => {
+        chips.textContent = '';
+        last.choices.forEach((ms) => chips.appendChild(chip(doc, ms, ms === win.ms, pick)));
+        const s = win.status();
+        st.className = 'dv-chip dv-live-status dv-t-' + (s === 'live' ? 'ok' : s === 'paused' ? 'warn' : 'bad');
+        st.textContent = say(ctx.messages, s === 'live' ? 'liveOn' : s === 'paused' ? 'livePaused' : 'liveStale') + (s === 'paused' && win.behind ? ' · ' + say(ctx.messages, 'liveBehind', { count: String(win.behind) }) : '');
+        pz.textContent = say(ctx.messages, win.paused ? 'liveResume' : 'livePause');
+        pz.setAttribute('aria-pressed', win.paused ? 'true' : 'false');
+        box.classList.toggle('dv-live-grey', win.stale && !win.paused);
+        banner.classList.toggle('dv-hide', !(win.stale && !win.paused));
+      };
+      const spec = (rows) => {
+        const s = chartSpec(d, ds, derive(rows, q)), f = ds.field(d.x);
+        if (s.x && f && /date|time/.test(String(f.type))) { s.x.type = 'time'; }
+        s.live = { keepMs: win.ms, key: ds.key && ds.key[0] };
+        return s;
+      };
+      const redraw = () => { if (chart && !gone) { chart.setSpec(spec(win.rows())); } };
+      const flush = () => {
+        timer = null; lastApply = Date.now();
+        if (gone || !chart || win.paused) { queued = []; dirty = false; return; }
+        if (dirty || !live) { queued = []; dirty = false; redraw(); return; }
+        const rows = queued; queued = [];
+        if (rows.length) { live.push(rows); }
+      };
+      const want = () => {                                          // the entry's `every` throttles the drawing; everything that arrived goes in one go
+        if (timer !== null) { return; }
+        const wait = Math.max(0, (ref.everyMs || 0) - (Date.now() - lastApply));
+        timer = ctx.doc.defaultView.setTimeout(flush, wait);
+      };
+      function pick(ms) { win.setWindow(ms); dirty = true; paintBar(); if (!win.paused) { want(); } else { redraw(); } }
+      pz.addEventListener('click', () => { if (win.paused) { win.resume(); dirty = true; want(); } else { win.pause(); } paintBar(); });
+      const onPatch = (p) => {
+        if (gone) { return; }
+        const r = win.apply(p);
+        if (!win.paused) { if (r.rebuild) { dirty = true; } else { queued = queued.concat(r.added); } want(); } else { paintBar(); }
+      };
+      const query = Object.assign({ limit: size, sort: [{ col: d.x, dir: 'desc' }] }, ref.filter ? { filter: ref.filter } : {});
+      let follow = null;
+      const read = () => t.page(query).then((page) => {
+        if (gone) { return null; }
+        win.held.clear(); list(page.rows).slice(0, size).forEach((r) => win.held.set(win.id(r), Object.assign({}, r)));
+        return (chart ? Promise.resolve() : start()).then(() => {
+          if (gone) { return; }
+          if (dirty || queued.length || chart) { dirty = true; want(); }
+          if (follow) { follow.stop(); }
+          follow = page.version ? t.follow(page.version, Array.from(win.held.values()).map((r) => list(ds.key).map((k) => r[k])), false, onPatch, () => { follow = null; if (!gone) { read(); } }) : null;
+        });
+      });
+      const start = () => ctx.library('drishti-linked-live').then((L) => {
+        if (gone) { return; }
+        chart = new C.Chart(box, spec(win.rows()), { density: ctx.density || 'compact', height: (panel.height || 0) > 0 ? Math.max(160, panel.height * 32) : 280 });
+        live = new L.LiveChart(chart);
+        paintBar();
+      });
+      const schemaOf = () => (typeof t.schema === 'function' ? Promise.resolve().then(() => t.schema()).then((s) => s || null, () => null) : Promise.resolve(null));
+      const watch = () => {                                         // the table's state: the feed stopped (stale) or the server paused it
+        schemaTimer = ctx.doc.defaultView.setTimeout(() => schemaOf().then((s) => {
+          if (gone) { return; }
+          const state = s && s.live && s.live.state, was = win.stale;
+          win.stale = state === 'stale' || state === 'paused';
+          banner.textContent = say(ctx.messages, 'liveStaleLine', { reason: (s && s.live && s.live.reason) || '' });
+          if (was !== win.stale) { paintBar(); }
+          watch();
+        }), ctx.schemaEvery || 15000);
+      };
+      return read().then(() => {
+        paintBar();
+        watch();
+        return {
+          get component() { return chart; },
+          change() { /* a live dataset is changed by its table's patches, never by the view's rows op */ },
+          destroy() {
+            gone = true;
+            if (timer !== null) { ctx.doc.defaultView.clearTimeout(timer); }
+            if (schemaTimer !== null) { ctx.doc.defaultView.clearTimeout(schemaTimer); }
+            if (follow) { follow.stop(); }
+            if (live) { live.dispose(); }
+            if (chart) { chart.destroy(); }
+            bar.remove(); banner.remove();
+          }
+        };
+      });
+    }
+    return { "timeOf": timeOf, "lastChoices": lastChoices, "windowText": windowText, "LiveWindow": LiveWindow, "liveChart": liveChart };
+  })();
+  /* ---- src/drishti_makers-explorer.js ---- */
+  __m["src/drishti_makers-explorer.js"] = (function () {
+    var h = __lib("drishti-kernel").h;
+    var say = __lib("drishti-views-core").say, tbtn = __lib("drishti-views-core").tbtn;
+    var list = __lib("drishti-kernel").asList;
+    const EXPLORER_VIEWS = Object.freeze(['grid', 'chart', 'both']);
+    const MOST_LEVELS = 4;
+    function asksExplorer(kind, d) {
+      const p = d && d.pivot;
+      if (!p || typeof p !== 'object') { return false; }
+      return kind === 'live' || list(p.fields).length > 0 || !!p.chart || p.heat === true;
+    }
+    function explorerFields(d, field) {
+      const p = d.pivot || {}, values = new Set(list(p.values).map((v) => v && v.field));
+      const named = list(p.fields).filter((f) => typeof f === 'string' && f);
+      const names = named.length ? named : list(d.columns).map((c) => c && c.field).filter(Boolean);
+      return names.filter((n, i) => names.indexOf(n) === i && !values.has(n) && (named.length || (field(n) || {}).type !== 'number'));
+    }
+    function pivotChart(answer, chart) {
+      if (!answer || !Array.isArray(answer.rows) || !answer.measures || !answer.measures.length) { return null; }
+      const measure = answer.measures[0].label;
+      const rows = answer.rows.filter((r) => r.depth === 1 && (r.kind === 'node' || r.kind === 'others' || r.kind === 'header' || r.kind === 'total')).filter((r) => r.kind !== 'total');
+      const lead = list(answer.columns).filter((c) => c.depth === 1 && (c.kind === 'node' || c.kind === 'others'));
+      const cols = lead.length ? lead : list(answer.columns).filter((c) => c.kind === 'grand');
+      if (!rows.length || !cols.length) { return null; }
+      const rowKey = (r) => r.key;
+      const series = cols.map((c) => ({ name: lead.length ? c.label : measure, values: rows.map((r) => {
+        const cell = answer.cells[rowKey(r) + '|' + c.key], v = cell && cell.values ? cell.values[measure] : null;
+        return typeof v === 'number' && isFinite(v) ? v : null;
+      }) }));
+      return { kind: chart === 'line' || chart === 'heatmap' ? chart : 'bar', x: rows.map((r) => String(r.label)), series: series, measure: measure };
+    }
+    function chartSpecOf(pc, title) {
+      if (pc.kind === 'heatmap') {
+        const data = [];
+        pc.series.forEach((s) => s.values.forEach((v, i) => { if (v !== null) { data.push({ x: pc.x[i], y: s.name, v: v }); } }));
+        return { title: title || '', kind: 'heatmap', data: { rows: data }, x: { field: 'x' }, y: 'y', value: { field: 'v' } };
+      }
+      const rows = pc.x.map((x, i) => { const r = { x: x }; pc.series.forEach((s, k) => { r['s' + k] = s.values[i]; }); return r; });
+      return { title: title || '', kind: pc.kind, data: { rows: rows }, x: { field: 'x' }, y: {}, series: pc.series.map((s, k) => ({ field: 's' + k, name: s.name })) };
+    }
+    function fieldChip(doc, ctx, name, label, well, i, n, act) {
+      const chip = h(doc, 'span', { cls: 'dv-ex-chip' });
+      const b = tbtn(doc, { cls: 'dv-ex-chipname', text: label, attrs: { 'aria-label': say(ctx.messages, 'exChip', { field: label, well: say(ctx.messages, well === 'rows' ? 'exRows' : 'exColumns'), place: String(i + 1), count: String(n) }) } });
+      b.addEventListener('click', () => act('move', name, well, i, i > 0 ? i - 1 : i));
+      b.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); act('move', name, well, i, i - 1, true); }
+        else if (e.key === 'ArrowRight' && i < n - 1) { e.preventDefault(); act('move', name, well, i, i + 1, true); }
+        else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); act('remove', name, well, i); }
+      });
+      const x = tbtn(doc, { cls: 'dv-ex-chipx', text: '×', attrs: { 'aria-label': say(ctx.messages, 'exRemove', { field: label }) } });
+      x.addEventListener('click', () => act('remove', name, well, i));
+      chip.appendChild(b); chip.appendChild(x);
+      return chip;
+    }
+    function explorer(o) {
+      const g = o.G, host = o.host, panel = o.panel, ds = o.ds, ctx = o.ctx, doc = ctx.doc, d = panel.data, p = d.pivot || {};
+      const wells = g.model.wells, label = (f) => (ds.field(f) || {}).label || f;
+      const fields = explorerFields(d, (n) => ds.field(n));
+      const frame = host.parentNode;
+      let view = 'grid', chartObj = null, chartKind = p.chart || (p.heat === true ? 'heatmap' : 'bar'), gone = false, off = null;
+      const bar = h(doc, 'div', { cls: 'dv-ex-bar' });
+      const head = h(doc, 'div', { cls: 'dv-ex-head' });
+      const status = h(doc, 'span', { cls: 'dv-chip dv-t-ok dv-ex-status', text: say(ctx.messages, panel.kind === 'live' ? 'exLive' : 'exFixed') });
+      const sw = h(doc, 'span', { cls: 'dv-ex-switch', attrs: { role: 'group', 'aria-label': say(ctx.messages, 'exView') } });
+      const fieldsEl = h(doc, 'details', { cls: 'dv-ex-fields' });
+      fieldsEl.appendChild(h(doc, 'summary', { text: say(ctx.messages, 'exFields') }));
+      const rowsEl = h(doc, 'div', { cls: 'dv-ex-row' }), colsEl = h(doc, 'div', { cls: 'dv-ex-row' });
+      const note = h(doc, 'p', { cls: 'dv-more dv-ex-note', text: say(ctx.messages, panel.kind === 'live' ? 'exNoteLive' : 'exNoteGrid') });
+      const live = h(doc, 'span', { cls: 'drishti-visually-hidden', attrs: { role: 'status', 'aria-live': 'polite' } });
+      const chartEl = h(doc, 'div', { cls: 'dv-ex-chart dv-hide', attrs: { role: 'img' } });
+      [status, h(doc, 'span', { cls: 'dv-ex-gap' }), sw].forEach((e) => head.appendChild(e));
+      [rowsEl, colsEl, note].forEach((e) => fieldsEl.appendChild(e));
+      [head, fieldsEl, live].forEach((e) => bar.appendChild(e));
+      frame.insertBefore(bar, host);
+      frame.insertBefore(chartEl, host.nextSibling);
+      frame.classList.add('dv-ex');
+      const narrow = ctx.doc.defaultView && ctx.doc.defaultView.matchMedia ? ctx.doc.defaultView.matchMedia('(max-width: 600px)').matches : false;
+      fieldsEl.open = !narrow;                                         // on a phone the field bar is one "Fields" sheet (the same chips)
+      const state = () => wells.getState();
+      const act = (what, name, well, i, to, keep) => {
+        if (what === 'remove') { wells.remove(well, name); } else if (what === 'move' && to !== i) { wells.reorder(well, i, to); }
+        paint();
+        if (keep) { const c = (well === 'rows' ? rowsEl : colsEl).querySelectorAll('.dv-ex-chipname')[to]; if (c) { c.focus(); } }
+        live.textContent = say(ctx.messages, 'exRegrouped', { rows: state().rows.map(label).join(' › ') || '–', columns: state().columns.map(label).join(' › ') || '–' });
+      };
+      const adder = (well) => {
+        const sel = h(doc, 'select', { cls: 'dv-ex-add', attrs: { 'aria-label': say(ctx.messages, 'exAdd', { well: say(ctx.messages, well === 'rows' ? 'exRows' : 'exColumns') }) } });
+        const st = state(), used = new Set(st.rows.concat(st.columns)), room = st[well].length < MOST_LEVELS;
+        sel.appendChild(h(doc, 'option', { text: say(ctx.messages, 'exAddField'), attrs: { value: '' } }));
+        fields.filter((f) => !used.has(f)).forEach((f) => sel.appendChild(h(doc, 'option', { text: label(f), attrs: { value: f } })));
+        sel.disabled = !room || sel.options.length < 2;
+        sel.addEventListener('change', () => { if (sel.value) { wells.drop(sel.value, well); paint(); } });
+        return sel;
+      };
+      const wellRow = (el, well) => {
+        el.textContent = '';
+        const st = state()[well];
+        el.appendChild(h(doc, 'span', { cls: 'dv-ex-label', text: say(ctx.messages, well === 'rows' ? 'exRows' : 'exColumns') }));
+        st.forEach((name, i) => el.appendChild(fieldChip(doc, ctx, name, label(name), well, i, st.length, act)));
+        el.appendChild(adder(well));
+      };
+      const paintChart = () => {
+        if (view === 'grid' || gone) { return; }
+        const pc = pivotChart(g.model.answer, chartKind);
+        if (chartObj) { chartObj.destroy(); chartObj = null; }
+        chartEl.textContent = '';
+        if (!pc) { chartEl.appendChild(h(doc, 'p', { cls: 'dv-more', text: say(ctx.messages, 'exNoChart') })); return; }
+        chartEl.setAttribute('aria-label', say(ctx.messages, 'exChartLabel', { measure: pc.measure, count: String(pc.x.length) }));
+        o.chartLib().then((C) => {
+          if (gone || view === 'grid') { return; }
+          if (chartObj) { chartObj.destroy(); }
+          chartEl.textContent = '';
+          chartObj = new C.Chart(chartEl, chartSpecOf(pc, panel.title || ''), { density: ctx.density || 'compact', height: 260 });
+        }).catch(() => { chartEl.textContent = ''; chartEl.appendChild(h(doc, 'p', { cls: 'dv-more', text: say(ctx.messages, 'exNoChart') })); });
+      };
+      const paintSwitch = () => {
+        sw.textContent = '';
+        EXPLORER_VIEWS.forEach((v) => {
+          const b = tbtn(doc, { cls: 'dv-ex-view', text: say(ctx.messages, v === 'grid' ? 'exGrid' : v === 'chart' ? 'exChart' : 'exBoth'), attrs: { 'aria-pressed': v === view ? 'true' : 'false', 'data-view': v } });
+          b.addEventListener('click', () => setView(v));
+          sw.appendChild(b);
+        });
+      };
+      function setView(v) {
+        view = EXPLORER_VIEWS.indexOf(v) >= 0 ? v : 'grid';
+        host.classList.toggle('dv-hide', view === 'chart');
+        chartEl.classList.toggle('dv-hide', view === 'grid');
+        frame.setAttribute('data-explorer', view);
+        paintSwitch();
+        if (view !== 'grid') { paintChart(); }
+      }
+      function paint() { wellRow(rowsEl, 'rows'); wellRow(colsEl, 'columns'); }
+      paint();
+      paintSwitch();
+      frame.setAttribute('data-explorer', view);
+      off = g.model.events.on('changed', (e) => { if (e && (e.what === 'pivot') && view !== 'grid') { paintChart(); } });
+      return {
+        view(v) { if (v) { setView(v); } return view; },
+        destroy() {
+          gone = true;
+          if (typeof off === 'function') { off(); }
+          if (chartObj) { chartObj.destroy(); }
+          bar.remove(); chartEl.remove();
+          host.classList.remove('dv-hide');
+          frame.classList.remove('dv-ex');
+          frame.removeAttribute('data-explorer');
+        }
+      };
+    }
+    return { "EXPLORER_VIEWS": EXPLORER_VIEWS, "asksExplorer": asksExplorer, "explorerFields": explorerFields, "pivotChart": pivotChart, "chartSpecOf": chartSpecOf, "explorer": explorer };
+  })();
   /* ---- src/drishti_makers-data.js ---- */
   __m["src/drishti_makers-data.js"] = (function () {
     var h = __lib("drishti-kernel").h;
@@ -199,6 +516,8 @@
     var say = __lib("drishti-views-core").say, valueText = __lib("drishti-views-core").valueText, rowKey = __lib("drishti-views-core").rowKey, derive = __lib("drishti-views-core").derive, engineAgg = __lib("drishti-views-core").engineAgg;
     var gridColumns = __lib("drishti-views-kinds").gridColumns, gridChart = __lib("drishti-views-kinds").gridChart, chartSpec = __lib("drishti-views-kinds").chartSpec;
     var paintChartPanel = __m["src/drishti_makers-chartpanel.js"].paintChartPanel;
+    var liveChart = __m["src/drishti_makers-livechart.js"].liveChart, lastChoices = __m["src/drishti_makers-livechart.js"].lastChoices;
+    var explorer = __m["src/drishti_makers-explorer.js"].explorer, asksExplorer = __m["src/drishti_makers-explorer.js"].asksExplorer;
     var list = __lib("drishti-kernel").asList;
     const SEP = '\u001f';
     const maker = (lib, make) => ({ lib, make });
@@ -230,6 +549,18 @@
     }
     const ROW_MODELS = Object.freeze(['columnar', 'client', 'auto']);
     const withRowModels = (ctx, wanted) => (wanted === 'client' ? Promise.resolve() : Promise.resolve(ctx.library('drishti-grid-columnar')).catch(() => null) /* silent: without the columnar engine the table keeps its client row model */);
+    function pivotOf(d, ds) {
+      const p = d.pivot;
+      if (!p || typeof p !== 'object') { return null; }
+      let values = list(p.values).filter((m) => m && m.field).map((m) => Object.assign({ colId: m.field, aggFunc: engineAgg(m.agg || 'sum') }, m.label ? { as: m.label } : {}));
+      if (!values.length) {
+        const cols = list(d.columns).map((c) => c && c.field).filter(Boolean), fs = cols.length ? cols : list(ds.fields).map((f) => f.name);
+        const num = fs.find((n) => (ds.field(n) || {}).type === 'number');
+        values = num ? [{ colId: num, aggFunc: 'sum' }] : fs.length ? [{ colId: fs[0], aggFunc: 'count' }] : [];
+        if (!values.length) { return null; }
+      }
+      return { rows: list(p.rows), columns: list(p.columns), filters: [], values: values };
+    }
     const grid = maker('drishti-grid-view', (G, box, panel, ds, ctx) => ds.source().then((src) => withRowModels(ctx, panel.data && panel.data.rowModel).then(() => src)).then((src) => {
       const d = panel.data;
       const o = { columns: withBars(G, gridColumns(d, ds), d, () => (Array.isArray(src) ? ds.held || src : [])), layout: 'wells', density: ctx.density || 'compact', rowSelection: selectMode(ctx, panel), checkboxes: selectBoxes(ctx, panel),
@@ -238,10 +569,8 @@
       if (chart) { o.chart = chart; }
       if (typeof d.rowModel === 'string' && ROW_MODELS.indexOf(d.rowModel) >= 0 && Array.isArray(src)) { o.rowModel = d.rowModel; }   // rows held in the page; a server source is its own model
       if (Array.isArray(src)) { o.rows = src; } else { o.datasource = src; if (ds.def.pages && ds.def.pages.size > 0) { o.blockSize = ds.def.pages.size; } }
-      if (d.pivot && list(d.pivot.values).length) {
-        o.pivot = { rows: list(d.pivot.rows), columns: list(d.pivot.columns), filters: [],
-          values: list(d.pivot.values).map((m) => Object.assign({ colId: m.field, aggFunc: engineAgg(m.agg || 'sum') }, m.label ? { as: m.label } : {})) };
-      }
+      const pv = pivotOf(d, ds);
+      if (pv && (panel.kind === 'live' || list(d.pivot.values).length || asksExplorer(panel.kind, d))) { o.pivot = pv; }
       const g = new G.Grid(box, o);
       if (list(d.group).length) { g.model.setRowGroups(list(d.group)); }
       if (list(d.sort).length) { g.model.setSortModel(list(d.sort).map((s) => ({ colId: s.field, sort: s.desc ? 'desc' : 'asc' }))); }
@@ -250,13 +579,14 @@
         const ids = g.model.selection && g.model.selection.selectedIds ? g.model.selection.selectedIds() : [];
         ctx.setSelection(panel.id, ids, { dataset: ds.name });
       });
+      const ex = o.pivot && asksExplorer(panel.kind, d) ? explorer({ G: g, host: box, panel: panel, ds: ds, ctx: ctx, chartLib: () => ctx.library('drishti-chart-core') }) : null;   // the field bar and the chart of the pivot (Rachana 1.7 `pivot`)
       return {
         component: g,
         change(c) {
           if (c.reset) { g.setRows(ds.held); } else { g.applyTransaction({ add: c.add, update: c.update, remove: c.remove }); }
           keepSelected(g, ctx, panel, ds);
         },
-        destroy() { if (panel.select === 'multi') { ctx.setSelection(panel.id, []); } g.destroy(); }
+        destroy() { if (ex) { ex.destroy(); } if (panel.select === 'multi') { ctx.setSelection(panel.id, []); } g.destroy(); }
       };
     }));
     function pathOf(v) {
@@ -270,13 +600,13 @@
         return { field: m.field, label: m.label || f.label || m.field, format: (v) => valueText(v, fmt, 'number'), additive: m.agg !== 'min' && m.agg !== 'max' && m.agg !== 'avg' };
       });
       const options = () => ({ data: { rows: ds.held || rows, idField: d.node, parentField: d.parent || 'parent', labelField: d.label || d.node,
-        getPath: d.path ? (r) => pathOf(r[d.path]) : undefined, measures: measures }, mode: d.mode || 'grid', density: ctx.density || 'compact',
+        getPath: d.path ? (r) => pathOf(r[d.path]) : undefined, measures: measures }, mode: d.mode || 'grid', toneField: d.toneBy || undefined, density: ctx.density || 'compact',
       title: panel.title || '', label: panel.title || panel.id, openDepth: d.open === -1 ? -1 : d.open > 0 ? d.open : 1 });
       let t = new T.Tree(box, options());
       const redraw = later(ctx, () => { const mode = t.mode; t.destroy(); box.textContent = ''; t = new T.Tree(box, Object.assign(options(), mode ? { mode: mode } : {})); });
       return { get component() { return t; }, change: redraw, destroy() { t.destroy(); } };
     }));
-    const chart = maker('drishti-chart-core', (C, box, panel, ds, ctx) => ds.rows().then((rows) => {
+    const chart = maker('drishti-chart-core', (C, box, panel, ds, ctx) => (lastChoices(panel.data) && ds.def.live ? liveChart(C, box, panel, ds, ctx) : ds.rows().then((rows) => {
       const d = panel.data, q = { x: d.x, by: d.by, split: d.split, y: list(d.y).concat(list(d.secondary)).concat(d.highlight ? [{ field: d.highlight, agg: (list(d.y)[0] || {}).agg }] : []),
         carry: [d.toneBy, d.selected].filter(Boolean), limit: d.limit || 0 };
       const win = ctx.doc.defaultView;
@@ -287,7 +617,7 @@
         const p = paintChartPanel(R, C, box, panel, ds, ctx, derived);
         return Object.assign(p, { change: later(ctx, p.change) });
       });
-    }));
+    })));
     function drawnByChart(C, box, panel, ds, ctx, d, q, rows) {
       const c = new C.Chart(box, chartSpec(d, ds, derive(ds.held || rows, q)), { density: ctx.density || 'compact', height: (panel.height || 0) > 0 ? Math.max(160, panel.height * 32) : 280 });
       const redraw = later(ctx, () => { c.setSpec(chartSpec(d, ds, derive(ds.held || rows, q))); });
@@ -310,7 +640,7 @@
       lane.parentNode.insertBefore(editLane, lane.nextSibling);
       const mode = ref.edit === 'cells' || ref.edit === 'beside' ? ref.edit : null;
       const schemaOf = () => (typeof t.schema === 'function' ? Promise.resolve().then(() => t.schema()).then((s) => s || null, () => null) : Promise.resolve(null));
-      let g = null, f = null, total = null, gone = false, edit = null, notices = null, timer = null;
+      let g = null, f = null, total = null, gone = false, edit = null, notices = null, timer = null, ex = null;
       const count = () => { note.textContent = say(ctx.messages, 'liveRows', { shown: formatCount(held.size), total: formatCount(total === null ? held.size : total) }); };
       const labelOf = (name) => { const x = ds.field(name); return (x && x.label) || name; };
       const idsOf = (p) => list(p.remove).map((k) => (Array.isArray(k) ? k.map((x) => (x === null || x === undefined ? '' : String(x))).join(SEP) : String(k))).concat(list(p.update).concat(list(p.add)).map(idOf));
@@ -360,8 +690,10 @@
         total = typeof page.total === 'number' ? page.total : null;
         if (g) { g.setRows(Array.from(held.values())); } else {
           const cols = withBars(G, gridColumns(d, ds), d, () => Array.from(held.values()));
+          const pv = pivotOf(d, ds);                                      // Rachana 1.7 `pivot`: the pivot of the window the panel follows
           g = new G.Grid(box, Object.assign({ columns: edit ? cols.map((c) => edit.column(c)) : cols, layout: 'wells', density: ctx.density || 'compact',
-            rowSelection: selectMode(ctx, panel), checkboxes: selectBoxes(ctx, panel), getRowId: (r) => idOf(r), rows: Array.from(held.values()), chart: gridChart(ctx, panel, cols) || undefined }, edit ? edit.gridOptions() : {}));
+            rowSelection: selectMode(ctx, panel), checkboxes: selectBoxes(ctx, panel), getRowId: (r) => idOf(r), rows: Array.from(held.values()), chart: gridChart(ctx, panel, cols) || undefined }, pv ? { pivot: pv } : {}, edit ? edit.gridOptions() : {}));
+          if (pv && asksExplorer(panel.kind, d) && !ex) { ex = explorer({ G: g, host: box, panel: panel, ds: ds, ctx: ctx, chartLib: () => ctx.library('drishti-chart-core') }); }
           if (list(d.group).length) { g.model.setRowGroups(list(d.group)); }   // the rows keep the host's order (the query's sort)
           g.refresh();
           g.on('selectionChanged', () => {
@@ -381,7 +713,7 @@
       return read().then(() => ({
         get component() { return g; },
         change() { /* a live dataset is changed by its table's patches, never by the view's rows op */ },
-        destroy() { gone = true; if (timer) { ctx.doc.defaultView.clearTimeout(timer); } if (f) { f.stop(); } if (edit) { edit.destroy(); } if (notices) { notices.destroy(); } if (panel.select === 'multi') { ctx.setSelection(panel.id, []); } if (g) { g.destroy(); } note.remove(); lane.remove(); editLane.remove(); }
+        destroy() { gone = true; if (timer) { ctx.doc.defaultView.clearTimeout(timer); } if (f) { f.stop(); } if (edit) { edit.destroy(); } if (notices) { notices.destroy(); } if (ex) { ex.destroy(); } if (panel.select === 'multi') { ctx.setSelection(panel.id, []); } if (g) { g.destroy(); } note.remove(); lane.remove(); editLane.remove(); }
       }));
     }));
     const DATA_MAKERS = Object.freeze({ grid, live, tree, chart });
@@ -656,7 +988,7 @@
       constructor(body, panel, ctx) {
         this.ctx = ctx;
         this.open = new Map();
-        this.tabular = false;                                  // the reader's layout of nested rows: stepped (indented) or tabular (a column per level)
+        this.tabular = undefined;                              // the reader's layout (the Sutra's `stepped` until they choose) of nested rows: stepped (indented) or tabular (a column per level)
         this.box = h(ctx.doc, 'div', { cls: 'dv-table dv-pivot' });
         body.appendChild(this.box);
         this.update(panel);
@@ -669,59 +1001,113 @@
       draw() {
         const ctx = this.ctx, doc = ctx.doc, d = this.d, m = ctx.messages;
         const cols = list(d.columns).map(String), rows = list(d.rows);
-        const withTotal = rows.some((r) => r && r.total);
+        const measures = list(d.measures).map(String), M = Math.max(1, measures.length), nc = Math.max(1, cols.length);   // no across field: one implicit column
+        const onRows = d.valuesOn === 'rows' && M > 1;
+        const totalsOf = (r) => (r && Array.isArray(r.rowTotals) ? r.rowTotals : r && r.total ? [r.total] : []);
+        const withTotal = rows.some((r) => totalsOf(r).length > 0);
         const vals = [];
         rows.forEach((r) => list(r && r.values).forEach((v) => { if (typeof v === 'number' && isFinite(v)) { vals.push(v); } }));
         const lo = typeof d.min === 'number' ? d.min : Math.min.apply(null, vals.length ? vals : [0]);
         const hi = typeof d.max === 'number' ? d.max : Math.max.apply(null, vals.length ? vals : [0]);
         const expand = Number.isInteger(d.expand) ? d.expand : Infinity;
-        const thead = h(doc, 'thead');
         const levels = list(d.levels).map(String), nested = levels.length > 1 && rows.some((r) => r && r.group);
+        if (this.tabular === undefined) { this.tabular = d.stepped === false; }          // the Sutra's layout; the reader may switch it
         const tab = nested && this.tabular, span = tab ? levels.length : 1;
         const first = levels.length && !tab ? levels.join(' › ') : (d.by || '');
-        if (typeof d.across === 'string' && d.across) {
-          thead.appendChild(h(doc, 'tr', { cls: 'dv-across' }, [h(doc, 'td', span > 1 ? { attrs: { colspan: String(span) } } : {}), h(doc, 'th', { text: d.across, attrs: { scope: 'colgroup', colspan: String(cols.length) } }), withTotal ? h(doc, 'td') : null]));
+        const th = (text, o) => h(doc, 'th', Object.assign({ text, attrs: Object.assign({ scope: 'col' }, o && o.attrs) }, o && o.cls ? { cls: o.cls } : {}));
+        const corner = (rowspan) => (tab ? levels.map((l) => th(l, { attrs: rowspan > 1 ? { rowspan: String(rowspan) } : {} })) : [th(first, { attrs: rowspan > 1 ? { rowspan: String(rowspan) } : {} })])
+          .concat(onRows ? [th(say(m, 'measure'), { attrs: rowspan > 1 ? { rowspan: String(rowspan) } : {} })] : []);
+        const thead = h(doc, 'thead');
+        const paths = list(d.columnPaths).map((p) => list(p).map(String)), twoLevels = paths.length === cols.length && paths.length > 0 && paths[0].length === 2;
+        const group = measures.length > 1 && !onRows;                                     // each column holds one cell per measure, side by side
+        const heads = [];                                                                  // the header rows, top first, each a list of cells after the corner
+        if (twoLevels) {
+          const outer = [];
+          paths.forEach((p) => { const last = outer[outer.length - 1]; if (last && last.t === p[0]) { last.n++; } else { outer.push({ t: p[0], n: 1 }); } });
+          heads.push(outer.map((o) => th(o.t, { cls: 'dv-across', attrs: { scope: 'colgroup', colspan: String(o.n * (group ? M : 1)) } })).concat(withTotal ? [h(doc, 'td', { attrs: group ? { colspan: String(M) } : {} })] : []));
+        } else if (typeof d.across === 'string' && d.across && cols.length) {
+          heads.push([th(d.across, { attrs: { scope: 'colgroup', colspan: String(cols.length * (group ? M : 1)) } })].concat(withTotal ? [h(doc, 'td', { attrs: group ? { colspan: String(M) } : {} })] : []));
         }
-        thead.appendChild(h(doc, 'tr', {}, (tab ? levels.map((l) => h(doc, 'th', { text: l, attrs: { scope: 'col' } })) : [h(doc, 'th', { text: first, attrs: { scope: 'col' } })]).concat(cols.map((c) => h(doc, 'th', { cls: 'dv-num', text: c, attrs: { scope: 'col' } })),
-          withTotal ? [h(doc, 'th', { cls: 'dv-num', text: say(m, 'total'), attrs: { scope: 'col' } })] : [])));
+        const names = (cols.length ? twoLevels ? paths.map((p) => p[1]) : cols : []);
+        const second = names.map((c) => th(c, { cls: 'dv-num', attrs: Object.assign({ scope: 'col' }, group ? { colspan: String(M) } : {}) }))
+          .concat(withTotal ? [th(say(m, 'total'), { cls: 'dv-num', attrs: Object.assign({ scope: 'col' }, group ? { colspan: String(M) } : {}) })] : []);
+        const third = group ? (names.length ? names : ['']).concat(withTotal ? [''] : []).reduce((acc) => acc.concat(measures.map((x) => th(x, { cls: 'dv-num' }))), []) : [];
+        if (!cols.length && group) {                                                       // no across field: the figures' own headings are the columns
+          heads.push(measures.map((x) => th(x, { cls: 'dv-num' })).concat(withTotal ? measures.map((x) => th(say(m, 'total') + ' ' + x, { cls: 'dv-num' })) : []));
+        } else {
+          heads.push(second.length ? second : (withTotal ? [th(say(m, 'total'), { cls: 'dv-num' })] : []));
+          if (third.length) { heads.push(third); }
+        }
+        const width = span + (onRows ? 1 : 0);
+        heads.forEach((cells, i) => thead.appendChild(h(doc, 'tr', i < heads.length - 1 ? { cls: 'dv-across' } : {},
+          (i === heads.length - 1 ? corner(1) : [h(doc, 'td', width > 1 ? { attrs: { colspan: String(width) } } : {})]).concat(cells))));
         const tbody = h(doc, 'tbody');
         const closed = [];
+        const bottom = tab && d.subtotalsAt === 'bottom';                                  // contract 1.7: a group's figures on a line under its rows (tabular), in tree order
+        const owed = [];                                                                   // the open groups whose figure line is still to come
+        const under = (next) => {
+          while (owed.length) {
+            const top = owed[owed.length - 1];
+            if (next && next.length > top.path.length && top.path.every((s, k) => s === next[k])) { return; }
+            owed.pop(); drawRow(top.r, top.i, 'under');
+          }
+        };
+        const drawRow = (r, i, mode) => {
+          const path = list(r.path).map(String), depth = Math.max(0, path.length - 1), key = path.length ? path.join('\u0001') : String(i);
+          const cells = list(r.cells), values = list(r.values), tots = totalsOf(r);
+          for (let line = 0; line < (onRows ? M : 1); line++) {
+            const tr = h(doc, 'tr', { cls: r.group ? 'dv-group' + (mode === 'under' ? ' dv-subtotal-line' : '') : null, data: { depth: String(depth) }, style: { '--dv-depth': String(depth) } });
+            if (line === 0) {
+              const head = h(doc, 'th', { attrs: Object.assign({ scope: 'row' }, onRows ? { rowspan: String(M) } : {}) });
+              if (r.group && mode !== 'under') {
+                const open = this.open.has(key) ? this.open.get(key) : depth < expand;
+                if (!open) { closed.push(path); } else if (bottom) { owed.push({ r, i, path }); mode = 'head'; }
+                head.appendChild(tbtn(doc, { cls: 'dv-twisty', text: open ? '▾' : '▸', attrs: { type: 'button', 'aria-expanded': open ? 'true' : 'false',
+                  'aria-label': say(m, open ? 'collapseRow' : 'expandRow', { label: r.label || '' }) }, on: { click: () => { this.open.set(key, !open); this.draw(); } } }));
+              }
+              head.appendChild(h(doc, 'span', { text: typeof r.label === 'string' ? r.label : '' }));
+              if (tab) {                                           // tabular: the row's own name sits in the column of its level, the levels before it repeat the path
+                const own = Math.min(depth, span - 1);
+                for (let k = 0; k < span; k++) {
+                  if (k === own) { tr.appendChild(head); } else { tr.appendChild(h(doc, 'td', { cls: 'dv-path', attrs: onRows ? { rowspan: String(M) } : {}, text: k < own ? (path[k] || '') : '' })); }
+                }
+              } else { tr.appendChild(head); }
+            }
+            if (onRows) { tr.appendChild(h(doc, 'th', { cls: 'dv-measure', text: measures[line] || '', attrs: { scope: 'row' } })); }
+            const ms = onRows ? [line] : Array.from({ length: M }, (_, k) => k);
+            for (let c = 0; c < nc; c++) {
+              ms.forEach((k) => {
+                const at = c * M + k, td = h(doc, 'td', { cls: 'dv-num' }, mode === 'head' ? [] : [drawCell(ctx, cells[at], 'span')]);
+                if (mode !== 'head') { this.markCell(td, cells[at], i * nc * M + at); }                      // contract 1.2: a cell with a figure is a point-click mark
+                const v = values[at];
+                if (d.heat === true && typeof v === 'number' && isFinite(v) && hi > lo) {
+                  td.classList.add('dv-heat');
+                  td.style.setProperty('--dv-heat', String(Math.round(((v - lo) / (hi - lo)) * 100) / 100));
+                }
+                tr.appendChild(td);
+              });
+            }
+            if (withTotal) { ms.forEach((k) => tr.appendChild(h(doc, 'td', { cls: 'dv-num dv-total' }, mode === 'head' ? [] : [drawCell(ctx, tots.length > 1 ? tots[k] : tots[0], 'span')]))); }
+            tbody.appendChild(tr);
+          }
+        };
         rows.forEach((r, i) => {
           if (!r || typeof r !== 'object') { return; }
-          const path = list(r.path).map(String), depth = Math.max(0, path.length - 1), key = path.length ? path.join('\u0001') : String(i);
+          const path = list(r.path).map(String);
           if (closed.some((p) => path.length > p.length && p.every((s, k) => s === path[k]))) { return; }
-          const tr = h(doc, 'tr', { cls: r.group ? 'dv-group' : null, data: { depth: String(depth) }, style: { '--dv-depth': String(depth) } });
-          const th = h(doc, 'th', { attrs: { scope: 'row' } });
-          if (r.group) {
-            const open = this.open.has(key) ? this.open.get(key) : depth < expand;
-            if (!open) { closed.push(path); }
-            th.appendChild(tbtn(doc, { cls: 'dv-twisty', text: open ? '▾' : '▸', attrs: { type: 'button', 'aria-expanded': open ? 'true' : 'false',
-              'aria-label': say(m, open ? 'collapseRow' : 'expandRow', { label: r.label || '' }) }, on: { click: () => { this.open.set(key, !open); this.draw(); } } }));
-          }
-          th.appendChild(h(doc, 'span', { text: typeof r.label === 'string' ? r.label : '' }));
-          if (tab) {                                           // tabular: the row's own name sits in the column of its level, the levels before it repeat the path
-            const own = Math.min(depth, span - 1);
-            for (let k = 0; k < span; k++) {
-              if (k === own) { tr.appendChild(th); } else { tr.appendChild(h(doc, 'td', { cls: 'dv-path', text: k < own ? (path[k] || '') : '' })); }
-            }
-          } else { tr.appendChild(th); }
-          const cells = list(r.cells), values = list(r.values);
-          for (let c = 0; c < cols.length; c++) {
-            const td = h(doc, 'td', { cls: 'dv-num' }, [drawCell(ctx, cells[c], 'span')]);
-            this.markCell(td, cells[c], i * cols.length + c);                      // contract 1.2: a cell with a figure is a point-click mark
-            const v = values[c];
-            if (d.heat === true && typeof v === 'number' && isFinite(v) && hi > lo) {
-              td.classList.add('dv-heat');
-              td.style.setProperty('--dv-heat', String(Math.round(((v - lo) / (hi - lo)) * 100) / 100));
-            }
-            tr.appendChild(td);
-          }
-          if (withTotal) { tr.appendChild(h(doc, 'td', { cls: 'dv-num dv-total' }, [drawCell(ctx, r.total, 'span')])); }
-          tbody.appendChild(tr);
+          under(path);
+          drawRow(r, i, 'row');
         });
+        under(null);
         const tfoot = h(doc, 'tfoot');
-        if (list(d.totals).length) {
-          tfoot.appendChild(h(doc, 'tr', { cls: 'dv-total' }, [h(doc, 'th', { text: say(m, 'total'), attrs: span > 1 ? { scope: 'row', colspan: String(span) } : { scope: 'row' } })].concat(list(d.totals).map((c) => h(doc, 'td', { cls: 'dv-num' }, [drawCell(ctx, c, 'span')])))));
+        const foot = list(d.totals);
+        if (foot.length) {
+          for (let line = 0; line < (onRows ? M : 1); line++) {
+            const cellsOf = onRows ? foot.filter((_, i) => i % M === line) : foot;                // the server's footer as it is: a figure for each column (and the grand total when it wrote one)
+            const headCell = line === 0 ? [h(doc, 'th', { text: say(m, 'total'), attrs: Object.assign({ scope: 'row' }, span > 1 ? { colspan: String(span) } : {}, onRows ? { rowspan: String(M) } : {}) })] : [];
+            tfoot.appendChild(h(doc, 'tr', { cls: 'dv-total' }, headCell.concat(onRows ? [h(doc, 'th', { cls: 'dv-measure', text: measures[line] || '', attrs: { scope: 'row' } })] : [],
+              cellsOf.map((cl) => h(doc, 'td', { cls: 'dv-num' }, [drawCell(ctx, cl, 'span')])))));
+          }
         }
         const table = h(doc, 'table', { cls: 'dv-tbl' }, [thead, tbody, tfoot]);
         while (this.box.firstChild) { this.box.removeChild(this.box.firstChild); }
@@ -850,7 +1236,33 @@
       surface3d: '3D',
       surface3dTitle: 'Rotate a 3D surface (drag to turn, scroll to zoom)',
       placesCountry: 'Open a country',
-      placesRegion: 'Open a region'
+      placesRegion: 'Open a region',
+      liveWindows: 'Time window',
+      liveOn: 'Live',
+      livePaused: 'Paused',
+      liveStale: 'Stale',
+      liveBehind: '{count} new',
+      livePause: 'Pause',
+      liveResume: 'Resume',
+      liveStaleLine: 'Feed stale. {reason} The line is greyed and not extended; nothing is invented.',
+      exLive: 'Live frame',
+      exFixed: 'Rows held',
+      exView: 'View',
+      exGrid: 'Grid',
+      exChart: 'Chart',
+      exBoth: 'Both',
+      exFields: 'Fields',
+      exRows: 'Rows',
+      exColumns: 'Columns',
+      exAdd: 'Add a field to {well}',
+      exAddField: '+ field',
+      exRemove: 'Remove {field}',
+      exChip: '{field}, {well} {place} of {count}. Click or Left moves it toward the front, Right back, Delete removes it',
+      exRegrouped: 'Rows: {rows}. Columns: {columns}.',
+      exNoChart: 'Nothing to chart yet: put a field on the rows to see its figures here.',
+      exChartLabel: 'Chart of {measure} over {count} groups',
+      exNoteLive: 'Pivots the followed window (the newest rows the panel holds, at most 5,000), never the whole table. Regrouping is instant; the figures keep ticking.',
+      exNoteGrid: 'Pivots the rows held in this view. Regrouping is instant.'
     });
     return { "MAKER_WORDS": MAKER_WORDS };
   })();
@@ -860,6 +1272,8 @@
     var FLOW_MAKERS = __m["src/drishti_makers-flow.js"].FLOW_MAKERS;
     var pivot = __m["src/drishti_makers-pivot.js"].pivot;
     var MAKER_WORDS = __m["src/drishti_makers-words.js"].MAKER_WORDS;
+    var liveChart = __m["src/drishti_makers-livechart.js"].liveChart, LiveWindow = __m["src/drishti_makers-livechart.js"].LiveWindow, lastChoices = __m["src/drishti_makers-livechart.js"].lastChoices, windowText = __m["src/drishti_makers-livechart.js"].windowText;
+    var explorer = __m["src/drishti_makers-explorer.js"].explorer, asksExplorer = __m["src/drishti_makers-explorer.js"].asksExplorer, explorerFields = __m["src/drishti_makers-explorer.js"].explorerFields, pivotChart = __m["src/drishti_makers-explorer.js"].pivotChart, chartSpecOf = __m["src/drishti_makers-explorer.js"].chartSpecOf, EXPLORER_VIEWS = __m["src/drishti_makers-explorer.js"].EXPLORER_VIEWS;
     var columnMenu = __m["src/drishti_makers-menu.js"].columnMenu;
     var drill = __m["src/drishti_makers-drill.js"].drill;
     var chartExtras = __m["src/drishti_makers-chart.js"].chartExtras;
@@ -873,7 +1287,7 @@
       return Promise.all([ctx.library(m.lib), ctx.styles(m.lib)]).then((both) => m.make(both[0], box, panel, ds, ctx));
     }
     provide('views.part', 'makers', 'drishti-views-makers');
-    return { "columnMenu": columnMenu, "MAKER_WORDS": MAKER_WORDS, "pivot": pivot, "drill": drill, "chartExtras": chartExtras, "phoneBody": phoneBody, "computeStrip": computeStrip, "MAKERS_PART": MAKERS_PART, "MAKERS": MAKERS, "make": make };
+    return { "columnMenu": columnMenu, "MAKER_WORDS": MAKER_WORDS, "pivot": pivot, "drill": drill, "chartExtras": chartExtras, "phoneBody": phoneBody, "computeStrip": computeStrip, "liveChart": liveChart, "LiveWindow": LiveWindow, "lastChoices": lastChoices, "windowText": windowText, "explorer": explorer, "asksExplorer": asksExplorer, "explorerFields": explorerFields, "pivotChart": pivotChart, "chartSpecOf": chartSpecOf, "EXPLORER_VIEWS": EXPLORER_VIEWS, "MAKERS_PART": MAKERS_PART, "MAKERS": MAKERS, "make": make };
   })();
   return Object.freeze(Object.assign({ library: "drishti-views-makers", version: "4.0.0" }, __m["src/drishti_makers.js"]));
 });

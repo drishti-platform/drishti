@@ -103,7 +103,7 @@ export function panelVisual(d, rows, o) {
     const hi = at(d.highlight), mi = at(values[0]);
     res.highlight = { columns: res.columns, rows: table.map((r) => names.map((n, i) => (i === mi ? r[hi] : wells.secondary.indexOf(n) >= 0 || values.indexOf(n) >= 0 ? null : r[i]))), meta };
   }
-  const format = { stacked: d.stack === 'sum', percent: d.stack === 'percent', axisTitles: { x: d.xLabel || '', y: d.yLabel || '' }, sort: type === 'funnel' ? 'none' : undefined, labels: type === 'funnel' ? true : undefined };
+  const format = { stacked: d.stack === 'sum', percent: d.stack === 'percent', axisTitles: { x: d.xLabel || '', y: d.yLabel || '' }, sort: type === 'funnel' ? 'none' : undefined, labels: type === 'funnel' || d.labels === true ? true : undefined, smooth: d.smooth === true ? true : undefined };
   const spec = { id: o.id || 'chart', type: reportType(d), title: o.title || '', wells, format, tone: d.toneBy || undefined };
   let selected = null;
   if (d.selected && at(d.selected) >= 0 && d.x && at(d.x) >= 0) {

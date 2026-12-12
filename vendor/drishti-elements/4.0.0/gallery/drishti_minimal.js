@@ -16,7 +16,7 @@
 /* The minimal page's script (drishti_minimal.html?lib=<name>): it watches the custom elements and the registry points that appear, loads the
    kernel's bundle by a script tag (as every page does), asks the loader for the one library, and leaves a report on window.__minimal:
    { lib, state: 'ready' | 'failed', error, libs, elements, registry, sheets: [{href, rules, draws}] }. A library's sheet "draws" when a rule
-   with a single class selector changes an element's computed style (a sheet of custom properties: when the property is set on the page). */
+   with a class selector (one class or several, .a.b) changes an element's computed style (a sheet of custom properties: when the property is set on the page). */
 (function () {
   'use strict';
   const params = new URLSearchParams(location.search);
@@ -41,10 +41,10 @@
         yes = Array.prototype.some.call(r.style, (p) => p.indexOf('--') === 0 && getComputedStyle(document.documentElement).getPropertyValue(p).trim() !== '');
         continue;
       }
-      if (!r.selectorText || !/^\.[\w-]+$/.test(r.selectorText) || !r.style || !r.style.length) { continue; }
+      if (!r.selectorText || !/^(\.[\w-]+)+$/.test(r.selectorText) || !r.style || !r.style.length) { continue; }
       tried++;
       const el = document.createElement('div');
-      el.className = r.selectorText.slice(1);
+      el.className = r.selectorText.slice(1).split('.').join(' ');       // a compound class selector (.a.b) draws on an element with both classes
       document.body.appendChild(el);
       const cs = getComputedStyle(el);
       yes = Array.prototype.some.call(r.style, (p) => p.indexOf('--') !== 0 && cs.getPropertyValue(p) !== base.getPropertyValue(p));

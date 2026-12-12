@@ -97,6 +97,8 @@ export declare class DataWorker {
   dropTable(key: string): void;
   /** Filters, sorts and groups a table put with putTable by a specification (drishti_query.js), in the worker, or on the page's thread when there is none. The answer is { view, groups }, or { cancelled: true } when a newer query of the table or cancelQuery superseded this one before it ran. */
   query(key: string, spec: Record<string, any>): Promise<Record<string, any>>;
+  /** Runs an operation a library added to the worker (registerOp) over a table put with putTable: in the worker, or on the page's thread when there is none (the operation must be registered on the page too: its library's module does that). */
+  run(op: string, key: string, payload?: Record<string, any>): Promise<any>;
   /** Asks the worker to skip a query that has not begun (one that is running cannot be stopped; its answer is dropped by whoever asked). */
   cancelQuery(p: Promise<any>): void;
   /** Ends the worker. */
@@ -213,6 +215,10 @@ export declare function queryable(vec: Record<string, any>): boolean;
 export declare function runQuery(table: ColumnTable, spec: Record<string, any>): { view: any; groups: Record<string, any> | null };
 /** The buffers of an answer, to hand to postMessage as the transfer list. */
 export declare function answerBuffers(a: { view: any; groups: Record<string, any> | null }): ArrayBuffer[];
+/** The operations added to the data worker, by name (registerOp fills it; the worker and the page's thread read it). */
+export declare const OPS: any;
+/** Adds an operation to the data worker (and to the page's thread, for a table held without a worker). */
+export declare function registerOp(name: string, fn: ((a0: Record<string, any>, a1: { tableOf: ((a0: string) => Record<string, any>) }) => any)): void;
 /** A column whose cells may be masked: the cell is {$masked: true, reason?} where the mask is set, the inner vector's value elsewhere. Not read by the query kernels. */
 export declare class MaskedVector {
   constructor(inner: Record<string, any>, mask: Uint8Array, reasons: any[] | null);

@@ -78,6 +78,9 @@ export class PanelFrame {
     this.draw(panel);
   }
 
+  /** The plot of a chart panel: the one element every chart drawer marks `data-dv-plot` (the linked brush lays its overlay over it), or null when the panel draws none. @returns {?HTMLElement} */
+  plot() { return this.body.querySelector('[data-dv-plot]'); }
+
   /**
    * Moves the panel's title to heading level n (a panel inside a section or a group sits one below it).
    * @param {number} n

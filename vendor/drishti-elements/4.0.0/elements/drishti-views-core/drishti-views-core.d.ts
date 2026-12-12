@@ -85,6 +85,8 @@ export declare const PANEL_STATES: readonly string[];
 /** One panel: its frame (kept for the life of the panel, so a patch never moves it) and its body. */
 export declare class PanelFrame {
   constructor(ctx: Record<string, any>, panel: Record<string, any>);
+  /** The plot of a chart panel: the one element every chart drawer marks `data-dv-plot` (the linked brush lays its overlay over it), or null when the panel draws none. */
+  plot(): HTMLElement | null;
   /** Moves the panel's title to heading level n (a panel inside a section or a group sits one below it). */
   level(n: number): void;
   /** The title's tag: a heading of the level, or, with no title, a hidden span that only names the group (no heading in the outline). */

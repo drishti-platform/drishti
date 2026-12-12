@@ -67,6 +67,7 @@ export interface GridViewOptions {
   columnGroupTotals?: boolean;
   conditionalFormats?: ConditionalFormat[];
   checkboxes?: boolean;
+  editors?: Record<string, ((a0: Record<string, any>) => Record<string, any>)>;
   drillThrough?: ((a0: Record<string, any>) => (Promise<Record<string, any>[]> | Record<string, any>[]));
   members?: ((a0: string) => (Promise<{ text: string; count: number }[]> | any[]));
   phoneWidth?: number;
@@ -84,6 +85,27 @@ export interface GridViewOptions {
   grandTotal?: Record<string, any>;
   grandTotalLabel?: string;
   fillHandle?: boolean;
+  rowNumbers?: boolean;
+  rangeHandle?: boolean;
+  columnGroupsClosed?: string[];
+  headingDrag?: boolean;
+  groupWell?: boolean;
+  sideBar?: (boolean | { panes: any[]; open: string });
+  statusPanels?: (string | Record<string, any>)[];
+  menuItems?: { column: any[]; cell: any[] };
+  cellNotes?: (boolean | Record<string, any>);
+  pinRows?: boolean;
+  overlay?: (string | Record<string, any>);
+  alignedGrids?: Record<string, any>[];
+  rowDrag?: (boolean | Record<string, any>);
+  headingLines?: number;
+  getRowHeight?: ((a0: Record<string, any>, a1: number) => number | null);
+  rowHeightRules?: ({ when: (Record<string, any> | any[] | ((...args: any[]) => any)); height: number })[];
+  fullWidthRow?: (((a0: Record<string, any>, a1: number) => string | null | { when: (Record<string, any> | any[] | ((...args: any[]) => any)); text: string }));
+  editing?: Record<string, any>;
+  floatingFilters?: boolean;
+  advancedFilter?: boolean;
+  findInGrid?: boolean;
   getRowClass?: ((a0: Record<string, any>) => string | null);
   getRowData?: ((a0: Record<string, any>) => Record<string, any> | null);
   chrome?: boolean;
@@ -98,6 +120,7 @@ export interface GridViewOptions {
   valueOptions?: ((a0: Record<string, any>, a1: Record<string, any>) => { items: Record<string, any>[]; run: ((a0: string) => void) });
   customFunctions?: { name: string; label: string }[];
   formulaEditor?: ((a0: { formula: string; field: Record<string, any>; value: Record<string, any>; done: ((a0: string, a1: string) => void) }) => void);
+  charts?: (boolean | { open: ('range' | 'pivot'); dock: ('right' | 'bottom'); crossFilter: boolean; choice: Record<string, any> });
   model?: import('../drishti-grid-model/drishti-grid-model').GridModel;
   chrome?: boolean;
 }
@@ -276,6 +299,18 @@ export declare function readSharedView(href: string, key?: string): Record<strin
 export declare function heatPivotPreset(measures: string[], o?: { colour: string; pinTotals: boolean }): Record<string, any>;
 /** The rows in the page behind a cell's context (a pivot cell's members, a group's path). */
 export declare function localDrill(v: Record<string, any>, ctx: Record<string, any>): Record<string, any>[];
+/** The filter a floating cell's text means for a column, or null for no text. */
+export declare function parseFloating(col: { type: string }, text: string): Record<string, any> | null;
+/** Sets a column's filter from its floating text (a bad number or date text keeps the old filter and marks the cell). */
+export declare function applyFloating(model: Record<string, any>, col: Record<string, any>, text: string): boolean;
+/** The floating row, one cell per shown column. */
+export declare function floatingRow(body: Record<string, any>, disp: Record<string, any>, centerShown: Record<string, any>[], lead: number, trail: number, hrh: number): Element;
+/** The height a leaf row takes: the option `getRowHeight(row, index)` (px, or nothing for the usual height), or `rowHeightRules`, a list of `{when: rule, height: px}` of which the first that holds gives the height (a rule is the class rules' data form: {field, op, value}, a list, {any}, {not}). */
+export declare function rowHeightRule(o: Record<string, any>): ((a0: Record<string, any>, a1: number) => number | null) | null;
+/** The text of a full-width row (one cell over the whole width, no figure cells): the option `fullWidthRow` as a function (row, index) giving the text or nothing, or data `{when: rule, text: field}` (the field's value is the text; omitted: the first field's). */
+export declare function fullWidthRule(o: Record<string, any>): ((a0: Record<string, any>, a1: number) => string | null) | null;
+/** How many columns a cell spans (1: its own): a column's `colSpan` is a number, a function (row, index), or data `{when: rule, span: n}`. */
+export declare function colSpanOf(col: Record<string, any>, row: Record<string, any>, index: number): number;
 /** What a layout asks of its grid: the columns as drawn and the changes a person makes in the chrome. */
 export declare class GridBase {
   /** The columns as drawn: each shown column (its index in the model's shown columns, its width, its pane), split into the pinned left, the middle (with each one's left edge) and the pinned right; a phone's subset. */
@@ -335,6 +370,10 @@ export declare class GridBase {
 /** The grid, drawn: a layout around the engine's model, with the plain JavaScript API every host uses (the web component wraps it). */
 export declare class Grid extends GridBase {
   constructor(host: HTMLElement, options: GridViewOptions);
+  /** Runs a function now and after every new shell (a layout change draws the regions again): for the regions a lazy part adds. */
+  onShell(fn: ((a0: Record<string, any>, a1: Record<string, any>) => void)): void;
+  /** Runs a function with an optional tool of drishti-grid-tools (find, batch, setfilter, advanced): now when the part is loaded, else when it has loaded. */
+  tool(name: string, fn: ((a0: Record<string, any>) => void)): void;
   /** Draws everything again now (the chrome and the rows in view). */
   refresh(): void;
   /** Draws the chrome again: toolbar, wells, command line, function keys, status bar and the Explain area. */
@@ -417,5 +456,11 @@ export declare class Grid extends GridBase {
 export declare const ELEMENT_NAME: string;
 /** Defines <drishti-grid> in a registry (once; the bundle does it when it loads in a page). */
 export declare function defineGridElement(registry?: CustomElementRegistry, win?: Window): boolean;
+/** A label in the current language: its entry in the words table keyed "grid:" + the English text, else the English text. */
+export declare function tr(text: string): string;
+/** A menu item, its label, heading, note and the reason it is off said in the current language (the item itself when the language is English). */
+export declare function trItem(it: Record<string, any>): Record<string, any>;
+/** The direction a grid reads: the option when it says ltr or rtl; else the nearest dir attribute from the element up, else the page's, else the language's. */
+export declare function directionOf(host: Element, option?: string): ('ltr' | 'rtl');
 /** Starts drishti-grid-view in a page (the bundle calls it when it loads; nothing happens without a document): defines <drishti-grid>. */
 export declare function install(root: Window): void;

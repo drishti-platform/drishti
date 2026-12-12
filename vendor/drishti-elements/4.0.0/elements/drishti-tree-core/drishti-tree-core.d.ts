@@ -188,6 +188,7 @@ export interface TreeOptions {
   shown?: string[];
   openDepth?: number;
   status?: string[];
+  toneField?: string;
   statusField?: string;
   statusTones?: Record<string, string>;
   notices?: { id: string; text: string; tone: string }[];
@@ -281,7 +282,7 @@ export declare function statusTone(n: Record<string, any> | null, bar: { status:
 export declare function nodeStatus(n: Record<string, any> | null, field?: string, tones?: Record<string, string>): { word: string; tone: string | null } | null;
 /** An SVG element. */
 export declare function svg(doc: Document, tag: string, attrs?: Record<string, any>, kids?: ((Node | string))[]): SVGElement;
-/** A node's fill: the tone of its status on the colourBy measure's bar (none: the no-data colour), else its kind's colour of the palette. */
+/** A node's fill: its own tone word (the toneField option), else the tone of its status on the colourBy measure's bar (none: the no-data colour), else its kind's colour of the palette. */
 export declare function nodeColour(c: DrawContext, n: Record<string, any>): string;
 /** The org chart : an <svg> holding a group of boxes (role tree) and their links. */
 export declare function drawOrg(doc: Document, c: DrawContext): { svg: any; width: number; height: number; layer: any };

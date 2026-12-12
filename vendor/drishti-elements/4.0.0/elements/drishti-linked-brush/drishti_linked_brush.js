@@ -48,7 +48,9 @@
       if (k === 'line' || k === 'area') { const keys = list(d.xKeys).length ? d.xKeys : list(d.x); items = list(d.x).map((x, i) => ({ label: text(x), value: keys[i] === undefined ? x : keys[i] })); }
       else if (k === 'candlestick') { items = list(d.candles).map((c) => ({ label: text(c && c.x), value: c && c.x })); }
       else if (k === 'waterfall') { items = list(d.steps).map((s) => ({ label: text(s && s.label), value: s && (s.key !== undefined ? s.key : s.label) })); }
-      else if (k === 'histogram') { items = list(d.bins).map((b) => ({ label: text(b && (b.label || b.from)), value: b && (b.key !== undefined ? b.key : (b.label || b.from)) })); }
+      else if (k === 'histogram') {      // lo and hi: the bin's edges (a drag names the range of the field the bins cover); mid: where the bin sits on the axis
+        items = list(d.bins).map((b) => ({ label: text(b && (b.label || b.from)), value: b && (b.key !== undefined ? b.key : (b.label || b.from)), lo: Number(b && b.from), hi: Number(b && b.to), mid: (Number(b && b.from) + Number(b && b.to)) / 2 }));
+      }
       else if (k === 'hbar') { items = list(d.bars).map((b) => ({ label: text(b && b.label), value: b && (b.key !== undefined ? b.key : b.label) })); }
       else if (k === 'treemap') { items = list(d.cells).map((c) => ({ label: text(c && c.label), value: c && (c.key !== undefined ? c.key : c.label) })); }
       else if (k === 'map') { items = list(d.shade && d.shade.items).map((c) => ({ label: text(c && (c.label || c.code)), value: c && c.code })); }
@@ -163,6 +165,7 @@
           const b = this.box;
           return filterContext({ and: [{ field: f[0], op: 'gte', value: b.x0 }, { field: f[0], op: 'lte', value: b.x1 }, { field: f[1], op: 'gte', value: b.y0 }, { field: f[1], op: 'lte', value: b.y1 }] });
         }
+        if (this.spec.kind === 'histogram') { const its = this.spec.order.slice(this.range[0], this.range[1] + 1).map((i) => this.spec.items[i]); return rangeContext(f[0], its[0].lo, its[its.length - 1].hi); }   // the bins' value range: from the first bin's start to the last bin's end
         const v = this.selectedValues();
         return rangeContext(f[0], v[0], v[v.length - 1]);
       }
@@ -171,7 +174,10 @@
         if (!ctx) { return; }
         const where = new Map(); this.spec.items.forEach((it, i) => where.set(text(rv(this.spec, it)), i));
         const pos = new Map(); this.spec.order.forEach((i, p) => pos.set(i, p));
-        if (ctx.kind === 'range' && this.shape !== 'items') {
+        if (ctx.kind === 'range' && this.shape !== 'items' && this.spec.kind === 'histogram') {
+          const a = this.spec.items.findIndex((it) => it.lo === Number(ctx.from)), b = this.spec.items.findIndex((it) => it.hi === Number(ctx.to));
+          if (a >= 0 && b >= 0) { this.setRange(pos.get(a), pos.get(b)); }
+        } else if (ctx.kind === 'range' && this.shape !== 'items') {
           const a = where.get(text(ctx.from)), b = where.get(text(ctx.to));
           if (a !== undefined && b !== undefined) { this.setRange(pos.get(a), pos.get(b)); }
         } else if (ctx.kind === 'filter' && this.shape === 'items' && ctx.tree && ctx.tree.op === 'in') {
@@ -234,7 +240,7 @@
       }
       chartOf(el) { const win = this.doc.defaultView, E = win && win.echarts; return E && E.getInstanceByDom ? E.getInstanceByDom(el) : null; }
       syncCanvas(spec) {
-        const body = this.frame.body, el = body.querySelector('.dv-chart');
+        const body = this.frame.body, el = typeof this.frame.plot === 'function' ? this.frame.plot() : body.querySelector('[data-dv-plot]');   // the frame knows its plot (no drawer's class is read here)
         if (!el) { return; }
         const box = el.parentNode;
         if (!this.overlay || this.overlay.parentNode !== box || this.chartEl !== el) {
@@ -331,7 +337,7 @@
         if (chart && chart.convertToPixel) {
           for (let p = 0; p < n; p++) {
             const it = m.spec.items[m.spec.order[p]];
-            const v = m.spec.kind === 'scatter' ? chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [it.x, it.y]) : chart.convertToPixel({ xAxisIndex: 0 }, it.label);
+            const v = m.spec.kind === 'scatter' ? chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [it.x, it.y]) : chart.convertToPixel({ xAxisIndex: 0 }, m.spec.kind === 'histogram' ? it.mid : it.label);   // a histogram's axis is values: a bin sits at its middle
             const x = Array.isArray(v) ? v[0] : v;
             if (typeof x !== 'number' || !isFinite(x)) { out.length = 0; break; }
             out.push(x);

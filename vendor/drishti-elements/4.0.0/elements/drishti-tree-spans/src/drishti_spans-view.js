@@ -29,7 +29,9 @@ import { svg } from '../../drishti-tree-core/src/drishti_index.js';
 export const SPANS_EVENTS = Object.freeze(['select', 'openChanged', 'modeChanged', 'windowChanged', 'cutChanged']);
 
 const MODE_NAMES = { tree: 'Trace', gantt: 'Gantt', timeline: 'Timeline' };
-const ROW = { comfortable: 30, compact: 24, terminal: 20 };
+/** The height of a row in pixels, by density (the run compare draws the same rows). */
+export const SPAN_ROW_HEIGHTS = Object.freeze({ comfortable: 30, compact: 24, terminal: 20 });
+const ROW = SPAN_ROW_HEIGHTS;
 const NAME_W = 260;
 
 /**
@@ -50,6 +52,29 @@ const NAME_W = 260;
  * @property {string[]} [modes] the modes the toolbar offers (default all; one: no switch)
  * @property {boolean} [chrome=true] false: no toolbar
  */
+
+/**
+ * Draws one bar of a layout (a rect, its clip marks and its markers, in a group) into an SVG: the one drawing of a span's bar, used by the
+ * spans component and by the run compare (drishti-tree-compare).
+ * @param {Document} d
+ * @param {Element} parent the SVG the group is added to
+ * @param {Object} b a bar of SpansModel.layout() ({x, w, row, hidden, open, tone, clipLeft, clipRight, markers})
+ * @param {{rowH: number, id: string, title: string, timeText: function(number): string, selected?: boolean, onClick?: function(): void, tone?: string, cls?: string}} o
+ * @returns {?Element} the group, or null for a bar outside the window
+ */
+export function drawSpanBar(d, parent, b, o) {
+  if (b.hidden) { return null; }
+  const H = o.rowH, y = b.row * H + Math.round(H * 0.22), hh = Math.max(6, Math.round(H * 0.56)), tone = o.tone === undefined ? b.tone : o.tone;
+  const g = svg(d, 'g', { class: 'ds-b' + (o.selected ? ' ds-on' : '') + (b.open ? ' ds-grow' : '') + (tone ? ' ds-t-' + tone : '') + (o.cls ? ' ' + o.cls : ''), 'data-id': o.id });
+  g.appendChild(svg(d, 'title', {}, [o.title]));
+  g.appendChild(svg(d, 'rect', { class: 'ds-bar', x: b.x, y: y, width: b.w, height: hh, rx: 3 }));
+  if (b.clipLeft) { g.appendChild(svg(d, 'path', { class: 'ds-clip', d: 'M' + (b.x + 1) + ' ' + y + ' l-4 ' + hh / 2 + ' l4 ' + hh / 2 })); }
+  if (b.clipRight) { g.appendChild(svg(d, 'path', { class: 'ds-clip', d: 'M' + (b.x + b.w - 1) + ' ' + y + ' l4 ' + hh / 2 + ' l-4 ' + hh / 2 })); }
+  b.markers.forEach((mk) => g.appendChild(svg(d, 'path', { class: 'ds-mk' + (mk.tone ? ' ds-t-' + mk.tone : ''), d: 'M' + mk.x + ' ' + (y - 1) + ' l4 ' + (hh / 2 + 1) + ' l-4 ' + (hh / 2 + 1) + ' l-4 -' + (hh / 2 + 1) + ' z' }, [svg(d, 'title', {}, [mk.label + ' at ' + o.timeText(mk.at)])])));
+  if (o.onClick) { g.addEventListener('click', (e) => { e.stopPropagation(); o.onClick(e); }); }
+  parent.appendChild(g);
+  return g;
+}
 
 /**
  * The spans component: a trace, a Gantt chart or a timeline of rows on one shared time axis, with the plain JavaScript API every host uses
@@ -229,16 +254,8 @@ export class Spans {
 
   /** @private one bar with its markers */
   bar(b, row) {
-    if (b.hidden) { return; }
-    const d = this.doc, H = this.rowH, s = row.span, y = b.row * H + Math.round(H * 0.22), hh = Math.max(6, Math.round(H * 0.56));
-    const g = svg(d, 'g', { class: 'ds-b' + (s.id === this.selected ? ' ds-on' : '') + (b.open ? ' ds-grow' : '') + (b.tone ? ' ds-t-' + b.tone : ''), 'data-id': s.id });
-    g.appendChild(svg(d, 'title', {}, [this.barTitle(s)]));
-    g.appendChild(svg(d, 'rect', { class: 'ds-bar', x: b.x, y: y, width: b.w, height: hh, rx: 3 }));
-    if (b.clipLeft) { g.appendChild(svg(d, 'path', { class: 'ds-clip', d: 'M' + (b.x + 1) + ' ' + y + ' l-4 ' + hh / 2 + ' l4 ' + hh / 2 })); }
-    if (b.clipRight) { g.appendChild(svg(d, 'path', { class: 'ds-clip', d: 'M' + (b.x + b.w - 1) + ' ' + y + ' l4 ' + hh / 2 + ' l-4 ' + hh / 2 })); }
-    b.markers.forEach((mk) => g.appendChild(svg(d, 'path', { class: 'ds-mk' + (mk.tone ? ' ds-t-' + mk.tone : ''), d: 'M' + mk.x + ' ' + (y - 1) + ' l4 ' + (hh / 2 + 1) + ' l-4 ' + (hh / 2 + 1) + ' l-4 -' + (hh / 2 + 1) + ' z' }, [svg(d, 'title', {}, [mk.label + ' at ' + this.timeText(mk.at)])])));
-    g.addEventListener('click', (e) => { e.stopPropagation(); this.select(s.id); });
-    this.plot.appendChild(g);
+    const s = row.span;
+    drawSpanBar(this.doc, this.plot, b, { rowH: this.rowH, id: s.id, selected: s.id === this.selected, title: this.barTitle(s), timeText: (t) => this.timeText(t), onClick: () => this.select(s.id) });
   }
 
   /** @private the tooltip and text of a bar (a restricted label reads "Restricted") */

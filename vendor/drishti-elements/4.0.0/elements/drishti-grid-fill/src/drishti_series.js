@@ -16,13 +16,12 @@
 /* The fill handle's series (tested in Node, no DOM): the values a line of cells continues with. Numbers continue by their step (1, 2 gives 3,
    4, 5; one number is copied), ISO dates by their step in days (one date steps by a day), anything else repeats the cells in turn. */
 
-import { isMasked } from '../../drishti-values/src/drishti_index.js';
+import { isMasked, ISO_DATE } from '../../drishti-values/src/drishti_index.js';
 
 const DAY = 86400000;
-const ISO = /^\d{4}-\d\d-\d\d$/;
+const ISO = ISO_DATE;
 
-/** @private whether a value is a masked one (the server's mask: never copied) */
-const masked = isMasked;
+const masked = isMasked;   // the server's mask: a masked value is never copied
 
 /** @private an ISO date as days since 1970, or NaN */
 function days(s) { const t = Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); return Math.round(t / DAY); }

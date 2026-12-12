@@ -104,7 +104,13 @@ export class ClientRowModel {
    * @protected
    * @returns {?function(Object): boolean} null when every row passes
    */
-  rowTest() { return rowFilter(this.filterModel, this.quickFilter, this.quickFilter ? this.columns.visible() : this.columns.all(), (r, c) => this.value(r, c)); }
+  rowTest() {
+    const base = rowFilter(this.filterModel, this.quickFilter, this.quickFilter ? this.columns.visible() : this.columns.all(), (r, c) => this.value(r, c)), adv = this.advancedTest;
+    return adv ? (base ? (r) => base(r) && adv(r) : adv) : base;
+  }
+
+  /** The advanced filter's test of a row (E25), or null. @param {?function(Object): boolean} test @returns {void} */
+  setAdvancedTest(test) { this.advancedTest = test || null; this.refresh('filter'); }
 
   /**
    * The numbers of the rows that pass the filters, in the data's order.

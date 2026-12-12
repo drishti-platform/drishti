@@ -135,7 +135,9 @@
 .dg-hcell.dg-num { justify-content: flex-end; }
 .dg-hcell.dg-hgroup { justify-content: flex-start; }
 .dg-hlabel { overflow: hidden; text-overflow: ellipsis; }
+.dg-hwrap .dg-leaf .dg-hlabel { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--dg-heading-lines, 2); line-clamp: var(--dg-heading-lines, 2); line-height: 1.2; }
 .dg-sort { color: var(--d-accent); font-size: 0.8em; }
+.dg-sortn { color: var(--d-accent); font-size: 0.7em; font-weight: 700; margin-left: -2px; }
 .dg-hmenu { visibility: hidden; }
 .dg-hcell:hover .dg-hmenu, .dg-hmenu:focus-visible { visibility: visible; }
 .dg-resize { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; }
@@ -174,6 +176,44 @@
 .dg-tw-none { cursor: default; }
 /* the twisty on a touch screen (a phone, a tablet): a 44 px target (its row is 44 px tall there, drishti_grid-body.js) */
 @media (pointer: coarse) { .dg-tw:not(.dg-tw-none) { width: 44px; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; } }
+.dg-cell.dg-rownum { justify-content: flex-end; color: var(--d-muted, var(--d-text)); background: var(--d-surface-2); cursor: pointer; font-variant-numeric: tabular-nums; user-select: none; }
+.dg-hfloat { background: var(--dg-head-bg, var(--d-surface-2)); }
+.dg-fcell { flex: none; position: relative; display: flex; align-items: center; gap: 2px; padding: 2px 4px; box-sizing: border-box; background: var(--dg-head-bg, var(--d-surface-2)); border-bottom: 1px solid var(--d-border); }
+.dg-fcell.dg-left, .dg-fcell.dg-right { position: sticky; z-index: 3; }
+.dg-finput { width: 100%; min-width: 0; box-sizing: border-box; height: 100%; font: inherit; font-size: 12px; color: var(--d-text); background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-4, 4px); padding: 0 4px; }
+.dg-finput:focus { outline: 2px solid var(--d-accent); outline-offset: -1px; }
+.dg-fset .dg-finput { border-color: var(--d-accent); }
+.dg-fbad .dg-finput { border-color: var(--d-danger, #d33); }
+.dg-fclear { flex: none; border: 0; background: transparent; color: var(--d-accent); cursor: pointer; font: inherit; padding: 0 4px; }
+.dg-fclear:disabled { color: var(--d-muted); cursor: default; }
+.dg-hfiltered .dg-hlabel::after { content: " ●"; color: var(--d-accent); font-size: 9px; }
+.dg-sf { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; width: 260px; }
+.dg-sf-search { width: 100%; box-sizing: border-box; padding: 3px 6px; border: 1px solid var(--d-border); border-radius: var(--d-radius-5); background: var(--d-surface); color: var(--d-ink); font: inherit; }
+.dg-sf-allrow { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 2px 0; }
+.dg-sf-list { position: relative; height: 216px; overflow-y: auto; border: 1px solid var(--d-border); border-radius: var(--d-radius-5); background: var(--d-surface); }
+.dg-sf-list:focus-visible { outline: 2px solid var(--d-accent); outline-offset: -1px; }
+.dg-sf-rows { position: absolute; left: 0; right: 0; top: 0; }
+.dg-sf-row { display: flex; align-items: center; gap: 6px; padding: 0 6px; box-sizing: border-box; cursor: pointer; white-space: nowrap; }
+.dg-sf-row.active { background: var(--d-surface-2); outline: 1px solid var(--d-accent); outline-offset: -1px; }
+.dg-sf-row:hover { background: var(--d-surface-2); }
+.dg-sf-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.dg-sf-count { color: var(--d-muted); font-variant-numeric: tabular-nums; }
+.dg-sf-note { color: var(--d-muted); font-size: 11px; }
+.dg-adv { width: min(760px, 94vw); max-height: 86vh; overflow: auto; }
+.dg-adv-body { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+.dg-adv-group { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--d-border); border-radius: var(--d-radius-8); }
+.dg-adv-group.not { border-color: var(--d-accent); }
+.dg-adv-head, .dg-adv-leaf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dg-adv-sel, .dg-adv-in, .dg-adv-text { font: inherit; color: var(--d-ink); background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-5); padding: 2px 6px; }
+.dg-adv-text { width: 100%; box-sizing: border-box; font-family: var(--d-mono, monospace); }
+.dg-adv-error { color: var(--d-danger, #d33); min-height: 1.2em; font-size: 12px; }
+.dg-adv-foot { display: flex; gap: 8px; padding-top: 6px; }
+.dg-find { position: absolute; top: 6px; right: 18px; z-index: 20; display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: var(--d-surface-2); border: 1px solid var(--d-border); border-radius: var(--d-radius-8); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.dg-find[hidden] { display: none; }
+.dg-find-in { width: 160px; font: inherit; color: var(--d-ink); background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-5); padding: 2px 6px; }
+.dg-find-count { min-width: 56px; color: var(--d-muted); font-size: 12px; }
+.dg-cell.dg-found { background-image: linear-gradient(rgba(255, 200, 0, .28), rgba(255, 200, 0, .28)); }
+.dg-cell.dg-found-now { background-image: linear-gradient(rgba(255, 150, 0, .55), rgba(255, 150, 0, .55)); outline: 2px solid var(--d-accent); outline-offset: -2px; }
 .dg-check { margin: 0 6px 0 0; accent-color: var(--d-accent); flex: none; }
 .dg-pending .dg-text, .dg-loading::after { color: transparent; display: inline-block; min-width: 46px; height: 0.9em; border-radius: var(--d-radius-3);
   background: var(--drishti-skeleton-bg); background-size: 200% 100%; animation: drishti-shimmer 1.2s linear infinite; }
@@ -317,6 +357,12 @@
 /* editing: editable cells, cells changed here or waiting for a second person, the floating editor and its problem */
 .dg-cell.dg-editable { cursor: text; }
 .dg-cell.dg-edited { box-shadow: inset 3px 0 0 var(--d-link); }
+.dg-cell.dg-dirty { box-shadow: inset 3px 0 0 var(--d-warn); background: color-mix(in srgb, var(--d-warn) 14%, transparent); }
+.dg-batch { position: absolute; left: 12px; bottom: 12px; z-index: 20; max-width: 70%; padding: 6px 8px; background: var(--d-surface-2); border: 1px solid var(--d-border); border-radius: var(--d-radius-8); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.dg-batch[hidden] { display: none; }
+.dg-batch-row { display: flex; align-items: center; gap: 8px; }
+.dg-batch-problems { margin: 4px 0 0; padding-left: 18px; color: var(--d-danger, #d33); font-size: 12px; max-height: 96px; overflow: auto; }
+.dg-batch-problems:empty { display: none; }
 .dg-cell.dg-proposed { box-shadow: inset 3px 0 0 var(--d-warn); background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--d-warn) 12%, transparent) 6px 8px); }
 /* a live table's edit (drishti_live-edit.js): the cell's mark while its change is sent and until the table's patch arrives */
 .dg-cell.dg-sending, .dg-cell.dg-staged { box-shadow: inset 3px 0 0 var(--d-link); opacity: 0.75; }
@@ -368,3 +414,5 @@
 .dg-bare > .dg-cmd, .dg-bare > .dg-wells, .dg-bare .dg-toolbar, .dg-bare > .dg-fkeys { display: none; }
 .dg:has(> .dg-bare) { min-height: 0; }
 
+.dg-editor-area { resize: none; padding: 4px 6px; line-height: 1.35; white-space: pre-wrap; }
+.dg-editor-host { width: 100%; height: 100%; }

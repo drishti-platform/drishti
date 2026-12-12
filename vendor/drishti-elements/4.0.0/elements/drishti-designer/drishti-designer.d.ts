@@ -432,6 +432,12 @@ export declare class Inspector {
   problems(): Record<string, string>;
   [member: string]: any;
 }
+/** The sections of the Format pane of one visual type. */
+export declare function formatSections(family: any, type: string, env?: any): { id: string; title: string; schema: Record<string, any>; json: string[] }[];
+/** The values a section's form shows: the panel's format, with the keys held as JSON text written out. */
+export declare function formatValues(format: Record<string, any> | null, section: { schema: Record<string, any>; json: string[] }): Record<string, any>;
+/** What one change of a section's form means for the format: the key and its new value (undefined: remove the key). A key held as JSON text is read; text that is not JSON is a problem in words and writes nothing. */
+export declare function formatChange(section: Record<string, any>, path: string, value: any, values: Record<string, any>): { key: string; value: any } | { problem: string };
 /** Nested nodes as visible rows (depth first), with their level, parent and position. */
 export declare function flattenTree(nodes: import('../drishti-tree-core/drishti-tree-core').OutlineNode[], closed?: Set<string>): ({ node: import('../drishti-tree-core/drishti-tree-core').OutlineNode; level: number; parent: string | null; index: number; size: number })[];
 /** Where a nested node is: its parent's id (null at the top), its list and its index. */

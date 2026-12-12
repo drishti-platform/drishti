@@ -173,7 +173,7 @@ export class WellsView {
     const doc = this.doc, v = this.view, m = v.model;
     const sw = (id, label, on) => { const b = h(doc, 'input', { attrs: { type: 'checkbox' }, data: { sw: id } }); b.checked = !!on; return h(doc, 'label', { cls: 'dg-switch' }, [b, ' ' + label]); };
     return h(doc, 'div', { cls: 'dg-switches' }, [sw('pivot', 'Pivot mode', m.pivotMode), sw('grand', 'Grand total column', v.ui.grandColumn),
-      sw('above', 'Subtotals above', m.pivotExtra.subtotals === 'above'), sw('defer', 'Defer update', !!v.draft),
+      sw('above', 'Subtotals above', m.pivotExtra.subtotals === 'above'), sw('colbefore', 'Column totals before', m.pivotExtra.columnTotals === 'before'), sw('defer', 'Defer update', !!v.draft),
       h(doc, 'button', { cls: 'dg-btn', text: 'Update', attrs: { type: 'button', disabled: !v.draft || !v.draftDirty }, data: { act: 'apply-draft' } })]);
   }
 

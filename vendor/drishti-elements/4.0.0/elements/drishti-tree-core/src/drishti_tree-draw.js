@@ -57,12 +57,16 @@ export function svg(doc, tag, attrs, kids) {
  */
 
 /**
- * A node's fill: the tone of its status on the colourBy measure's bar (none: the no-data colour), else its kind's colour of the palette.
+ * A node's fill: its own tone word (the toneField option), else the tone of its status on the colourBy measure's bar (none: the no-data colour), else its kind's colour of the palette.
  * @param {DrawContext} c
  * @param {Object} n a TreeNode
  * @returns {string}
  */
 export function nodeColour(c, n) {
+  if (c.toneField) {                                                     // the server's conditional colour (Tree.toneBy): the node's tone word; a row without a known word falls back below
+    const w = n.values && n.values[c.toneField] !== undefined && n.values[c.toneField] !== null ? n.values[c.toneField] : n.data ? n.data[c.toneField] : null;
+    if (typeof w === 'string' && c.theme.tones && c.theme.tones[w]) { return toneColour(c.theme, w); }
+  }
   const m = c.colourBy && c.model.measure(c.colourBy);
   if (m && m.bar && m.bar.status) { const t = statusTone(n, m.bar); if (t) { return toneColour(c.theme, t); } return c.theme.nodata; }
   const kinds = c.kinds || (c.kinds = Array.from(new Set(c.model.all().map((x) => x.kind))));

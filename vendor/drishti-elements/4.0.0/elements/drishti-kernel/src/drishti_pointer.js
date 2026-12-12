@@ -45,7 +45,12 @@ export function trackPointer(e, h, o) {
     doc.removeEventListener('pointerup', up, true);
     doc.removeEventListener('pointercancel', cancel, true);
     doc.removeEventListener('keydown', key, true);
-    if (moved) { doc.addEventListener('click', swallow, true); win.setTimeout(() => doc.removeEventListener('click', swallow, true), 0); }
+    if (moved) {                                     // the click that ends the drag is swallowed: the next press (a new pointerdown) or a timer takes the swallower off, so a quick click after a drag is never lost
+      const off = () => { doc.removeEventListener('click', swallow, true); doc.removeEventListener('pointerdown', off, true); };
+      doc.addEventListener('click', swallow, true);
+      doc.addEventListener('pointerdown', off, true);
+      win.setTimeout(off, 0);
+    }
     h.end(ev, committed && moved, moved);
   }
   function move(ev) {

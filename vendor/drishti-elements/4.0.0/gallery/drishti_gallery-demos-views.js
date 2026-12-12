@@ -201,4 +201,39 @@
     },
     code: () => ({ js: "const P = await Drishti.elements.kernel.load('drishti-views-board');\nconst board = new P.Board(el, { rows: cards, columns: { field: 'status', order: ['todo', 'doing', 'done'] },\n  card: { title: 'title', chips: ['prio'] }, counts: { todo: 140 }, move: true });\nboard.on('move', (e) => host.move(e.id, e.to));   // the board changes nothing: answer with a transaction\nboard.applyTransaction({ update: [{ id: 'c1', status: 'doing' }] });" })
   });
+  /* Field parameters (mock-up 4, option A): the page's parameter bar chooses WHICH field a visual draws. The "server" here is a function: it answers the view built for the
+     choices (host.bind), writing the chosen measure and axis into the chart's and the table's data, so one pick redraws both and nothing else. */
+  const FP_FIELDS = [{ name: 'desk', type: 'string', label: 'Desk' }, { name: 'region', type: 'string', label: 'Region' }, { name: 'ccy', type: 'string', label: 'Currency' },
+    { name: 'PnL', type: 'number', label: 'PnL' }, { name: 'Delta', type: 'number', label: 'Delta' }, { name: 'VaR', type: 'number', label: 'VaR' }];
+  const FP_ROWS = [['Rates', 'AMER', 'USD', 420, 90, 210], ['Credit', 'EMEA', 'EUR', -130, 40, 180], ['FX', 'APAC', 'JPY', 260, -20, 120], ['Equity', 'LATAM', 'GBP', -60, 110, 95], ['Commod', 'AMER', 'CHF', 310, 60, 140]];
+  const fpView = (ctl) => {
+    const measure = ctl.measure || 'PnL', axis = ctl.axis || 'desk', byMeasure = ctl.sort === 'by-measure', mi = FP_FIELDS.findIndex((f) => f.name === measure);
+    const rows = FP_ROWS.slice().sort((a, b) => (byMeasure ? b[mi] - a[mi] : 0));
+    const opt = (v, l) => ({ value: v, label: l || v });
+    return { contract: '1.7', ref: { kind: 'desk', id: 'ALL' }, title: { pill: 'Field parameters', id: 'ALL', with: null }, strip: [], keys: [], timings: {}, provenance: Object.assign({}, prov, { generation: 1 }),
+      datasets: { t: { key: ['desk'], fields: FP_FIELDS, values: rows } },
+      panels: [{ id: 'chart', kind: 'chart', title: measure + ' by ' + axis, span: 6, height: 10, inferred: false, empty: false, data: { dataset: 't', type: 'bar', x: axis, y: [{ field: measure }] } },
+        { id: 'table', kind: 'grid', title: 'The table follows the same choice', span: 6, height: 10, inferred: false, empty: false, data: { dataset: 't', columns: [{ field: axis }, { field: measure }] } }],
+      controls: [{ id: 'measure', kind: 'segmented', label: 'Measure', options: [opt('PnL'), opt('Delta'), opt('VaR')], value: measure, reads: ['chart', 'table'] },
+        { id: 'axis', kind: 'dropdown', label: 'Axis', required: true, options: [opt('desk', 'Desk'), opt('region', 'Region'), opt('ccy', 'Currency')], value: axis, reads: ['chart', 'table'] },
+        { id: 'sort', kind: 'toggle', label: 'Sort', options: [opt('as-is', 'as is'), opt('by-measure', 'by measure')], value: ctl.sort || 'as-is', reads: ['chart', 'table'] }] };
+  };
+  demos.push({
+    id: 'field-parameters', library: 'drishti-views-core', kind: 'function', title: 'Field parameters (the page parameter bar)', about: 'drishti_views-controls.js', types: [],
+    events: ['ready', 'control-change', 'bound'], keys: [], ag: false, sutra: () => null,
+    summary: 'A field parameter is a page control whose choice names the field or measure a visual draws. The bar is the page\'s controls row (Measure, Axis, Sort); one pick asks the host\'s bind, the answer writes the chosen field into the chart\'s and the table\'s data, and both are drawn again while the rest of the page stays. On a phone the bar wraps.',
+    extra: [{ name: 'measure', control: { kind: 'select', values: ['PnL', 'Delta', 'VaR'] }, desc: 'The measure the chart and the table draw first.' },
+      { name: 'axis', control: { kind: 'select', values: ['desk', 'region', 'ccy'] }, desc: 'The field of the axis.' }],
+    values: { measure: 'PnL', axis: 'desk' },
+    examples: [{ title: 'PnL by desk', values: {} }, { title: 'VaR by region', values: { measure: 'VaR', axis: 'region' } }],
+    mount: function (host, values, ctx) {
+      const doc = host.ownerDocument, box = ctx.h(doc, 'div', { cls: 'gx-fn' });
+      host.appendChild(box);
+      const handle = ctx.E.views_core.paint(box, fpView({ measure: values.measure, axis: values.axis }), { shadow: false, complete: true,
+        host: { bind: (req) => { ctx.log('bind', JSON.stringify(req.params || req.controls || {})); return fpView(req.controls || {}); } } });
+      ['control-change', 'bound'].forEach((n) => handle.on(n, (e) => ctx.log(n, JSON.stringify(e.detail && e.detail.control !== undefined ? { control: e.detail.control, value: e.detail.value } : e.detail))));
+      return { target: box, element: box, ready: handle.ready, destroy: () => { handle.dispose(); box.remove(); } };
+    },
+    code: () => ({ js: "const view = Drishti.elements.views_core.paint(el, viewModel, {\n  host: { bind: (req) => fetch('/views/desk?' + req.query).then((r) => r.json()) }   // the server writes the chosen field into the panels' data\n});\nview.on('control-change', (e) => console.log(e.detail.control, e.detail.value));" })
+  });
 }(typeof window !== 'undefined' ? window : null));

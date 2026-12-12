@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository.
  */
 /* The cell editor as a person sees it: a field over the cell (it floats in the grid's scrolling area, so drawing the rows again never
-   loses it, and it follows the cell as the grid scrolls). Per type: text, a number (shown with every digit in the grid's locale, read
+   loses it, and it follows the cell as the grid scrolls). Per type: large text (a box of several lines: Enter is a new line, Ctrl+Enter saves), a date and time, a host's own editor (the grid's `editors` option, by the column's editor name), text, a number (shown with every digit in the grid's locale, read
    back loosely: 1.25m, (2,000), −5k), a date (drishti-inputs' business-date picker when that library is on the page, else the browser's
    date field), a formula (drishti-inputs' one-line CodeEditor in the column's codeMode, completing through its complete hook, when that
    library is on the page), a choice of the column's options (drishti-inputs' Select when that library is on the page, else a field that
@@ -58,21 +58,32 @@ export class CellEditor {
     const v = this.view, m = v.model;
     if (this.at) { this.cancel(); }
     if (!m.editing.canEdit(r, c)) { v.say(m.pivotMode ? 'A pivot\'s figures are computed: edit the rows behind them' : 'This cell cannot be edited'); return false; }
-    const col = m.shownColumns()[c], ed = editorOf(col), cur = m.cellValue(r, c);
+    const col = m.shownColumns()[c], hostMake = col.editor && v.o.editors && typeof v.o.editors[col.editor] === 'function' ? v.o.editors[col.editor] : null;
+    const ed = hostMake ? 'host' : editorOf(col), shown = m.cellValue(r, c), rowX = m.rowAt(r), own = m.formulas && rowX && rowX.row && col.hasCellFormulas ? m.formulas.formulaOf(rowX.row, col.id) : null, cur = own || shown;     // a cell formula is edited as its text, not its figure
+    if (ed === 'select' && col.loadOptions && !(o && o.loaded)) {      // the options are the host's to give (a search over a server's list): ask, then open on them
+      const row = m.rowAt(r);
+      Promise.resolve(col.loadOptions(row && row.row)).then((list) => { if (!this.at) { this.start(r, c, Object.assign({}, o, { loaded: list || [] })); } }, (err) => v.say('Not loaded: ' + (err && err.message)));
+      return true;
+    }
     if (ed === 'checkbox') { this.save(r, c, !cur, null); return true; }
     v.focusCell(r, c);
     // the rows in view drawn now when the cell is not: the editor goes over its cell at once (an editor without its cell is hidden, and its
     // focus would scroll the grid back to where the editor last was, so the cell never came into view)
     if (!v.cellEl(r, c)) { v.body.render(); }
-    this.at = { r: r, c: c, ed: ed, col: col, old: cur };
+    this.at = { r: r, c: c, ed: ed, col: col, old: cur, options: (o && o.loaded) || col.options || [] };
     const box = this.el = h(this.doc, 'div', { cls: 'dg-editor dg-editor-' + ed, attrs: { role: 'presentation' } });
     const msg = this.msg = h(this.doc, 'div', { cls: 'dg-editor-msg', attrs: { role: 'alert', id: v.uid + '-edit-msg', hidden: true } });
     const label = col.header + ', row ' + (r + 1);
-    if (ed === 'select' && provided('inputs.widget', 'Select')) {   // drishti-inputs' Select: the options by their index
+    if (ed === 'host') {                                                  // a host editor: its factory gets the box, the value and the cell, and answers getValue (focus, destroy optional)
+      const hostEl = h(this.doc, 'div', { cls: 'dg-editor-host' });
+      box.appendChild(hostEl);
+      const row = m.rowAt(r), api = this.host = hostMake({ host: hostEl, value: cur, row: row && row.row, column: col, label: label, initial: o && o.initial, commit: () => this.commit({ dr: 0, dc: 0 }), cancel: () => this.cancel() }) || {};
+      this.input = { focus: () => (api.focus ? api.focus() : (hostEl.querySelector('input, textarea, select, button, [tabindex]') || hostEl).focus()), setAttribute: (k, val) => hostEl.setAttribute(k, val), get value() { return api.getValue ? api.getValue() : undefined; } };
+    } else if (ed === 'select' && provided('inputs.widget', 'Select')) {   // drishti-inputs' Select: the options by their index
       const host = h(this.doc, 'div', { cls: 'dg-editor-picker dg-editor-select' });
       box.appendChild(host);
-      const opts = (col.options || []).map((x, i) => ({ value: String(i), label: x !== null && typeof x === 'object' && x.label !== undefined ? x.label : String(x !== null && typeof x === 'object' ? x.value : x) }));
-      let at = (col.options || []).findIndex((x) => (x !== null && typeof x === 'object' ? x.value : x) === cur);
+      const opts = this.at.options.map((x, i) => ({ value: String(i), label: x !== null && typeof x === 'object' && x.label !== undefined ? x.label : String(x !== null && typeof x === 'object' ? x.value : x) }));
+      let at = this.at.options.findIndex((x) => (x !== null && typeof x === 'object' ? x.value : x) === cur);
       if (o && o.initial) { const t = opts.findIndex((x) => x.label.toLowerCase().indexOf(o.initial.toLowerCase()) === 0); if (t >= 0) { at = t; } }   // a typed letter picks the first option it starts
       const sel = this.choice = new (provided('inputs.widget', 'Select'))(host, { options: opts, value: at >= 0 ? String(at) : null, placeholder: at >= 0 ? undefined : 'Pick one', label: label });
       this.input = sel.control;
@@ -99,9 +110,10 @@ export class CellEditor {
         code.cm.setCursor(code.cm.lineCount(), 0);
       });
     } else {
-      const inp = this.input = h(this.doc, 'input', { cls: 'dg-editor-input' + (ed === 'number' ? ' dg-num' : ''), attrs: { type: ed === 'date' ? 'date' : 'text', 'aria-label': label,
-        'aria-describedby': msg.id, inputmode: ed === 'number' ? 'decimal' : null, spellcheck: 'false', autocomplete: 'off' } });
-      inp.value = o && o.initial ? o.initial : ed === 'number' ? numberEditText(cur, m.editing.o.locale) : ed === 'date' ? isoDate(cur) : cur === null || cur === undefined ? '' : String(cur);
+      const big = ed === 'largeText';
+      const inp = this.input = h(this.doc, big ? 'textarea' : 'input', { cls: 'dg-editor-input' + (ed === 'number' ? ' dg-num' : '') + (big ? ' dg-editor-area' : ''), attrs: { type: big ? null : ed === 'date' ? 'date' : ed === 'datetime' ? 'datetime-local' : 'text', 'aria-label': label,
+        'aria-describedby': msg.id, inputmode: ed === 'number' ? 'decimal' : null, spellcheck: 'false', autocomplete: 'off', rows: big ? '4' : null } });
+      inp.value = o && o.initial ? o.initial : ed === 'number' && !own ? numberEditText(cur, m.editing.o.locale) : ed === 'date' ? isoDate(cur) : ed === 'datetime' ? String(cur === null || cur === undefined ? '' : cur).slice(0, 16) : cur === null || cur === undefined ? '' : String(cur);
       box.appendChild(inp);
     }
     box.appendChild(msg);
@@ -135,8 +147,8 @@ export class CellEditor {
     if (shown && this.input && !this.el.contains(this.doc.activeElement)) { this.doc.defaultView.setTimeout(() => { if (this.at && this.input) { this.input.focus(); } }, 0); }
     this.el.style.left = (r.left - a.left) + 'px';
     this.el.style.top = (r.top - a.top) + 'px';
-    this.el.style.width = Math.max(r.width, this.at.ed === 'date' ? 150 : this.at.ed === 'code' ? 220 : 60) + 'px';
-    this.el.style.height = r.height + 'px';
+    this.el.style.width = Math.max(r.width, this.at.ed === 'date' ? 150 : this.at.ed === 'datetime' ? 200 : this.at.ed === 'largeText' ? 260 : this.at.ed === 'code' ? 220 : 60) + 'px';
+    this.el.style.height = Math.max(r.height, this.at.ed === 'largeText' ? 96 : 0) + 'px';
   }
 
   /** @private the editor's keys (seen before the field's own) */
@@ -147,6 +159,7 @@ export class CellEditor {
     if (this.choice && this.choice.pop.isOpen() && k !== 'Tab') { return; }                                                     /* the open list's own: Enter picks, Escape closes */
     if (this.code && this.code.pop.isOpen() && (k === 'Escape' || k === 'Enter' || k === 'Tab' || k === 'ArrowDown' || k === 'ArrowUp')) { return; }   /* the completion's own */
     if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); this.cancel(); return; }
+    if (k === 'Enter' && this.at.ed === 'largeText' && !(e.ctrlKey || e.metaKey)) { return; }                                         /* a new line */
     if (k === 'Enter') { e.preventDefault(); e.stopPropagation(); this.commit({ dr: e.shiftKey ? -1 : 1, dc: 0 }); return; }
     if (k === 'Tab') { e.preventDefault(); e.stopPropagation(); this.commit({ dr: 0, dc: e.shiftKey ? -1 : 1 }); }
   }
@@ -165,8 +178,9 @@ export class CellEditor {
   /** @private the editor's value as the column's */
   read() {
     const at = this.at;
+    if (at.ed === 'host') { return { value: this.host && this.host.getValue ? this.host.getValue() : null, error: this.host && this.host.error ? this.host.error() || null : null }; }
     if (at.ed === 'select') {
-      const pick = this.choice ? this.choice.getValue() : this.input.value, i = pick === null || pick === '' ? -1 : +pick, x = (at.col.options || [])[i];
+      const pick = this.choice ? this.choice.getValue() : this.input.value, i = pick === null || pick === '' ? -1 : +pick, x = at.options[i];
       return { value: x !== null && typeof x === 'object' ? x.value : x, error: null };
     }
     if (this.picker) {
@@ -247,6 +261,7 @@ export class CellEditor {
     if (this.picker) { this.picker.close(); this.picker = null; }
     if (this.code) { this.code.pop.close(); this.code = null; }
     if (this.choice) { this.choice.destroy(); this.choice = null; }
+    if (this.host) { if (this.host.destroy) { this.host.destroy(); } this.host = null; }
     if (this.el) { this.el.remove(); this.el = null; }
     if (at) { this.view.model.live.emit('cellEditStopped', { row: at.r, col: at.c, saved: !!saved }); }
     this.view.body.schedule();

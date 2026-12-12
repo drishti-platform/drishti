@@ -42,10 +42,11 @@ export function dragTarget(g, r, c) {
  */
 export function attach(view) {
   const m = view.model, sc = view.body.scroller, doc = view.doc, win = doc.defaultView;
+  const fills = !!view.o.fillHandle;                       // else (rangeHandle only) the handle stretches the range and changes no cell
   const handle = doc.createElement('span');
-  handle.className = 'dg-fill-handle';
+  handle.className = fills ? 'dg-fill-handle' : 'dg-range-handle';
   handle.setAttribute('aria-hidden', 'true');
-  handle.setAttribute('data-fill-handle', '');
+  handle.setAttribute(fills ? 'data-fill-handle' : 'data-range-handle', '');
   const st = handle.style;
   st.position = 'absolute'; st.width = '8px'; st.height = '8px'; st.background = 'var(--d-accent)'; st.border = '1px solid var(--d-surface)';
   st.cursor = 'crosshair'; st.zIndex = '5'; st.display = 'none'; st.touchAction = 'none';
@@ -78,7 +79,9 @@ export function attach(view) {
   handle.addEventListener('pointermove', (e) => {
     if (!drag) { return; }
     const t = doc.elementFromPoint(e.clientX, e.clientY), cell = t && t.closest ? t.closest('.dg-cell') : null;
-    drag.hit = cell && sc.contains(cell) && cell.dataset.pinned === undefined ? dragTarget(drag.range, +cell.dataset.r, +cell.dataset.c) : null;
+    const ok = cell && sc.contains(cell) && cell.dataset.pinned === undefined && cell.dataset.r !== undefined;
+    if (!fills) { drag.hit = ok ? { r: +cell.dataset.r, c: +cell.dataset.c } : drag.hit; return; }
+    drag.hit = ok ? dragTarget(drag.range, +cell.dataset.r, +cell.dataset.c) : null;
   });
   const finish = (e) => {
     if (!drag) { return; }
@@ -86,13 +89,17 @@ export function attach(view) {
     drag = null;
     try { handle.releasePointerCapture(e.pointerId); } catch (err) { /* silent: the capture was already released */ }
     if (!d.hit) { return; }
+    if (!fills) {
+      m.selectRange(d.range.r1, d.range.c1, d.hit.r, d.hit.c, {});
+      return;
+    }
     const g = d.range, h = d.hit;
     const grown = { r1: g.r1 - (h.dir === 'up' ? h.count : 0), r2: g.r2 + (h.dir === 'down' ? h.count : 0), c1: g.c1 - (h.dir === 'left' ? h.count : 0), c2: g.c2 + (h.dir === 'right' ? h.count : 0) };
     run(fillRange(m, g, h.dir, h.count), 'Filled', grown);
   };
   handle.addEventListener('pointerup', finish);
   handle.addEventListener('pointercancel', () => { drag = null; });
-  sc.addEventListener('keydown', (e) => {
+  if (fills) { sc.addEventListener('keydown', (e) => {
     const k = e.key;
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (k !== 'd' && k !== 'D' && k !== 'r' && k !== 'R')) { return; }
     if (e.target !== sc && e.target.closest && e.target.closest('.dg-editor')) { return; }
@@ -103,7 +110,7 @@ export function attach(view) {
     const down = k === 'd' || k === 'D';
     if (down ? g.r2 === g.r1 : g.c2 === g.c1) { view.say('Select a range of two or more ' + (down ? 'rows' : 'columns') + ' to fill'); return; }
     run(fillCopy(m, g, down ? 'down' : 'right'), down ? 'Filled down' : 'Filled right', null);
-  }, true);
+  }, true); }
   later();
   return { place: place, handle: handle };
 }

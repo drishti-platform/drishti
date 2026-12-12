@@ -1706,7 +1706,9 @@
       let host = null, n = 0;
       const ports = new Map();
       const clock = opts.clock || null;
+      const prior = typeof scope.onconnect === 'function' ? scope.onconnect : null;   // an importer's own handler stays: both run
       scope.onconnect = (e) => {
+        if (prior) { try { prior.call(scope, e); } catch (_) { /* the importer's handler must not stop the hub */ } }
         const port = e.ports[0], cid = 'port:' + (++n);
         ports.set(cid, port);
         port.onmessage = (ev) => {

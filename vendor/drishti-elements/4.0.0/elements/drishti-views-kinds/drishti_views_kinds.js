@@ -535,7 +535,7 @@
         paint(body, panel, ctx) {
           const doc = ctx.doc;
           const k = kind === 'hbar' ? 'donut' : kind;
-          const el = h(doc, 'div', { cls: 'dv-chart dv-chart-' + k, attrs: { 'data-r-chart': '', role: 'img', 'aria-label': panel.title || panel.id, 'data-view': panel.data.view || null } });
+          const el = h(doc, 'div', { cls: 'dv-chart dv-chart-' + k, attrs: { 'data-r-chart': '', 'data-dv-plot': '', role: 'img', 'aria-label': panel.title || panel.id, 'data-view': panel.data.view || null } });
           el.__drishti = { kind: k, data: panel.data };
           let table = dataTable(ctx, kind, panel.data);
           const box = h(doc, 'div', { cls: 'dv-chart-box' }, [el, table]);

@@ -18,8 +18,10 @@
 import { provide } from '../../drishti-kernel/src/drishti_index.js';
 import { toWorkbook, toWorkbookDeflated, WORKBOOK_TYPE } from './drishti_workbook.js';
 import { toCsvWith, serverExport, tableOf } from './drishti_formats.js';
+import { toPdf, printHtml, printTable, layout, pageSetup } from './drishti_print.js';
 export { toWorkbook, toWorkbookDeflated, WORKBOOK_TYPE } from './drishti_workbook.js';
 export { toCsvWith, serverExport, tableOf } from './drishti_formats.js';
+export { toPdf, printHtml, printTable, layout, pageSetup, textWidth, PAPER } from './drishti_print.js';
 export { deflateRaw, zipEntries } from './drishti_zip.js';
 
-provide('grid.export', 'workbook', Object.freeze({ toWorkbook: toWorkbook, toWorkbookDeflated: toWorkbookDeflated, toCsvWith: toCsvWith, serverExport: serverExport, tableOf: tableOf, type: WORKBOOK_TYPE }));
+provide('grid.export', 'workbook', Object.freeze({ toWorkbook: toWorkbook, toWorkbookDeflated: toWorkbookDeflated, toCsvWith: toCsvWith, serverExport: serverExport, toPdf: toPdf, printHtml: printHtml, printTable: printTable, layout: layout, tableOf: tableOf, type: WORKBOOK_TYPE }));

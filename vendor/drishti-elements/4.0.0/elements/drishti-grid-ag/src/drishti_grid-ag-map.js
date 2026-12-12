@@ -63,9 +63,11 @@ export const AG_MAPPING = Object.freeze([
   row('Events: `onGridReady`, `onFirstDataRendered`, `onCellClicked`, `onSelectionChanged`, `onSortChanged`, `onFilterChanged`, `onColumnPivotChanged` and the rest of AG_EVENTS', 'mapped', 'drishti-grid\'s typed events (GRID_EVENTS), with AG-shaped parameters'),
   row('`processPivotResultColDef`, `processPivotResultColGroupDef`', 'unsupported', 'the pivot\'s columns are drawn by drishti-grid; format a measure with its column\'s `valueFormatter`'),
   row('`getContextMenuItems`, `getMainMenuItems`, `cellRenderer`, `cellEditor`, `headerComponent`, overlays', 'unsupported', 'drishti-grid\'s own menus, cells and editors (by type)'),
-  row('`getRowStyle`, `getRowClass`, `rowClassRules`, `headerHeight`, `localeText`, `tooltipField`, `suppressRowClickSelection`', 'unsupported', 'the column\'s `cellStyle` and `cellClass`, the density, drishti-grid\'s words, `headerTooltip`, `rowSelection.enableClickSelection`'),
+  row('`getRowStyle`, `getRowClass`, `rowClassRules`, `headerHeight`, `localeText`, `suppressRowClickSelection`', 'unsupported', 'the column\'s `cellStyle` and `cellClass`, the density, drishti-grid\'s words, `rowSelection.enableClickSelection`'),
+  row('`suppressMovable`, `lockPosition`, `lockPinned`, `tooltipField`', 'mapped', '`movable: false`, `lockPosition`, `lockPinned` (the headings part) and the column\'s `tooltipField` (the chrome part)'),
+  row('`rowSpan` (a function of `{data, node}`), `rowDrag: true` on a column, `rowDragManaged`', 'mapped', 'the column\'s `rowSpan` (the grid-tools part), and the grid\'s `rowDrag` grips (the chrome part); rows are reordered in the grid\'s own rows'),
   row('`pagination`, `paginationPageSize`', 'unsupported', 'virtual scrolling: every row is reachable without pages'),
-  row('`enableCharts` (integrated charts), `masterDetail`, `rowDragManaged`, `theme`, `rowModelType: \'viewport\'`', 'unsupported', 'drishti-chart on a range; Drishti\'s theme tokens; the rest is not covered in version 1')
+  row('`enableCharts` (integrated charts), `masterDetail`, `theme`, `rowModelType: \'viewport\'`', 'unsupported', 'drishti-chart on a range; Drishti\'s theme tokens; the rest is not covered in version 1')
 ]);
 
 /** What version 1 leaves out, in words. */
@@ -79,7 +81,7 @@ export const AG_GRID_OPTIONS = Object.freeze(['columnDefs', 'defaultColDef', 'co
   'pivotRowTotals', 'pivotColumnGroupTotals', 'autoGroupColumnDef', 'groupDisplayType', 'suppressAggFuncInHeader', 'aggFuncs', 'sideBar',
   'rowGroupPanelShow', 'pivotPanelShow', 'rowModelType', 'serverSideDatasource', 'datasource', 'cacheBlockSize', 'serverSidePivotResultFieldSeparator',
   'treeData', 'getDataPath', 'isServerSideGroup', 'getServerSideGroupKey', 'quickFilterText', 'context', 'rowHeight', 'enableCellChangeFlash', 'cellSelection', 'enableRangeSelection', 'statusBar',
-  'suppressMenuHide', 'drishti']);
+  'suppressMenuHide', 'rowDragManaged', 'drishti']);
 
 /** Column definition keys the adapter takes. */
 export const AG_COLUMN_KEYS = Object.freeze(['field', 'colId', 'headerName', 'headerTooltip', 'children', 'groupId', 'type', 'cellDataType', 'width',
@@ -87,7 +89,7 @@ export const AG_COLUMN_KEYS = Object.freeze(['field', 'colId', 'headerName', 'he
   'comparator', 'cellClass', 'cellClassRules', 'cellStyle', 'editable', 'rowGroup', 'rowGroupIndex', 'enableRowGroup', 'pivot', 'pivotIndex',
   'enablePivot', 'aggFunc', 'enableValue', 'defaultAggFunc', 'allowedAggFuncs', 'initialSort', 'initialHide', 'initialWidth', 'initialPinned',
   'initialRowGroup', 'initialPivot', 'initialAggFunc', 'headerClass', 'suppressHeaderMenuButton', 'menuTabs', 'suppressMovable', 'lockPosition',
-  'lockPinned', 'lockVisible', 'filterParams']);
+  'lockPinned', 'lockVisible', 'filterParams', 'tooltipField', 'rowSpan', 'rowDrag']);
 
 /** Options the adapter does not cover, each with its drishti-grid way (a warning names both). */
 export const AG_UNSUPPORTED = Object.freeze({
@@ -100,7 +102,6 @@ export const AG_UNSUPPORTED = Object.freeze({
   enableCharts: 'drishti-chart on a range (the context menu\'s Chart the range)',
   masterDetail: 'not covered in version 1: a second grid beside the first, or drillThrough',
   detailCellRendererParams: 'not covered in version 1',
-  rowDragManaged: 'not covered in version 1',
   theme: 'Drishti\'s theme tokens (drishti_tokens.css) and densities',
   loadingOverlayComponent: 'drishti-grid\'s loading placeholders',
   noRowsOverlayComponent: 'drishti-grid\'s empty text',
@@ -116,16 +117,13 @@ export const AG_UNSUPPORTED = Object.freeze({
   cellEditor: 'drishti-grid\'s editors by type (text, number, date, boolean)',
   cellEditorParams: 'drishti-grid\'s editors by type',
   headerComponent: 'drishti-grid\'s headings',
-  tooltipField: 'the column\'s description (headerTooltip)',
-  lockPosition: 'columns move by drag; there is no lock',
-  lockPinned: 'pinned stays as set; there is no lock',
   lockVisible: 'columns hide from the menu; there is no lock',
   filterParams: 'drishti-grid\'s filter by the column\'s type'
 });
 
 /** Options that need nothing in drishti-grid (said once, as information). */
 export const AG_NO_OP = Object.freeze(['animateRows', 'enableCellChangeFlash', 'cellSelection', 'enableRangeSelection', 'statusBar', 'suppressMenuHide',
-  'headerClass', 'suppressHeaderMenuButton', 'menuTabs', 'suppressMovable', 'groupId']);
+  'headerClass', 'suppressHeaderMenuButton', 'menuTabs', 'groupId']);
 
 /** The AG Grid events the adapter raises (onXxx options and addEventListener), each from drishti-grid's typed events. */
 export const AG_EVENTS = Object.freeze(['gridReady', 'firstDataRendered', 'cellClicked', 'cellDoubleClicked', 'rowClicked', 'rowDoubleClicked',

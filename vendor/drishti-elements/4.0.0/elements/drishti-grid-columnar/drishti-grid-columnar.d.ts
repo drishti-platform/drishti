@@ -35,6 +35,8 @@ export declare class ColumnarRowModel {
   dataWorker(): import('../drishti-data-core/drishti-data-core').DataWorker | null;
   /** Filters, sorts, groups and flattens again: in the worker (answered later) or on the page. */
   refresh(reason?: string): void;
+  /** E11: the pivot of the rows that pass the filters, in the data worker for a large table (else on the page's thread); null when the view reads a field the kernels cannot (the grid then computes it from row views). */
+  pivotAsync(view: Record<string, any>, o: { state: Record<string, any>; nonAdditive: string[] }): (Record<string, any> | Promise<Record<string, any>> | null);
   /** A promise that settles when no request is waiting for its answer (the rows shown are then the newest request's). */
   idle(): Promise<void>;
   /** The rows of a range are in when no request is waiting: the contract's ensureRange. */

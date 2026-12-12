@@ -20,6 +20,7 @@ import { DataFrame, fromArrow, arrowLib, ARROW_VENDOR } from './drishti_arrow.js
 import { binCounts } from './drishti_data-compute.js';
 import { runQuery, queryable } from './drishti_query.js';
 import { vectorParts } from './drishti_vectors.js';
+import { OPS } from './drishti_worker-ops.js';
 
 /** The worker's file, relative to the static root. */
 export const DATA_WORKER = 'elements/drishti-data-core/drishti_data-worker.js';
@@ -139,6 +140,24 @@ export class DataWorker {
     const p = Promise.resolve().then(() => { const t = this.local.get(key); if (!t) { throw new Error('no table ' + key); } return runQuery(t, spec); });
     p.requestId = 0;
     return p;
+  }
+
+  /**
+   * Runs an operation a library added to the worker (registerOp) over a table put with putTable: in the worker, or on the page's thread when there is
+   * none (the operation must be registered on the page too: its library's module does that).
+   * @param {string} op the operation's name
+   * @param {string} key the table
+   * @param {Object} [payload] plain data the operation reads
+   * @returns {Promise<*>}
+   */
+  run(op, key, payload) {
+    if (this.w) { return this.ask(Object.assign({}, payload, { op: op, key: key })); }
+    return Promise.resolve().then(() => {
+      const fn = OPS.get(op);
+      if (!fn) { throw new Error('no operation ' + op); }
+      const r = fn(Object.assign({}, payload, { op: op, key: key }), { tableOf: (k) => { const t = this.local.get(k); if (!t) { throw new Error('no table ' + k); } return t; } });
+      return r && r.transfer ? r.result : r;
+    });
   }
 
   /**

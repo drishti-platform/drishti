@@ -21,7 +21,9 @@ export const ASOF_TOPIC = 'asof.changed';
 /** The value of the present. */
 export const LIVE = 'live';
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** A calendar date as text, YYYY-MM-DD (the one test of it: the as-of's date, a filled series). */
+export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = ISO_DATE;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?Z$/;
 
 /**

@@ -79,9 +79,11 @@
       row('Events: `onGridReady`, `onFirstDataRendered`, `onCellClicked`, `onSelectionChanged`, `onSortChanged`, `onFilterChanged`, `onColumnPivotChanged` and the rest of AG_EVENTS', 'mapped', 'drishti-grid\'s typed events (GRID_EVENTS), with AG-shaped parameters'),
       row('`processPivotResultColDef`, `processPivotResultColGroupDef`', 'unsupported', 'the pivot\'s columns are drawn by drishti-grid; format a measure with its column\'s `valueFormatter`'),
       row('`getContextMenuItems`, `getMainMenuItems`, `cellRenderer`, `cellEditor`, `headerComponent`, overlays', 'unsupported', 'drishti-grid\'s own menus, cells and editors (by type)'),
-      row('`getRowStyle`, `getRowClass`, `rowClassRules`, `headerHeight`, `localeText`, `tooltipField`, `suppressRowClickSelection`', 'unsupported', 'the column\'s `cellStyle` and `cellClass`, the density, drishti-grid\'s words, `headerTooltip`, `rowSelection.enableClickSelection`'),
+      row('`getRowStyle`, `getRowClass`, `rowClassRules`, `headerHeight`, `localeText`, `suppressRowClickSelection`', 'unsupported', 'the column\'s `cellStyle` and `cellClass`, the density, drishti-grid\'s words, `rowSelection.enableClickSelection`'),
+      row('`suppressMovable`, `lockPosition`, `lockPinned`, `tooltipField`', 'mapped', '`movable: false`, `lockPosition`, `lockPinned` (the headings part) and the column\'s `tooltipField` (the chrome part)'),
+      row('`rowSpan` (a function of `{data, node}`), `rowDrag: true` on a column, `rowDragManaged`', 'mapped', 'the column\'s `rowSpan` (the grid-tools part), and the grid\'s `rowDrag` grips (the chrome part); rows are reordered in the grid\'s own rows'),
       row('`pagination`, `paginationPageSize`', 'unsupported', 'virtual scrolling: every row is reachable without pages'),
-      row('`enableCharts` (integrated charts), `masterDetail`, `rowDragManaged`, `theme`, `rowModelType: \'viewport\'`', 'unsupported', 'drishti-chart on a range; Drishti\'s theme tokens; the rest is not covered in version 1')
+      row('`enableCharts` (integrated charts), `masterDetail`, `theme`, `rowModelType: \'viewport\'`', 'unsupported', 'drishti-chart on a range; Drishti\'s theme tokens; the rest is not covered in version 1')
     ]);
     const AG_NOT_COVERED = 'integrated charts (use drishti-chart on a range), AG Grid\'s master-detail options (use the grid\'s detail option), AG Grid\'s sparkline option (use sparklineCell, barCell and bulletCell as a column\'s cellRenderer), row dragging between grids, ' +
       'AG Grid\'s theming API and CSS classes (Drishti\'s theme applies), the viewport row model, pagination, custom cell renderers, editors and ' +
@@ -91,13 +93,13 @@
       'pivotRowTotals', 'pivotColumnGroupTotals', 'autoGroupColumnDef', 'groupDisplayType', 'suppressAggFuncInHeader', 'aggFuncs', 'sideBar',
       'rowGroupPanelShow', 'pivotPanelShow', 'rowModelType', 'serverSideDatasource', 'datasource', 'cacheBlockSize', 'serverSidePivotResultFieldSeparator',
       'treeData', 'getDataPath', 'isServerSideGroup', 'getServerSideGroupKey', 'quickFilterText', 'context', 'rowHeight', 'enableCellChangeFlash', 'cellSelection', 'enableRangeSelection', 'statusBar',
-      'suppressMenuHide', 'drishti']);
+      'suppressMenuHide', 'rowDragManaged', 'drishti']);
     const AG_COLUMN_KEYS = Object.freeze(['field', 'colId', 'headerName', 'headerTooltip', 'children', 'groupId', 'type', 'cellDataType', 'width',
       'minWidth', 'maxWidth', 'flex', 'resizable', 'hide', 'pinned', 'sortable', 'sort', 'sortIndex', 'filter', 'valueGetter', 'valueFormatter',
       'comparator', 'cellClass', 'cellClassRules', 'cellStyle', 'editable', 'rowGroup', 'rowGroupIndex', 'enableRowGroup', 'pivot', 'pivotIndex',
       'enablePivot', 'aggFunc', 'enableValue', 'defaultAggFunc', 'allowedAggFuncs', 'initialSort', 'initialHide', 'initialWidth', 'initialPinned',
       'initialRowGroup', 'initialPivot', 'initialAggFunc', 'headerClass', 'suppressHeaderMenuButton', 'menuTabs', 'suppressMovable', 'lockPosition',
-      'lockPinned', 'lockVisible', 'filterParams']);
+      'lockPinned', 'lockVisible', 'filterParams', 'tooltipField', 'rowSpan', 'rowDrag']);
     const AG_UNSUPPORTED = Object.freeze({
       processPivotResultColDef: 'the pivot\'s columns are drishti-grid\'s; format a measure with its column\'s valueFormatter',
       processPivotResultColGroupDef: 'the pivot\'s column groups are drishti-grid\'s (collapsible by +/−)',
@@ -108,7 +110,6 @@
       enableCharts: 'drishti-chart on a range (the context menu\'s Chart the range)',
       masterDetail: 'not covered in version 1: a second grid beside the first, or drillThrough',
       detailCellRendererParams: 'not covered in version 1',
-      rowDragManaged: 'not covered in version 1',
       theme: 'Drishti\'s theme tokens (drishti_tokens.css) and densities',
       loadingOverlayComponent: 'drishti-grid\'s loading placeholders',
       noRowsOverlayComponent: 'drishti-grid\'s empty text',
@@ -124,14 +125,11 @@
       cellEditor: 'drishti-grid\'s editors by type (text, number, date, boolean)',
       cellEditorParams: 'drishti-grid\'s editors by type',
       headerComponent: 'drishti-grid\'s headings',
-      tooltipField: 'the column\'s description (headerTooltip)',
-      lockPosition: 'columns move by drag; there is no lock',
-      lockPinned: 'pinned stays as set; there is no lock',
       lockVisible: 'columns hide from the menu; there is no lock',
       filterParams: 'drishti-grid\'s filter by the column\'s type'
     });
     const AG_NO_OP = Object.freeze(['animateRows', 'enableCellChangeFlash', 'cellSelection', 'enableRangeSelection', 'statusBar', 'suppressMenuHide',
-      'headerClass', 'suppressHeaderMenuButton', 'menuTabs', 'suppressMovable', 'groupId']);
+      'headerClass', 'suppressHeaderMenuButton', 'menuTabs', 'groupId']);
     const AG_EVENTS = Object.freeze(['gridReady', 'firstDataRendered', 'cellClicked', 'cellDoubleClicked', 'rowClicked', 'rowDoubleClicked',
       'cellValueChanged', 'cellFocused', 'selectionChanged', 'cellSelectionChanged', 'rangeSelectionChanged', 'sortChanged', 'filterChanged',
       'modelUpdated', 'rowDataUpdated', 'columnPivotChanged', 'columnRowGroupChanged', 'columnValueChanged', 'columnPivotModeChanged', 'rowGroupOpened',
@@ -447,6 +445,16 @@
       const c = { id: id, field: def.field || id, type: typeOf(def, flags, ctx.sample) };
       if (def.headerName !== undefined) { c.header = def.headerName; }
       if (def.headerTooltip) { c.description = def.headerTooltip; }
+      if (def.tooltipField) { c.tooltipField = def.tooltipField; }
+      if (def.suppressMovable) { c.movable = false; }
+      if (def.lockPosition) { c.lockPosition = true; }
+      if (def.lockPinned) { c.lockPinned = true; }
+      if (def.rowDrag) { ctx.rowDrag = true; }
+      if (def.rowSpan !== undefined && def.rowSpan !== null) {
+        const rs = def.rowSpan;
+        if (typeof rs === 'function') { c.rowSpan = (row, i) => rs({ data: row, node: { data: row, rowIndex: i }, context: ctx.context, api: ctx.api }); }
+        else { ctx.report.add(where + '.rowSpan', 'unsupported', 'a function of {data, node} giving the rows to take'); }
+      }
       if (group.length) { c.group = group.join(' › '); }
       const width = def.width !== undefined ? def.width : def.initialWidth;
       if (width !== undefined) { c.width = width; }
@@ -515,7 +523,7 @@
       const dx = go.drishti || {};
       const rmt = go.rowModelType || 'clientSide';
       const ctx = { go: go, report: report, seq: ++seq, registered: new Set(), aggFuncs: go.aggFuncs, context: go.context, api: o.api || null, flex: {}, groups: [], pivots: [],
-        values: [], sort: [], aggNames: {}, checkboxes: false, serverSide: rmt === 'serverSide' || rmt === 'infinite', serverPivot: !!dx.serverPivot,
+        values: [], sort: [], aggNames: {}, checkboxes: false, rowDrag: false, serverSide: rmt === 'serverSide' || rmt === 'infinite', serverPivot: !!dx.serverPivot,
         sample: Array.isArray(go.rowData) ? go.rowData.find((r) => r) : null };
       const events = {};
       Object.keys(go).forEach((k) => {
@@ -552,9 +560,10 @@
       if (rmt === 'clientSide' && (go.grandTotalRow || go.groupTotalRow || go.groupIncludeFooter || go.groupIncludeTotalFooter) && !go.pivotMode) {
         report.add('grandTotalRow / groupTotalRow on grouped rows', 'partial', 'total rows are drawn in pivot mode; grouped rows carry their figures on the group row');
       }
+      const rowDrag = !!(go.rowDragManaged || ctx.rowDrag);
       const out = Object.assign({ columns: cols, rowSelection: mode, checkboxes: checkboxes, layout: dx.layout || (go.sideBar ? 'panel' : 'wells'), density: density,
         pinTotals: false, grandColumn: !!go.pivotRowTotals, columnGroupTotals: !!go.pivotColumnGroupTotals, treeData: tree,
-        groupDefaultExpanded: go.groupDefaultExpanded || 0 }, ctx.serverSide ? {} : { rows: go.rowData || [] });
+        groupDefaultExpanded: go.groupDefaultExpanded || 0 }, rowDrag && !ctx.serverSide && !tree ? { rowDrag: true } : {}, ctx.serverSide ? {} : { rows: go.rowData || [] });
       if (tree && ctx.serverSide) {                                                 // server-side tree data: the server answers one level at a time
         if (typeof go.isServerSideGroup !== 'function' || typeof go.getServerSideGroupKey !== 'function') { throw new Error('treeData with rowModelType serverSide needs isServerSideGroup(data) and getServerSideGroupKey(data)'); }
         out.isServerSideGroup = (row) => !!go.isServerSideGroup(row);

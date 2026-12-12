@@ -472,7 +472,7 @@ def render(repo: Path, k: Kind) -> str:
 
     L += ["### 4a. The server's data inbox", ""]
     L.append(f"Drop the file, then its `.ready` marker, then ask for a cycle ({ctx.guide('inbox')}). The inbox is an engine: Admin → Engines → "
-             f"**Data inbox**, or `{LINUX_PY} server engines on dataload`.")
+             f"**Data inbox**, or `{LINUX_PY} server engines on dataload --reason 'first load'`.")
     L.append("")
     L += ["Linux:", "", "```bash", 'cd "$DRISHTI_HOME"',
           f'cp /landing/{f0} "$DRISHTI_DATA_DIR/dataload/inbox/"',

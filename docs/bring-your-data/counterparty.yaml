@@ -32,6 +32,24 @@ example: |
   ```
 
 
+  Real output of that run (scratch server, the pack's 18 sample counterparties; exit 0):
+
+  ```text
+  cycle 20261212T054836Z-oryxpro: done
+    counterparty.2026-11-27.jsonl.gz             loaded             18 rows         0 rejected
+  exit 0: every file loaded, no row rejected
+  ```
+
+  The same file straight into the lake (4c), real output, exit 0:
+
+  ```text
+  engine: java-loader (the parallel lake loader (the default engine))
+  business date       rows
+  2026-11-27            18
+  documents read: 18, rows written: 18, rejected: 0
+    business date 2026-11-27 from the command line: counterparty.2026-11-27.jsonl.gz
+  ```
+
   `CPTY CP-ALDERSHOT` then opens Aldershot Pension Trust for 2026-11-27.
 screens:
   - where: "`GRP <group id>`"

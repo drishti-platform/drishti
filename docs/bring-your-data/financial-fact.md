@@ -109,7 +109,7 @@ Three ways, the same rules for the table, the business date and the mode; the se
 
 ### 4a. The server's data inbox
 
-Drop the file, then its `.ready` marker, then ask for a cycle ([the Data lake and data load guide, section 3.1](../guides/DATA_LAKE_GUIDE.md#31-the-data-inbox)). The inbox is an engine: Admin → Engines → **Data inbox**, or `python3.13 tools/drishti.py server engines on dataload`.
+Drop the file, then its `.ready` marker, then ask for a cycle ([the Data lake and data load guide, section 3.1](../guides/DATA_LAKE_GUIDE.md#31-the-data-inbox)). The inbox is an engine: Admin → Engines → **Data inbox**, or `python3.13 tools/drishti.py server engines on dataload --reason 'first load'`.
 
 Linux:
 

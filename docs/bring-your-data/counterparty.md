@@ -108,6 +108,24 @@ python3.13 tools/drishti.py dataload run --wait
 ```
 
 
+Real output of that run (scratch server, the pack's 18 sample counterparties; exit 0):
+
+```text
+cycle 20261212T054836Z-oryxpro: done
+  counterparty.2026-11-27.jsonl.gz             loaded             18 rows         0 rejected
+exit 0: every file loaded, no row rejected
+```
+
+The same file straight into the lake (4c), real output, exit 0:
+
+```text
+engine: java-loader (the parallel lake loader (the default engine))
+business date       rows
+2026-11-27            18
+documents read: 18, rows written: 18, rejected: 0
+  business date 2026-11-27 from the command line: counterparty.2026-11-27.jsonl.gz
+```
+
 `CPTY CP-ALDERSHOT` then opens Aldershot Pension Trust for 2026-11-27.
 
 ## 4. Load it
@@ -127,7 +145,7 @@ Three ways, the same rules for the table, the business date and the mode; the se
 
 ### 4a. The server's data inbox
 
-Drop the file, then its `.ready` marker, then ask for a cycle ([the Data lake and data load guide, section 3.1](../guides/DATA_LAKE_GUIDE.md#31-the-data-inbox)). The inbox is an engine: Admin → Engines → **Data inbox**, or `python3.13 tools/drishti.py server engines on dataload`.
+Drop the file, then its `.ready` marker, then ask for a cycle ([the Data lake and data load guide, section 3.1](../guides/DATA_LAKE_GUIDE.md#31-the-data-inbox)). The inbox is an engine: Admin → Engines → **Data inbox**, or `python3.13 tools/drishti.py server engines on dataload --reason 'first load'`.
 
 Linux:
 

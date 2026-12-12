@@ -1408,7 +1408,9 @@ to a bundled tag and path into the local page and keeps its anchor, leaves every
 to a file that was not copied to GitHub at that tag. To move to a new pin, change `tag:` (and the pom's version) in the YAML, run the generator,
 and update the `doc:` paths in the console's `help.yaml`.
 
-**A Bring your data guide for a new kind.** Every loadable kind has a guide, `bring-your-data/<kind>.md` beside its pack's contract page
+### 5.5a A Bring your data guide for a new kind
+
+Every loadable kind has a guide, `bring-your-data/<kind>.md` beside its pack's contract page
 (`docs/` of a repository, or `modules/<module>/docs/` of a module that keeps its own contract pages). Nobody writes it whole:
 `tools/docs/byd.py` (a generator in `docs generate`) builds it from the kind's contract, its pack (connectors, README front matter, samples,
 inbox rules, field maps) and the feeds that name the kind, and `--check` fails for a guide that is missing, stale or left over. A folder opts

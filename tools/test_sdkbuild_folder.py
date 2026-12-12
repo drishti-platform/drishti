@@ -69,7 +69,7 @@ def test_a_line_that_is_not_coordinates_is_refused():
 def test_the_typings_and_schemas_of_the_repository_are_copied(tmp_path):
     written = sdkbuild.copy_typings_and_schemas(ROOT, tmp_path / "sdk")
     assert "schemas/contract.schema.json" in written
-    assert any(w.startswith("typings/elements/drishti-core") for w in written)
+    assert any(w.startswith("typings/elements/drishti-data-core") for w in written)   # Elements 4.0.0 split drishti-core into per-area libraries
     assert any(w.startswith("typings/drishti-render") for w in written)
     assert all((tmp_path / "sdk" / w).is_file() for w in written)
 

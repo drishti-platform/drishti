@@ -539,7 +539,7 @@ def render(repo: Path, k: Kind) -> str:
           f"{LINUX_PY} lake build --from /landing/{f0} --as-of {DATE} \\", f"    {args}", "```", "",
           "```bat", "cd /d %DRISHTI_HOME%",
           f"{WINDOWS_PY} lake build --from C:\\landing\\{f0} --as-of {DATE} ^", f"    {wargs}", "```", ""]
-    L.append(f"The lake file (`config/lakes/{r0.lake}.yaml`) decides the table's place, layout and mode (replace as shipped: a re-run replaces "
+    L.append(f"The lake file (`{r0.lake}.yaml`, in the site's `config/lakes/` or in a module's `lakes/` folder) decides the table's place, layout and mode (replace as shipped: a re-run replaces "
              "the date, never doubles it; " + ctx.guide("modes") + "). `--plan` says what it would do and writes nothing; `--signal "
              "$DRISHTI_SERVER` tells a running server at once. Exit **0** loaded, **2** loaded with rejected rows (each reason printed), "
              "**1** failed (nothing committed), **3** another load holds the lake's lock (wait and repeat).")
@@ -604,7 +604,7 @@ def render(repo: Path, k: Kind) -> str:
           "| `failed/`: a kind of this name is in two packs | the name alone cannot route it | write `pack:` and `kind:` in the `.ready` |",
           "| `failed/`: *its .ready file says N rows, the file holds M* | the file was cut short, or `rows:` is wrong | resend it, then `dataload retry <file>` |",
           f"| *loaded into ..., but no connector reads it: the connector of {k.name} reads {r0.lake}* | the file named another lake, or the kind has several connectors | remove `lake:` from the `.ready` file and the rule (a kind with one connector loads into its lake by itself), or write `lake: {r0.lake}` |",
-          f"| *lake {r0.lake} has no table for ...* | the lake file has no entry for the table | add it to `config/lakes/{r0.lake}.yaml` |",
+          f"| *lake {r0.lake} has no table for ...* | the lake file has no entry for the table | add it to `{r0.lake}.yaml` (the site's `config/lakes/` or the module's `lakes/` folder) |",
           "| rejected: *not JSON (...)* or *not a JSON object* | a line is not one JSON object | write one object per line |"]
     if key:
         L.append(f"| rejected: *no id (field '{key}' is missing or empty)* | a line has no key | fill `{key}` on every line |")

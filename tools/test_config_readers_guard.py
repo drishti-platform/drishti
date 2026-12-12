@@ -47,6 +47,7 @@ ALLOWED = {
     "tools/upgrade_fixture.py": "reads an old release's default packs and manifests from git (git show at a tag), not the site's folders",
     "tools/settings_catalogue.py": "the settings document names the site's rules file and connector examples (docs, no reading of packs)",
     "tools/module_catalogue.py": "the catalogue of the shipped content of a checkout the caller names (it compares two trees before and after a module move; reads files only)",
+    "tools/docs/byd.py": "the Bring your data guides are written from the shipped packs of a repository checkout the caller names (docs generation; it reads files only, never a site's folders)",
     "tools/docs/corpus.py": "classifies the documents' own paths by pattern (where a pack's guide lived); it reads no configuration",
     "tools/test_retired_settings_unset.py": "a guard over the shipped modules' manifests (the setting names each retired); it reads the shipped files to check them",
     "tools/domain_boundary.py": "the domain-boundary guard reads the shipped modules' manifests for their vocabulary; it reads the shipped files to check them",

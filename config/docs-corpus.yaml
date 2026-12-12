@@ -185,6 +185,19 @@ files:
   - {path: 'docs/bring-your-data/oecd-country.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/oecd-series.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/office-holder.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-central-banks.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-core.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-funds.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-gdelt-events.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-gleif.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-market_data.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-national-statistics.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-news-and-markets.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-oecd.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-official-news.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-us-equities.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-world-development.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/pack-world-economy.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/party.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/press-release.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/quote.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}

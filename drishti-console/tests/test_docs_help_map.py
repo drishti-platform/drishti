@@ -92,3 +92,9 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_help_lists_the_bring_your_data_pages_by_pack():
+    """The Help tree names the Bring your data guides and their per-pack pages (tools/docs/byd.py writes them)."""
+    text = (CONSOLE / "config" / "help.yaml").read_text(encoding="utf-8")
+    assert "Bring your data" in text and "byd-" in text

@@ -24,11 +24,15 @@ dashboards are described, not coded, in one grammar, and served to many users at
 on one machine or a cluster. Drishti never invents a number: it shows what its sources supply and says exactly what is missing.
 
 **Visual analytics and GenUI from the same parts.** Screens are written in **Rachana**'s Sutra language and painted by **Elements**,
-plain JavaScript libraries for a grid with a pivot, charts, maps, forms and live tables. Together they give BI-style dashboards and
-reports, and they make GenUI safe: an AI assistant writes a Sutra through MCP tools, Rachana checks and compiles it, Elements draws it,
-with no generated code to trust. The same parts work outside Drishti: Rachana and Elements in your own Flask or FastAPI application
-([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
-Lake as a Delta and Iceberg library in Java or Python, Tools as shared Java utilities.
+plain JavaScript libraries for a grid with a pivot, charts, maps, forms, linked views and live tables. Together they give BI-style
+dashboards and reports, and they make GenUI safe: an AI assistant writes a Sutra through MCP tools, Rachana checks and compiles it,
+Elements draws it, with no generated code to trust. **Rūpaka**, the BI and GenBI product, is a module on this framework. The same
+parts work outside Drishti: Rachana and Elements in your own Flask or FastAPI application (the GenUI kit ships with Rachana), Lake as a
+Delta and Iceberg library in Java or Python, Tools as shared Java utilities.
+
+**Your own files.** A person can add a file from a source root the administrator has opened, see its columns and a typed preview, and
+declare it as a personal table (or a shared one, with the permission to do so). It is read in place and shows up in the table
+catalogue beside the lake's tables; the details are in the [data lake guide](docs/guides/DATA_LAKE_GUIDE.md).
 
 **Ask.** Type a question on the command line (`ask <question>`) and the answer opens as a generated board that you can keep and save as a Sutra
 through the four-eyes proposals flow. It runs only where GenUI and an AI model are switched on, and only when you press Enter.
@@ -39,7 +43,7 @@ application beside the framework), not a new product. An administrator adds and 
 them to roles; each person decides which of the modules they may use are in their own Drishti (**My modules**, the module switcher in the top bar, the command word `MODULE`). A cluster
 installs a module as a file on every node and restarts the nodes one at a time. Each person lands on their role's **Home** after
 signing in: the key figures, the panels and the items that need them, from one template for eleven roles; they can pick a layout, pin, hide, reorder, snooze
-or view as another role.
+or view as another role. The console has ten older themes and a Simple theme in a light and a dark form; on a phone the top bar is one slim row.
 
 ## Sample uses
 
@@ -58,10 +62,10 @@ It is built from four parts:
 
 | Block | What it is |
 |---|---|
-| **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the pivot and BI engines, Explain, the cluster, audit; it keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
-| **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides |
-| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). Four platform engines ship in `lib/engines`: capacity, indicators, query and Python; an application adds its own |
-| **Modules** | `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials, ships its own guides (shown in Help) and passes the conformance checks C1 to C18 (`tools/drishti.py module check`); module ids are lower-case letters, digits and underscores; they are written against the kernel API (`drishti-kernel-api`) and built with the Module SDK (the parent pom and archetype in the drishti-api repository) ([KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md)) |
+| **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the table layer and the pivot, Explain, the cluster, audit; it is carved into capability jars under `capabilities/` and keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
+| **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides and speaks to the server through its API |
+| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). The platform engines (capacity, indicators, query and Python) are a product of their own, `drishti-engines`, and ship in `lib/engines`; an application adds its own |
+| **Modules** | `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials, ships its own guides (shown in Help) and passes the conformance checks C1 to C18 (`tools/drishti.py module check`); module ids are lower-case letters, digits and underscores; they are written against the kernel API and built with the Module SDK (both in the drishti-api repository) ([KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md)) |
 
 One build makes several products, the **distributions**: Drishti Finance, Drishti Public Sector, Drishti All and the bare kernel.
 How the pieces fit, one picture per idea: [HOW_IT_FITS.md](HOW_IT_FITS.md) ([PDF](HOW_IT_FITS.pdf)).
@@ -75,35 +79,37 @@ NEWS rates <GO>                                →  the news and events about a 
 PIVOT <GO>                                     →  any table or measure as a pivot, every total computed from its own members
 ```
 
-## Version and pins
+## Compatibility
 
-This is **Drishti**, the domain-free framework (its version is the `revision` of `pom.xml`). The extension API (`drishti-api`), Drishti AI (`drishti-ai`) and the platform engines are products of their own, the server is carved into capability jars, Rūpaka (BI and GenBI) is a module, and every product's coordinates are `com.ash.drishtiplatform.<product>`. The products it is built from, with the versions that go together (the pins are in `pom.xml`; all are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+This is **Drishti**, the domain-free framework (its version is the `revision` in `.mvn/maven.config`; `pom.xml` carries the pins). It is built from products that live in their own
+repositories under [github.com/drishti-platform](https://github.com/drishti-platform), and these are the versions that go together. The index repository's
+`COMPATIBILITY.md` (and `platform.yaml`) is the one home of the table for every release, with the applications; the history is in
+[RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md).
 
 | Product | Version |
 |---|---|
-| Rachana (the Sutra language, language level 1.6) | 1.7.0 |
+| Rachana (the Sutra language, language level 1.7) | 1.8.0 |
 | Drishti Elements (JavaScript libraries) | 4.0.0 |
-| Drishti Lake | 0.9.5 |
+| Drishti Lake | 0.9.6 |
 | Drishti Tools | 1.2.0 |
-| Drishti API (module API, engine API and kit, HTTP spec, Python SDK; engine API contract 0.1.3) | 0.9.0 |
+| Drishti API (module API, engine API and kit, HTTP spec, Python SDK) | 0.10.0 |
 | Drishti AI (optional add-on: providers, guards, MCP client, tool packs) | 0.9.0 |
-| Drishti Platform Engines | 0.2.0 |
-| GenUI sample | 1.2.2 |
-
-Applications are separate repositories on top of this release; the index repository's `COMPATIBILITY.md` lists them with their versions.
+| Drishti Platform Engines | 0.3.0 |
+| GenUI sample | 1.3.0 |
 
 ## What is in this repository
 
 | Folder | What it holds |
 |---|---|
-| `kernel/` | the server, its API, identity, registry, packs runtime and the module runtime (11 Maven modules) |
+| `kernel/` | the server, its identity, registry, packs and module runtime, and the engine host |
+| `capabilities/` | the server's capabilities as jars of their own: analytics, API, cluster, collaboration, entitlements, GenUI, lake access, links, live tables, model layer, module host, pivot, Rachana host |
 | `compute/` | the compute libraries: Rachana, tables, BI compute, inference |
-| `modules/` | the 4 `.dmod` modules (external_data, market_data, news_and_events, reference_data) with their 13 packs |
-| `plugins/` | the 13 connector plugins, `plugins/drishti-plugin-*/` (activemq, aerospike, cassandra, delta, duckdb, iceberg, iceberg-external, jdbc, kafka, mongodb, rabbitmq, redis, s3), each with its README; their jars are packed into the server jar |
+| `modules/` | the `.dmod` modules (external_data, market_data, news_and_events, reference_data) with their packs |
+| `plugins/` | the connector plugins, `plugins/drishti-plugin-*/` (activemq, aerospike, cassandra, delta, duckdb, iceberg, iceberg-external, jdbc, kafka, mongodb, rabbitmq, redis, s3), each with its README; their jars are packed into the server jar |
 | `drishti-console/` | the web console (Python), its launchers and its tests ([README](drishti-console/README.md)) |
 | `tools/` | the one command line, `tools/drishti.py`, the launcher table and the checks |
 | `config/` | settings, profiles, distributions, packs, lakes, feeds, lenses and the Python lock file |
-| `lake/`, `net/`, `packaging/`, `testing/`, `examples/` | the lake layer, Drishti\*net (the cluster), packaging, test kits and samples (the Module SDK's parent pom and archetype are in the drishti-api repository) |
+| `lake/`, `net/`, `packaging/`, `testing/`, `examples/` | the lake layer, Drishti\*net (the cluster), packaging, test kits and samples |
 | `vendor/` | Drishti Elements, vendored at `vendor/drishti-elements/<version>/` (the pinned release tree the console serves) |
 | `docs/` | guides, tutorials, architecture ([index](docs/README.md)) |
 | `deploy/` | the stack and AWS deployment |
@@ -111,9 +117,7 @@ Applications are separate repositories on top of this release; the index reposit
 | `run-configs/` | the IntelliJ launchers (the PyCharm ones are in `drishti-console/run-configs/`) |
 | `data/` | committed test data |
 
-Counts from the file system are in [By the numbers](#by-the-numbers). Drishti is built on products that live in their own repositories
-under [github.com/drishti-platform](https://github.com/drishti-platform): drishti-tools, drishti-rachana (the language), drishti-lake,
-drishti-elements (the JavaScript libraries), drishti-api, drishti-platform-engines and drishti-<app>. The versions that go together are stated in the index repository's COMPATIBILITY.md.
+Counts from the file system are in [By the numbers](#by-the-numbers).
 
 ## Requirements
 
@@ -125,7 +129,7 @@ drishti-elements (the JavaScript libraries), drishti-api, drishti-platform-engin
 
 ## Quick path (development and demo)
 
-1. **Get the code.** Unzip the platform source zip and the wheel pack (into `$DRISHTI_WHEELS`), or run the platform's `clone_all.py`.
+1. **Get the code.** Unzip the platform source zip and the wheel pack (into `$DRISHTI_WHEELS`), or run the index repository's `clone_all.py`.
    A new user follows the platform's `START_HERE_<OS>.pdf`.
 2. **Build.** Platform: `python3.13 build_all.py --skip-tests` (IntelliJ: **IntelliJ-platform-build**, then **platform-clean-install**).
    Drishti alone, with the products already installed: `./mvnw -B clean package -DskipTests`, which builds the server jar into `lib/`
@@ -175,8 +179,10 @@ Details: [IDE_GUIDE.md](docs/guides/IDE_GUIDE.md).
 | run on Linux in production (install from the binary package, upgrade, roll back) | [OPERATIONS_GUIDE.md](docs/guides/OPERATIONS_GUIDE.md#production-deployment-linux), the rules it keeps: [PRODUCTION_STANDARD.md](docs/admin/PRODUCTION_STANDARD.md) |
 | load your own data (a page per load type, the upload page, the table catalogue) | [DATA_LAKE_GUIDE.md](docs/guides/DATA_LAKE_GUIDE.md), [TABLE_CATALOGUE.md](docs/admin/TABLE_CATALOGUE.md) |
 | find every command and option | [CLI_REFERENCE.md](docs/guides/CLI_REFERENCE.md) |
+| find every setting | [CONFIGURATION.md](docs/admin/CONFIGURATION.md) |
 | use the console | [USER_GUIDE.md](docs/guides/USER_GUIDE.md), [tutorials](docs/tutorials/README.md) |
 | write a page as a Sutra (arguments, page chrome, groups, overlays, row actions) | [VIEWS_GUIDE.md](docs/guides/VIEWS_GUIDE.md) |
+| build reports and pivots | [BI guides](docs/guides/bi/README.md) |
 | let people ask in words, give an agent a token, and how entity links open Drishti pages | [GENUI_GUIDE.md](docs/guides/GENUI_GUIDE.md) |
 | build a pack or a screen | [BUILD_GUIDE.md](docs/guides/BUILD_GUIDE.md) |
 | write a module (manifest, ids, conformance, who may use it) | [DEVELOPER_GUIDE.md section 1.6f](docs/guides/DEVELOPER_GUIDE.md#16f-authoring-a-module-ids-manifest-keys-who-may-use-it), [KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md) |
@@ -224,7 +230,7 @@ About **731k lines of product code** and **281k lines of tests** (38% of the pro
 | Feeds | 13 |
 | Lake files | 6 |
 | Test files | 1,605: Java 956, console 292, browser 152, tools 199, JavaScript 6 |
-| Documents under docs/ | 388 (20 guides, 19 tutorials) |
+| Documents under docs/ | 305 (20 guides, 19 tutorials) |
 
 <!-- code-volume:end -->
 

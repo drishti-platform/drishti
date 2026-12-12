@@ -33,11 +33,35 @@ public final class ImplicitModels {
     /** The prefix of an implicit model's id and of the reference a query names one by ({@code dataset:pack.trading.trade}). */
     public static final String ID_PREFIX = "implicit:";
     public static final String QUERY_PREFIX = "dataset:";
+    /** The written form of the same reference ({@code table:<name>}, as Rachana's {@code model:} says it); {@link #QUERY_PREFIX} stays read. */
+    public static final String TABLE_PREFIX = "table:";
 
     /** An implicit model and the datasets it reads under their aliases. */
     public record Implicit(ModelDef model, Map<String, ResolvedDataset> datasets) {}
 
     private ImplicitModels() {}
+
+    /**
+     * The name a reference to an implicit model carries: {@code table:<name>} and {@code dataset:<name>} are one reference. Empty when {@code ref} is neither
+     * (a model name), or names nothing.
+     */
+    public static Optional<String> nameOf(String ref) {
+        if (ref == null) {
+            return Optional.empty();
+        }
+        for (String prefix : new String[] {TABLE_PREFIX, QUERY_PREFIX}) {
+            if (ref.startsWith(prefix)) {
+                String name = ref.substring(prefix.length()).strip();
+                return name.isEmpty() ? Optional.empty() : Optional.of(name);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Whether {@code ref} is written as a reference to an implicit model, with or without a name after the prefix. */
+    public static boolean isImplicitRef(String ref) {
+        return ref != null && (ref.startsWith(TABLE_PREFIX) || ref.startsWith(QUERY_PREFIX));
+    }
 
     /**
      * The implicit model of {@code dataset}.

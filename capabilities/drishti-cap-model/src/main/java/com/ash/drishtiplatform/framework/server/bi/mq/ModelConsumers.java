@@ -71,7 +71,7 @@ public final class ModelConsumers {
             }
         }
         return ref -> {
-            if (ref == null || ref.isBlank() || ref.startsWith(ImplicitModels.QUERY_PREFIX)) {
+            if (ref == null || ref.isBlank() || ImplicitModels.isImplicitRef(ref)) {
                 return false;
             }
             if (names.contains(ref)) {

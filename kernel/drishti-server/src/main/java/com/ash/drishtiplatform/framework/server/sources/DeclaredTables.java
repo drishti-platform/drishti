@@ -156,6 +156,15 @@ public final class DeclaredTables implements PersonalTables {
         return require(user, scope, name);
     }
 
+    /**
+     * One entry of {@code scope} for a trusted server caller whose scope was already derived from the request's viewer ({@link TableScope#of}); a
+     * handler that was given a scope by its client uses {@link #get(String, TableScope, String)} with the user.
+     */
+    public DeclaredEntry get(TableScope scope, String name) {
+        checkName(scope, name);
+        return content.get(key(scope, name)).map(DeclaredTables::read).orElseThrow(() -> notFound(scope, name));
+    }
+
     /** The entries of {@code scope} (every shared one, or one person's) as {@code user} may see them, by name; another person's personal scope is refused. */
     public List<DeclaredEntry> list(String user, TableScope scope) {
         visible(user, scope);

@@ -37,13 +37,14 @@ public class DeclaredTablesConfiguration {
     public DeclaredTables declaredTables(ContentStore content, Environment env) {
         long file = env.getProperty("drishti.sources.max-file-mb", Long.class, 200L) * 1_048_576L;
         long user = env.getProperty("drishti.sources.max-user-mb", Long.class, 2048L) * 1_048_576L;
-        return new DeclaredTables(content, DeclaredTablesConfiguration::roots, Clock.systemUTC(), file, user);
+        return new DeclaredTables(content, () -> roots(env), Clock.systemUTC(), file, user);
     }
 
-    private static SourceRoots roots() {
+    private static SourceRoots roots(Environment springEnv) {
         Path dir = com.ash.drishtiplatform.lake.config.Lakes.dir(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
         Map<String, String> settings = com.ash.drishtiplatform.lake.config.Lakes.environment(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
         Function<String, String> env = k -> settings.getOrDefault(k, System.getenv(k));
-        return SourceRoots.read(dir, env);
+        String data = springEnv.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data());
+        return SourceRoots.read(dir, env, SourceRoots.Reserved.standard(Path.of(data), dir, springEnv.getProperty("drishti.identity.database-url")));
     }
 }

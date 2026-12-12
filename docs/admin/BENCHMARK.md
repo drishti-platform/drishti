@@ -127,10 +127,19 @@ it took, the cells, the statements, whether a rollup answered, how many nodes co
 
 ### 4.2 The data
 
-`tools/bench/pivot_bench.py generate` writes synthetic rows of a flat 40-column table, `bench_trade` (ids, five dates, desk, book, legal
-entity, region, product group and type, instrument, currency, counterparty with its rating and country, trader, strategy, status, side;
-notional and its USD value, price, quantity, MTM, P&L for the day, month and year, DV01, CS01, vega, delta, gamma, the FX rate, tenor,
-coupon, spread, version, update time), five years of business dates, 250,000 counterparties, clustered by date and desk. It writes one
+`tools/bench/pivot_bench.py generate` writes synthetic rows of one flat 40-column table from a **schema file**, through the domain-free generator
+`tools/bench/schemagen.py` (JSON Lines, seeded: the same schema and seed make the same bytes). The framework's own schema is `workplan`
+(`tools/bench/schemas/workplan.schema.json`; the table `bench_task`): ids, dates, team, squad, department, region, area, task type, currency,
+vendor with its rating and country, owner, status, priority; the estimate and its USD value, rate, units, cost, actuals for the day, month and
+year, risk score, penalty, variance, completion, slippage, the FX rate, duration, discount, margin, version, update time. Five years of business
+dates, 250,000 vendors, 5,000 projects, clustered by date and team. `--schema <name or file>` names another schema (an application's own: a
+name is looked up in the framework's `tools/bench/schemas/`, then in `$DRISHTI_APP_HOME/tools/bench/schemas/`) and `--param name=value`
+changes its params; the schema's `bench` section names the table, the key, the views V1 to V5 and the rollup, so the benchmark names no domain.
+Banking ships the `trades` schema (`tools/bench/schemas/trades.schema.json`, the table `bench_trade`: desks, books, counterparties, notionals,
+P&L and sensitivities), which makes the same rows as the generator did before it was neutral (checked byte for byte by Banking's
+`tools/bench/test_trades_schema.py`); **the sections below that report measured runs of the earlier releases (4.4) were taken on those trades.**
+`tools/bench/schemagen.py generate --schema <name> --out <folder>` writes any schema's kinds without a lake (`--parquet` also writes Parquet
+through `tools/bench/schemagen_parquet.py`, the loading step; `--check` verifies keys and relations; `describe` lists a schema). It writes one
 day as gzipped JSON Lines, loads it into Delta with the project's loader (`tools/ingest_jsonl.py`, domain `bench`), deletes the day's
 file and goes on until the lake reaches the size; the next size appends days, never rewriting one. The same seed makes the same rows.
 
@@ -138,7 +147,7 @@ file and goes on until the lake reaches the size; the next size appends days, ne
 never a memory-backed filesystem, never inside the repository. The runner refuses to start under **150 GB free** there, stops when the
 disk falls under 20 GB free, and **deletes what it generated when the run ends** (`--keep` keeps it; `clean` deletes it later).
 
-**Serving it.** The server reads the lake as the kind `bench_trade` of domain `bench` (a pack declaring it, made from the JSON Lines by
+**Serving it.** The server reads the lake as the schema's table (`bench_task`; `bench_trade` for Banking's schema) of domain `bench` (a pack declaring it, made from the JSON Lines by
 `tools/packgen/pack_from_jsonl.py`, with `DRISHTI_DELTA_ROOT` at `<data-dir>/delta`), on the direct lake route; the three servers of a
 cluster read the same folder (shared storage). The one-node runs use a server with `drishti.pivot.cluster.enabled: false` on the same
 lake (`--single`).

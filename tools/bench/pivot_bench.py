@@ -13,8 +13,8 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The pivot engine's benchmark (docs/admin/BENCHMARK.md, section 16; docs/architecture/ARCHITECTURE.md section 26, section 21): synthetic trades
-generated as JSON Lines and loaded into Delta day by day, then the five views V1 to V5 against one server or three, cold and warm, without
+"""The pivot engine's benchmark (docs/admin/BENCHMARK.md, section 16; docs/architecture/ARCHITECTURE.md section 26, section 21): synthetic rows of a
+neutral schema (tools/bench/schemagen.py; ``--schema`` names another) generated as JSON Lines and loaded into Delta day by day, then the five views V1 to V5 against one server or three, cold and warm, without
 and with a rollup, and the report with the measured points and the larger sizes EXTRAPOLATED from them (labelled so, never as measured).
 
 Sizes (product owner, 2026-11-02: the machine's disk is limited): the lake grows 5 GB (warm-up), 25 GB, 75 GB (25 GB a node on three
@@ -25,13 +25,17 @@ from the measured 5, 25 and 75 GB points, labelled so, never presented as measur
     python3 tools/bench/pivot_bench.py plan --nodes 3
     # the warm-up lake of 5 GB under a folder on the data disk; refuses under 150 GB free, never under /tmp
     python3 tools/bench/pivot_bench.py generate --data-dir /data/drishti-bench/pivot --gb 5
-    # the views against the servers (the bench lake wired as the kind bench_trade, see BENCHMARK.md 16.2), cold then warm, no rollup
+    # the views against the servers (the bench lake wired as the schema's table, bench_task, see BENCHMARK.md 4.2), cold then warm, no rollup
     python3 tools/bench/pivot_bench.py run --servers http://10.0.0.11:18480,http://10.0.0.12:18480,http://10.0.0.13:18480 \\
         --token-file token.txt --gb 5 --nodes 3 --cache cold --rollups without --out results/pivot.jsonl
     # the tables for BENCHMARK.md, with the extrapolated sizes
     python3 tools/bench/pivot_bench.py report results/pivot.jsonl
     # everything at both sizes, then the generated data deleted (--keep keeps it)
     python3 tools/bench/pivot_bench.py all --data-dir /data/drishti-bench/pivot --nodes 3 --servers ... --token-file token.txt
+
+The rows come from a schema file (tools/bench/schemas/workplan.schema.json: tasks, teams, vendors; an application's own, such as Banking's
+``trades``, by name through DRISHTI_APP_HOME or by path): its ``bench`` section names the table, the key and date columns, the views V1 to V5
+and the rollup, so this file names no domain. ``--param name=value`` changes a schema's params (the vendors a task may name, for instance).
 
 Rules (BENCHMARK.md section 2.1): scratch on a disk, never a memory-backed folder (/tmp here is a tmpfs shared with RAM), never the
 repository's data/; one heavy job at a time; the machine otherwise idle. The runner deletes what it generated when it ends, unless --keep.
@@ -50,52 +54,44 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import schemagen  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_SCHEMA = "workplan"
 MIN_FREE_GB = 150
 WARM_UP_GB = 5                 # the first, small size: everything runs once on it before the main size
 MAX_GB_PER_NODE = 25           # the most one node reads when the nodes share the scan
 EXTRAPOLATED_GB = (100, 1_000, 3_000)
-SOURCE = "bench_trade"
-DOMAIN = "bench"
+SCHEMA = None                  # the schema in use (use_schema)
+KIND = SOURCE = DOMAIN = KEY = ""
+COLUMNS: list[str] = []
+VIEWS: dict = {}
+ROLLUP: dict = {}
+PARAMS: dict = {}              # the schema's params as changed by --param
 
-# 40 columns, Endur-style names; dimensions first, then measures
-DIMENSIONS = ["TRADE_ID", "BUSINESS_DATE", "TRADE_DATE", "VALUE_DATE", "MATURITY_DATE", "DESK", "BOOK", "LEGAL_ENTITY", "REGION",
-              "PRODUCT_GROUP", "PRODUCT_TYPE", "INSTRUMENT", "CURRENCY", "COUNTERPARTY", "CPTY_RATING", "CPTY_COUNTRY", "TRADER",
-              "STRATEGY", "TRADE_STATUS", "BUY_SELL"]
-MEASURES = ["NOTIONAL", "NOTIONAL_USD", "PRICE", "QUANTITY", "MTM", "MTM_USD", "PNL_1D", "PNL_MTD", "PNL_YTD", "DV01", "CS01", "VEGA",
-            "DELTA", "GAMMA", "FX_RATE", "TENOR_YEARS", "COUPON", "SPREAD_BP", "VERSION", "UPDATED_AT"]
-COLUMNS = DIMENSIONS + MEASURES
 
-DESKS = ["RATES-NY", "RATES-LDN", "FX-NY", "FX-LDN", "FX-TKY", "CREDIT-NY", "CREDIT-LDN", "EQUITY-NY", "EQUITY-HK", "COMMOD-HOU",
-         "EM-SAO", "XVA-LDN"]
-REGIONS = {"NY": "AMERICAS", "LDN": "EMEA", "TKY": "APAC", "HK": "APAC", "HOU": "AMERICAS", "SAO": "AMERICAS"}
-LES = ["LE-US", "LE-UK", "LE-DE", "LE-JP", "LE-HK"]
-PRODUCTS = {"RATES": ["IRS", "OIS", "FRA", "SWAPTION", "CAP"], "FX": ["FX_SPOT", "FX_FWD", "FX_SWAP", "FX_OPTION"],
-            "CREDIT": ["CDS", "BOND", "CDX"], "EQUITY": ["EQ_SWAP", "EQ_OPTION", "STOCK"], "COMMOD": ["COMM_SWAP", "COMM_FUT"],
-            "EM": ["NDF", "LOCAL_BOND"], "XVA": ["CVA_HEDGE"]}
-CCYS = ["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "HKD", "BRL", "MXN"]
-FX = {"USD": 1.0, "EUR": 1.08, "GBP": 1.27, "JPY": 0.0067, "CHF": 1.12, "CAD": 0.73, "AUD": 0.65, "HKD": 0.128, "BRL": 0.19, "MXN": 0.055}
-RATINGS = ["AAA", "AA", "A", "BBB", "BB", "B", "CCC"]
-COUNTRIES = ["US", "GB", "DE", "FR", "JP", "HK", "BR", "MX", "CA", "AU", "CH", "SG"]
-STATUSES = ["NEW", "LIVE", "LIVE", "LIVE", "AMENDED", "MATURED"]
+def use_schema(ref=DEFAULT_SCHEMA, params: dict | None = None):
+    """Selects the schema the benchmark generates and asks about: its ``bench`` section names the kind, the lake table (SOURCE) and domain,
+    the key, the views of section 21 (V5, a Python mergeable function, runs only where Python functions are on: P2) and the rollup."""
+    global SCHEMA, KIND, SOURCE, DOMAIN, KEY, COLUMNS, VIEWS, ROLLUP, PARAMS
+    SCHEMA = schemagen.load(ref)
+    b = SCHEMA.bench
+    if not b.get("kind") or b["kind"] not in SCHEMA.kinds:
+        raise SystemExit(f"pivot_bench: schema {SCHEMA.name} has no bench.kind naming one of its kinds")
+    KIND, DOMAIN, KEY = b["kind"], b.get("domain", "bench"), b.get("key") or SCHEMA.kinds[b["kind"]].key
+    SOURCE = SCHEMA.kinds[KIND].table
+    COLUMNS = SCHEMA.kinds[KIND].column_names()
+    VIEWS = b["views"]
+    ROLLUP = {"id": b["rollup"]["id"], "source": SOURCE, "grain": b["rollup"]["grain"], "functions": b["rollup"]["functions"]}
+    PARAMS = dict(params or {})
+    return SCHEMA
 
-# the views of section 21 (V5, a Python mergeable function, runs only where Python functions are on: P2)
-VIEWS = {
-    "V1": {"rows": ["DESK"], "columns": ["BUSINESS_DATE:month"], "values": [{"measure": "sum(NOTIONAL_USD)", "as": "Notional"}]},
-    "V2": {"rows": ["DESK"], "columns": ["BUSINESS_DATE:month"], "values": [{"measure": "sum(NOTIONAL_USD)", "as": "Notional"},
-                                                                         {"measure": "distinct(COUNTERPARTY)", "as": "Cptys"}]},
-    "V3": {"rows": ["DESK"], "columns": ["BUSINESS_DATE:month"], "values": [{"measure": "sum(NOTIONAL_USD)", "as": "Notional"},
-                                                                         {"measure": "percentile(PNL_1D, 0.99)", "as": "P99"}]},
-    "V4": {"rows": ["REGION", "LEGAL_ENTITY", "DESK", "PRODUCT_GROUP", "PRODUCT_TYPE", "CURRENCY"], "columns": [],
-           "values": [{"measure": "sum(NOTIONAL_USD)", "as": "Notional"}, {"measure": "count()", "as": "Trades"}], "expandTo": {"rows": 6}},
-    "V5": {"rows": ["DESK"], "columns": ["BUSINESS_DATE:month"], "values": [{"measure": "py.weighted_mean_return(PNL_1D, NOTIONAL_USD)",
-                                                                         "as": "WMR"}], "optional": True},
-}
-ROLLUP = {"id": "bench-desk-month-ccy", "source": SOURCE, "grain": ["DESK", "BUSINESS_DATE:month", "CURRENCY"],
-          "functions": ["sum(NOTIONAL_USD)", "count()", "distinct(COUNTERPARTY) ≈", "percentile(PNL_1D, 0.99) ≈"]}
+
+use_schema()
 
 
 # ---- safety: where data may go, and how much room there is ------------------------------------------------------------------------
@@ -149,54 +145,10 @@ def dir_bytes(d: Path) -> int:
 
 # ---- the data ----------------------------------------------------------------------------------------------------------------------
 
-def business_days(end: date, n: int) -> list[date]:
-    """n weekdays ending at end, oldest first (5 years: 1,260)."""
-    out, d = [], end
-    while len(out) < n:
-        if d.weekday() < 5:
-            out.append(d)
-        d -= timedelta(days=1)
-    return sorted(out)
-
-
-def trade_row(rng: random.Random, i: int, day: date, cpties: int) -> dict:
-    """One synthetic trade on one business date: the same seed and index give the same row (clustered by date, then desk)."""
-    desk = DESKS[i % len(DESKS)]
-    group = desk.split("-")[0]
-    ccy = CCYS[rng.randrange(len(CCYS))] if group != "FX" else rng.choice(["USD", "EUR", "GBP", "JPY"])
-    notional = round(10 ** rng.uniform(4, 8), 2)
-    mtm = round(rng.gauss(0, notional * 0.02), 2)
-    trade_date = day - timedelta(days=rng.randrange(0, 720))
-    tenor = round(rng.choice([0.25, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30]), 2)
-    cp = rng.randrange(cpties)
-    return {
-        "TRADE_ID": f"BT-{i:010d}", "BUSINESS_DATE": day.isoformat(), "TRADE_DATE": trade_date.isoformat(),
-        "VALUE_DATE": (trade_date + timedelta(days=2)).isoformat(),
-        "MATURITY_DATE": (trade_date + timedelta(days=int(tenor * 365))).isoformat(), "DESK": desk, "BOOK": f"{desk}-B{i % 7}",
-        "LEGAL_ENTITY": LES[i % len(LES)], "REGION": REGIONS[desk.split("-")[1]], "PRODUCT_GROUP": group,
-        "PRODUCT_TYPE": PRODUCTS[group][i % len(PRODUCTS[group])], "INSTRUMENT": f"{group}-{ccy}-{tenor}Y", "CURRENCY": ccy,
-        "COUNTERPARTY": f"CP-{cp:06d}", "CPTY_RATING": RATINGS[cp % len(RATINGS)], "CPTY_COUNTRY": COUNTRIES[cp % len(COUNTRIES)],
-        "TRADER": f"T{(i * 7) % 240:03d}", "STRATEGY": f"S{i % 31:02d}", "TRADE_STATUS": STATUSES[i % len(STATUSES)],
-        "BUY_SELL": "BUY" if i % 2 == 0 else "SELL",
-        "NOTIONAL": notional, "NOTIONAL_USD": round(notional * FX[ccy], 2), "PRICE": round(rng.uniform(80, 120), 4),
-        "QUANTITY": rng.randrange(1, 10_000), "MTM": mtm, "MTM_USD": round(mtm * FX[ccy], 2),
-        "PNL_1D": round(rng.gauss(0, notional * 0.001), 2), "PNL_MTD": round(rng.gauss(0, notional * 0.004), 2),
-        "PNL_YTD": round(rng.gauss(0, notional * 0.015), 2), "DV01": round(notional * tenor * 1e-4 * rng.uniform(0.8, 1.2), 2),
-        "CS01": round(notional * tenor * 1e-4 * rng.uniform(0, 0.5), 2) if group in ("CREDIT", "EM") else 0.0,
-        "VEGA": round(rng.gauss(0, notional * 1e-4), 2), "DELTA": round(rng.uniform(-1, 1), 4), "GAMMA": round(rng.uniform(0, 0.05), 5),
-        "FX_RATE": FX[ccy], "TENOR_YEARS": tenor, "COUPON": round(rng.uniform(0, 0.08), 5), "SPREAD_BP": round(rng.uniform(0, 600), 1),
-        "VERSION": 1 + i % 4, "UPDATED_AT": f"{day.isoformat()}T{(i % 24):02d}:{(i * 7) % 60:02d}:00Z",
-    }
-
-
-def write_day(path: Path, day: date, start: int, rows: int, seed: int, cpties: int) -> int:
-    """One business date's trades as gzipped JSON Lines; the rows of a day are its own seed, so days can be made in any order."""
-    rng = random.Random(seed * 1_000_003 + day.toordinal())
-    with gzip.open(path, "wt", encoding="utf-8", compresslevel=1) as f:
-        for i in range(start, start + rows):
-            f.write(json.dumps(trade_row(rng, i, day, cpties), separators=(",", ":")))
-            f.write("\n")
-    return rows
+def write_day(path: Path, day: date, start: int, rows: int, seed: int) -> int:
+    """One business date's rows of the schema's kind as gzipped JSON Lines (the generator of tools/bench/schemagen.py); the rows of a day
+    are its own seed, so days can be made in any order."""
+    return schemagen.write_jsonl(path, SCHEMA.rows(KIND, seed=seed, day=day, start=start, count=rows, params=PARAMS), gz=True)
 
 
 def load_day(jsonl_gz: Path, lake: Path, python: str) -> None:
@@ -204,8 +156,8 @@ def load_day(jsonl_gz: Path, lake: Path, python: str) -> None:
     plain = jsonl_gz.with_suffix("")                               # ingest_jsonl reads .jsonl
     with gzip.open(jsonl_gz, "rb") as src, open(plain, "wb") as dst:
         shutil.copyfileobj(src, dst, 1 << 20)
-    cmd = [python, str(ROOT / "tools" / "ingest_jsonl.py"), "--from", str(plain), "--domain", DOMAIN, "--kind", SOURCE, "--key", "TRADE_ID",
-           "--columns", ",".join(c for c in COLUMNS if c not in ("TRADE_ID",)), "--lake", str(lake),
+    cmd = [python, str(ROOT / "tools" / "ingest_jsonl.py"), "--from", str(plain), "--domain", DOMAIN, "--kind", SOURCE, "--key", KEY,
+           "--columns", ",".join(c for c in COLUMNS if c != KEY), "--lake", str(lake),
            "--mode", "overwrite-dates", "--batch-rows", "500000"]
     try:
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
@@ -213,9 +165,9 @@ def load_day(jsonl_gz: Path, lake: Path, python: str) -> None:
         plain.unlink(missing_ok=True)
 
 
-def generate(data_dir: Path, gb: float, seed: int = 20261102, years: int = 5, cpties: int = 250_000, rows_per_day: int = 0,
+def generate(data_dir: Path, gb: float, seed: int = schemagen.SEED, years: int = 5, rows_per_day: int = 0,
              python: str | None = None, min_free_gb: float = MIN_FREE_GB, log=print) -> dict:
-    """Trades until the lake holds about gb gigabytes (measured on disk after each day): days from 5 years back, each day's rows the same
+    """Rows of the schema until the lake holds about gb gigabytes (measured on disk after each day): days from 5 years back, each day's rows the same
     count, one day's file on disk at once. Returns what was made."""
     why = check_data_dir(data_dir, min_free_gb)
     if why:
@@ -224,10 +176,12 @@ def generate(data_dir: Path, gb: float, seed: int = 20261102, years: int = 5, cp
     lake.mkdir(parents=True, exist_ok=True)
     tmp.mkdir(parents=True, exist_ok=True)
     python = python or str(Path(os.environ.get("DRISHTI_PYTHON") or sys.executable))
-    days = business_days(date(2026, 10, 30), years * 252)
+    days = schemagen.business_days(date.fromisoformat(SCHEMA.dates.get("end", "2026-10-30")), years * 252)
     target = gb * 1e9
     state_file = data_dir / "generated.json"                          # a second, larger size appends days; never rewrites one
     state = json.loads(state_file.read_text()) if state_file.exists() else {"done": [], "rows": 0, "next": 0, "per_day": 0}
+    if state.get("schema", SCHEMA.name) != SCHEMA.name:
+        raise SystemExit(f"pivot_bench: {data_dir} holds the schema {state['schema']}, not {SCHEMA.name}: name another --data-dir, or clean it")
     per_day = rows_per_day or state["per_day"] or max(1_000, int(target / 130 / len(days)))   # ~130 bytes a row, corrected below
     made, start, t0 = state["rows"], state["next"], time.time()
     done = set(state["done"])
@@ -240,7 +194,7 @@ def generate(data_dir: Path, gb: float, seed: int = 20261102, years: int = 5, cp
         if shutil.disk_usage(data_dir).free / 1e9 < 20:
             raise SystemExit("pivot_bench: stopped: under 20 GB free while generating; the lake so far is kept for clean")
         f = tmp / f"{SOURCE}.{day.isoformat()}.jsonl.gz"       # <table>.<YYYY-MM-DD>: the load rules' name, its date the file's
-        made += write_day(f, day, start, per_day, seed, cpties)
+        made += write_day(f, day, start, per_day, seed)
         start += per_day
         load_day(f, lake, python)
         f.unlink(missing_ok=True)
@@ -248,7 +202,7 @@ def generate(data_dir: Path, gb: float, seed: int = 20261102, years: int = 5, cp
         if len(done) == 5 and not rows_per_day:                       # measured bytes a row: aim the remaining days at the target
             per_row = max(20.0, dir_bytes(lake) / max(1, made))
             per_day = max(1_000, int((target - dir_bytes(lake)) / per_row / max(1, len(days) - 5)))
-        state = {"done": sorted(done), "rows": made, "next": start, "per_day": per_day}
+        state = {"schema": SCHEMA.name, "done": sorted(done), "rows": made, "next": start, "per_day": per_day}
         state_file.write_text(json.dumps(state))
         if len(done) % 50 == 0:
             log(f"pivot_bench: {day} {made:,} rows, {dir_bytes(lake) / 1e9:.1f} GB of {gb:.0f} GB, {time.time() - t0:.0f} s")
@@ -430,13 +384,16 @@ def plan(nodes: int) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--schema", default=os.environ.get("DRISHTI_BENCH_SCHEMA", DEFAULT_SCHEMA),
+                    help="the data schema: a name (tools/bench/schemas/, else DRISHTI_APP_HOME's tools/bench/schemas/) or a file (default: workplan)")
+    ap.add_argument("--param", action="append", default=[], metavar="NAME=VALUE", help="a param of the schema, as JSON (before the command)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("plan", help="the run matrix and the disk it needs; nothing written")
     p.add_argument("--nodes", type=int, default=3)
-    g = sub.add_parser("generate", help="trades into a Delta lake under --data-dir")
+    g = sub.add_parser("generate", help="rows of the schema into a Delta lake under --data-dir")
     g.add_argument("--data-dir", type=Path, required=True)
     g.add_argument("--gb", type=float, default=WARM_UP_GB, help="the lake's size in GB (it grows to it: days appended)")
-    g.add_argument("--seed", type=int, default=20261102)
+    g.add_argument("--seed", type=int, default=schemagen.SEED)
     g.add_argument("--rows-per-day", type=int, default=0, help="fixed rows a day (default: aimed at the size)")
     g.add_argument("--python", help="the Python with deltalake and pyarrow (default DRISHTI_PYTHON, else this one)")
     r = sub.add_parser("run", help="the views against running servers, one configuration")
@@ -465,6 +422,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--keep", action="store_true", help="keep the generated lake")
     a.add_argument("--python")
     args = ap.parse_args(argv)
+    use_schema(args.schema, schemagen.parse_params(args.param))
 
     if args.cmd == "plan":
         print(plan(args.nodes))

@@ -1,0 +1,251 @@
+{
+  "schema_format": 1,
+  "schema": "workplan",
+  "copyright": "Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL: see the LICENSE file in the root of this repository.",
+  "description": "A neutral work-planning domain: teams, vendors, projects and the tasks they carry (a flat 40-column task table, a day at a time); the data the framework's benchmarks use, matching the workplan test pack (tasks, projects, teams, vendors).",
+  "params": {
+    "vendors": 250000,
+    "projects": 5000
+  },
+  "consts": {
+    "TEAMS": ["PLATFORM-NY", "PLATFORM-LDN", "DATA-NY", "DATA-LDN", "DATA-TKY", "DESIGN-NY", "DESIGN-LDN", "QA-NY", "QA-SYD", "RESEARCH-TOR", "OPS-BER", "SECURITY-LDN"],
+    "SITES": {"NY": "AMERICAS", "LDN": "EMEA", "TKY": "APAC", "SYD": "APAC", "TOR": "AMERICAS", "BER": "EMEA"},
+    "DEPARTMENTS": ["DEP-US", "DEP-UK", "DEP-DE", "DEP-JP", "DEP-AU"],
+    "TASK_TYPES": {"PLATFORM": ["FEATURE", "BUGFIX", "MIGRATION", "REFACTOR", "UPGRADE"], "DATA": ["PIPELINE", "MODEL", "REPORT", "CLEANUP"], "DESIGN": ["MOCKUP", "REVIEW", "RESEARCH"], "QA": ["REGRESSION", "SMOKE", "AUTOMATION"], "RESEARCH": ["STUDY", "SURVEY"], "OPS": ["DEPLOY", "PATCH"], "SECURITY": ["AUDIT"]},
+    "CCYS": ["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "HKD", "BRL", "MXN"],
+    "FX": {"USD": 1.0, "EUR": 1.08, "GBP": 1.27, "JPY": 0.0067, "CHF": 1.12, "CAD": 0.73, "AUD": 0.65, "HKD": 0.128, "BRL": 0.19, "MXN": 0.055},
+    "RATINGS": ["A", "BBB", "BB", "B", "C"],
+    "COUNTRIES": ["US", "GB", "DE", "FR", "JP", "IN", "BR", "MX", "CA", "AU", "CH", "SG"],
+    "STATUSES": ["PLANNED", "ACTIVE", "ACTIVE", "ACTIVE", "REVIEW", "DONE"],
+    "SECTORS": ["Hardware", "Design", "Software", "Services", "Logistics"]
+  },
+  "dates": {
+    "end": "2026-10-30"
+  },
+  "kinds": {
+    "team": {
+      "table": "bench_team",
+      "key": "TEAM_ID",
+      "rows": "len(TEAMS)",
+      "columns": [
+        {"name": "TEAM_ID", "type": "str", "gen": "TEAMS[i]"},
+        {"name": "NAME", "type": "str", "gen": "f'{TEAMS[i]} team'"},
+        {"name": "AREA", "type": "str", "gen": "split(TEAMS[i], '-')[0]"},
+        {"name": "REGION", "type": "str", "gen": "SITES[split(TEAMS[i], '-')[1]]"}
+      ]
+    },
+    "vendor": {
+      "table": "bench_vendor",
+      "key": "VENDOR_ID",
+      "rows": "vendors",
+      "columns": [
+        {"name": "VENDOR_ID", "type": "str", "gen": "f'VND-{i:06d}'"},
+        {"name": "NAME", "type": "str", "gen": "f'Vendor {i:06d}'"},
+        {"name": "RATING", "type": "str", "gen": "RATINGS[i % len(RATINGS)]"},
+        {"name": "COUNTRY", "type": "str", "gen": "COUNTRIES[i % len(COUNTRIES)]"},
+        {"name": "SECTOR", "type": "str", "gen": "SECTORS[i % len(SECTORS)]"}
+      ]
+    },
+    "project": {
+      "table": "bench_project",
+      "key": "PROJECT_ID",
+      "rows": "projects",
+      "columns": [
+        {"name": "PROJECT_ID", "type": "str", "gen": "f'PRJ-{i:05d}'"},
+        {"name": "NAME", "type": "str", "gen": "f'Project {i:05d}'"},
+        {"name": "TEAM", "type": "str", "gen": "TEAMS[i % len(TEAMS)]"},
+        {"name": "BUDGET", "type": "float", "gen": "round(10 ** uniform(5, 8), 2)"},
+        {"name": "CURRENCY", "type": "str", "gen": "CCYS[i % len(CCYS)]"}
+      ]
+    },
+    "task": {
+      "table": "bench_task",
+      "key": "TASK_ID",
+      "daily": true,
+      "rows_per_day": 1000,
+      "vars": [
+        {"name": "team", "type": "str", "gen": "TEAMS[i % len(TEAMS)]"},
+        {"name": "area", "type": "str", "gen": "split(team, '-')[0]"},
+        {"name": "ccy", "type": "str", "gen": "CCYS[randrange(len(CCYS))] if area != 'DATA' else choice(['USD', 'EUR', 'GBP', 'JPY'])"},
+        {"name": "estimate", "type": "float", "gen": "round(10 ** uniform(4, 8), 2)"},
+        {"name": "cost", "type": "float", "gen": "round(gauss(0, estimate * 0.02), 2)"},
+        {"name": "created", "type": "date", "gen": "add_days(day, -randrange(0, 720))"},
+        {"name": "weeks", "type": "float", "gen": "round(choice([0.25, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30]), 2)"},
+        {"name": "vendor", "type": "int", "gen": "randrange(vendors)"},
+        {"name": "project", "type": "int", "gen": "randrange(projects)"}
+      ],
+      "columns": [
+        {"name": "TASK_ID", "type": "str", "gen": "f'WK-{i:010d}'"},
+        {"name": "BUSINESS_DATE", "type": "date", "gen": "day"},
+        {"name": "CREATED_DATE", "type": "date", "gen": "created"},
+        {"name": "START_DATE", "type": "date", "gen": "add_days(created, 2)"},
+        {"name": "DUE_DATE", "type": "date", "gen": "add_days(created, int(weeks * 7))"},
+        {"name": "TEAM", "type": "str", "gen": "team"},
+        {"name": "SQUAD", "type": "str", "gen": "f'{team}-Q{i % 7}'"},
+        {"name": "DEPARTMENT", "type": "str", "gen": "DEPARTMENTS[i % len(DEPARTMENTS)]"},
+        {"name": "REGION", "type": "str", "gen": "SITES[split(team, '-')[1]]"},
+        {"name": "AREA", "type": "str", "gen": "area"},
+        {"name": "TASK_TYPE", "type": "str", "gen": "TASK_TYPES[area][i % len(TASK_TYPES[area])]"},
+        {"name": "WORK_ITEM", "type": "str", "gen": "f'{area}-{ccy}-{weeks}W'"},
+        {"name": "CURRENCY", "type": "str", "gen": "ccy"},
+        {"name": "VENDOR", "type": "str", "gen": "f'VND-{vendor:06d}'"},
+        {"name": "VENDOR_RATING", "type": "str", "gen": "RATINGS[vendor % len(RATINGS)]"},
+        {"name": "VENDOR_COUNTRY", "type": "str", "gen": "COUNTRIES[vendor % len(COUNTRIES)]"},
+        {"name": "OWNER_ID", "type": "str", "gen": "f'OWN-{(i * 7) % 240:03d}'"},
+        {"name": "STATUS", "type": "str", "gen": "STATUSES[i % len(STATUSES)]"},
+        {"name": "PRIORITY", "type": "str", "gen": "'HIGH' if i % 2 == 0 else 'NORMAL'"},
+        {"name": "ESTIMATE", "type": "float", "gen": "estimate"},
+        {"name": "ESTIMATE_USD", "type": "float", "gen": "round(estimate * FX[ccy], 2)"},
+        {"name": "RATE", "type": "float", "gen": "round(uniform(80, 120), 4)"},
+        {"name": "UNITS", "type": "int", "gen": "randrange(1, 10000)"},
+        {"name": "COST", "type": "float", "gen": "cost"},
+        {"name": "COST_USD", "type": "float", "gen": "round(cost * FX[ccy], 2)"},
+        {"name": "ACTUAL_1D", "type": "float", "gen": "round(gauss(0, estimate * 0.001), 2)"},
+        {"name": "ACTUAL_MTD", "type": "float", "gen": "round(gauss(0, estimate * 0.004), 2)"},
+        {"name": "ACTUAL_YTD", "type": "float", "gen": "round(gauss(0, estimate * 0.015), 2)"},
+        {"name": "RISK_SCORE", "type": "float", "gen": "round(estimate * weeks * 1e-4 * uniform(0.8, 1.2), 2)"},
+        {"name": "PENALTY", "type": "float", "gen": "round(estimate * weeks * 1e-4 * uniform(0, 0.5), 2) if area in ('OPS', 'SECURITY') else 0.0"},
+        {"name": "VARIANCE", "type": "float", "gen": "round(gauss(0, estimate * 1e-4), 2)"},
+        {"name": "COMPLETION", "type": "float", "gen": "round(uniform(-1, 1), 4)"},
+        {"name": "SLIPPAGE", "type": "float", "gen": "round(uniform(0, 0.05), 5)"},
+        {"name": "FX_RATE", "type": "float", "gen": "FX[ccy]"},
+        {"name": "DURATION_WEEKS", "type": "float", "gen": "weeks"},
+        {"name": "DISCOUNT", "type": "float", "gen": "round(uniform(0, 0.08), 5)"},
+        {"name": "MARGIN_BP", "type": "float", "gen": "round(uniform(0, 600), 1)"},
+        {"name": "VERSION", "type": "int", "gen": "1 + i % 4"},
+        {"name": "UPDATED_AT", "type": "ts", "gen": "f'{iso(day)}T{i % 24:02d}:{(i * 7) % 60:02d}:00Z'"},
+        {"name": "PROJECT", "type": "str", "gen": "f'PRJ-{project:05d}'"}
+      ]
+    }
+  },
+  "relations": [
+    {
+      "from": "task.TEAM",
+      "to": "team.TEAM_ID"
+    },
+    {
+      "from": "task.VENDOR",
+      "to": "vendor.VENDOR_ID"
+    },
+    {
+      "from": "task.PROJECT",
+      "to": "project.PROJECT_ID"
+    },
+    {
+      "from": "project.TEAM",
+      "to": "team.TEAM_ID"
+    }
+  ],
+  "bench": {
+    "kind": "task",
+    "domain": "bench",
+    "source": "bench_task",
+    "key": "TASK_ID",
+    "date": "BUSINESS_DATE",
+    "views": {
+      "V1": {
+        "rows": [
+          "TEAM"
+        ],
+        "columns": [
+          "BUSINESS_DATE:month"
+        ],
+        "values": [
+          {
+            "measure": "sum(ESTIMATE_USD)",
+            "as": "Estimate"
+          }
+        ]
+      },
+      "V2": {
+        "rows": [
+          "TEAM"
+        ],
+        "columns": [
+          "BUSINESS_DATE:month"
+        ],
+        "values": [
+          {
+            "measure": "sum(ESTIMATE_USD)",
+            "as": "Estimate"
+          },
+          {
+            "measure": "distinct(VENDOR)",
+            "as": "Vendors"
+          }
+        ]
+      },
+      "V3": {
+        "rows": [
+          "TEAM"
+        ],
+        "columns": [
+          "BUSINESS_DATE:month"
+        ],
+        "values": [
+          {
+            "measure": "sum(ESTIMATE_USD)",
+            "as": "Estimate"
+          },
+          {
+            "measure": "percentile(ACTUAL_1D, 0.99)",
+            "as": "P99"
+          }
+        ]
+      },
+      "V4": {
+        "rows": [
+          "REGION",
+          "DEPARTMENT",
+          "TEAM",
+          "AREA",
+          "TASK_TYPE",
+          "CURRENCY"
+        ],
+        "columns": [],
+        "values": [
+          {
+            "measure": "sum(ESTIMATE_USD)",
+            "as": "Estimate"
+          },
+          {
+            "measure": "count()",
+            "as": "Tasks"
+          }
+        ],
+        "expandTo": {
+          "rows": 6
+        }
+      },
+      "V5": {
+        "rows": [
+          "TEAM"
+        ],
+        "columns": [
+          "BUSINESS_DATE:month"
+        ],
+        "values": [
+          {
+            "measure": "py.weighted_mean_return(ACTUAL_1D, ESTIMATE_USD)",
+            "as": "WMR"
+          }
+        ],
+        "optional": true
+      }
+    },
+    "rollup": {
+      "id": "bench-team-month-ccy",
+      "grain": [
+        "TEAM",
+        "BUSINESS_DATE:month",
+        "CURRENCY"
+      ],
+      "functions": [
+        "sum(ESTIMATE_USD)",
+        "count()",
+        "distinct(VENDOR) ≈",
+        "percentile(ACTUAL_1D, 0.99) ≈"
+      ]
+    }
+  }
+}

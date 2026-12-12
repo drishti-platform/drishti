@@ -234,13 +234,15 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     at = page.evaluate(MARK, ["column-1", "DESK-FX"])
     assert at, page.evaluate(CHART, "column-1")
     page.mouse.move(at["x"], at["y"])
-    tip = page.locator('.bi-tip-pop[data-tooltip-page="tip1"]')                    # the tooltip page over the hovered bar, filtered to it
+    page.mouse.click(at["x"], at["y"])                                             # a tap on the bar selects it and opens its tooltip page as a card (Elements' markCard); hovering alone opens nothing
+    tip = page.locator('.dv-card[data-card="tip1"]')
     expect(tip).to_be_visible(timeout=60000)
-    page.wait_for_function("() => { const v = document.querySelector('.bi-tip-pop [data-visual=\"card-1\"] .bi-card-value'); return v && v.getAttribute('data-value') !== ''; }", timeout=60000)
-    assert int(float(tip.locator('[data-visual="card-1"] .bi-card-value').get_attribute("data-value"))) == len([t for t in rows if t["desk"] == "DESK-FX"])
-    page.mouse.click(at["x"], at["y"])
+    page.wait_for_function("() => { const c = document.querySelector('.dv-card[data-card=\\"tip1\\"] .dv-card-body'); return c && !c.hasAttribute('aria-busy') && c.textContent.trim() !== ''; }", timeout=60000)
+    fx = len([t for t in rows if t["desk"] == "DESK-FX"])
+    assert str(fx) in tip.locator(".dv-card-body").inner_text().replace(",", "")        # the server's number for this desk
+    expect(tip.locator('[data-card-action="close"]')).to_have_count(1)
     expect(page.locator('[data-chip="selection"]')).to_have_count(1)
-    page.mouse.move(5, 5)                                                          # the pointer leaves the bar: the tooltip page closes
+    page.keyboard.press("Escape")                                                  # Escape closes the card and keeps the selection
     expect(tip).to_have_count(0, timeout=60000)
     settled(page)
     assert card_value(page, "card-1") == len([t for t in rows if t["desk"] == "DESK-FX"])

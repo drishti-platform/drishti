@@ -58,6 +58,7 @@
   <link rel="stylesheet" href="{{ BASE }}/static/css/drishti_touch.css?v={{ ASSET_V }}">
   <link rel="stylesheet" href="{{ BASE }}/static/css/drishti_server-watch.css?v={{ ASSET_V }}">
   <link rel="stylesheet" href="{{ BASE }}/static/css/drishti_phone.css?v={{ ASSET_V }}">
+  <link rel="stylesheet" href="{{ BASE }}/static/css/drishti_phone-bar.css?v={{ ASSET_V }}">{# the phone top bar: one slim row and two sheets #}
   <link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/css/drishti_resize.css?v={{ ASSET_V }}">
   <link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/css/drishti_chips.css?v={{ ASSET_V }}">
   <link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/css/drishti_states.css?v={{ ASSET_V }}">
@@ -91,6 +92,7 @@
   <script src="{{ BASE }}/static/js/drishti_colfilter.js?v={{ ASSET_V }}"></script>
   <script src="{{ BASE }}/static/js/drishti_tables.js?v={{ ASSET_V }}"></script>
   <script src="{{ BASE }}/static/js/drishti_phone.js?v={{ ASSET_V }}"></script>
+  {% if me %}<script src="{{ BASE }}/static/js/drishti_phone-bar.js?v={{ ASSET_V }}"></script>{% endif %}{# the phone top bar's sheets #}
   <script src="{{ BASE }}/static/js/drishti_settled.js?v={{ ASSET_V }}"></script>{# Drishti.settled(): the page-settled signal browser tests wait on; inert until asked #}
   <script src="{{ BASE }}/static/js/drishti_module-gone.js?v={{ ASSET_V }}"></script>{# a module page told when its module goes (KERNEL_AND_MODULES.md 12.4) #}
   {% if me %}{% include "modules/_scripts.html" %}<script src="{{ BASE }}/static/js/drishti_module-switcher.js?v={{ ASSET_V }}"></script>{% endif %}{# drishti-modules and the switcher in the top bar #}

@@ -51,7 +51,7 @@ class ViewCopiesTest {
     void theRecordsAreAsTheCopiesKnowThem() {
         assertThat(PanelData.Row.class.getRecordComponents()).hasSize(11);
         assertThat(PanelData.Table.class.getRecordComponents()).hasSize(13);
-        assertThat(ViewModel.Cell.class.getRecordComponents()).hasSize(12);
+        assertThat(ViewModel.Cell.class.getRecordComponents()).hasSize(15);
         assertThat(ViewModel.PanelView.class.getRecordComponents()).hasSize(25);
         assertThat(ViewModel.class.getRecordComponents()).hasSize(23);
     }
@@ -71,7 +71,7 @@ class ViewCopiesTest {
 
     @Test
     void aRetouchedCellKeepsItsSubItsMarkAndItsMask() throws Exception {
-        ViewModel.Cell cell = new ViewModel.Cell("L", "T", "good", null, true, "$.p", "ev", SET, ON, new ViewModel.Masked("why"), "sub", null);
+        ViewModel.Cell cell = new ViewModel.Cell("L", "T", "good", null, true, "$.p", "ev", SET, ON, new ViewModel.Masked("why"), "sub", null, 0.5, 0.25, "up");
         ViewModel.Cell copy = ViewCopies.retouched(cell, "inactive", null);
         assertThat(copy.tone()).isEqualTo("inactive");
         assertThat(copy.sub()).isEqualTo("sub");

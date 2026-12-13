@@ -101,3 +101,17 @@ items:
     release: "not scheduled"
     treatment: under-construction
     contracts: ["docs/architecture/ARCHITECTURE.md#3212-super-scale-design-not-built"]
+
+  - id: lakehouse-catalog-readers
+    what: engine
+    about: "Reading a lakehouse beyond storage paths: Delta by Unity Catalog name (catalog.schema.table, credential vending, grants), Delta Sharing, and plain tables without the id/doc shape read directly; today a Delta table is read by storage path, or as Iceberg through the catalog's REST endpoint, or through a Drishti-shaped copy"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/DATA_LAKE_GUIDE.md#102-not-supported"]
+
+  - id: public-sector-further-sources
+    what: engine
+    about: "Further public-sector feeds: the IMF (internal only), UN SDG and population data, ECB and Bank of England statistics, the BIS, BLS, BEA and Census, Eurostat, US Treasury Fiscal Data, USAspending, FDIC and FFIEC, OSFI returns, the CFPB; each would join as a feed of an existing pack or a new pack of the module"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/WORLD_DATA_GUIDE.md#2010-later-sources"]

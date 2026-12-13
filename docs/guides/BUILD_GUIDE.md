@@ -554,7 +554,7 @@ Exit code `1`. A mistake in the Sutra itself fails `sutra lint`, with the line:
 
 ```text
 PROBLEM config/packs/helpdesk/sutras/ticket.v1.sutra.yaml
-config/packs/helpdesk/sutras/ticket.v1.sutra.yaml:30 DRS-2021 unknown panel kind 'ladderr'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map
+config/packs/helpdesk/sutras/ticket.v1.sutra.yaml:30 RCH-2021 unknown panel kind 'ladderr'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map, grid, tree, chart, live, treemap, bullet, form
 ```
 
 Every testing command and convention is in [section 24](#24-testing-expectyaml-sutra-lint-sutra-test-and-pack-check).
@@ -610,8 +610,8 @@ routes:
 ```
 
 and `TICKET_IDS: { kind: ticket, label: Ticket }` under `graph.fields`, so the members show as links, and
-`agent-load: [TICKET_COUNT, HOURS_OPEN, OLDEST_HOURS]` under `columns`. Save and wait for the reload: the server writes
-`config/connectors/agent-totals.yaml` from the template ([section 4.8](#48-connectors-the-pack-names-them-the-site-owns-them)) and computes the kind.
+`agent-load: [TICKET_COUNT, HOURS_OPEN, OLDEST_HOURS]` under `columns`. Save and wait for the reload: the connector `agent-totals` runs as the pack's template
+([section 4.8](#48-connectors-the-pack-names-them-the-site-owns-them)) and computes the kind.
 Type `LOAD AGT-07`:
 
 ```bash
@@ -698,9 +698,7 @@ routes:
   ticket: helpdesk-store            # tickets are read from this connector first
 ```
 
-Save. When the pack reloads the server writes `config/connectors/helpdesk-store.yaml` from the template, starting with the line
-`# Generated at first start from the connector template of pack 'helpdesk'. Edit it freely: an edited file is never overwritten; an unedited one follows the pack's template at an upgrade.`
-and a stamp line. Check the connector, then open `TKT TKT-2001`:
+Save. When the pack reloads, `helpdesk-store` runs as the pack's template; no file is written to `config/connectors/`. Check the connector, then open `TKT TKT-2001`:
 
 ```bash
 curl -s $B/sources | python3 -c 'import json,sys; [print(s["name"], s["kinds"], s["health"]) for s in json.load(sys.stdin)["sources"] if s["name"]=="helpdesk-store"]'
@@ -722,16 +720,16 @@ exported ticket together:
 The derived `LOAD` kind reads tickets through the normal routing, so it counts the exported ones too (at its next `refresh`). Three things worth
 knowing before you point a connector at real files:
 
-- **The template is used once.** Changing `helpdesk-store` in `pack.yaml` afterwards does not touch the file already written. Edit the file, or put
-  withdraw what you saved in Admin: `drishti.py connector reset helpdesk-store` (or *Reset to pack default* in Admin → Connectors); the template and your own site file
-  decide again and the withdrawn text stays in the connector's history.
+- **The site's keys win, the template supplies the rest.** A site file `config/connectors/helpdesk-store.yaml` or an Admin edit holds only the keys
+  it changes, so a change to the template in `pack.yaml` reaches every key the site did not override. To withdraw what was saved in Admin, run
+  `drishti.py connector reset helpdesk-store` (or *Reset* in Admin → Connectors); the template and the site file decide again and the withdrawn text stays in the connector's history.
 - **A dated file is the whole day.** For a business date that has a `<date>/ticket.jsonl`, that file alone answers; an undated
   `<domain>/ticket.jsonl` serves only the dates that have no dated file.
 - **A line without the id is skipped and counted**, and Health says so: `UP (1 unreadable line in 2026-10-16/ticket.jsonl (line 1: no id
   ("id" in a row, or the id-field "id" in a plain document)))` is what a missing `id-field` looks like.
 
 For a database, a lake, Kafka or S3 only the `plugin` and `settings` change; see the connector pages. A site can point the connector elsewhere
-without touching the pack: edit `root:` in `config/connectors/helpdesk-store.yaml` (or in Admin → Connectors), and the running server restarts
+without touching the pack: put `root:` in a site file `config/connectors/helpdesk-store.yaml` (or edit it in Admin → Connectors), and the running server restarts
 that one connector. The finished example pack in the repository leaves this step out, so that it needs no data folder.
 
 ### 3.18 Step 17: check it, and publish it
@@ -952,9 +950,9 @@ loading. A Sutra's tables opt in on their own (`pivot:` on the panel).
 
 ### 4.5 Reserved command words
 
-The console owns six command words: `BI`, `RUPAKA` (its alias), `FORM`, `FUNC`, `WHAT` and `DATAMAP`. A pack may not define a mnemonic with any of
-those names, in any case: the pack loader refuses it (`pack 'x' defines the mnemonic 'BI', which is a reserved command word (BI, DATAMAP, FORM,
-FUNC, RUPAKA, WHAT): choose another`) and `drishti.py pack check` fails the same way.
+The console owns ten command words: `ADMIN`, `BI`, `DATA`, `DATAMAP`, `EXPORT`, `FORM`, `FUNC`, `MODULE`, `RUPAKA` (the alias of `BI`) and `WHAT`. A pack may not
+define a mnemonic with any of those names, in any case: the pack loader refuses it (`pack 'x' defines the mnemonic 'BI', which is a reserved command
+word (ADMIN, BI, DATA, DATAMAP, EXPORT, FORM, FUNC, MODULE, RUPAKA, WHAT): choose another`) and `drishti.py pack check` fails the same way.
 
 ### 4.6 `form`: the search form of a kind
 
@@ -1723,7 +1721,7 @@ data stays in the lake. When the engine is built, remove the item in the change 
 
 You have **JSON Lines files** (a set of records, one file per source system or one per day) and want a pack: its kinds, one
 screen (Sutra) per kind or per combination of discriminator columns, its data binding, tests and a module to deploy. **Create → New pack**
-(`/build/pack/designer`; the old `/build/pack/new` redirects to it) is a workspace for that, with the same engine as the command line
+(`/build/pack/designer`) is a workspace for that, with the same engine as the command line
 (`drishti.py pack new`): the files go up to the server, **every record is read there**, and what it finds is shown at once.
 
 ```text
@@ -1819,7 +1817,7 @@ made a **child kind**: `LINES` of `order` becomes the kind `order-line`, one row
 | its **promoted columns** | the link first, then the element's own fields, as for any kind | `ORDER_ID`, `LINE_ID`, `CURRENCY`, `QUANTITY` |
 | its **own table** | written by the same loader in the same run, beside the parent, under the parent's business date | `<files root>/<pack>/2026-11-03/order-line.jsonl`, `<lake>/<pack>/order-line/` |
 | its **own Sutra** | one entity screen per line, its `ORDER_ID` a link back to the order (beside the title and on F7) | `order-line-default` |
-| a **BI relationship** | a model in the site's `tables/<pack>/` relating every line to its order, many-to-one and both ways | section 5.3 of the [Reports guide](bi/TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins) |
+| a **BI relationship** | a model in the site's `tables/<pack>/` relating every line to its order, many-to-one and both ways | section 1.3 of [TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins) |
 
 The parent is unchanged: it keeps the whole array in its document and its screen still shows it as a sub-table.
 
@@ -2272,7 +2270,7 @@ graph:
     REGION: {kind: orders-region, label: Region}
 ```
 
-The pack also carries one Sutra for each type and each page kind, anonymised samples and tests, and `config/bi/` (9.7).
+The pack also carries one Sutra for each type and each page kind, anonymised samples and tests; the BI model of 9.7 goes to the site's tables folder (`drishti.tables.root`, `config/tables/<domain>/`).
 
 ### 9.4 Load the data (Admin → Packs → book → Load data)
 
@@ -2341,7 +2339,7 @@ For analysis the pack ships a **BI model** with a table of the table layer for e
 counted by its order's customer ([README.md](bi/README.md)):
 
 ```yaml
-# config/bi/models/book-orders.model.yaml (shortened)
+# config/tables/book/book-orders.model.yaml, in the site's tables folder (shortened)
 rachana: 3
 model: book-orders
 tables:
@@ -2429,15 +2427,15 @@ does not carry (a figure that is always null, a list that is always empty).
   the lake is partitioned by `business_date`. Documents without the date are reported and left out; kinds without `--date` are served from `samples/`.
 - **`--store files --files-root DIR`** writes the File layout (`DIR/<pack>/<date>/<kind>.jsonl`, served with `DRISHTI_FILES_ROOT=DIR`) instead of a lake.
   `--force` overwrites an existing `--out`.
-- **New days later:** `drishti.py data ingest --from new/ticket.jsonl --pack config/packs/my-pack --lake lake/` replaces only the dates in the input
-  (`--mode overwrite-dates`, the default; `append` adds, `replace` rewrites the table; `--dry-run` prints counts per kind and date); a running server
+- **New days later:** `drishti.py data ingest --from new/ticket.jsonl --pack config/packs/my-pack --lake lake/` adds the documents
+  (`--mode append`, the default for Delta and files; `overwrite-dates` replaces only the dates in the input, the only mode of `--store iceberg`; `replace` rewrites the table; `--dry-run` prints counts per kind and date); a running server
   picks the new data up at its next refresh, or at once with the data-load signal. For large exports, `drishti.py lake build` streams the input with
   flat memory ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
 - **New data, new shapes:** `drishti.py pack regenerate` drafts Sutras, About text and tests from the new data and three-way merges them into the pack
   against `generated/`, keeping your edits.
 - **Version rule.** `version:` is **X.Y.Z** (optionally `-pre-release` and `+build`, such as `2.0.0-rc.1`); `pack bundle`, `pack make --version`,
   Create → New pack and the server's deploy check refuse anything else. For your own JSON Lines files the New pack page's default source is the **File
-  connector** (its generated template tells you to set `root`).
+  connector** (set its `root`).
 
 ### 10.1 After `pack make`: the folder, verify, preview, deploy, history and rollback
 
@@ -2718,7 +2716,7 @@ You should see `identity [('Name', 'Aruba'), ('Capital', 'Oranjestad')]`.
 
 ![The YAML tab with a refused edit: the Problems tab names the code, the line and the reason](img/sutras/s01-yaml-problems.jpg)
 
-If the text has a problem, the **Problems** tab lists each one with its code, line and reason (`DRS-2021 line 7: unknown panel kind 'chart'`); click one
+If the text has a problem, the **Problems** tab lists each one with its code, line and reason (`DRS-2021 line 7: unknown panel kind 'ladderr'`); click one
 to jump to the line, and the design keeps its last good Sutra. The preview call answers `422` with the same list
 ([section 27](#27-common-mistakes-and-their-messages)).
 
@@ -3221,7 +3219,9 @@ kind by what you need to show:
 
 The other chart kinds work like those of section 14: `waterfall`, `histogram`, `scatter`, `candlestick` (daily bars), `graph`, `pivot`, `metric` and `map`. To see
 them working together, open an [example](examples/README.md) in the workbench, or the shipped Sutras: `world-economy`'s `economy` (a map, lines and bars) and
-`country-group` (controls), `market_data`'s vol surfaces. A new panel kind of your own: [Developing a panel kind](RACHANA_REFERENCE.md#developing-a-panel-kind).
+`country-group` (controls), `market_data`'s vol surfaces. A new panel kind of your own: [Developing a panel kind](RACHANA_REFERENCE.md#developing-a-panel-kind). The Rachana language names seven more kinds
+(`grid`, `tree`, `chart`, `live`, `treemap`, `bullet`, `form`), which `sutra lint` accepts and lists in its *unknown panel kind* message; they are described in the
+vendored [Rachana panel kinds](../products/rachana/v1.8.0/docs/PANEL_KINDS.md).
 
 ## 20. Reading other entities: `source:`
 
@@ -3366,7 +3366,7 @@ button reproduces the screen; `remember: user` keeps the last choice in the brow
 a kind (`FORM world-economy <GO>`) is not a Sutra feature: it is the pack's `form:` section ([section 4.6](#46-form-the-search-form-of-a-kind)).
 
 **When a Sutra is not enough.** A Sutra is a fixed layout everyone sees. For a one-off question about the screen in front of you, `Alt+C` opens Calc,
-Python in the browser with the view's document and tables loaded ([USER_GUIDE.md](bi/CALC.md)); for questions across many
+Python in the browser with the view's document and tables loaded ([CALC.md](bi/CALC.md)); for questions across many
 entities, use BI ([NOTEBOOK_AND_PYTHON.md](bi/NOTEBOOK_AND_PYTHON.md)).
 
 ## 23. Sutra and inference together
@@ -3432,10 +3432,9 @@ Publish the JUnit files with your CI's report step. A Sutra whose panels read ot
 run (`DRISHTI_PACKS=…` in the job). The Build workbench writes the same layout when you export a fragment, so an exported fragment passes `sutra test`
 unchanged.
 
-**In this repository's build.** Every shipped pack is checked on every build: the loader's rules and every pair of shipped packs loading together
-(`PackLoaderTest`, `AllShippedPacksTest`), every pack's Sutras parsing with unique `name@version` (`PackSutrasTest`), `sutra test` over every pack with a
-`tests/` folder (`SutraCliTest`), every Sutra surviving missing fields, wrong types and flipped shapes (`ImperfectDataTest`), every advertised example
-command opening a full view (`DomainPacksTest`), every shipped BI item reading only what the packs serve
+**In this repository's build.** Every shipped pack is checked on every build: the loader's rules
+(`PackLoaderTest`), every pack's Sutras parsing with unique `name@version` (`PackSutrasTest`), `sutra test` over every pack with a
+`tests/` folder (`SutraCliTest`), every Sutra surviving missing fields, wrong types and flipped shapes (`ImperfectDataTest`), every shipped BI item reading only what the packs serve
 (`ShippedExamplesPacksTest`), every documented example previewing (`ExamplePreviewTest`, `ConnectorExamplesTest`), the generators' `--check`, and the
 copyright header (`LicenseHeaderTest`). Running them is in [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md). A pack of your own outside this repository gets the
 same guarantees from `pack check` in its CI and the checklist on a scratch server.
@@ -3587,7 +3586,8 @@ Before you propose a Sutra:
 
 All the problems of a file are reported at once. `sutra lint` and the server log give `<file>:<line> <code> <message>`; the workbench lists them as
 `<code> line <n>: <message>`, and `GET /api/v1/sutras/problems` as a map from file to problems with line and column. Every message below is what
-`sutra lint` printed for the mistake. The full list of codes is in the [reference](RACHANA_REFERENCE.md#problem-codes).
+`sutra lint` printed for the mistake. The server, the workbench and `GET /api/v1/sutras/problems` write the codes of the Rachana language as `DRS-`;
+`sutra lint` and `sutra test` print the same number with Rachana's own prefix (`RCH-2021` for `DRS-2021`). The full list of codes is in the [reference](RACHANA_REFERENCE.md#problem-codes).
 
 | You wrote | You see | Fix |
 |---|---|---|
@@ -3598,7 +3598,7 @@ All the problems of a file are reported at once. `sutra lint` and the server log
 | no `match:` | `DRS-2010 missing 'match' mapping with at least 'kind'` | `match: { kind: economy }` |
 | `pannels:` | `DRS-2011 unknown key 'pannels' in top level` | `panels:` |
 | `version:` written twice | `DRS-2033 duplicate key 'version' (first written at line 3): YAML would keep only the last, so write each key once` | one of each key |
-| `kind: chart` | `DRS-2021 unknown panel kind 'chart'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map` | `kind: line` |
+| `kind: ladderr` | `DRS-2021 unknown panel kind 'ladderr'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map, grid, tree, chart, live, treemap, bullet, form` | `kind: ladder`; the first 22 kinds of that list are the ones this guide and the reference document ([section 19](#19-the-panel-kinds)) |
 | a `table` without `rows` | `DRS-2022 'table' panel 'sets' needs option 'rows'` | add `rows: $.SECTORS` |
 | `limit: 5` on a `ladder` | `DRS-2023 option 'limit' is not valid for 'ladder' panels` | use a `table`, or drop `limit` |
 | `body:` on a `kv` | `DRS-2023 only 'tabs' panels take a 'body'` | make it `kind: tabs` with `each:` |
@@ -3606,7 +3606,7 @@ All the problems of a file are reported at once. `sutra lint` and the server log
 | `key: F3` on a panel and in `keys:` too | `DRS-2025 function key F3 is used twice` | one key per action |
 | `key: F13` | `DRS-2025 'F13' is not a function key (F1-F12)` | `F2`–`F12` |
 | nine strip items | `DRS-2026 the strip holds at most 8 figures, found 9` | move some into a `kv` panel |
-| `area: left` | `DRS-2027 area must be 'main' or 'right'` | `area: right` |
+| `area: left` | `DRS-2027 area 'left' is not 'main' or 'right': name areas in layout.areas first` | `area: right`, or name the area under `layout.areas` |
 | `span: 13` | `DRS-2030 span must be a whole number from 1 to 12 (columns of the 12-column grid), not '13'` | `span: 12` (or leave it out) |
 | `pivot: { rows: [REGION] }` on a table with columns `@.ID` and `@.SHARE` | `DRS-2031 pivot rows name 'REGION', which is not one of its fields (ID, SHARE)` | use a name the message lists, or add the field to `fields` |
 | `{ id: group, kind: graph, title: Group, regions and income groups, … }` | `DRS-2023 option 'regions and income groups' is not valid for 'graph' panels` (in `{ }` a comma ends the value) | quote it: `title: "Group, regions and income groups"` |
@@ -3619,8 +3619,8 @@ All the problems of a file are reported at once. `sutra lint` and the server log
 | `economy-mine.v1.sutra.md` (a Markdown Sutra) | `DRS-2004 Markdown Sutras are no longer read (Sutras are YAML): convert it with python3 tools/rachana/md_to_yaml.py … --delete` | run the converter |
 | `economy-mine.yaml` in a Sutra folder | `DRS-2004 a Sutra file is named <name>.v<N>.sutra.yaml; rename economy-mine.yaml` | `economy-mine.v1.sutra.yaml` |
 | `bind: "size($.SECTORS, 'SHARE')"` | `DRS-2101 expression 'size($.SECTORS, 'SHARE')': size takes 1 argument(s), got 2 at 0` | `sum($.SECTORS, 'SHARE')` |
-| `bind: "round(@.SHARE)"` | `DRS-2101 expression 'round(@.SHARE)': unknown function 'round'; known: abs, ceiling, clamp, … (alphabetical) at 0` | `fmt: amount0` rounds for display; `round_up`, `round_down` or `mround` for a value |
-| `title: "Sets ${size($.SECTORS)"` | `DRS-2101 template 'Sets ${size($.SECTORS)': unclosed '${' at 5` | close the brace |
+| `bind: "ceil(@.SHARE)"` | `DRS-2101 expression 'ceil(@.SHARE)': unknown function 'ceil'; known: abs, accrued, acos, … (alphabetical) at 0` | `ceiling`; the names are in [FUNCTIONS.md](FUNCTIONS.md) |
+| a panel `title: "Sets ${size($.SECTORS)"` | `DRS-2101 template 'Sets ${size($.SECTORS)': unclosed '${' at 5` | close the brace |
 | `bind: $.gdp_usd_bn` | no error; the cell is empty | the field is `GDP_USD_BN`: names are exact; preview catches these |
 | `label: id` on an `hbar` over rows with `ID` | no error; no bars | `label: ID`: field names are exact on `line`, `area` and `hbar` |
 | `where: "$.INCOME_GROUP == 'ecg-hic'"` | no error; the Sutra never matches (`ECG-HIC` ≠ `ecg-hic`) | `lower($.INCOME_GROUP) == 'ecg-hic'`, or the case the data uses |
@@ -3859,8 +3859,8 @@ changes while the server runs (Load, Unload, a deploy, a registry install or rol
          - helpdesk
    ```
 
-3. It puts the pack to use **now**: its kinds, mnemonics (the command line, type-ahead and menus), Sutras and connectors (a template becomes a connector
-   file by the usual rule, and the connector starts); then the roles, the link graph, search columns and pivots, forms, formats, semantic hints, About
+3. It puts the pack to use **now**: its kinds, mnemonics (the command line, type-ahead and menus), Sutras and connectors (a template runs as the connector,
+   under the site's override, and the connector starts); then the roles, the link graph, search columns and pivots, forms, formats, semantic hints, About
    pages, guides, routes and the demo source's folders. Each is built first from the new packs; if one cannot be used the whole change is refused and
    nothing is swapped. A request sees the old settings or the new ones, never a mixture.
 
@@ -3995,7 +3995,7 @@ the registry, the deploy check and the install checks; nothing in the pack depen
 | You changed | It takes effect |
 |---|---|
 | a Sutra or block (`sutras/`) | within about a second, on every server reading that folder |
-| `pack.yaml` (any key), `config/formats.yaml`, `config/semantics.yaml`, `config/about.yaml` | within a few seconds (`drishti.packs.poll`), all swapped in live; a bad edit keeps the last good version. A connector template change does not touch an existing connector file ([reset it](#48-connectors-the-pack-names-them-the-site-owns-them)) |
+| `pack.yaml` (any key), `config/formats.yaml`, `config/semantics.yaml`, `config/about.yaml` | within a few seconds (`drishti.packs.poll`), all swapped in live; a bad edit keeps the last good version. A connector template change reaches every key the site did not override ([section 4.8](#48-connectors-the-pack-names-them-the-site-owns-them)) |
 | `samples/` | within a few seconds (the demo source is restarted on its new folders) |
 | `console:` keys, `guides/`, `config/help.yaml`, `config/workspaces.yaml` | in the console within a minute |
 | data behind a connector | at once, or at the connector's next rescan |
@@ -4062,7 +4062,7 @@ progress) is acted on once the folder has been quiet for `drishti.packs.reload-d
 | What you do in the folder | What happens, with no restart |
 |---|---|
 | **Add** a pack folder (one with a `pack.yaml`) | Checked together with the loaded packs, then loaded and remembered in the overlay. A folder that does not check out is not loaded; Admin → Packs and Health say why, and it is tried again |
-| **Edit** `pack.yaml`, `about.yaml`, a Sutra or a sample | Checked again and swapped in; a mnemonic you renamed stops working under its old code. A template change does not rewrite an existing connector file |
+| **Edit** `pack.yaml`, `about.yaml`, a Sutra or a sample | Checked again and swapped in; a mnemonic you renamed stops working under its old code. A template change reaches every connector key the site did not override |
 | **Make a bad edit** (invalid YAML, a kind another pack owns, a missing parent) | **The last good version keeps running.** The problem shows on the pack's row in Admin → Packs and on Health (DEGRADED), and in the audit log (`pack-problem`). Fix the file and it clears |
 | **Delete** a pack folder | The pack is unloaded; connectors only it used stop; open views of its kinds say *pack removed*. If another loaded pack extends it, it stays as last loaded until that one goes. If `DRISHTI_PACKS` names a deleted pack, the server will not start until that is changed |
 
@@ -4075,7 +4075,7 @@ on a timer: use Retry now. Every change is audited (`pack-loaded`, `pack-reloade
 
 ### 29.7 Deploying an archive, history and roll back
 
-Each is written up step by step, with pictures, in [OPERATIONS_GUIDE.md, section 17](OPERATIONS_GUIDE.md#9-admin--packs-deploy-an-archive-history-and-roll-back).
+Each is written up step by step, with pictures, in [OPERATIONS_GUIDE.md, section 9](OPERATIONS_GUIDE.md#9-admin--packs-deploy-an-archive-history-and-roll-back).
 
 - **Deploy an archive.** Upload a `.tar.gz` made by `drishti.py pack bundle` or `pack make` (the pack only, never data) on Admin → Packs. The server checks
   the checksums and manifest, that no path leaves the pack folder, the server version it needs, the Sutras (lint and tests), the packs it extends, and an
@@ -4101,13 +4101,13 @@ The same from the terminal: `drishti.py server packs deploy|history|rollback|dat
    it now extends load with it.
 3. No restart: the server notices the new folder within the poll interval (or press Retry now). A refused pack keeps its last good version.
 4. Check *Admin → Health*: the new version, no Sutra problems, its connectors up and none *not configured* (a new version may name a connector this site
-   has no file for yet: create it in Admin → Connectors). Existing connector files are not changed by an upgrade; a pack switched off stays off.
+   has no file for yet: create it in Admin → Connectors). A site's own connector files and Admin overrides are not changed by an upgrade, and every key they leave out follows the new template; a pack switched off stays off.
 5. Open one of its example commands from `/t`.
 
 **Removing a pack:** prefer *Uninstall…* (Admin → Packs or Admin → Artifacts), which first lists what depends on the pack (packs that extend it,
 connectors only it uses, BI datasets and reports over its kinds, monitors, alert rules, subscriptions, workspaces, shares, embed hosts), refuses while
 anything does and offers *Disable instead*, and otherwise moves the folder to `<data>/uninstalled/`, where it can be restored for 30 days
-([OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely)). Deleting its folder (or Unload) works too; a pack
+([OPERATIONS_GUIDE.md section 10](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely)). Deleting its folder (or Unload) works too; a pack
 named in `DRISHTI_PACKS` can only be disabled in Artifacts. To hide a pack without removing it, switch it off ([section 31.3](#313-switching-packs-off-and-on-admin--packs)).
 
 ## 30. Generated packs and the README standard
@@ -4163,7 +4163,7 @@ For a handful of kinds, writing the pack by hand is simpler, and for existing da
 
 Every pack has a `README.md` in its folder: one or two pages that say what the pack holds, for people, for the console (Admin → Packs → the pack, and the
 pack's overview) and for AI (`GET /api/v1/packs/{pack}/readme`). It is **generated**, never edited: `tools/packgen/common/readme.py` reads `pack.yaml`,
-the samples, the Sutras and `config/about.yaml`, and adds a short hand-written **intro**. `tools/test_readmes.py` fails when a pack has no README, a
+the samples, the Sutras and `config/about.yaml`, and adds a short hand-written **intro**, the `intro:` block of the pack's `config/about.yaml`. `tools/test_readmes.py` fails when a pack has no README, a
 missing or invalid front matter, an empty section, a kind missing from *Data structures*, or a README its generator would write differently.
 
 ```markdown
@@ -4194,30 +4194,25 @@ generated-by: tools/packgen/library/make.py
 
 **Where the words come from.** Types and examples from the samples (up to 4,000 documents a kind; a field present in only part of them says so), ids
 from the catalogue and `graph.id-patterns`, links from `graph.fields`, descriptions from `config/about.yaml` glossaries, then the Sutras' labels, then
-the intro's `fields:`. A kind without samples lists the fields its screens show. **The intro**, `tools/packgen/<generator>/readme/<pack>.intro.md` (or
-`tools/packgen/intros/<pack>.intro.md` for a pack without a generator), holds what cannot be read from the files:
+the intro's `fields:`. A kind without samples lists the fields its screens show. **The intro**, the `intro:` block of the pack's `config/about.yaml` (for a pack whose `about.yaml` a generator writes: that generator's own about source,
+`tools/packgen/<generator>/about.yaml`), holds what cannot be read from the files:
 
-```markdown
-<!-- licence comment -->
----
-generator: tools/packgen/library/make.py
-sources:
-- name: The library's catalogue
-  licence: Proprietary
-  internal-only: false
-  used-for: book-copy, loan
-fields:
-  loan:
-    _: One loan of one copy to one member.          # a line under the kind's heading
-    DUE: The day the copy is due back
----
-## What it is
-
-Two or three sentences: what the pack is for and who uses it.
-
-## Data sources and licences
-
-Anything the table of sources does not say (an internal-only source and why).
+```yaml
+intro:
+  summary: One line about the pack.
+  generator: tools/packgen/library/make.py
+  sources:
+  - name: The library's catalogue
+    licence: Proprietary
+    internal-only: false
+    used-for: book-copy, loan
+  fields:
+    loan:
+      _: One loan of one copy to one member.          # a line under the kind's heading
+      DUE: The day the copy is due back
+  sections:
+    What it is: Two or three sentences: what the pack is for and who uses it.
+    Data sources and licences: Anything the table of sources does not say (an internal-only source and why).
 ```
 
 Any of the seven sections may have intro text; it comes before the generated part. A generator calls `readme.render_pack(pack_dir, files=out)` with the
@@ -4324,7 +4319,7 @@ without a restart, on *Admin → Packs* (`/admin/packs`):
 | **refused** | Could not be loaded, with the reason and the retry state | fix it, or **Retry now** |
 
 Switching off, at every user's next click: the pack's kinds cannot be opened (`DRS-5002`) and links to them show disabled; its mnemonics, suggestions,
-examples, guides, starter workspaces and monitors disappear; `GET /api/v1/packs` stops listing it. Its Sutras are no longer offered for their kind
+examples, guides, starter workspaces and monitors disappear; `GET /api/v1/packs` stops listing it. Its Sutras are no longer offered for their kind;
 its connectors are stopped (the pack's own, not one another pack names),
 its inbox rules are not matched (the files wait in the inbox) and the Help pages that name it (`pack:` in a `help.yaml` page) leave Help. Everything stays loaded,
 so switching it back on is instant. **A pack that a switched-on pack builds on cannot be switched off** (*Needed by …: switch those off first*;

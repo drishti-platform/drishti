@@ -286,7 +286,7 @@ Changes to roles, settings, workspaces, members and items are in the audit log (
 
 ### 3.5 Calc
 
-Calc ([USER_GUIDE.md](bi/CALC.md)) runs Python in the user's browser on the view they are looking at.
+Calc ([CALC.md](bi/CALC.md)) runs Python in the user's browser on the view they are looking at.
 
 - **Who:** holders of a role with `calc`. Tick *Use Calc* in the role's dialog (Admin → Roles), or `calc: true` in configuration or a pack.
 - **What it reads:** only what the user could open by clicking. Every read goes through the console with the user's session; roles, packs
@@ -438,7 +438,7 @@ storage or a cookie in the page; the provider's refresh token is sealed by the c
 ## 6. API tokens
 
 People read Drishti from scripts, notebooks and Excel with personal API tokens they make on **My account → API tokens**
-([API_REFERENCE.md, clients](INTEGRATION_GUIDE.md#33-clients-scripts-notebooks-and-excel)). What an administrator needs to know:
+([INTEGRATION_GUIDE.md, clients](INTEGRATION_GUIDE.md#33-clients-scripts-notebooks-and-excel)). What an administrator needs to know:
 
 - **A token acts as its owner**, with the owner's roles and packs at the time of each call, and, unless it was made with a **write scope**,
   **only reads**: every `GET`, and the `POST`s that carry a query and change nothing, listed in `drishti.security.token-read-posts` (the
@@ -458,7 +458,7 @@ People read Drishti from scripts, notebooks and Excel with personal API tokens t
 - Users, roles, tokens, sign-in, caches, engine and command switches, and personal or collaboration state are never open to a token
   (`token-never`); there is no `admin` scope.
 - Disabling a user stops their tokens at once (and they cannot make new ones); deleting a user deletes them.
-- **Admin → Tokens** lists every token (owner, name, scopes: *read only* or the write scopes it holds, created, expires, last used in the
+- **Admin → API tokens** lists every token (owner, name, scopes: *read only* or the write scopes it holds, created, expires, last used in the
   console's time zone) and revokes any of them.
 - Secrets are never stored, only their SHA-256; nobody, administrators included, can see a secret after it is made.
 - `token-created` and `token-revoked` are in the audit log; so are `signed-out` (a console sign-out) and `sessions-ended` (an
@@ -650,7 +650,7 @@ restore the database from a backup.
 | Forced password change | off; an admin can tick it per user. Until it is done the console answers only the account page, the change and sign-out (other pages lead back to *My account*; console API calls `403 DRS-6010`) | `force-password-change-on-create`, `force-password-change-on-reset` |
 | Sessions follow the user | each console sign-in is a session the server keeps; the console checks it, the user's roles and enabled flag per request (reusing an answer for the console's `auth.recheck_seconds`, 10). Disabling, deleting or resetting the password of a user signs them out everywhere (enabling them again does not bring a session back); a role change applies within those seconds, at once on every worker process of the console you used. Sign-out ends the session on the server | console `auth.recheck_seconds` |
 | Development admin | created when the database has no users; never under the production profile, which refuses the built-in name and password | `seed-admin` (off by default in production), `seed-username`, `seed-password`, `seed-roles` |
-| Demo user | `drishti-dev-market`, created beside the development admin under the demo profile only | `seed-demo-users` |
+| Demo users | `drishti-dev-analyst` and `drishti-dev-market`, created beside the development admin under the demo profile only | `seed-demo-users` |
 | Last admin | there is always one enabled admin: it cannot be disabled, demoted or deleted | — |
 | Self-protection | nobody can disable or delete their own account | — |
 | Database | SQLite file | `database-url` (`DRISHTI_IDENTITY_DB_URL`), `database-user`, `database-password`, `database-pool-size` (unset: `drishti.db.pool.size`, 20, on PostgreSQL; 8 on SQLite) |
@@ -880,7 +880,7 @@ The layout of a Home is its `layouts:` entry (`columns`, `areas`, `panels`); the
 
 The server reads each home table **as the person** (their roles, row rules and masks), hands the rows to the Rachana binder as a document such as `{kpis: [...]}`, and the panels bind them (`$.kpis`). The built-in tables are `home_meta`,
 `home_kpis`, `home_kpi_history`, `home_exceptions`, `home_changes`, `home_loads`, `home_needs`, `home_pinned`, `home_digest`, `home_mnemonics`
-and the ones whose module is not yet serving them (`home_calendar`, `home_news`, `home_indicators`, ... empty, and the panel says so in its own words).
+and the ones a module serves only while it is on (`home_calendar`, `home_news`, `home_indicators`, ...; with none served the table is empty and the panel says so in its own words).
 The server computes every figure; the console only draws.
 
 **Needs you and Pinned (the person's own).** Every shipped Home binds `home_needs` (panel `needs`, the `core/exceptions-list` part) and `home_pinned` (panel `pinned`, a
@@ -1061,7 +1061,7 @@ runs the same distribution ([section 24](#24-white-label-distributions)); comput
 grouped by pack, with what each does and an example; click one to open it. An administrator sees the same page with the switches: any
 command of the packs can be turned off for everyone (`EQV`, `CDS` and every other mnemonic). The code stays; a command that is off
 is **not active** everywhere, and nothing about it leaks. Turn it back on at any time. Packs are switched on the same page and in the same
-record, so a cluster of servers always agrees on both. **Admin → Functions** is that page (`/func`; the old address `/admin/commands` redirects to it).
+record, so a cluster of servers always agrees on both. **Admin → Functions** is that page (`/func`).
 
 ### 20.1 The page, for everyone
 
@@ -1349,7 +1349,7 @@ packs, and the World and Markets lenses) and **news_and_events** (the news-and-m
 you license and install (KERNEL_AND_MODULES.md section 21.9).
 A switch file or a setting that names a module id no module has **stops the server from starting**, with one
 line naming the file or key; correct it and the start succeeds. Nothing in your own files is translated for you. A module id is lower-case letters, digits and underscores
-(`[a-z0-9][a-z0-9_]{0,63}`, at least one letter); ids that carried hyphens in earlier releases are mapped in the server's own stores, and what you rename yourself is listed in
+(`[a-z0-9][a-z0-9_]{0,63}`, at least one letter); an id with a hyphen is refused; the renaming of an id kept in a store or file is described in
 [KERNEL_AND_MODULES.md section 7.4](../architecture/KERNEL_AND_MODULES.md#74-upgrade-and-rollback). A
 module is **on** when it is installed, licensed and enabled, and every module it needs is on; the core is always on. A module that is off
 offers none of its lenses, functions, packs or engines (its engines show *not installed* on Admin → Engines), and its API answers
@@ -1391,9 +1391,7 @@ third-party jars belong in its package (`java.lib`), not here. A Drishti server 
 with a warning: it belongs in `<home>/lib`. A hosted engine's jar belongs in `<home>/lib/engines` ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 
 **Upgrades.** An upgrade replaces the Drishti jar in `<home>/lib` only and keeps `<home>/lib/ext`; the start refuses when `<home>/lib`
-holds more than one Drishti server jar. Jars in `<data folder>/lib/` are moved once into `<home>/lib/ext/` at the
-first start that finds them, listed in `moved-<date-time>.bak` there, and Health says so; when `drishti.lib.path` names `<data folder>/lib`
-itself, that is the site's choice and nothing moves.
+holds more than one Drishti server jar.
 
 
 ### 22.2 Who may use a module: grant, deny, the default
@@ -1605,8 +1603,7 @@ storage:
   as a type that does not read as the declared one) is refused in words that name the column and the file (`column 'qty' was removed from
   trades:2026/q1.csv`); the other columns still run. Words name a file by `<root>:<path>`, never by its folder on the server.
 * **Limits.** A root is a local folder; a root has no `tables:` (declarations are rows, above); a personal table is not shared with
-  others. A role cannot be given `sources:declare:<root>` (Admin, Roles keeps its fixed list of module permissions): an
-  administrator holds every root's permission.
+  others. An administrator holds every root's permission.
 
 ### 23.3 Upload space: a person's own files
 
@@ -1655,11 +1652,11 @@ console's themes, `mode`, `density`), `modules:` (module ids: each module's own 
 `docs: { title }`; start with `--distribution acme`. A distribution names modules; it never contains code, connectors or credentials,
 and it cannot widen the licence. Its `commands: words:` map switches single command words on or off, and `commands: plugin-words: "off"` switches off every word an application plugin adds to a console beside it unless the map names it (`X: "on"`); `drishti.finance` uses the second, so a Finance server shows no word it does not own, whatever a console installs.
 
-**Admin → White label** (mock-up A, side by side): every distribution file as a card, the running one first, each with its brand, theme,
+**Admin → White label** (side by side): every distribution file as a card, the running one first, each with its brand, theme,
 modules (and whether each is loaded on this server), lenses, menus, Home cards, Help title and the command that starts it. Read only:
 change the file and restart. **Admin → Health** summarises: the console's and the server's distribution, how many modules loaded, how many kinds are bound (and how many required needs are unbound) and the placement version, one line each with a link to the page that holds the detail (White label, Modules, Data bindings).
 
-**The old keys.** `drishti.branding.*`, `DRISHTI_PRODUCT`, `ui.product`, `ui.tagline`, `ui.copyright`, `ui.owner` and `ui.notice` are not read (the
+**Keys that are not read.** `drishti.branding.*`, `DRISHTI_PRODUCT`, `ui.product`, `ui.tagline`, `ui.copyright`, `ui.owner` and `ui.notice` are not read (the
 distribution file's `brand:` decides), nor is `drishti.edition` (`DRISHTI_EDITION`: a lens file is never an instance's filter); Health names any a
 site still sets.
 
@@ -1682,12 +1679,12 @@ data is `GET /api/v1/admin/modules` (contract `admin-modules/2`, [API_REFERENCE.
 
 **Admin → Modules in four tabs.** The page is a tab strip over four panels, with a strip of the cluster's nodes above the tiles.
 
-| Tab | What it holds | State |
-|---|---|---|
-| **Installed** | the tiles, the *Nodes disagree* banner, the nodes × modules matrix, the install commands and the saved work that needs a module | built |
-| **Available** | packages found in the module folders that are not part of the set (title, version, file, needs, and whether each can be added or why not), each row with **Add** | built: it reads `GET /api/v1/admin/modules/available`; **Add** and each module's **Remove from the set** are the actions of section 22.4. On a cluster they answer `409 DRS-1033` in words |
-| **Access** | modules × roles: the role each module is granted or denied to, Everyone on or off, and each module's activation policy | built: it reads `GET /api/v1/admin/modules/access`; on a server that does not have it the tab says *Not available on this server yet* |
-| **Activity** | the module events of the audit log, newest first: who switched what and why | built (it reads the audit log) |
+| Tab | What it holds |
+|---|---|
+| **Installed** | the tiles, the *Nodes disagree* banner, the nodes × modules matrix, the install commands and the saved work that needs a module |
+| **Available** | packages found in the module folders that are not part of the set (title, version, file, needs, and whether each can be added or why not), each row with **Add**. It reads `GET /api/v1/admin/modules/available`; **Add** and each module's **Remove from the set** are the actions of section 22.4. On a cluster they answer `409 DRS-1033` in words |
+| **Access** | modules × roles: the role each module is granted or denied to, Everyone on or off, and each module's activation policy. It reads `GET /api/v1/admin/modules/access` |
+| **Activity** | the module events of the audit log, newest first: who switched what and why |
 
 **Access.** Each module is a row; the columns are its activation policy (section 22.3), **Everyone**, and one per role. A cell says `granted`, `denied` or `-` (no row for that
 role); a module with no row at all says *no rows: the default decides* (`drishti.modules.entitlement.default`, section 22.2). Click a cell to open the small form under the table: **Grant**
@@ -1704,7 +1701,7 @@ administrator's hands. A person's own activation made on another node reaches th
 The **node strip** shows each node with the first characters of its module fingerprint and whether it agrees with the others. A click on a module opens
 its **drawer** beside the page: version, origin, content hash, file, where the switch comes from, the parts placed and the problems, and a form to
 switch the module on or off **for everyone** with a required reason (kept in the audit log; the switch is an entry of the switch ledger, as in section 22).
-The address `?tab=activity` and `?module=trading` open a tab or a drawer directly. `Admin → Modules → setup` (`/admin/modules/setup`) is the first-run page of an installation with no module: *Place* (copy the
+The address `?tab=activity` and `?module=external_data` open a tab or a drawer directly. `Admin → Modules → setup` (`/admin/modules/setup`) is the first-run page of an installation with no module: *Place* (copy the
 `.dmod` files into the modules folder; the commands are shown), *Add* (the packages the folders hold beyond the set), *Grant* (the Access tab) and *Check* (what each role is given).
 
 **The Shell's first run.** An installation with no module placed or loaded (the framework as shipped) opens an empty Home. An administrator sees *No module
@@ -1766,7 +1763,7 @@ lists what the console hosts, what is gone and what it refused, with the reasons
 
 ## 27. AI: model providers and MCP servers
 
-> **Off in this release.** The console of this release shows no AI page, menu item or button (no Admin → AI, no assistant, no
+> **Off by default.** The console shows no AI page, menu item or button (no assistant, no
 > *Ask about this page*, no AI in BI), and the server's AI layer is **off**: one switch, `drishti.ai.enabled` (`false` as shipped),
 > turns all of it on together (the model providers, the MCP client, *Ask about this page* and the BI hooks each also need it). While it
 > is off no provider or MCP file is read, no key is asked for and no model is called; Admin → Health says **AI: off**.
@@ -1820,7 +1817,7 @@ message never carries a key, a prompt or an upstream response body.
 #### 27.1.2 Provider files
 
 One YAML per provider in `drishti.ai.dir` (`DRISHTI_AI_DIR`, default `./config/ai`), watched and reloaded live like connectors
-(`drishti.ai.watch`: `auto` / `poll` / `off`). A bad file is listed with its reason (Admin -> AI) and the others still load.
+(`drishti.ai.watch`: `auto` / `poll` / `off`). A bad file is listed with its reason (`GET /api/v1/admin/ai`) and the others still load.
 Files ending `.example` are ignored; copy one and drop the suffix. Ready-made: `drishti-ai/config/ai/openai.yaml.example`,
 `anthropic.yaml.example`, `mock.yaml.example` (and `server.yaml.example` for the console).
 
@@ -1861,18 +1858,18 @@ sets the site default once: `drishti.http.proxy.*` on the server, `DRISHTI_HTTP_
 `http://` and `https://` endpoints both go through an `http://` proxy; an https endpoint is tunnelled with `CONNECT`, so `tls.*` (a private CA, a client certificate) still applies to the
 endpoint itself. OpenAI-compatible and Anthropic providers use it on the server (the JDK HTTP client) and in the console (`httpx`). A literal `proxy.password` refuses the file without
 repeating it; a wrong proxy login is reported as a failure of the call without the password. Everything is in [DATA_GUIDE.md, the outbound proxy](DATA_GUIDE.md#proxy-9-the-console-ai-and-mcp-clients). Tested in
-`AiProxyTest` against a fake proxy on loopback. Admin -> AI does not display the proxy yet.
+`AiProxyTest` against a fake proxy on loopback. The status call does not show the proxy.
 
 ##### 27.1.2.2 A provider that cannot be set up is retried
 
 A file that is well formed can still give a provider that cannot be built (its type is not installed, a setting the type needs is
-wrong, an `${ENV}` key is not set). It is listed in Admin -> AI as **ERROR** and **tried again by itself**: after `drishti.retry.ai.initial`
+wrong, an `${ENV}` key is not set). It is listed by `GET /api/v1/admin/ai` as **ERROR** and **tried again by itself**: after `drishti.retry.ai.initial`
 (5 s), then twice as long each time, never longer than `drishti.retry.ai.max` (5 min), with jitter. The row says
 *failed - next retry in 20 s (attempt 3)* and the last error; an error that retrying cannot fix (a missing key, an unknown type, three
 refusals in a row) is retried only every `max`. A provider that was built is not tested until a call is made: if a call fails it
 shows **DOWN** until the next call goes through (every call is attempted afresh; there is no circuit breaker that holds calls back).
 A file that cannot be read (bad YAML, a literal key) is read again at every look at the folder (`drishti.ai.poll-ms`), so it clears the moment it is fixed.
-**Retry now** (Admin -> AI, `POST /api/v1/admin/retry/ai`, admin, audited as `ai-retry-now`; an API token needs the `packs:admin` scope) builds
+**Retry now** (`POST /api/v1/admin/retry/ai`, admin, audited as `ai-retry-now`; an API token needs the `packs:admin` scope) builds
 every failing provider at once. Failures are logged and audited on attempts 1, 2, 4, 8, ... (`ai-retry-failed`) and a recovery always
 (`ai-recovered`). Settings: [CONFIGURATION.md](../admin/CONFIGURATION.md#retry-settings), `drishti.retry.*` and `drishti.retry.ai.*`.
 
@@ -1921,7 +1918,7 @@ enforcer rule `maxJdkVersion 21` still passes and production runs on JDK 21.
    Anything extra you need goes in the file under your own keys; read it with `config.setting("key", default)` (nested maps are
    flat: `a.b.c`, lists `a.0.b`).
 4. **Test it** (15 minutes) with the `StubServer` pattern from `drishti-ai/java/drishti-ai/src/test/.../StubServer.java` (a loopback HTTP server, no
-   network) and the `mock` provider for everything that sits above you. Then Admin -> AI shows your provider and
+   network) and the `mock` provider for everything that sits above you. Then `GET /api/v1/admin/ai` shows your provider and
    `POST /api/v1/admin/ai/test` sends one real call.
 
 The console needs nothing: it calls the server's layer only.
@@ -1958,7 +1955,7 @@ connecting the model, the limits, the cost cap, the audit and the prompt card ar
 | `POST /api/v1/ai/chat` `{model?, system?, messages? \| prompt?, temperature?, maxTokens?, jsonMode?, timeoutSeconds?, feature?}` | signed in | the feature-facing API (used by the console's `server` provider); token scope `ai:use`. |
 
 Errors: DRS-4015 off (404), DRS-4016 failed (502) or slow (504), DRS-4017 over a limit (429), DRS-4018 policy (403), DRS-4019 unknown
-model, provider or server (404). Health in Admin -> AI comes from configuration and from the calls seen: `OFF`, `ERROR` (the file
+model, provider or server (404). Health in that answer comes from configuration and from the calls seen: `OFF`, `ERROR` (the file
 or its type failed), `UNKNOWN` (no call yet), `UP`, `DOWN` (the last call failed). No probe is sent on its own; **Test** sends one.
 
 #### 27.1.6 The mock provider
@@ -1987,12 +1984,9 @@ never a row. Point them at a model with `drishti.bi.ai.model`. Details, settings
 
 #### 27.1.8 The console
 
-The console calls no model and no MCP server itself ([THIN_CONSOLE_DESIGN.md](../architecture/THIN_CONSOLE_DESIGN.md), step S7): keys,
+The console calls no model and no MCP server itself ([THIN_CONSOLE_DESIGN.md](../architecture/THIN_CONSOLE_DESIGN.md)): keys,
 policy, masking, limits and audit have one home, the server. Console features call the console's `POST /api/ai/chat` (JSON only, signed
-in, feature `console:<name>`), which passes the call to the server's `POST /api/v1/ai/chat` as the person. **Admin -> AI** is a read-only
-page of the server's layer: on or off, providers with health and models, MCP servers and (one server at a time, by link) their tools,
-and the AI tools the hosted modules describe. **Test connection** beside a provider makes one live call to its first model on the server
-(`POST /api/v1/admin/ai/test`, audited there); **Retry now** asks the server to try again what failed. A site that configured a provider
+in, feature `console:<name>`), which passes the call to the server's `POST /api/v1/ai/chat` as the person. `GET /api/v1/admin/ai` answers for the server's layer: on or off, providers with health and models, MCP servers (their tools one server at a time) and the AI tools the hosted modules describe. `POST /api/v1/admin/ai/test` makes one live call to a provider's model on the server (audited there), and `POST /api/v1/admin/retry/ai` asks the server to try again what failed. A site that configured a provider
 only on the console moves the file to the server's `config/ai` (the same format).
 
 #### 27.1.9 Tests
@@ -2005,7 +1999,7 @@ loopback. The providers of section 27.1.11 have their own tests ([27.1.11.10](#2
 #### 27.1.10 One design in two languages: the sajhamcpserver abstractions
 
 The AI layer exposes the **same abstractions as the user's other project, sajhamcpserver** (`sajha/ai/llm/`), in Java (`drishti-ai`, package
-`com.ash.drishtiplatform.ai.llm`; the console's Python copy was removed with the thin console, step S7), so that code written against one reads like code written against the other. sajhamcpserver is the model; nothing is imported from it. Two things differ on purpose: the
+`com.ash.drishtiplatform.ai.llm`), so that code written against one reads like code written against the other. sajhamcpserver is the model; nothing is imported from it. Two things differ on purpose: the
 extension field of a request and a response is **`drishti`** (sajhamcpserver's is `sajha`), and the Java names are the Python names in camelCase.
 
 **Layers.** Under the abstractions the *wire* providers are unchanged (`openai` through Spring AI, `anthropic`, `mock`, and in the console `server`): they speak the small request and response types of the
@@ -2043,7 +2037,7 @@ ChatCompletion c = model.chatCompletionsCreate(ChatCompletionRequest.of("default
 c.text(); c.usage().totalTokens(); c.drishti().costUsd();
 ```
 
-**What differs from sajhamcpserver, honestly.** Streaming is **emulated** (a completion cut into role, text and finish chunks; the signatures are final, the wire providers do not stream yet); the
+**What differs from sajhamcpserver, honestly.** Streaming is **emulated** (a completion cut into role, text and finish chunks; the signatures are final, the wire providers do not stream); the
 canonical request fields beyond those in `ChatCompletionRequest` (images, logprobs, ...) are not carried to the wire providers; Python's `**options` of `chat_model` and Java's options map are accepted
 and ignored; the fallback, cache, budget and breaker layers of sajhamcpserver's `Governor` are not built (Drishti's policy is section 27.1.4). The registry, factory and settings are the same shape; the layered
 environment overrides (`SAJHA_AI_*`) are Drishti's own `DRISHTI_AI_*` and the provider files.
@@ -2053,7 +2047,7 @@ by `LLMContractTest`; `BaseMcpToolTest` covers the tool base.
 
 #### 27.1.11 More providers, the way sajhamcpserver has them
 
-Seventeen provider types joined `openai`, `anthropic`, `server` and `mock`, mirroring `sajha/ai/llm/providers/*.py` of sajhamcpserver: the type names, the settings (sajha's `snake_case` fields are
+Seventeen provider types sit beside `openai`, `anthropic`, `server` and `mock`, mirroring `sajha/ai/llm/providers/*.py` of sajhamcpserver: the type names, the settings (sajha's `snake_case` fields are
 `kebab-case` keys of the provider file), the model catalogue and the presets. They sit on the same abstractions (section 27.1.10), in **both** languages, behind the same policy (masks, audit,
 limits, roles, labels-only: section 27.1.4). **Every one is off until you copy its example from `config/ai/<type>.yaml.example` to `config/ai/<name>.yaml`, set `enabled: true`** and
 `drishti.ai.enabled=true`.
@@ -2126,7 +2120,7 @@ declares `max_tokens`), `live-models`, `models-path` (`/models`), `header.<Name>
 {"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": "ping"}], "max_tokens": 1024, "stream": false}
 ```
 
-Built: chat, tools, JSON object mode, embeddings, model list. Not built (the layer's request type does not carry them yet): `tool_choice` and the vendor spellings of it (`tool-choice-required`),
+Built: chat, tools, JSON object mode, embeddings, model list. Not built (the layer's request type does not carry them): `tool_choice` and the vendor spellings of it (`tool-choice-required`),
 `seed`, `parallel_tool_calls`, `reasoning_effort`, `strict` JSON schemas, images.
 
 ##### 27.1.11.2 Azure OpenAI
@@ -2241,7 +2235,7 @@ Every provider type (and the console's MCP client) reads the connectors' `tls:` 
 trust (`ca-file` as a PEM file or the PEM text, `truststore`, `trust-jvm-default`), a client identity for mutual TLS (`cert-file` + `key-file` + `key-password`, or `keystore`), `protocols`, `cipher-suites`,
 `verify-hostname` (on by default), `insecure-trust-all` (refused unless `DRISHTI_ALLOW_INSECURE_TLS=true`). Passwords are `${ENV}` placeholders or `...-password-file`, never literals. A `tls.*` key against an
 `http://` address is an error at load, never a silent downgrade. Through an HTTP proxy the same settings hold (CONNECT tunnel, TLS end to end). The expiry of every certificate given is read at start and shown in
-`health()` and `describe_config()["tls"]` (Admin → AI) as the connectors show it.
+`health()` and `describe_config()["tls"]` (`GET /api/v1/admin/ai`) as the connectors show it.
 
 ```yaml
 type: vllm
@@ -2289,7 +2283,7 @@ no MCP server itself.
 **Implementation choice.** Spring AI has MCP client starters, but they bring their own transports and sessions and an
 auto-configuration per server; the protocol part Drishti needs is small (JSON-RPC over HTTP), so `StreamableHttpMcpClient` is a
 ~250-line client over the JDK HTTP client (httpx in the console) that shares the `tls.*` module and the policy. A heavier SDK can
-be added later as another `McpClientFactory` without touching callers.
+be added as another `McpClientFactory` without touching callers.
 
 Transports: `streamable-http` (the MCP Streamable HTTP transport: one POST endpoint, JSON or Server-Sent-Events answers, the
 `Mcp-Session-Id` kept and sent back, `MCP-Protocol-Version` negotiated at `initialize`, session closed with DELETE), `mock` (in-process,
@@ -2321,13 +2315,13 @@ variables) or directly, exactly as an AI provider and a connector are: `http://`
 A server is **connected on first use**. Two things can go wrong, and both are retried by themselves (`drishti.retry.mcp.*`, defaults: 5 s,
 doubling, up to 5 min, jitter; the console has `retry.mcp.*`):
 
-- the file is fine but the server cannot be set up (its transport is not installed, a header's `${ENV}` is not set): Admin -> AI lists it **ERROR**
+- the file is fine but the server cannot be set up (its transport is not installed, a header's `${ENV}` is not set): `GET /api/v1/admin/ai` lists it **ERROR**
   with *failed - next retry in Ns (attempt k)* and builds it again on the schedule;
 - the connection was lost (the last call failed, so the server shows **DOWN**): it is listed the same way, and when its retry is due the
   client is closed and connected afresh (a new handshake). When that works the server is **UP** again and the line disappears; open
   tool lists simply work on the next call. Calls made while it is down are still attempted (they are not held back).
 
-**Retry now** (Admin -> AI, `POST /api/v1/admin/retry/mcp`, admin, audited as `mcp-retry-now`) reconnects at once. Failures are logged and
+**Retry now** (`POST /api/v1/admin/retry/mcp`, admin, audited as `mcp-retry-now`) reconnects at once. Failures are logged and
 audited on attempts 1, 2, 4, 8, ... (`mcp-retry-failed`) and recoveries always (`mcp-recovered`). The console's MCP client does the same with `retry.mcp.*`.
 
 #### 27.2.3 Policy (`drishti.mcp.*`)
@@ -2342,7 +2336,7 @@ audited on attempts 1, 2, 4, 8, ... (`mcp-retry-failed`) and recoveries always (
 | timeouts | the file's `timeout`. |
 
 REST: `GET /api/v1/admin/mcp/{server}/tools` (admin), `POST /api/v1/ai/mcp/{server}/tools/{tool}` `{arguments, feature}` (signed in; token
-scope `ai:use`). Errors as the LLM layer (DRS-4015..4014). Admin -> AI lists the servers and, by link, their tools.
+scope `ai:use`). Errors as the LLM layer (DRS-4015 to DRS-4019). `GET /api/v1/admin/ai` lists the servers and `GET /api/v1/admin/mcp/{server}/tools` their tools.
 
 #### 27.2.4 The mock server
 
@@ -2368,8 +2362,7 @@ calc_percentage_change -> { "old_value": 80, "new_value": 100, "percentage_chang
 ```
 
 To repeat it by hand: copy the SAJHA project to a scratch folder (it writes `data/` and `logs/` next to itself), create a virtualenv,
-`pip install -r requirements.txt` (at the time of writing `sse-starlette<3` in that file conflicts with `mcp>=2.3`; relax it in the
-copy), seed SAJHA's own config/apikeys.json from its config/apikeys.json.example (files of the SAJHA project, not of this repository), then
+`pip install -r requirements.txt`, seed SAJHA's own config/apikeys.json from its config/apikeys.json.example (files of the SAJHA project, not of this repository), then
 `SERVER_HOST=127.0.0.1 SERVER_PORT=18991 python run_sajha_web.py`, run the test above, and stop the process by its PID.
 
 #### 27.2.6 Tests
@@ -2601,17 +2594,16 @@ between them without the menu.
 | Artifacts | `/admin/artifacts` | Everything installed in one list (packs, connector files, shipped BI files): see what depends on each, **disable** it, **uninstall** it (switched off and hidden; your own files are never moved), **restore** what Drishti keeps itself, install a BI file ([OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely)) |
 | Connectors | `/admin/connectors` | Where data comes from: one connector per YAML file in `config/connectors/`; create, edit, test, switch off and see which packs use each ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
 | Tokens | `/admin/tokens` | Every personal API token (never its secret): its owner, its scopes (*read only* or what it may write), when it was last used (in the console's time zone, named), and revoking any of them ([API_REFERENCE.md (clients)](INTEGRATION_GUIDE.md#33-clients-scripts-notebooks-and-excel)) |
-| Access | `/admin/access` | Who read which entity, filtered by user, action, kind, id and dates ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) |
-| AI | `/admin/ai` | The AI layer: off by default; providers, models, MCP servers and a test call ([ADMIN_GUIDE.md › 27.1 Model providers](#271-model-providers)) |
+| Access | `/admin/access` | Who read which entity, filtered by user, action, kind, id and dates ([section 8](#8-who-looked-at-what-the-access-log)) |
 | Data loads | `/admin/loads` | What your ETL announced, what is due and what is late ([DATA_GUIDE.md](DATA_GUIDE.md#1-telling-drishti-new-data-has-landed)); its **Inbox** tab (`/admin/loads/inbox`, while the data inbox runs) is the inbox's status board, and **Upload** (`/admin/loads/upload`) the one way to put a file there from the browser ([29.6](#296-admin--data-loads-the-inbox-the-upload-and-the-lakes)); the Inbox board is: files waiting, the run loading table by table, the last cycles, failures with **Retry**, and **Load now** ([DATA_LAKE_GUIDE.md section 3.1](DATA_LAKE_GUIDE.md#31-the-data-inbox)) |
 | Lakes | `/admin/lakes` | Every lake file and each table by its symbolic name: where it resolves, its format and contract, **configured** or **fallback**, its figures and business dates; Maintain ([29.6](#296-admin--data-loads-the-inbox-the-upload-and-the-lakes)) |
 | Collaboration | `/admin/collab` | Moderation of shares and threads, legal holds, export, the mail outbox and chat bridges ([ARCHITECTURE.md §31](../architecture/ARCHITECTURE.md#31-collaboration-write-back-and-approvals)) |
-| Embedding | `/admin/embedding` | Host applications that show Drishti views in their own pages ([INTEGRATION_GUIDE.md](../architecture/ARCHITECTURE.md#30-the-client-renderer-and-drishti-elements)) |
+| Embedding | `/admin/embedding` | Host applications that show Drishti views in their own pages ([ARCHITECTURE.md section 30](../architecture/ARCHITECTURE.md#30-the-client-renderer-and-drishti-elements)) |
 | BI | `/admin/bi` | Powers per role and who creates workspaces (needs `bi-admin`; [README.md](bi/README.md)) |
 | Audit log | `/admin/audit` | Sign-ins, failures, lockouts, user, role and pack changes, Sutra proposals and approvals, cache purges |
 | Health | `/admin/health` | Every connector and pack: up or down, reads, timings. Refreshes every 5 seconds |
 | Caches | `/admin/caches` | Every cache with where it lives and its size against its limit; **Purge** one, **Purge a date**, or **Purge all**, on this server or the whole cluster (safe at any time) |
-| Capacity | `/admin/capacity` | Today against the plan: heap, RAM, disk and cores each with a state and a headroom bar, **what breaks first** in words with the fix, this server beside the plan, growth ×1 to ×3; **Edit the plan** for the single-node planner (inputs, every result with its Why?, the settings and the JVM command line with Copy); **Download the working (.xlsx)**, a live formula workbook ([OPERATIONS_GUIDE.md 12.4](OPERATIONS_GUIDE.md#146-admin--capacity-today-against-the-plan)) |
+| Capacity | `/admin/capacity` | Today against the plan: heap, RAM, disk and cores each with a state and a headroom bar, **what breaks first** in words with the fix, this server beside the plan, growth ×1 to ×3; **Edit the plan** for the single-node planner (inputs, every result with its Why?, the settings and the JVM command line with Copy); **Download the working (.xlsx)**, a live formula workbook ([OPERATIONS_GUIDE.md section 14.6](OPERATIONS_GUIDE.md#146-admin--capacity-today-against-the-plan)) |
 
 ### 29.1 Admin → Artifacts: install and uninstall safely
 
@@ -2620,7 +2612,7 @@ origin; **/** focuses it). *Uninstall…* (here, and on the Packs, Connectors an
 it switches an artifact of your own files off and hides it and names the file to remove (Drishti never moves your files); what Drishti keeps itself moves to `data/uninstalled/<time>-<kind>-<name>/`; with dependants it is refused and **Disable instead** (keep it, switch it off) is the
 default; taking the dependants along needs the name typed. The **Uninstalled** tab restores an archive (refused if the name exists again, unless you replace it) or
 deletes it for good (name typed); archives older than 30 days are removed. *Install* uploads a BI file with a dry run first. Every action is audited, and no API
-token can do any of it. Full guide: [OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely).
+token can do any of it. Full guide: [OPERATIONS_GUIDE.md section 10](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely).
 
 ### 29.2 Admin → Roles: what a role may do
 
@@ -2655,7 +2647,7 @@ Worked example: a role for people who read market data.
 
 Changes apply at the holder's next request and are written to the audit log. **Delete** is greyed while
 anyone holds the role (*Held by 1 user(s): take it away from them first*); the server answers `DRS-6009`
-if asked anyway. Roles only matter when sign-in is on. More in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
+if asked anyway. Roles only matter when sign-in is on. More in [section 3](#3-roles).
 
 ### 29.3 Admin → Packs: switching a pack off for everyone
 
@@ -2763,7 +2755,7 @@ Worked example: a curve was corrected in last Friday's data and type-ahead for t
    shows *failed* and the reason, and the old day stays in use.
 
 *Admin → Health* has **Reload index** on each connector that keeps several days. Reloads are for administrators only and are
-written to the audit log. See [OPERATIONS_GUIDE.md section 12.2](OPERATIONS_GUIDE.md#144-the-multi-day-type-ahead-index).
+written to the audit log. See [OPERATIONS_GUIDE.md section 14.4](OPERATIONS_GUIDE.md#144-the-multi-day-type-ahead-index).
 
 ### 29.5 Admin → Health: is everything up?
 
@@ -2796,7 +2788,7 @@ Worked example: check that every data source is up.
 
 A connector whose plugin is installed but has no settings (a Kafka connector without `topics`, a feed without
 `feed`) stays **idle**: it is not started and is not counted as failed. Anything else that is not **UP** is
-explained in [runbooks/source-down.md](OPERATIONS_GUIDE.md#201-source-down-or-slow). A connector a pack names but that has no file shows as *not configured* (its kinds answer `DRS-1011`);
+explained in [OPERATIONS_GUIDE.md section 20.1](OPERATIONS_GUIDE.md#201-source-down-or-slow). A connector a pack names but that has no file shows as *not configured* (its kinds answer `DRS-1011`);
 an administrator creates it in *Admin → Connectors*, and a connector file with a mistake is listed on Health as a bad file while the last good configuration keeps running.
 
 ### 29.6 Admin → Data loads: the inbox, the upload and the lakes
@@ -2833,4 +2825,3 @@ has them ([DATA_LAKE_GUIDE.md section 2.2.1](DATA_LAKE_GUIDE.md#221-tables-by-sy
 to the site folder (`drishti.site.dir`), never into the release; the release folder is read only. Which folder it is, how to give it to the service
 user and how the layers combine are in [OPERATIONS_GUIDE.md, Lay out the machine](OPERATIONS_GUIDE.md#production-deployment-linux).
 
-Managing users and roles is explained in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).

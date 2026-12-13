@@ -116,7 +116,7 @@ drishti:
         "[genui]": {roles: [analyst], per-user-per-minute: 6}
 ```
 
-To pick a model other than the AI layer's default, set `drishti.genui.ask.model`. In the console, Admin -> AI lists the provider and its health;
+To pick a model other than the AI layer's default, set `drishti.genui.ask.model`. `GET /api/v1/admin/ai` lists the provider and its health;
 `POST /api/v1/admin/ai/test` (administrator, scope `ai:admin`) makes one real call through the policy. With no usable provider file there is no
 model, and Ask is simply absent from the command line.
 

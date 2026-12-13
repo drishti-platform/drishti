@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.inference;
 
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.NodeType;
+import com.ash.drishtiplatform.framework.rachana.SutraCopies;
 import com.ash.drishtiplatform.rachana.model.Area;
 import com.ash.drishtiplatform.rachana.model.Column;
 import com.ash.drishtiplatform.rachana.model.Panel;
@@ -187,7 +188,7 @@ public final class Rules {
                             cols.add(extra);
                         }
                     }
-                    cols.replaceAll(x -> new Column(x.label(), x.bind(), x.fmt(), x.tone(), false, x.link()));   // the leaves are another kind of row: no totals
+                    cols.replaceAll(SutraCopies::withoutTotal);   // the leaves are another kind of row: no totals
                     table.remove("totalLabel");
                     table.put("children", "@." + below.get(0));
                     table.put("expand", 1);

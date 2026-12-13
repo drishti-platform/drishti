@@ -52,14 +52,14 @@ public final class ViewCopies {
         return new ViewModel.Cell(c.label(), c.text(), tone, link, c.emphasis(), c.path(), c.ev(), c.set(), c.on(), c.masked(), c.sub(), c.route(), c.bar(), c.level(), c.icon());
     }
 
-    /** {@code pv} with its denial replaced and everything else as built (actions, notices, load, select, icon, landmark included). */
+    /** {@code pv} with its denial replaced and everything else as built (actions, notices, load, select, icon, landmark, interact, page clock, entry and source line included). */
     public static ViewModel.PanelView withDenied(ViewModel.PanelView pv, String denied) {
         return new ViewModel.PanelView(pv.id(), pv.kind(), pv.title(), pv.code(), pv.key(), pv.area(), pv.inferred(), pv.explanation(), pv.data(),
                 pv.error(), pv.empty(), pv.span(), pv.height(), denied, pv.wire(), pv.refresh(), pv.form(), pv.provenance(), pv.compute(), pv.actions(),
-                pv.notices(), pv.load(), pv.select(), pv.icon(), pv.landmark());
+                pv.notices(), pv.load(), pv.select(), pv.icon(), pv.landmark(), pv.interact(), pv.asOf(), pv.entry(), pv.srcLine());
     }
 
-    /** {@code t} with other rows and everything else as built: the one place a table is copied for its rows (a new member of {@code Table} is named here, and in the size check of the test). */
+    /** {@code t} with other rows and everything else as built: the one place a table is copied for its rows. */
     public static PanelData.Table withRows(PanelData.Table t, List<PanelData.Row> rows) {
         return new PanelData.Table(t.columns(), t.numeric(), rows, t.total(), t.more(), t.search(), t.pivot(), t.expand(), t.levels(), t.root(),
                 t.emptyLabel(), t.caption(), t.rowActions());

@@ -26,27 +26,102 @@ generators:
   - name: packgen-world
     run: python3 tools/packgen/world/make.py --check
     needs: wheel
+  - name: make-icons
+    run: python3 tools/make_icons.py --check
+  - name: render-sheet
+    run: python3 tools/render_sheet.py --check
+  - name: realdata-about
+    run: python3 tools/realdata/about.py --check
+  - name: code-volume
+    run: python3 tools/docs/code_volume.py --check
+    needs: jar
 commit:
+  - name: guard-sutra-levels
+    run: guard sutra-levels
+  - name: guard-pins
+    run: guard pins
+  - name: guard-vendor-refs
+    run: guard vendor-refs
+  - name: guard-pack-sha
+    run: guard pack-sha
+  - name: guard-generator-registry
+    run: guard generator-registry
+  - name: guard-leg-commands
+    run: guard leg-commands
+  - name: guard-parse
+    run: guard parse
   - name: license-headers
     run: python3 tools/license_headers.py
-  - name: domain-boundary
-    run: python3 -m pytest -q -p no:cacheprovider -m static tools/test_domain_boundary.py
-    paths: ["**/*.java", "**/*.py", "**/*.js", "**/*.html", "**/*.yaml", "**/*.md"]
   - name: contracts-check
     run: python3 tools/contracts.py check
     needs: jar
   - name: api-docs-python
     run: python3 tools/api_docs.py check-python
     needs: env:DRISHTI_API_HOME
+# domain-boundary moved from commit to merge (i11 test-kit part 2): it reads every framework file, so it runs on a diff that can change a word count.
 # tools/drill.sh --affected --dry-run prints the path map but took 46 s on a worktree: too slow for tier 0, so it is not a commit entry (a selector defect for A10).
 merge:
+  - name: domain-boundary
+    run: python3 -m pytest -q -p no:cacheprovider -m static tools/test_domain_boundary.py
+    paths: ["**/*.java", "**/*.py", "**/*.js", "**/*.html", "**/*.yaml", "**/*.md"]
+    heavy: quick
   - name: gate
     run: bash tools/drill.sh --gate
     heavy: slot
   - name: affected
-    run: bash tools/drill.sh --affected
+    run: bash tools/drill.sh --affected --base origin/i11/develop
     heavy: slot
 batch:
   - name: framework-lanes
     run: bash tools/drill.sh --lanes N-java,N-console,N-tools,E-pristine,E-console,E-java,P-console,P-java,O-console,O-java --resume
     heavy: slot
+exempt:
+  - path: tools/docs/generate.py
+    reason: the runner itself: docs-generate calls it (drishti.py docs generate --check)
+  - path: tools/docs/*.py
+    listed_in: tools/docs/generate.py
+    reason: run by docs-generate (drishti.py docs generate --check runs every GENERATORS entry); the guard checks the list names the file
+  - path: tools/command_catalog.py
+    listed_in: tools/docs/generate.py
+    reason: run by docs-generate
+  - path: tools/connector_readmes.py
+    listed_in: tools/docs/generate.py
+    reason: run by docs-generate
+  - path: tools/knowledge.py
+    listed_in: tools/docs/generate.py
+    reason: run by docs-generate
+  - path: tools/settings_catalogue.py
+    listed_in: tools/docs/generate.py
+    reason: run by docs-generate
+  - path: tools/under_construction.py
+    listed_in: tools/docs/generate.py
+    reason: run by docs-generate
+  - path: tools/loaders/common/feedreadme.py
+    listed_in: tools/docs/generate.py
+    reason: run by docs-generate
+  - path: tools/packgen/module_readme.py
+    listed_in: tools/docs/generate.py
+    reason: run by docs-generate
+  - path: tools/packgen/readme.py
+    listed_in: tools/docs/generate.py
+    reason: run by docs-generate
+  - path: tools/docs/md_to_pdf.py
+    reason: its --check compares file times (a PDF older than its Markdown), which a git checkout does not keep; the PDFs are rebuilt by hand
+  - path: tools/packgen/banking/*.py
+    reason: Banking's own generators; they need modules/banking, which is not in this repository, and drishti-banking/tools/gates.yaml lists them
+  - path: tools/packgen/common/packbuild.py
+    reason: the library every pack's make.py --check calls
+  - path: tools/realdata/packrun.py
+    reason: runs one real-data pack (network and data); its about.py part is listed as realdata-about
+  - path: tools/sizing_planner.py
+    reason: a library; the workbook is checked by drishti.py admin capacity-workbook --check (needs the jar, a tier 1 entry)
+  - path: tools/browser/webkit_env.py
+    reason: a probe of this machine (can WebKit start here), not a generator
+  - path: tools/bench/schemagen.py
+    reason: its --check belongs to the generate command (checks an output folder), not to a committed file
+  - path: tools/dataloadcli.py
+    reason: the data-load command's own --check option
+  - path: tools/drishti_parser.py
+    reason: the command parser (its text mentions --check as an option of other commands)
+  - path: tools/launch/launchcli.py
+    reason: the setup command's own --check option

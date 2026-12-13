@@ -21,7 +21,7 @@ configure it, deploy and promote packs and roll them back, keep it safe, watch i
 upgrade it, and what to do when something goes wrong (four runbooks, the troubleshooting tables and the error codes). Where a
 command prints something, the text after **You should see** is what a healthy system prints. It does not teach the product: the first
 quarter of an hour in it is [tutorial 1, Part A](../tutorials/01-first-15-minutes.md#part-a--install-start-and-look-around), and running it for a team is
-[tutorial 21](../DEPLOYMENT_AND_QA_GUIDE.md). Every setting is in [CONFIGURATION.md](../admin/CONFIGURATION.md); this
+the [deployment and QA guide](../DEPLOYMENT_AND_QA_GUIDE.md). Every setting is in [CONFIGURATION.md](../admin/CONFIGURATION.md); this
 guide names the ones a task needs. Several servers acting as one, sizing and tuning are in [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md);
 users, roles, editions and the engine switches in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
@@ -105,7 +105,7 @@ From a clean platform folder the install takes about 30 minutes on a laptop (the
 |---|---|---|---|
 | OpenJDK | **21** or newer, 64-bit, a JDK (not only a JRE); production runs 21, 25 is also tested | builds and runs the server | `java -version`, `javac -version` |
 | Python | **3.13** (what CI tests and the images run); older Pythons are not tested and the wheel packs are built for 3.13 only. This row is the one statement of the Python version | the console and the command-line tools | `python3 --version` |
-| The offline wheel pack | the release's (`drishti-wheels-*.zip`), unzipped into `$DRISHTI_WHEELS` (Windows `$DRISHTI_WHEELS`) | you install the libraries from it into the Python you run Drishti with with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), with no package index; `setup` only checks them | `python tools/drishti.py setup --check` |
+| The offline wheel pack | the release's (`drishti-wheels-*.zip`), unzipped into `$DRISHTI_WHEELS` | you install the libraries from it into the Python you run Drishti with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), with no package index; `setup` only checks them | `python tools/drishti.py setup --check` |
 | git | any | downloads the code | `git --version` |
 | Docker | optional | containers, the PostgreSQL/Kafka/Aerospike extras, some tests | `docker --version` |
 | Disk | a few GB, plus the lakes (the demo lakes: 4.2 GB), each Kafka disk cache (up to `disk-cache.max-gb`, 10 GB) and each ActiveMQ or RabbitMQ state store (`state.max-gb`, 10 GB; plan about twice that, on an SSD) | | |
@@ -147,7 +147,7 @@ stops with `Drishti needs Java 21 or newer … Maven is running on Java …`, `J
 ### 2.3 The console's Python
 
 **One Python, yours.** One Python serves the console, the command-line tools (`tools/drishti.py`) and the lake builder: the Python
-you run Drishti with (the system's, a dedicated one, or a virtual environment you made yourself). you install its libraries from the offline wheel pack with two pip commands, and `setup` only checks them (Drishti never runs pip, and makes no virtual environment):
+you run Drishti with (the system's, a dedicated one, or a virtual environment you made yourself). You install its libraries from the offline wheel pack with two pip commands, and `setup` only checks them (Drishti never runs pip, and makes no virtual environment):
 
 Unzip the release's wheel pack into `$DRISHTI_WHEELS` once (setup finds it by itself), run the two pip commands and `drishti.py setup`
 ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup); setup ends with "Drishti is ready."), then:
@@ -228,9 +228,9 @@ for a service manager, is in [5.3](#53-running-as-services-systemd): it needs `D
 | `DRISHTI_SECURITY_ENABLED=true` | sign-in on: every call needs a token. Off by default |
 | [`DRISHTI_TOKEN_SECRET`](../admin/CONFIGURATION.md#every-placeholder) | the secret the server and the console share to sign tokens, at least 32 bytes. The value above is the development secret: never on a shared machine |
 | [`DRISHTI_SEED_ADMIN`](../admin/CONFIGURATION.md#every-placeholder), `_USERNAME`, `_PASSWORD` | at the first start with no users, create this administrator (the values above are also the defaults) |
-| [`DRISHTI_LIB_PATH`](../admin/CONFIGURATION.md#every-placeholder) | the site's jars: connectors, JDBC drivers (the server's lib folder; default `<home>/lib/ext`, kept on an upgrade; `<home>/lib` itself holds only Drishti's own jar, which an upgrade replaces, and the start refuses more than one Drishti server jar there; jars in `<data folder>/lib`, the previous default, are moved once into `<home>/lib/ext` and Health says so) |
+| [`DRISHTI_LIB_PATH`](../admin/CONFIGURATION.md#every-placeholder) | the site's jars: connectors, JDBC drivers (the server's lib folder; default `<home>/lib/ext`, kept on an upgrade; `<home>/lib` itself holds only Drishti's own jar, which an upgrade replaces, and the start refuses more than one Drishti server jar there) |
 | [`DRISHTI_EXTERNAL_LIB`](../admin/CONFIGURATION.md#every-placeholder) | the console's extra Python modules (`external_lib/python`) |
-| `DRISHTI_DEMO_ENABLED=false` | the demo source (the packs' samples, ticking) off, so every page reads the lakes; on (the default) a sample answers before the lake for an id both hold, and [the reports tutorial, Part F](../tutorials/README.md)'s live tiles need it |
+| `DRISHTI_DEMO_ENABLED=false` | the demo source (the packs' samples, ticking) off, so every page reads the lakes; on (the default) a sample answers before the lake for an id both hold, and [the reports tutorial, Part F](bi/LIVE_REPORTS_AND_BOARDS.md#part-f--live-bi-and-boards)'s live tiles need it |
 
 On Java 25 the script adds `-XX:+UseCompactObjectHeaders` (about 10% less heap); Java 21 refuses to start with it. In the foreground the
 server logs to the terminal (`--background`: `<data>/logs/server.log`). After a few seconds you should see `Started DrishtiApplication in … seconds` (after a `lake demo` with no
@@ -277,9 +277,9 @@ that the development password is in use. Five wrong passwords lock an account fo
 user *Ash* with every role. In production give your own `DRISHTI_SEED_USERNAME`/`DRISHTI_SEED_PASSWORD` for the first
 start, then remove them (as the Docker setup does; `DRISHTI_SEED_ADMIN=false` on an empty store leaves no administrator), and long random secrets ([section 11](#11-security-checklist)).
 
-**Admin** in the top bar opens the administration pages, one tab each (*Users*, *Roles*, *Packs*, *Tokens*, *Access*, *Connectors*,
-*Artifacts*, *AI*, *Data loads*, *Collaboration*, *Embedding*, *BI*, *Audit log*, *Health*, *Caches*, *Capacity*; *Lakes* opens from
-*Connectors* and *Data loads*). Users and roles: [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
+**Admin** in the top bar opens the administration pages, one tab each (*Users*, *Roles*, *API tokens*, *Who looked at what*, *Audit log*, *Packs*, *Connectors*, *Data bindings*,
+*Data loads*, *Lakes*, *Installed items*, *Configuration*, *Modules*, *Engines*, *Cluster*, *Collaboration*, *Embedded views*, *Health*, *Caches*,
+*Capacity*, *BI settings* and the others of [ADMIN_GUIDE.md section 29](ADMIN_GUIDE.md#29-the-admin-pages-at-a-glance)). Users and roles: [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
 Type `CRV CRV-USD-OIS` in the command line and press Enter: the USD OIS curve, its tenors and its chart. Other pages to try:
 `ECON CAN` (an economy), `FX FX-EURUSD`, `FXV FXV-EURUSD`, and `/bi` (the shipped BI reports over the sixty days). On a curve pick the first
@@ -367,7 +367,7 @@ Opening the project, the run configurations, running and debugging the server: [
 
 ### 3.3 PyCharm: run and debug the console
 
-The console and the tools in PyCharm: [IDE_GUIDE.md](IDE_GUIDE.md#23-pycharm-open-drishtidrishti-console) and [section 6.2](IDE_GUIDE.md#36-debug-the-console-pycharm).
+The console and the tools in PyCharm: [IDE_GUIDE.md](IDE_GUIDE.md#23-pycharm-open-drishtidrishti-console) and [IDE_GUIDE.md section 3.6](IDE_GUIDE.md#36-debug-the-console-pycharm).
 
 ### 3.4 Running the tests from the IDEs
 
@@ -512,7 +512,7 @@ curl -s localhost:18480/actuator/info        # {"build":{"artifact":"drishti-ser
 curl -s localhost:17480/healthz              # {"status":"UP"}
 ```
 
-Open `http://localhost:17480`, type `TRD 1000001` and press Enter: the deal ticket with its legs, cash flows and resets appears (from the
+Open `http://localhost:17480`, type `CRV CRV-USD-OIS` and press Enter: the USD OIS curve appears (from the
 demo lake of [2.4](#24-build-the-demo-lakes), built into `/opt/drishti/data/delta/demo`). The console's `/healthz` says only that the console answers (liveness); `/readyz` also asks the
 server: `{"status":"UP","server":"reachable"}`, or `503` with `"server":"unreachable"`. Point a load balancer's readiness check at
 `/readyz` and a restart policy at `/healthz`.
@@ -571,7 +571,7 @@ The server image holds the server jar in `lib/` (the install layout: every tool 
 `lib/server.args` (the generated JVM options) and the configuration it reads (`config/packs`, `lenses`, `ui-kit`, `alerts`, `distributions`, `engines`, `lakes`,
 `modules`, `store`), with `DRISHTI_HOME=/opt/drishti`. **In a container the image is immutable** (root-owned; on ECS a read-only root file
 system): the site's jars (JDBC drivers, connector plugins) live on the data volume, `DRISHTI_LIB_PATH=/opt/drishti/data/lib`, which every
-image and the ECS task definition set; put a driver there, not in `<home>/lib/ext`, and restart. The console image the console, `docs/`, `config/packs/` and the licence and release
+image and the ECS task definition set; put a driver there, not in `<home>/lib/ext`, and restart. The console image holds the console, `docs/`, `config/packs/` and the licence and release
 files, so the help centre works offline. The compose file refuses to start without two secrets and the first administrator; it has no
 default password and never creates the development admin. Put them in `deploy/.env` (never commit it), `chmod 600`:
 
@@ -822,7 +822,7 @@ Drishti is meant to run for months. Anything you can write as a file or set on a
 | **Packs** and what they contribute | `config/packs/`, `data/packs/installed/` | the folder is watched (`drishti.packs.watch`, poll every 5 s), debounced | the last good version keeps running; the problem on the pack's row and Health, audited (`pack-problem`); retried |
 | **Sutras** (`*.sutra.yaml`) | pack `sutras/`, the site's Sutra folders | watched, within about a second | that Sutra's previous version stays; listed at `/api/v1/sutras/problems` and on Health |
 | **Connector files** | `config/connectors/` | watched (`drishti.sources.connectors-watch`, poll 5 s); only that connector restarts | the last good configuration keeps running; the file is listed |
-| **AI provider and MCP server files** (server and console) | `config/ai/`, `config/mcp/` | watched (`drishti.ai.watch`, `drishti.mcp.watch`; the console looks every `ai.poll_seconds`) | listed with its reason on Admin → AI; the others load; retried |
+| **AI provider and MCP server files** (server and console) | `config/ai/`, `config/mcp/` | watched (`drishti.ai.watch`, `drishti.mcp.watch`; the console looks every `ai.poll_seconds`) | listed with its reason in `GET /api/v1/admin/ai`; the others load; retried |
 | **BI files** | `config/bi/`, `config/tables/` | watched (`drishti.bi.watch`: `auto`, `poll`, `off`; every 5 s) | the last good version stays; listed in Admin → BI settings and Health (`bi`) |
 | **Engine files** | `config/engines/` | watched ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) | refused with the reason |
 | **Admin switches**: packs on/off, sample mode, roles and users, tokens, embedded applications, collaboration settings | the identity database and `data/` | at once | refused at save |
@@ -850,7 +850,7 @@ and secrets and embedded applications declared in configuration; Python and Java
   `GET /api/v1/admin/modules` says `restartNeeded: true` until then ([SWITCHES.md](../architecture/SWITCHES.md)). A module that is
   off is gone on the server and in the console: its API answers `404 DRS-1025`, its engines show *not installed*, its packs, connectors, BI
   folders (`config/bi/reports/<module>/`, `config/tables/<module>/`), lenses, help, pages, menus, words and static files are not offered. A single
-  function (command word) is turned off for everyone in Admin → Functions (`404 DRS-1026`). Check and switch:
+  function (command word) is turned off for everyone (`404 DRS-1026`). Check and switch:
 
   ```bash
   curl -s -H "Authorization: Bearer $TOKEN" http://localhost:18480/api/v1/admin/modules | jq '.modules[] | {id, on, reason, loaded}'
@@ -1290,12 +1290,12 @@ jobs:
       - run: ./mvnw -q -DskipTests package -pl :drishti-app -am        # the exec jar that lint and test use
       - run: python tools/drishti.py pack check modules/market_data/packs/market_data --strict --junit build/reports
       - run: python tools/drishti.py pack bundle modules/market_data/packs/market_data --out dist
-      - run: python tools/drishti.py pack verify dist/market-data-*.tar.gz
+      - run: python tools/drishti.py pack verify dist/market_data-*.tar.gz
       - uses: actions/upload-artifact@v4
-        with: { name: market-data-bundle, path: "dist/market-data-*" }
+        with: { name: market_data-bundle, path: "dist/market_data-*" }
 ```
 
-A deploy job (or a person) downloads `market-data-bundle` and runs `pack deploy` per environment, in order.
+A deploy job (or a person) downloads `market_data-bundle` and runs `pack deploy` per environment, in order.
 
 ### 8.11 Permissions, ownership and registry keys
 
@@ -1554,7 +1554,7 @@ $ curl -s -X POST .../uninstalled/20261012T142658-connector-scratch-conn/restore
 
 ## 11. Security checklist
 
-The rules a production server must meet, and the checks that enforce them, are in [PRODUCTION_STANDARD.md](../admin/PRODUCTION_STANDARD.md): set `drishti.profile=production` and the server and the console refuse to start while any is broken. Under it the first administrator of section 4.4 also needs `DRISHTI_SEED_ADMIN=true` (the safe default is off) with your own `DRISHTI_SEED_USERNAME` and `DRISHTI_SEED_PASSWORD`.
+The rules a production server must meet, and the checks that enforce them, are in [PRODUCTION_STANDARD.md](../admin/PRODUCTION_STANDARD.md): set `drishti.profile=production` and the server and the console refuse to start while any is broken. Under it the first administrator ([2.7](#27-sign-in-change-the-admin-password-first-views)) also needs `DRISHTI_SEED_ADMIN=true` (the safe default is off) with your own `DRISHTI_SEED_USERNAME` and `DRISHTI_SEED_PASSWORD`.
 
 Work through this for every shared installation. Each item says how to check it.
 
@@ -1567,7 +1567,7 @@ Work through this for every shared installation. Each item says how to check it.
    `auth.recheck_seconds` (10); signing out ends the session on the server.
 3. **The development admin is gone.** Compose never creates it. Elsewhere sign in as `drishti-dev-admin`, create your own admin, change or
    disable the development one. In production give `DRISHTI_SEED_USERNAME` and `DRISHTI_SEED_PASSWORD` for the first start (the first
-   administrator), then remove the two lines ([section 4.4, The first administrator](#44-the-first-administrator));
+   administrator), then remove the two lines ([2.7](#27-sign-in-change-the-admin-password-first-views));
    never `DRISHTI_SEED_ADMIN=false` on an empty store, which then has no administrator at all. Check:
    no default-password warning; `/api/v1/admin/status` reports `"defaultAdminPasswordInUse": false`.
 4. **Single sign-on (optional).** `DRISHTI_OIDC_ENABLED=true`, `DRISHTI_OIDC_ISSUER` (https) and `DRISHTI_OIDC_CLIENT_ID` on both processes,
@@ -1596,7 +1596,7 @@ Work through this for every shared installation. Each item says how to check it.
     `mask-redacted: true`) and an outbound proxy if the host needs one ([DATA_GUIDE.md section 10](DATA_GUIDE.md#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers)).
     Check: `GET /api/v1/admin/ai` shows `enabled` as intended and `keySet` per provider, never a key.
 15. **Embedding stays off unless wanted** (`drishti.embed.enabled`): each host application registered with exact origins
-    (`allow-wildcard-origins` stays `false`), the narrowest scopes and kinds, and a secret kept by its backend only. Check: Admin → Embedding
+    (`allow-wildcard-origins` stays `false`), the narrowest scopes and kinds, and a secret kept by its backend only. Check: Admin → Embedded views
     lists only the applications you expect.
 
 ### 11.2 The token secret is a master key
@@ -1609,7 +1609,7 @@ it can mint a token for any user name, with any role, `admin` included, without 
   leaked token cannot be used from elsewhere.
 - **Rotate it** on a schedule (every 90 days is common), when someone who knew it leaves, and at once on any suspicion: generate a new value, put
   it in both environments, restart both together. Every token signed with the old one stops working: users sign in again; a client that minted its
-  own tokens needs the new secret. Personal API tokens (`drk_...`) are not signed with it and keep working: revoke them in **Admin → Tokens** if
+  own tokens needs the new secret. Personal API tokens (`drk_...`) are not signed with it and keep working: revoke them in **Admin → API tokens** if
   the leak could have reached them. There is no overlap window: plan the restart for a quiet moment.
 - **Limit the damage.** Tokens expire (the console mints short ones), a leaked secret does not; after a suspected leak review **Admin → Audit
   log**, where actions are recorded under the user name in the token, even a made-up one.
@@ -2054,7 +2054,7 @@ Anything that failed to load or lost its connection is tried again without anyon
 **The schedule** is exponential backoff with jitter: `initial` 5 s, `factor` 2, `max` 5 min, `jitter` 0.2 (about 5 s, 10 s, 20 s … 300 s). The same
 kind of error `permanent-after` (3) times in a row is classed **permanent** and tried once every `max`. `drishti.retry.enabled: false` turns the
 timer off; a per-area key overrides (`drishti.retry.mcp.max: 1m`; [CONFIGURATION.md](../admin/CONFIGURATION.md#retry-settings)). Admin → Packs,
-Connectors, AI and Health show *failed — next retry in 8 s (attempt 3)* and the last error; `GET /api/v1/admin/retry` returns them all. **Retry
+Connectors and Health show *failed — next retry in 8 s (attempt 3)* and the last error; `GET /api/v1/admin/retry` returns them all. **Retry
 now** (a button, or `POST /api/v1/admin/retry/{packs|connectors|ai|mcp|all}`, `?name=` for one connector; admin role, a token needs `packs:admin`)
 tries at once and is audited:
 
@@ -2066,7 +2066,7 @@ $ rm -r config/packs/beta                      # the conflict goes; gamma's own 
 
 The log gets the first failure, then failures 2, 4, 8, … and always the recovery (`RetryBoard : pack 'gamma' recovered after 4 failed
 attempt(s)`); the audit log the same events (`pack-retry-failed`, `connector-recovered`, …). Calls to an AI provider or MCP server are always
-attempted; the retry keeps Admin → AI honest and reconnects MCP sessions.
+attempted; the retry keeps `GET /api/v1/admin/ai` honest and reconnects MCP sessions.
 
 ### 13.9 Logs
 
@@ -2084,7 +2084,7 @@ docker compose -f deploy/docker/compose.yaml logs --tail 100 server
 Lines worth knowing: `Started DrishtiApplication` (start-up finished); `Created development admin 'drishti-dev-admin' with the default password`
 (first start with no users); `drishti.security.secret must be at least 32 bytes when security is enabled` (the server refused to start);
 `auth.session_secret must be at least 32 characters when auth is enabled` (the console refused to start). User actions (sign-ins, user changes, cache
-purges, approvals) are in the **audit log**, not the logs: **Admin → Audit**, or `GET /api/v1/admin/audit?limit=50`.
+purges, approvals) are in the **audit log**, not the logs: **Admin → Audit log**, or `GET /api/v1/admin/audit?limit=50`.
 
 ## 14. Memory, caches and capacity
 
@@ -2398,14 +2398,14 @@ compute:
   python: /opt/python3.12/bin/python3   # or DRISHTI_PYTHON; empty: python3 (python on Windows)
 ```
 
-Restart the server. Its log says `compute: on, node <name>, 1 pool(s): sample 0..4 fork`; **Admin → Compute** → **Test** on the `sample` pool sums
+Restart the server. Its log says `compute: on, node <name>, 1 pool(s): sample 0..4 fork`; **Admin → Python workers** → **Test** on the `sample` pool sums
 four numbers on a worker and says which worker answered and how long it took. Everything compute writes is under `<data>/compute/` (`sdk/`, `envs/`
 locked environments, `jars/`, `shipped/` wheels and jars, `scratch/` one folder per request, `work/`); nothing goes to the machine's temporary folder.
 
 **The `python` pool** is `isolation: strict`: Linux only (user namespaces and Landlock, kernel 5.13 or later; check with `unshare --user
 --map-root-user --net true`), fork mode; on Windows it stays off. Its interpreter must carry exactly the versions of
 `config/compute/locks/python.lock` (`DRISHTI_PYTHON` pointing at one, [2.3](#23-the-consoles-python)), or build its locked environment from that lock
-(Admin → Compute → **Build**); the server checks before any run and refuses every run, naming each package, while one differs. To change the
+(Admin → Python workers → **Build**); the server checks before any run and refuses every run, naming each package, while one differs. To change the
 libraries, edit `locks/python.in`, run `python tools/python_lock.py config/compute/locks/python.in --out config/compute/locks/python.lock` on a machine
 that reaches the index, and install or build the new versions. `GET /api/v1/bi/python/runtime` and **Admin → BI → BI usage** say whether Python
 runs and why not; every run is audited (`python-run`). Size the pool's `workers.max` to the cores you give Python.
@@ -2473,9 +2473,9 @@ approval*); an administrator other than the one who asked approves or rejects wi
 decision is audited, approvals live in the Drishti database so every node sees them, and **Revoke** stops the connectors that need the items at
 once. **Environments**: one per lock; the Python libraries are **not installed by Drishti**: workers run with `drishti.python` as it is, the pool checks its interpreter against the lock, and a missing or different library is an error naming it and the pip command for the operator (`python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt` or `python3 -m pip install --require-hashes --no-deps -r config/compute/locks/python.lock`). A new lock is a new approval.
 
-### 15.5 Admin → Compute, reactive connectors, and when something is wrong
+### 15.5 Admin → Python workers, reactive connectors, and when something is wrong
 
-**Admin → Compute** shows per pool the workers busy, idle and starting here and on other nodes, the queues by class, served, crashed and recycled
+**Admin → Python workers** shows per pool the workers busy, idle and starting here and on other nodes, the queues by class, served, crashed and recycled
 counts, latency, **Test** and **Build**; the requests running (**Cancel**); the approval requests; the environments; and the last 200 requests. The
 same is `GET /api/v1/admin/compute`; decisions `POST /api/v1/approvals/compute/{id}/approve|reject|revoke` with `{"reason": "..."}`
 ([API_REFERENCE.md](API_REFERENCE.md)). On Windows pools run in warm mode on the console's Python (the SDK is pure Python) and environments build from
@@ -2492,12 +2492,12 @@ The `compute-demo` pack brings two samples ([tutorial 25](../tutorials/25-comput
 | You see | Do |
 |---|---|
 | `DRS-9201` compute is off | switch it on (15.1) |
-| a pool *not ready: waiting for approval*; a connector *waiting for approval* | approve in Admin → Compute (another administrator than the one who asked) |
+| a pool *not ready: waiting for approval*; a connector *waiting for approval* | approve in Admin → Python workers (another administrator than the one who asked) |
 | *the pool's Python lacks a library* | install it into `drishti.python` with the pip command the error names; Drishti installs nothing |
 | *a file of the environment was changed after it was built* | treat it as tampering: remove the environment folder and build again |
 | `DRS-9203` busy; `DRS-9204` over its time budget | wait, raise `workers.max` or the queue, add a node; raise the budget or split the work |
 | `failed: ... sandbox refused` | the engine opened a socket, started a process or wrote outside its scratch: it must not |
-| Admin → Compute shows no other nodes | Drishti\*net is off, or the other nodes do not serve the pool in their own `compute.yaml` |
+| Admin → Python workers shows no other nodes | Drishti\*net is off, or the other nodes do not serve the pool in their own `compute.yaml` |
 | *Not computed: compute is off on this server* | a reactive connector with a Python engine: switch compute on |
 | *… this server allows only Drishti's own Java engines there* | `compute.in-process-java: true`, after reviewing the engine |
 
@@ -2727,7 +2727,7 @@ Description=Drishti lake maintenance
 [Service]
 User=drishti
 WorkingDirectory=/opt/drishti
-ExecStart=/opt/drishti/python3 tools/drishti.py lake maintain --config /etc/drishti/lake-maintenance.yaml --once
+ExecStart=/usr/bin/python3 tools/drishti.py lake maintain --config /etc/drishti/lake-maintenance.yaml --once
 [Install]
 WantedBy=multi-user.target
 ```
@@ -3081,7 +3081,7 @@ roles and the audit log: [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 **Step 1. Look the user up** in **Admin → Users** (`active`, `locked` or `disabled`) or `GET /api/v1/admin/users`. Not listed: Fix C. Disabled: Fix B (a
 disabled user with the right password still sees "Unknown user or wrong password."; the audit log gives the real reason). Locked: Fix A.
 
-**Step 2. Read the audit log** (**Admin → Audit**, or `GET /api/v1/admin/audit?subject=jdoe&limit=10`): `login-failed` (`unknown user` / `attempt 3`),
+**Step 2. Read the audit log** (**Admin → Audit log**, or `GET /api/v1/admin/audit?subject=jdoe&limit=10`): `login-failed` (`unknown user` / `attempt 3`),
 `locked` (`attempt 5`), `login-refused` (`locked until …` / `disabled`), `login`, `password-reset`, `sessions-ended` (`1 session(s): disabled`),
 `signed-out`. No entries at all for a user who tried: the attempts never reached the server (step 3).
 
@@ -3181,8 +3181,8 @@ so most problems clear once the cause is fixed.
 | A connector shows "connection lost" although the store is up | the plugin reports `DOWN`; after three looks it is started afresh; **Test connection** in Admin → Connectors shows the plugin's own message |
 | `no free connection in the market-store pool within 10000 ms (20 of 20 in use, 3 waiting, longest borrow 41500 ms)` | every connection was borrowed longer than `pool-connection-timeout` (10 s). A long borrow is a slow query or a database that stopped answering (`pg_stat_activity`; `statement-timeout`, 5 minutes, ends one); many short borrows is load: raise `pool-size` after checking the database's `max_connections` ([14.8](#148-capacity-figures-database-pools-and-bi-scale)); keep `pool-size` at `scan-threads` plus the reads you expect |
 | `connection leak suspected in the … pool` | a connection held longer than `pool-leak-threshold` (60 s); the line carries the borrower's stack. A legitimately long statement: raise the threshold for that connector; the same line for short work: the code leaks, report it with the stack |
-| An AI provider shows ERROR, an MCP server DOWN | ERROR: it could not be set up (type not installed, an `${ENV}` unset): fix it, or **Retry now** on Admin → AI. DOWN: the last call failed; it is reconnected on the schedule. With `drishti.ai.watch: off` nothing is retried |
-| An AI provider answers `HTTP 401 (authentication failed …)` or 403 | in order: the variable the file names is set **in the server's process** (Admin → AI says `no api key: set GROQ_API_KEY`); the key belongs to the vendor and `base-url`; Azure `auth: entra`: tenant, client id, secret; Bedrock 403: credentials, region or the account's model access; `no AWS credentials`: the SDK's chain found none |
+| An AI provider shows ERROR, an MCP server DOWN | ERROR: it could not be set up (type not installed, an `${ENV}` unset): fix it, or retry it with `POST /api/v1/admin/retry/ai` (`/mcp` for an MCP server). DOWN: the last call failed; it is reconnected on the schedule. With `drishti.ai.watch: off` nothing is retried |
+| An AI provider answers `HTTP 401 (authentication failed …)` or 403 | in order: the variable the file names is set **in the server's process** (`GET /api/v1/admin/ai` says `no api key: set GROQ_API_KEY`); the key belongs to the vendor and `base-url`; Azure `auth: entra`: tenant, client id, secret; Bedrock 403: credentials, region or the account's model access; `no AWS credentials`: the SDK's chain found none |
 | `rate limited` (HTTP 429) | the vendor's limit for the key: raise it, spread features over two providers, add `retries: 2` to the provider file, or lower Drishti's per-user limits ([ADMIN_GUIDE.md › 27.1.4 Policy](ADMIN_GUIDE.md#2714-policy)); Bedrock `ThrottlingException` is the account's quota |
 | "could not be reached" with a private CA, or "the proxy refused the request" | `tls.ca-file` names the CA of the **server's** certificate; mutual TLS adds `tls.cert-file`/`tls.key-file`; a certificate with only a Common Name fails (re-issue with a SAN); behind a proxy `proxy.url`, `proxy.username`, `proxy.password` and `CONNECT` allowed ([DATA_GUIDE.md section 10](DATA_GUIDE.md#1011-troubleshooting)) |
 | Too many retry lines in the log | the log has failures 1, 2, 4, 8…; raise `drishti.retry.max` (or per area), or `drishti.retry.enabled: false` |
@@ -3416,7 +3416,7 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-2059` | a Sutra's `layout:` does not read (an unknown key, columns off the 12-unit grid, an area or section the picture lacks): [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#layout-the-grid-areas-split-tabs-sections) |
 | `DRS-2061` | a pack's `history:` block is wrong (the message names the key); the kind keeps the default history meanwhile: fix it and run `sutra lint <pack-dir>` |
 | `DRS-4015` | the AI layer or the MCP client is off: `drishti.ai.enabled` / `drishti.mcp.enabled` and a provider ([ADMIN_GUIDE.md › 27.1 Model providers](ADMIN_GUIDE.md#271-model-providers)) |
-| `DRS-4016` | the AI provider or MCP server failed or timed out: Admin → AI shows its health; check its URL, key variable and TLS |
+| `DRS-4016` | the AI provider or MCP server failed or timed out: `GET /api/v1/admin/ai` shows its health; check its URL, key variable and TLS |
 | `DRS-4017` | over the AI rate or cost limit for your user: wait, or an administrator raises the policy limit |
 | `DRS-4019` | the model, provider, MCP server or tool named is not configured: check `config/ai/` or `config/mcp/` |
 | `DRS-4020` | BI with AI: the model's answer could not be used (a draft that failed the report check after one repair, or not a query): say it more plainly, name the measure, or use a stronger model (`drishti.bi.ai.model`) ([GOVERNANCE_AND_AI.md](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)) |

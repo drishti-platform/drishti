@@ -34,6 +34,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402
+import lakeconfig  # noqa: E402
 import laketables  # noqa: E402
 import maintain  # noqa: E402
 import maintain_iceberg  # noqa: E402
@@ -162,7 +163,10 @@ class RunTest(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, json.dumps(line) + "\n", "")
             cfg = {"lakes": [{"root": str(root), "format": "iceberg", "keep-business-days": 10, "vacuum-hours": 168}],
                    "history": str(Path(tmp) / "history.jsonl")}
-            with mock.patch("maintain_iceberg.subprocess.run", fake_run), mock.patch("stores.loader_command", lambda *a, **k: ["java"]):
+            # no module brings a lake file here: the resolver (java -jar ... resolve --json, run by lakeconfig when the process has no cached answer and a
+            # jar is built) is not asked, so the only command the fake sees is the maintenance's own
+            with mock.patch("maintain_iceberg.subprocess.run", fake_run), mock.patch("stores.loader_command", lambda *a, **k: ["java"]), \
+                    mock.patch.object(lakeconfig, "module_lake_files", lambda: []):
                 report = quiet(maintain.run_detailed, cfg, True, date(2026, 10, 16))
             by = {t["name"]: t for t in report["tables"]}
             self.assertEqual(report["failures"], 0)

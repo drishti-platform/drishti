@@ -411,10 +411,10 @@ could do there and nothing more:
 
 | Command | Who may |
 |---|---|
-| `design list|create|get|save|check|autodesign|export|import|delete` | any user (your own designs) |
+| `design list\|create\|get\|save\|check\|autodesign\|export\|import\|delete` | any user (your own designs) |
 | `design propose` | a user who may save: a role with `author`, and the server's `drishti.rachana.studio-save: true` (`DRISHTI_STUDIO_SAVE`) |
 | `design proposals` | any user |
-| `approvals approve|reject sutra` | a role with `approve` (or an administrator); with sign-in on and four-eyes on (the default) not your own proposal |
+| `approvals approve\|reject sutra` | a role with `approve` (or an administrator); with sign-in on and four-eyes on (the default) not your own proposal |
 | `design bind` | a user, when the server has file binding on (a development directory per user) |
 | `server health`, `server packs ...`, `pack install` | an administrator |
 
@@ -2078,8 +2078,7 @@ verify, the Python one with uv).
 
 ### 7.13 The parallel lake loader
 
-The parallel loader (`--engine java`, and what `--engine auto`, the default of `lake build` and `lake demo`, tries first) is made for loads the Python path cannot carry (very large exports: tens of GB of JSON Lines), the
-**parallel lake loader** (module `lake-load`, in the server's exec jar) does the whole build in Java: readers, parsers and writers
+The **parallel lake loader** (`--engine java`, and what `--engine auto`, the default of `lake build` and `lake demo`, tries first; module `lake-load`, in the server's exec jar) is made for loads the Python path cannot carry (very large exports: tens of GB of JSON Lines). It does the whole build in Java: readers, parsers and writers
 on every core, memory bounded by `memory.budget-mb` whatever the input's size (rows that do not fit are sorted and spilled to disk), Delta
 or Iceberg, from a folder or `s3://`, **one commit per business date**. It writes exactly the tables `lake build` writes (the same
 documents byte for byte, columns and vectors; the connectors read them unchanged). The design, the memory model and
@@ -2150,7 +2149,7 @@ Options: `--config FILE`, `--set key.path=value` (repeatable; overrides the file
 | `target.lake`, `target.domain`, `target.kind`, `target.table` | (lake, domain, kind) | the table `<domain>/<table or kind>` under the root of lake file `<lake>`; `lake` is the name of a lake file |
 | `target.path` | none | the table's location instead of the four above |
 | `target.storage-options` | `source.storage-options` | the target's S3 options |
-| `target.mode` | `replace-date` | each business date of the input replaced in one commit (`overwrite-dates` is the same word) |
+| `target.mode` | `append`, else the lake file's entry | `append`: each date's rows are added, one commit per date; `replace-date` (also `replace`, `overwrite-dates`): each business date of the input replaced in one commit; `overwrite-partitions`: only the partitions the input brings replaced |
 | `target.properties` | none | Delta table properties for a new table (`delta.logRetentionDuration`, …) |
 | `target.iceberg` | none | Iceberg catalog settings as the connector's: `catalog: rest`, `uri`, `warehouse`, `token: ${ICEBERG_TOKEN}` (a secret only as `${VAR}`) |
 | `target.layout.sort-by` | the pack's `layout.<kind>.sort-by`, else `[LEGAL_ENTITY, DESK, id]` | the order of each date's rows (those of the fields the rows promote; `id` the row id); `[id]` is lake build's order |
@@ -2285,8 +2284,8 @@ deploy/aws/delta-s3/delta-s3.sh check --bucket acme-drishti-lake --prefix delta 
 ```
 
 Their tests need no AWS account (`python -m pytest -q -p no:cacheprovider deploy/aws/s3-tables deploy/aws/delta-s3`: botocore's
-Stubber, an in-memory S3, Delta tables written by the deltalake package). They have not been run against AWS: no AWS account is
-available to the build, and the live run waits for an AWS sandbox account. The guides: [`docs/guides/CLUSTER_GUIDE.md`](CLUSTER_GUIDE.md#deployawss3-tables-the-s3-tables-connectors-aws-resources)
+Stubber, an in-memory S3, Delta tables written by the deltalake package). They have not been run against AWS (no AWS account is
+available to the build). The guides: [`docs/guides/CLUSTER_GUIDE.md`](CLUSTER_GUIDE.md#deployawss3-tables-the-s3-tables-connectors-aws-resources)
 and [`docs/guides/CLUSTER_GUIDE.md`](CLUSTER_GUIDE.md#deployawsdelta-s3-the-delta-lake-on-s3-connectors-aws-resources).
 
 ### 7.15 lake delete: whole business dates out of a table
@@ -2439,7 +2438,7 @@ python3 tools/drishti.py server packs off  curves       # PUT  /api/v1/admin/pac
 ([ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)). As the admin
 endpoints are never for a personal token, it runs as an administrator's signed token, or where sign-in is off with `--user`.
 `server engines list|show|on|off|history` (also `admin engines`) switches a compute engine on or off for this instance, and
-(also `admin blas`) run the engines' linear algebra
+`server blas status|java|native` (also `admin blas`) runs the engines' linear algebra
 on the bundled OpenBLAS or on the pure-Java path, live
 
 ### `server smoke`: does the server serve what it should
@@ -2487,7 +2486,7 @@ Exit 0: nothing blocks the switch (the `[TODO]` lines are confirmations); 1: at 
 **`doctor --acceptance`** is the end-to-end proof the release workflow and the launcher **Drishti: check acceptance** run once the demo
 stack is up: it signs in to the console (`--console URL`, default `http://127.0.0.1:<console.server.port, else 17480>`) as the development
 administrator and runs the acceptance checks the installed distribution or application supplies (a framework-only install runs the stock check);
-`--wait SECONDS` waits for the console; exit 0 only when every check passes. `--server URL` names the server it checks (default the settings files' `server.port`, else 18480). It signs in as the development administrator only on a demo stack: `--profile demo`, or a server whose `/public/about` says `"profile": "demo"` (started with `--demo`); otherwise it stops with one `[FAIL]` and the command that fixes it. Its calls never go through a proxy.
+`--wait SECONDS` waits for the console; `--expect CHECK=VALUE` (repeatable) names a figure to find instead of the declared one, by the name the check prints; exit 0 only when every check passes. `--server URL` names the server it checks (default the settings files' `server.port`, else 18480). It signs in as the development administrator only on a demo stack: `--profile demo`, or a server whose `/public/about` says `"profile": "demo"` (started with `--demo`); otherwise it stops with one `[FAIL]` and the command that fixes it. Its calls never go through a proxy.
 
 Green, yellow and red lines, each with a fix; exit 1 on any red. It checks Java (on `JAVA_HOME` or the PATH, 21 or newer, vendor),
 the server jar (and its version), Python and the optional libraries (`pyyaml`, `deltalake`, `pyarrow`, with install hints), the
@@ -2518,7 +2517,7 @@ doctor: 0 red, 5 yellow
 
 ### `server packs deploy`, `history`, `rollback` and `datasource`
 
-Admin → Packs from the terminal ([the whole story with pictures: OPERATIONS_GUIDE.md, section 17](OPERATIONS_GUIDE.md#9-admin--packs-deploy-an-archive-history-and-roll-back)).
+Admin → Packs from the terminal ([the whole story with pictures: OPERATIONS_GUIDE.md, section 9](OPERATIONS_GUIDE.md#9-admin--packs-deploy-an-archive-history-and-roll-back)).
 You need an administrator; a personal API token needs the **packs:admin** scope. The archive carries the pack only, never data.
 
 **`server packs deploy ARCHIVE [--preview] [--accept-breaking] [--sha256 HEX] [--signature-file F --publisher P] [--wait SECONDS]`**
@@ -2579,7 +2578,7 @@ rolled helpdesk back to 0.1.0 (replacing 0.2.0): Applied now; no restart.
 **`server packs datasource get PACK`** is the pack's connectors, **read only**: which connectors the pack names, the state of each, the plugin, the kinds
 this pack takes from it and what defines it (a file in the connector folder, the pack's own template, the server's configuration, or nothing). A pack names its
 connectors and routes its kinds to them; the settings belong to the site, in one YAML file per connector in `config/connectors/`, and are changed with the
-[`connector` commands](#connector-list-get-apply-delete-test-plugins-enable-disable-reset-history) below or in Admin → Connectors. More: [OPERATIONS_GUIDE.md, 17.5](OPERATIONS_GUIDE.md#66-connectors-where-a-pack-reads-its-data).
+[`connector` commands](#connector-list-get-apply-delete-test-plugins-enable-disable-reset-history) below or in Admin → Connectors. More: [OPERATIONS_GUIDE.md, 6.6](OPERATIONS_GUIDE.md#66-connectors-where-a-pack-reads-its-data).
 Exit: 0 every connector the pack names is configured; **1 while one is not** (or the server refused); 2 usage.
 
 ```text
@@ -2638,7 +2637,7 @@ folder is refused, a settings file or `DRISHTI_HOME` naming one is a WARNING and
 | Command | What it does |
 |---|---|
 | `setup` | the Drishti part, then the check of the libraries of the Python running it |
-| the Drishti part | checks Python 3.13 and Java 21+, makes the data folder's layout (`run/ logs/ tmp/ dumps/ delta/ dataload/`), copies `config/settings.examples/dev.ini` to `<settings folder>/dev.ini` with its paths filled in (one whose `drishti.home` names this checkout is kept as it is, also when its data folder is elsewhere: setup then makes nothing there unless `--data-dir` is passed; one whose `drishti.home` names another folder, or that names none and a folder outside this checkout, is moved into a dated folder, `<settings folder>/replaced-YYYY-MM-DD-HHMM`, and a fresh one written; `--check` says what it would move), writes the IDE server launchers' JVM options (`<settings folder>/jvm-<profile>.args`; one that differs is moved into the same dated folder: setup never overwrites a file (it adds only `drishti.python`, once, to a kept `dev.ini`) and makes no folder outside this checkout, the settings folder and an explicit `--data-dir`; a `DRISHTI_*` folder variable naming another folder is a WARNING and never used), checks the server jar and the modules |
+| the Drishti part | checks the Python and Java 21+, makes the data folder's layout (`run/ logs/ tmp/ dumps/ delta/ dataload/`), copies `config/settings.examples/dev.ini` to `<settings folder>/dev.ini` with its paths filled in (one whose `drishti.home` names this checkout is kept as it is, also when its data folder is elsewhere: setup then makes nothing there unless `--data-dir` is passed; one whose `drishti.home` names another folder, or that names none and a folder outside this checkout, is moved into a dated folder, `<settings folder>/replaced-YYYY-MM-DD-HHMM`, and a fresh one written; `--check` says what it would move), writes the IDE server launchers' JVM options (`<settings folder>/jvm-<profile>.args`; one that differs is moved into the same dated folder: setup never overwrites a file (it adds only `drishti.python`, once, to a kept `dev.ini`) and makes no folder outside this checkout, the settings folder and an explicit `--data-dir`; a `DRISHTI_*` folder variable naming another folder is a WARNING and never used), checks the server jar and the modules |
 | the library check | the libraries of the Python running setup: the pinned Lake wheel first, then `drishti-console/requirements.txt` and `config/compute/locks/python.lock`, checked name by name; **nothing is installed**. Missing or wrong: one `[FAIL] libraries` line naming them and the pip command to run (exit 1); all in order: `[  ok] libraries` and the closing line "Drishti is ready." |
 
 Drishti never makes a virtual environment: the Python is yours (the system's, a dedicated one, or a virtual environment you made yourself; run setup with it, or name it in `drishti.python`).
@@ -2661,19 +2660,21 @@ Windows pip uses the Windows certificate store (pip's `truststore`), so it works
 |---|---|
 | `--check` | only report, change nothing; exit 1 when something needs doing |
 | `--home HOME`, `--data-dir DIR` | the install and data folders to use |
-| `--envs-dir DIR` | the settings folder (default `<settings folder>`; Windows `<settings folder>`) |
+| `--envs-dir DIR` | the settings folder (default: the folder `DRISHTI_ENVS` names, else `~/drishti-envs`; Windows `%USERPROFILE%\drishti-envs`) |
 | `--java-home DIR` | the JDK to check |
+| `--wheels FOLDER` | the unzipped offline wheel pack, only to name it in the printed pip commands (default `DRISHTI_WHEELS`, else `~/drishti-wheels`) |
+| `--system` | accepted for old command lines and ignored: setup always uses the Python you run it with |
 
 **`build jar|modules|all`** refuses in one line while a server of this install runs (from an IDE, a terminal or `start`): *stop the server
 first: pid N on port P runs the jar and the modules this build replaces* (Windows keeps a running jar locked). **`build jar`** runs one Maven command, `clean package -DskipTests -pl :drishti-app -am` (never `install`), with the install's Maven
 wrapper; the build itself installs the server's exec jar into `<home>/lib` (`-Ddrishti.home.lib`), where every start finds it, replacing
-any other server jar there (`lib/ext` is never touched). Options: `--java-home DIR`, `--offline` (Maven `-o`), `--no-copy`
+any other server jar there (`lib/ext` is never touched). Options: `--java-home DIR`, `--offline` (Maven `-o`), `--maven-repo DIR` (`-Dmaven.repo.local`; default `DRISHTI_LOCAL_MAVEN_REPO`, else Maven's own), `--engines-home DIR` (the `drishti-engines` checkout; default `DRISHTI_ENGINES_HOME`), `--no-copy`
 (`-Ddrishti.install.skip=true`: the jar stays in `kernel/drishti-server/target`), `--dry-run` (print the Maven command, build nothing). It
 says which modules are missing or stale for the new jar.
 
-**`build sdk`**: the Module SDK folder `<home>/sdk` (`repo/`, a Maven file repository with the kernel API, the product's parent pom, `drishti-module-parent` and the archetype; `settings.xml` naming it by absolute path; `drishti-module-parent/pom.xml`), so a module is built from it with no Drishti source ([DEVELOPER_GUIDE.md section 1.6](DEVELOPER_GUIDE.md#16-the-module-sdk)). Maven runs `package`, never `install`. `--framework` writes every reactor artifact with the test-jars as well (the lockstep tier for an application; [section 1.6](DEVELOPER_GUIDE.md#16-the-module-sdk)). Options: `--java-home DIR`, `--offline`, `--framework`, `--dry-run`.
+**`build sdk`**: the Module SDK folder `<home>/sdk` (`repo/`, a Maven file repository with the kernel API, the product's parent pom, `drishti-module-parent` and the archetype; `settings.xml` naming it by absolute path; `drishti-module-parent/pom.xml`), so a module is built from it with no Drishti source ([DEVELOPER_GUIDE.md section 1.6](DEVELOPER_GUIDE.md#16-the-module-sdk)). Maven runs `package`, never `install`. `--framework` writes every reactor artifact with the test-jars as well (the lockstep tier for an application; [section 1.6](DEVELOPER_GUIDE.md#16-the-module-sdk)). Options: `--java-home DIR`, `--offline`, `--maven-repo DIR`, `--no-maven` (assemble from the jars and poms an earlier build left in `target/`), `--out DIR` (write the SDK folder there instead of `<home>/sdk`), `--framework`, `--dry-run`.
 
-**`build modules [ID ...]`** and **`build all`**: the server jar holds no module; each is a package `<id>-<version>.dmod` in `<home>/modules` with `first-party.yaml` beside them. Each is one Maven command (no Python runs in it): `build modules` is `clean package -DskipTests -pl :drishti-modules -am -Pmodules-only` (the packages stamped for the jar already in `<home>/lib`; no new jar), `build all` is `clean package -DskipTests -pl :drishti-app,:drishti-modules -am` (the jar and the packages, everything stamped for the jar it builds). `packaging/dist` packs every module with the one packer (`module pack`), runs the conformance checks of the modules with a server part, and installs the packages into `<home>/modules` (`-Ddrishti.home.modules`): each through a `.part` file and one replace, an older file of the same module removed, then `first-party.yaml`; `build all` installs the jar into `lib/` too. Named ids install only those packages (`-Ddrishti.modules.ids=a,b`). Options: `--java-home DIR`, `--offline`, `--dry-run`, `--no-copy` (`-Ddrishti.install.skip=true`: nothing installed; the jar stays in `kernel/drishti-server/target`, the packages in `packaging/dist/target/dmod`). IntelliJ IDEA runs `build all` and `build modules` as the Maven configurations **Drishti: build all** and **Drishti: build modules** ([IDE_GUIDE.md](IDE_GUIDE.md#13-the-maven-build-launchers)). A package whose module folder changed, or that is stamped for another jar, is *stale*: `start server`, `start cluster` and a test session refuse it, naming the module and the command.
+**`build modules [ID ...]`** and **`build all`**: the server jar holds no module; each is a package `<id>-<version>.dmod` in `<home>/modules` with `first-party.yaml` beside them. Each is one Maven command (no Python runs in it): `build modules` is `clean package -DskipTests -pl :drishti-modules -am -Pmodules-only` (the packages stamped for the jar already in `<home>/lib`; no new jar), `build all` is `clean package -DskipTests -pl :drishti-app,:drishti-modules -am` (the jar and the packages, everything stamped for the jar it builds). `packaging/dist` packs every module with the one packer (`module pack`), runs the conformance checks of the modules with a server part, and installs the packages into `<home>/modules` (`-Ddrishti.home.modules`): each through a `.part` file and one replace, an older file of the same module removed, then `first-party.yaml`; `build all` installs the jar into `lib/` too. Named ids install only those packages (`-Ddrishti.modules.ids=a,b`). Options: `--java-home DIR`, `--offline`, `--maven-repo DIR`, `--engines-home DIR`, `--dry-run`, `--no-copy` (`-Ddrishti.install.skip=true`: nothing installed; the jar stays in `kernel/drishti-server/target`, the packages in `packaging/dist/target/dmod`). IntelliJ IDEA runs `build all` and `build modules` as the Maven configurations **Drishti: build all** and **Drishti: build modules** ([IDE_GUIDE.md](IDE_GUIDE.md#13-the-maven-build-launchers)). A package whose module folder changed, or that is stamped for another jar, is *stale*: `start server`, `start cluster` and a test session refuse it, naming the module and the command.
 
 **`start server|console|all|cluster`** and **`stop server|console|all|cluster`**:
 
@@ -2698,12 +2699,12 @@ Options of `start server`, `start console` and `start all`:
 | `--host IP` | `start console`: the address it listens on (default `DRISHTI_CONSOLE_HOST`, else `console.server.host` of the settings files, else every interface) |
 | `--heap SIZE` | the server's `-Xmx` (default `drishti.launch.heap` of the settings files: 4g in the demo profile; else 2g) |
 | `--jar FILE` | a server jar for one run (default the newest in `<home>/lib`) |
-| `--packs LIST`, `--engine ENGINE`, `--lake-root DIR` | the packs to load (beats a profile's `drishti.packs.enabled`; default the packs of the modules that are on), the Delta engine `native`, `hadoop` or `auto`, the Delta root |
-| `--iceberg`, `--iceberg-root DIR` | serve the stores from Iceberg tables: copies `config/connectors.examples/iceberg/*.yaml` into `config/connectors` |
+| `--packs LIST`, `--lake-root DIR` | the packs to load (beats a profile's `drishti.packs.enabled`; default `DRISHTI_PACKS`, else the packs of the modules that are on), the Delta root (`DRISHTI_DELTA_ROOT`) |
+| `--iceberg`, `--iceberg-root DIR` | serve the stores from Iceberg tables: the connectors folder is `config/connectors.examples/iceberg` (settings only; nothing is written); the tables' root (`DRISHTI_ICEBERG_ROOT`) |
 | `--java-opt FLAG`, `--server-arg ARG`, `--workdir DIR` | one more JVM flag, one more server argument (both repeatable); the server's working folder |
 | `--wait SECONDS` | how long to wait for the health answer (server 300, console 90) |
 | `--node NODE`, `--node-dir DIR`, `--node-data DIR`, `--seed HOST:PORT`, `--advertise IP` | a cluster node: its id (pid, log and temp folder are named after it), its Drishti\*net folder, its own data folder, a member to join through, the address it advertises (default `DRISHTI_ADVERTISE_HOST`, else this machine's real address, never a loopback one). Their other defaults: `DRISHTI_NET_DIR`, `DRISHTI_NODE_DATA`, `DRISHTI_NET_SEED` (comma-separated); a node's inputs have no settings-file key |
-| `--server URLS` | `start console`: the server, or a cluster's entry nodes, comma-separated (default `DRISHTI_SERVER`, else `console.backend.url` or a profile's `server.port`) |
+| `--server URLS` | `start console`: the server, or a cluster's entry nodes, comma-separated (default `DRISHTI_SERVER`, else this machine's LAN address and port 18480; none under the production profile) |
 | `--name NAME` | `start console`: a name when several consoles run from one data folder (`run/console-<name>.pid`) (start makes no environment; `setup` checks the libraries) |
 
 `stop` takes `--data-dir`, `--env-file` and `--timeout SECONDS`; `stop server` takes `--node NODE` and `--all-nodes` (every server pid
@@ -2930,7 +2931,7 @@ demo lake, edit that connector's settings instead (Admin → Connectors, or `con
 
 ### `net`: Drishti*net's config/net/ folder
 
-`drishti.py net list | check | add-peer | set` work on the folder of Drishti*net's files ([OPERATIONS_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)) on this machine, with no
+`drishti.py net list | check | add-peer | set` work on the folder of Drishti*net's files ([CLUSTER_GUIDE.md section 1](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)) on this machine, with no
 server needed: they check every file as the server does (the same rules, the same line numbers) and refuse to write a file the server would
 refuse. `net members` reads the member table of a running server. The folder is `--dir`, else `DRISHTI_NET_DIR`, else `./config/net` (the server's
 `drishti.net.dir`); a write is atomic and keeps the previous text under `<data dir>/net/history/` (`--data-dir`, else `DRISHTI_DATA_DIR`, else
@@ -2981,7 +2982,7 @@ $ drishti.py net check
 (exit 1)
 ```
 
-Members advertise only a real address ([OPERATIONS_GUIDE.md › Drishti*net: running several servers as one, section 2](CLUSTER_GUIDE.md#2-a-cluster-of-three)): `localhost`, `127.x.x.x`, `::1`,
+Members advertise only a real address ([CLUSTER_GUIDE.md section 2](CLUSTER_GUIDE.md#2-a-cluster-of-three)): `localhost`, `127.x.x.x`, `::1`,
 `0.0.0.0` and `::` are refused in `advertise-url` and in a seed's URL, and the message names this machine's address. `advertise-url` may be
 left out: the node then advertises this machine's primary IPv4 address with the server's port (Admin → Cluster → Members shows it as *detected*).
 
@@ -3047,10 +3048,7 @@ drishti.py history equity EQ-CSCA --days 30 --jsonl > eq-csca.jsonl  # a day a l
 | `--json`, `--csv`, `--jsonl` | the server's answer as JSON; the table as CSV (UTF-8 with a BOM, CRLF, formulas kept as text); the table as JSON Lines (a day a line, the CSV's column names, numbers as numbers) |
 
 `drishti.py history equity EQ-CSCA --days 30 --changes-only` prints a header line (the mnemonic and id, `HISTORY`, the date range, how many days have data and how
-many of them changed), the title line, a table with one row per day newest first (a changed cell marked `*`), and ends with `<m> of <n> days changed`.
-
-
-`⟲2` marks a day the store kept two versions of (the latest shown); `•••` is a field masked for you. Exit codes: 0; 1 when the server
+many of them changed), the title line, a table with one row per day newest first (a changed cell marked `*`), and ends with `<m> of <n> days changed`. `⟲2` marks a day the store kept two versions of (the latest shown); `•••` is a field masked for you. Exit codes: 0; 1 when the server
 refused (the code and its message on standard error) or some days could not be read (`partial`); 2 for usage.
 
 ### `convert`: CSV, a JSON array or a folder of `.json` files into JSON Lines
@@ -3104,10 +3102,10 @@ screens do about review is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#322-sa
 | `design autodesign ID` | drafts a Sutra from the samples | `POST /designs/{id}/autodesign` |
 | `design propose ID` | sends it for review (governance on), or saves it (off) | `POST /designs/{id}/propose` |
 | `design proposals` | proposals, `--status pending` | `GET /api/v1/sutras/proposals` |
-| `approvals approve|reject sutra PROPOSAL` | decides it in the one queue (`--comment`; a rejection needs one) | `POST /api/v1/approvals/sutra/{id}/approve|reject` |
+| `approvals approve\|reject sutra PROPOSAL` | decides it in the one queue (`--comment`; a rejection needs one) | `POST /api/v1/approvals/sutra/{id}/approve\|reject` |
 | `design export ID -o f.zip` | the design as a pack-fragment zip | `GET /designs/{id}/export` |
 | `design import f.zip` | zip of a pack folder (or Sutras, tests, samples) as designs | `POST /designs/import` |
-| `design bind [ID]` | with no id: is file binding on; with `--file F` / `--sync` / `--save` / `--unbind` | `GET /designs/binding`, `POST /designs/{id}/bind|sync|save-file`, `DELETE .../bind` |
+| `design bind [ID]` | with no id: is file binding on; with `--file F` / `--sync` / `--save` / `--unbind` | `GET /designs/binding`, `POST /designs/{id}/bind\|sync\|save-file`, `DELETE .../bind` |
 | `design delete ID` | deletes one | `DELETE /designs/{id}` |
 
 **Create, check, hand over.** Against the quick-start server (sign-in on, `DRISHTI_STUDIO_SAVE=true`, the development administrator's
@@ -3282,7 +3280,7 @@ console the migration's state is on Admin → **BI** (items that could not be co
 ### `bi model`, `bi mq`: models and model queries
 
 What the model designer and a report's visuals do, over REST as the token's user (the server checks every model and answers every query with your row
-rules and masks; [TABLES_AND_MODELS.md section 23](bi/TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)). Reads need no scope.
+rules and masks; [TABLES_AND_MODELS.md, Models and datasets for reports, section 1](bi/TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)). Reads need no scope.
 
 ```
 drishti.py bi model list [--kind model|implicit|compat]          the models and datasets you may read, with the name@major a query uses
@@ -3638,7 +3636,7 @@ the same bytes on every Python version and machine.
 | `tools/drillkit/drill_plan.py` | the drill's console planner: `lanes` (the browser lane holds every file that drives a browser or uses the scratch ports, the other lane the rest; each longest first from `data/drill/durations.json`), `merge` (a run's per-file seconds into the durations), `rerun` (each failed test once more, file by file, under a time limit of twice the file's recorded time and at least ten minutes; every outcome reported; known failures from `tools/drill-known.txt` accepted), `workers` (the browser lane's workers from the memory available, the CPU threads and the scratch ports' limit of 12), `budget` (the browser files of a run over the 300 s per-file budget; `tools/drill-budgets.txt` lists the files allowed over it with their reasons), `static` (the quick file checks the gate runs: the console files with a test marked `static`, or `--kind tools` the tools files marked so) |
 | `tools/drillkit/drill_monitor.py` | what a test run holds in memory: `watch` samples, every few seconds, the server JVMs, other JVMs, Chromium processes, consoles and pytest processes (count and resident memory) and the machine's available memory into a CSV (`--under PID` for one lane); `summary` prints the peaks. The drill samples its browser lane into `data/drill/monitor-browser.csv` |
 | `tools/drillkit/drill_timings.py` | the drill's pytest plugin (`-p drill_timings`): the seconds each test file took, written to the file `DRILL_TIMINGS_OUT` names when the session ends |
-| `tools/drill-known.txt` | the console tests the drill accepts when they fail: one line each, its pytest id, a `|` and the reason; reported at the end of the lane, never hidden |
+| `tools/drill-known.txt` | the console tests the drill accepts when they fail: one line each, its pytest id, a `\|` and the reason; reported at the end of the lane, never hidden |
 | `drishti.py admin capacity-workbook` | reads the planner's one file, `kernel/drishti-server/src/main/resources/capacity/planner.yaml`, and writes the single-node sizing planner workbook `docs/architecture/Drishti-Sizing-Planner.xlsx` (inputs, results with the settings and JVM arguments, coefficients, explanation: [CLUSTER_GUIDE.md section 9.7](CLUSTER_GUIDE.md#155-the-sizing-planner)), the server's workbook template (`kernel/drishti-server/src/main/resources/capacity/template/`, for Admin → Capacity's download) and the shared test vectors (`kernel/drishti-server/src/test/resources/capacity/test-vectors.json`); `--check` exits 1 when any of them is not a fresh build; PyYAML |
 | `tools/capacitycli.py` | `drishti.py admin capacity`: Admin → Capacity from a terminal, the server's planner evaluated with `admin capacity-workbook`'s evaluator (`--live`, `--set Name=value`, `--all`, `--xlsx FILE --inputs plan\|live\|both`): [section 8](#admin-capacity-admin--capacity-from-a-terminal) |
 | `tools/domain_strings.py` | the domain boundaries' rule 4 ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md) section 4): counts the domain names (command words, engine ids, connectors, API and console paths, packages) in the core's code against `tools/domain_strings_allowed.yaml`, which only shrinks; `--write` lowers the list after names moved into the module (a quick file check in the drill: `tools/test_domain_strings.py`) |

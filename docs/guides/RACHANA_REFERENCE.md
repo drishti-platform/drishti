@@ -6323,7 +6323,7 @@ The product owner, 2026-10-20: **every table can be charted.**
 * **What it charts:** what the table holds, with the same filters, business date and masks. A masked column cannot be charted.
 * **Big tables:** when the table shows fewer rows than exist, it offers **Chart all N**, aggregated on the server (the pivot's server
   path for searches; BI runs when heavy).
-* **Themes and accessibility:** all ten themes (tokens only, `test_contrast`); operable by keyboard; a text summary for screen readers
+* **Themes and accessibility:** all twelve themes (tokens only, `test_contrast`); operable by keyboard; a text summary for screen readers
   and **View as table**.
 * **Actions:** export PNG, SVG, and the chart's data as CSV or Excel; **Save** as the user's own arrangement for that table; for authors,
   **Promote to Sutra** (a chart panel, through review) and **Open in BI** (a report visual).
@@ -6795,7 +6795,7 @@ dropped with a note. A field Y with an aggregation becomes a local measure (`sum
   `muted`; negative bars in a single-series bar chart may use `neg` (`tone: sign`, as `hbar`). More than 8 series reuse the palette with a
   dash pattern (lines) or a decal (bars, ECharts `aria.decal`), so colour is never the only difference. A theme change redraws the chart
   (the same listener `drishti_charts.js` uses).
-* **Contrast (`test_contrast.py`):** a new test asserts, in all ten themes, that every palette token and `faint` reach 3:1 against
+* **Contrast (`test_contrast.py`):** a new test asserts, in all twelve themes, that every palette token and `faint` reach 3:1 against
   `surface` (non-text graphics), that axis label tokens reach 4.5:1, and that adjacent palette entries differ by at least a minimum
   ΔE so two neighbouring series are told apart.
 * **Keyboard:** every setting is a native control; the chart is focusable with point navigation (section 5.13); nothing needs a pointer.
@@ -6882,7 +6882,7 @@ One console builder and one server builder (two at most, as the release's other 
 | **C7** | console | the `bi` adapter: the icon in `drishti_bi-report.js`'s action bar for table, matrix and rows-behind, K with `preventDefault` and the kiosk guard in `drishti_bi-report-board.js`, chart all through BI runs (the run card inside the popup) | BI table charts inline and as a run |
 | **C8** | server | the `chart` panel kind: schema, `ChartBinder` over `PivotCube`, problem codes; `SutraChartEditor` and the promotion endpoints | a promoted Sutra draws the same numbers as the popup (`ChartPanelTest`) |
 | **C9** | both | Open in BI: `/api/v1/bi/drafts/from-chart` (BI table → draft with a visual; search kind → a new draft on its dataset), the mapping of 12.4 with its notes | the designer opens with the visual selected; the combo axis note shown |
-| **C10** | console | the browser test across table types and ten themes, the mask test, `test_contrast` additions, docs (section 5.20), help card, tutorial section | section 5.19 green; docs tests green |
+| **C10** | console | the browser test across table types and twelve themes, the mask test, `test_contrast` additions, docs (section 5.20), help card, tutorial section | section 5.19 green; docs tests green |
 
 ### 5.19 Tests
 
@@ -6928,7 +6928,7 @@ shapes), a BI table, a BI matrix and a BI chart shown as a table:
 5. PNG, SVG, CSV and Excel download, and the CSV equals the drawn data;
 6. Esc closes and the focus is back on the icon; a zoomed panel stays zoomed;
 7. **phone** (390 × 844): full screen, the sheets open and close, no horizontal scroll;
-8. **ten themes:** the popup in every theme passes the contrast checks and has no literal colour (the computed fill of each series is a
+8. **twelve themes:** the popup in every theme passes the contrast checks and has no literal colour (the computed fill of each series is a
    token value);
 9. keyboard only: open, change every setting, navigate points, export, close, without a pointer;
 10. on a BI report with pages, K on a table visual opens the chart and K elsewhere still toggles kiosk.
@@ -7053,7 +7053,7 @@ What building it settled:
   own grid (which keeps its own chart menu) have no chart button.
 
 Tests: `tests/test_table_chart.py` (the raw rows of search and history pages, masks kept, the button and keys on those pages, the help
-address, the lazy loading, the BI K beside kiosk, the palette's contrast in all ten themes) and `tests/test_table_chart_browser.py`
+address, the lazy loading, the BI K beside kiosk, the palette's contrast in all twelve themes) and `tests/test_table_chart_browser.py`
 (Chromium against a stand-in server with synthetic data, `tests/table_chart_backend.py`: the button and K on a view's table, the type
 switcher, X, split, a second series on the right axis, Top N with Others, a masked column greyed and refused even when forced, a search
 charting raw values and Chart all through the pivot engine, a table that offers Pivot charted through the engine, Shift+K on history, View as

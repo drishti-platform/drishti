@@ -1908,10 +1908,10 @@ A script that makes a rendered view interactive (sorting, charts, popovers) must
 
 ### 5.11 Retry and live-reload utilities
 
-Two small, Spring-light pieces in `drishti-common` serve every area that keeps something running from files (packs, connectors, AI
+Two small, Spring-light pieces serve every area that keeps something running from files (packs, connectors, AI
 providers, MCP servers, BI artifacts). Operator view: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#138-retries-what-failed-is-tried-again-by-itself).
 
-**Retrying what failed** (`com.ash.drishtiplatform.framework.common`, no Spring, virtual-thread friendly, locks are `ReentrantLock`, nothing blocks under
+**Retrying what failed** (`com.ash.drishtiplatform.tools.concurrent` in the `tools-concurrent` module of Drishti Tools, no Spring, virtual-thread friendly, locks are `ReentrantLock`, nothing blocks under
 `synchronized`):
 
 | Class | Use |
@@ -1921,8 +1921,7 @@ providers, MCP servers, BI artifacts). Operator view: [OPERATIONS_GUIDE.md](OPER
 | `RetryBoard` | the failing things of one area by name: `failed(key, error, hint)` (logs failures 1, 2, 4, 8, ...), `succeeded(key)` (logs the recovery, returns true if it had failed), `due()`, `retryNow(key)`, `retryAllNow()`, `statuses()`, `forget(key)`, and a `Listener` for the audit log; `RetryBoard.describe(status, now)` is the JSON the Admin pages read |
 
 The owner supplies the timer: call `board.due()` from a scheduler, a watcher pass or a request, try each key, and report the outcome
-with `failed` / `succeeded`. Do the attempt outside any lock the board does not own. The console twin is `core/retry.py`
-(`RetryPolicy.of(settings, "ai")`, `RetryBoard`).
+with `failed` / `succeeded`. Do the attempt outside any lock the board does not own.
 
 **Following settings without a restart** (`LiveSettings`): a bean built from settings a pack contributes implements
 `Runnable prepare(Environment candidate)`. The pack reloader calls it with a *candidate* environment (the current one with the new pack
@@ -2704,7 +2703,7 @@ default Optional<SqlTarget> sqlTarget()                                      // 
   does not hold with an earlier day must skip that day, or a range would count it twice.
 * **The easy way.** A source that already promotes columns implements `columnar` and `columns` (above); give `scan` in one line: `return ColumnScans.over(this, request);`. It walks the days of the range, calls your `columns`, applies the filters, cuts batches, and
   skips days that are not the date asked. The Delta, DuckDB, PostgreSQL (table mode) and file connectors do exactly this, so **what they can scan is what they promote** (`layout.<kind>.columns`); a dataset that names a column they do not promote is read from
-  documents instead. They do not yet push filters into their own storage: the filters are applied to the column set after it is read.
+  documents instead. They do not push filters into their own storage: the filters are applied to the column set after it is read.
 * **`sqlTarget()`**: for SQL stores. A `SqlTarget` gives the `dialect()` (`duckdb`, `postgresql`), a `relation(kind)` (the table expression, the kind column, the business-date column, the id column, and a function from a document path to its quoted column or
   null) and `with(work)`, which runs work on a connection borrowed from **your** pool. The engine compiles one SELECT over the relation, values bound as parameters, and runs it there (`mode: direct` tables). The DuckDB connector (the `entities` table of its
   file) and the PostgreSQL connector (table mode) provide it; Delta and files do not (their pushdown is the scan above). A connector wrapper (`ConnectorInstance`, the named connector) forwards both methods.

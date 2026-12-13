@@ -1890,7 +1890,7 @@ answers `{"subscription": "sq_29e4946cc8662be8", "throttle": "1000ms", "deliver"
 (`GET /api/v1/bi/mq/stream?ids=sq_29e4946cc8662be8`) opens with `event:status data:{"subscriptions":["sq_29e4946cc8662be8"]}` and, while the data does not move,
 says every five seconds `event:status data:{"throttle":"1000ms","state":"live","cursor":"g-0","subscription":"sq_29e4946cc8662be8"}`; `DELETE
 /api/v1/bi/mq/subscribe/sq_29e4946cc8662be8` answers `204` and the stream ends. In W1 a subscription is evaluated again, in full and as its owner, when a dataset of its model changes data
-generation (a load, a refresh, a live batch); incremental rules are planned.
+generation (a load, a refresh, a live batch).
 
 **Tokens.** `POST /bi/mq`, `/bi/models/{id}/query`, `/bi/mq/validate`, `/bi/models/validate` and `/bi/mq/subscribe` are reads (`token-read-posts`); ending a subscription
 (`DELETE /bi/mq/subscribe/{id}`) needs `bi:write`. Every model query is audited: `bi-mq` for a model, `bi-query` for a version-1 file.
@@ -3055,7 +3055,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-1024 | 503 | engine preparing | an engine is preparing the date asked (its session is opening, or the date is being prepared at start or after a load): `busy: true`, `title` ("Preparing 2026-09-30"), `because` (the stage), `retryAfterSeconds` and `Retry-After`; pages show the busy message and ask again by itself |
 | DRS-1025 | 404 | module off | the module of this path is not on here: not installed, not licensed or switched off (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED`, `POST /api/v1/admin/modules`; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md) section 22); its API, new and old paths, answers in words, never 403. Everything under the `api.prefix` the module's manifest declares answers so, whether the module is installed and off or only offered and not installed ("the <id> module is off on this site: ask an administrator to turn it on"); a path under that prefix that the platform itself serves (for example the model-query and run facades under `/api/v1/bi/`) keeps working |
 | DRS-1026 | 404 | function off | the function (command word) behind this path is off here: its module is off or an administrator switched it off (Admin → Functions) |
-| DRS-1027 | 403 | function not allowed | the person may not use this function (per-person grants and denials, planned; today every person may use every function that is on) |
+| DRS-1027 | 403 | function not allowed | the person may not use this function (there are no per-person grants or denials: every person may use every function that is on) |
 | DRS-1029 | 422 | binding refused | a data binding was refused (Admin → Data bindings, `config/bindings.yaml`): a computed kind, a connector no file defines, a host or credential in the binding, or demo and real mixed (a proposer approving their own change is DRS-2007, four eyes) |
 | DRS-1030 | 422 | placement refused | a module placement was refused (`config/placement.yaml`, Admin → Cluster → Modules): a heavy part over its max-nodes or on every node without `allow-all: true`, a part the module does not declare, a module built into the server, a file that does not read |
 | DRS-1031 | 409 | placement plan stale | the cluster changed since the plan (a member or its labels, a module, the placement): plan again |

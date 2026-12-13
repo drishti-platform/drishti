@@ -1391,7 +1391,7 @@ third-party jars belong in its package (`java.lib`), not here. A Drishti server 
 with a warning: it belongs in `<home>/lib`. A hosted engine's jar belongs in `<home>/lib/engines` ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 
 **Upgrades.** An upgrade replaces the Drishti jar in `<home>/lib` only and keeps `<home>/lib/ext`; the start refuses when `<home>/lib`
-holds more than one Drishti server jar. Jars in `<data folder>/lib/` (the previous default) are moved once into `<home>/lib/ext/` at the
+holds more than one Drishti server jar. Jars in `<data folder>/lib/` are moved once into `<home>/lib/ext/` at the
 first start that finds them, listed in `moved-<date-time>.bak` there, and Health says so; when `drishti.lib.path` names `<data folder>/lib`
 itself, that is the site's choice and nothing moves.
 
@@ -1604,8 +1604,8 @@ storage:
 * **Drift at query time.** Every query compares the files with the declared columns. A query that uses a column a file no longer has (or now holds
   as a type that does not read as the declared one) is refused in words that name the column and the file (`column 'qty' was removed from
   trades:2026/q1.csv`); the other columns still run. Words name a file by `<root>:<path>`, never by its folder on the server.
-* **Not in this release.** S3 roots come with the S3 piece; a root has no `tables:` (declarations are rows, above); sharing a personal table with
-  others is Rūpaka 1.1. A role cannot be given `sources:declare:<root>` yet (Admin, Roles keeps its fixed list of module permissions): an
+* **Limits.** A root is a local folder; a root has no `tables:` (declarations are rows, above); a personal table is not shared with
+  others. A role cannot be given `sources:declare:<root>` (Admin, Roles keeps its fixed list of module permissions): an
   administrator holds every root's permission.
 
 ### 23.3 Upload space: a person's own files

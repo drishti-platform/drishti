@@ -4356,20 +4356,20 @@ never written to. What the old release did meanwhile, the restore removes (chang
 before the backup and accept quickly). If the new release never started with the data (it refused to start, 11.4), the data restore lines are
 not needed. When all is well again, move the failed folders away and keep them for the investigation.
 
-#### 11.6 Tried once
+#### 11.6 An example run
 
-Tried on a scratch machine on 2026-11-28 from the package built from the merged tree: release `i8a` installed from `drishti-i8a-linux-x64.tar.gz`
-(3,871 files, `package verified`), its own Python, `current -> releases/i8a`, the release folder read only, settings only in the site folder
+An example on a scratch machine: release `<old>` installed from `drishti-<old>-linux-x64.tar.gz`
+(3,871 files, `package verified`), its own Python, `current -> releases/<old>`, the release folder read only, settings only in the site folder
 (`drishti.site.dir`), the data folder apart, the production profile with a first administrator from `DRISHTI_SEED_*`. The scratch folder stands in for
 `/opt/drishti`, `/etc/drishti` and `/srv/drishti/data`. An Admin change (Admin -> Engines, pivot off) landed in the site folder (`find <release> -newer`
-empty). A copy of the release stands in for the next one (`i8b`, same pins, so `python/i8b` is a link to the same prefix).
+empty). A copy of the release stands in for the next one (`<new>`, same pins, so `python/<new>` is a link to the same prefix).
 
 ```text
-$ drishti.py --settings prod.ini upgrade check releases/i8b          (run with the running release's Python)
-[ OK ] the new release is i8b at .../opt/drishti/releases/i8b/drishti
-[ OK ] the running release is i8a at .../opt/drishti/releases/i8a/drishti
+$ drishti.py --settings prod.ini upgrade check releases/<new>          (run with the running release's Python)
+[ OK ] the new release is <new> at .../opt/drishti/releases/<new>/drishti
+[ OK ] the running release is <old> at .../opt/drishti/releases/<old>/drishti
 [ OK ] the Python pins are unchanged: the running release's Python can serve the new release as it is (still verified below)
-[ OK ] .../python/i8b/bin/python3.13 has every library of the new release at the pinned version (requirements.txt, python.lock, the Lake wheel)
+[ OK ] .../python/<new>/bin/python3.13 has every library of the new release at the pinned version (requirements.txt, python.lock, the Lake wheel)
 [ OK ] the site folder .../etc/drishti is outside both releases and stays as it is (1 settings file(s) compared with the new release)
 [ OK ] every key of the 11 site settings keys is in the new release's configuration catalogue (a retired key would refuse the start)
 [ OK ] the same 12 modules in both
@@ -4377,10 +4377,10 @@ $ drishti.py --settings prod.ini upgrade check releases/i8b          (run with t
 upgrade check: 0 to fix before the switch, 1 to do or confirm; no switch is blocked                                     [exit 0]
 $ drishti.py node drain --server http://127.0.0.1:29481 --wait 60       (DRISHTI_DRAIN_TOKEN_FILE set)
 drishti-node: safe to stop                                                                                           [exit 0]
-current -> releases/i8b; previous -> releases/i8a        (the server's DRISHTI_HOME is .../current/drishti; its open files are under releases/i8b)
+current -> releases/<new>; previous -> releases/<old>        (the server's DRISHTI_HOME is .../current/drishti; its open files are under releases/<new>)
 readiness {"status":"UP"}  console /readyz {"status":"UP","server":"reachable"}  sign-in as the first administrator: 303; the Admin change is still there
-rollback: stop both, current -> releases/i8a, the backup of etc, identity and fstore put back, start:
-readiness {"status":"UP"}, console UP, sign-in 303; the server's open files are under releases/i8a
+rollback: stop both, current -> releases/<old>, the backup of etc, identity and fstore put back, start:
+readiness {"status":"UP"}, console UP, sign-in 303; the server's open files are under releases/<old>
 ```
 
 Without `DRISHTI_DRAIN_TOKEN_FILE` (or `DRISHTI_DRAIN_TOKEN`) a server with sign-in on answers the drain with 401 and the tool says so and goes on to the stop.

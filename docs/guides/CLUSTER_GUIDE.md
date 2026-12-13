@@ -420,7 +420,7 @@ modules:
 A module (`.dmod`) is a file beside the server's jar: the same file in every node's modules folder, then a restart, one node at a time.
 On a cluster (more than one member) nothing adds or removes a module while the servers run: `module add` and `module remove`, the approval of a
 proposed change and the Admin → Modules page are refused with `409 DRS-1033` and words that say adding or removing a module on all nodes at once
-comes in a later release; nothing is changed, queued or audited as done. A single server adds and removes while it runs. `start cluster --app <name>` is
+is not available; nothing is changed, queued or audited as done. A single server adds and removes while it runs. `start cluster --app <name>` is
 refused in words too: an application's settings files layer one server's start. Nothing pushes a module from one node to another.
 
 - **Every node needs the same files.** The nodes of a cluster each boot the packages of their own modules folder. When the nodes share

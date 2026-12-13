@@ -658,7 +658,7 @@ step through the points (each one is read out), `↑` `↓` to change series, `H
 **Export.** **PNG** and **SVG** save the picture in the theme's colours (no round trip to the server); **CSV**, **Excel** and **JSONL**
 (JSON Lines, a row a line) save the chart's data as drawn: X, then one column per series, *Others* as a row. `E` moves to the export buttons.
 **Defaults** puts back the chart the table opens with. Your settings are kept per table until you close the browser tab
-(saving them for next time is planned).
+(they are not saved beyond the tab).
 
 ![A donut of amounts by currency in the Terminal theme](img/table-chart/donut-terminal.png)
 
@@ -722,8 +722,8 @@ search over it never finds anything. Controls only choose; they never change dat
 send it to open the same view with the same choices, and a picture of the share (if you attach one) shows the filtered rows. The dialog says
 *with your controls and filters* beside the date when there are any.
 
-**Not yet.** Pivot and the CSV download of a panel read **every** row, not the ones the controls leave, and a scheduled export does not
-carry the choices (there is no scheduled delivery yet). Authors add controls in the workbench's
+**Limit.** Pivot and the CSV download of a panel read **every** row, not the ones the controls leave, and a scheduled export does not
+carry the choices. Authors add controls in the workbench's
 [Controls tab](RACHANA_REFERENCE.md#the-controls-tab); the Sutra's side of it is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#controls).
 
 ## Reading a view

@@ -61,7 +61,7 @@
     <article class="ab-card"><i class="bi bi-calendar-check" aria-hidden="true"></i><h3>Reports, alerts and the inbox</h3><p>Scheduled reports and statements, page-exact in PDF and Excel, one per recipient with their own masks; rules that raise alerts; share and discuss a finding.</p></article>
     <article class="ab-card"><i class="bi bi-diagram-3" aria-hidden="true"></i><h3>{{ PRODUCT }}*net</h3><p>Several servers act as one: any of them answers any request with the caller's masks, and the console moves to another server when one stops, with no new sign-in.</p></article>
     <article class="ab-card"><i class="bi bi-window-stack" aria-hidden="true"></i><h3>{{ PRODUCT }} Elements</h3><p>Embed a view, report or panel in another page with one tag, under the person's own rights and masks.</p></article>
-    <article class="ab-card"><i class="bi bi-palette" aria-hidden="true"></i><h3>Ten themes</h3><p>Terminal, Parchment, Wall Street, Blue, Green, Crimson and Crimson dark, and the Terminal look in green, crimson or blue; every text colour checked at 4.5:1.</p></article>
+    <article class="ab-card"><i class="bi bi-palette" aria-hidden="true"></i><h3>Twelve themes</h3><p>Terminal, Parchment, Wall Street, Blue, Green, Crimson and Crimson dark, the Terminal look in green, crimson or blue, and Simple and Simple dark; every text colour checked at 4.5:1.</p></article>
   </div></section>
   <section class="ab-sec" id="performance"><h2>Measured performance</h2>
   <div class="ab-stats">
@@ -95,7 +95,7 @@
   <section class="ab-sec" id="stack"><h2>Technology stack</h2>
     <ul class="about-list">
       <li><b>Server:</b> one Spring Boot 3.5 application on Java 21 or newer with virtual threads; a Spring-free plugin SPI for sources; DuckDB for BI queries.</li>
-      <li><b>Console:</b> FastAPI and server-rendered pages; Bootstrap, Bootstrap Icons, ECharts, CodeMirror and Pyodide, all vendored; a sandboxed Python runner for BI.</li>
+      <li><b>Console:</b> FastAPI and server-rendered pages; Bootstrap, Bootstrap Icons, ECharts and CodeMirror, all vendored (Pyodide for Calc is installed on demand); a sandboxed Python runner for BI.</li>
       <li><b>Cluster:</b> {{ PRODUCT }}*net, membership by gossip over HTTP with calls signed by a cluster key, off by default.</li>
       <li><b>Security:</b> a strict content-security policy with no inline script or style, so it runs air-gapped; roles and masks enforced on the server.</li>
     </ul></section>

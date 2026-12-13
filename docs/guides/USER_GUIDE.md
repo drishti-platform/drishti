@@ -257,17 +257,17 @@ says what is missing. No pack can define a mnemonic named `BI`, `RUPAKA`, `FORM`
 what it can reach ([README.md](bi/README.md) section 14); **building one:** *Designer* in the BI rail, drag fields onto the canvas in BI Studio, with its Explorer, tabs and Problems and Query dock ([README.md](bi/README.md) sections 15 and 26, [the reports tutorial, Part A](bi/REPORTS.md#part-a--your-first-bi-report)); the YAML reference is [REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers). The BI rail also opens *Analyse*, *Transforms* (Python data prep step by step) and the *Python console*.
 
 **In a report:** a **parameter slicer** may switch *which* field or measure a visual draws (a field parameter: the chart breaks down
-by region, then by income group; it shows GDP, then population), and the choice is yours alone, as any slicer's ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 21](bi/REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters)).
+by region, then by income group; it shows GDP, then population), and the choice is yours alone, as any slicer's ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 3](bi/REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters)).
 A report may also have **statement pages**: paper, page by page, with a header and footer, page numbers and a period, downloaded as PDF or
 Excel made as you (your masks and row rules), and sent by a subscription as one statement per recipient; the reference is
-[REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 24](bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader), the walk-through [the reports tutorial, Part C](bi/REPORT_FILE_FORMAT_STATEMENTS.md#part-c--statements-and-field-parameters).
+[REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 4](bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader), the walk-through [the reports tutorial, Part C](bi/REPORT_FILE_FORMAT_STATEMENTS.md#part-c--statements-and-field-parameters).
 
 **On the right:** round tools, from left to right.
 
 | Tool | Looks like | What it does |
 |---|---|---|
 | Live | the round button right of the theme switcher | Your choice and this page's stream in one: green while live (glowing while ticks arrive, an amber ring while it reconnects, steady on a page without a stream), red with pause bars while paused or on a picked date. Hover to read both, for example *Live updates on — click to pause · Live, built 1.92 ms*. A click switches ([Business dates](#business-dates-live-or-a-day-in-the-past)) |
-| Alerts | a bell | Opens `/alerts`. A number on the bell counts alerts you have not seen ([Alerts](#alerts)), and BI runs that finished, failed or were started again (`BI RUNS <GO>` lists them: [LIVE_REPORTS_AND_BOARDS.md section 28](bi/LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
+| Alerts | a bell | Opens `/alerts`. A number on the bell counts alerts you have not seen ([Alerts](#alerts)), and BI runs that finished, failed or were started again (`BI RUNS <GO>` lists them: [LIVE_REPORTS_AND_BOARDS.md section 3](bi/LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
 | Packs | a box with a number | Appears when you may use more than one pack. The number is how many you have switched on; hover to read their names ([Domain packs](#domain-packs-choosing-what-you-see)) |
 | Theme | a palette | Twelve themes ([Themes](#themes)) |
 | You | a round avatar with your initial and name | A menu: your name, desk and roles, a clock in your time zone (`NY` by default), **My account**, **Settings**, and **Sign out** when sign-in is on (when it is off, the menu says *Sign-in is off on this server* and links to how to turn it on) |
@@ -2119,7 +2119,7 @@ severity, its **stage** and what it said.
 **Snooze** keeps an alert quiet for 1 hour, 4 hours or a day: a breach while it is snoozed is held, and raised when the snooze ends if it
 still holds. *No longer* ends a snooze. Resolving by hand does not make a condition that still holds raise again: it raises again only
 after the number comes back and breaks again. An administrator also sees the **platform alerts** (the server's own health: memory, disk,
-sources down; [OPERATIONS_GUIDE.md section 13.6](OPERATIONS_GUIDE.md)) in the same list, and may **Assign** one to a colleague.
+sources down; [OPERATIONS_GUIDE.md section 13.5](OPERATIONS_GUIDE.md#135-platform-metrics-and-alert-rules)) in the same list, and may **Assign** one to a colleague.
 
 Worked example, a rule on one entity:
 
@@ -2165,7 +2165,7 @@ after a data load, or when it changes), and how to tell you: your **inbox** and 
 inside the limit (by the *hysteresis* you set, if any) and does not fire again within the *cooldown* (30 minutes by default). Your rules are on the **Alerts** page (also **Reports**, *My alerts*): *Look now*, *Pause*, *Resume*,
 *Edit and history* (what every look did, and what was sent where) and *Delete*; what they raised is under *Raised for you* and in the
 **Alerts** tab of your inbox. If a board's author has made a tile notify, you are told when it turns red, on your own number.
-Reference: [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 4](bi/DISTRIBUTION_AND_ALERTS.md#2-alerts-on-numbers); walk-through: [the reports tutorial, Part D](bi/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself).
+Reference: [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 2](bi/DISTRIBUTION_AND_ALERTS.md#2-alerts-on-numbers); walk-through: [the reports tutorial, Part D](bi/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself).
 
 ## Workspaces
 
@@ -2263,9 +2263,9 @@ On a phone the drawer is a sheet from the bottom edge.
   who may not see the field sees `•••`. If the page now shows newer data than the comment saw, the field's format is applied to the value the comment saw.
 - **Moderation.** Administrators see **Hide** (with a reason; readers see "Hidden by a moderator: <reason>") and **Lock**
   (no new comments). Hidden comments are kept in the record. The whole set of moderation and compliance tools is on one page, **Admin > Collaboration**
-  (see [USER_MANAGEMENT](ADMIN_GUIDE.md)).
+  (see [ADMIN_GUIDE.md](ADMIN_GUIDE.md)).
 
-Older notes on an entity appear as one-comment threads. Every comment, edit, retraction and hide is in
+Every comment, edit, retraction and hide is in
 the audit log, and every version of a comment is kept: retracting or hiding changes what readers see, never the record.
 Discussions are kept on the server for every node of a cluster, so everyone sees the same ones.
 
@@ -2367,7 +2367,7 @@ button from the accent instead (the accent buttons' gradient runs from `--d-fill
 `--d-*` values itself ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md#15-the-elements-one-by-one)) should keep the same rule.
 
 These are the console's themes. A BI report has a theme of its own (the shipped *Corporate* and *Print*, or one made in the
-theme designer), chosen by its author in BI Studio: [REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 5.2](bi/REPORT_FILE_FORMAT_STATEMENTS.md#23-themes).
+theme designer), chosen by its author in BI Studio: [REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 2.3](bi/REPORT_FILE_FORMAT_STATEMENTS.md#23-themes).
 
 ## Domain packs: choosing what you see
 
@@ -2400,8 +2400,7 @@ are switched on for everyone ([Admin → Packs](ADMIN_GUIDE.md#293-admin--packs-
 A **Sutra** is a layout: one YAML file (`<name>.v<N>.sutra.yaml`) that starts with `rachana: 1.2`, the version of
 the layout language, followed by the layout. It may say what it is for in `description:` and carry longer notes for
 reviewers in `notes:`; neither changes the screen. The **workbench** (*Create → New screen*, then the design's page) is
-where you change one; it replaces the old Sutra Studio page, whose addresses (`/studio`, `/studio?sutra=…`) still work and
-send you to the equivalent workbench screen. The [screen designer guide](RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) goes through it with a
+where you change one; the addresses `/studio` and `/studio?sutra=…` send you to the equivalent workbench screen. The [screen designer guide](RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) goes through it with a
 picture of every step; this is the short version.
 
 Designing is open to every signed-in user: the workbench, its preview against your files or a stored entity, **File → Open**
@@ -2423,14 +2422,13 @@ The workbench has:
 - the **Inspector**, **Problems** (by line, while you type), **Tests** (every sample against the design) and **Versions** (the design against its base or an earlier version, with restore);
 - **File** (open a `.yaml` or `.json` from your computer, or an example), **Save** or **Submit for review**, **Commands** (Ctrl+K), and Undo and Redo.
 
-The keys Studio had are still there: `Ctrl+S` saves (or says why not), `Ctrl+Enter` previews. `Ctrl+K` opens a command palette.
+`Ctrl+S` saves (or says why not), `Ctrl+Enter` previews, `Ctrl+K` opens a command palette.
 Plain `/studio` opens a scratch design on the showcase example; use **Create → New screen** for your own data.
 
 Worked example: add the population to an economy's strip.
 
 1. Choose *economy@1* under **Create → New screen → an existing Sutra** (or open `/studio?sutra=economy@1&kind=economy&id=ECON-CAN`) and add
-   `ECON-CAN` as a stored entity). The YAML tab shows the Sutra; the preview shows `ECON-CAN`. The entities you had kept as that Sutra's test entities in
-   Studio are already among the samples.
+   `ECON-CAN` as a stored entity). The YAML tab shows the Sutra; the preview shows `ECON-CAN`.
 2. Near the top, under `rachana:` and `sutra: economy`, change `version: 1` to `version: 2`.
 3. Under `strip:`, after the `Debt / GDP` line, add the line shown below this list
    (same indentation as the other strip lines).
@@ -2448,7 +2446,7 @@ The line to add in step 3:
 Bump the version whenever you change a Sutra that is already live. The saved file goes into the site
 Sutra folder (`./sutras/…/economy.v2.sutra.yaml`), and views use the highest version.
 
-**Auto-design** (instead of Studio's *Start from inference*) drafts a complete Sutra from the design's samples, with a reason for every choice; it is a new
+**Auto-design** drafts a complete Sutra from the design's samples, with a reason for every choice; it is a new
 revision, and Undo brings the old text back.
 
 The [screen designer guide](RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) (every pane, with pictures) and the
@@ -2719,7 +2717,7 @@ record's queue, and it is checked against the record as it is then.
 
 ```bash
 drishti.py approvals list                                   # waiting for you, due soon first
-drishti.py approvals list --box sent --group data            # --box inbox|sent|done|all, --group data|screens|access, --kind ...
+drishti.py approvals list --box sent --group data            # --box inbox|sent|done|all, --group data|screens|access (and any a module adds), --kind ...
 drishti.py approvals show sutra P-000042                     # what changes, its effect, the rules, the questions
 drishti.py approvals approve change chg-01M5V881D3K33Z45TWEND1RJAM --comment "checked against ticket 4411"
 drishti.py approvals reject bi it-0042 --comment "name the columns"
@@ -2728,8 +2726,8 @@ drishti.py approvals approve function asha:wret@1 --comment reviewed --param sco
 drishti.py approvals ask sutra P-000042 "Why the new title?"
 ```
 
-The kinds are `sutra`, `change`, `bi`, `compute` and `function`; the id is the item's id within its kind
-(`approvals list` shows it). `--param NAME=VALUE` carries what a kind needs besides: `scope` (a pivot function),
+The kinds are `sutra`, `change`, `bi`, `compute`, `function` and `module`, and any a module adds; the id is the item's id within its kind
+(`approvals list` shows it). `--param NAME=VALUE` carries what a kind needs besides: `scope` (a pivot function), `step` (a report run),
 `force` or `applyRenames` (a BI item). `approvals list` also names any area it could not read. Exit codes: `0`; `1` when the server said
 no; `2` for a usage error. The API is `/api/v1/approvals` ([API_REFERENCE.md](API_REFERENCE.md)).
 
@@ -2888,7 +2886,7 @@ inferred from its search columns and screen. Authors can shape a kind's form in 
 
 
 Calc is a Labs feature (off as shipped) and runs in your browser. Its guide (the panel and its keys, the `drishti` module, reading data, packages,
-roles, the security model, limits, troubleshooting, the snippet catalogue) is [The Notebook and Python, section 10](bi/CALC.md).
+roles, the security model, limits, troubleshooting, the snippet catalogue) is [Calc: Python on any view](bi/CALC.md).
 Code over a model that others can run is a [notebook](#the-notebook).
 
 ## The Notebook

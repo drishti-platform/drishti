@@ -8360,7 +8360,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   read-only; the four-eyes approval (requests and approved items in `drishti_compute_request` and `drishti_compute_approval` of both
   schema files; revocable; audited): a connector with unapproved requirements stays off and says why. **Admin → Compute**; the
   configuration `config/compute/compute.yaml` (off as shipped); errors `DRS-9201` to `DRS-9206`. A load test with a configurable
-  worker count (`ComputeLoadTest`; 16 to 64 workers measured, [COMPUTE.md section 9](docs/guides/OPERATIONS_GUIDE.md#155-admin--compute-reactive-connectors-and-when-something-is-wrong)).
+  worker count (`ComputeLoadTest`; 16 to 64 workers measured, [COMPUTE.md section 9](docs/guides/OPERATIONS_GUIDE.md#155-admin--python-workers-reactive-connectors-and-when-something-is-wrong)).
   Still planned: the pricer interface, QLRisk and the QuantLib Java worker (C4 to C6), the reactive connectors (R1 to R6).
 - **2.8.0 designs (design only, nothing built):** reactive connectors that compute when asked and on events, with point-in-time
   stamps, coalescing and per-user isolation ([REACTIVE_CONNECTORS.md](docs/architecture/DATA_ARCHITECTURE.md#4-reactive-connectors)); out-of-process

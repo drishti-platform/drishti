@@ -722,7 +722,7 @@ The release tree of a tag of Drishti Elements (built by its `python3 tools/eleme
 working folder) is copied, unchanged, to `vendor/drishti-elements/<version>/` **at the repository root, outside the console's folder** (the Java build, the SDK typings and the
 console read the same pin; the console's `/static/vendor/drishti-elements/` address is served from it by `elements_pin.mount`). **The pin has one home: the name of
 that single folder.** `drishti-console/core/elements_pin.py` reads it (`VERSION`, the tree's `ROOT` on disk and its `URL` under the
-console) and maps a static path as pages name it (`elements/drishti-grid/drishti_grid.css`, `css/drishti_tokens.css`,
+console) and maps a static path as pages name it (`elements/drishti-grid-view/drishti_grid-view.css`, `css/drishti_tokens.css`,
 `vendor/echarts/echarts.min.js`) to the vendored file (`static_path`, `static_url`). The tree holds the eight libraries (their modules,
 bundles, type declarations and sheets), drishti-core's sheets (`css/`), the themes, the engines with their licences (`vendor/`: Apache ECharts
 and ECharts GL, CodeMirror, Apache Arrow JS, the Natural Earth map shapes), the gallery, the two shared tables (`data/`), the build tool

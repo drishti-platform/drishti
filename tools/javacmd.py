@@ -70,7 +70,7 @@ def server_tmp(cwd=None, env=None) -> Path:
     if given:
         p = Path(given)
     else:
-        p = Path((env.get("DRISHTI_DATA_DIR") or "").strip() or _SETTINGS_KEYS.get("drishti.data.dir", "").strip() or "data") / "tmp" / "server"
+        p = Path((env.get("DRISHTI_DATA_DIR") or "").strip() or _SETTINGS_KEYS.get("drishti.data.dir", "").strip() or "data") / "tmp" / "server"   # environment, then the settings file
     return (p if p.is_absolute() else base / p).resolve()
 
 
@@ -270,15 +270,15 @@ class HomeError(ResolveError):
 
 def find_home(explicit=None, env=None, keys=None) -> tuple:
     """(the install folder, where it came from), the ONE install root of the Python commands, as the server's ``drishti.home``, in the Java
-    order (``LaunchRoots``): ``--home``, else ``drishti.home`` in the settings file, else ``DRISHTI_HOME``, else the folder tools/drishti.py
-    lives in (a stale ``DRISHTI_HOME`` never beats a correct settings file). The install is read only;
+    order of every launch setting: ``--home``, else ``DRISHTI_HOME``, else ``drishti.home`` in the settings file, else the folder tools/drishti.py
+    lives in. The install is read only;
     what Drishti writes goes to the data folder. The install is always the folder these tools come from (one release's tools never drive
     another release's install): an explicit ``--home`` naming another folder is refused in words; a settings file or ``DRISHTI_HOME``
     naming one (an old dev.ini or setx of an earlier copy) is a WARNING (the owner's rule: warn, never refuse) and is not used."""
     env = os.environ if env is None else env
     keys = _SETTINGS_KEYS if keys is None else keys
-    for name, value in (("--home", explicit), ("drishti.home in the settings file", (keys.get("drishti.home") or "").strip()),
-                        ("DRISHTI_HOME", (env.get("DRISHTI_HOME") or "").strip())):
+    for name, value in (("--home", explicit), ("DRISHTI_HOME", (env.get("DRISHTI_HOME") or "").strip()),
+                        ("drishti.home in the settings file", (keys.get("drishti.home") or "").strip())):
         if value:
             if not Path(value).expanduser().is_absolute():   # explicit paths: never taken under the working folder
                 raise HomeError.of("the install folder", f"{name} is {value}, a relative path",
@@ -376,9 +376,9 @@ def _home_value(value: str, home) -> str:
 
 def launch_roots(home=None, data_dir=None, env=None, keys=None) -> dict:
     """Every root a launcher uses, each {name: (path, where it came from)}, the ONE resolver of the Python side, in the Java order for every
-    root (explicit option > settings file > environment > this checkout): ``home`` (:func:`find_home`), ``data`` (``--data-dir``, else
-    ``drishti.data.dir`` in the settings file, else ``DRISHTI_DATA_DIR``, else <home>/data), ``modules`` (``drishti.modules.home`` in the
-    settings file, else ``DRISHTI_MODULES_HOME``, else <home>/modules), ``config`` (<home>/config) and ``jar`` (the newest built server jar
+    root (command line > environment > settings file > this checkout): ``home`` (:func:`find_home`), ``data`` (``--data-dir``, else
+    ``DRISHTI_DATA_DIR``, else ``drishti.data.dir`` in the settings file, else <home>/data), ``modules`` (``DRISHTI_MODULES_HOME``, else
+    ``drishti.modules.home`` in the settings file, else <home>/modules), ``config`` (<home>/config) and ``jar`` (the newest built server jar
     under <home>, or None). Nothing is made."""
     env = os.environ if env is None else env
     keys = _SETTINGS_KEYS if keys is None else keys
@@ -388,10 +388,10 @@ def launch_roots(home=None, data_dir=None, env=None, keys=None) -> dict:
                                            ("modules", None, "drishti.modules.home", "DRISHTI_MODULES_HOME", "modules")):
         if given:
             out[name] = (Path(given).expanduser().resolve(), f"--{name}-dir" if name == "data" else f"--{name}")
+        elif (env.get(var) or "").strip():
+            out[name] = _first_folder(name, _home_value(env[var].strip(), h), key, var, out)
         elif (keys.get(key) or "").strip():
             out[name] = _first_folder(name, _home_value(keys[key].strip(), h), key, f"{key} in the settings file", out)
-        elif (env.get(var) or "").strip():
-            out[name] = _first_folder(name, env[var].strip(), key, var, out)
         else:
             out[name] = (h / default, f"<home>/{default}")
     out["config"] = (h / "config", "<home>/config")
@@ -434,6 +434,17 @@ def _named(key: str, envs: tuple, args: list, env) -> bool:
         or (key in _SETTINGS_KEYS and not any(a.startswith(SETTINGS_FLAG) for a in args))
 
 
+def _env_over_file(key: str, var: str, args: list, env) -> list:
+    """``[-D<key>=<the variable's value>]`` when the environment variable names a root the settings file names differently and no -D gives it:
+    the JVM reads the settings file as system properties (above its environment), the launch order is command line > environment > file, so
+    the environment's value goes as the explicit -D (which beats every file). Else []."""
+    env = os.environ if env is None else env
+    value, filed = (env.get(var) or "").strip(), (_SETTINGS_KEYS.get(key) or "").strip()
+    if value and filed and value != filed and not any(a.startswith(f"-D{key}=") for a in args):
+        return [f"-D{key}={_home_value(value, (env.get('DRISHTI_HOME') or '').strip() or REPO)}"]
+    return []
+
+
 def root_flags(args: list, cwd=None, env=None) -> list:
     """The launch roots of a Drishti JVM (a server or the command line, ``-jar`` a Drishti jar or a Drishti main class), as absolute paths, each only when not
     already given (docs/admin/CONFIGURATION.md, "Launch roots"): ``drishti.home``, the folder it runs in (``cwd``; this repository when
@@ -445,13 +456,15 @@ def root_flags(args: list, cwd=None, env=None) -> list:
         return []
     home = (Path(cwd) if cwd else REPO).resolve()
     out = []
+    for key, var in (("drishti.data.dir", "DRISHTI_DATA_DIR"), ("drishti.modules.home", "DRISHTI_MODULES_HOME")):
+        out += _env_over_file(key, var, args, env)       # the environment beats the settings file (the file's value is a system property in the JVM)
     if not _named("drishti.home", ("DRISHTI_HOME",), args, env):
         out.append(f"-Ddrishti.home={home}")
     if not _named("drishti.data.dir", ("DRISHTI_DATA_DIR",), args, env):
         out.append(f"-Ddrishti.data.dir={home / 'data'}")
     if not _named("lake.data.dir", ("LAKE_DATA_DIR",), args, env):       # Drishti Lake's name of the same folder (lake files: ${lake.data.dir})
         given = next((a.split("=", 1)[1] for a in args if a.startswith("-Ddrishti.data.dir=")), "")   # the data folder named in the arguments, the settings file, the environment
-        out.append(f"-Dlake.data.dir={given or (_SETTINGS_KEYS.get('drishti.data.dir') or '').strip() or ((os.environ if env is None else env).get('DRISHTI_DATA_DIR') or '').strip() or home / 'data'}")
+        out.append(f"-Dlake.data.dir={given or ((os.environ if env is None else env).get('DRISHTI_DATA_DIR') or '').strip() or (_SETTINGS_KEYS.get('drishti.data.dir') or '').strip() or home / 'data'}")
     if not _named("drishti.modules.home", ("DRISHTI_MODULES_HOME",), args, env):
         out.append(f"-Ddrishti.modules.home={REPO / 'modules'}")
     # the platform UI kit (fragments such as series-line@1): a server whose working folder is not this repository has no <home>/config/ui-kit,

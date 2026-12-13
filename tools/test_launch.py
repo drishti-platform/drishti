@@ -172,6 +172,8 @@ def test_the_roots_and_where_each_came_from(tmp_path):
     r = javacmd.launch_roots(None, None, env_of(), {})
     assert r["data"] == (ROOT.resolve() / "data", "<home>/data") and r["modules"][0] == ROOT.resolve() / "modules"
     r = javacmd.launch_roots(None, None, env_of(DRISHTI_DATA_DIR=tmp_path / "env"), {"drishti.data.dir": str(tmp_path / "ini")})
+    assert r["data"] == ((tmp_path / "env").resolve(), "DRISHTI_DATA_DIR")          # the environment beats the settings file
+    r = javacmd.launch_roots(None, None, env_of(), {"drishti.data.dir": str(tmp_path / "ini")})
     assert r["data"] == ((tmp_path / "ini").resolve(), "drishti.data.dir in the settings file")
     r = javacmd.launch_roots(None, tmp_path / "opt", env_of(DRISHTI_DATA_DIR=tmp_path / "env"), {})
     assert r["data"] == ((tmp_path / "opt").resolve(), "--data-dir")
@@ -483,7 +485,7 @@ def test_the_clusters_running_jar_follows_home_lib_by_content_never_by_time(tmp_
 def test_the_clusters_data_folder_is_the_one_launch_roots_lookup(tmp_path):
     import clusterctl
     with mock.patch.dict(os.environ, {"DRISHTI_DATA_DIR": str(tmp_path / "env")}):
-        assert clusterctl.Layout("", "", {"drishti.data.dir": str(tmp_path / "ini")}).data == (tmp_path / "ini").resolve()
+        assert clusterctl.Layout("", "", {"drishti.data.dir": str(tmp_path / "ini")}).data == (tmp_path / "env").resolve()   # the environment beats the file
         assert clusterctl.Layout("", "", {}).data == (tmp_path / "env").resolve()
         assert clusterctl.Layout("", str(tmp_path / "given"), {"drishti.data.dir": str(tmp_path / "ini")}).data == (tmp_path / "given").resolve()
     assert clusterctl.Layout("", "", {}).file == clusterctl.STACK / "stack.yaml"
@@ -654,3 +656,126 @@ def test_the_cluster_commands_take_host_and_ports():
     launchcli.clusterctl_net_options(c)
     a = p.parse_args(["cluster", "--host", "10.0.0.5", "--port", "a=1", "--port", "b=2", "--console-port", "3"])
     assert a.host == "10.0.0.5" and a.port == ["a=1", "b=2"] and a.console_port == ["3"]
+
+
+# ---- every launch setting: command line > environment > settings file > default (procs.pick, one place) ------------------------------------
+def test_pick_is_the_command_line_then_the_environment_then_the_settings_file_then_the_default():
+    env, keys = {"DRISHTI_X": "env"}, {"x.key": "file"}
+    assert procs.pick("cli", "DRISHTI_X", "x.key", "dflt", env, keys) == ("cli", "the command line")
+    assert procs.pick(None, "DRISHTI_X", "x.key", "dflt", env, keys) == ("env", "DRISHTI_X")
+    assert procs.pick(None, "DRISHTI_X", "x.key", "dflt", {}, keys) == ("file", "x.key in the settings file")
+    assert procs.pick(None, "DRISHTI_X", "x.key", "dflt", {}, {}) == ("dflt", "the default")
+    assert procs.pick("", "DRISHTI_X", "x.key", "dflt", {"DRISHTI_X": "  "}, {"x.key": ""}) == ("dflt", "the default")   # blank is not given
+
+
+def test_a_wrong_port_names_its_source():
+    for env, keys, cli, source in (({}, {}, 70000, "the command line"), ({"DRISHTI_PORT": "http"}, {"server.port": "19972"}, None, "DRISHTI_PORT"),
+                                   ({}, {"server.port": "x"}, None, "server.port in the settings file")):
+        with pytest.raises(procs.LaunchError) as e:
+            procs.pick_port(cli, "DRISHTI_PORT", "server.port", 18480, env, keys, "the server's port")
+        assert source in str(e.value) and e.value.code == 2
+
+
+@pytest.mark.parametrize("env_name,key,default", [("DRISHTI_PORT", "server.port", 18480), ("DRISHTI_CONSOLE_PORT", "console.server.port", 17480)])
+def test_a_port_is_the_option_then_the_variable_then_the_settings_file_then_the_default(env_name, key, default):
+    env, keys = {env_name: "19971"}, {key: "19972"}
+    assert procs.pick_port(19973, env_name, key, default, env, keys, "p") == 19973
+    assert procs.pick_port(None, env_name, key, default, env, keys, "p") == 19971          # the variable beats the settings file
+    assert procs.pick_port(None, env_name, key, default, {}, keys, "p") == 19972
+    assert procs.pick_port(None, env_name, key, default, {}, {}, "p") == default
+
+
+def test_start_server_and_start_all_resolve_their_ports_through_pick_port():
+    """One resolver for the port: the three commands never again order the settings file above the variable."""
+    for f in ("serverstart.py", "launchcli.py", "consolestart.py"):
+        text = (TOOLS / "launch" / f).read_text(encoding="utf-8")
+        assert "procs.pick_port(" in text, f
+        assert 'keys.get("server.port")' not in text and 'keys.get("console.server.port")' not in text, f"{f} reads a port key by hand"
+
+
+def test_the_roots_are_the_option_then_the_variable_then_the_settings_file(tmp_path):
+    env, keys = {"DRISHTI_DATA_DIR": str(tmp_path / "e"), "DRISHTI_MODULES_HOME": str(tmp_path / "em")}, \
+        {"drishti.data.dir": str(tmp_path / "f"), "drishti.modules.home": str(tmp_path / "fm")}
+    r = javacmd.launch_roots(None, tmp_path / "o", env, keys)
+    assert r["data"][1] == "--data-dir" and r["modules"] == ((tmp_path / "em").resolve(), "DRISHTI_MODULES_HOME")
+    r = javacmd.launch_roots(None, None, env, keys)
+    assert r["data"] == ((tmp_path / "e").resolve(), "DRISHTI_DATA_DIR")
+    r = javacmd.launch_roots(None, None, {}, keys)
+    assert r["data"][1].endswith("in the settings file") and r["modules"][0] == (tmp_path / "fm").resolve()
+
+
+def test_the_home_is_the_option_then_the_variable_then_the_settings_file():
+    names = [javacmd.find_home(None, {"DRISHTI_HOME": str(ROOT)}, {"drishti.home": str(ROOT)})[1],
+             javacmd.find_home(None, {}, {"drishti.home": str(ROOT)})[1], javacmd.find_home(str(ROOT), {"DRISHTI_HOME": str(ROOT)}, {})[1]]
+    assert names == ["DRISHTI_HOME", "drishti.home in the settings file", "--home"]
+
+
+def test_a_variable_that_names_a_root_beats_the_settings_file_in_a_jvm_too(tmp_path):
+    """The JVM reads the settings file as system properties (above its environment): the variable goes as an explicit -D."""
+    with mock.patch.dict(javacmd._SETTINGS_KEYS, {"drishti.data.dir": str(tmp_path / "file")}):
+        flags = javacmd.root_flags(["-jar", "drishti-server-1-exec.jar"], env={"DRISHTI_DATA_DIR": str(tmp_path / "env")})
+        assert f"-Ddrishti.data.dir={tmp_path / 'env'}" in flags
+        flags = javacmd.root_flags(["-jar", "drishti-server-1-exec.jar", f"-Ddrishti.data.dir={tmp_path / 'cli'}"], env={"DRISHTI_DATA_DIR": str(tmp_path / "env")})
+        assert not any(f.startswith("-Ddrishti.data.dir=") and "env" in f for f in flags)
+        assert not any(f.startswith("-Ddrishti.data.dir=") for f in javacmd.root_flags(["-jar", "drishti-server-1-exec.jar"], env={}))
+
+
+def _node_ns(**kw):
+    import argparse
+    base = dict(node="n1", advertise=None, seed=None, node_dir=None, node_data=None)
+    return argparse.Namespace(**{**base, **kw})
+
+
+def test_a_cluster_nodes_inputs_are_the_option_then_the_variable():
+    import serverstart
+    env = {"DRISHTI_ADVERTISE_HOST": "10.1.1.1", "DRISHTI_NET_SEED": "10.1.1.2:18480,10.1.1.3:18480", "DRISHTI_NET_DIR": "/e/net", "DRISHTI_NODE_DATA": "/e/data"}
+    got = serverstart.node_inputs(_node_ns(), env)
+    assert (got.advertise, got.seed, got.node_dir, got.node_data) == ("10.1.1.1", ["10.1.1.2:18480,10.1.1.3:18480"], "/e/net", "/e/data")
+    got = serverstart.node_inputs(_node_ns(advertise="10.2.2.2", seed=["h:1"], node_dir="/o/net", node_data="/o/data"), env)
+    assert (got.advertise, got.seed, got.node_dir, got.node_data) == ("10.2.2.2", ["h:1"], "/o/net", "/o/data")
+    got = serverstart.node_inputs(_node_ns(), {})
+    assert (got.advertise, got.seed, got.node_dir, got.node_data) == (None, None, None, None)
+
+
+def test_a_plain_servers_ignores_the_node_variables_and_a_loopback_one_is_refused_in_words():
+    import serverstart
+    got = serverstart.node_inputs(_node_ns(node=None), {"DRISHTI_NET_DIR": "/e/net", "DRISHTI_ADVERTISE_HOST": "10.1.1.1"})
+    assert got.node_dir is None and got.advertise is None
+    with pytest.raises(procs.LaunchError) as e:
+        serverstart.node_inputs(_node_ns(), {"DRISHTI_ADVERTISE_HOST": "127.0.0.1"})
+    assert "DRISHTI_ADVERTISE_HOST" in str(e.value) and e.value.code == 2
+
+
+def test_the_node_commands_server_is_the_option_then_the_port_then_the_variables_then_the_settings_file(tmp_path):
+    import argparse
+    import nodecmd
+    keys = {"server.port": "19972"}
+    with mock.patch.object(javacmd, "settings", lambda: ("", keys)):
+        ns = lambda **kw: argparse.Namespace(**{"server": None, "port": None, **kw})          # noqa: E731
+        env = {"DRISHTI_PORT": "19971", "DRISHTI_SERVER": "http://h:1"}
+        assert nodecmd.server(ns(server="http://s:2", port=19973), env) == "http://s:2"
+        assert nodecmd.server(ns(port=19973), env) == "http://localhost:19973"
+        assert nodecmd.server(ns(), env) == "http://h:1"
+        assert nodecmd.server(ns(), {"DRISHTI_PORT": "19971"}) == "http://localhost:19971"          # the variable beats the settings file
+        assert nodecmd.server(ns(), {}) == "http://localhost:19972"
+    with mock.patch.object(javacmd, "settings", lambda: ("", {})):
+        assert nodecmd.server(ns(), {}) == "http://localhost:18480"
+
+
+def test_the_launch_options_exist_and_say_their_order():
+    import argparse
+    import launchcli
+    for what, flag, order in (("console", "--host", "DRISHTI_CONSOLE_HOST"), ("server", "--port", "DRISHTI_PORT"), ("all", "--server-port", "DRISHTI_PORT")):
+        p = argparse.ArgumentParser()
+        launchcli.add_options(p, "start", what)
+        action = next(a for a in p._actions if flag in a.option_strings)
+        assert order in action.help, (what, flag)
+    p = argparse.ArgumentParser()
+    launchcli.add_options(p, "start", "server")
+    for flag, var in (("--advertise", "DRISHTI_ADVERTISE_HOST"), ("--seed", "DRISHTI_NET_SEED"), ("--node-dir", "DRISHTI_NET_DIR"), ("--node-data", "DRISHTI_NODE_DATA")):
+        assert var in next(a for a in p._actions if flag in a.option_strings).help
+
+
+def test_start_server_hands_the_jvm_the_modules_the_environment_chose_over_the_settings_file():
+    text = (TOOLS / "launch" / "serverstart.py").read_text(encoding="utf-8")
+    assert '-Ddrishti.modules.home=' in text and "javacmd.modules_value(roots) != modules_given" in text

@@ -78,7 +78,9 @@ def start(a, env: dict | None = None) -> int:
     serverstart.require_set_up(data, roots["data"][1])  # start makes no data root: only setup does
     env["DRISHTI_DATA_DIR"] = str(data)
     env["DRISHTI_HOME"] = str(home)
-    port = int(a.port or env.get("DRISHTI_CONSOLE_PORT") or (keys.get("console.server.port") or "").strip() or procs.DEFAULT_CONSOLE_PORT)
+    port = procs.pick_port(a.port, "DRISHTI_CONSOLE_PORT", "console.server.port", procs.DEFAULT_CONSOLE_PORT, env, keys, "the console's port")
+    # the address it binds: --host > DRISHTI_CONSOLE_HOST > console.server.host of the settings files > the console's own default (every interface)
+    bind, _ = procs.pick(getattr(a, "host", None), "DRISHTI_CONSOLE_HOST", "console.server.host", "", env, keys)
     stem = f"console-{a.name}" if a.name else "console"
     pid_file, log = data / "run" / f"{stem}.pid", data / "logs" / f"{stem}.log"
     if a.distribution:
@@ -133,7 +135,8 @@ def start(a, env: dict | None = None) -> int:
     if dev:
         warn(serverstart.devsecrets.warning(dev))
     (data / "run").mkdir(parents=True, exist_ok=True)
-    cmd = [py, str(home / "drishti-console" / "run_drishti_web.py"), *(["--settings", settings] if settings else []), f"--server.port={port}"]
+    cmd = [py, str(home / "drishti-console" / "run_drishti_web.py"), *(["--settings", settings] if settings else []), f"--server.port={port}",
+           *([f"--server.host={bind}"] if bind else [])]
     # the launcher's stop key: the console answers POST /launcher/stop with it (core/launcher_stop.py), the same stop on every OS
     fields = dict(port=port, url=url, health=health, distribution=dist or "from-server", **{procs.STOP_FIELD: procs.stop_key(env)})
     if a.background:

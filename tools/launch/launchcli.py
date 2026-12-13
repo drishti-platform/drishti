@@ -36,7 +36,7 @@ P = "python tools/drishti.py"
 
 def add_options(p: argparse.ArgumentParser, verb: str, what: str) -> None:
     """The options of one ``start``/``stop`` command (also what clusterctl parses for each node and console it starts)."""
-    common = [("--data-dir", dict(metavar="DIR", help="the data folder (default drishti.data.dir of --settings, else DRISHTI_DATA_DIR, else <home>/data): run/, logs/, tmp/ are under it")),
+    common = [("--data-dir", dict(metavar="DIR", help="the data folder (default DRISHTI_DATA_DIR, else drishti.data.dir of --settings, else <home>/data): run/, logs/, tmp/ are under it")),
               ("--env-file", dict(metavar="FILE", help="KEY=VALUE lines put into the process's environment (secrets stay off the command line; values never printed)"))]
     if verb == "stop":
         for flag, kw in common:
@@ -59,7 +59,7 @@ def add_options(p: argparse.ArgumentParser, verb: str, what: str) -> None:
     p.add_argument("--distribution", metavar="NAME", help="risk, finance, public-sector, all, or a file path (DRISHTI_DISTRIBUTION); docs/architecture/KERNEL_AND_MODULES.md")
     p.add_argument("--background", action="store_true", help="detach: log and pid file under the data folder (logs/, run/)")
     if what == "server":
-        p.add_argument("--port", type=int, help="the server's port (default server.port of the settings files, else DRISHTI_PORT, else 18480)")
+        p.add_argument("--port", type=int, help="the server's port (default DRISHTI_PORT, else server.port of the settings files, else 18480)")
         p.add_argument("--heap", metavar="SIZE", help="the heap limit, -Xmx (default drishti.launch.heap of the settings files: 4g in the demo profile; else 2g)")
         p.add_argument("--jar", metavar="FILE", help="a server jar for a one-off run (default the newest in <home>/lib: drishti.py build jar)")
         p.add_argument("--java-home", metavar="DIR", help="the JDK (default drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 21+)")
@@ -73,20 +73,21 @@ def add_options(p: argparse.ArgumentParser, verb: str, what: str) -> None:
         p.add_argument("--wait", type=int, default=300, metavar="SECONDS", help="how long to wait for the health answer (default 300)")
         g = p.add_argument_group("a cluster node (docs/guides/CLUSTER_GUIDE.md)")
         g.add_argument("--node", help="the node's id: its pid, log and temp folder are named after it, so several run on one machine")
-        g.add_argument("--node-dir", metavar="DIR", help="the node's Drishti*net folder (default <data>/nodes/<node>/net, made when missing)")
-        g.add_argument("--node-data", metavar="DIR", help="the node's own data folder (its identity database, saved members, inbox); default <data>")
-        g.add_argument("--seed", action="append", metavar="HOST:PORT", help="a member to join through (repeatable, or comma-separated)")
-        g.add_argument("--advertise", metavar="IP", help="the address the node advertises (default this machine's real LAN address; never a loopback one)")
+        g.add_argument("--node-dir", metavar="DIR", help="the node's Drishti*net folder (default DRISHTI_NET_DIR, else <data>/nodes/<node>/net, made when missing)")
+        g.add_argument("--node-data", metavar="DIR", help="the node's own data folder (its identity database, saved members, inbox); default DRISHTI_NODE_DATA, else <data>")
+        g.add_argument("--seed", action="append", metavar="HOST:PORT", help="a member to join through (repeatable, or comma-separated; default DRISHTI_NET_SEED)")
+        g.add_argument("--advertise", metavar="IP", help="the address the node advertises (default DRISHTI_ADVERTISE_HOST, else this machine's real LAN address; never a loopback one)")
     elif what == "console":
         p.add_argument("--server", action="append", metavar="URLS", help="the server, or a cluster's entry nodes, comma-separated (default DRISHTI_SERVER, else this machine's LAN address :18480; none under the production profile)")
-        p.add_argument("--port", type=int, help="the console's port (default DRISHTI_CONSOLE_PORT, else 17480)")
+        p.add_argument("--port", type=int, help="the console's port (default DRISHTI_CONSOLE_PORT, else console.server.port of the settings files, else 17480)")
+        p.add_argument("--host", metavar="IP", help="the address the console listens on (default DRISHTI_CONSOLE_HOST, else console.server.host of the settings files, else every interface)")
         # moved to setup (start never makes a Python environment): kept only to say so
         p.add_argument("--python", metavar="FILE", help=argparse.SUPPRESS)
         p.add_argument("--reinstall", action="store_true", help=argparse.SUPPRESS)
         p.add_argument("--wait", type=int, default=90, metavar="SECONDS", help="how long to wait for the health answer (default 90)")
         p.add_argument("--name", help="a name for this console when several run from one data folder (run/console-<name>.pid)")
     else:
-        p.add_argument("--server-port", type=int, help="the server's port (default server.port of the settings files, else DRISHTI_PORT, else 18480)")
+        p.add_argument("--server-port", type=int, help="the server's port (default DRISHTI_PORT, else server.port of the settings files, else 18480)")
         p.add_argument("--console-port", type=int, help="the console's port (default DRISHTI_CONSOLE_PORT, else console.server.port of the "
                        "settings files, else 17480)")
         p.add_argument("--heap", metavar="SIZE", help="the server's heap (-Xmx)")
@@ -147,8 +148,8 @@ def cmd_start(a, extra) -> int:
     if getattr(a, "env_file", None):
         env = dict(os.environ)
         procs.load_env_file(a.env_file, env)
-    sport = int(a.server_port or (keys.get("server.port") or "").strip() or env.get("DRISHTI_PORT") or procs.DEFAULT_SERVER_PORT)
-    cport = int(a.console_port or env.get("DRISHTI_CONSOLE_PORT") or (keys.get("console.server.port") or "").strip() or procs.DEFAULT_CONSOLE_PORT)
+    sport = procs.pick_port(a.server_port, "DRISHTI_PORT", "server.port", procs.DEFAULT_SERVER_PORT, env, keys, "the server's port")
+    cport = procs.pick_port(a.console_port, "DRISHTI_CONSOLE_PORT", "console.server.port", procs.DEFAULT_CONSOLE_PORT, env, keys, "the console's port")
     console = _console_ns(a, port=cport, background=True, server=[f"http://127.0.0.1:{sport}"])
     rc = _run(lambda ns: consolestart.prepared_python(ns) and 0, console)   # the console's Python first: an unprepared one stops before the server starts
     if rc:

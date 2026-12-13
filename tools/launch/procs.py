@@ -46,6 +46,9 @@ import hostaddr  # noqa: E402
 
 DEFAULT_SERVER_PORT = 18480
 DEFAULT_CONSOLE_PORT = 17480
+#: the settings of the launch commands, in descending priority (the one rule, docs/admin/CONFIGURATION.md "Precedence"): the command line, the
+#: environment variable, the settings file's key, the default; :func:`pick` is the one place that applies it
+SOURCE_ORDER = "command line > environment > settings file > default"
 SERVER_MARK = "-Ddrishti.data.dir="          # every server the launcher starts names its data folder on its command line
 CONSOLE_MARK = "run_drishti_web.py"
 #: the launcher's stop (docs/DEPLOYMENT_AND_QA_GUIDE.md section 7.1): the key's variable, the pid file's field, the path and the header
@@ -56,6 +59,29 @@ STOP_HEADER = "X-Drishti-Stop-Key"
 #: Windows process creation flags (subprocess has them only on Windows)
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 CREATE_NO_WINDOW = 0x08000000
+
+
+def pick(cli, env_name: str, file_key: str, default, env: dict, keys: dict) -> tuple:
+    """(value, source) of a launch setting: the command line (``cli``), else the environment variable ``env_name``, else the settings
+    file's ``file_key``, else ``default``; blank is not given. ``source`` names the winner for an error ("the command line", "DRISHTI_PORT",
+    "server.port in the settings file", "the default"). ``env_name`` or ``file_key`` None: that layer does not exist for the setting."""
+    for value, source in ((cli, "the command line"), ((env.get(env_name) if env_name else None), env_name),
+                          ((keys.get(file_key) if file_key else None), f"{file_key} in the settings file")):
+        if value is not None and str(value).strip() != "":
+            return (value if not isinstance(value, str) else value.strip()), source
+    return default, "the default"
+
+
+def pick_port(cli, env_name: str, file_key: str, default: int, env: dict, keys: dict, what: str) -> int:
+    """:func:`pick` as a port 1-65535; a wrong value stops (exit 2) naming where it came from."""
+    value, source = pick(cli, env_name, file_key, default, env, keys)
+    try:
+        port = int(str(value).strip())
+    except ValueError:
+        port = 0
+    if not 0 < port < 65536:
+        raise LaunchError(f"{what}: {value!r} (from {source}) is not a port number (1-65535)", 2)
+    return port
 
 
 class LaunchError(Exception):

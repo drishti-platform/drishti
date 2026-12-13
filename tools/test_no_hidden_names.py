@@ -100,8 +100,11 @@ class NoLitterInTheRepoRoot(unittest.TestCase):
             src.write_text("".join(json.dumps({"tradeId": f"T{i}", "type": ["IRS", "FRA"][i % 2], "notional": i}) + "\n" for i in range(6)))
             ini = pathlib.Path(t) / "named.ini"        # the data folder by a settings file named on purpose (the trust rule, R5)
             ini.write_text(f"drishti.home={ROOT.as_posix()}\ndrishti.data.dir={data.as_posix()}\n", encoding="utf-8")
+            # the data folder is the settings file's: command line > environment > settings file, so the roots the test process exports
+            # (tools/conftest.py gives every test its own DRISHTI_DATA_DIR) are left out, else they would beat the file this test names
+            env = {k: v for k, v in os.environ.items() if k not in ("DRISHTI_DATA_DIR", "DRISHTI_MODULES_HOME", "DRISHTI_HOME")}
             r = subprocess.run([sys.executable, str(ROOT / "tools" / "drishti.py"), "--settings", str(ini), "pack", "make", str(src), "--kind",
-                                "trade", "--match", "type", "--name", "tidy"], cwd=ROOT, capture_output=True, text=True, env=dict(os.environ))
+                                "trade", "--match", "type", "--name", "tidy"], cwd=ROOT, capture_output=True, text=True, env=env)
             self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
             self.assertTrue((data / "build" / "tidy-1.0.0" / "pack" / "tidy" / "pack.yaml").is_file())
             self.assertTrue((data / "build" / "tidy-1.0.0" / "pack" / "tidy" / "generated").is_dir())       # the baseline is visible

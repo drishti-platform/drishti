@@ -3137,8 +3137,7 @@ view model is **exactly** that shape and its **emptiness** is the same rule.
 | **Reuse** a record | the console can draw it with the same macro branch shape, and "empty" means the same | `table` and `ladder` both use `PanelData.Table`; `kv` and `status` both use `Fields` |
 | **Add** a record | the kind has parts the existing record cannot carry, or it needs its own emptiness | `PanelData.Gauge`, `Surface`, `Waterfall`, ... and `Metric` |
 
-`metric` first looked like a one-cell `Fields` (the old recipe in DEVELOPER_GUIDE did exactly that). It could not stay
-one, for two reasons that are the tests you apply to your own kind:
+`metric` is not a one-cell `Fields`, for two reasons that are the tests you apply to your own kind:
 
 1. **Does the record carry everything the kind shows?** A tile has a unit, a caption and an optional change next to the
    figure. `Fields` is a list of labelled cells and has nowhere to put them.
@@ -3223,7 +3222,7 @@ hang on this one line:
 - `accepts()` also lets `where` through on every kind that has `rows` except `kv`, and `on-select` on `table`, `ladder` and
   `hbar` (the controls of [Controls](#controls)); a kind with `rows` gets `where` for free.
 - A kind can sit **inside a tab** (`tabs` with `panels:`) only when it is in `TAB_PARTS` in `SutraBuilder.java`
-  (today `kv`, `status`, `table`, `ladder`, `hbar`, `markdown`, `metric`); any other kind there is `DRS-2023`. Add yours only if
+  (`kv`, `status`, `table`, `ladder`, `hbar`, `markdown`, `metric`, `line`, `area`, `timeline`); any other kind there is `DRS-2023`. Add yours only if
   the console draws it in a tab body.
 
 Also update the class Javadoc ("The twenty-two panel kinds of the grammar"): it is one of the counts in
@@ -3259,7 +3258,7 @@ literal text.
 
 ##### 5.4 `RachanaSchema`: the editor schema is *not* automatic
 
-This is the step the old recipe got wrong. `RachanaSchema` builds the JSON Schema from `PanelKind`, so the new kind and
+This step is not automatic. `RachanaSchema` builds the JSON Schema from `PanelKind`, so the new kind and
 its option **names** appear on their own. But each option's **type, choices and description** come from
 `kindOption(kind, option)`; an option it does not know gets only the generic `option of metric panels`, which is what
 the inspector would then show.
@@ -3480,8 +3479,7 @@ Rules for a macro branch:
 @media (max-width: 640px) { .metric-v { font-size: var(--d-fs-display-7); } }
 ```
 
-**A figure must never break inside.** The first version used `overflow-wrap: anywhere`, and a six-digit figure in a
-narrow workbench tile wrapped digit by digit. Now the tile is a size container (`container-type: inline-size`) and the
+**A figure must never break inside.** The tile is a size container (`container-type: inline-size`) and the
 figure keeps to one line (`white-space: nowrap`) while its size follows the tile's width (`16cqi`) between a readable
 minimum and the full size. `tabular-nums` keeps digits aligned when a live value ticks.
 
@@ -3490,9 +3488,7 @@ Colours are **theme variables only** (`--d-ink`, `--d-muted`, `--d-pos`, ...): t
 Tones are already defined (`.t-pos`, `.t-neg`, ...). Give a layout that survives a narrow column: `min-width: 0` and
 wrapping, `overflow-wrap`, and a phone rule at 640 px, the breakpoint `drishti_layout.css` uses.
 
-> A real limitation worth knowing: in the workbench's four-across layout (`span: 3` beside the side panes) a six-digit
-> figure can wrap digit by digit because `overflow-wrap: anywhere` breaks it. The screenshots draw the tile at a tile's
-> width for that reason. If you design a tile for narrow columns, prefer `fmt: compact` for large numbers.
+For a tile in a narrow column (`span: 3` beside the side panes), prefer `fmt: compact` for large numbers.
 
 ##### 9.3 Where the checks for 9.1 and 9.2 live
 
@@ -3569,7 +3565,7 @@ new HTML and the panel's id and kind.
 
 #### 11. CSV export
 
-The ↓ in a panel's heading opens its menu: **CSV** downloads `/export/{kind}/{id}/{panel}.csv`, **JSON Lines** the same rows as `.jsonl`. Three places, and the old recipe named one:
+The ↓ in a panel's heading opens its menu: **CSV** downloads `/export/{kind}/{id}/{panel}.csv`, **JSON Lines** the same rows as `.jsonl`. Three places:
 
 1. `drishti-console/core/export.py`, `EXPORTABLE`: the set of kinds that can download:
 
@@ -3652,7 +3648,7 @@ one of them, and `roles(kind)` (what the drop menu offers) is derived from this 
             "volume", "date", "detail", "status", "tone", "by", "across", "nodes", "edges", "source", "each", "max", "total", "sum", "delta", "highlight", "region");
 ```
 
-`metric` already had `value`; it needed `delta` added. A new option name is not bindable until it is here. **No guard
+`metric` takes `value` and `delta` from it. A new option name is not bindable until it is here. **No guard
 fails if you forget**: the symptom is a field dropped on the tile offering no `delta` role. Add a test beside the
 `Bind` operation tests.
 
@@ -3660,7 +3656,7 @@ fails if you forget**: the symptom is a field dropped on the tile offering no `d
 
 Rachana's `PanelChooser` answers "which panels suit this field,
 best first" for the field-drop menu (`S` on a field) and for the runner-up *alternatives* shown next to an auto-designed
-panel. For a lone measure it now offers `metric` (and `gauge` when the field is a fraction or has a limit):
+panel. For a lone measure it offers `metric` (and `gauge` when the field is a fraction or has a limit):
 
 ```java
                 boolean gaugeFirst = limit != null || isFraction(f);
@@ -3670,8 +3666,8 @@ panel. For a lone measure it now offers `metric` (and `gauge` when the field is 
 
 Each choice has a score (ordering), a **reason** (the user reads it: write one for every choice) and the filled-in
 options. Scores are comparable across kinds only through this class: adding a kind with a high score changes the first
-choice for existing fields, which is why `AutoDesignerTest.suggestReturnsTheExpectedFirstChoicePerRole` changed
-(`$.gdp` gave `gauge`, now `metric`). Decide deliberately, and change the test with a comment.
+choice for existing fields, which is why `AutoDesignerTest.suggestReturnsTheExpectedFirstChoicePerRole` pins the first choice per role
+(`$.gdp` gives `metric`). Decide deliberately, and change the test with a comment.
 
 ![The suggestion menu for a measure](img/panels/metric-suggest.jpg)
 
@@ -3729,8 +3725,7 @@ A kind is not done until each of these holds; each has a test or a screenshot yo
      - { id: headline, kind: metric, title: "21 · metric: GDP (USD bn)", area: right, value: $.gdp, fmt: signed0, tone: sign,
          label: Mark to market, unit: USD, delta: $.pnl1d, deltaFmt: signed0, caption: "change over the last day" }
    ```
-2. **An example of its own** when the kind needs its own data to be shown well: `metric.sutra.yaml`, `metric.json` and
-   `metric.md` (what it shows, kinds used, how to open, what to look for, what to copy), indexed in the examples README.
+2. **An example of its own** when the kind needs its own data to be shown well: `metric.sutra.yaml` and `metric.json`, described in the examples README (what it shows, kinds used, how to open, what to look for, what to copy).
    The example must give the auto-designer something to chew on: `AutoDesignerTest`'s example-wide test requires every
    example to produce at least one alternative, so the JSON needs a list as well as scalars (`metric.json` has `books`).
 3. **The canned view** `drishti-console/tests/fixtures/view_sutra_all-panels-showcase.json` (the fake backend's showcase) is
@@ -3785,7 +3780,7 @@ placeholder), `landing.html` (the statistic and the tooltip that lists the kinds
 
 | Where | What |
 |---|---|
-| []() | a `### <kind>` section: meaning, when to use and not, key options (linked, not copied), behaviour, a YAML example **cut from an example file**, a screenshot. The heading must be exactly the kind (`### metric`): the `?` icon in every panel, the inspector's *About metric* and F1 open `/help/rachana-reference#metric`. `test_panel_kinds.py` asserts all 21 anchors, that the YAML is a verbatim excerpt of an example and that the pictures exist. |
+| [Panel kinds](#panel-kinds) | a `### <kind>` section: meaning, when to use and not, key options (linked, not copied), behaviour, a YAML example **cut from an example file**, a screenshot. The heading must be exactly the kind (`### metric`): the `?` icon in every panel, the inspector's *About metric* and F1 open `/help/rachana-reference#metric`. `test_panel_kinds.py` asserts all 22 anchors, that the YAML is a verbatim excerpt of an example and that the pictures exist. |
 | [Panels](#panels) | the kind's full option table: the one place every option is listed |
 | `drishti-console/config/help.yaml` | the help centre's entries and counts (shared file: one owner at a time) |
 | `CHANGELOG.md` | one bullet under *Unreleased* |
@@ -3819,7 +3814,7 @@ Always write the Sutra with `rachana: 1.2` first (`DRS-2009` otherwise) and a lo
 | the suggest/first-choice contract | `AutoDesignerTest` (`suggestReturnsTheExpectedFirstChoicePerRole`, `everyExampleDrawsATitleAStripAndPanelsWithReasonsAndAlternatives`) | a new scalar choice changes a first choice; an example gives no alternatives |
 | operations over every kind | `OpApplierTest` (uses `PanelKind.values()`) | an op cannot add or bind a kind |
 | every picture exists and is used | `drishti-console/tests/test_guide_images.py` | the guide shows a missing picture; an unused picture; a picture the script cannot make |
-| the catalogue has all 21 anchors | `drishti-console/tests/test_panel_kinds.py` | a heading is missing, renamed, or not the first of its slug |
+| the catalogue has all 22 anchors | `drishti-console/tests/test_panel_kinds.py` | a heading is missing, renamed, or not the first of its slug |
 | contrast | `drishti-console/tests/test_contrast.py` | a theme's tokens fall below the ratios |
 | pack Sutras against mangled documents | `ImperfectDataTest` | a pack's panels error on a mangled document |
 | file size, headers, no CDN | `tools/license_headers.py --fix`; the 2,000-line cap | a new file lacks the header; a Java file is too long |
@@ -3852,8 +3847,7 @@ python3 -m pytest drishti-console/tests/test_metric.py drishti-console/tests/tes
 
 #### 16. What goes wrong, and which test says so
 
-The list below is what happened when `metric` was added by following the earlier recipe literally (the recipe has since
-been replaced by this guide). Each line is a trap and where it shows.
+Each line is a trap met when a kind is added, and where it shows.
 
 | Trap | What you see | Where it is caught |
 |---|---|---|

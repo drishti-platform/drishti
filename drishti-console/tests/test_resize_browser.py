@@ -44,7 +44,7 @@ table { border-collapse: collapse; }
 @media (max-width: 639.98px) { .lay { grid-template-columns: minmax(0, 1fr); } }
 """
 HTML = """<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta charset="utf-8"><title>resize</title>
-<link rel="stylesheet" href="/static/vendor/drishti-elements/4.0.0/css/drishti_tokens.css"><link rel="stylesheet" href="/static/vendor/drishti-elements/4.0.0/css/drishti_resize.css">
+<link rel="stylesheet" href="/static/vendor/drishti-elements/4.0.1/css/drishti_tokens.css"><link rel="stylesheet" href="/static/vendor/drishti-elements/4.0.1/css/drishti_resize.css">
 <link rel="stylesheet" href="/rz.css"></head><body>
 <div class="lay" id="lay" data-resize-mode="historical">
   <aside id="side"><div data-resize="panel" data-resize-key="t.side" data-resize-var="--side" data-resize-min="150" data-resize-max="500"

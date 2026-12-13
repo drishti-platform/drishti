@@ -556,7 +556,7 @@ class Library:
         if path.name != "API.md" or not anchor or "products" not in path.parts:
             return None
         api = path.parent / "api"
-        # a library that 4.0.0 split into a family (drishti-events -> drishti-events-core, -link, ...): the old anchor names its core page
+        # a library that Elements 4 split into a family (drishti-events -> drishti-events-core, -link, ...): the old anchor names its core page
         return self.by_file.get((api / f"{anchor}.md").resolve()) or self.by_file.get((api / f"{anchor}-core.md").resolve())
 
     def _product_copy_target(self, source: Path, target: str) -> str | None:

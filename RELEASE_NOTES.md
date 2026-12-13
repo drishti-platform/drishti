@@ -17,7 +17,7 @@
 
 Release date: 2026-12-12. Tag: `v2.9.11.i_10b`.
 
-*The function release.* i10a moved things; i10b adds what people use. Rūpaka draws reports and the Studio canvas through Rachana's one painter, Rachana 1.8.0 (language level 1.7) and Elements 4.0.0 (the fine libraries; the nine old library names are gone) ship together,
+*The function release.* i10a moved things; i10b adds what people use. Rūpaka draws reports and the Studio canvas through Rachana's one painter, Rachana 1.8.0 (language level 1.7) and Elements 4.0.1 (the fine libraries; the nine old library names are gone) ship together,
 users bring their own data (declared tables over files under a source root, personal and shared tables, the Add data drawer, Bring your data guides for every kind), the Simple themes join the console, and Drishti Risk 0.2.6 adds the smoothed tail rule of VaR.
 The figures are held: Drishti Banking on this release answers VaR 99% 167,372,692 and expected shortfall 97.5% 210,131,972 on the stack's data. API 1.0.0 follows the i11a breaking release; Drishti API 0.10.0 is pre-1.0.
 
@@ -28,7 +28,7 @@ The figures are held: Drishti Banking on this release answers VaR 99% 167,372,69
 | Drishti AI (optional add-on) | 0.9.0 | `v0.9.0` |
 | Drishti Platform Engines | 0.3.0 | `v0.3.0` |
 | Rachana (language level 1.7) | 1.8.0 | `v1.8.0` |
-| Drishti Elements | 4.0.0 | `v4.0.0` |
+| Drishti Elements | 4.0.1 | `v4.0.1` |
 | Drishti Lake | 0.9.6 | `v0.9.6` |
 | Drishti Tools | 1.2.0 | `v1.2.0` |
 | GenUI sample | 1.3.0 | `v1.3.0` |
@@ -58,7 +58,7 @@ The index repository's `COMPATIBILITY.md` row `i10b` lists the same tags.
 ## What changes for developers
 
 - **Drishti API 0.10.0** (pre-1.0; API 1.0.0 follows i11a): `TableScope` and `Freshness.staleSince` in the kernel API; the SQL form of an aggregate function moves to the preview interface `SqlAggFunction` (a plug-in jar built on 0.9.0 with a SQL form must be rebuilt).
-- **Elements 4.0.0**: the nine old library names are removed; a page names the fine libraries (`tools/elements/migrate.py`). **Rachana 1.8.0**: language level 1.7.
+- **Elements 4.0.1**: the nine old library names are removed; a page names the fine libraries (`tools/elements/migrate.py`). **Rachana 1.8.0**: language level 1.7.
 - **An application is a module** on an exact framework revision (`-Drevision=2.9.11.i10b` in its `.mvn/maven.config`); the framework names no application.
 - `tools/api_docs.py check-java` tells a Javadoc outside the repository by its whole path (it no longer crashes), whether or not the Javadoc was built first; the console boundary guard skips the generated root `sdk/` folder.
 

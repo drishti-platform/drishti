@@ -229,7 +229,7 @@ All paths are under `/api/v1`. Every call needs the caller from the bearer token
 
 Who: an administrator, or a personal API token with the `loads:write` scope whose user's roles open the kind. Success: `201` for a new
 record, `200` with `"duplicate": true` for an announcement seen before. In a Drishti\*net cluster a new `ready` load is passed on once to
-every other live member (PO-5): the answer then carries `forwardedTo` (the members' ids).
+every other live member: the answer then carries `forwardedTo` (the members' ids).
 
 Request body (JSON):
 
@@ -281,9 +281,7 @@ different `rows` and it is a reload.
 | 422 | `DRS-5012` | the pack has no such kind | `{"type":"about:blank","title":"load kind unknown","status":422,"detail":"DRS-5012 pack 'world-economy' has no kind 'nope'; its kinds are [economy, macro-indicator, economic-forecast, labour-market, fiscal-position, country-group, region-economy, jurisdiction, party, office-holder, election, region, social-indicator]","instance":"/api/v1/packs/world-economy/loads","code":"DRS-5012"}` |
 
 A `ready` load that was recorded but could not be verified is **not** an error: it is `201` with `"verified": "not-found"` and a `warn`
-`verify` step, so your job can decide (the CLI exits 1). For example (the shape; a dated connector with no data for the date). On the
-demo lakes this does not happen for a date before the first business day: the check counts the kind's ids from the connectors' listing,
-which is the newest one, so `2026-10-05` (before the lakes begin) also reads `213 economy entities on 2026-10-05`, a known limit:
+`verify` step, so your job can decide (the CLI exits 1). For example (the shape; a dated connector with no data for the date).:
 
 ```json
 {"status":"ready","verified":"not-found","entities":0,"alerts":0,"notices":1,
@@ -426,7 +424,7 @@ running per table and at most one waiting per date, two tables' rebuilds at once
 data changed since the one before it. A partition is built by one build at a time (on demand by a page, in the background, or as a
 table's latest), and an invalidation never deletes a build's files. A dataset that refreshes `after-load` gets one refresh running and one
 waiting with every signalled date, each date once, and skips a date whose layers hold the data held now. So a burst of thousands of
-signals for the same data (QA3B-07) reads each date at most once more and the server settles when the burst ends.
+signals for the same data reads each date at most once more and the server settles when the burst ends.
 
 The notice text is the `summary`: `economy for 2026-10-06 loaded: 213 rows, 2 rejected; 3 alerts fired` (a reload says `reloaded`; a
 not-found says `; NOT FOUND in the data`). A notice holds only counts and names, never a data value, and a reader sees it only while their
@@ -457,7 +455,7 @@ kind's zone) and at the previous `lookback-days` business days:
 `late` and `missing` are flagged **once**: a `load-late` notice to the people the pack names (`economy for 2026-10-06 is LATE: expected by 19:00
 America/New_York`) and a line on Admin → Health that makes the overall status `DEGRADED`. The flag is persisted, so a restart does not tell
 again, and it clears when a `ready` load lands (or the date leaves the window). Holidays and weekends of the kind's calendar have no expectation.
-The check uses an injected clock in tests; in production it is the server's clock in the kind's own zone.
+The check uses the server's clock in the kind's own zone.
 
 ![The expectations of a pack and their state](img/loads/02-expectations.jpg)
 
@@ -743,10 +741,10 @@ page says what that means for data coming in, data going out, and the files Dris
 | **Document** | one entity, as its source holds it: `{"ECONOMY_ID": "ECON-ABW", "NAME": "Aruba", "GROWTH_PATH": [...], ...}` | the pack generators (`tools/packgen/world/make.py`), every pack's `samples/<kind>.jsonl` | `lake build`, `lake demo-all`, `ingest_jsonl.py`, the file connector, the demo connector |
 | **Loader row** | `{"domain", "kind", "id", "date", "doc", "columns"}`: a document (`doc`, as JSON text) of a kind on a business date, with the fields its pack promotes; kept as it is, but stored under the business date of its file by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)), never its own `date` (a row whose `date` differs is counted) | tars of `<kind>/<YYYY-MM-DD>/rows.jsonl` folders | the Java loaders (PostgreSQL, Cassandra, Iceberg, DuckDB, Redis, MongoDB, Aerospike, the file connector's `JsonlLoader`) |
 | **Lake row** | `{"domain", "kind", "table", "id", "date", "doc"}`: the same, naming the Delta table (`economy`); kept as it is, but stored under the business date of its file by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)), never its own `date` (a row whose `date` differs is counted) | `samplegen/lake.py`: tars of `<table>/<YYYY-MM-DD>/rows.jsonl` | `tools/samplegen/load_rows.py` |
-| **Sutra test case** | `{"case": "<name>", "document": {...}}` | every generator of Sutra tests (`tests/<sutra>/cases.jsonl`, beside `expect.yaml`) | `sutra test`; the older one-`.json`-a-case folders still read, with a warning |
-| **Catalogue entry** | `{"kind", "id", "title", "subtitle"}` | every pack generator (`samples/catalog.jsonl`; the `catalog.json` array of earlier releases is still read) | the demo connector, the pack tools |
-| **Staged lake row** | `{"id", "doc", "columns"}` | `lake build`'s staging (`<lake>/_drishti-lake/staging`), the official results' publishers | Drishti's Java lake writer (`LakeWriter`; the earlier `[id, doc, columns]` array a line still read) |
-| **Seal** | `{"key", "count", "hash"}` | the collaboration file store (`<collab dir>/seals.jsonl`) | the same store (the tab-separated `seals.log` of earlier releases still read, never rewritten) |
+| **Sutra test case** | `{"case": "<name>", "document": {...}}` | every generator of Sutra tests (`tests/<sutra>/cases.jsonl`, beside `expect.yaml`) | `sutra test` |
+| **Catalogue entry** | `{"kind", "id", "title", "subtitle"}` | every pack generator (`samples/catalog.jsonl`) | the demo connector, the pack tools |
+| **Staged lake row** | `{"id", "doc", "columns"}` | `lake build`'s staging (`<lake>/_drishti-lake/staging`), the official results' publishers | Drishti's Java lake writer (`LakeWriter`) |
+| **Seal** | `{"key", "count", "hash"}` | the collaboration file store (`<collab dir>/seals.jsonl`) | the same store |
 
 A **restatement** is a second file of lake rows (`<name>-restated.tar`): its rows replace the rows of the same id on their date, as a
 second commit, so *known at* shows the correction.
@@ -789,9 +787,9 @@ as the CSV's header**, values typed (numbers stay numbers, an empty cell is `nul
 | Console | the **E** export of a table's chart, Pivot, BI runs, a BI report's Export bar, the statement editor, a view's Export menu, a panel's **{}** icon, the history page's **E** menu, search and form results, the Subscribe form's *Send as* and the scheduled report's *Format*; routes `/export/search.jsonl`, `/export/grid.jsonl`, `/export/compare/...jsonl`, `/export/<kind>/<id>/<panel>.jsonl`, `/export/history/...jsonl`, `/dist/bi/<id>.jsonl`, `/dist/view/<kind>/<id>.jsonl` |
 | Command line | `drishti.py history ... --jsonl`, `bi runs result --format jsonl`, `bi runs export --format jsonl`, `bi sql --format jsonl`, `bi statement file --format jsonl` |
 
-The compliance export's files are `.jsonl` (they were JSON Lines named `.ndjson`).
+The compliance export's files are `.jsonl`.
 
-Records written as `.json` keep their `.json` and are read as they are: the store is append-only, nothing is rewritten. A single record or capture stays one JSON document.
+A single record or capture stays one JSON document.
 
 ### 2.5 What stays as it is, and the guard
 
@@ -813,10 +811,10 @@ it reaches the browser too, for the answers it was measured to win on, and nowhe
 
 **Where Arrow is used.**
 
-| Path | Arrow | Since |
+| Path | Arrow | State |
 |---|---|---|
 | Java to the Python compute workers | Arrow IPC files, memory-mapped | built ([NOTEBOOK_AND_PYTHON.md](bi/NOTEBOOK_AND_PYTHON.md)) |
-| BI answers to the console's Python, Explore and Perspective-era clients | `?format=arrow` on `POST /bi/reports/{id}/query` and `POST /bi/mq`: the raw rows | 2.1 |
+| BI answers to the console's Python, Explore and Perspective-era clients | `?format=arrow` on `POST /bi/reports/{id}/query` and `POST /bi/mq`: the raw rows | built |
 | **Any JSON answer of the two endpoints below, to any client that asks** | `Accept: application/vnd.apache.arrow.stream`: the JSON answer itself, its table as the record batch, the rest in the schema's metadata | built |
 | **Any program: Python, Java, JDBC tools, any Arrow Flight client** | Arrow Flight on its own port: kinds, models, pivot views, the in-memory lake, streams ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)) | built |
 
@@ -861,7 +859,7 @@ the stream and rebuilding the answer; click-to-painted the median of 5 after a w
 What the numbers say. **The BI grid** is wide text (ids, names, regions, currencies, dates) and V8's `JSON.parse`
 is very fast: with dictionaries Arrow is 36% smaller raw but only 8 to 14% gzip, parses slower, and the page (a run's answer converted on
 the console, Arrow JS loaded) painted no sooner, slower at 5,000 rows; the paint of tens of thousands of rows is the DOM's, whatever the
-format. It stays JSON (the report page was wired to Arrow on trial for the measurement, and the wiring removed); BI's `Accept` answer stays
+format. It stays JSON; BI's `Accept` answer stays
 for API clients that read Arrow. **Search** draws its results on the server as HTML (at most 1,000 rows a search): no table reaches the
 browser as data, so there is nothing for Arrow to carry. The measurement says where the weight is: the 1,000-row page is 680 KB of HTML,
 while its rows would be 124 KB as JSON and 74 KB as Arrow (gzip 21 and 18 KB). The saving is in drawing the table in the browser, not in
@@ -969,7 +967,7 @@ The size is estimated by compressing the selected rows as the download will (the
 ### 6.4 Entitlements, masks, internal-only data and the audit
 
 - **Entitlements.** Only datasets the person may open are listed or read: their role opens the kind, the pack is on for them, and the
-  command is on (Admin → Functions); an edition or lens that hides the kind's command hides the dataset. The same rules as every other screen.
+  command is on (the Functions page, `FUNC`); an edition or lens that hides the kind's command hides the dataset. The same rules as every other screen.
 - **Masks.** A column masked for the person (`drishti.security.redact`, a role without `raw`) is left out of the column list and out of
   every download, even when a shared link names it; a filter line on it is refused (`403 DRS-5002`: filtering would tell its values). Masks
   deeper in a record apply too, so a masked person's rows are always read as documents with the masks applied.
@@ -977,7 +975,7 @@ The size is estimated by compressing the selected rows as the download will (the
   (`403 DRS-5002`, the facts still shown) where the edition says `internal-only-data: off` (the four editions ship so) or the server says
   `drishti.data-view.internal-only-download: false`. The full Drishti, for internal use, downloads them.
 - **Audit.** Every download writes one audit record when it ends: actor, action `data.download`, the dataset, and `date=...; columns=...;
-  where=...; rows=N; complete` (or `incomplete` when the stream broke off). Admin → Audit lists them.
+  where=...; rows=N; complete` (or `incomplete` when the stream broke off). Admin → Audit log lists them.
 
 ### 6.5 The API
 
@@ -996,7 +994,7 @@ comma-separated (or repeated); `where` is repeated, one line each. Example:
 
 ```bash
 curl -H "Authorization: Bearer $DRISHTI_TOKEN" -o economy_2026-11-27.jsonl.gz \
-  "http://localhost:8080/api/v1/data/economy/rows?date=2026-11-27&columns=ECONOMY_ID,NAME,GDP_USD_BN&where=REGION_NAME%20%3D%20Europe&where=GDP_USD_BN%20%3E%201000"
+  "http://localhost:18480/api/v1/data/economy/rows?date=2026-11-27&columns=ECONOMY_ID,NAME,GDP_USD_BN&where=REGION_NAME%20%3D%20Europe&where=GDP_USD_BN%20%3E%201000"
 zcat economy_2026-11-27.jsonl.gz | head -2
 ```
 
@@ -1179,9 +1177,8 @@ names stable: routes, health history, cache purges and provenance all use them.
 
 #### Changing a pack's connector from the site
 
-The connector files are the site's, so change a pack's connector by editing its file (in **Admin → Connectors**, or in your editor). A file **replaces** the
-pack's template for that name **wholesale**: the settings are not merged, so what the file does not say is not inherited. To change only the root of
-`macro-store`, start from the generated file (`drishti.py connector get macro-store`) and edit that line:
+The connector files are the site's, so change a pack's connector by editing its file (in **Admin → Connectors**, or in your editor). A file with the name of a template is an **override**: it holds only the keys it changes, merged over the template key by key, and every other key is inherited ([Connector layers](#connector-layers)). To change only the lake of
+`macro-store`, write that key alone (`drishti.py connector get macro-store` shows the connector as it runs):
 
 ```yaml
 # config/connectors/macro-store.yaml (the site's override of the template: only this key)
@@ -1208,7 +1205,7 @@ appears ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#132-admin--health)).
 
 Points to remember:
 
-- **A file is the whole definition.** It names no kinds: which connectors serve a kind is `config/bindings.yaml` (Admin → Data bindings), and the connector serves what its plugin and lake hold. **Reset to pack default**
+- **A site connector's file is its whole definition; an override holds only what it changes.** It names no kinds: which connectors serve a kind is `config/bindings.yaml` (Admin → Data bindings), and the connector serves what its plugin and lake hold. **Reset to pack default**
   (Admin → Connectors, or `drishti.py connector reset <name>`) puts the pack's template back and keeps your text in the history.
 - **Switch one off** with `drishti.py connector disable fred-feed`: the command records a ledger entry for the whole cluster; or set `enabled: false` in the site file ([SWITCHES.md](../architecture/SWITCHES.md)).
 - **Keys the plugin does not read are ignored** (with a warning on the form and from the validator). Switching `macro-store` to `jdbc` and leaving `lake` in the file is
@@ -1328,7 +1325,7 @@ the same connector name (or route, mnemonic, field, badge or role):
 So a child pack that redefines `market-store` replaces its whole definition (plugin, kinds and every setting); it
 does not merge with the parent's.
 
-**Site overrides.** The site's connector files replace the pack's templates wholesale, so a site edits the file it was given. `config/connectors/watch-store.yaml`,
+**Site overrides.** The site's connector file holds only the keys it changes over the pack's template; changing the plugin changes the store, so the settings of the new plugin are given in full. `config/connectors/watch-store.yaml`,
 moved to PostgreSQL (same kinds, modes and route; a different store):
 
 ```yaml
@@ -1397,8 +1394,7 @@ command output below was captured on a fresh clone with the demo lakes (`drishti
 - The **pack** says *what* it needs: the kinds it owns and, in `routes:`, which connector answers each kind first.
 - The **file** says *how* to reach it: plugin, settings, switch. It is edited by the site, in the editor of your choice or in **Admin →
   Connectors**, and applied to the running server **without a restart**.
-- A pack may *suggest* a connector (a template). At the first start the server writes the suggestion to the file, once, and never
-  overwrites it afterwards. So every pack shipped with Drishti works out of the box, and the file is then yours.
+- A pack may *suggest* a connector (a template). The server reads the template in memory and writes no connector file, so every pack shipped with Drishti works out of the box; a site's file is an override of it.
 - **Several connectors may serve one kind together.** A connector with `union: true` holds one slice of its kinds (one source
   of several, ids unique across them): reads, searches, type-ahead and BI tables ask every union connector of the kind and put the
   answers together.
@@ -1468,7 +1464,7 @@ settings:                         # the plugin's settings; nesting is flattened 
 A connector may name the libraries its computation needs: a locked Python environment (`python: {version, lock, index}`), Java
 libraries by Maven coordinates and sha256 (`java:`), and connector plugins (`plugins:`). **A connector whose requirements are not all
 approved by an administrator stays off**: Admin → Connectors shows it as *waiting for approval* (state `NOT_APPROVED`) with the request
-to decide in Admin → Compute. The person who asked is `requires.requested-by`, else the administrator who last saved the file here.
+to decide in Admin → Python workers. The person who asked is `requires.requested-by`, else the administrator who last saved the file here.
 Editing the connector in the form keeps its `requires:` block. The keys, the lock file and the approval are in
 [OPERATIONS_GUIDE.md › Compute workers, section 6](OPERATIONS_GUIDE.md#154-requirements-environments-and-approval).
 
@@ -1525,8 +1521,7 @@ documents), so searches, type-ahead and BI read them without opening documents; 
 **Which kinds are searched.** The delta, iceberg and file connectors hold the newest day's ids of a kind in a search index on the
 heap, one rule for all three. `layout.<kind>.search: true|false` decides a kind; a non-empty `layout.<kind>.type-ahead` (promoted
 columns whose values the search also matches) indexes it. When a connector names any such key, its layout decides and a kind it does
-not name is not held (a pack lists what a person searches by id or name). A connector with no such key, such as a site connector
-written before this rule, holds every kind except the bulk kinds a module names, which are read by their keys, not searched. Admin, Caches shows each
+not name is not held (a pack lists what a person searches by id or name). A connector with no such key holds every kind except the bulk kinds a module names, which are read by their keys, not searched. Admin, Caches shows each
 connector's index entries and bytes.
 
 **A derived connector** (the world-economy pack's `macro-groupings` template, shortened): no store behind it; it computes the
@@ -1578,11 +1573,11 @@ Over TLS, add the shared `tls:` block (section 5) and `security.protocol: SSL`, 
 
 **More ready-made files** are in [`config/connectors.examples/`](../../config/connectors.examples). Copy one to `config/connectors/`,
 change what is yours, and the server starts it within seconds. The folders `postgres/`, `duckdb/`, `aerospike/`, `mongodb/`,
-`iceberg/`, `redis/` and `files/` hold the data domains (`market-store`, `reference-store`, …) read from that store, replacing what the former `application-<store>.yaml` profiles did; `other/`
+`iceberg/`, `redis/` and `files/` hold the data domains (`market-store`, `reference-store`, …) read from that store; `other/`
 holds Kafka, RabbitMQ, ActiveMQ, REST, MongoDB, S3-backed Delta, PostgreSQL and Redis connectors over TLS or a proxy. A test
 (`ConnectorExamplesTest`) keeps every example valid. Two things to know when you copy them:
 
-- A copied example replaces the pack's template of the same name wholesale: keep the keys the pack needs (its `kinds`, `mode.*`).
+- A copied example is an override of the template of the same name; one that sets `domain`, `table.<kind>` or `layout.<kind>` drops the template's lake keys ([Connector layers](#connector-layers)): keep the keys the pack needs (its `kinds`, `mode.*`).
 - The documents of the shipped packs are UPPER_SNAKE: an example that names a camelCase id field needs `id-field` set to the pack's key (`ECONOMY_ID`).
 
 **PostgreSQL / any JDBC database** (`config/connectors.examples/postgres/reference-store.yaml`):
@@ -1591,7 +1586,7 @@ holds Kafka, RabbitMQ, ActiveMQ, REST, MongoDB, S3-backed Delta, PostgreSQL and 
 plugin: jdbc
 kinds:
 - legal-entity
-description: reference-store read from postgres (the former application-postgres.yaml profile)
+description: reference-store read from postgres
 settings:
   domain: reference
   url: ${DRISHTI_PG_URL:jdbc:postgresql://localhost:5432/drishti}
@@ -1613,8 +1608,7 @@ settings:
   cluster: ${DRISHTI_REDIS_CLUSTER:false}
 ```
 
-**A folder of JSON documents** (a site connector no pack suggests; this one was applied and deleted on the demo server to capture
-the outputs in section 10):
+**A folder of JSON documents** (a site connector no pack suggests):
 
 ```yaml
 # config/connectors/docs-notes.yaml: notes from a drop folder
@@ -1829,8 +1823,7 @@ HTTP/1.1 404
 
 A pack archive (`pack make`, `pack bundle`, Admin → Packs → Deploy archive) carries the connector **names and templates only**, never
 a site's settings. The deploy preview lists the connectors the pack names that the site lacks, and
-`POST /api/v1/admin/packs/deploy/{id}/connectors` (the **Create connectors** step) writes files from the templates before you deploy.
-Loading the pack writes them at the next start anyway.
+`POST /api/v1/admin/packs/deploy/{id}/connectors` (the **Create connectors** step) stores connectors from the templates before you deploy.
 
 ### 9.7 Live reload
 
@@ -1903,7 +1896,7 @@ On the demo lakes it lists the packs' connectors: the Delta stores
 `DELETE /{name}` remains for scripts: it switches the connector off and hides it, and never removes your file). It asks what depends on the connector
 (the packs and kinds that read through it, BI datasets that scan it, whether a pack's template would write it back), refuses while
 anything does, and otherwise **switches the connector off and hides it**: your file is never moved or deleted, and the answer names it (*remove that file to remove the connector for good*). A
-connector a pack's template names is only disabled or reset. See [OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely).
+connector a pack's template names is only disabled or reset. See [OPERATIONS_GUIDE.md section 10](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely).
 
 The list shows each connector's **origin** (`file`, `pack` for a template with no file yet), plugin, kinds, **status** with the plugin's own health beside it, which packs use it (and for which kinds), and when it
 last changed. Filter by text, status or origin. `n` creates a connector and `/` focuses the filter. A bad file shows its problem on its row.
@@ -1995,7 +1988,7 @@ both themes, and on a phone (390 px) fields stack and every target is at least 4
 
 All under `/api/v1/admin/connectors`; administrators only; a personal API token needs the **`packs:admin`** scope for the writes; every
 change is **audited** (setting *names*, never values) as `connector-saved`, `-deleted`, `-reset`, `-enabled`, `-disabled`,
-`-restored`, `-tested`, `-generated`, `-migrated`. From the console the same-origin and CSRF rules apply.
+`-restored`, `-tested`. From the console the same-origin and CSRF rules apply.
 
 | Method and path | Does |
 |---|---|
@@ -2003,7 +1996,7 @@ change is **audited** (setting *names*, never values) as `connector-saved`, `-de
 | `GET /plugins` | The plugins and their settings: `name`, `type`, `required`, `default`, `description`, `secret`, `group`; `tls` says whether the TLS section applies. |
 | `GET /{name}` | The effective settings (credentials masked), the file `text`, `etag` (also the `ETag` header), `usedBy`, `packDefault`, `history`, `retry` (attempt, `nextRetryInSeconds`, `lastError`), and `tls`: `null` when no `tls.*` setting is given, else `enabled`, `verifyHostname`, `protocols`, `certificates` (`source`, `subject`, `notBefore`, `notAfter`, `daysLeft`, `expired`), `warnings`, or `error` when the material cannot be read. |
 | `GET /{name}/suggestion` | What a loaded pack suggests for that name, `{"pack", "text"}`, to pre-fill New connector. `404` when no pack suggests it. |
-| `PUT /{name}` | Create or change. Body `{"text": "<yaml>"}` or the form's fields. An existing file needs `If-Match: <etag>`; `?confirm=true` after switching off a connector packs use. Validates, writes atomically, applies. |
+| `PUT /{name}` | Create or change. Body `{"text": "<yaml>"}` or the form's fields. An existing file needs `If-Match: <etag>`; `?confirm=true` after switching off a connector packs use. Validates, stores it as the connector's Admin override and applies it. |
 | `DELETE /{name}` | Delete a file no pack suggests (`If-Match`, `?confirm=true` when packs use it). |
 | `POST /{name}/enabled` | `{"enabled": false}`: switch on or off, keeping the rest of the file. |
 | `POST /{name}/reset` | Put the pack's suggestion back. |
@@ -2101,7 +2094,7 @@ A connector is a file: `<connectors-dir>/<name>.yaml` (the same keys everywhere:
 of a pack or module that names it. Nothing in `application.yaml` or a profile defines one. The store a domain is read from is chosen by
 the files in the folder: `config/connectors.examples/<store>/` holds one file per data domain for `postgres`, `duckdb`, `aerospike`,
 `mongodb`, `iceberg`, `redis`, `files` and `cassandra`; point `DRISHTI_CONNECTORS_DIR` at that folder (read only, nothing is written) or
-copy the files you want into `config/connectors/` ..
+copy the files you want into `config/connectors/`.
 
 **Admin → Packs → Data source** is a view of the pack's connectors with links to Admin → Connectors; the change calls are the connector API and
 `drishti.py connector`.
@@ -2271,8 +2264,8 @@ it.
 
 ### 9.13 Decisions
 
-- **Files replace templates, they do not merge.** Merging would make a site's file depend on what a pack happens to contain in its next
-  version. A file says everything the connector needs.
+- **A site file overrides a template key by key.** It holds only the keys the site changes, so a pack's next version still supplies every
+  key the site did not touch; a file with no template of its name is a whole connector.
 - **Kinds come from the pack's `routes:`**, optionally narrowed by the file's `kinds:`, rather than only from the file: the author of a
   pack knows which kind lives where, and the same connector can then serve several packs.
 - **A union is declared by the connectors, not the pack.** `union: true` on each slice lets a site add a fourth source system by adding
@@ -2399,7 +2392,7 @@ Each plugin's README (`plugins/drishti-plugin-<x>/README.md`) holds that store's
 Every connector that talks to a server over the network reads its TLS configuration from the same keys, under the
 prefix `tls.`, and builds its secure connection with the same code (`com.ash.drishtiplatform.tools.net`, the Drishti Tools library, reached through `DrishtiTools` in the plugin API). You
 learn the settings once: a private CA, a PKCS12 or JKS store, a PEM file pair for mutual TLS, hostname verification and
-the rest work the same for Kafka, ActiveMQ and RabbitMQ, and for each connector that has taken the module on since.
+the rest work the same for every connector in the matrix below.
 
 Behind a forward proxy, the same connectors also take the shared `proxy.*` settings ([DATA_GUIDE.md, the outbound proxy](#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers)); an `https://` target is tunnelled with `CONNECT` and keeps every `tls.*` setting described here.
 
@@ -2427,7 +2420,7 @@ Every connector with a network client reads these settings. This is what each do
 | [S3](../../plugins/drishti-plugin-s3/README.md#tls-for-the-s3-connector) | `https://` `endpoint` | yes | checked, not narrowed | **refused** (the AWS client always checks) | yes | an HTTPS stand-in S3 in the test process |
 | [MongoDB](../../plugins/drishti-plugin-mongodb/README.md#security-tls-certificate-log-in-and-credentials) | `tls.enabled` or `tls=true` in the `uri` | yes (also the log-in, `auth-mechanism: x509`) | checked, not narrowed | yes | yes | MongoDB 7 in Docker, `requireTLS`, x.509 user |
 | [PostgreSQL](../../plugins/drishti-plugin-jdbc/README.md#security-tls-and-credentials) (`jdbc:postgresql:`) | `tls.enabled` | yes (also the log-in, `cert` in `pg_hba.conf`) | yes | yes (`sslmode=require`) | yes | PostgreSQL 18 in Docker, `ssl=on` |
-| [AI providers](ADMIN_GUIDE.md#271119-tls-the-same-block-as-the-connectors) (every `type:` in `config/ai`, the console's AI and MCP clients) | `https://` `base-url` | yes | yes (the console: `TLSv1.2` / `TLSv1.3`, OpenSSL cipher names; Bedrock: no) | yes (Bedrock: **refused**) | yes (Admin → AI) | fake HTTPS servers with a test CA, mutual TLS and a CONNECT proxy tunnel, in Java and Python; the console reads PEM and PKCS12, not JKS |
+| [AI providers](ADMIN_GUIDE.md#271119-tls-the-same-block-as-the-connectors) (every `type:` in `config/ai`, the console's AI and MCP clients) | `https://` `base-url` | yes | yes (the console: `TLSv1.2` / `TLSv1.3`, OpenSSL cipher names; Bedrock: no) | yes (Bedrock: **refused**) | yes (`GET /api/v1/admin/ai`) | fake HTTPS servers with a test CA, mutual TLS and a CONNECT proxy tunnel, in Java and Python; the console reads PEM and PKCS12, not JKS |
 | other JDBC drivers | not mapped: the driver's own options in the URL | | | | | documented only |
 | [Aerospike](../../plugins/drishti-plugin-aerospike/README.md#security) | `tls.enabled` | yes (also the log-in, `auth-mode: pki`) | yes | yes (no TLS name is given) | yes | unit tests of the wiring; the live check is a manual procedure (the server's TLS is Enterprise Edition) |
 | [Cassandra](../../plugins/drishti-plugin-cassandra/README.md#security) (also ScyllaDB; Astra: its bundle) | `tls.enabled` | yes | yes | yes | yes | Cassandra 5 in Docker, `client_encryption_options` with `require_client_auth: true` |
@@ -2971,8 +2964,8 @@ environment.
 * **Kafka brokers, JDBC, Redis, MongoDB, Aerospike, Cassandra, ActiveMQ, RabbitMQ**: not HTTP.
 * **The server's own other HTTP clients** (the pack registry client, report e-mail, OIDC discovery and JWKS fetch, the collaboration bridge): they are
   not connectors; they use the JDK default (direct) and can be sent through a proxy only with the JVM's own `-Dhttps.proxyHost` family of options
-  for those that honour them. Say if a site needs them on the shared mechanism.
-* The Admin → AI and MCP pages do not display the effective proxy (the connector pages do).
+  for those that honour them.
+* The AI and MCP status answers (`GET /api/v1/admin/ai`) do not display the effective proxy (the connector pages do).
 * Hadoop's S3A has no no-proxy list: the S3A proxy is set only when the endpoint is not on the connector's `no-proxy` list, and S3A reads `fs.s3a.proxy.*` once.
 * Iceberg's REST catalog client takes a host and port from `rest.client.proxy.*` and has no no-proxy list; Drishti applies the proxy to the catalog only
   when its address is not on the connector's `no-proxy` list.

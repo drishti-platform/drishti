@@ -1005,7 +1005,7 @@ python tools/drishti.py data load --store aerospike localhost:3000 test
 ```
 
 Point the connectors at a store by copying the example files for it from `config/connectors.examples/<store>/` into `config/connectors/` (a file
-replaces the pack's template wholesale; [DATA_GUIDE.md section 9](DATA_GUIDE.md#911-where-connectors-are-defined)).
+of the template's name is an override of it; [DATA_GUIDE.md section 9](DATA_GUIDE.md#911-where-connectors-are-defined)).
 The example files read their location and credentials from `DRISHTI_PG_URL`, `DRISHTI_PG_USER`, `DRISHTI_PG_PASSWORD`,
 `DRISHTI_AEROSPIKE_HOSTS` and `DRISHTI_AEROSPIKE_NAMESPACE`.
 

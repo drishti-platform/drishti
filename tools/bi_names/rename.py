@@ -115,7 +115,7 @@ def rewrite_text(t, T, stats, fname):
             return raw
         stats["tokens"] += 1
         if "\\" in raw:
-            return new.replace(".", "\\.")
+            return new.replace(".", re.search(r"\\*\.", raw).group(0))        # the separator as written: \. in a regex, \\. in a Java string of one
         return new.replace(".", "/") if slash else new
     return T.rx.sub(sub, t)
 

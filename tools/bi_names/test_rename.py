@@ -133,3 +133,14 @@ def test_collision_is_written_with_the_full_name(repo, capsys):
     other = read(r, f"{base}/server/Other.java")                       # no collision: the plain import and the simple name
     assert f"import {P}.identity.items.ItemStore;" in other and "ItemStore t;" in other
     assert run(r, t, "--check") == 0
+
+
+def test_escaped_dots_keep_their_escaping(repo):
+    r, t = repo
+    base = "m/src/main/java/" + P.replace(".", "/")
+    esc = P.replace(".", "\\\\.")                                      # a Java string holding a regex: com\\.ash\\.
+    w(r, f"{base}/server/Rx.java", f'package {P}.server;\nclass Rx {{ String a = "{esc}\\\\.server\\\\.bi\\\\.mq\\\\."; String b = "{P.replace(".", chr(92) + ".")}.server.bi.mq"; }}\n')
+    subprocess.run(["git", "-C", r, "add", "-A"], check=True)
+    assert run(r, t, "--write") == 0
+    got = read(r, f"{base}/server/Rx.java")
+    assert "server\\\\.model\\\\.mq\\\\." in got and "server\\.model\\.mq" in got and "server\\\\.bi" not in got

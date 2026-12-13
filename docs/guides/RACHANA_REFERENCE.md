@@ -6784,8 +6784,7 @@ tokens only). Pictures: `tests/table_chart_shots.py` makes `docs/guides/img/tabl
 
 ## About this page: the design of context help
 
-Status: built (steps 1 to 9; each step's implementation note under Build plan says where the build differs from this design, and
-the build is right where they differ). Owner: the
+Owner: the
 view pipeline, the pack format, the console's help centre and view page, the Build workbench.
 
 ### Goals
@@ -6804,9 +6803,9 @@ view pipeline, the pack format, the console's help centre and view page, the Bui
 #### Page level: the drawer
 
 `?` (anywhere on a view where focus is not in a text field) or `F1` on a view opens the drawer on the right. `F1` pressed
-again inside the drawer, or the *Full guide* link, goes to the screen guide exactly as today.
+again inside the drawer, or the *Full guide* link, goes to the screen guide.
 
-The drawer is shared with Discussion ([ARCHITECTURE.md §31](../architecture/ARCHITECTURE.md#31-collaboration-write-back-and-approvals), step 6): it has two tabs, *About* and *Discussion*. `?` and `F1`
+The drawer is shared with Discussion ([ARCHITECTURE.md §31](../architecture/ARCHITECTURE.md#31-collaboration-write-back-and-approvals)): it has two tabs, *About* and *Discussion*. `?` and `F1`
 always open (or switch to) *About*; `Alt+N` opens *Discussion*. `F1` again is the guide only when *About* is the tab showing.
 
 ```
@@ -6851,8 +6850,7 @@ missing in this document." · "1 field hidden for your role: *Debt / GDP*." · "
 The existing `a.pnl-help` link (`_macros/panels.html`) becomes a button that opens a small popover (not the drawer)
 with: the panel's description, the glossary entries for the fields this panel shows, why it is empty / inferred /
 denied if so, and two links: *About this page* (opens the drawer scrolled to the panel) and *The <kind> panel*
-(`/help/rachana-reference#<kind>`, today's target, so the existing link check keeps passing). With JavaScript off it stays
-today's link.
+(`/help/rachana-reference#<kind>`). With JavaScript off it stays a plain link.
 
 #### Field level
 
@@ -6866,21 +6864,21 @@ does not grow.
 
 | Key | Where | Does |
 |---|---|---|
-| `?` | view, workspace pane, workbench preview | toggle the drawer (no global `?` binding exists today; `drishti_command.js` listens for `/`, so `Shift+/` does not clash) |
-| `F1` | view | open the drawer; in the drawer, go to the screen guide (today's behaviour) |
+| `?` | view, workspace pane, workbench preview | toggle the drawer (there is no global `?` binding; `drishti_command.js` listens for `/`, so `Shift+/` does not clash) |
+| `F1` | view | open the drawer; in the drawer, go to the screen guide |
 | `F1` | every other screen | unchanged: `/help/context/{screen}` |
 | `Esc` | drawer, popover | close and return focus to the opener |
 | `Alt+?` | view | focus the *Ask* box when it is on |
 
-**Decision 1: `F1` on views.** A Sutra may bind `F1` (`RachanaSchema.KEYS` accepts F1–F12) and `drishti_view.js` would then fight
-`drishti_app.js` for it. No shipped Sutra binds `F1`. Recommendation: `F1` on a view opens the drawer; a Sutra that binds `F1`
+**`F1` on views.** A Sutra may bind `F1` (`RachanaSchema.KEYS` accepts F1–F12) and `drishti_view.js` would then fight
+`drishti_app.js` for it. No shipped Sutra binds `F1`. `F1` on a view opens the drawer; a Sutra that binds `F1`
 gets a load warning `DRS-2045` and its binding wins on that view (the drawer stays on `?`).
 
 #### Phone, themes, accessibility
 
 - At `max-width: 640px` the drawer is a bottom sheet (full width, 85vh, drag handle, swipe down closes) like the `.raw`
   drawer's full-width rule (`drishti_terminal.css`). Field tooltips become tap-to-open popovers; the panel `?` stays.
-- Colours only from `drishti_tokens.css` (`--d-*`), so all seven themes work; `tests/test_contrast.py` gains the drawer tokens.
+- Colours only from `drishti_tokens.css` (`--d-*`), so every theme works; `test_contrast.py` covers the drawer tokens.
 - The drawer is `role="dialog" aria-modal="false" aria-labelledby` (the page stays usable beside it, like `#rawDrawer`);
   focus moves to its heading on open and back to the opener on close; sections are real headings; tooltips use
   `aria-describedby`; the live region announces "About this page updated" when a live frame changes layer 3. The modal
@@ -6989,21 +6987,19 @@ New code lives in three places: `com.ash.drishtiplatform.framework.rachana.about
 | Method and path | Answers | Notes |
 |---|---|---|
 | `GET /api/v1/views/{kind}/{id}/explain[?panel=&generation=&locale=]` | PageContext | same business-date header/parameter as the view (`X-Drishti-As-Of` and `asOf`) |
-| `POST /api/v1/studio/explain` | PageContext | body as `/studio/preview` (`yaml`, `kind`, `id` or `document`); `data.source` is `"studio sample JSON"` |
-| `GET /api/v1/builder/designs/{id}/explain?sample=` | PageContext | the workbench preview of a Design's sample |
-| `POST /api/v1/builder/about/preview` | `{about, glossary, problems}` | authors: about.yaml text + a document → rendered layers 1–2 and problems; saves nothing |
-| `GET /api/v1/packs/{pack}/about` | the pack's about catalog (parsed, unrendered) | author right only; used by lint in the workbench |
+| `GET /api/v1/builder/designs/{id}/about?sample=` | `{rev, about, kind, card, panels, problems, lint, coverage}` | the workbench's About tab: the design's About text and its card over the previewed sample ([API_REFERENCE.md](API_REFERENCE.md#designs-your-work-kept-on-the-server)) |
+| `POST /api/v1/builder/designs/{id}/about/preview` | the same answer for the text in the editor | authors: about.yaml text + the sample → rendered layers 1–2 and problems; saves nothing |
 | `POST /api/v1/views/{kind}/{id}/ask` | `{answer, sources[]}` | optional LLM layer, see below |
 
 **Auth and masks.** Exactly the view's: `Entitlements.requireOpen(principal, kind)` (403 `DRS-5002`), the redactor
 before anything reads the document, `mayOpen` for sourced panels, `restrict` on keys and links. A pack the caller is
 not assigned is `DRS-5002` as for the view. `edit` and `calc` appear only for callers with those rights.
 
-**Problem codes** (registry: `drishti-api/java/drishti-api/.../ErrorCode.java`; highest used 4005, 2033, 5025):
+**Problem codes** (registry: `drishti-api/java/drishti-api/.../ErrorCode.java`):
 
 | Code | HTTP | Meaning |
 |---|---|---|
-| `DRS-1001`, `1003`, `1004`, `5002`, `4003` | as today | reused: entity missing, source failed or slow, forbidden, bad business date |
+| `DRS-1001`, `1003`, `1004`, `5002`, `4003` | as for the view | reused: entity missing, source failed or slow, forbidden, bad business date |
 | `DRS-4006` | 404 | `?panel=` names no panel of this view |
 | `DRS-4007` | 404 | *Ask* is switched off (globally or for this pack) |
 | `DRS-4008` | 502 / 504 | *Ask*: the model endpoint failed or timed out |
@@ -7081,30 +7077,25 @@ the rows of the group") → nothing (the field shows no underline).
 
 **Inheritance.** Through `extends` only, using the pack lineage already computed by `PackLineage` (child first, then
 parents right to left), the same order as `semantics`. A child may override any entry by key; it cannot delete one
-(write `{ term: …, means: … }` to replace). There is no kind inheritance because there is none in packs today.
+(write `{ term: …, means: … }` to replace). Kinds are not inherited: packs have no kind inheritance.
 
 **Where shared vocabulary lives.** In the lowest pack that owns the concept (a base pack for a shared term, `market_data` for
-`fixing`). **Decision 2:** a cross-domain vocabulary file in the server (like `inference/semantics.yaml`) for generic
-words (`currency`, `asOf`, `status`). Recommendation: yes, `compute/drishti-rachana/src/main/resources/about/vocabulary.yaml`,
-lowest priority, small (≤ 40 entries), so inferred views of unknown kinds still explain common fields.
+`fixing`). A cross-domain vocabulary file in the server (like `inference/semantics.yaml`) holds the generic
+words (`currency`, `asOf`, `status`): `compute/drishti-rachana/src/main/resources/about/vocabulary.yaml`,
+lowest priority and small, so inferred views of unknown kinds still explain common fields.
 
 **Evaluation.** `about` templates are rendered with `EvalContext.of(seen, formats)` where `seen` is the document after
 the caller's redactor, with the pack's named formats (`Formats.load`). Errors in one expression render that `${}` as
 `—` and are counted (`drishti.explain.template-errors`), never shown as a stack trace. Each rendered text is capped at
 `drishti.about.max-rendered` (1,000) characters. EL limits (`ElLimits`) apply.
 
-**Decision 3: Sutra-level about.** Rachana says `description` is plain text and never evaluated
-(this document). Recommendation: keep that promise; parameterised text lives only
-in `about.yaml`; the Sutra `description` is shown as written (230 shipped Sutras already have one, so layer 1 is
-non-empty from step 2 on).
+**Sutra-level about.** A Sutra's `description` is plain text and never evaluated; parameterised text lives only
+in `about.yaml`; the Sutra `description` is shown as written.
 
-**i18n.** No i18n exists today (no bundles, no `Accept-Language` handling; strings are English). The format is ready:
-`config/about.<lang>.yaml` (BCP 47 language, for example `about.fr.yaml`) overlays `about.yaml` key by key; missing keys
-fall back to English. The locale is `?locale=`, else the user preference `locale` (new, in `core/settings.py`
+**i18n.** The text is English. `config/about.<lang>.yaml` (BCP 47 language, for example `about.fr.yaml`) overlays `about.yaml` key by key; missing keys
+fall back to English. The locale is `?locale=`, else the user preference `locale` (in `core/settings.py`
 DEFAULTS), else `Accept-Language`, else `en`; the answer says which was used. Numbers in templates use the pack formats
-(not localised in v1). The drawer's own words were to come from one console file, `drishti-console/config/about.yaml`
-(`labels.en.*`, not built: see step 5), so they could be translated the same way. **Decision 4:** ship English only with the overlay mechanism in
-step 5. Recommendation: yes; no translation work until a customer asks.
+(not localised). The drawer's own words are English.
 
 **Generated packs.** The shipped packs are generated (`tools/packgen/*/make*.py`, "edit the generator, not this
 file"). `about.yaml` is written by the same generators from a hand-maintained source in each generator folder
@@ -7125,7 +7116,7 @@ restricted ViewModel) plus authored text that does not depend on the caller.
 | No-access panel names and contents | only what the page already shows: panel title and the kind it names (`PanelView.denied` = "no access to curve"); no id, no badge, no glossary for its fields | test with `mayOpen` false |
 | Match trace reveals data | candidates show their `where` text (Sutra source, not data) and `true`/`false`/`error`; a `where` over a masked field is `false` as in matching; no values | test with a `where` on a masked field |
 | Links in *Where next* | from `ViewModel.keys` after `Entitlements.restrict` (denied → `action: denied`) | reuse the restrict test |
-| Authored text injects HTML or script | all text is plain; the console escapes it (Jinja autoescape; `textContent` in JS); no markdown in about text in v1 | console test with `<script>` in an about entry |
+| Authored text injects HTML or script | all text is plain; the console escapes it (Jinja autoescape; `textContent` in JS); no markdown in about text | console test with `<script>` in an about entry |
 | Explain becomes a probe (many calls to infer a masked value) | it adds nothing over the view; same rate limits and audit as `GET /views` | — |
 
 ### Console design
@@ -7141,8 +7132,7 @@ restricted ViewModel) plus authored text that does not depend on the caller.
   `a.pnl-help` (progressive enhancement: the link still works) and field hints to elements whose `data-path` /
   `data-gloss` is in the answer's glossary (the partial carries a `<script type="application/json" id="aboutIndex">`
   with `{key → {term, short, unit}}`; JSON in a non-executing script tag is allowed by the CSP and
-  `test_assets_policy.py`'s rule targets executable inline scripts; **Decision 5**: if the CSP check rejects it, use a
-  `data-index` attribute instead); re-fetches on `drishti:frame` when the generation changed. `drishti_app.js` keeps F1 for every
+  `test_assets_policy.py`'s rule targets executable inline scripts); re-fetches on `drishti:frame` when the generation changed. `drishti_app.js` keeps F1 for every
   other screen; on views it yields when `drishti_about.js` handled the key (`e.defaultPrevented`).
 - **CSS.** `web/static/css/drishti_about.css` (drawer, bottom sheet, popover, tooltip, underline) using `--d-*` tokens only.
 - **help.yaml.** `contextual:` stays the screen → guide map and is still what `F1` inside the drawer and *Full guide*
@@ -7155,19 +7145,18 @@ restricted ViewModel) plus authored text that does not depend on the caller.
 
 ### Build workbench integration
 
-- The workbench preview (`div.studio-preview.wb-frame[data-preview]`, `build/design.html`) gets the same `?` and field
-  hints, fed by `GET /builder/designs/{id}/explain?sample=` through a new console proxy route
+- The workbench preview (`div.studio-preview.wb-frame[data-preview]`, `build/design.html`) has the same `?` and field
+  hints, fed by `GET /builder/designs/{id}/about?sample=` through the console proxy route
   `GET /build/designs/{id}/about?sample=` in `routes/build_routes.py`.
 - A new right-pane tab **About** (beside Inspector, Problems, Tests) shows the About card for the previewed sample and
   live-previews edits to the pack's about text: the author edits `about.yaml` text in a small CodeMirror (the vendored
-  one, `drishti_yamltab.js`'s setup) and `POST /builder/about/preview` re-renders on idle (debounced like `drishti_tests.js`). Module:
+  one, `drishti_yamltab.js`'s setup) and `POST /builder/designs/{id}/about/preview` re-renders on idle (debounced like `drishti_tests.js`). Module:
   `static/js/build/drishti_about.js` (under 300 lines).
 - **Coverage in the Problems pane:** "6 of 9 fields shown have no glossary entry" as `DRS-2047` warnings, each jumping
   to the panel.
-- **Where the text is saved.** A Design holds a Sutra, not a pack. **Decision 6:** keep about text in a Design (a new
-  `about` part, counted in quotas like `notes`, exported by `PackFragment` as `config/about.yaml`), or only edit pack
-  files. Recommendation: in the Design, exported with the fragment; proposals carry it as evidence but approval does not
-  make it live (packs are loaded by administrators), until a later step adds governed about text.
+- **Where the text is saved.** A Design holds a Sutra, not a pack. The about text is a part of the Design (counted in quotas like `notes`,
+  exported by `PackFragment` as `config/about.yaml`); proposals carry it as evidence but approval does not
+  make it live (packs are loaded by administrators).
 - *Edit in the Build workbench* (layer 5) links to `/build/new?sutra=<name>@<version>` (existing entry point).
 
 ### Lint, tests and coverage
@@ -7178,21 +7167,19 @@ restricted ViewModel) plus authored text that does not depend on the caller.
 - **Lint warnings** (in `sutra lint <pack-dir>`, `SutraCli`, and the workbench Problems pane): `DRS-2045` a Sutra binds
   `F1`; `DRS-2046` `panels.<id>` matches no panel; `DRS-2047` a field shown by a Sutra of the pack (rendered over the
   pack's `samples/`) has no glossary entry. Warnings do not change the exit code unless `--strict`.
-- **Coverage in pack tests.** `expect.yaml` gains one key, `help: { coverage: 0.9, about: true }`: the share of shown
+- **Coverage in pack tests.** `expect.yaml` takes one key, `help: { coverage: 0.9, about: true }`: the share of shown
   fields with an entry across the test samples, and that `about` renders without an error. `ExpectFile` accepts the key;
   `sutra test` reports `help coverage 7/9 (78%)` per Sutra, and JUnit XML gets a test case per Sutra.
 - **Guard tests in the build:**
-  - `AboutPacksTest` (drishti-server, like `DomainPacksTest`): every shipped pack's about files load with no problem; every
-    template renders over every sample with no `—`; every `guide:` anchor exists (`test_help_links.py` style, Java side
-    reads the docs headings).
+  - `SutraCliHelpTest`: the help coverage report and the recorded floor of a pack.
   - `ExplainControllerTest`: shape, problem codes, auth, business date, the generation guard.
   - `ExplainMaskTest` (table above).
   - `MatchTraceTest`: candidates in priority order; `match()` unchanged (the same results over every shipped Sutra).
   - Console: `test_about.py` (partial renders each layer and hides empty ones from fixtures `view_*.json` +
     `explain_*.json`), `test_assets_policy.py` (unchanged rules apply to the new files), `test_contrast.py` (new tokens),
     `test_fkeys.py` (F1 on a view, `?` ignored in inputs), an `about_browser.py` (keyboard open, focus return, phone sheet).
-  - A coverage floor for shipped packs: `AboutPacksTest` fails if a QUICKSTART pack's coverage drops below its recorded
-    figure (ratchet file `modules/<module>/packs/<p>/tests/help-coverage.txt`).
+  - A coverage floor: `sutra test` fails when a pack's coverage drops below the figure recorded in
+    `<pack>/tests/help-coverage.txt`.
 
 ### Optional: Ask about this page (last)
 
@@ -7234,7 +7221,7 @@ drishti:
   unavailable; the page explanation above is complete." Over limits → `DRS-4009`. Empty or refusal → shown as is.
   Air-gapped installs: `enabled: false` means no network call is ever attempted; layers 1–5 never depend on it.
 - **Privacy.** Questions and answers are not stored; the audit log records user, ref, question length, model,
-  latency and outcome (never the text). **Decision 7:** default for `values`. Recommendation: `labels-only`, so turning
+  latency and outcome (never the text). The default for `values` is `labels-only`, so turning
   Ask on does not send business data off the server unless an administrator also chooses `shown`.
 
 ### Performance budget
@@ -7265,7 +7252,7 @@ caller, and writes down what that run decided. Press `?` on the economy view and
 | 6 | **Why a panel is empty.** A panel with nothing to draw is named with the reason | engine | `EmptinessReason`: `missing`, `null`, `empty list`, `masked`, `no values` or `no data`, with the document path it looked at |
 | 7 | **Provenance and health.** Source, generation, business date, fetch and update times, freshness, and one word of health | engine | `ViewModel.Provenance`, the `SourceRouter` freshness, `Health` (the connector plugin's own `health()`: a state, reasons and `checkedAt`) |
 | 8 | **The pack's words.** The `about.yaml` entry for the kind is found and its template rendered over the document **after** your redaction | rachana | `AboutCatalog.forKind("economy")`, `AboutText.render` (`Template.renderLenient`: a failing `${...}` reads `—` and counts in `drishti.explain.template-errors`) |
-| 9 | **The glossary.** The entries for exactly the fields on the page: the "What each number means" layer and the hover hints. A field's entry is the kind's `glossary` by path, else a pack `vocabulary` entry by name, else a derived kind's own formula, else the core vocabulary | rachana, engine | `GlossaryResolver`, `GlossaryBuilder` (step 4 of [About this page: the design of context help](#about-this-page-the-design-of-context-help)); the answer's `glossary` block |
+| 9 | **The glossary.** The entries for exactly the fields on the page: the "What each number means" layer and the hover hints. A field's entry is the kind's `glossary` by path, else a pack `vocabulary` entry by name, else a derived kind's own formula, else the core vocabulary | rachana, engine | `GlossaryResolver`, `GlossaryBuilder` (see Pack schema additions above); the answer's `glossary` block |
 | 10 | The answer is a `PageContext`, cached 60 s per (user, entity, business date, generation, locale, about revision) | engine | `PageContext`, `drishti.explain.*` |
 | 11 | The console turns it into the drawer, one `<details>` per layer, and moves focus to its heading | console | `_about.html`, `drishti_about.js`, `drishti_about.css` |
 
@@ -7299,7 +7286,7 @@ you may open. Blocks that would be empty are left out: this page has no `noData`
 block because nothing on it is empty, hidden or denied. (`layout.inferred` is true because the pipeline's inference
 completes the Sutra, as `layout` in 3.6 says: "Sutra economy v1 + inference".)
 
-**The pack's words (steps 8 and 9), and `extends`.** The `about` and `glossary` blocks above are the `world-economy` pack's: writing
+**The pack's words, and `extends`.** The `about` and `glossary` blocks above are the `world-economy` pack's: writing
 them is one file in the lowest pack that owns the kind (`config/about.yaml`, shown shortened in the design above), and it reaches the packs
 that extend it through `extends`.
 
@@ -7308,14 +7295,14 @@ document, so it cannot go stale. A table's columns are keyed by their path (`GRO
 the ones that are plain field names and mean the same everywhere are vocabulary entries, found by the field's last name.
 
 `AboutCatalog` is built from every loaded pack's file, most specific pack first, using the lineage `PackLineage`
-computes for `extends` (child first, parents right to left: the order `semantics.yaml` already uses). A child pack may
+computes for `extends` (child first, parents right to left: the order `semantics.yaml` uses). A child pack may
 replace any entry by its key; it cannot delete one. `AboutParser` is strict (`DRS-2040` to `DRS-2044`: unknown key, a
 kind outside the lineage, a template that does not compile, a `use:` naming no vocabulary entry, text over the cap); a
 broken entry is left out and listed with the Sutra problems (`GET /api/v1/sutras/problems`, keyed `<pack>/<file>`), and
 never fails the view. **Redaction comes first.** The template is rendered over the document your redactor produced, so
 for a viewer whose role may not see `GROWTH` (if it were named in `drishti.security.redact`) the sentence above would read
 "…real GDP grew •••, inflation was …", and the glossary never sees a value at all. That is the one rule of the whole feature: *the explanation is derived from your view, never from
-the stored document.* The text that ships today is the economy page (`modules/external_data/packs/world-economy/config/about.yaml`, kind `economy`):
+the stored document.* The shipped text for the economy page (`modules/external_data/packs/world-economy/config/about.yaml`, kind `economy`):
 
 ```
 Afghanistan (Middle East, North Africa, Afghanistan & Pakistan) had a GDP of 18 billion USD in 2024; real GDP grew 1.87%, inflation was -6.60% and unemployment 13.35%. Figures are published World Bank, IMF and CIA data.
@@ -7332,7 +7319,7 @@ generation, `drishti_about.js` asks again, passing the generation it shows; the 
 
 **Unchanged for any other kind:** `ExplainController`, `ExplainService`, `PageContext`, the drawer and its keys. Nothing in the code names a kind: the words are in the pack's `about.yaml`.
 
-Where each part is changed is section 7; the design, the open decisions and the build plan are in
+Where each part lives is in the table "Who computes each part" above; the design is in
 [About this page: the design of context help](#about-this-page-the-design-of-context-help); how to write the text is in the
 [pack developer guide](BUILD_GUIDE.md#72-about-text-and-glossary).
 
@@ -7362,4 +7349,4 @@ Not converted, and named when met: DAX's `VAR`/`RETURN`, `RANKX`, `SWITCH`, `FIL
 
 ## Inline panels on the core fragments
 
-The shipped Sutras draw their tables, record cards and tabs with the core fragments `core/data-table`, `core/record-card` and `core/tabbed-views`; a panel keeps its own id by passing `id:` on the use (a parameter marked `panel-id`). 116 of the 143 inline table, key-value and tabs panels of the packs are converted by `tools/packgen/common/corefrag.py` (run by every generator through `sutradoc.enrich`); the 27 left inline carry a key the fragments have no parameter for (`pivot`, `phone`) or are charts, maps, graphs and the other panel kinds that have no fragment. The conversion draws exactly what the inline panels drew: `H2PanelEquivalence` in `drishti-modules-it` reads each old Sutra's page and the converted one and compares them for the full and the masked role.
+The shipped Sutras draw their tables, record cards and tabs with the core fragments `core/data-table`, `core/record-card` and `core/tabbed-views`; a panel keeps its own id by passing `id:` on the use (a parameter marked `panel-id`). The inline table, key-value and tabs panels of the packs are converted by `tools/packgen/common/corefrag.py` (run by every generator through `sutradoc.enrich`); those left inline carry a key the fragments have no parameter for (`pivot`, `phone`) or are charts, maps, graphs and the other panel kinds that have no fragment. The conversion draws exactly what the inline panels drew: `H2PanelEquivalence` in `drishti-modules-it` reads each old Sutra's page and the converted one and compares them for the full and the masked role.

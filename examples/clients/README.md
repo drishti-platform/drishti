@@ -56,5 +56,3 @@ java --add-opens=java.base/java.nio=ALL-UNNAMED -cp "lib/*" JdbcFlightSql.java t
 BI model (set `DRISHTI_FLIGHT_TRUSTSTORE` and `_PASSWORD`; no arguments: the models and tables; the model goes in the `model` property or a first line `-- model: <model>`; [JDBC tools](../../docs/guides/INTEGRATION_GUIDE.md#21473-jdbc-dbeaver-datagrip-any-jdbc-program)).
 [excel/flight_to_excel.py](excel/flight_to_excel.py) writes a workbook with `openpyxl` (nothing installed into Excel): `pip install pyarrow openpyxl pyyaml`, then
 `python3 examples/clients/excel/flight_to_excel.py --out desk-rates.xlsx --scope DESK:RATES`; `xlwings` writes into an open workbook.
-## Later
-C#/.NET, R and Go examples; virtual-table and model notebooks.

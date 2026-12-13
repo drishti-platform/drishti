@@ -1891,6 +1891,7 @@ How many rows each kind of visual asks the engine for ([REPORT_FILE_FORMAT_STATE
 | `python-packages` | `pandas, numpy, pyarrow, scipy` | The packages a Python item's manifest may list (publishing refuses another: `DRS-9070`); only those `config/compute/locks/python.lock` pins are offered (a test holds the two together). |
 | `python-max-seconds` | `60` | The largest `timeout` a Python manifest may ask for. |
 | `python-max-memory-mb` | `1024` | The largest `memory` a Python manifest may ask for, in megabytes. |
+| `painter` | `old` | Who draws the visuals of a Rūpaka **report page**: `old` (the painter of Rūpaka 0.9.0, the default) or `sutra` (the Elements views painter, a preview). The Studio canvas preview and the standalone Sutra host always use the Sutra painter. **Exit condition (i11):** the ported browser tests (framework branch `wip/i11-on-port`) are green under `sutra` with the dimming of the other marks when one is selected, selection by a table row, the phone-size chart frame, the waterfall's Total step and the chart's in-place redraw on a live update fixed; then this key and the page's old painter go. |
 
 ### `drishti.bi.transform` — Python Transforms and composed datasets
 

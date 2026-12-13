@@ -118,11 +118,15 @@ def test_the_screenshot_script_makes_every_picture_of_its_guide(guide):
     out = subprocess.run([sys.executable, str(SHOTS), "--list", "--guide", guide], capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stderr
     made = set(out.stdout.split())
-    dirs = [TOP_LEVEL[guide]] if guide in TOP_LEVEL else [d for d in image_dirs() if d.name == guide and d not in TOP_LEVEL.values()]
-    assert dirs, f"no picture directory for the guide {guide}"
-    for d in dirs:
+    where = subprocess.run([sys.executable, str(SHOTS), "--where", "--guide", guide], capture_output=True, text=True, timeout=60)
+    assert where.returncode == 0, where.stderr
+    d = Path(where.stdout.strip())          # the folder the script itself writes to: this repository's docs, or a sibling checkout that owns the pictures
+    if ROOT in d.parents:
+        assert d.is_dir(), f"no picture directory for the guide {guide}: {d}"
         assert {p.name for p in d.iterdir() if p.is_file()} <= made, "a picture the script no longer makes: " + guide
         assert shown_in(d) <= made, f"{guide}: shown but not made by tools/docs/shots/{guide}.py: {sorted(shown_in(d) - made)}"
+    elif d.is_dir():                        # a folder of a sibling checkout shared with that checkout's own guide: this script's pictures are in it
+        assert made <= {p.name for p in d.iterdir() if p.is_file()}, f"{guide}: made by the script but not in {d}"
 
 
 def test_the_screenshot_script_refuses_the_users_ports_and_uses_the_scratch_ones():

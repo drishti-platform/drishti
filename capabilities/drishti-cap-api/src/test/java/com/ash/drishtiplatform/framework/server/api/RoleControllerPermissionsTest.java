@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.http.MediaType;
@@ -41,6 +42,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** The role editor's API: the permission choices include the source roots, a role is saved with one and refused for an unknown root. */
+@Tag("kernel")
 class RoleControllerPermissionsTest {
 
     Principal admin = new Principal("ada", List.of("admin"), null);

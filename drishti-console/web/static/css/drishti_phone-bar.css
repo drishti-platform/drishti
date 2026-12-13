@@ -22,7 +22,7 @@
   .tbar-phone { display: flex; align-items: center; width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; gap: var(--d-sp-4); height: 52px; padding: 0 var(--d-sp-6_4); background: var(--d-nav, var(--d-surface)); border-bottom: 1px solid var(--d-border); }
   .tbp-btn { flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--d-radius-8); background: none; color: var(--d-ink); font-size: var(--d-fs-22); display: inline-flex; align-items: center; justify-content: center; }
   .tbp-btn:active, .tbp-btn[aria-expanded="true"] { background: var(--d-accent-tint); }
-  .tbp-title { flex: 1 1 auto; min-width: 0; color: var(--d-ink); text-decoration: none; display: flex; flex-direction: column; line-height: 1.2; }
+  .tbp-title { flex: 1 1 auto; min-width: 0; min-height: 44px; justify-content: center; color: var(--d-ink); text-decoration: none; display: flex; flex-direction: column; line-height: 1.2; }
   .tbp-title b { font-size: var(--d-fs-14_72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tbp-title span { font-size: var(--d-fs-12); color: var(--d-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tbp-chip { flex: none; display: inline-flex; align-items: center; gap: var(--d-sp-4); min-height: 44px; padding: 0 var(--d-sp-6_4); color: var(--d-muted); text-decoration: none; font-size: var(--d-fs-12); }

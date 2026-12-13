@@ -124,7 +124,8 @@ def test_a_view_of_a_kind_with_a_knowledge_page_carries_the_link(client, monkeyp
 
 def test_knowledge_is_in_the_help_menu_once(client):
     page = client.get("/t").text
-    assert page.count('href="/what"') == 1 and "WHAT &lt;term&gt;" in page                       # listed once: the sitemap (2.9.11.e)
+    assert page.count('class="mega-item" href="/what"') == 1 and "WHAT &lt;term&gt;" in page      # listed once in the menu: the sitemap (2.9.11.e)
+    assert page.count('class="tbp-item" href="/what"') == 1                                         # and once in the phone top bar's navigation sheet, which reads the same sitemap
 
 
 # --- test tags (tools/test_tags.py) ---

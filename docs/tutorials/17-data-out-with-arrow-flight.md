@@ -114,6 +114,10 @@ Open Admin → Data out: your live reads with their rows and bytes and, below, t
 Flight reads Drishti's data as the person a token belongs to, in Arrow, from the node that holds it; every read is limited, audited and
 visible to administrators.
 
+## If something goes wrong
+
+The ten most likely errors, each with its cause and fix (`DRS-5601` no token, `DRS-5602` missing scope, `DRS-5604` rows limit, `DRS-5608` no node answered, a TLS error), are in [INTEGRATION_GUIDE.md section 2.11](../guides/INTEGRATION_GUIDE.md#211-troubleshooting-the-ten-most-likely-errors).
+
 ## Next steps
 
 - [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md): turning Flight on, tokens and scopes, what can be read, the cluster, limits and troubleshooting; the client pages for [Python](../guides/INTEGRATION_GUIDE.md#21471-python), [Java](../guides/INTEGRATION_GUIDE.md#21472-java), [JDBC](../guides/INTEGRATION_GUIDE.md#21473-jdbc-dbeaver-datagrip-any-jdbc-program) and ODBC.

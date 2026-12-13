@@ -18,7 +18,7 @@
 
 A hosted engine is a computation delivered as **one JAR**, built against the JDK-only engine API, dropped into `lib/engines` of an install and
 started by the engine host of the kernel. This guide is for the person who writes one. The normative text is the engine specification
-(drishti-engine `spec/1/SPEC.md`); every rule below cites its section, and the specification wins where this guide is shorter. What the host
+(the drishti-api repository's `spec/1/SPEC.md`); every rule below cites its section, and the specification wins where this guide is shorter. What the host
 does with an engine once it is installed (folder, engine file, inputs, access, licence, lifecycle, switch-off) is in
 [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md); the four parts of the system and the word "engine" are defined in
 [MICROKERNEL.md section 5](../architecture/MICROKERNEL.md).
@@ -135,7 +135,7 @@ descriptor may throw `XYZ-nnnn` codes for refusals particular to it, each listed
 ## 8. Build, test, drop in
 
 1. **Write.** The worked example is SPEC 16 (descriptor, implementation sketch, a kit case, the engine file); `engine-sample` in the
-   drishti-engine repository is the build template (the `README.md` sections "Writing an engine" and "Engine obligations"). Keep `engine-api`
+   drishti-api repository is the build template (the `README.md` sections "Writing an engine" and "Engine obligations"). Keep `engine-api`
    and any family library in scope `provided`, merge private libraries into the JAR, and set the manifest entry `Engine-Api`.
 2. **Test.** Unit-test on `EngineHarness.of(MyEngine.class)`, which gives a session to ask, explain and change with no JAR and no case file.
    Write cases under `tck/cases/<id>/` and run the kit on the packaged JAR: every legal and illegal transition, the laws, explain and workbook,
@@ -173,6 +173,6 @@ drishti:
 | API | `GET /api/v1/engines/platform` states the engine API, the platform packages and the native libraries this server provides; `GET /api/v1/admin/engines/host` lists every hosted engine with its JAR, bindings, sessions and triggers ([API_REFERENCE.md](API_REFERENCE.md)); `GET /api/v1/engines/<id>/health` and `/stats` answer for one engine |
 | CLI | `python tools/drishti.py server engines list` and `show <id>` print the engines and their states; `on` and `off` switch one with a reason ([CLI_REFERENCE.md](CLI_REFERENCE.md)) |
 
-**In an IDE.** The engine repository ships launchers: IntelliJ opens the repository root and links `java/pom.xml`, VS Code opens
-`drishti-engine.code-workspace`, and both run the kit on the sample JAR (`Engine: run kit (sample)`); Java only, so PyCharm is not needed.
+**In an IDE.** The drishti-api repository ships launchers: IntelliJ opens the repository root and links `java/pom.xml`, VS Code opens
+`drishti-api.code-workspace`, and both run the kit on the sample JAR (`Engine: run kit (sample)`); Java only, so PyCharm is not needed.
 Drishti's own IDE setup is in [IDE_GUIDE.md](IDE_GUIDE.md).

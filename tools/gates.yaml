@@ -1,0 +1,52 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary: see LICENSE.
+#
+# The gate list of this repository (i11 test plan, section 1): the ONE place a builder, a gate runner and the drill chain read what to run.
+# Read by quick.py of the index repository (python3 <index>/quick.py list|commit|doctor). Subset of YAML (see guards/guard_lib.py there).
+# Every line below comes from a command this repository already has (its own gate, its tools' --check lines, its documented test commands);
+# a suite that is not named here is not run by quick.py. Nothing in this file runs a JVM at tier 0.
+# Source: tools/drill.sh (gate-static, gate-checks, --gate, --affected, --lanes) and tools/docs/generate.py (GENERATORS, the one list).
+repo: drishti
+generators:
+  - name: docs-generate
+    run: python3 tools/drishti.py docs generate --check
+    needs: jar
+  - name: packgen-funds
+    run: python3 tools/packgen/funds/make.py --check
+    needs: wheel
+  - name: packgen-gleif
+    run: python3 tools/packgen/gleif/make.py --check
+    needs: wheel
+  - name: packgen-publicsector
+    run: python3 tools/packgen/publicsector/make.py --check
+    needs: wheel
+  - name: packgen-us-equities
+    run: python3 tools/packgen/us_equities/make.py --check
+    needs: wheel
+  - name: packgen-world
+    run: python3 tools/packgen/world/make.py --check
+    needs: wheel
+commit:
+  - name: license-headers
+    run: python3 tools/license_headers.py
+  - name: domain-boundary
+    run: python3 -m pytest -q -p no:cacheprovider -m static tools/test_domain_boundary.py
+    paths: ["**/*.java", "**/*.py", "**/*.js", "**/*.html", "**/*.yaml", "**/*.md"]
+  - name: contracts-check
+    run: python3 tools/contracts.py check
+    needs: jar
+  - name: api-docs-python
+    run: python3 tools/api_docs.py check-python
+    needs: env:DRISHTI_API_HOME
+# tools/drill.sh --affected --dry-run prints the path map but took 46 s on a worktree: too slow for tier 0, so it is not a commit entry (a selector defect for A10).
+merge:
+  - name: gate
+    run: bash tools/drill.sh --gate
+    heavy: slot
+  - name: affected
+    run: bash tools/drill.sh --affected
+    heavy: slot
+batch:
+  - name: framework-lanes
+    run: bash tools/drill.sh --lanes N-java,N-console,N-tools,E-pristine,E-console,E-java,P-console,P-java,O-console,O-java --resume
+    heavy: slot

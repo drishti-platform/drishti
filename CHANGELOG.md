@@ -17,6 +17,7 @@
 
 ## 2.9.11.i10b (2026-12-12; tag `v2.9.11.i_10b`)
 
+- **`tools/gates.yaml` (the gate list of this repository).** The generators with their `--check` lines, the tier-0 commit checks and the merge and batch commands the gates and the drill chain already run, in one file read by `quick.py` of the index repository (`python3 quick.py commit`, `doctor`, `list`). No suite is new; the file only names them.
 - **Docs: the Rupaka Studio routes in API_REFERENCE.** `check`, `preview`, `suggest`, `visuals`, `format-schemas`, `open` and `passage` under `/api/v1/bi/studio`.
 
 - **Docs: the phone top bar, the card of a mark and the bookmarks star.** The user guide's *On a phone* gains *The phone top bar* (the console help shows it), with [tutorial 28](docs/tutorials/28-the-phone-top-bar.md); the BI reports guide and the report-file reference describe the card (a tap or Enter, a sheet on a phone, no hover), the drill-through button and the star menu in place of the old popover and Bookmarks select, with a check step in the reports tutorial. Screenshots are listed in each document where they are still to be taken.

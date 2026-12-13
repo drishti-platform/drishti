@@ -110,7 +110,11 @@ def copy_console(dst: Path) -> Path:
     """``drishti-console/`` copied into ``dst`` with what ships beside it (``SHIPPED``, as an install lays it out: ``dst/docs``, ...; its
     tests, caches and any virtual environment a user keeps in the tree left out: the copy runs on this interpreter); the copy's folder."""
     target = dst / "drishti-console"
-    shutil.copytree(CONSOLE, target, ignore=shutil.ignore_patterns("tests", "__pycache__", "*.pyc", "data", "run-configs", ".venv", "venv"))  # IGNORE pattern: a user's own virtual environment in the tree is never scanned
+    keep = shutil.ignore_patterns("tests", "__pycache__", "*.pyc", "run-configs", ".venv", "venv")  # IGNORE pattern: a user's own virtual environment in the tree is never scanned
+
+    def skip(d, names):         # the console's own runtime ``data`` folder stays behind; a folder of that name deeper down (web/templates/data, the My data pages) is code and goes along
+        return set(keep(d, names)) | ({"data"} & set(names) if Path(d) == CONSOLE else set())
+    shutil.copytree(CONSOLE, target, ignore=skip)
     for name in SHIPPED:
         src = REPO / name
         if src.is_dir():

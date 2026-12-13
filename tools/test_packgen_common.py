@@ -61,3 +61,10 @@ def test_the_guard_sees_a_domain_import(tmp_path, monkeypatch):
     monkeypatch.setattr(me, "COMMON", tmp_path / "common")
     found = offences()
     assert any("imports taxonomy" in x for x in found) and any("'dom'" in x for x in found)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -321,12 +321,10 @@ def test_the_designers_fields_pane_opens_the_same_drawer_and_the_new_table_is_in
     page.wait_for_selector("[data-adddata]:not([hidden]) [data-ad-path]")
     page.keyboard.press("Escape")
     page.wait_for_selector("[data-adddata]", state="hidden")
-    page.evaluate("""() => { const dt = new DataTransfer(); dt.items.add(new File(['x'], 'world.csv'));
+    page.evaluate("""() => { const dt = new DataTransfer(); dt.items.add(new File(['country,gdp\\nCA,2\\n'], 'world.csv'));
       document.querySelector('.bi-pane-fields').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }""")   # a file dropped on the pane
-    page.wait_for_selector("[data-adddata]:not([hidden]) [data-ad-dropnote]:not([hidden])")
-    assert page.locator("[data-ad-path]").input_value() == "world.csv" and "You dropped world.csv" in page.locator("[data-ad-dropnote]").inner_text()
-    page.locator("[data-ad-next]").click()
-    page.wait_for_selector("[data-ad-columns]")
+    page.wait_for_selector("[data-adddata]:not([hidden]) [data-ad-columns]")          # the drawer uploads the dropped file and reads it: straight to the types
+    assert [n for n, _ in server.uploaded] == ["world.csv"]
     page.locator("[data-ad-next]").click()
     page.locator("[data-ad-name]").fill("economies")
     page.locator("[data-ad-next]").click()

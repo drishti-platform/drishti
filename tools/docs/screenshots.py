@@ -22,6 +22,7 @@ and stops what it started; if something does, it uses it. Needs the built server
     python3 tools/docs/screenshots.py --guide panels            # one guide's pictures
     python3 tools/docs/screenshots.py --guide designer --only 07
     python3 tools/docs/screenshots.py --list [--guide panels]   # the file names, one per line
+    python3 tools/docs/screenshots.py --where --guide panels    # the folder a guide's pictures are written to
 
 Each guide is a module tools/docs/shots/<guide>.py that registers its pictures with `shot = register("<guide>")` (see shotlib.py). Every
 picture is a step of a guide; when the UI changes, run this and commit the new files. drishti-console/tests/test_guide_images.py fails if a guide
@@ -39,7 +40,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "shots"))
-from shotlib import CONSOLE_PORT, FORBIDDEN, SHOTS, Ctx, listening, start_servers  # noqa: E402
+from shotlib import CONSOLE_PORT, FORBIDDEN, SHOTS, Ctx, listening, out_dir, start_servers  # noqa: E402
 
 
 def load_guides() -> list:
@@ -56,6 +57,7 @@ def main() -> int:
     ap.add_argument("--guide", default="", help="one guide (a module of tools/docs/shots); default: all")
     ap.add_argument("--only", default="", help="comma list: the pictures whose file name contains one of them")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--where", action="store_true", help="with --guide: print the folder the guide's pictures are written to")
     a = ap.parse_args()
     guides = load_guides()
     if a.guide and a.guide not in guides:
@@ -66,6 +68,11 @@ def main() -> int:
     if not a.guide:
         chosen = [s for s in chosen if s[0] not in needs_env]
     server_env = dict(getattr(sys.modules[a.guide], "SERVER_ENV", {})) if a.guide else {}
+    if a.where:
+        if not a.guide:
+            sys.exit("--where names one guide: add --guide <guide>")
+        print(out_dir(a.guide))
+        return 0
     if a.list:
         print("\n".join(x for s in chosen for x in (s[1],) + s[3]))
         return 0

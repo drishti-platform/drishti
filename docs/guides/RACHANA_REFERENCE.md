@@ -381,7 +381,7 @@ Rachana ships typed fragment libraries: **core** (figures, records, tables, basi
 their fragments qualified, with the major:
 
 ```yaml
-rachana: 1.6
+rachana: 1.7
 sutra: record-card-example
 version: 1
 libraries: [core@1]
@@ -648,7 +648,7 @@ new kind: [Panels: the twenty-two kinds, and developing a new one](#panels-the-t
 | [`graph`](#graph) | `nodes` | `edges`, `label`, `group`, `layout` | nodes and edges, nodes open their entity | no |
 | [`timeline`](#timeline) | `rows` | `date`, `label`, `detail`, `status`, `tone` | dated events with toned status | no |
 | [`pivot`](#pivot) | `rows`, `by`, `across` | `value`, `agg`, `fmt`, `tone`, `heat`, `totals`, `expand` | aggregate table with totals and heat | no |
-| [`metric`](#metric) | `value` | `label`, `fmt`, `tone`, `delta`, `deltaFmt`, `deltaTone`, `unit`, `caption` | a big-number KPI tile with its change | no |
+| [`metric`](#metric) | `value` | `label`, `fmt`, `tone`, `delta`, `deltaFmt`, `deltaTone`, `unit`, `caption`, `goodWhen`, `spark`, `valueIcon` | a big-number KPI tile with its change | no |
 | [`map`](#map) | | `highlight`, `region`, `link`, `shade`, `fmt`, `unit` | the world with a country highlighted, shaded and clickable; or one country's regions | no |
 
 Which option values are expressions, field names or plain values, kind by kind: [Rachana, Panel kinds](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/docs/PANEL_KINDS.md#expressions-field-names-and-plain-values).
@@ -3192,7 +3192,7 @@ Rachana's `PanelKind`:
      * One large formatted, toned figure (a KPI tile), with an optional small change beside it ({@code delta}, with its own
      * format and tone), a {@code unit} and a {@code caption} under it.
      */
-    METRIC(Set.of("value"), Set.of("label", "fmt", "tone", "delta", "deltaFmt", "deltaTone", "unit", "caption")),
+    METRIC(Set.of("value"), Ordered.set("label", "fmt", "tone", "delta", "deltaFmt", "deltaTone", "unit", "caption", "goodWhen", "spark", "valueIcon")),
 ```
 
 The two sets are the **required** and the **optional** options. The parser rejects a kind it does not know

@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.live;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.data.ChartMarks;
 import com.ash.drishtiplatform.framework.server.data.DataViewController;
 import com.ash.drishtiplatform.framework.server.live.api.Detail;
 import com.ash.drishtiplatform.framework.server.live.api.DetailForm;
@@ -32,11 +33,13 @@ import java.util.Map;
 public abstract class LakeDetailForm implements DetailForm {
 
     private final DataViewController data;
+    private final ChartMarks marks;
     private final String form;
     private final long maxRows;
 
-    protected LakeDetailForm(DataViewController data, String form, long maxRows) {
+    protected LakeDetailForm(DataViewController data, ChartMarks marks, String form, long maxRows) {
         this.data = data;
+        this.marks = marks;
         this.form = form;
         this.maxRows = maxRows;
     }
@@ -55,7 +58,7 @@ public abstract class LakeDetailForm implements DetailForm {
     public Map<String, Object> answer(String table, Map<String, Object> request, Principal person) {
         Detail.Request r = Detail.Request.of(form, request, maxRows);
         try {
-            return Detail.answer(table, r, (columns, sink) -> data.detailRead(person, table, r.date(), columns, sink));
+            return Detail.answer(table, r, (columns, sink) -> data.detailRead(person, table, r.date(), columns, sink), marks);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.DeclaredSource;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.KindSources;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.StagedRows;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
@@ -95,11 +96,11 @@ public final class TableSources implements TabularSource.Resolver {
         ViewerContext p = entitlements.viewer(who);
         String name = source.substring(PREFIX.length());
         // the columnar read branch (k4): a declared table's files read in place; its root and path come from its entry alone, checked again now
-        java.util.Optional<com.ash.drishtiplatform.framework.server.tables.DeclaredScans.Scan> scan = tables.scan(p,
+        java.util.Optional<com.ash.drishtiplatform.framework.server.sources.DeclaredScans.Scan> scan = tables.scan(p,
                 com.ash.drishtiplatform.framework.common.sources.SourceRoots.access(entitlements.isAdmin(who), s -> entitlements.holds(who, s), who.user()), name);
         if (scan.isPresent()) {
             Object title = tables.catalogue(p).table(name).map(t -> t.about().get("title")).orElse(null);
-            return new DeclaredSource(source, title == null ? name : String.valueOf(title), scan.get());
+            return declared(source, title == null ? name : String.valueOf(title), scan.get());
         }
         String known = tables.version(p, name, date);
         Opened o = known == null ? null : opened.get(known);
@@ -136,6 +137,12 @@ public final class TableSources implements TabularSource.Resolver {
         }
         List<List<Object>> rows = r.rows();
         return new Table(o, () -> rows);
+    }
+
+    /** A declared table's scan as a pivot source (the one place a scan becomes the host's {@link DeclaredSource}). */
+    static DeclaredSource declared(String id, String title, com.ash.drishtiplatform.framework.server.sources.DeclaredScans.Scan s) {
+        return new DeclaredSource(id, title, new DeclaredSource.Read(s.table(), s.files(), s.hive(), s.columns(), s.refused(), s.version(), s.bytes(), s.route()),
+                TableSources::type);
     }
 
     /** The pivot's type of a table's column type. */

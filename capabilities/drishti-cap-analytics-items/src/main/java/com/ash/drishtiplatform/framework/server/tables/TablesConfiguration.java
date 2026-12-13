@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.tables;
 
+import com.ash.drishtiplatform.framework.server.sources.DeclaredScans;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.engine.ViewPipeline;

@@ -30,6 +30,8 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class DetailTest {
 
+    private static final com.ash.drishtiplatform.framework.server.data.ChartMarks MARKS = new com.ash.drishtiplatform.framework.server.analytics.host.EngineChartMarks();
+
     private static List<Object[]> series(int n) {
         Random r = new Random(7);
         List<Object[]> rows = new ArrayList<>();
@@ -48,7 +50,7 @@ class DetailTest {
     void m4KeepsAtMostFourPointsPerColumnAndEveryColumnsExtremes() throws Exception {
         List<Object[]> rows = series(100_000);
         Detail.Request r = Detail.Request.of("m4", Map.of("x", "t", "y", "v", "buckets", 100), Detail.DEFAULT_MAX_ROWS);
-        Map<String, Object> a = Detail.answer("t", r, over(rows));
+        Map<String, Object> a = Detail.answer("t", r, over(rows), MARKS);
         List<double[]> pts = (List<double[]>) a.get("points");
         assertThat(pts.size()).isLessThanOrEqualTo(400).isGreaterThan(100);
         assertThat(a.get("rows")).isEqualTo(100_000L);
@@ -90,7 +92,7 @@ class DetailTest {
             rows.add(new Object[] {(double) i});
         }
         rows.add(new Object[] {null});
-        Map<String, Object> a = Detail.answer("t", Detail.Request.of("bins", Map.of("x", "v", "bins", 10), Detail.DEFAULT_MAX_ROWS), over(rows));
+        Map<String, Object> a = Detail.answer("t", Detail.Request.of("bins", Map.of("x", "v", "bins", 10), Detail.DEFAULT_MAX_ROWS), over(rows), MARKS);
         List<Long> counts = (List<Long>) a.get("counts");
         assertThat(counts).hasSize(10);
         assertThat(counts.stream().mapToLong(Long::longValue).sum()).isEqualTo(101);
@@ -107,7 +109,7 @@ class DetailTest {
             series(1000).forEach(sink);
         };
         Map<String, Object> a = Detail.answer("t", Detail.Request.of("m4", Map.of("x", "t", "y", "v", "from", 0, "to", 499, "buckets", 10),
-                Detail.DEFAULT_MAX_ROWS), s);
+                Detail.DEFAULT_MAX_ROWS), s, MARKS);
         assertThat(scans[0]).isEqualTo(1);
         assertThat(a.get("rows")).isEqualTo(500L);
         assertThat(a.get("outside")).isEqualTo(500L);
@@ -122,7 +124,7 @@ class DetailTest {
         Map<String, Object> req = Map.of("x", "t", "y", "v", "buckets", 5, "filterModel", Map.of("k", Map.of("type", "set", "values", List.of("A"))));
         Detail.Request r = Detail.Request.of("m4", req, Detail.DEFAULT_MAX_ROWS);
         assertThat(r.columns()).containsExactly("t", "v", "k");
-        assertThat(Detail.answer("t", r, over(rows)).get("rows")).isEqualTo(50L);
+        assertThat(Detail.answer("t", r, over(rows), MARKS).get("rows")).isEqualTo(50L);
     }
 
     @Test
@@ -130,7 +132,7 @@ class DetailTest {
         assertThatThrownBy(() -> Detail.Request.of("m4", Map.of("x", "t"), 10)).isInstanceOf(DrishtiException.class).hasMessageContaining("needs y");
         assertThatThrownBy(() -> Detail.Request.of("m4", Map.of("y", "t"), 10)).hasMessageContaining("needs x");
         assertThatThrownBy(() -> Detail.Request.of("bins", Map.of("x", "t", "bins", 100000), 10)).hasMessageContaining("bins runs from 1 to 1000");
-        assertThatThrownBy(() -> Detail.answer("t", Detail.Request.of("bins", Map.of("x", "t"), 50), over(series(100)))).isInstanceOf(DrishtiException.class)
+        assertThatThrownBy(() -> Detail.answer("t", Detail.Request.of("bins", Map.of("x", "t"), 50), over(series(100)), MARKS)).isInstanceOf(DrishtiException.class)
                 .hasMessageContaining("more than 50 rows");
     }
 }

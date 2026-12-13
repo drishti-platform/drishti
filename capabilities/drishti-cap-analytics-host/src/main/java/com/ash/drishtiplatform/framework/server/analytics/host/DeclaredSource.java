@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.pivot;
+package com.ash.drishtiplatform.framework.server.analytics.host;
 
 import com.ash.drishtiplatform.api.analytics.preview.Dim;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
@@ -22,7 +22,6 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
-import com.ash.drishtiplatform.framework.server.tables.DeclaredScans;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -40,19 +39,35 @@ import java.util.regex.Pattern;
  * <p>A column the files no longer give as declared (drift, D9) is not a field, and a view that uses it is refused with the words that name the
  * column and the file.
  */
-final class DeclaredSource implements TabularSource {
+public final class DeclaredSource implements TabularSource {
 
     private final String id;
     private final String title;
-    private final DeclaredScans.Scan scan;
+    private final Read scan;
     private final List<PivotProvider.Field> fields;
 
-    DeclaredSource(String id, String title, DeclaredScans.Scan scan) {
+    /**
+     * What a declared table's scan gives this source (the server's {@code DeclaredScans.Scan}, which this module cannot name, as plain values).
+     *
+     * @param table the table's id
+     * @param files the Parquet files to read, sorted; empty: no rows
+     * @param hive true when {@code name=value} folders of the files are columns
+     * @param columns the declared columns, name to declared type, in order
+     * @param refused columns the files no longer give as declared, with the words of the refusal
+     * @param version what changes the rows (part of every cache key)
+     * @param bytes the files' bytes
+     * @param route what the provenance says of the route, in words
+     */
+    public record Read(String table, List<Path> files, boolean hive, Map<String, String> columns, Map<String, String> refused, String version, long bytes,
+            String route) {}
+
+    /** @param pivotType the pivot's type of a declared column type */
+    public DeclaredSource(String id, String title, Read scan, java.util.function.UnaryOperator<String> pivotType) {
         this.id = id;
         this.title = title;
         this.scan = scan;
         List<PivotProvider.Field> f = new ArrayList<>();
-        scan.columns().forEach((c, t) -> f.add(new PivotProvider.Field(c, TableSources.type(t), c.toLowerCase(java.util.Locale.ROOT).replace('_', ' '), t, "")));
+        scan.columns().forEach((c, t) -> f.add(new PivotProvider.Field(c, pivotType.apply(t), c.toLowerCase(java.util.Locale.ROOT).replace('_', ' '), t, "")));
         this.fields = List.copyOf(f);
     }
 
@@ -127,7 +142,7 @@ final class DeclaredSource implements TabularSource {
         return view;
     }
 
-    static boolean uses(PivotView v, String column) {
+    public static boolean uses(PivotView v, String column) {
         Pattern word = Pattern.compile("(?<![A-Za-z0-9_])" + Pattern.quote(column) + "(?![A-Za-z0-9_])");
         for (List<Dim> dims : List.of(v.rows(), v.columns())) {
             for (Dim d : dims) {
@@ -164,7 +179,7 @@ final class DeclaredSource implements TabularSource {
     }
 
     /** The SQL type of a declared type; {@code fallback} for a list (kept as read). */
-    static String sqlType(String declared, String fallback) {
+    public static String sqlType(String declared, String fallback) {
         return switch (declared == null ? "" : declared) {
             case "integer" -> "BIGINT";
             case "decimal" -> "DOUBLE";

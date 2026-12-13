@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.live;
 
+import com.ash.drishtiplatform.framework.server.data.ChartMarks;
 import com.ash.drishtiplatform.framework.server.data.DataViewController;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
@@ -25,7 +26,7 @@ import org.springframework.stereotype.Component;
 @Order(10)
 public class LakeM4Form extends LakeDetailForm {
 
-    public LakeM4Form(DataViewController data, @Value("${drishti.live.detail.max-rows:5000000}") long maxRows) {
-        super(data, "m4", maxRows);
+    public LakeM4Form(DataViewController data, ChartMarks marks, @Value("${drishti.live.detail.max-rows:5000000}") long maxRows) {
+        super(data, marks, "m4", maxRows);
     }
 }

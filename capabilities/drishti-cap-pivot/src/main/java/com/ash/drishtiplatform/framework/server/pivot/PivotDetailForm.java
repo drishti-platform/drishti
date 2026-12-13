@@ -23,6 +23,7 @@ import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.data.ChartMarks;
 import com.ash.drishtiplatform.framework.server.live.api.Detail;
 import com.ash.drishtiplatform.framework.server.live.api.DetailForm;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
@@ -44,10 +45,12 @@ public abstract class PivotDetailForm implements DetailForm {
     private final PivotCore core;
     private final PivotInline door;
     private final Entitlements entitlements;
+    private final ChartMarks marks;
     private final String form;
     private final long maxRows;
 
-    protected PivotDetailForm(PivotCore core, PivotInline door, Entitlements entitlements, String form, long maxRows) {
+    protected PivotDetailForm(PivotCore core, PivotInline door, Entitlements entitlements, ChartMarks marks, String form, long maxRows) {
+        this.marks = marks;
         this.core = core;
         this.door = door;
         this.entitlements = entitlements;
@@ -107,7 +110,7 @@ public abstract class PivotDetailForm implements DetailForm {
                         return;
                     }
                 }
-            });
+            }, marks);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

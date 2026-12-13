@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.tables;
+package com.ash.drishtiplatform.framework.server.sources;
 
 import com.ash.drishtiplatform.api.kernel.data.TableScope;
 import com.ash.drishtiplatform.framework.common.sources.SourceRoots;

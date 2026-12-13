@@ -18,6 +18,7 @@ package com.ash.drishtiplatform.framework.server.live;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.data.ChartMarks;
 import com.ash.drishtiplatform.framework.server.live.api.DetailForm;
 import java.util.List;
 import java.util.Map;
@@ -31,9 +32,12 @@ public class DetailForms {
 
     private final com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry;
 
-    public DetailForms(List<DetailForm> forms, com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry) {
+    private final ChartMarks chartMarks;
+
+    public DetailForms(List<DetailForm> forms, com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry, ChartMarks chartMarks) {
         this.forms = List.copyOf(forms);
         this.registry = registry;
+        this.chartMarks = chartMarks;
     }
 
     /** The answer of the first module that holds the table; refused in words when the form is unknown or no module holds the table. */
@@ -49,7 +53,7 @@ public class DetailForms {
                 if (out.get("marks") instanceof Map<?, ?>) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> marks = (Map<String, Object>) out.get("marks");
-                    com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.stampStale(marks, registry.staleSince(table).orElse(null));
+                    chartMarks.stampStale(marks, registry.staleSince(table).orElse(null));
                 }
                 return out;
             }

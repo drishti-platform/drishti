@@ -24,10 +24,11 @@ import com.ash.drishtiplatform.api.kernel.data.TableScope;
 import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
 import com.ash.drishtiplatform.framework.common.sources.SourceRoots;
+import com.ash.drishtiplatform.framework.server.analytics.host.DeclaredSource;
 import com.ash.drishtiplatform.framework.identity.content.FileContentStore;
 import com.ash.drishtiplatform.framework.server.sources.ColumnarLayer;
 import com.ash.drishtiplatform.framework.server.sources.DeclaredTables;
-import com.ash.drishtiplatform.framework.server.tables.DeclaredScans;
+import com.ash.drishtiplatform.framework.server.sources.DeclaredScans;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -117,7 +118,7 @@ class DeclaredColumnarTest {
 
     DeclaredSource open(String name) {
         DeclaredScans.Scan s = layer.scan(MAY, "alice", ALICE, TableScope.personalId(name)).orElseThrow();
-        return new DeclaredSource("table:" + s.table(), name, s);
+        return TableSources.declared("table:" + s.table(), name, s);
     }
 
     @Test
@@ -132,7 +133,7 @@ class DeclaredColumnarTest {
         SourceRoots.Access bob = SourceRoots.access(false, p -> false, "bob");
         mine.declare(alice, "alice", ALICE, "up", "personal", "up.csv", Map.of(), null, false);
         DeclaredScans.Scan s = scans.scan(alice, "alice", ALICE, "personal:up").orElseThrow();
-        assertThat(byDesk(new DeclaredSource("table:" + s.table(), "up", s))).isEqualTo(loaded("read_csv('" + data.resolve("sales.csv") + "')"));
+        assertThat(byDesk(TableSources.declared("table:" + s.table(), "up", s))).isEqualTo(loaded("read_csv('" + data.resolve("sales.csv") + "')"));
         assertThat(mine.usersOfUpload("alice", "up.csv")).containsExactly("personal:up");
         assertThatThrownBy(() -> scans.scan(bob, "alice", ALICE, "personal:up")).isInstanceOf(com.ash.drishtiplatform.api.error.DrishtiException.class);   // bob reads under bob's folder: no such file
     }
@@ -165,7 +166,7 @@ class DeclaredColumnarTest {
         assertThat(again.files()).doesNotContain(first);
         assertThat(first).doesNotExist();
         assertThat(again.version()).isNotEqualTo(csv.version());
-        assertThat(byDesk(new DeclaredSource("table:personal:csv", "csv", again))).containsEntry("A", "10|1.5|1");
+        assertThat(byDesk(TableSources.declared("table:personal:csv", "csv", again))).containsEntry("A", "10|1.5|1");
     }
 
     @Test
@@ -239,7 +240,7 @@ class DeclaredColumnarTest {
         assertThat(s.refused()).containsOnlyKeys("price");
         assertThat(s.refused().get("price")).contains("column 'price' was removed from files:sales.csv").doesNotContain(base.toString());
         assertThat(s.columns()).containsOnlyKeys("desk", "qty");
-        DeclaredSource src = new DeclaredSource("table:personal:sales", "sales", s);
+        DeclaredSource src = TableSources.declared("table:personal:sales", "sales", s);
         PivotView usesPrice = PivotView.parse(Map.of("source", "table:personal:sales", "rows", List.of("desk"), "values", List.of("sum(price)")));
         assertThatThrownBy(() -> src.prepare(usesPrice)).isInstanceOf(DrishtiException.class).hasMessageContaining("column 'price' was removed from files:sales.csv");
         PivotView usesQty = PivotView.parse(Map.of("source", "table:personal:sales", "rows", List.of("desk"), "values", List.of("sum(qty)")));
@@ -278,7 +279,7 @@ class DeclaredColumnarTest {
         Files.createSymbolicLink(data.resolve("drop/leakdir"), outside);
         store.declare(MAY, "alice", ALICE, "drop", "files", "drop/**", Map.of(), null, false);
         DeclaredScans.Scan s = layer.scan(MAY, "alice", ALICE, "personal:drop").orElseThrow();
-        assertThat(byDesk(new DeclaredSource("table:personal:drop", "drop", s))).containsOnlyKeys("A");
+        assertThat(byDesk(TableSources.declared("table:personal:drop", "drop", s))).containsOnlyKeys("A");
     }
 
     /** One small timing note (10K rows): the first scan of a CSV builds its layer, the next ones reuse it. */

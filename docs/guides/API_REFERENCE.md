@@ -23,7 +23,7 @@ authentication, roles and field masks, the business date, errors and Arrow answe
 
 The server answers at `http://localhost:18480` (`server.port`); every path below is under `/api/v1` unless it says otherwise. The
 examples set `B=http://localhost:18480/api/v1` once and use `$B`; they were captured against a development server, so your ids,
-numbers and times will differ. The OpenAPI document is at `/api/docs` and the Swagger UI at `/api/docs/ui`.
+numbers and times will differ. Commands that need a sign-in send a token as `-H "Authorization: Bearer $TOKEN"` (the examples name it `$TOKEN`, `$T`, `$CHECKER` or `$DRISHTI_TOKEN`; a personal API token is the usual one). The OpenAPI document is at `/api/docs` and the Swagger UI at `/api/docs/ui`.
 
 ## Contents
 
@@ -198,7 +198,7 @@ clickable row or bar carries `ev`, its place in the panel's data. A click is `PO
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  "$DRISHTI/api/v1/views/lei-group/ALL/events?sutra=lei-browse" \
+  "$B/views/lei-group/ALL/events?sutra=lei-browse" \
   -d '{"panel":"groups","event":"open","row":0,"selections":[]}'
 ```
 
@@ -575,12 +575,12 @@ offered and a masked label is never matched (the id is shown instead); `limit` i
 budget; an empty `q` answers nothing. A kind the caller may not open is `403`, a malformed kind or field `400`.
 
 ```bash
-curl -s "$DRISHTI/api/v1/forms/lookup?kind=lei-entity&pack=gleif&q=bank&label=NAME" -H "Authorization: Bearer $TOKEN"
+curl -s "$B/forms/lookup?kind=lei-entity&pack=gleif&q=bank&label=NAME" -H "Authorization: Bearer $TOKEN"
 # {"kind":"lei-entity","q":"bank","results":[{"id":"<LEI>","label":"<legal name>"}, ...]}
 ```
 
 ```bash
-curl -s -X POST "$DRISHTI/api/v1/drafts" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
+curl -s -X POST "$B/drafts" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
   "kind": "stock", "id": "WH-N", "sutra": "stock-desk", "panel": "stock", "mode": "edit",
   "records": [{ "record": "B12-4417", "values": { "qty": 118, "comment": "Counted again" },
                 "was": { "bin_item_id": "B12-4417", "qty": 120 } }] }'
@@ -616,11 +616,11 @@ edit log). Every step is audited (`edit-submitted`, `edit-approved`, `edit-rejec
 `edit-confirmed`, `edit-refused-at-source`, `form-draft-closed`).
 
 ```bash
-curl -s -X POST "$DRISHTI/api/v1/changes" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
+curl -s -X POST "$B/changes" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
   "kind": "stock", "entity": "B12-4417", "reason": "counted again",
   "items": [{ "field": "QTY_ON_HAND", "from": 120, "to": 118 }] }'
 # {"changes":[{"id":"chg-01M5V6GM7NCKSR506RQ86M7YVV","kind":"stock","entity":"B12-4417","target":"overlay","state":"awaiting","needed":1}]}
-curl -s -X POST "$DRISHTI/api/v1/approvals/change/chg-01M5V6GM7NCKSR506RQ86M7YVV/approve" -H "Authorization: Bearer $CHECKER" -H 'Content-Type: application/json' -d '{"comment":"ticket 4411"}'
+curl -s -X POST "$B/approvals/change/chg-01M5V6GM7NCKSR506RQ86M7YVV/approve" -H "Authorization: Bearer $CHECKER" -H 'Content-Type: application/json' -d '{"comment":"ticket 4411"}'
 ```
 
 Administrators (Admin → Record edits; the switches never for a token):
@@ -1642,7 +1642,7 @@ Item ids are `bi-<10 hex>` (shipped files: `file:<kind>:<name>`); `me` stands fo
 A catalogue answer, as the server sent it for a reader (trimmed):
 
 ```
-$ curl -s -H "Authorization: Bearer $TOKEN" "$SERVER/api/v1/bi/catalogue?q=growth"
+$ curl -s -H "Authorization: Bearer $TOKEN" "$B/bi/catalogue?q=growth"
 {"total": 1, "items": [{"id": "bi-cd5f8b2cc5", "workspace": "economics", "workspaceName": "Economics", "kind": "board",
   "title": "Growth by region", "description": "Real growth and GDP by region", "owner": "ann", "tags": ["growth", "economy"],
   "status": "published", "publishedVersion": 1, "endorsement": "promoted", "endorsedBy": "ann", "audience": {"roles": ["bi-reader"], "users": [], "packs": []},
@@ -1655,9 +1655,9 @@ $ curl -s -H "Authorization: Bearer $TOKEN" "$SERVER/api/v1/bi/catalogue?q=growt
 and the refusals, with their codes:
 
 ```
-$ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}' "$SERVER/api/v1/bi/items/bi-27def70913/publish"
+$ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}' "$B/bi/items/bi-27def70913/publish"
 {"type":"about:blank","title":"bi forbidden","status":403,"detail":"DRS-9002 cat does not hold the bi-author power (an administrator grants it on a role)","instance":"/api/v1/bi/items/bi-27def70913/publish","code":"DRS-9002"}
-$ curl -s -H "Authorization: Bearer $NOBI_TOKEN" "$SERVER/api/v1/bi/home"
+$ curl -s -H "Authorization: Bearer $NOBI_TOKEN" "$B/bi/home"
 {"type":"about:blank","title":"bi forbidden","status":403,"detail":"DRS-9002 nobi does not hold the bi power (an administrator grants it on a role)","instance":"/api/v1/bi/home","code":"DRS-9002"}
 ```
 
@@ -2364,7 +2364,7 @@ the kind does not explain, a bad date or part `400`.
 | `pivot` | `cell` | `POST` only: the pivot's own body (`view`, `value`, `from`, `fromDate`, `to`, `toDate`, `by`, `order`): the cell's move split by `by`'s members in steps that add up |
 
 ```bash
-curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' "$S/api/v1/explain" \
+curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' "$B/explain" \
   -d '{"kind":"pivot","measure":"cell","part":"preview","view":{"source":"economy","rows":["REGION_NAME"],"values":["sum(GDP_USD_BN)"]},"from":{"REGION_NAME":"Africa"},"to":{"REGION_NAME":"Europe"},"by":"INCOME_NAME"}'
 ```
 
@@ -2412,9 +2412,9 @@ The estimate also answers `range` (half to twice its seconds), `nodes`, `rollup`
 once it has one.
 
 ```bash
-curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/pivot/query \
+curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' $B/pivot/query \
   -d '{"source":"economy","rows":["REGION_NAME"],"values":[{"measure":"count()"},{"measure":"median(GDP_USD_BN)","as":"Median"}]}'
-curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/pivot/export \
+curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' $B/pivot/export \
   -d '{"view":"asha/growth-by-region","format":"xlsx"}' -o growth-by-region.xlsx
 ```
 
@@ -2442,9 +2442,9 @@ that add up (section 20) and what-if overlays (section 21). A view uses a functi
 | `POST /api/v1/pivot/views/{name}/restore` | never a token (`token-never`: a person's saved view, in the console); `{version}`: the caller's old version saved again as the next version; audited `pivot.view.restore` |
 
 ```bash
-curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/pivot/functions/test \
+curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' $B/pivot/functions/test \
   -d '{"name":"wret","language":"formula","code":"sum(r * w) / sum(w)","inputs":["r","w"],"sample":[{"r":0.01,"w":2},{"r":-0.02,"w":1}]}'
-curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/explain \
+curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' $B/explain \
   -d '{"kind":"pivot","measure":"cell","part":"why","view":{"source":"economy","rows":["REGION_NAME"],"values":["sum(GDP_USD_BN)"]},"from":{"REGION_NAME":"Africa"},"to":{"REGION_NAME":"Europe"},"by":"INCOME_NAME"}'
 ```
 
@@ -2534,7 +2534,7 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
 - **Answer:** `{"access_token": "<JWT>", "issued_token_type": "urn:ietf:params:oauth:token-type:access_token", "token_type": "Bearer", "expires_in": 300, "scope": "embed:view embed:about"}`. The token is ES256, signed by the server's own key (`GET /api/v1/embed/jwks`, public), with `iss`, `aud`, `sub` (the user), `azp` (the application), `scope`, `origins`, `iat`, `exp` (at most `drishti.embed.token-max-seconds`), `jti` and `typ: drishti-embed+jwt`. It carries no roles: they are read at every call.
 - **Refusals** are in RFC 6749 form `{"error": "invalid_client", "error_description": "...", "code": "DRS-8003"}`: `invalid_client` 401 `DRS-8003` (unknown or disabled application, wrong secret or key), `invalid_grant` 400 `DRS-8001` (the subject token is expired, unsigned by a registered key, used before, not for this server) or `DRS-5010` (no such user, or disabled), `invalid_target` 400 `DRS-8001` (an audience this server makes no tokens for), `invalid_scope` 400, `slow_down` 429 `DRS-8004` (`drishti.embed.limits.tokens-per-minute` per application; `Retry-After`), `access_denied` 403 `DRS-8002` (called from a browser) or `DRS-8003` (embedding is off). Every exchange is in the audit log (`embed-token`, `embed-token-refused`).
 
-**3. Every embed call** (`Authorization: Bearer <embed token>`; the console's `/embed/v2/...` passes it on) is checked, in this order, before anything is read: the signature, `typ`, audience and expiry (`401 DRS-8001`); the host application exists and is enabled (`403 DRS-8003`); the user exists and is enabled (`401 DRS-5010`); the `Origin`, when the request has one, is one of the application's (`403 DRS-8002`); the scopes open the method and path (`403 DRS-5002`): only `GET`s of views, their stream, panel rows and `explain` (`embed:about`), the read-only `POST /api/v1/command`, `GET /api/v1/rdp/links` (the link map of the token's user) and `GET /api/v1/embed/check`, as `drishti.embed.scopes` lists; the kind is one the application may show (`400 DRS-8005`); the rates of the application and of the user (`429 DRS-8004`, `Retry-After`). The caller is then the user **with their roles as they are now and with every field mask applied, whatever the roles say** (Decision 5): a user with `raw` still sees `•••` through an embedded view. A typed command resolved for a host does not enter the user's command history. The access log records each view as the user's, with the detail `embed:<application>`.
+**3. Every embed call** (`Authorization: Bearer <embed token>`; the console's `/embed/v2/...` passes it on) is checked, in this order, before anything is read: the signature, `typ`, audience and expiry (`401 DRS-8001`); the host application exists and is enabled (`403 DRS-8003`); the user exists and is enabled (`401 DRS-5010`); the `Origin`, when the request has one, is one of the application's (`403 DRS-8002`); the scopes open the method and path (`403 DRS-5002`): only `GET`s of views, their stream, panel rows and `explain` (`embed:about`), the read-only `POST /api/v1/command`, `GET /api/v1/rdp/links` (the link map of the token's user) and `GET /api/v1/embed/check`, as `drishti.embed.scopes` lists; the kind is one the application may show (`400 DRS-8005`); the rates of the application and of the user (`429 DRS-8004`, `Retry-After`). The caller is then the user **with their roles as they are now and with every field mask applied, whatever the roles say**: a user with `raw` still sees `•••` through an embedded view. A typed command resolved for a host does not enter the user's command history. The access log records each view as the user's, with the detail `embed:<application>`.
 
 **The sign-in window** (`auth: 'popup'`; [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)): `POST /api/v1/embed/sign-in-window` (the console's service identity only; JSON `{idToken, nonce, origin, refreshed}`) is what the console calls after it ran the single sign-on in the window a host page opened. The server verifies the ID token itself (with the nonce; a renewal, `refreshed: true`, carries none), finds the enabled application that registered `origin` and answers like the exchange (`{access_token, issued_token_type, token_type, expires_in, scope}`, the application's scopes and token life), audited `embed-sign-in-window` with the origin. Refusals are the exchange's: `403 DRS-8002` an origin no application registered (named in `error_description`), `400 DRS-8001` the ID token refused, `401 DRS-5010` an unknown or disabled user, `403 DRS-8003` with `drishti.embed.sign-in-window: false`, `403 DRS-5002` for any caller but the console.
 
@@ -2565,7 +2565,7 @@ The payload is JSON: the ViewModel and its parts.
 | `POST /embed/v2/sign-in/redeem` (`{code}`) | the same-tab flow's one-time code, for its origin, within two minutes: the same answer as the callback's message |
 | `GET /embed/v2/js/{name}.js`, `/embed/v2/vendor/...`, `/embed/v2/css/table-chart.css` | what the renderer loads from beside itself (the console's behaviour scripts, ECharts, the map shapes, the icon font), allow-listed; anything else `404 DRS-9404` |
 
-Every answer carries `Drishti-Embed-Api: 2.0`; `embed.lifecycle."2"` announces this major's end as `embed.lifecycle."1"` does v1's.
+Every answer carries `Drishti-Embed-Api: 2.0`; `embed.lifecycle."2"` announces this major's end.
 
 ```bash
 curl -s -H "Authorization: Bearer $EMBED_TOKEN" -H "Origin: https://portal.example.com" $CONSOLE/embed/v2/views/economy/ECON-CAN \
@@ -2675,15 +2675,14 @@ patterns, and the server decides in one filter (`TokenScopes`):
 | `node:drain` | `POST /admin/node/drain` (the drain before a stop, [node readiness and drain](#225-administration-node-readiness-and-the-drain-before-a-stop)); give the stop hooks' token this scope alone | `admin` |
 | `edit` | Write-back ([changes](#213-write-back-changes)): `POST /changes`, `POST /approvals/change/{id}/approve`, `/reject` and `/withdraw`. No token has it unless chosen; another write scope never implies it; Admin → Edits' switches are never open to a token | the `edit` power (and, to approve, an approver role, never your own change), the field's roles; editing must be on |
 
-There is no `admin` scope and no `data:admin`: the server has no data-loading endpoint (data is loaded by your ETL, or staged by
-`drishti.py data`; `loads:write` only *announces* that a batch landed), and users, roles, tokens, sign-in, caches, installing and uninstalling artifacts (`/admin/artifacts`), the audit log, shares, comments, notes, your console workspaces (`/me/workspaces`; BI workspaces are opened by `bi:write` and
+There is no `admin` scope and no `data:admin`: data is loaded by your ETL, or staged by
+`drishti.py data` (`loads:write` only *announces* that a batch landed), and users, roles, tokens, sign-in, caches, installing and uninstalling artifacts (`/admin/artifacts`), the audit log, shares, comments, notes, your console workspaces (`/me/workspaces`; BI workspaces are opened by `bi:write` and
 `bi:admin` above) and every `/me/**` write are **never** open to a token (`drishti.security.token-never`). A write that no scope opens answers
 `403 DRS-5002 this token lacks the scope design:write` (or `API tokens only read`); one that is never open, `API tokens may not
 call this endpoint`. The effective right is the scope **and** the user's roles at the time of the call, so a token never exceeds
 its user; a disabled or deleted user's token answers `401`. A token with a write scope must expire (`token-write-max-days`,
 90 by default). Tokens are bearer credentials, so CSRF does not apply to them. Every write is audited as `token-write`
-(`token <id> POST /path -> 201`, the id and never the secret) and every refusal as `token-denied`; tokens made before scopes
-existed keep reading only.
+(`token <id> POST /path -> 201`, the id and never the secret) and every refusal as `token-denied`.
 
 | Method | Path | Does |
 |---|---|---|
@@ -2903,8 +2902,8 @@ A role's Home is built from the Home template over the home tables the server se
 | Method | Path | Does |
 |---|---|---|
 | `GET` | `/homes` | the Homes the caller is offered, the one to open first marked (one role, one Home) |
-| `GET` | `/homes/view` | the Home built over its home tables as the person, with their pins, hidden and moved panels and snoozes applied (`home` picks a Home the person is offered; **View as** is an administrator's only)
-| `POST` | `/homes/state` | one change of the caller's own Home, `{action, panel, keys}` with the action one of `pin`, `unpin`, `hide`, `show`, `up`, `down`, `snooze`, `reset`, `visited` (one visit counts per half hour), `viewas` (an administrator's) or `layout` (a templated Home's variant: `panel` the variant, `keys` [the Home]); answers the Home as it now is
+| `GET` | `/homes/view` | the Home built over its home tables as the person, with their pins, hidden and moved panels and snoozes applied (`home` picks a Home the person is offered; **View as** is an administrator's only) |
+| `POST` | `/homes/state` | one change of the caller's own Home, `{action, panel, keys}` with the action one of `pin`, `unpin`, `hide`, `show`, `up`, `down`, `snooze`, `reset`, `visited` (one visit counts per half hour), `viewas` (an administrator's) or `layout` (a templated Home's variant: `panel` the variant, `keys` [the Home]); answers the Home as it now is |
 | `GET` | `/homes/{home}` | the Home as served, with `user-can-arrange` and the name the caller's arrangement is kept under |
 | `GET` | `/homes/facts` | the facts of the day for the caller: `{date, facts: [home_fact row], pending}` (`ID`, `PACK`, `DOMAIN`, `TEXT`, `WHY`, `CAPTION`, `PICTURE_KIND`, `PICTURE`, `OPEN`, `WHAT`, `KNOWLEDGE`), the day's first, from the packs they have on, worked out as the caller; empty when none holds; `pending: true` while the first, cold computation is still running (the answer waits at most 5 s; ask again). A fact whose search answered only in part is left out, never shown from the part |
 | `GET` | `/homes/{home}/tables/{table}` | one of the Home's tables, for the caller (rights and masks apply) |
@@ -2946,7 +2945,7 @@ The check runs over the caller's own tables and fragments: a table or fragment t
 
 ```bash
 curl -s $B/genui/tables?query=limit -H "Authorization: Bearer $TOKEN"
-curl -s -X POST $B/genui/check -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"sutra":"rachana: 1.2\nsutra: s\nversion: 1\n..."}'
+curl -s -X POST $B/genui/check -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"sutra":"rachana: <level>\nsutra: s\nversion: 1\n..."}'
 ```
 
 ### Boards: the caller's own stored views
@@ -2964,10 +2963,10 @@ A board is the Sutra **text** an agent published (never a row, never a snapshot)
 | `POST` | `/genui/boards/{id}/save` | **Save as Sutra**: proposes the board's newest Sutra to the one [Approvals](#13-approvals-apiv1approvals) queue, always (whatever `drishti.governance.enabled` says for a hand-written Sutra), with its evidence: the question, the Sutra's hash, the check's verdict, the tables and fragments (`GET /sutras/proposals/{id}` returns it as `evidence`; the proposal's own note is yours or "Generated view", the question is not in the audit note). The proposed Sutra is the board's text plus `match: { kind: genui-board }` when it has no `match:` (a kind no entity has: it is a screen in the library, no entity page). Body `{note}` optional. A person's call: it is in `token-never`, never a token's. Needs the author right; the Sutra needs a doc block (`doc.summary` one line, `doc.description`: `422 RGK-173`) and must still pass the check as you (`422 RGK-171`). `202 {proposal: {id, name, version, status}, board}`; nothing is live until a second person approves; four eyes always apply to a generated view, whatever `drishti.governance.four-eyes` says (`DRS-2007` for your own; with sign-in off there is no second person). Another user's board is `404` as for every route of the set |
 | `DELETE` | `/genui/boards/{id}` | every version of your board: `{board, deleted: true}` |
 
-The id is 128 random bits **and** every call checks the owner (design D8: author only): another user's board, an unknown one and an expired one all answer `404 DRS-404 board not found` with the same body. `url` is `drishti.genui.board-url` with `{id}` filled in (default: this server's `/genui/boards/{id}`). **Audit:** each step is one access-log event (kind `genui-board`, the board id as the entity): `genui.publish`, `genui.read`, `genui.list`, `genui.delete`, `genui.expire` (the sweep every `drishti.genui.board-sweep-minutes` removes the boards whose time passed; one node records each), `genui.refuse` (a publish that failed the check) and `genui.check`; the detail holds the version, the Sutra hash, the table names and the verdict codes, never the Sutra, the question or a row. A generated board offers **Show Sutra** (`sutra`) and the **raw data** (`tables`) in the console.
+The id is 128 random bits **and** every call checks the owner (author only): another user's board, an unknown one and an expired one all answer `404 DRS-404 board not found` with the same body. `url` is `drishti.genui.board-url` with `{id}` filled in (default: this server's `/genui/boards/{id}`). **Audit:** each step is one access-log event (kind `genui-board`, the board id as the entity): `genui.publish`, `genui.read`, `genui.list`, `genui.delete`, `genui.expire` (the sweep every `drishti.genui.board-sweep-minutes` removes the boards whose time passed; one node records each), `genui.refuse` (a publish that failed the check) and `genui.check`; the detail holds the version, the Sutra hash, the table names and the verdict codes, never the Sutra, the question or a row. A generated board offers **Show Sutra** (`sutra`) and the **raw data** (`tables`) in the console.
 
 ```bash
-curl -s -X POST $B/genui/boards -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"sutra":"rachana: 1.2\nsutra: s\n...","question":"limits today"}'
+curl -s -X POST $B/genui/boards -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"sutra":"rachana: <level>\nsutra: s\n...","question":"limits today"}'
 curl -s $B/genui/boards/$ID -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -3021,7 +3020,7 @@ What each outcome of the question looks like: **published** opens the board; **f
 
 ## Error code table
 
-The complete list (from `ErrorCode` in `drishti-common`). The first digit groups them: 1 sources and data,
+The complete list (from `ErrorCode` in `drishti-api`). The first digit groups them: 1 sources and data,
 2 Sutras and expressions, 3 inference, 4 engine, 5 API, 6 identity, 7 collaboration. Codes are never reused.
 This is the one table of every code, its HTTP status and its meaning; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#22-error-codes) adds the cause
 and the fix for the codes that need more than the meaning.
@@ -3040,11 +3039,11 @@ and the fix for the codes that need more than the meaning.
 | DRS-1013 | 404 | history: no data | the entity exists but has no data in the range asked; widen the range or move the date box |
 | DRS-1014 | 504 | history timeout | no day of the range was read within `drishti.history.timeout`, or `max-concurrent` history requests were running; when some days were read the answer is `200` with `partial: true` and the others in `problems` |
 | DRS-1016 | 403 | command off | an administrator turned the command off (Functions, `FUNC`, as an administrator; [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)): its page, its view and search endpoints, the typed command, exports, BI reads of its kind and the compute ask answer this, with `command`, `kind` and `since` in the problem; nothing of its data is sent. Ask an administrator to turn it on |
-| DRS-1020 | 404 | engine off | a compute engine is not running on this server and no other server of the cluster runs it ([OPERATIONS_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)): every endpoint of its API (for example `/admin/lakes/memory`) answers this with `engine` in the problem; in a cluster a node that runs it answers instead. An administrator turns it on in Admin → Engines |
+| DRS-1020 | 404 | engine off | a compute engine is not running on this server and no other server of the cluster runs it ([ADMIN_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)): every endpoint of its API (for example `/admin/lakes/memory`) answers this with `engine` in the problem; in a cluster a node that runs it answers instead. An administrator turns it on in Admin → Engines |
 | DRS-1021 | 409 | engine dependency | an engine change refused by a dependency: turning on an engine whose need is off on this server, or off one a running engine needs; the words name both. Turn them together (`withNeeds`, `withDependents`) |
 | DRS-1022 | 503 | engine blocked | logged at start, never answered: an engine on in its file was not started because an engine it needs is off; Admin → Engines and Health show it `blocked` with the reason |
 | DRS-1024 | 503 | engine preparing | an engine is preparing the date asked (its session is opening, or the date is being prepared at start or after a load): `busy: true`, `title` ("Preparing 2026-09-30"), `because` (the stage), `retryAfterSeconds` and `Retry-After`; pages show the busy message and ask again by itself |
-| DRS-1025 | 404 | module off | the module of this path is not on here: not installed, not licensed or switched off (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED`, `POST /api/v1/admin/modules`; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md) section 22); its API, new and old paths, answers in words, never 403. Everything under the `api.prefix` the module's manifest declares answers so, whether the module is installed and off or only offered and not installed ("the <id> module is off on this site: ask an administrator to turn it on"); a path under that prefix that the platform itself serves (for example the model-query and run facades under `/api/v1/bi/`) keeps working |
+| DRS-1025 | 404 | module off | the module of this path is not on here: not installed, not licensed or switched off (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED`, `POST /api/v1/admin/modules`; [ADMIN_GUIDE.md section 22](ADMIN_GUIDE.md#22-modules-on-or-off)); its API, new and old paths, answers in words, never 403. Everything under the `api.prefix` the module's manifest declares answers so, whether the module is installed and off or only offered and not installed ("the <id> module is off on this site: ask an administrator to turn it on"); a path under that prefix that the platform itself serves (for example the model-query and run facades under `/api/v1/bi/`) keeps working |
 | DRS-1026 | 404 | function off | the function (command word) behind this path is off here: its module is off or an administrator switched it off (Admin → Functions) |
 | DRS-1027 | 403 | function not allowed | the person may not use this function (there are no per-person grants or denials: every person may use every function that is on) |
 | DRS-1029 | 422 | binding refused | a data binding was refused (Admin → Data bindings, `config/bindings.yaml`): a computed kind, a connector no file defines, a host or credential in the binding, or demo and real mixed (a proposer approving their own change is DRS-2007, four eyes) |
@@ -3055,7 +3054,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-1044 | — | module resource name held twice | a lens, home, feed, lake, BI, table or report file of one name is in two layers (the site, the modules that are on, the release): the shipped file is read and the other is not; a site changes a module's file through the override folder (`drishti.overrides.dir`). The start log and Admin → Health (`moduleResources`) give both paths and the upgrade report: each site copy is *identical: safe to delete* or *different: move to the override folder*. Engine files are not affected: they merge, module default then site, key over key |
 | DRS-1043 | — | pack's module off | the pack belongs to a module that is off: switch it on in Admin → Modules; the pack is not loaded and says so |
 | DRS-1045 | — | connector template twice | two modules that are on declare a connector template of one name: neither is used; remove one declaration (Admin → Health) |
-| DRS-1046 | — | connector file not used | a site connector file says `template: <owner>` (or an earlier release generated it) and that template is not here (its module is off or removed): the file is listed, never run on its own |
+| DRS-1046 | — | connector file not used | a site connector file says `template: <owner>` and that template is not here (its module is off or removed): the file is listed, never run on its own |
 | DRS-1048 | — | inbox rules unreadable | a module's `dataload.yaml` cannot be read: its files are not matched by the inbox until it is fixed (Admin → Health) |
 | DRS-1035 | 409 | needs data | a function that is installed and on but whose required data no source serves (`EXP needs data: profile-path is not bound; ask your data administrator`): its API answers this with the need and `function`; its console page is the needs-data page (200, links to Admin → Data bindings and Help) and the command line says the same words. Binding the data turns it on; never 404 |
 | DRS-1036 | 409 | lifecycle refused | a transition the component's state does not allow (resume of one that is not suspended, suspend of one that is not running); nothing was changed ([LIFECYCLE.md](../architecture/LIFECYCLE.md)) |
@@ -3063,9 +3062,9 @@ and the fix for the codes that need more than the meaning.
 | DRS-1038 | 409 | release folder read only | a site file or an Admin change would be written inside the release folder; it goes to the site folder (`drishti.site.dir`). Nothing was written |
 | DRS-1039 | 500 | module fault | a call into a module's code ended with an error of the Java runtime (a class that does not link, a stack overflow): this call failed and the module call guard counted it ([MICROKERNEL.md](../architecture/MICROKERNEL.md)) |
 | DRS-1050 | 503 | module failed | a surface of a loaded module (its routes, kinds, functions, extensions) was taken out by the module call guard after repeated faults or an error of the virtual machine: its calls are refused until the cool-down has passed, then one call is tried |
-| DRS-1033 | 409 | module set on a cluster | a module is added or removed while the server runs, asked of a cluster (more than one member): refused, nothing changed; every node keeps the set it started with and cluster-wide add and remove come in a later release |
+| DRS-1033 | 409 | module set on a cluster | a module is added or removed while the server runs, asked of a cluster (more than one member): refused, nothing changed; every node keeps the set it started with: stop the cluster, change the module folder on every node and start it again |
 | DRS-1032 | 503 | module part unavailable | a module part runs on no node that is up (or is not placed at all, or a forwarded request reached a node it is not placed on); it is never run on an unplaced node |
-| DRS-1017 | 403 | edition pack refused | the server's edition lists its packs with allow-only ([LENSES.md](ADMIN_GUIDE.md#12-what-a-lens-is)): Admin → Packs load, Deploy archive (a failed check) and the registry install refuse any other pack. Add the pack to the edition's packs, or set `drishti.edition-spec.packs.allow-only=false` |
+| DRS-1017 | 403 | edition pack refused | the server's edition lists its packs with allow-only ([ADMIN_GUIDE.md section 12](ADMIN_GUIDE.md#12-what-a-lens-is)): Admin → Packs load, Deploy archive (a failed check) and the registry install refuse any other pack. Add the pack to the edition's packs, or set `drishti.edition-spec.packs.allow-only=false` |
 | DRS-1015 | 503 | connector restarting | the connector the kind is routed to is being restarted (its file changed, a retry) and was not back within 30 s; a read waits that long for it (and for any connector of the kind being restarted) before answering; try again |
 | DRS-2001 | 422 | sutra parse | the Sutra text cannot be parsed |
 | DRS-2002 | 422 | sutra invalid | the Sutra parsed but has problems (listed in `problems`) |
@@ -3080,15 +3079,15 @@ and the fix for the codes that need more than the meaning.
 | DRS-2045–DRS-2047 | — | — | `sutra lint` help warnings (not load errors): a Sutra binds `F1`, an about `panels.<id>` matches no panel, a shown field has no glossary entry; `--strict` fails the run on them |
 | DRS-2048 | — | — | a shared panel block cannot be used: `use:` names no block or version, `with:` names a parameter the block does not declare, a block uses another block (only a fragment may, at pinned versions, at most 3 deep, without a cycle), or a block file is misnamed ([Shared panel blocks](RACHANA_REFERENCE.md#shared-panel-blocks-use)) |
 | DRS-2055 | — | — | a fragment's `doc:` docstring is missing or incomplete (summary, description, every parameter with type, default and meaning, emits, expects, examples, since; a composite's `uses`): the fragment is not loaded and its uses fail with `DRS-2048`. For a Sutra or an older block it is a warning only (`sutra lint --docs` prints it, never fails on it) ([Fragments and docstrings](BUILD_GUIDE.md)) |
-| DRS-2056 | — | — | a child panel nested more than 3 deep (screen, child, grandchild at most) | flatten the screen: move the deepest children up a level |
-| DRS-2057 | — | — | an event or source reference is wrong: a panel named in `@panel.event` or a `source:` that does not exist, a cycle, a panel called `parent`, or a trigger not yet supported | fix the panel name or the event; `sutra lint` names the panel and line |
-| DRS-2058 | — | — | a panel's `form:` does not read: an unknown key, a field type, a `step` or `key` naming nothing, a rule reading a field the form does not have, a pattern that does not compile | the message names the key; see [ADMIN_GUIDE.md › 28 Write-back and approvals](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run) |
-| DRS-2059 | — | — | a Sutra's `layout:` does not read: an unknown key, columns that are not the 12-unit grid, a panel placed in an area or section the picture does not have | fix the name in `layout.areas` or `layout.sections`; [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#layout-the-grid-areas-split-tabs-sections) |
+| DRS-2056 | — | — | a child panel nested more than 3 deep (screen, child, grandchild at most); flatten the screen: move the deepest children up a level |
+| DRS-2057 | — | — | an event or source reference is wrong: a panel named in `@panel.event` or a `source:` that does not exist, a cycle, a panel called `parent`, or a trigger not yet supported; fix the panel name or the event; `sutra lint` names the panel and line |
+| DRS-2058 | — | — | a panel's `form:` does not read: an unknown key, a field type, a `step` or `key` naming nothing, a rule reading a field the form does not have, a pattern that does not compile; the message names the key; see [ADMIN_GUIDE.md › 28 Write-back and approvals](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run) |
+| DRS-2059 | — | — | a Sutra's `layout:` does not read: an unknown key, columns that are not the 12-unit grid, a panel placed in an area or section the picture does not have; fix the name in `layout.areas` or `layout.sections`; [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#layout-the-grid-areas-split-tabs-sections) |
 | DRS-2060 | 422 | form invalid | A search form (the `form:` section of a pack, or a design's Form tab) is not valid YAML or names a field path, type or operator wrongly; the message says which field and what is allowed |
 | DRS-2061 | 422 | history invalid | a pack's `history:` block names a shape, chart field, headline or limit wrongly; `sutra lint` and the deploy check list each problem |
 | DRS-2101 | 422 | el syntax | a Rachana-EL expression does not parse (alert rules, Sutra expressions, search conditions) |
 | DRS-2102 | 422 | el eval | a Rachana-EL expression failed while evaluating |
-| DRS-3001 | 500 | inference failed | reserved: the code exists, but nothing in this release raises it (a document with no Sutra is laid out by inference, which does not fail) |
+| DRS-3001 | 500 | inference failed | reserved: the code exists, but nothing raises it (a document with no Sutra is laid out by inference, which does not fail) |
 | DRS-4001 | 400 | command unknown | the command line text cannot be read |
 | DRS-4002 | 500 | view failed | building a view failed unexpectedly (the server log has the stack trace) |
 | DRS-4003 | 400 | bad business date | unreadable, in the future, or before the history window |
@@ -3253,7 +3252,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-9030 | 422 | Report invalid | The report YAML is malformed, or a key, id, grid position, filter or setting is not valid (the problem names the path of the key); publishing such a report is refused with it |
 | DRS-9031 | 422 | Report reference | A field, measure, hierarchy, page, bookmark or slicer the report names does not exist in its dataset or in the report |
 | DRS-9032 | 422 | Report visual | a visual is built wrongly (HTTP 422): a measure in a field well or a field in a measure well, a well the visual does not have, a required well left empty, more items than the well takes |
-| DRS-9033 | 501 | Report not built | the report uses a visual type the grammar reserves and this server does not build (today only `shape`; the message lists the types that are built) (HTTP 501) |
+| DRS-9033 | 501 | Report not built | the report uses a visual type the grammar reserves and this server does not build (only `shape`; the message lists the types that are built) (HTTP 501) |
 | DRS-9034 | 422 | Report dataset | a report's dataset cannot be found (a catalogue id, a file name such as `growth-basic`, or the dataset's name) or has errors, so the report cannot be drawn (HTTP 422). Open the dataset's page to see its problems |
 | DRS-9035 | 422 | Report state | a visual query names a page, visual or slicer the report lacks, or its state is not valid: a drill path past the last level of the hierarchy, a selection from a visual that is not on the page, dates that are not `yyyy-mm-dd` (HTTP 422) |
 | DRS-9036 | 422 | Theme | a theme item is not valid: its palette is not 3 to 12 `#rrggbb` colours, a colour is not `#rrggbb`, its font family is not one of `sans`, `serif`, `mono`, `system` (nothing is fetched), its size is not 10 to 18, or one of its `visuals:` defaults is a format key the visual family does not take or a value out of range (the format schemas, bi/REPORTS.md › Reports: the YAML, the visuals and how they behave, section 5); on a report, a warning that the theme it names cannot be found: it draws with the default colours (HTTP 422) |
@@ -3266,7 +3265,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-9050 | 422 | Live table | a live table cannot be kept (HTTP 422): it is over an array (`each`: a live table follows whole entities; use `mode: cached`) or its `live:` block is wrong (`rows` a positive number, `age` such as `90s`, `15m`, `2h`). When no running connector serves its kind the query answers `DRS-9026` instead |
 | DRS-9051 | 429 | Live streams | too many live streams are open (HTTP 429), for the server (`drishti.bi.live.max-streams`, 100) or for you (`max-streams-per-user`, 10). Each open live report holds one, a board one per distinct report on it: close a tab or a board. The page says **Disconnected** with the reason |
 | DRS-9052 | 422 | Board invalid | a board is not valid (HTTP 422): not YAML, a bad name or id, a tile off the 12-column grid, an alert threshold that is not `{ op: lt, value: 0 }`, or a tile that names a report you cannot open, a page or visual it does not have, or a slicer. The problem names the path ([README.md](bi/README.md)) |
-| DRS-9053 | 501 | Board not built | a board uses a reserved setting (HTTP 501): `notify`, `notifications`, `subscriptions`. Notifications arrive with distribution (phase 7); a tile only changes colour |
+| DRS-9053 | 501 | Board not built | a board uses a reserved setting (HTTP 501): `notify`, `notifications`, `subscriptions`. A tile's alert only changes its colour; notifications go through [alert rules](#14-alerts-apiv1) |
 | DRS-9060 | 422 | Export failed | an export could not be made (HTTP 422): exports are off (`drishti.distribution.export.enabled`), the format is not `pdf`, `png`, `xlsx` or `csv`, the report or view cannot be read, the file is over `max-bytes` (export one page or visual, or narrow the filters), or it took longer than `timeout`. The message names the setting |
 | DRS-9061 | 422 | Subscription not valid | a subscription is not valid (HTTP 422): a schedule that is not one of `daily`, `weekdays`, `business-days`, `weekly mon HH:MM`, `monthly 1\|last HH:MM` (add `business`), `hourly`, `cron`, `after-load`; a format other than `html`, `pdf`, `xlsx`, `jsonl`; an email address (outside addresses are refused, whatever the settings); a role or another person when you are not a BI author; a target you cannot open yourself; or more than `per-user` subscriptions |
 | DRS-9062 | 422 | Alert not valid | an alert on a number is not valid (HTTP 422): a source that is not `visual`, `dataset` or `field` or lacks its keys; a condition with an `op` that is not `above`, `below`, `between` or `outside` (or `rises`, `falls`, `moves` for a change), a limit that is not a number, a `high` that is not above `value`, a change of zero or less, a `by` that is not `HH:MM`; a trigger with a schedule that is not one of the subscription words, or a `debounce` under `min-debounce`; a severity other than `info`, `warn`, `critical`; a negative hysteresis; **a source you cannot open yourself**; `live` on a source with no live table; email asked and no address on your account (or `drishti.alerts.email` off); more than `per-user` alerts; or alerts off |
@@ -3308,7 +3307,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-9126 | 409 | Breaking change | a breaking change published without a new major version (HTTP 409): a measure, column or relationship removed (by stable id or name), a relationship made inactive, a grain key or a column type changed; or the version goes down. Publish it as the next major (consumers bound to the old major do not move) |
 | DRS-9127 | 422 | Expression | An expression that is not DEL v2 (a construct Python has and DEL refuses, the old syntax once refused), or that does not fit its scope, its types or the function catalogue; a model measure that does not compile ([RACHANA_REFERENCE.md › Rachana-EL expressions](RACHANA_REFERENCE.md#rachana-el-expressions)) |
 | DRS-9128 | — | — | a contract naming a field or measure the model lacks |
-| DRS-9129 | 422 | Later wave | a key or function of a later wave used now: non-empty `calc-groups` or `parameters`, `via:`, a `bridge` role, `many-to-many` or `direction: both`; in an expression `calc`, `share_of`, `parent_of`, `as_of`, balances (`last`, `closing` ...), `fx`, `convert`, `param.x`, `ALL` ([RACHANA_REFERENCE.md › Rachana-EL expressions](RACHANA_REFERENCE.md#rachana-el-expressions) marks each) |
+| DRS-9129 | 422 | Not available | a key or function the model language reserves and this server does not take: non-empty `calc-groups` or `parameters`, `via:`, a `bridge` role, `many-to-many` or `direction: both`; in an expression `calc`, `share_of`, `parent_of`, `as_of`, balances (`last`, `closing` ...), `fx`, `convert`, `param.x`, `ALL` ([RACHANA_REFERENCE.md › Rachana-EL expressions](RACHANA_REFERENCE.md#rachana-el-expressions) marks each) |
 | DRS-9132 | (warning) | Hidden measure still reachable | Check: a measure hidden for some roles reads columns they still see (a default measure or a `define` reaches the number); the message lists the columns to hide too |
 | DRS-9163 | 422 | Not available to your role | A field or measure hidden for the caller's roles (`hidden-for`), on every endpoint (a report keeps this code); its definition, columns and who may see it are never said |
 | DRS-9131 | (warning) | Roles without a rule | Check names the readers of a dataset that no row rule of the model names: they see no rows (`meta.noAccess` in their answers) |
@@ -3323,7 +3322,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-9155 | 422 | Filter | An operator the field's type does not allow, a value of the wrong type, an unknown relative window, a `top` without `n`/`by`, a `having` that is not one number, a drill past the last level |
 | DRS-9156 | 422 | Not reachable | A field, filter or row rule not reachable many-to-one from a measure's fact (with `fix`: fields every fact reaches) |
 | DRS-9157 | 422 | Time | the time (HTTP 422): a window longer than `drishti.bi.mq.max-days`, `live: true` on a model with no live dataset, a sliding window without a history field, an as-of after the current business date |
-| DRS-9158 | 422 | Several currencies | a sum that adds amounts of several currencies in one group (HTTP 422): the message names the groups; add the currency to the fields (each group splits by currency) or filter one currency. `drishti.bi.plan.guards: warn` answers with a warning instead, as W1 did |
+| DRS-9158 | 422 | Several currencies | a sum that adds amounts of several currencies in one group (HTTP 422): the message names the groups; add the currency to the fields (each group splits by currency) or filter one currency. `drishti.bi.plan.guards: warn` answers with a warning instead |
 | DRS-9159 | 422 | Semi-additive | a balance (semi-additive) measure added across several dates, asked with other measures and without the business date as a field (HTTP 422): ask the balance alone (its last date's value, answered with a warning) or group by the business date |
 | DRS-9160 | 422 | Repeats rows | a row extract (`shape: rows`) with fields of two facts (HTTP 422): each row of one would repeat for every row of the other; ask each fact's rows apart |
 | DRS-9161 | 403 | Masked field | A filter, sort or `top` on a field masked for the caller (the body also names `DRS-9021`; `fix` offers the dataset's key) |
@@ -3357,7 +3356,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-9176 | 422 | SQL scope | Another model, a connector, a kind, a file or a URL named (`read_parquet`, `pack.x.y`): one model per statement |
 | DRS-9177 | 422 | SQL time | Two different times in one statement, a time clause outside a `SELECT` over the model's tables, or a date that is not `YYYY-MM-DD` |
 | DRS-9178 | 422 | SQL distinct | `SELECT DISTINCT` without `GROUP BY`: write the `GROUP BY` (the grain changes on purpose, not silently) |
-| DRS-9179 | 422 | SQL shape | A statement the dialect does not take (yet): `SELECT *`, a computed row column, an `OR` across fields in `WHERE`, aggregating answers again, `IN (SELECT ...)`; the message says what to write |
+| DRS-9179 | 422 | SQL shape | A statement the dialect does not take: `SELECT *`, a computed row column, an `OR` across fields in `WHERE`, aggregating answers again, `IN (SELECT ...)`; the message says what to write |
 | DRS-9180 | 404 | No such subscription | no standing query of that id is yours (HTTP 404): it was ended, or dropped after `drishti.bi.mq.idle-close` without a stream reading it |
 | DRS-9181 | 429 | Server subscriptions | the server holds `drishti.bi.mq.max-subscriptions` standing queries (HTTP 429) |
 | DRS-9182 | 429 | Your subscriptions | you hold `drishti.bi.mq.max-subscriptions-per-user` standing queries (HTTP 429): end one (`DELETE /api/v1/bi/mq/subscribe/{id}`) |
@@ -3398,7 +3397,7 @@ unknown `rachana:` version); see [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#pro
 ## Developer: API references
 
 Every programming surface of Drishti in one place: the server's REST API, the renderer's TypeScript API, and the Java and Python API
-references, generated from the code itself. The table above links each one; this page says what each covers and how the references are
+references, generated from the code itself. The table below names each one and says what each covers; the sections after it say how the references are
 made.
 
 ### What each reference covers

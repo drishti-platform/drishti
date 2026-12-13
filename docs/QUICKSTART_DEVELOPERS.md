@@ -96,7 +96,7 @@ cd drishti-platform
 python3 clone_all.py --release <release>         # Windows: py -3.13 clone_all.py --release <release>; --parent <folder> puts them elsewhere
 ```
 
-`--release` is required (a release name from `platform.yaml`; `--develop` clones every repository at `develop` instead, `--develop --branch i10/develop` at another branch). `make_bundle.py` (the
+Choose one of `--release <name>` (a release name from `platform.yaml`), `--develop` (every repository at `develop`; `--develop --branch <branch>` at another branch), `--mirror` (the whole organisation on `main`) or `--application <id>`. `make_bundle.py` (the
 same index repository) makes the ZIP of A from the clones. An application of one field (a module set with its own console part) is its own repository, built on one exact release of this
 framework and installed into a framework folder; it is not part of this one. To work on a branch rather than the tags, clone the repository you change by hand
 into the same folder: `git clone https://github.com/drishti-platform/drishti.git`.

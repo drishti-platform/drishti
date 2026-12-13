@@ -115,10 +115,21 @@ def test_check_reports_old_name(repo):
     assert run(r, t, "--check") == 1
 
 
-def test_collision_is_reported(repo, capsys):
+def test_collision_is_written_with_the_full_name(repo, capsys):
     r, t = repo
     base = "m/src/main/java/" + P.replace(".", "/")
-    w(r, f"{base}/server/Two.java", f"package {P}.server;\nimport {P}.identity.bi.BiStore;\nimport {P}.tables.ItemStore;\nclass Two {{}}\n")
+    w(r, f"{base}/server/Two.java",
+      f"package {P}.server;\nimport {P}.identity.bi.BiStore;\nimport {P}.tables.ItemStore;\nclass Two implements ItemStore {{ BiStore s; /** {{@link BiStore}} */ }}\n")
+    w(r, f"{base}/tables/Same.java", f"package {P}.tables;\nimport {P}.identity.bi.BiStore;\nclass Same {{ BiStore s; ItemStore o; }}\n")
+    w(r, f"{base}/tables/ItemStore.java", f"package {P}.tables;\npublic interface ItemStore {{}}\n")
     subprocess.run(["git", "-C", r, "add", "-A"], check=True)
-    run(r, t)
+    assert run(r, t, "--write") == 0
     assert "COLLISIONS" in capsys.readouterr().out
+    two = read(r, f"{base}/server/Two.java")
+    assert f"import {P}.identity.items.ItemStore;" not in two and f"import {P}.tables.ItemStore;" in two
+    assert f"implements ItemStore {{ {P}.identity.items.ItemStore s;" in two
+    same = read(r, f"{base}/tables/Same.java")
+    assert f"{P}.identity.items.ItemStore s; ItemStore o;" in same and "import " + P + ".identity.items.ItemStore" not in same
+    other = read(r, f"{base}/server/Other.java")                       # no collision: the plain import and the simple name
+    assert f"import {P}.identity.items.ItemStore;" in other and "ItemStore t;" in other
+    assert run(r, t, "--check") == 0

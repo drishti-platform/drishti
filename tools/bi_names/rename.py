@@ -136,6 +136,23 @@ def java_decl(t):
     return m.group(1) if m else None
 
 
+def qualify_collisions(old_text, n, pkg, T, collisions, fname):
+    """A file that sees both the old class and the class its new name collides with (an import of both, or the other's own package): the moved
+    class is written with its full name, its import is dropped, so neither reads as the other. Done before the simple names are renamed."""
+    for old, other in T.collides.items():
+        osn = old.rsplit(".", 1)[1]
+        newfq = T.classes[old]
+        other_pkg = other.rsplit(".", 1)[0]
+        if not re.search(r"(?<![A-Za-z0-9_.$])" + osn + r"(?![A-Za-z0-9_])", old_text):
+            continue
+        if not (re.search(r"\b" + re.escape(other) + r"\b", old_text) or pkg == other_pkg):
+            continue
+        n = re.sub(r"^import\s+" + re.escape(newfq) + r"\s*;[ \t]*\n", "", n, flags=re.M)
+        n = re.sub(r"(?<![A-Za-z0-9_.$])" + osn + r"(?![A-Za-z0-9_])", newfq, n)
+        collisions.append((fname, newfq, other))
+    return n
+
+
 def main():
     return main_args(None)
 
@@ -178,6 +195,7 @@ def main_args(argv):
         if t is None:
             continue
         n = rewrite_text(t, T, stats, f)
+        n = qualify_collisions(t, n, f in old_pkg_of and old_pkg_of[f] or java_decl(t), T, collisions, f)
         n = rename_simple(n, T, stats)
         if f in old_pkg_of:
             op = old_pkg_of[f]
@@ -204,12 +222,6 @@ def main_args(argv):
                 for i, (x, y) in enumerate(zip(t.splitlines(), n.splitlines()), 1):
                     if x != y:
                         hits.append((f, i, x.strip()[:150]))
-    # collisions
-    for old, other in T.collides.items():
-        osn, nsn = old.rsplit(".", 1)[1], T.classes[old].rsplit(".", 1)[1]
-        for f, t in list(java.items()):
-            if re.search(r"\b" + osn + r"\b", t) and re.search(r"\b" + re.escape(other) + r"\b", t):
-                collisions.append((f, nsn, other))
     # 3. moves
     moves = []
     for f, op in old_pkg_of.items():
@@ -247,9 +259,9 @@ def main_args(argv):
         for f, d in stats["unmapped"][:20]:
             print(f"    {f}: {d}")
     if collisions:
-        print(f"  COLLISIONS (a file sees both names; needs a human look): {len(collisions)}")
-        for f, nsn, other in collisions:
-            print(f"    {f}: {nsn} and {other}")
+        print(f"  COLLISIONS (a file sees both names; the moved class is written with its full name): {len(collisions)}")
+        for f, newfq, other in collisions:
+            print(f"    {f}: {newfq} beside {other}")
     if not a.write:
         print("  dry run (use --write to apply)")
         return 1 if stats["unmapped"] else 0

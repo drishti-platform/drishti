@@ -411,7 +411,7 @@ Each row was tried against a scratch server. Points to know:
 * **The cluster launcher takes the same order** (`drishti.py start|stop|status cluster`): for the host, each node's port and each console's
   port, a command-line option (`--host`, `--port NODE=PORT`, repeatable, `--console-port [NAME=]PORT`) beats the environment
   (`DRISHTI_STACK_HOST`, `DRISHTI_STACK_PORT_<NODE>`, `DRISHTI_STACK_CONSOLE_PORT[_<NAME>]`; the name upper-cased, every character that is not a letter or
-  digit an underscore, so `drishti-b` is `DRISHTI_STACK_PORT_DRISHTI_B`), which beats the cluster file (`host:`, `port:`), which beats the default
+  digit an underscore, so `drishti-b` ends in `_DRISHTI_B`), which beats the cluster file (`host:`, `port:`), which beats the default
   (this machine's real address). Nothing is frozen into a generated file: a node's `node.yaml` says
   `advertise-url: http://${DRISHTI_STACK_HOST}:${DRISHTI_PORT}` and its seed file `url: ${DRISHTI_STACK_SEED_URL}`, resolved at every start. Give
   `stop` and `status` the same options as `start`, so they read the same ports.

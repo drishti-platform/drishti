@@ -221,15 +221,13 @@ def main_args(argv):
         nf = f"{m.group(1)}{np_.replace('.', '/')}/{nc}.java"
         if nf != f:
             moves.append((f, nf))
-    # non-java files under an old package path (META-INF/services entries are content; resources by path)
+    # non-java files whose path holds an old name (META-INF/services/<fqcn> file names, resources under a package folder)
     for f in files:
         if skip(f) or f.endswith(".java"):
             continue
-        m = any(r.replace(".", "/") + "/" in f for r in T.roots)
-        if m:
-            nf = rewrite_text(f, T, stats, f)
-            if nf != f:
-                moves.append((f, nf))
+        nf = rewrite_text(f, T, {"tokens": 0, "simple": 0, "unmapped": []}, f)   # the path itself: a folder or a file named by the old name
+        if nf != f:
+            moves.append((f, nf))
     # report
     ext = {}
     for f in new_text:

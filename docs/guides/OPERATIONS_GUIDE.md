@@ -2802,7 +2802,7 @@ Run it from cron as the `drishti` user (`30 1 * * * /opt/drishti/backup.sh`) and
 2. Move the damaged folders aside: `mv data/identity data/identity.broken`.
 3. Unpack: `tar xzf /backup/drishti/drishti-20261001-0130.tgz -C /opt/drishti`; with SQLite, `mv data/identity/backup.db data/identity/drishti.db`.
 4. `sudo chown -R drishti:drishti /opt/drishti/data` and start the server.
-5. Check: sign in as an administrator and open **Admin → Users** and **Admin → Audit**: the users and recent events are there.
+5. Check: sign in as an administrator and open **Admin → Users** and **Admin → Audit log**: the users and recent events are there.
 
 ## 18. Upgrades and rollback
 
@@ -3050,8 +3050,7 @@ back. Several console processes behind a load balancer and further tabs never ti
 - **D. The JVM**: `JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseZGC -XX:+ZGenerational" java -jar drishti-server-*-exec.jar`.
 - **E. Sticky sessions or the relay** for several console processes: `ip_hash;` in nginx's console `upstream`, or the cross-host relay ([5.6](#56-the-consoles-worker-processes)).
 
-**Verify.** Within one 30 s window `p99Ms` is below 40; on `TRD 1000001` the Live button glows without an amber ring and `MTM (USD)` changes every few
-hundred milliseconds; the metric stays below 40 for the next hour.
+**Verify.** Within one 30 s window `p99Ms` is below 40; on a live view the Live button glows without an amber ring and its values change as the source ticks; the metric stays below 40 for the next hour.
 
 ### 20.4 Users cannot sign in
 
@@ -3402,7 +3401,7 @@ codes whose cause or fix needs more than the meaning.
 |---|---|
 | `DRS-1011` | a kind is routed to a connector that has no file in `config/connectors/` (HTTP 404): the pack names a connector nobody defined, or its file was deleted. Create it in Admin → Connectors (the Create link on Admin → Packs → Data source pre-fills it from the template) or `drishti.py connector apply NAME.yaml`; the pack loads and Health shows `connectorsNotConfigured` |
 | `DRS-1012` | history queries: the kind keeps no daily history here (`history: {<kind>: {enabled: false}}`, `drishti.history.enabled` off, or only today's data and no `series:`). Route the kind to a dated store or add `series:` |
-| `DRS-1013` | history queries: no data in the range: widen it (`TRD X 3M`) or move the date |
+| `DRS-1013` | history queries: no data in the range: widen it (for example `CRV CRV-USD-OIS 3M`) or move the date |
 | `DRS-1014` | history queries: the connector did not answer within `drishti.history.timeout` (10 s), or `max-concurrent` history requests ran: a shorter range, or raise `timeout` and look at the connector |
 | `DRS-1015` | the connector of the kind is restarting (its file changed, a retry) and was not back within 30 s (`503`): Admin → Connectors shows why the start is slow or failed |
 | `DRS-1039` | a call into a module's code ended with an error of the Java runtime (HTTP 500: a class that does not link, a stack overflow): that call failed and the module call guard counted it. Repeated faults take the surface out (`DRS-1050`); the module's vendor needs the stack trace in the server log |

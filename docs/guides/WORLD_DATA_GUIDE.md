@@ -347,48 +347,27 @@ private-credit funds without a ticker are skipped. `--scope FUNDS:<n>` takes mor
 
 ### 15. The refresh script
 
-`drishti.py feed run funds` (with `python tools/drishti.py feed run funds` on Linux and macOS) takes the same commands and
-options as every public-data script: `status`, `refresh --dry-run`, `refresh [SOURCE ...]`, with `--since YEAR`, `--years N`,
-`--scope FUNDS:<n>,HOLDINGS:<n>`, `--offline`, `--cache DIR`, `--max-age HOURS` (a week by default), `--pause`, `--no-check`,
-`--into-pack`.
-
-On Linux and macOS:
+`python3 tools/drishti.py feed run funds` (on Windows `py -3.13 tools\drishti.py feed run funds`) takes the options of every feed
+(section 19.3): `--dry-run`, `--snapshot`, `--offline`, `--since YYYY-MM-DD`, `--load`, `--lake`, `--set`, `--internal-ok`. The options
+of the funds source itself go after `--`: source names (`tickers`, `nasdaq`, `nport`, `ncen`, `rr`, `gleif`), `--since YEAR`,
+`--years N`, `--scope FUNDS:<n>,HOLDINGS:<n>`, `--cache DIR`, `--max-age HOURS` (a week by default), `--pause`, `--no-check`,
+`--into-pack`. `feed status funds` prints the last runs of the feed from its ledger (last success, rows, failures).
 
 ```bash
-python tools/drishti.py feed run funds status                                # offline: the committed funds, each source's licence, last refresh, cache size
-python tools/drishti.py feed run funds --dry-run                     # the quarters and files a refresh would fetch; changes nothing
-python tools/drishti.py feed run funds --snapshot                               # download (about 700 MB the first time), build, check
-python tools/drishti.py feed run funds --snapshot --offline                     # rebuild from the downloads only
-python tools/drishti.py feed run funds --snapshot ncen rr --since 2025          # every census and summary quarter since 2025
-python tools/drishti.py feed run funds --snapshot --scope FUNDS:300,HOLDINGS:1000   # a wider build in <data>/datafeeds/sources/funds
-python3 tools/drishti.py lake demo                              # then rebuild the lake
-```
-
-```text
-$ python tools/drishti.py feed run funds status
-committed pack: 200 funds in 5 parts, data retrieved 2026-10-26
-SOURCE   LICENCE                                           USE          LAST REFRESHED       CACHED
-tickers  Public domain (U.S. Government work); SEC fair a  committable  2026-10-26T19:37:15  1.7 MB
-nasdaq   Public symbol directory files (Nasdaq Trader)     committable  2026-10-26T19:37:15  871.4 KB
-nport    Public domain (U.S. Government work); SEC fair a  committable  2026-10-26T19:12:40  441.0 MB
-ncen     Public domain (U.S. Government work); SEC fair a  committable  2026-10-26T19:37:15  36.4 MB
-rr       Public domain (U.S. Government work); SEC fair a  committable  2026-10-26T19:37:15  187.4 MB
-gleif    CC0 1.0                                           committable  2026-10-26T19:37:15  23.4 MB
-```
-
-On Windows (from the repository folder; the console's Python, nothing else to install):
-
-```powershell
-py -3.13 tools\drishti.py feed status funds
-py -3.13 tools\drishti.py feed run funds --dry-run
-py -3.13 tools\drishti.py feed run funds
-py -3.13 tools\drishti.py lake demo-all --only funds
+python3 tools/drishti.py feed status funds                                   # its last runs: last success, rows, failures
+python3 tools/drishti.py feed run funds --dry-run                            # the quarters and files a refresh would fetch; changes nothing
+python3 tools/drishti.py feed run funds --snapshot                           # download (about 700 MB the first time), build, check
+python3 tools/drishti.py feed run funds --snapshot --offline                 # rebuild from the downloads only
+python3 tools/drishti.py feed run funds --snapshot -- ncen rr --since 2025   # every census and summary quarter since 2025
+python3 tools/drishti.py feed run funds --snapshot -- --scope FUNDS:300,HOLDINGS:1000   # a wider build in <data>/datafeeds/sources/funds
+python3 tools/drishti.py lake demo                                           # then rebuild the lake
 ```
 
 The dry run names every request and writes nothing:
 
 ```text
-$ python tools/drishti.py feed run funds --dry-run
+$ python3 tools/drishti.py feed run funds --dry-run
+dry run: feed funds (US funds and ETFs from SEC Form N-PORT and N-CEN), business date ..., window ..., datasets fund, fund-holder, index-funds -> lake capitalmarket by java
 dry run: funds, sources tickers, nasdaq, nport, ncen, rr, gleif
   tickers (Public domain (U.S. Government work); SEC fair access policy; committable): 2 request(s), cache <data>/datafeeds/sources/cache/funds
     https://www.sec.gov/files/company_tickers_mf.json
@@ -410,11 +389,11 @@ repository's git-ignored `data/`), each recorded in `cache-index.json` with its 
 ### 16. The gzipped snapshot and offline use
 
 The committed data is small and gzipped, so a clone (and a Windows checkout) stays light: `data/testdata/funds/fund/fund.tar` holds five
-parts of about 1 MB (`fund/2026-10-26/snapshot.part-01.jsonl.gz` to `part-05`: a tar of date folders, the load rules' form for a date in
-several files), `fund-holder/` and `index-funds/` one file each (`fund-holder.2026-10-26.jsonl.gz`), **5.6 MB in all**. The downloads
+parts of about 1 MB (`fund/<date>/snapshot.part-01.jsonl.gz` to `part-05`: a tar of date folders, the load rules' form for a date in
+several files), `fund-holder/fund-holder.tar` the same for the holders, and `index-funds/` one file, **about 6.6 MB in all**. The downloads
 (about 700 MB) never enter git.
 
-Offline, nothing is fetched: `python3 tools/drishti.py lake demo` builds the three tables from the committed snapshot (86 tables in the whole demo lake), and the server reads them with offline mode on. `refresh --offline` rebuilds the pack from the downloads already in
+Offline, nothing is fetched: `python3 tools/drishti.py lake demo` builds the three tables from the committed snapshot (120 tables in the whole demo lake), and the server reads them with offline mode on. `feed run funds --snapshot --offline` rebuilds the pack from the downloads already in
 the cache; without them, `python3 tools/packgen/funds/make.py --check` checks the committed snapshot against what it derives (the
 samples, README, glossary and guide).
 
@@ -1000,8 +979,7 @@ python3 -m pytest tools/loaders/common/tests/test_live.py --live -k gleif       
 | official-news | `BOE`, `OSFI`, `GAZETTE1`, `GAZETTE2` | the Bank of England's and OSFI's news, the Canada Gazette Parts I and II (RSS) | non-commercial or internal use only without permission | **internal only** |
 | gdelt-events | `gdelt` | GDELT 1.0 daily event files, `https://data.gdeltproject.org/events/` | GDELT terms: free for any use with a citation | redistributable, with attribution |
 
-A new pack built on external data adds its rows here and a section of its own in section 15 (the funds pack, SEC N-PORT and N-CEN, came
-this way). The market_data pack's committed samples and test data are synthetic: its official sources are optional and
+A new pack built on external data adds its rows here and a section of its own in section 19.15. The market_data pack's committed samples and test data are synthetic: its official sources are optional and
 always go to the data folder. Every other pack (core, compute-demo) holds synthetic data only, and has no external source.
 
 ### 19.12 A source's own options
@@ -1329,8 +1307,8 @@ about 260 Factbook files, and takes 10 to 20 minutes at the default pause; the W
 
 ###### Refreshing
 
-The everyday way is the pack's data feed, `drishti.py feed run world-economy` (status, dry run, `--years`, `--scope`,
-the internal-only rule for the IMF data, Windows wrappers): see this document. It runs the commands below for you.
+The everyday way is the pack's data feed, `drishti.py feed run world-economy` (section 19.15: dry run, `--snapshot`, the source options
+after `--`, the internal-only rule for the IMF data). It runs the commands below for you.
 
 ```
 python3 tools/realdata/realdata.py all --refresh      # download again, normalise, regenerate glossary, packs, tests and guide tables
@@ -1559,7 +1537,7 @@ one at a time.
 **The downloads are large** (an N-PORT quarter is about 450 MB, four quarters of risk/return summaries about 200 MB, N-CEN 6 to 16 MB
 a quarter) and stay in `<data>/datafeeds/sources/cache/funds`, never in git; a file younger than `--max-age` hours (a week by default) is
 reused. **Where `--snapshot` writes:** the committed snapshot, gzipped JSON Lines under `data/testdata/funds/<kind>/` (the fund kind
-in parts of about 1.2 MB, 5.5 MB in all), listed in `data/testdata/testdata.yaml` and served from the demo lake by the pack's Delta
+in parts of about 1 MB, about 6.6 MB in all with the holders), listed in `data/testdata/testdata.yaml` and served from the demo lake by the pack's Delta
 connector `funds-store`; `samples/`, the README, the guide and the glossary (`config/about.yaml`) of `modules/external_data/packs/funds`. Rebuild
 the demo lake after it: `python3 tools/drishti.py lake demo`. A plain `feed run funds` loads the same kinds into `capitalmarket`.
 
@@ -1842,9 +1820,7 @@ date 2026-11-06 with a narrower selection, `selection.yaml`):
 
 ### 20.10 Later sources
 
-Agreed with the owner, not built yet: the IMF (internal only), the UN SDG and population data, ECB and Bank of England statistics, the BIS,
-the BLS, BEA and Census, Eurostat, US Treasury Fiscal Data, USAspending, FDIC and FFIEC, OSFI's returns, the CFPB. Each joins as a feed of
-an existing pack (national statistics, central banks) or a new pack of the module, with its licence recorded the same way.
+Further public-sector sources are not built; they are listed in [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md).
 
 ## 21. Worked example: from a feed to a screen
 
@@ -2010,9 +1986,9 @@ On Windows `py -3.13 tools\drishti.py feed run funds` takes the same arguments. 
 
 ## The gleif pack
 
-Legal Entity Identifiers (LEI) and **who owns whom**, from GLEIF: 9,937 legal entities in 590 ownership groups across
-133 countries, retrieved from GLEIF's golden copy of 2026-10-25. The groups are those of the us-equities companies (their
-ultimate parent with every entity it consolidates) and of 107 large financial institutions: the FSB's global systemically
+Legal Entity Identifiers (LEI) and **who owns whom**, from GLEIF: 10,207 legal entities in 635 ownership groups across
+133 countries, retrieved from GLEIF on 2026-11-27. The groups are those of the us-equities companies (their
+ultimate parent with every entity it consolidates) and of large financial institutions: the FSB's global systemically
 important banks, other large banks, insurers, asset managers and market infrastructures. Everything is published data under
 **CC0**, not samples.
 
@@ -2037,14 +2013,14 @@ A bare LEI (twenty characters) opens its entity.
 
 | Kind | Documents | What one holds |
 |---|---|---|
-| [`lei-entity`](../contracts/packs/gleif.md#example-gleif-lei-entity) ([contract](../contracts/packs/gleif.md#lei-lei-legal-entity-lei-entity)) | 9,937 | legal name and other names, legal form (ELF), category, jurisdiction, legal and headquarters addresses, entity and registration status, created, first registered, last updated, next renewal (late renewals flagged), the managing LOU, BICs, the ISIN count, OpenCorporates id, the direct and ultimate parent, the parents chain, the direct children, reporting exceptions |
-| [`lei-relationship`](../contracts/packs/gleif.md#example-gleif-lei-relationship) ([contract](../contracts/packs/gleif.md#leir-lei-parent-relationship-lei-relationship)) | 9,347 | one consolidation relationship of an entity to its direct parent (or, when none is in the pack, its ultimate parent): status, relationship and accounting periods, accounting standard, the record's registration and renewal |
-| `lei-group` | computed (590 and `ALL`) | an ultimate parent with its tree (a tree table), every member, counts by country and legal form; `ALL` lists the groups. Computed from the entities when asked by the derived connector `gleif-groupings`: nothing is stored |
+| [`lei-entity`](../contracts/packs/gleif.md#example-gleif-lei-entity) ([contract](../contracts/packs/gleif.md#lei-lei-legal-entity-lei-entity)) | 10,207 | legal name and other names, legal form (ELF), category, jurisdiction, legal and headquarters addresses, entity and registration status, created, first registered, last updated, next renewal (late renewals flagged), the managing LOU, BICs, the ISIN count, OpenCorporates id, the direct and ultimate parent, the parents chain, the direct children, reporting exceptions |
+| [`lei-relationship`](../contracts/packs/gleif.md#example-gleif-lei-relationship) ([contract](../contracts/packs/gleif.md#leir-lei-parent-relationship-lei-relationship)) | 9,572 | one consolidation relationship of an entity to its direct parent (or, when none is in the pack, its ultimate parent): status, relationship and accounting periods, accounting standard, the record's registration and renewal |
+| `lei-group` | computed (635 and `ALL`) | an ultimate parent with its tree (a tree table), every member, counts by country and legal form; `ALL` lists the groups. Computed from the entities when asked by the derived connector `gleif-groupings`: nothing is stored |
 | `lei-country` | computed (133 and `ALL`) | the entities of one legal-address country, the groups present, legal forms and cities; `ALL` lists the countries. Computed like the groups |
-| [`lei-mapping`](../contracts/packs/gleif.md#example-gleif-lei-mapping) ([contract](../contracts/packs/gleif.md#leim-isin-or-bic-to-lei-lei-mapping)) | 3,381 | an identifier and its LEI: every BIC and MIC of the entities, and up to 5 ISINs of each seed entity |
+| [`lei-mapping`](../contracts/packs/gleif.md#example-gleif-lei-mapping) ([contract](../contracts/packs/gleif.md#leim-isin-or-bic-to-lei-lei-mapping)) | 3,514 | an identifier and its LEI: every BIC and MIC of the entities, and up to 5 ISINs of each seed entity |
 
-**The cap.** The committed data keeps at most 50 entities a group, the nearest levels first (the size of the snapshot); 86 groups are
-larger in GLEIF and their page says so (`MEMBERS_IN_GLEIF`, from the ultimate parent's `GLEIF_GROUP_SIZE`). The computation itself has no
+**The cap.** The committed data keeps at most 50 entities a group, the nearest levels first (the size of the snapshot); a group that is
+larger in GLEIF says so on its page (`MEMBERS_IN_GLEIF`, from the ultimate parent's `GLEIF_GROUP_SIZE`). The computation itself has no
 cap: a group page counts and lists every entity of the group the lake holds. The formulas are in
 [README.md](bi/README.md). A wider build of any group goes to the data folder (*Refreshing the data*). The groups are built from the
 consolidation relationships only (`IS_DIRECTLY_CONSOLIDATED_BY`, `IS_ULTIMATELY_CONSOLIDATED_BY`); fund management, sub-fund, feeder
@@ -2059,9 +2035,7 @@ the level and the LEI. A group's **tree** (`TREE`, F2) branches, so it opens as 
 the ancestors of a match), with **Org chart** a click away. A relationship (`LEIR`) is one child and one parent, shown as the pair.
 
 **Late renewal.** An LEI must be renewed every year. A registration whose next renewal date has passed, or which GLEIF lists as
-`LAPSED`, is flagged *Late* on its page, in its group and in its country; 2,288 of the pack's entities are late today.
-
-Segments of the groups: US equities 485, Bank 66, G-SIB 17, Insurer 16, Asset manager 7, Market infrastructure 4.
+`LAPSED`, is flagged *Late* on its page, in its group and in its country; 2,353 of the pack's entities are late.
 
 **Where the data lives.** The documents are committed as Drishti's standard test data: one gzipped JSON Lines snapshot per
 kind, `data/testdata/gleif/<kind>/<kind>.<date>.jsonl.gz`, listed in `data/testdata/testdata.yaml`. `python3 tools/drishti.py lake demo`
@@ -2074,7 +2048,7 @@ README.
 
 An entity links to its direct and ultimate parent, its group, its country, its parent relationship (F7) and its identifiers; a relationship to
 its child, parent and group; a group to its ultimate parent's entity and its country; an identifier to its entity. With the
-`us-equities` pack on, an entity whose LEI is a us-equities company's links to the company (`486` do), and the company's page links
+`us-equities` pack on, an entity whose LEI is a us-equities company's links to the company, and the company's page links
 back to the LEI record (its LEI in the key facts, and F5). A `core` legal entity or counterparty whose LEI matches links too
 (0 today: core's entities are fictitious).
 
@@ -2087,7 +2061,7 @@ back to the LEI record (its LEI in the key facts, and F5). A `core` legal entity
 | GLEIF mapping files (`mapping.gleif.org`): BIC, ISIN, MIC, OpenCorporates to LEI | identifiers of the entities | CC0 1.0 (BIC mapping with SWIFT, ISIN with ANNA) |
 
 GLEIF publishes the LEI data free of charge under CC0 1.0: anyone may use it without restriction. **Attribution is appreciated**:
-"Source: GLEIF, the Global Legal Entity Identifier Foundation, LEI data, retrieved 2026-10-25"
+"Source: GLEIF, the Global Legal Entity Identifier Foundation, LEI data, retrieved 2026-11-27"
 ([GLEIF's terms](https://www.gleif.org/en/meta/lei-data-terms-of-use)).
 
 ### Refreshing the data
@@ -2125,7 +2099,7 @@ Every kind's data contract and example, where its data comes from (an external s
 The **200 largest US mutual funds and ETFs by net assets** with their holdings, from SEC public data: each fund's Form N-PORT
 report (holdings with CUSIP, ISIN and LEI, derivatives and their counterparties, three months of flows and returns), its Form N-CEN
 census (ETF facts, adviser, custodian, auditor, authorised participants) and its prospectus risk/return summary (expense ratio,
-turnover, calendar-year returns). Everything is published data retrieved on 2026-10-26; the N-PORT reports are dated 2026-05-31 to 2026-07-31.
+turnover, calendar-year returns). Everything is published data retrieved on 2026-11-27; the N-PORT reports are dated 2026-05-31 to 2026-07-31.
 No prices or NAV history. The full guide, with the data contract of every kind and where the data comes from, is
 `docs/guides/WORLD_DATA_GUIDE.md`; the worked example (section 21) walks through it.
 
@@ -2151,12 +2125,12 @@ With `us-equities` on, a company page (`USEQ AAPL`) has the tabs **Held by funds
 |---|---|---|
 | `fund` | 200 | identity and share classes, census facts, fees and returns, flows, concentration, holdings by asset type, issuer type, country and SIC division, derivatives and counterparties, the 600 largest holdings (with the totals of the rest), the fund against its index |
 | `fund-holder` | 2,454 | one us-equities company: every fund that holds it, its weight, value and shares in each |
-| `index-funds` | 3 | one us-equities index: the funds that track it, with net assets, expense ratio and active share |
+| `index-funds` | 4 | one us-equities index: the funds that track it, with net assets, expense ratio and active share |
 
 Holdings kept: 73,577 of 411,796 (a fund keeps its 600 largest; the reverse look-through counts every one). Funds by type: Mutual fund 117, ETF 50, Mutual fund with an ETF share class 31, ETF (unit investment trust) 2.
 
 **Where the data lives.** The documents are committed as Drishti's standard test data, gzipped JSON Lines under
-`data/testdata/funds/<kind>/` (the fund kind in parts of about 1.2 MB, 5.7 MB in all), listed in `data/testdata/testdata.yaml`.
+`data/testdata/funds/<kind>/` (the fund kind in parts of about 1 MB, about 6.6 MB in all with the holders), listed in `data/testdata/testdata.yaml`.
 `python3 tools/drishti.py lake demo` (or `python3 tools/drishti.py lake demo-all`) builds them into the demo lake and the pack's Delta
 connector `funds-store` serves them; nothing is served by the demo connector. `samples/` keeps a few reference documents.
 
@@ -2325,7 +2299,7 @@ them daily into the `worldlake` lake.
 | `CBNK <GO>` | the pack's overview |
 
 **FRED needs a free API key**: register at https://fred.stlouisfed.org/docs/api/api_key.html and set `DRISHTI_FRED_API_KEY` where the feed
-runs (never in a file). Without it the feed exits 3 and says so; the Bank of Canada's series need no key. The series are the feed's
+runs (never in a file). Without it the feed leaves the FRED series out, says so in its log, and loads the Bank of Canada's, which needs no key. The series are the feed's
 selection (`config/feeds/central-banks.yaml`); a series of FRED with a third-party copyright needs its own internal-only flag there. The
 feeds and their licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
 
@@ -2363,8 +2337,7 @@ Every kind's data contract and example, where its data comes from (an external s
 | `STCAN <GO>` | the pack's overview |
 
 A vector is one series of one table; the vectors pulled are the feed's selection (`config/feeds/national-statistics.yaml`), one line each
-with its title, unit and topic. Other national statistical offices (the BLS, the BEA, Eurostat, the ONS) join as later feeds of the same
-pack. The feeds and their licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
+with its title, unit and topic. The feeds and their licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
 
 ### Data retrieval
 
@@ -2570,7 +2543,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 Real public economic data for about 200 economies: output, growth, prices, jobs, debt and external balance (World Bank, IMF, CIA World Factbook), IMF forecasts, and World Bank regions and income groups; and governments and societies: government type, office holders, elections, parties with seats, and social and governance indicators (CIA World Factbook, World Bank, UNDP).
 
-The figures are published data, not samples: World Bank World Development Indicators (CC BY 4.0), the IMF World Economic Outlook (reuse with attribution), and the CIA World Factbook (public domain). Every document names its source, dataset, retrieval date and licence in its Data source panel. An economy links to its region and income group, labour market, fiscal position, IMF forecast and its headline indicators; the groups link back to their economies. Refresh with `tools/realdata/realdata.py` (see docs/guides/DATA_GUIDE.md). The IMF figures (the forecasts, and the debt and net lending behind each fiscal position) are for **internal demonstrations only**: the IMF requires its permission for commercial use, so raise it before any client or external use (docs/guides/DATA_GUIDE.md, licence note).
+The figures are published data, not samples: World Bank World Development Indicators (CC BY 4.0), the IMF World Economic Outlook (reuse with attribution), and the CIA World Factbook (public domain). Every document names its source, dataset, retrieval date and licence in its Data source panel. An economy links to its region and income group, labour market, fiscal position, IMF forecast and its headline indicators; the groups link back to their economies. Refresh with `tools/realdata/realdata.py` (see docs/guides/WORLD_DATA_GUIDE.md). The IMF figures (the forecasts, and the debt and net lending behind each fiscal position) are for **internal demonstrations only**: the IMF requires its permission for commercial use, so raise it before any client or external use (docs/guides/WORLD_DATA_GUIDE.md, licence note).
 
 The data is published data, not samples: the CIA World Factbook (public domain) for governments, office holders, elections and parties, the World Bank World Development Indicators and Worldwide Governance Indicators (CC BY 4.0), and the UNDP Human Development Index (CC BY 3.0 IGO). Texts are shown as the sources publish them; every document names its source, dataset, retrieval date and licence in its Data source panel. Opinion polls and bills have no open global dataset, so this pack has no such kinds. A jurisdiction's page opens with a map: the country is highlighted on the world and a click on any other country opens that country's page (a country the pack holds no jurisdiction for is not clickable and says so on hover); the shapes ship with the console, nothing is fetched from the internet. Refresh with `tools/realdata/realdata.py` (see docs/guides/WORLD_DATA_GUIDE.md).
 

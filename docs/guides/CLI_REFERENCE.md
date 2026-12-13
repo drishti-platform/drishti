@@ -181,7 +181,7 @@ root or set `DRISHTI_DELTA_ROOT`, switch the pack on with `DRISHTI_PACKS`". New 
 
 Run the program from the repository root, or from anywhere with its path, with the Python you run Drishti with (its libraries,
 PyYAML, deltalake and pyarrow among them, installed with the two pip commands; `setup` checks them). Many examples write
-`python3 tools/drishti.py`: any Python 3.10+ with PyYAML runs every command that does not write a Delta lake; `drishti.py` in the
+`python3 tools/drishti.py`: any Python 3.11+ with PyYAML runs every command that does not write a Delta lake; `drishti.py` in the
 output is the same program.
 
 **`drishti.py --help`** (captured on a fresh clone)
@@ -231,10 +231,11 @@ positional arguments:
                 warnings, connector writes)
     approvals   approvals: the one queue of four-eyes items (list, show,
                 approve, reject, withdraw, ask)
-    pivot       pivot: any table as a pivot computed by the server:
+    pivot       pivot: any table or VaR as a pivot computed by the server:
                 run, estimate, export, saved views
     admin       Administration over REST (administrators): the capacity
                 planner, the compute engines
+    cluster     A cluster's operations: the rolling upgrade
     dataload    dataload status|run|retry|ready|undo: the data inbox (files
                 dropped in <data>/dataload/inbox, loaded into the lake)
     feed        feed list|run|status|schedule: pull external data (GLEIF, SEC,
@@ -259,13 +260,13 @@ positional arguments:
                 (never by name)
     node        node drain|undrain|status|wait-ready: one server's drain
                 before a stop and its readiness (CLUSTER_GUIDE.md 4.6)
-    upgrade     upgrade check <new-release-dir>: read-only; what to do before
-                switching to a new release (Python pins, settings keys,
-                modules)
     launchers   launchers [--check|--machine|--list|--run NAME]: the IDE
                 launchers and IDE_GUIDE section 4 from
                 tools/launch/launchers.yaml; this machine's JVM arguments
                 files
+    upgrade     upgrade check <new-release-dir>: read-only; what to do before
+                switching to a new release (Python pins, settings keys,
+                modules)
     status      status: the resolved home, data, modules and java; then every
                 process started with drishti.py start
     lake        Delta lakes: build one from a large JSON export (memory flat,
@@ -290,15 +291,15 @@ recipes and real output is docs/guides/CLI_REFERENCE.md.
 
 Exit codes: 0 ok, 1 problems found (a failing check, a server that said no, an unreachable server), 2 usage (a bad option,
 a missing file or jar). Commands that talk to a server read it from --server, DRISHTI_SERVER or the settings file
-(console.backend.url, or a profile's server.port); with none named they refuse (there is no default server). The token comes
-from DRISHTI_TOKEN or --token-file and is never printed.
+(console.backend.url, or a profile's server.port); none named: they refuse, there is no default server. The token comes from
+DRISHTI_TOKEN or --token-file and is never printed.
 ```
 
 ## 2. Install and prerequisites
 
 | You need | For | How to check |
 |---|---|---|
-| Python 3.13 | everything | `python3 --version` |
+| Python 3.11 or newer (the release is tested on 3.13) | everything | `python3 --version` |
 | PyYAML | `pack`, `data ingest`, `design create --from-sutra` | `python3 -c "import yaml"` |
 | `deltalake` and `pyarrow` | `data ingest --store delta`, `pack new --lake` | only when you write a Delta lake |
 | JDK 21 or newer | `sutra`, `pack new`, `pack check`, `pack about-check` | `java -version` (the tool prefers `drishti.java.home` of the settings file, then `JAVA_HOME`, then `/usr/lib/jvm/java-21-openjdk-amd64`, then `java`) |
@@ -317,7 +318,7 @@ python3 tools/drishti.py setup            # Windows: py -3.13 tools\drishti.py s
 python3 tools/drishti.py --help
 ```
 
-Run the program from the repository root, or from anywhere with its path, with that Python. Many examples write `python3 tools/drishti.py`: any Python 3.10+ with PyYAML runs every command that
+Run the program from the repository root, or from anywhere with its path, with that Python. Many examples write `python3 tools/drishti.py`: any Python 3.11+ with PyYAML runs every command that
 does not write a Delta lake; `drishti.py` in the output is the same program. The shell tools under `tools/` are bash; the Python commands (`tools/drishti.py`, `drishti.py cluster roll`) run on every system.
 
 The Java commands (`sutra`, `pack check`, `tables` and Drishti Lake's loader) run from the server's exec jar, found as `--jar`,
@@ -374,7 +375,7 @@ The token comes from `--token-file` (the file's text, trimmed), else the `DRISHT
 | The server | What to send |
 |---|---|
 | sign-in **off** (the default for local development) | nothing, or `--user NAME` (header `X-Drishti-User`) to be a named user. Every role is granted. |
-| sign-in **on** | a **signed token** whose `sub` is you and whose `roles` carry what you need; see [API_REFERENCE.md](API_REFERENCE.md) ("Security on" and "Minting a token for a script"). |
+| sign-in **on** | a **signed token** whose `sub` is you and whose `roles` carry what you need; see [API_REFERENCE.md](API_REFERENCE.md) (the Security section and section 28, personal API tokens). |
 
 **Personal API tokens (`drk_…`, from My account → API tokens) read by default, and write only with a scope.** A token made
 without scopes only reads: it is enough for `server health`, `server packs list`, `design list|get|proposals` and
@@ -403,7 +404,7 @@ drishti design propose my-design --server https://drishti.example.org:18480 --to
 ```
 
 Without the scope the server answers `403 DRS-5002 this token lacks the scope design:write`. Rotate by making a new token
-and revoking the old one. A signed token (API_GUIDE "Minting a token for a script") works too.
+and revoking the old one. A signed token ([API_REFERENCE.md section 28](API_REFERENCE.md#28-personal-api-tokens)) works too.
 
 **Permissions follow the screens.** The command line asks the same endpoints the screens do, so it can do exactly what you
 could do there and nothing more:
@@ -471,7 +472,7 @@ python3 tools/drishti.py sutra design docs/guides/examples/pack/helpdesk/tests/t
       "type" : "string",
       "x-drishti" : {
         "role" : "link",
-        "reason" : "every value is the id of a ticket",
+        "reason" : "field 'TICKET_ID' refers to ticket in the packs' catalogue",
         "kind" : "ticket"
       }
     },
@@ -492,12 +493,12 @@ python3 tools/drishti.py sutra design docs/guides/examples/pack/helpdesk/tests/t
 ```
 
 ```text
-rachana: 1.2
+rachana: 1
 sutra: ticket-auto
 version: 1
 description: Drafted by auto-design from 2 samples. Edit freely.
 match: { kind: ticket, priority: 1 }
-title: { pill: "Ticket · ${$.PRIORITY}", id: "'ticket'", with: "link($.TICKET_ID, 'ticket')" }
+title: { pill: "Ticket · ${$.PRIORITY}", id: "$.TICKET_ID", with: "link($.CLIENT, 'client')" }
 strip:
   - { label: "Status", bind: "$.STATUS", tone: "status" }
   - { label: "Client name", bind: "$.CLIENT_NAME" }
@@ -586,10 +587,10 @@ It needs the built server jar (`./mvnw package -DskipTests`) and a JDK 21: all g
 
 ### A Sutra of an unsupported language level
 
-Drishti runs Rachana language level 1.2, the one level of Rachana 1.x, and every Sutra it ships declares `rachana: 1.2`. A Sutra that
+A Sutra names its language level in its first key, `rachana:` (`rachana: 1` names the major only and reads at the oldest level of the
+major). The tools read at every level the runtime implements, 1.2 up to the newest; a Sutra that
 declares an earlier level (`rachana: 1.0` or `rachana: 1.1`) is refused with `DRS-2009`, whose words name the tool that moves it:
-Rachana 0.12's `rachana upgrade` (the same meaning at 1.2; every place to review is listed). Move a Sutra and the fragments it uses
-together, then `sutra lint` reads it here.
+Rachana's `rachana upgrade`. Move a Sutra and the fragments it uses together, then `sutra lint` reads it here.
 
 ### Testing Sutras: `expect.yaml`, the tests convention and CI
 
@@ -776,7 +777,7 @@ whose file is one business day and carries no date field, build the lake with [`
 
 Try it without touching anything of yours: `export DRISHTI_DELTA_ROOT=<this folder>/data/delta`, then `python3 tools/drishti.py start server --packs curves --server-arg=--drishti.packs.dir=<this folder>/pack` (the lines of step 3 of its `README.txt`), then
 `curl 'http://localhost:18974/api/v1/views/ir-curve/<an id>?asOf=<a date>'`. Documents of another day are added with `data ingest`
-(default mode `overwrite-dates`) into the same `data/delta`. Exit codes: 0 made and both checks passed, 1 made but a check failed
+(add `--mode overwrite-dates` to replace a day you load again; the default `append` adds) into the same `data/delta`. Exit codes: 0 made and both checks passed, 1 made but a check failed
 (the folder is still written), 2 usage (no unique key, a missing field, `--out` exists without `--force`).
 
 ### `pack new`: a complete pack from JSON Lines
@@ -1019,7 +1020,8 @@ pack is *ours*, the fresh generation is *theirs* (`tools/packregen.py`). Commit 
 | a group or file that is new | `add` |
 | no longer generated, you never edited it | `remove`; edited: `stale`, kept and listed |
 | both changed, in different places | `merge`: a line-level three-way merge (difflib), written |
-| both changed the same lines | `conflict`: both texts in the file between `| you deleted a file the generator still makes | `deleted`: it stays deleted |
+| both changed the same lines | `conflict`: both texts in the file between conflict markers (`<<<<<<< yours (the pack)`, `=======`, `>>>>>>> regenerated from the new data`), exit 1 |
+| you deleted a file the generator still makes | `deleted`: it stays deleted |
 | no `generated/` (a pack made without it) | nothing is merged: differing files are `no-baseline` (kept, exit 1), new files are added |
 
 A worked run on the test data: a pack made from the first day's curves, two hand edits (the `ir-curve-government` Sutra's
@@ -1362,12 +1364,12 @@ its business date by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-r
 `lake build`'s words (*ir-curve.2026-07-08.jsonl: business date 2026-07-08 from the file name*). `--date FIELD` (or the pack's ingest
 `date`) is optional: it names the field the documents carry their own date in, and rows that say another date are only counted.
 
-`--mode overwrite-dates` (the default) replaces only the dates in your input, so re-running a day is safe; `append` adds;
-`replace` rebuilds the kind. Documents without a date or id are counted and left out, never silently dropped.
+`--mode append` (the default for Delta and the files store) adds the documents; `overwrite-dates` replaces only the dates in your input, so
+re-running a day is safe; `replace` rebuilds the kind. Documents without a date or id are counted and left out, never silently dropped.
 
 `--store iceberg --lake DIR` writes Apache Iceberg tables instead of Delta ones (the same rows and promoted columns, by Drishti's Iceberg loader
 in the server's exec jar; `--jar`, `--java`, `--iceberg-set KEY=VALUE`); each business date of the input replaces that date, so `--mode` is
-`overwrite-dates` only. A pack's child kinds (arrays of records, [BUILD_GUIDE section 8.1.4](BUILD_GUIDE.md#814-child-tables-an-array-of-records-as-a-kind-of-its-own))
+`overwrite-dates` only (its default). A pack's child kinds (arrays of records, [BUILD_GUIDE section 8.1.4](BUILD_GUIDE.md#814-child-tables-an-array-of-records-as-a-kind-of-its-own))
 are written beside their parent in all three stores.
 
 **The business date from outside.** Each file is one kind and one business date: `--as-of`, else its `.ready` file's `business-date:`,
@@ -1505,7 +1507,7 @@ drishti.py data get DATASET [--date D] [--columns A,B,C] [--where "LINE"]... [-o
 - `--count` prints the selection in words, the SQL-like line, the row count and the estimated size, and downloads nothing.
 - `--wait`: when the server is busy (`503 DRS-9503`, busy protection) the download waits the server's `Retry-After` and starts again by
   itself, three times at most, saying so in the server's words. `DRISHTI_WAIT_BUSY=1` does the same for every command
-  ([OPERATIONS_GUIDE.md section 12.5](OPERATIONS_GUIDE.md#147-busy-protection-refuse-politely-never-fall-over)).
+  ([OPERATIONS_GUIDE.md section 14.7](OPERATIONS_GUIDE.md#147-busy-protection-refuse-politely-never-fall-over)).
 
 ```
 $ python tools/drishti.py data get ir-curve --date 2026-09-30 --columns CURVE_ID,CURVE_TYPE,CURRENCY,TEN_Y \
@@ -1718,8 +1720,9 @@ business date  CURRENCY               rows
 2026-09-22     JPY                      4
 2026-09-22     USD                      4
 documents read: 28, rows written: 28, rejected: 0
+  business date 2026-09-22 from the command line: ir-curve.2026-07-08.jsonl.gz
 summary: lake/_drishti-lake/runs/<run>.json
-<time> lake-build ok exit=0 run=<run> domain=market kind=ir-curve engine=java-loader mode=overwrite-dates rows=28 rejected=0 dates=1 partitions=7 seconds=<s>
+<time> lake-build ok exit=0 run=<run> domain=market kind=ir-curve engine=java-loader mode=append rows=28 rejected=0 dates=1 partitions=7 seconds=<s>
 ```
 
 The last line is **the** log line of the run (also appended to `<lake>/_drishti-lake/runs.log`): one line per run, whatever
@@ -1749,11 +1752,12 @@ business date  CURRENCY               rows
 2026-09-23     USD                      4
 documents read: 30, rows written: 28, rejected: 2
   rejected 1: no id (field 'CURVE_ID' is missing or empty)
-  rejected 1: not JSON (Expecting value)
+  rejected 1: not JSON (<the parser's words>)
     e.g. day2.jsonl.gz:29: no id (field 'CURVE_ID' is missing or empty)
-    e.g. day2.jsonl.gz:30: not JSON (Expecting value)
+    e.g. day2.jsonl.gz:30: not JSON (<the parser's words>)
+  business date 2026-09-23 from the command line: day2.jsonl.gz
 summary: lake/_drishti-lake/runs/<run>.json
-<time> lake-build partial exit=2 run=<run> domain=market kind=ir-curve engine=java-loader mode=overwrite-dates rows=28 rejected=2 dates=1 partitions=7 seconds=<s>
+<time> lake-build partial exit=2 run=<run> domain=market kind=ir-curve engine=java-loader mode=append rows=28 rejected=2 dates=1 partitions=7 seconds=<s>
 ```
 
 A reject never stops the run: it is counted per reason, the first 50 are kept with where they were (`file:line` for JSON Lines,
@@ -1772,10 +1776,12 @@ each on the console. Duplicates **never fail a load** and do not change the exit
 The timestamp is ISO-8601 text (a date, or a date-time with optional seconds, fraction and offset; no offset is UTC); any other value
 counts as none.
 
-### 7.4 Re-running a day replaces that day only
+### 7.4 Re-running a day: `--mode overwrite-dates` replaces that day only
+
+The default mode adds the rows, so the same file run twice gives its rows twice. `--mode overwrite-dates` makes a re-run safe:
 
 ```
-$ python3 tools/drishti.py lake build --from data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz ... --lake lake --domain market -q
+$ python3 tools/drishti.py lake build --from data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz ... --lake lake --domain market --mode overwrite-dates -q
 <time> lake-build ok exit=0 run=<run> domain=market kind=ir-curve engine=java-loader mode=overwrite-dates rows=28 rejected=0 dates=1 partitions=7 seconds=<s>
 $ find lake -maxdepth 4 -type d | sort
 lake
@@ -1796,17 +1802,20 @@ lake/market/ir-curve/_delta_log
 
 | `--mode` | What a run does to the dates in its input | Re-run safe |
 |---|---|---|
-| `overwrite-dates` (default) | replaces every partition of each business date present; every other date is kept | yes |
+| `append` (the default without a lake file) | adds the rows | no: a re-run adds them again |
+| `overwrite-dates` | replaces every partition of each business date present; every other date is kept | yes |
 | `overwrite-partitions` | replaces only the (date, classifier values) present: a file per currency per day replaces only its own currency | yes |
-| `append` | adds the rows | no: a re-run adds them again |
+
+With `--lake NAME` (a lake file of `config/lakes/`) a run without `--mode` takes the mode of the table's entry: `overwrite-dates`, or `append` when the entry says `load-mode: append`; a `.ready` file's `mode:` and `--mode` win. `--format iceberg` writes `overwrite-dates` only.
 
 A table keeps the partitioning it was created with; a run that asks for another fails before reading anything:
 
 ```
 $ ... lake build --from data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve --key CURVE_ID --as-of 2026-09-22 --partition-by CALENDAR --lake lake --domain market
-lake build: lake/market/ir-curve is partitioned by business_date, CURRENCY; this run asks for business_date, CALENDAR (give --partition-by CURRENCY or write a new table)
+lake build: lake/market/ir-curve is partitioned by [business_date, CURRENCY], this load by [business_date, CALENDAR] (give the table's partition-by, or write a new table)
+engine: java-loader (the parallel lake loader (the default engine))
 summary: lake/_drishti-lake/runs/<run>.json
-<time> lake-build failed exit=1 run=<run> domain=market kind=ir-curve mode=overwrite-dates seconds=<s> error="lake/market/ir-curve is partitioned by business_date, CURRENCY; this run asks for business_date, CALENDAR (give --partition-by CURRENCY or write a new table)"
+<time> lake-build failed exit=1 run=<run> domain=market kind=ir-curve engine=java-loader mode=append seconds=<s> error="lake/market/ir-curve is partitioned by [business_date, CURRENCY], this load by [business_date, CALENDAR] (give the table's partition-by, or write a new table)"
 ```
 
 ### 7.5 Iceberg instead of Delta: `--format iceberg`
@@ -1858,34 +1867,41 @@ the whole lake (loads there run one after another). A second load of the same ta
 
 
 ```
-<time> lake-build locked exit=3 run=<run> domain=market kind=ir-curve mode=overwrite-dates seconds=<s> error="table market/ir-curve is locked by {\"pid\": <pid>, \"host\": \"<host>\", \"since\": \"<time>\"}"
+<time> lake-build locked exit=3 run=<run> domain=market kind=ir-curve mode=append seconds=<s> error="table market/ir-curve is locked by {\"pid\": <pid>, \"host\": \"<host>\", \"since\": \"<time>\"}"
 ```
 
 and the curves and the FX rates loaded side by side into one lake finish independently, each with its own log line:
 
 ```
-<time> lake-build ok exit=0 run=<run> domain=market kind=ir-curve engine=java-loader mode=overwrite-dates rows=28 rejected=0 dates=1 partitions=7 seconds=<s>
-<time> lake-build ok exit=0 run=<run> domain=market kind=fx-spot engine=java-loader mode=overwrite-dates rows=<n> rejected=0 dates=1 partitions=<p> seconds=<s>
+<time> lake-build ok exit=0 run=<run> domain=market kind=ir-curve engine=java-loader mode=append rows=28 rejected=0 dates=1 partitions=7 seconds=<s>
+<time> lake-build ok exit=0 run=<run> domain=market kind=fx-spot engine=java-loader mode=append rows=<n> rejected=0 dates=1 partitions=<p> seconds=<s>
 ```
 
 **The log and the summary.** Every run appends its log line to `<lake>/_drishti-lake/runs.log` and writes its summary to
 `<lake>/_drishti-lake/runs/<run>.json` and `<lake>/_drishti-lake/last-run.json` (and `--summary FILE`). Staged rows go to
 `<lake>/_drishti-lake/staging/<run>/` while the run lasts and are removed after it (`--keep-staging` keeps them); a crashed run's are
-removed by the next run, which holds the lock. With `--lake NAME` (a lake of `config/lakes/`) a run refused before its table is known (a `--partition-by` that contradicts the lake file, a kind it has no entry for, a lake file that cannot be read) keeps its summary in the lake's own folder (`--lake-root`, else the root of the lake file) or, when that is not known, under `<data>/lakes/<name>/_drishti-lake/`: never in a folder of the current directory. A summary (the run of 7.3, two of its seven partitions shown, the run id, timings and sizes elided):
+removed by the next run, which holds the lock. With `--lake NAME` (a lake of `config/lakes/`) a run refused before its table is known (a `--partition-by` that contradicts the lake file, a kind it has no entry for, a lake file that cannot be read) keeps its summary in the lake's own folder (`--lake-root`, else the root of the lake file) or, when that is not known, under `<data>/lakes/<name>/_drishti-lake/`: never in a folder of the current directory. A summary (the run of 7.3, with the run id, timings, sizes and the loader's throughput and memory figures elided; every key the run has is not listed):
 
 ```json
 {
  "run": "<run>",
+ "startedAt": "<time>",
  "status": "partial",
- "mode": "overwrite-dates",
+ "dryRun": false,
+ "mode": "append",
+ "modeFrom": "the load rules' default",
  "pack": null,
  "domain": "market",
  "kind": "ir-curve",
  "key": "CURVE_ID",
  "promote": ["INDEX", "CURVE_TYPE", "TEN_Y"],
  "partitionBy": ["CURRENCY"],
+ "date": null,
  "asOf": "2026-09-23",
  "table": "lake/market/ir-curve",
+ "format": "delta",
+ "engine": "java-loader",
+ "engineWhy": "the parallel lake loader (the default engine)",
  "rows": {"2026-09-23": 28},
  "partitions": [
   {"date": "2026-09-23", "values": {"CURRENCY": "AUD"}, "rows": 4},
@@ -1893,17 +1909,17 @@ removed by the next run, which holds the lock. With `--lake NAME` (a lake of `co
  ],
  "documents": 30, "accepted": 28, "rejected": 2,
  "rejects": {
-  "byReason": {"no id (field 'CURVE_ID' is missing or empty)": 1, "not JSON (Expecting value)": 1},
+  "byReason": {"no id (field 'CURVE_ID' is missing or empty)": 1, "not JSON (<the parser's words>)": 1},
   "first": [{"where": "day2.jsonl.gz:29", "reason": "no id (field 'CURVE_ID' is missing or empty)"},
-            {"where": "day2.jsonl.gz:30", "reason": "not JSON (Expecting value)"}]
+            {"where": "day2.jsonl.gz:30", "reason": "not JSON (<the parser's words>)"}],
+  "file": "<lake>/_drishti-lake/staging/market--ir-curve/<run>/rejects.jsonl"
  },
  "duplicates": {}, "duplicateExamples": [], "latestBy": "COMPUTED_AT",
- "files": [{"file": "day2.jsonl.gz", "bytes": "…"}],
+ "files": [{"file": "<path>/day2.jsonl.gz", "bytes": "…", "compression": "gzip"}],
+ "fileDates": [{"file": "day2.jsonl.gz", "date": "2026-09-23", "source": "given", "dateText": "2026-09-23 from the command line", "rows": 30, "otherDateRows": 0}],
+ "commit": {"commits": 1, "dates": {"2026-09-23": {"version": 1, "files": "…", "rows": 28, "bytes": "…"}}, "files": "…"},
+ "columns": {"partition": ["CURRENCY"], "types": {"id": "string", "doc": "string", "business_date": "date", "CURRENCY": "string", "INDEX": "string", "CURVE_TYPE": "string", "TEN_Y": "double", "_load_id": "string", "_source_file": "string"}},
  "timings": {"readSeconds": "…", "writeSeconds": "…", "totalSeconds": "…"},
- "engine": "…",
- "commit": {"commits": 1, "version": 1, "files": "…"},
- "columns": {"partition": ["CURRENCY"], "promoted": {"INDEX": "string", "CURVE_TYPE": "string", "TEN_Y": "double"}},
- "stamp": "<data>/bi-store/lake-rebuilt.json",
  "exitCode": 2,
  "peakMemoryMb": "…"
 }

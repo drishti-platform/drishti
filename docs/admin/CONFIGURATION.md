@@ -420,7 +420,7 @@ Each row was tried against a scratch server. Points to know:
   `DRISHTI_CONSOLE_PORT`, `DRISHTI_CONSOLE_HOST`; a cluster node's `DRISHTI_ADVERTISE_HOST`, `DRISHTI_NET_SEED`, `DRISHTI_NET_DIR`,
   `DRISHTI_NODE_DATA`), which beats the settings file (`server.port`, `drishti.data.dir`, `drishti.modules.home`, `console.server.port`,
   `console.server.host`), which beats the default. The launcher resolves each once, a wrong value stops with its source named, and it hands the
-  server the result (`--server.port`, `-Ddrishti.data.dir`, `-Ddrishti.modules.home`), so the server's own order above never contradicts it. Nothing is frozen into a generated file.
+  server the result (`--server.port`, `-Ddrishti.data.dir`, `-Ddrishti.modules.home`), so the server's own order above never contradicts it. Nothing is frozen into a generated file. The console's own settings (and a JVM started without the launcher) still let the settings file beat the root variables (`DRISHTI_HOME`, `DRISHTI_DATA_DIR` and the like); keep a root in one place.
 * **Nested.** The default may itself be a placeholder: `${A:${B:18480}}` uses `A`, else `B`, else `18480` (tried
   with `--server.port='${NOPE_A:${NOPE_B:18989}}'`). A placeholder may also sit inside a longer value
   (`optional:file:${DRISHTI_PACKS_OVERLAY:${drishti.data.dir}/packs/added.yaml}`, `s3a://${LAKE_BUCKET:bank-lake}/drishti`).
@@ -1891,7 +1891,7 @@ How many rows each kind of visual asks the engine for ([REPORT_FILE_FORMAT_STATE
 | `python-packages` | `pandas, numpy, pyarrow, scipy` | The packages a Python item's manifest may list (publishing refuses another: `DRS-9070`); only those `config/compute/locks/python.lock` pins are offered (a test holds the two together). |
 | `python-max-seconds` | `60` | The largest `timeout` a Python manifest may ask for. |
 | `python-max-memory-mb` | `1024` | The largest `memory` a Python manifest may ask for, in megabytes. |
-| `painter` | `old` | Who draws the visuals of a Rūpaka **report page**: `old` (the painter of Rūpaka 0.9.0, the default) or `sutra` (the Elements views painter, a preview). The Studio canvas preview and the standalone Sutra host always use the Sutra painter. **Exit condition (i11):** the ported browser tests (framework branch `wip/i11-on-port`) are green under `sutra` with the dimming of the other marks when one is selected, selection by a table row, the phone-size chart frame, the waterfall's Total step and the chart's in-place redraw on a live update fixed; then this key and the page's old painter go. |
+| `painter` | `old` | Who draws the visuals of a Rūpaka **report page**: `old` (the painter of Rūpaka 0.9.0, the default) or `sutra` (the Elements views painter, a preview). The Studio canvas preview and the standalone Sutra host always use the Sutra painter. **Exit condition (i11):** the Sutra painter becomes the report page's painter, and this key and the page's old painter go, when it matches the page in selection (the dimming of the other marks, a table row), phone size and live redraw. |
 
 ### `drishti.bi.transform` — Python Transforms and composed datasets
 

@@ -87,6 +87,9 @@ codes and, where it helps scripts, `--json`.
 | `docs` | `docs generate [--check]`, `docs shots` | `tools/docs/generate.py`; `tools/docs/screenshots.py` (Playwright) | [17](#docs-generate-every-generated-document); [17](#docs-shots-screenshots) |
 | `calc` | `calc install` (Calc's Python runtime) | `tools/calcruntime.py` | [17](#17-developer-tools) |
 | `completion` | `completion bash`, `zsh`, `powershell` | the command tree | [2](#shell-completion) |
+| `setup`, `build`, `start`, `stop`, `status`, `launchers` | `setup [drishti\|libs]`; `build jar\|modules\|all\|sdk`; `start` and `stop` `server\|console\|all\|cluster`; `status`; `launchers` | this machine and the processes started from the data folder | [8](#setup-build-jar-start-stop-and-status-install-build-run-and-stop-drishti) |
+| `module` | `module pack`, `verify`, `check`, `inspect`, `visual`, `list`, `add`, `remove`, `status`, `run` | the server jar's module tool; REST for `add`, `remove`, `status` | [5](#module-pack-module-verify-module-check-module-inspect-module-visual-a-module-package-without-maven) |
+| `node`, `cluster` | `node drain\|undrain\|status\|wait-ready`; `cluster roll` | REST of one server; the rolling-upgrade runner | [17](#17-developer-tools) |
 
 Concepts used throughout (each is explained in its own guide; this one only links to them):
 
@@ -3245,7 +3248,7 @@ $ drishti.py bi catalogue publish bi-27def70913 --note x
 drishti: the server said 403 DRS-9002: DRS-9002 cat does not hold the bi-author power (an administrator grants it on a role)
 ```
 
-`drishti.py pack check` also refuses a pack that defines a mnemonic named `BI`, `RUPAKA`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA`, `EXPORT` or `ADMIN` (reserved command words).
+`drishti.py pack check` also refuses a pack that defines a mnemonic named `BI`, `RUPAKA`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA`, `EXPORT`, `MODULE` or `ADMIN` (reserved command words).
 
 ### `bi expr`, `bi sql`: the BI languages
 
@@ -3658,7 +3661,6 @@ the same bytes on every Python version and machine.
 | `python tools/drishti.py calc install` (`tools/calcruntime.py`; `--tarball FILE` offline, `--dest DIR`, `--cache DIR`, `--force`) | installs the pinned, checksummed Pyodide runtime Calc serves from its own origin (no CDN); standard library only, so the console's Docker image runs it alone as `python tools/calcruntime.py` |
 | `tools/docs/screenshots.py` | regenerates the guides' screenshots (Playwright, scratch ports); `drishti.py docs shots` runs it |
 | `tools/rachana/md_to_yaml.py` | converts Markdown Sutras into YAML Sutras |
-| `tools/maps/build_regions.py` | builds the vendored region maps from Natural Earth |
 | `tools/packreg/packreg.py` | the signed pack registry behind `pack publish`, `pack keygen` and `pack install` |
 | `tools/drishti.py setup`, `build jar`, `start`, `stop`, `status` | preparing the machine, building the server jar, and starting, stopping and showing the server, its cluster nodes and the console on Windows, Linux and macOS ([above](#setup-build-jar-start-stop-and-status-install-build-run-and-stop-drishti); [DEPLOYMENT_AND_QA_GUIDE.md › section 7](../DEPLOYMENT_AND_QA_GUIDE.md#7-start-the-server-and-the-console)) |
 | `drishti.py cluster roll` (`python tools/drishti.py cluster roll --inventory my-cluster.yaml --version X [--dry-run]`, any system; needs PyYAML, which the console's environment has) | the rolling upgrade runner: a cluster upgraded one node at a time from an inventory (`deploy/rolling.example.yaml`), BI and data-serving, coordinators, owners zone by zone, then the consoles; each drained, waited for until safe to stop, stopped, upgraded, started and waited for until ready, on VMs or ECS; `--dry-run`, `--from`, `--only` ([CLUSTER_GUIDE.md section 8.2](CLUSTER_GUIDE.md#82-rolling-upgrades)) |
@@ -3671,7 +3673,7 @@ the same bytes on every Python version and machine.
 | `tools/clitable.py` | `money()` and `table()`: how the command line prints a figure and a table. |
 | `tools/settings_catalogue.py`, `tools/settings_sources.py` | the one configuration document: `settings_catalogue.py` writes every setting of every kind into [CONFIGURATION.md](../admin/CONFIGURATION.md) (and the console's Help → Configuration) from the files themselves, with `tools/settings_schemas.yaml` for the content files; `--check` (in the drill) fails when the document is not current or a key has no meaning; `settings_sources.py` holds its readers (a commented YAML's keys and comments, the connector settings catalogue, the shared `tls.*` and `proxy.*` specs) |
 | `tools/under_construction.py` | the under-construction registry's document: writes [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md) from `config/under-construction.yaml` (what depends on unbuilt work, where it shows, the release that builds it, hidden or *Under construction*, the screenshots to retake); `--check` fails when the document is stale or a place it names does not exist |
-| `tools/docs/guide_data.py` (with `tools/docs/guide_data.yaml`) | the guides' data sections: per guide (each guide that reads data) every dataset the feature reads, what it is for (written in the spec), whether it is required, its sample files under `data/testdata`, and links to its two homes, never a copy: its data contract (the pack's contract page and its `<kind>.contract.yaml`, with the key and the field counts) and its example (the data-sample section `docs/contracts/samples/<domain>.md#<table>`, a real record with every field explained). Written between `<!-- guide-data:begin <id> -->` and `<!-- guide-data:end -->`; text outside the markers is never touched. `--check` (a static test, so in the drill's gate checks) fails when a section is stale, a kind has no contract, a sample glob matches no file, a sample folder has no data-sample section, or a link names a heading the guide does not have. To change a section, edit the spec and run `python3 tools/docs/guide_data.py`. `tools/test_guide_contract_links.py` checks every guide and tutorial the same way: a named input kind links its example and its contract, and no JSON block copies a contract record |
+| `tools/docs/guide_data.py` (with `tools/docs/guide_data.yaml`) | the guides' data sections: per guide (each guide that reads data) every dataset the feature reads, what it is for (written in the spec), whether it is required, its sample files under `data/testdata`, and links to its two homes, never a copy: its data contract (the pack's contract page and its `<kind>.contract.yaml`, with the key and the field counts) and its example (the data-sample section `docs/contracts/samples/<domain>.md#<table>`, a real record with every field explained). Written between `<!-- guide-data:begin <id> -->` and `<!-- guide-data:end -->`; text outside the markers is never touched. `--check` (a static test, so in the drill's gate checks) fails when a section is stale, a kind has no contract, a sample glob matches no file, a sample folder has no data-sample section, or a link names a heading the guide does not have. To change a section, edit the spec and run `python3 tools/docs/guide_data.py`. |
 | `tools/docs/code_volume.py` | the README's *By the numbers* section from the files git tracks: lines and files by language, rounded, and what the product holds (Maven and domain modules, lenses, functions, console routes, server REST handlers, Elements libraries and their ES modules, packs by domain, Sutras, connector plugins, feeds, lake files, test files by kind, documents), counted, dated; `--check` fails when a line count is more than 10% off (the drill's gate); `--compare <tag>` prints the console's screen code against the Elements libraries' at a tag and now; run in each release's preparation |
 | `tools/api_docs.py` (with `tools/api_docs.yaml`) | the Java and Python API references **Help → Developer** serves, generated at build time and never committed (see [API references](#api-references) below): `check-java`, `check-python` and `check` (in the drill), `build [--maven] [--out DIR]`, `zip [--to FILE]` |
 
@@ -3731,8 +3733,8 @@ python3 tools/api_docs.py zip              # drishti-console/web/apidocs/drishti
 ### Where each command lives
 
 `tools/drishti.py` is one program; its groups are in [section 1](#1-what-it-is). The command tree (every group, command and option) is built in `tools/drishti_parser.py`, the commands
-themselves in `tools/drishti.py` and the group modules it registers (`datacli.py`, `pivotfncli.py`, ...), each file well under the
-2,000-line cap.
+themselves in `tools/drishti.py` and the group modules it registers (`datacli.py`, `pivotfncli.py`, ...), each file under the
+2,500-line cap.
 
 The group modules live beside it and are not run on their own: `tools/authoring.py` (`data profile`, `pack regenerate|diff|catalogue|i18n`),
 `tools/dataprofile.py`, `tools/packmake.py`, `tools/packregen.py`, `tools/packdiff.py`, `tools/packcatalogue.py`, `tools/packi18n.py`,
@@ -3807,8 +3809,8 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$DRISHTI_SERVER/api/v1/views/
 ```
 
 The title links to market-data's own `ir-curve` of the same id (the link graph knows `CURVE_ID` values are curves). New documents
-tomorrow: `data ingest --from new-day/ --kind demo-curve --pack config/packs/curves-demo --store files --root data/files`; the default
-mode replaces only the dates in the input, and the server picks the new files up on its next rescan. To take the pack away again:
+tomorrow: `data ingest --from new-day/ --kind demo-curve --pack config/packs/curves-demo --store files --root data/files`; add
+`--mode overwrite-dates` to replace only the dates in the input (the default adds), and the server picks the new files up on its next rescan. To take the pack away again:
 `server packs unload curves-demo` (`unload curves-demo: Applied now; no restart.`), then delete `config/packs/curves-demo` and
 `data/files/curves-demo`.
 
@@ -3850,9 +3852,9 @@ A design is made and checked by anyone, reviewed by an approver, and only then l
 ```bash
 # the author (a role with `author`, on a server with DRISHTI_STUDIO_SAVE=true)
 python3 tools/drishti.py design create --name curve-government --from-sutra sutras/ir-curve/ir-curve-government.v1.sutra.yaml \
-    --samples tests/ir-curve-government --json | jq -r .id > /tmp/design-id
-python3 tools/drishti.py design check "$(cat /tmp/design-id)"                       # exit 1 stops the pipeline
-python3 tools/drishti.py design propose "$(cat /tmp/design-id)" --note "curve strip: add TEN_Y"
+    --samples tests/ir-curve-government --json | jq -r .id > design-id.txt
+python3 tools/drishti.py design check "$(cat design-id.txt)"                       # exit 1 stops the pipeline
+python3 tools/drishti.py design propose "$(cat design-id.txt)" --note "curve strip: add TEN_Y"
 
 # the approver (a role with `approve`; with four-eyes on, not the author)
 python3 tools/drishti.py design proposals --status pending
@@ -3976,7 +3978,7 @@ Some commands add codes of their own, each named in its section:
 | `drishti: jar not found: ...` | `--jar` names a missing file | fix the path |
 | `drishti: cannot run java: ...; pass --java or set drishti.java.home in the settings file` | no JDK found | set `drishti.java.home` in your settings file (or `JAVA_HOME`) to a JDK 21+ |
 | `drishti: PyYAML is not installed ...` | the Python you run Drishti with lacks its libraries | the pip command above for that Python (`setup` then checks; Drishti installs nothing) |
-| `drishti: deltalake is not installed in this Python ...` | a Delta write needs them | `python tools/drishti.py setup` (from the offline wheel pack), or `--store files` |
+| `drishti: deltalake is not installed in this Python ...` | a Delta write needs them | install the libraries with the pip commands `setup` prints (it only checks; Drishti installs nothing), or use `--store files` |
 | `drishti: cannot reach http://localhost:18480: [Errno 111] Connection refused; is the server running?` | nothing listens there | start the server; check `--server` / `DRISHTI_SERVER`; the port is `DRISHTI_PORT` |
 | `drishti: the server said 401 ...: (no or bad token: set DRISHTI_TOKEN or --token-file)` | sign-in is on and the token is missing, expired or unsigned | send a signed token ([section 3](#3-connecting-to-a-server-url-tokens-and-permissions)) |
 | `the server said 403 DRS-5002: DRS-5002 API tokens only read` | a personal `drk_` token on a write | use a signed token, or sign-in off with `--user` |
@@ -4055,8 +4057,8 @@ Mnemonics come from the packs that are switched on. Every command, with what it 
 
 ### 20.2 Reserved words
 
-Six words are keywords of the console itself, not mnemonics of a pack, and no pack may define a mnemonic with
-their name. They work in any case, and each has type-ahead.
+Some words are keywords of the console itself, not mnemonics of a pack, and no pack may define a mnemonic with
+their name: `ADMIN`, `BI`, `DATA`, `DATAMAP`, `EXPORT`, `FORM`, `FUNC`, `MODULE`, `RUPAKA` and `WHAT`. They work in any case, and the ones below have type-ahead (`DATA` is an alias of `EXPORT`).
 
 | Type | You get | More |
 |---|---|---|
@@ -4159,7 +4161,7 @@ masks, internal-only datasets and pushdown, and the settings.
 
 ### 20.7 Suggestions as you type
 
-The command line suggests as you type, in a dropdown, like the Bloomberg terminal. The dropdown holds up to
+The command line suggests as you type, in a dropdown. The dropdown holds up to
 **25 suggestions** and scrolls when there are more than fit.
 
 | You have typed | You see |
@@ -4253,5 +4255,5 @@ These run from `tools/`, beside the `drishti.py` commands, and each one's header
 | `tools/lake/catalogue_entries.py [--lakes-dir DIR] [--write]` | prints, or with `--write` writes, `uri: ${lake.root}/<path>` for every table of the lake files in DIR that has no `uri:` |
 | `tools/build_demo_lakes.py` | every demo lake from start to finish in one command (the lake build for each pack, the connector files pointed at the lake); `drishti.py lake demo-all` is the same run |
 | `tools/module_catalogue.py [ROOT]` | prints, as YAML, the catalogue of the shipped content that a module move must not change: each pack's kinds, words, connectors and lake tables (read from files, no jar) |
-| `tools/rolling.py` | the rolling-upgrade runner: a cluster upgraded one node at a time with no downtime, on VMs or on ECS ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md), section 10.1) |
-| `tools/sizing_planner.py` | the single-node sizing planner workbook (`drishti.py admin capacity-workbook` runs it; [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md), *Sizing a single node*) |
+| `tools/rolling.py` | the rolling-upgrade runner: a cluster upgraded one node at a time with no downtime, on VMs or on ECS ([CLUSTER_GUIDE.md section 8.2](CLUSTER_GUIDE.md#82-rolling-upgrades)) |
+| `tools/sizing_planner.py` | the single-node sizing planner workbook (`drishti.py admin capacity-workbook` runs it; [CLUSTER_GUIDE.md section 15](CLUSTER_GUIDE.md#15-sizing-memory-cpu-and-disk)) |

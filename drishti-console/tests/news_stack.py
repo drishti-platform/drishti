@@ -30,6 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
+from bi_stack import wait_ready  # the one readiness wait (bi_stack.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"

@@ -21,10 +21,12 @@ then the script) on Linux and Windows, an unknown hand-file key or a left-over g
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import re
-import subprocess
 import sys
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -38,8 +40,17 @@ import byd  # noqa: E402
 SECTIONS = ["1. What the data is", "2. The JSONL shape", "3. A sample", "4. Load it", "5. Check it on the screens", "6. The daily routine", "7. Errors in words"]
 
 
-def run(*args, cwd=ROOT) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(ROOT / "tools" / "docs" / "byd.py"), *args], capture_output=True, text=True, timeout=300, cwd=str(cwd))
+def run(*args, cwd=ROOT) -> SimpleNamespace:
+    """byd.py's own command line, run in this process (a static test starts no process): its exit status and what it printed (SystemExit from the parser is the status)."""
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            code = byd.main([str(a) for a in args])
+        except SystemExit as e:
+            code = e.code if isinstance(e.code, int) else 1
+            if isinstance(e.code, str):
+                err.write(e.code)                   # what the interpreter would print for SystemExit("words")
+    return SimpleNamespace(returncode=code or 0, stdout=out.getvalue(), stderr=err.getvalue())
 
 
 def app_repo() -> Path | None:

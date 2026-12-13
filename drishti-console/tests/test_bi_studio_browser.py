@@ -237,7 +237,7 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     page.mouse.click(at["x"], at["y"])                                             # a tap on the bar selects it and opens its tooltip page as a card (Elements' markCard); hovering alone opens nothing
     tip = page.locator('.dv-card[data-card="tip1"]')
     expect(tip).to_be_visible(timeout=60000)
-    page.wait_for_function("() => { const c = document.querySelector('.dv-card[data-card=\\"tip1\\"] .dv-card-body'); return c && !c.hasAttribute('aria-busy') && c.textContent.trim() !== ''; }", timeout=60000)
+    page.wait_for_function("() => { const c = document.querySelector('.dv-card[data-card=\"tip1\"] .dv-card-body'); return c && !c.hasAttribute('aria-busy') && c.textContent.trim() !== ''; }", timeout=60000)
     fx = len([t for t in rows if t["desk"] == "DESK-FX"])
     assert str(fx) in tip.locator(".dv-card-body").inner_text().replace(",", "")        # the server's number for this desk
     expect(tip.locator('[data-card-action="close"]')).to_have_count(1)

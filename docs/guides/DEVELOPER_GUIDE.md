@@ -88,7 +88,7 @@ inbox nor the in-memory lake, the disk cache sees nothing of `common`, and so on
 | Module | Package | What it owns | Key classes |
 |---|---|---|---|
 | `drishti-api` (Drishti API repository) | `api` | The plugin SPI and data model. **No Spring**, no internal dependencies. | `SourcePlugin`, `PluginManifest`, `SourceCapabilities`, `SourceContext`, `EntityRef`, `EntityDocument`, `Provenance`, `AsOf`, `DataNode`, `HitIndex`, `PluginNotConfigured` (and, in `drishti-plugin-kit`, `HitIndex`) |
-| `drishti-common` | `common`, `diskcache`, `messaging` | Error codes, the exception type, JSON, shape fingerprints, business calendars, branding, a pack's samples (`PackSamples`), retries and live settings; a disk-backed, size-bounded, self-clearing cache (RocksDB) for live connector state; the latest-state store and live fan-out shared by the ActiveMQ and RabbitMQ connectors. | `ErrorCode`, `DrishtiException`, `JsonCodec`, `ShapeFingerprinter`, `BusinessCalendar`, `PackSamples`, `RetryPolicy`, `RetryBoard`, `LiveSettings`, `diskcache.DiskCache`, `messaging.MessageStateSource` |
+| `drishti-common` | `common`, `diskcache`, `messaging` | JSON, shape fingerprints, branding, a pack's samples (`PackSamples`) and live settings (the error codes and `DrishtiException` are in `drishti-api`, `api.error`; retries are `RetryPolicy` and `RetryBoard` of Drishti Tools); a disk-backed, size-bounded, self-clearing cache (RocksDB) for live connector state; the latest-state store and live fan-out shared by the ActiveMQ and RabbitMQ connectors. | `JsonCodec`, `ShapeFingerprinter`, `Branding`, `PackSamples`, `LiveSettings`, `diskcache.DiskCache`, `messaging.MessageStateSource` |
 | `drishti-rachana` | `rachana` | The Rachana grammar: the Sutra model, the YAML parser (`*.sutra.yaml`, `rachana: 1.3`, the language level the server runs; a 1.2 Sutra that uses no fragment still reads), the registry with hot reload, the JSON Schema of the language, Rachana-EL, formats and tones. | `SutraRegistry`, `SutraMatcher`, `parse.SutraParser`, `parse.SutraBuilder`, `RachanaSchema`, `model.PanelKind`, `el.ElCompiler`, `el.Functions`, `format.Formats` |
 | `drishti-inference` | `inference` | Layout inference: semantic hints, rules, the merge of a Sutra with inferred panels. | `InferenceEngine`, `Rules`, `Semantics`, `LayoutMerger`, `EffectiveLayout` |
 | `drishti-engine` | `engine`, `graph` | Sources and routing (including a **union** of connectors that serve one kind together), the view pipeline, binding, the ViewModel, commands and type-ahead, search, history, impact, business dates, live topics; entity references (which fields link to which kinds) and link badges. | `ViewPipeline`, `source.SourceRegistry`, `source.SourceRouter`, `source.ConnectorInstance`, `bind.Binder`, `view.ViewModel`, `view.PanelData`, `live.TopicHub`, `live.ViewStream`, `command.CommandParser`, `search.StructuredSearch` |
@@ -2116,7 +2116,7 @@ Releases are numbered `MAJOR.MINOR.PATCH` and tagged `vX.Y.Z` on `main` (`git ta
 7. **Tag `main`** with an annotated tag and push it:
 
    ```bash
-   TAG=$(python3 tools/version.py --tag)          # for example v2.9.11.i_10a
+   TAG=$(python3 tools/version.py --tag)          # the tag of the version file
    git tag -a "$TAG" -m "Drishti <version>: <headline>" main
    python3 tools/version.py --check "$TAG"        # fails when the tag is not the version file's
    git push origin "$TAG"
@@ -2221,8 +2221,8 @@ for that date is not held, and the connectors behind it are not asked (`DRS-1001
 2026-09-29 and does not list economy/ECON-AFG`). A recent store that dropped an economy is not overruled by the lake
 behind it, and the view agrees with a search of the same date. Only a date the connector does not hold passes on (a
 recent store of the last weeks in front of years in a lake). Which connectors can tell: the file connector over dated
-JSON-lines snapshots (a date is held when a day's file serves it, within `lookback-days`); others cannot yet tell, and
-an entity they do not hold passes to the next as before (see [`coverage`](#coveragekind-asof-which-dates-you-hold) in the SPI). A connector
+JSON-lines snapshots (a date is held when a day's file serves it, within `lookback-days`); others cannot tell, and
+an entity they do not hold passes to the next (see [`coverage`](#coveragekind-asof-which-dates-you-hold) in the SPI). A connector
 that **fails** (the database is down, the service answers 500, a file or
 table it holds cannot be read, a store it has not reached yet so it cannot tell what it holds) stops the read with
 `DRS-1003 <connector> failed reading <kind>/<id>`: Drishti does not silently show you another store's data instead.
@@ -2366,7 +2366,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | behind an in-house HTTP/JSON API, one entity per GET | [`rest`](DATA_GUIDE.md#82-which-connector) | uses the API the owning system already has | undated, no search, no reverse lookups; every view is a request to that service |
 | in an existing database schema | [`jdbc` query mode](DATA_GUIDE.md#82-which-connector) | one SQL statement per kind; your tables stay as they are | no search or reverse lookups; you write the SQL for dates |
 | loaded by you into PostgreSQL for Drishti | [`jdbc` table mode](DATA_GUIDE.md#82-which-connector) | one table per data domain, dated, search and reverse lookups from SQL | you run the load; size the indexes |
-| in a data lake (Delta Lake on disk, S3, MinIO) | [`delta`](DATA_GUIDE.md#82-which-connector) | the shipped default; years of history, *known at* time travel, search, reverse lookups, no Spark | partitions by `business_date`; keep it bounded with `tools/lake/maintain.py` |
+| in a data lake (Delta Lake on disk, S3, MinIO) | [`delta`](DATA_GUIDE.md#82-which-connector) | the shipped default; years of history, *known at* time travel, search, reverse lookups, no Spark | partitions by `business_date`; keep it bounded with `drishti.py lake maintain` |
 | in Aerospike | [`aerospike`](DATA_GUIDE.md#82-which-connector) | sub-millisecond key reads (two per view), millions of entities a day, retention by record TTL | searches and reverse lookups need the pack's promoted fields (`layout`) |
 | on Kafka topics (latest state per entity) | [`kafka`](DATA_GUIDE.md#82-which-connector) | live views that tick; the topic is the state | undated: pair it with a lake for history |
 | on ActiveMQ queues or topics | [`activemq`](DATA_GUIDE.md#82-which-connector) | live; the connector keeps the latest document per entity on local disk | a queue delivers once: the local state store is the only copy |
@@ -2433,7 +2433,7 @@ export DRISHTI_PACKS=world-economy,market_data
 
 **3. Put each connector in a file in `config/connectors/`**, in the folder you start the server from (the repository root when developing). The file name is
 the connector's name (`config/connectors/desk-db.yaml` is the connector `desk-db`); copy one of `config/connectors.examples/` or write it in **Admin → Connectors**.
-The folder is created on the first write, and a pack's suggested connectors are written there at the first start. Every chapter shows the file to write:
+The folder is created on the first write; the server writes no connector file itself. Every chapter shows the file to write:
 
 ```yaml
 # config/connectors/desk-db.yaml
@@ -2514,6 +2514,8 @@ not do that", so a first plugin is three methods long.
 
 **The API reference.** Every public type and member of `drishti-api` is in the Javadoc at **Help → Developer**: [`SourcePlugin`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/SourcePlugin.html), [`SourceContext`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/SourceContext.html), [`PluginManifest`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/PluginManifest.html), [`SourceCapabilities`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/SourceCapabilities.html), [`EntityDocument`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/EntityDocument.html), [`AsOf`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/AsOf.html), [`ScanRequest`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/ScanRequest.html), [`HitIndex`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/HitIndex.html), the shared [TLS](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/tls/package-summary.html) and [proxy](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/proxy/package-summary.html) modules and the [compute engine SPI](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/compute/package-summary.html). The console builds it with `python3 tools/api_docs.py build --maven` (the links open the newest version built).
 
+The main members (the Javadoc lists every one, among them the date and file inventories, vector reads, pausing a live feed and the write methods):
+
 ```java
 public interface SourcePlugin extends AutoCloseable {
     PluginManifest manifest();
@@ -2541,7 +2543,7 @@ public interface SourcePlugin extends AutoCloseable {
     default List<EntityHit> search(String kind, String text, int limit, AsOf asOf);
     default Optional<String> listingProblem(String kind);
     default Map<String, Object> cacheStats();
-    default Optional<DatedHitIndex> typeAheadIndex();
+    default Optional<TypeAheadIndex> typeAheadIndex();
     default Optional<PoolStats> poolStats();
     default boolean dependsOn(String kind);
     default void purgeCaches();
@@ -2621,7 +2623,7 @@ default Optional<EntityDocument> fetch(EntityRef ref, AsOf asOf) throws Exceptio
 reports `HELD` for a date is **authoritative** for it: an entity it does not list is not held, the read stops with
 `DRS-1001` naming the source, the sources behind it are not asked, and a structured search lists the kind only up to
 it, so views and searches agree. Only a date you report `NOT_HELD` passes on to older stores. When you cannot say,
-return `UNKNOWN` and the next source is asked as before.
+return `UNKNOWN` and the next source is asked.
 
 #### `timeTravel()`: *known at* reads
 
@@ -2667,7 +2669,7 @@ version leaves the grouped pages on their `refresh` timer. `dependsOn(kind)` is 
 
 #### `tableIdentity(kind)`: the same data on several servers
 
-With Drishti*net ([OPERATIONS_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)) several servers may read the same table. `tableIdentity` names where the kind's data lives so that every
+With Drishti*net ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)) several servers may read the same table. `tableIdentity` names where the kind's data lives so that every
 server reading the same data says the same: the Delta connector gives the table's id from its log (`delta:<id>`), else its location (an object
 store's address, or a local path with the machine's name, since the same path on another machine is another table). Two servers whose sources
 name the same identity are *replicas* of the kind and a search asks only one; different identities are *shards* and a search asks all. Return
@@ -3011,7 +3013,7 @@ While a store is down its reads fail (views say which source failed) and `health
 **What the host adds.** A plugin that throws from `start` (other than `PluginNotConfigured`), or whose `health()` stays *down* after it was up, is retried by the
 server itself with the shared backoff `drishti.retry.connectors.*` (5 s doubling to 5 min, 20 % jitter; errors no retry can fix are retried only every `max`): see
 [DATA_GUIDE.md section 9](DATA_GUIDE.md#a-connector-that-fails-to-start-or-loses-its-connection-is-retried). A plugin that retries inside (HTTP calls to a service)
-uses `RetryPolicy` from `drishti-common` in the same shape (`RetryPolicy.of(lookup, area)`), as the `news` and `yfinance` plugins do with their `retry-*` settings.
+uses `RetryPolicy` from Drishti Tools (`tools-concurrent`) in the same shape (`RetryPolicy.of(lookup, area)`), as the `news` and `yfinance` plugins do with their `retry-*` settings.
 
 ### 10.11 Connectors that compute data on demand
 
@@ -3034,7 +3036,7 @@ The pattern, in six rules:
    Serve an older answer when a refresh fails rather than nothing, and say so in `health()`.
 5. **Fail loudly, retry sensibly.** Throw from `fetch` when the work fails (never return empty, which means "not held" and would tell the
    view the entity does not exist). Repeat only what waiting can fix (connection errors, timeouts, 429, 5xx) with the shared backoff
-   (`RetryPolicy` from `drishti-common`, the shape of `drishti.retry.*`), and stop at once for the rest (403, an oversized body).
+   (`RetryPolicy` from Drishti Tools, the shape of `drishti.retry.*`), and stop at once for the rest (403, an oversized body).
 6. **Treat the answer as hostile.** Parse XML with DOCTYPEs and external entities off; parse JSON for the fields you need and read the
    wrong type as missing; allow only `http` and `https` links; strip markup from text.
 
@@ -3139,14 +3141,14 @@ The settings it reads are in the class's javadoc: `root`, `source-name`, `id-fie
 **Run its tests** (they run in every `./mvnw verify`):
 
 ```bash
-./mvnw -q -o test -pl :connector -am -Dtest='DayFolder*' -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw -q -o test -pl :drishti-example-dayfolder -am -Dtest='DayFolder*' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-**Serve a view from it.** Build the jar, drop it in a plugin folder, and declare a connector:
+**Serve a view from it.** Build the jar, put it in the site's lib folder (`drishti.lib.path`, [section 10.6](#106-registration-and-discovery)), and declare a connector:
 
 ```bash
-./mvnw -q -o package -DskipTests -pl :connector -am
-mkdir -p plugins-extra && cp examples/connector/target/drishti-example-dayfolder-*.jar plugins-extra/
+./mvnw -q -o package -DskipTests -pl :drishti-example-dayfolder -am
+mkdir -p lib/ext && cp examples/connector/target/drishti-example-dayfolder-*.jar lib/ext/
 ```
 
 ```yaml
@@ -3160,8 +3162,7 @@ drishti:
 # config/connectors/desk-days.yaml
 plugin: dayfolder
 kinds: [trade, counterparty]
-settings: { root: examples/connector/sample, source-name: desk-days, mode.counterparty: effective,
-            }
+settings: { root: examples/connector/sample, source-name: desk-days, mode.counterparty: effective }
 ```
 
 Restart (the plugin jar is loaded at start; the connector file is applied within seconds), then `curl -s localhost:18480/api/v1/sources | jq -c '.sources[] | select(.name=="desk-days")'` and open
@@ -3277,7 +3278,7 @@ kernel: ">=0.2 <1.0"                        # required, all five: the API ranges
 rachana: ">=1.0"
 contracts: ">=1.0"
 plugin-api: ">=2.0"
-elements: ">=2.4 <3"
+elements: ">=4.0 <5"
 provides: {kinds: {freight: [shipment, lane-cost]}}     # pack name -> the kinds whose contracts it ships (C8)
 api: {prefix: freight}                      # its REST namespace: /api/v1/freight/...
 java: {jars: [freight.jar], lib: [], entry: com.example.freight.FreightModule, spring: [com.example.freight.ModuleConfig]}
@@ -3307,9 +3308,8 @@ is in [section 1.7](#17-what-a-module-can-contribute).
 **4. Build it, one of three ways** (one packer, one set of checks; [section 1.6](#16-the-module-sdk)). Run these from your module project's folder (the one with `module.yaml` at its top; the code is the Maven or Gradle project under `java/<id>/`); the Python line needs the path to the Drishti folder's `tools/drishti.py`.
 
 ```bash
-mvn verify                                                              # Maven: java/freight/target/dmod/freight-0.1.0.dmod, then C1 ... C17
-python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar --out java/freight/build/dmod      # any build
-python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar --out java/freight/build/dmod      # Java and Python only
+mvn verify                                                              # Maven: java/freight/target/dmod/freight-0.1.0.dmod, then C1 ... C18
+python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar --out java/freight/build/dmod      # any other build
 ```
 
 **5. Check it.** `module verify --conformance` (or `mvn verify`, which runs it) runs the eighteen checks of
@@ -3377,7 +3377,7 @@ semantics: [section 10.5](#105-the-sourceplugin-spi). Describe its settings with
 broker), then add the failure tests ([section 10.12](#1012-testing-with-drishti-testkit)):
 
 ```bash
-./mvnw -q -o test -pl :connector -am -Dtest='DayFolder*' -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw -q -o test -pl :drishti-example-dayfolder -am -Dtest='DayFolder*' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 **5. Package it**, one of two ways:
@@ -3463,8 +3463,8 @@ the function's needs-data page).
 A distribution is one file that makes a product of the kernel: brand, theme, modules, lenses, menus, Home and Help
 ([HOW_IT_FITS.md section 7](../../HOW_IT_FITS.md#7-distributions-white-label), [ADMIN_GUIDE.md section 24](ADMIN_GUIDE.md#24-white-label-distributions)).
 
-**1. Copy a shipped file** in `config/distributions/` (`drishti.<app>.yaml`, `drishti.finance.yaml`, `drishti.public-sector.yaml`,
-`drishti.all.yaml`) to `drishti.<name>.yaml` beside it, and change it. Every field, annotated:
+**1. Copy a shipped file** in `config/distributions/` (`drishti.all.yaml`, `drishti.finance.yaml`, `drishti.kernel.yaml`,
+`drishti.public-sector.yaml`) to `drishti.<name>.yaml` beside it, and change it. Every field, annotated:
 
 ```yaml
 format: 1
@@ -3556,7 +3556,7 @@ the server's distribution.
 | the engine | a bean implementing `com.ash.drishtiplatform.api.compute.ComputeEngine` (drishti-api): `id()`, `running(boolean)`, `running()`, and optionally `start()`, `stop()`, `memoryBytes()`, `threadPrefixes()` | attached to the engine registry while the module is loaded; started when its switch is on and its needs run |
 | its catalogue entry | `META-INF/drishti/engines.yaml` in the module's jar: `engines:` with `id`, `title`, `about`, `file`, `switch`, `env`, `aliases`, `live-on` and the lists `needs`, `uses`, `api`, `console`, `words`, `menus`, `help`, `kinds`, `inputs` … | what Admin → Engines shows and what disappears for people when it is off; without one: title = id, file `<id>.yaml`, switch `drishti.engines.<id>.enabled` |
 | its settings | `engines/<id>.yaml` in the module's jar | joins the server's settings **last**, so the site's `config/engines/<id>.yaml` and every other setting win |
-| its declaration | `compute: {engines: [{id: <id>, required: true, version: '>=1.0'}]}` in `module.yaml` | the distribution reader's list: a distribution without the module switches them off. `required` and `version` (the engine API's range, `''` for any) are both written: under production a required engine that is missing or outside its range refuses the start, an optional one only turns its feature off; the old ids-only entry refuses the module ([DEPLOYMENT_AND_QA_GUIDE.md › Install the engines](../DEPLOYMENT_AND_QA_GUIDE.md#14a-install-the-engines)) |
+| its declaration | `compute: {engines: [{id: <id>, required: true, version: '>=1.0'}]}` in `module.yaml` | the distribution reader's list: a distribution without the module switches them off. `required` and `version` (the engine API's range, `''` for any) are both written: under production a required engine that is missing or outside its range refuses the start, an optional one only turns its feature off; an entry that names only an id is refused ([DEPLOYMENT_AND_QA_GUIDE.md › Install the engines](../DEPLOYMENT_AND_QA_GUIDE.md#14a-install-the-engines)) |
 
 **Admin → Engines** lists it like the kernel's own (switch, state, memory, needs, where the switch is set); `drishti.py admin engines
 list|show|on|off` does the same from a terminal. A module's engines arrive
@@ -3574,7 +3574,7 @@ the kernel's compute pools. What is supported:
   [OPERATIONS_GUIDE.md section 15](OPERATIONS_GUIDE.md#15-compute-workers).
 - It is reached through a **reactive connector** file (`plugin: reactive`, `engine: { type: python, entry: <module:Class>, pool: <pool> }`,
   the kinds it computes, the inputs it reads, triggers): [the reactive connector](../connectors/types/reactive/README.md); a whole worked
-  run is [tutorial 19, step 23](../tutorials/25-computed-panels.md#step-1--switch-on-the-compute-workers-and-the-sample-pack).
+  run is [tutorial 25, step 1](../tutorials/25-computed-panels.md#step-1--switch-on-the-compute-workers-and-the-sample-pack).
   The kinds it computes are then read like any other, and a module reads them through its needs.
 - **A module carries its Python.** The manifest's `python:` section ships the engine inside the `.dmod`, with everything it needs; the
   kernel installs it when the module loads and withdraws it when the module unloads, so a site configures no pool for it:
@@ -3820,9 +3820,8 @@ read: [HOW_IT_FITS.md section 8](../../HOW_IT_FITS.md#8-the-files-and-how-they-r
 ## drishti-compute: compute workers
 
 The supervisor of out-of-process Python workers for computed connectors, with the worker SDK they run, the locked environments they run
-in and the approval that gates them. The workers are generic: nothing in them knows any domain. Design:
-[README.md](bi/README.md); operating it: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-workers). Built in 2.8.0
-(steps C1 to C3). Beside them, the compute that stays in the server's JVM next to the data: the in-memory **vector store**
+in and the approval that gates them. The workers are generic: nothing in them knows any domain. The worker processes are started by the node's one supervisor (`Worker` of the engine API, `com.ash.drishtiplatform.api.engine`); this module is the pools, the queue and the requests. Design:
+[README.md](bi/README.md); operating it: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-workers). Beside them, the compute that stays in the server's JVM next to the data: the in-memory **vector store**
 (package `vector`), which needs no worker.
 
 ### What is in it
@@ -3830,14 +3829,14 @@ in and the approval that gates them. The workers are generic: nothing in them kn
 | Package | Does |
 |---|---|
 | `com.ash.drishtiplatform.framework.compute` | `ComputeService` (the supervisor: pools, submit, fan-out, cancel, Admin's overview), `ComputeSettings` and `PoolSettings` (`config/compute/compute.yaml`), `ComputeRequest` (correlation id, pool, engine, kind, params, Arrow inputs, viewer, class, budget, seed), `ComputeResult`, `ComputeHandle`, `ComputeException` (off, refused, busy, timeout, cancelled, crashed, limit, engine, failed, invalid, unavailable), `ProgressSink`; `Pool` (one pool's workers and fair queue) |
-| `…compute.worker` | `WorkerProcess` (one process, JSON-lines control, wall-time and cancel from outside), `Scratch` (a request's folder: inputs in `in/`, results in `out/`, removed at the end), `Sdk` (extracts the Python SDK from this jar), `ReadOnly` |
+| `…compute.worker` | `Scratch` (a request's folder: inputs in `in/`, results in `out/`, removed at the end), `Sdk` (extracts the Python SDK from this jar), `ReadOnly` |
 | `…compute.sched` | `FairQueue` (classes in order, users in turn, per-user in-flight limit, batch share, bounded queues), `Latencies` |
 | `…compute.cluster` | `FanOut` (split, spread by load over this node and peers, gather in order), `PeerTransport` (the server implements it over Drishti*net) |
 | `…compute.arrow` | `ArrowTable` (int64, float64, bool, utf8, fixed-size vectors of float64), `ArrowIpc` (the IPC stream format from `arrow-format` alone) |
 | `…compute.env` | `Requires` (`requires:` of a connector), `LockFile` (pins and hashes), `Environments` (the pin check of the configured interpreter against the lock: Drishti installs no Python package; a missing library is an error naming it and the operator's pip command), `Manifest`, `JavaLibraries` (sha256, native-code scan, staging) |
 | `…compute.vector` | `GroupedVectors`, `PermutedVectors` and `MappedMatrix` (vectors of one width by ordinal over mapped memory, grouped and permuted), `OrdinalSet` (exact union, difference and intersection of row ordinals), `SetSums`, `MultiSums` and `ParallelSums` (sums on a bounded pool, slices added in a fixed order), `RowSpill` |
 | `…compute.approval` | `Approvals` (request, approve, reject, revoke; four eyes; audit), `ApprovalStore` (memory, or the Drishti database's `drishti_compute_request` and `drishti_compute_approval`) |
-| `…compute.reactive` | the built-in connector plugin `reactive` (R1 to R4, [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)): `ReactiveSourcePlugin`, `ReactiveConnector` (authorise, parameters, pin, key with the view signature, cache, single flight, admission, inputs read as the viewer, engine, validate, stamp, audit), `ReactiveSpec` and `ParamSpec` (the connector file's computation), `PythonRunner` (a pool, with fan-out and `Reduce`) and `JavaRunner` (a `ComputeEngine` in the server), `Triggers`, `Coalescer`, `SeenEvents`, `Watermark`, `ResultCache`, `Sandboxes`, `RequestEvents` (a request's events to its owner only), `ReactiveHub` and `ReactiveHost` (what the server provides); `samples.VectorSumEngine` (the Java twin of the sample `sum-vectors`) |
+| `…compute.reactive` | the built-in connector plugin `reactive` ([REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)): `ReactiveSourcePlugin`, `ReactiveConnector` (authorise, parameters, pin, key with the view signature, cache, single flight, admission, inputs read as the viewer, engine, validate, stamp, audit), `ReactiveSpec` and `ParamSpec` (the connector file's computation), `PythonRunner` (a pool, with fan-out and `Reduce`) and `JavaRunner` (a `ComputeEngine` in the server), `Triggers`, `Coalescer`, `SeenEvents`, `Watermark`, `ResultCache`, `Sandboxes`, `RequestEvents` (a request's events to its owner only), `ReactiveHub` and `ReactiveHost` (what the server provides); `samples.VectorSumEngine` (the Java twin of the sample `sum-vectors`) |
 | `src/main/python/drishti_compute` | the worker SDK, pure Python (standard library only): `engine` (the contract: `Engine`, `Request`, `Inputs`, `Progress`, `Result`, `ComputeError`, `register_cache`), `arrow` (the Arrow stream format in pure Python, zero-copy reads), `guard` (the audit-hook sandbox and limits, and the strict sandbox: a network namespace for the worker and a Landlock rule per request), `worker` (the loop the supervisor starts), `items` (the pool `python`'s engine: code people write, Python items, Python-driven tables, Notebook cells, in the strict sandbox: [bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), `samples.vectors` (echo, sum, sum of vectors), `samples.paths` (`PathSumEngine`: the sample reactive connector's sum of P&L paths, the shape of its Java twin) |
 
 ### The worker protocol
@@ -3899,7 +3898,7 @@ nothing of ours collides with theirs:
   changed.
 * **One global.** Our scripts put one name on `window`: `Drishti`. A script that exports something starts with
   `(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis);` and sets
-  `window.Drishti.<name>` (`Drishti.workbench`, `Drishti.Busy`, `Drishti.pivotEngine`, `Drishti.drsMessage`). Three older names stay on
+  `window.Drishti.<name>` (`Drishti.workbench`, `Drishti.Busy`, `Drishti.pivotEngine`, `Drishti.drsMessage`). Three names stay on
   `window` because the published renderer and Elements versions read them: `drishtiModules` (the root-scoped behaviours), `drishtiBi` (the
   report code) and `drishtiGeo` (the map).
 * **Events, storage, elements.** A custom event is named `drishti:<what>` (`drishti:bi-reload`, `drishti:navigate`); a browser storage

@@ -84,11 +84,12 @@ of Rachana it is written in. Values are plain YAML; strings may hold Rachana-EL 
 second dialect to learn, and any YAML tool (syntax highlighting, linters, JSON Schema completion, `yq`, code review diffs) works on a
 Sutra as it is.
 
-**Language level.** Drishti runs Rachana language level **1.2**, the one level of Rachana 1.x, and every Sutra, fragment and block
-Drishti ships declares `rachana: 1.2` (`rachana: 1` is 1.2 too); tables, models, measures and pivot formulas are read at 1.2 too. At 1.2 arithmetic on exact
-numbers is exact (decimals, 34 digits, half to even), so `0.1 + 0.2` is `0.3`; a value that is already a binary double keeps double
-arithmetic. A Sutra written for a retired level (`rachana: 1.0` or `1.1`) is refused (`DRS-2009`), with words that name Rachana 0.12's
-`rachana upgrade`, the tool that moves it to 1.2 with the same meaning; move a Sutra and its own fragments together.
+**Language level.** Drishti reads Rachana language levels **1.2 to 1.7**. A Sutra declares the level that brought the keys it uses (each key's level is in
+[Rachana, key reference](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/docs/RACHANA_KEYS.md)); `rachana: 1` is 1.2. A key written below its level is `DRS-2008`. Tables, models, measures
+and pivot formulas are read at 1.2. At 1.2 arithmetic on exact numbers is exact (decimals, 34 digits, half to even), so `0.1 + 0.2` is `0.3`; a value that is
+already a binary double keeps double arithmetic. The levels `rachana: 1.0` and `1.1` are refused (`DRS-2009`, *retired language level*), with words that name
+Rachana 0.12's `rachana upgrade`, the tool that moves a Sutra to 1.2 with the same meaning (move a Sutra and its own fragments together); a level above 1.7
+is refused with the newest level this server reads.
 
 ```yaml
 rachana: 1.2
@@ -135,7 +136,7 @@ What the server does with a file, in order (`SutraRegistry`, `SutraParser`, `Sut
 2. The file is read as YAML, keeping the line and column of every node. Bad YAML: `DRS-2001`. YAML that would be read in a way you
    may not mean is `DRS-2033`: a key written twice in one mapping (YAML keeps only the last), a second document after `---` (it would
    be ignored), or a tag (`!panel`, `!!binary`; the core tags such as `!!str` are allowed). A leading `---` is fine.
-3. `rachana:` must be present and be a language version this server reads (today: `1`). Otherwise `DRS-2009`.
+3. `rachana:` must be present and be a language level this server reads (`1`, or `1.2` to `1.7`). Otherwise `DRS-2009`.
 4. Every `{ use: <block>@<version>, with: {…} }` among the panels is replaced by the block's panels (`DRS-2048` when it cannot be).
 5. The rest is checked against the grammar below. Every problem is collected (not just the first) with its location: `DRS-2010` to
    `DRS-2039`. Parsing is strict: an unknown key is an error (`DRS-2011`), never silently ignored, so a typo such as `pannels:` cannot
@@ -156,7 +157,7 @@ Rules that follow from this:
 - `#` comments are kept in the file (the workbench and `GET /api/v1/sutras/{name}/{version}/source` return the text exactly as
   written) but mean nothing to the engine. Use `notes` for anything a reviewer should read.
 - Keep other YAML files out of Sutra directories; they are reported as `DRS-2004`.
-- A Sutra from before Drishti 1.11 (`*.sutra.md`, a Markdown document with one fenced `sutra` block) converts in one step; the
+- A Markdown Sutra (`*.sutra.md`, a document with one fenced `sutra` block) is not read; `md_to_yaml.py` converts it in one step: the
   block becomes the file, `rachana: 1.2` is added, and the prose becomes `notes`:
 
   Run these from the Drishti folder (the repository root, or the install folder of a release).
@@ -186,7 +187,7 @@ generated from the parser's own tables, it never disagrees with the parser.
 curl -s -H "$AUTH" $DRISHTI/rachana/schema | python3 -c "
 import json, sys
 s = json.load(sys.stdin)
-print(s['title']); print(s['required']); print(sorted(s['properties'])); print(sorted(s['x-rachana-functions']))"
+print(s['title']); print(s['required'])"
 ```
 
 You should see:
@@ -194,8 +195,6 @@ You should see:
 ```text
 Rachana Sutra, language 1
 ['rachana', 'sutra', 'version', 'match']
-['controls', 'description', 'domain', 'keys', 'match', 'notes', 'panels', 'rachana', 'strip', 'sutra', 'title', 'version']
-['abs', 'coalesce', 'contains', 'days', 'first', 'flatten', 'fmt', 'group', 'last', 'link', 'lower', 'matches', 'matchesCase', 'max', 'min', 'nonblank', 'oneOf', 'size', 'startsWith', 'sum', 'today', 'upper', 'within']
 ```
 
 The workbench's YAML tab uses it for completion and live checking. Any editor that reads JSON Schema can too; for example, with the
@@ -289,7 +288,7 @@ What each part does when the view is built:
 
 | Key | Required | Type | Default | Meaning |
 |---|---|---|---|---|
-| `rachana` | yes | integer | | The Rachana language version: `1`. Missing or another number is `DRS-2009`. Write it first. |
+| `rachana` | yes | number | | The Rachana language level: `1` (= 1.2) or `1.2` to `1.7`. Missing, retired (`1.0`, `1.1`) or above 1.7 is `DRS-2009`. Write it first. |
 | `sutra` | yes | text | | Name: lower-case kebab matching `[a-z][a-z0-9-]{1,63}` (2–64 characters, starting with a letter), e.g. `economy-growth`. |
 | `version` | yes | integer ≥ 1 | | `name@version` is unique across all directories (`DRS-2028`). `version: "3"` (quoted) is text and is refused (`DRS-2020`). |
 | `description` | | text | | One paragraph for people: what the layout shows and for which entities. Not used to build the view. |
@@ -367,7 +366,7 @@ expanded.
 - Mistakes are `DRS-2048`: `no block growth@3 (blocks: growth, sectors)`,
   `block 'growth' has no parameter 'colour'`, `block 'nested' uses another block`, `name it growth.v1.block.yaml`.
 
-**Fragments (Sutra Next phase 1).** A fragment is a block of the shared library, `<name>.v<N>.fragment.yaml` with
+**Fragments.** A fragment is a block of the shared library, `<name>.v<N>.fragment.yaml` with
 `fragment: <name>` (the Drishti UI kit, `config/ui-kit/fragments`, loaded whatever packs are enabled; a pack's own are namespaced,
 `use: <pack>/<fragment>@1`), used exactly like a block (`{ use: series-line@1,
 with: {...} }`). It carries a complete `doc:` docstring, checked strictly (`DRS-2055`: a fragment without one is not loaded), and may
@@ -661,7 +660,7 @@ on (and `timeline`), a field name may also be a dotted path (`COUNTERPARTY.NAME`
 looked up in UPPER_SNAKE: the defaults `date`, `open`, `close`, `label`, `value` read a production document's `DATE`, `OPEN`,
 `CLOSE`, `LABEL`, `VALUE`. A graph's nodes and edges read `id`, `kind`, `from`, `to` and `label` in either case (`ID`, `FROM`).
 
-Accepted but currently without effect (they parse, and do nothing yet): `fields` on `kv` (use `columns`), `link` on `table` (use
+Accepted and without effect (they parse and do nothing): `fields` on `kv` (use `columns`), `link` on `table` (use
 `link: true` on a column), `footer` on `line`, and `label` on `gauge` (carried in the view data, not drawn by the console).
 
 When a panel's data does not fit (its `rows` is not a list, a chart's source is unavailable), the panel shows *No data available* (or
@@ -2062,8 +2061,8 @@ panels:
 - **Live.** A stream opened with the values (`../stream?ctl.years=2023`) builds every frame with them, so a tick keeps the filter; the
   console moves its subscription when a control changes.
 - **Remembering.** `remember: user` stores the choice in the browser (`localStorage`, per signed-in user and Sutra) and applies it when
-  the address has no value for the control. The server has no per-user store for view preferences yet, so it is per browser, not per
-  account.
+  the address has no value for the control. It is per browser, not per account: the server keeps no per-user store for
+  these choices.
 - **Masks.** Options are read from the record **as the caller may see it**: a masked value is never an option, so a dropdown cannot show
   a reader without `raw` a value they may not see, and a `where` or a search over a masked field never matches (a search cannot probe it).
   A lookup of a kind the reader may not open lists nothing.
@@ -2289,19 +2288,41 @@ shows the problem and the rest of the view renders.
 | List | `[a, b, c]`, `[]` | a list written in the expression, a trailing comma allowed; at most 1,000 values |
 | Membership | `x in list`, `x not in list` | strict: an empty list holds nothing ([Lists, membership and the parent](#lists-membership-and-the-parent)) |
 | Text | `'single'` or `"double"` quotes | `\` makes the next character literal (`'it\'s'`; so `'\d'` is the letter `d`); there are no `\n` escapes |
-| Number | `42`, `0.5`, `.5`, `1e6`, `2.5E-3` | a whole number is an integer (`1 + 1` prints `2`) |
-| Literals | `true`, `false`, `null` | there are no object literals |
+| Number | `42`, `0.5`, `.5`, `1e6`, `2.5E-3`, `1_000_000` | a whole number is an integer (`1 + 1` prints `2`); an underscore stands only between two digits |
+| Literals | `true`, `false`, `null`, and a record `{k: v}` | a record's keys are names or quoted texts ([Syntax of language level 1.1](#syntax-of-language-level-11)) |
 | Grouping | `( … )` | |
 
-Anything else (`&`, `|` alone, `;`, a lone `#`) is a compile error: `unexpected character '&'`. `**` and `//` are refused with
-their Rachana form: `'**' is not Rachana: write power(x, y)`, `'//' is not Rachana: write floor(x / y)`.
+Anything else (`&`, `|` alone, `;`, a lone `#`) is a compile error: `unexpected character '&'`. `//` is refused with its Rachana
+form: `'//' is not Rachana: write floor(x / y)`. The words `and`, `or` and `not` are read as `&&`, `||` and `!`
+([Syntax of language level 1.1](#syntax-of-language-level-11)).
 
 A field name with a hyphen is the classic trap: `$.day-count` **compiles**, as `$.day` minus a field `count`, and shows `NaN`. Write
 `$['day-count']`.
 
+### Syntax of language level 1.1
+
+A Sutra at language level 1.2 or above (the level every Sutra here declares) reads, besides the grammar above, the syntax of level 1.1,
+spelled as Python spells it. A host at level 1.0 reads none of it ([Rachana SPEC 4.17](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/spec/1/SPEC.md#417-level-11-the-syntax-batch)).
+
+| Construct | Meaning | Example → result |
+|---|---|---|
+| `a ** b`, `a ^ b` | power, right-associative, tighter than a sign on its left (`-2 ** 2` is `-4`); a sign before a power spelled `^` without parentheses does not compile | `2 ** 10` → `1024` |
+| `a ?? b` | `a` unless it is empty, else `b`; `''` and `0` are values | `$.MISSING ?? 'n/a'` → `n/a` |
+| `a if c else b` | the conditional in Python's order (`c ? a : b` and `if(c, a, b)` stay) | `'big' if 5 > 3 else 'small'` → `big` |
+| `x \|> f(a)` | the pipe: `f(x, a)`; lowest precedence | `1 + 2 \|> round(0)` → `3` |
+| `and`, `or`, `not` | `&&`, `\|\|`, `!` | `$.A > 1 and not $.B` |
+| record `{k: v, ...r}`, list spread `[...a, b]` | an object, keys in written order; a later key replaces an earlier one; a key written twice does not compile | `{...$.r, b: 9}` |
+| slice `t[a:b]`, `t[a:b:c]` | Python's: end-exclusive, parts optional, negative ends from the end | `[10, 20, 30, 40][1:3]` → `[20, 30]` |
+| `range(stop)`, `range(start, stop, step?)` | whole numbers, end-exclusive, at most 10,000 | `range(10, 0, -3)` → `[10, 7, 4, 1]` |
+| `lambda x: body` | a function as an argument of `map`, `sort` (a key), `reduce` (two names) or `group` (the key), or a `let` value called as `f(…)` | `map($.SECTORS, lambda s: s.SHARE / 10)` |
+| `/* … */` | a comment, white space | `1 /* one */ + 2` → `3` |
+
+Precedence at this level, lowest first: `|>`, `?:` and `if else`, `??`, `||` and `or`, `&&` and `and`, `not`, `==` `!=`, ordering and
+`in`, `+` `-`, `*` `/` `%`, unary `!` `-`, `**` `^`, postfix.
+
 ### Operators and precedence
 
-From lowest to highest binding; operators on one line bind equally and group left to right, except the conditional, which groups right to
+The table is the grammar of level 1.0; the additions of level 1.1 are above. From lowest to highest binding; operators on one line bind equally and group left to right, except the conditional, which groups right to
 left (`a ? b : c ? d : e` is `a ? b : (c ? d : e)`).
 
 | Level | Operators | Result |
@@ -2479,11 +2500,11 @@ Against `ECON-ABW` (the world-economy sample: `GROWTH` 6.81078, `GDP_USD_BN` 4.1
 ### Functions
 
 The set is closed (`Functions.java` holds the one table; the families `LogicFunctions`, `MathFunctions`, `TextFunctions`,
-`DateFunctions` and `ListFunctions` fill it); a name outside it is a compile error (`unknown function 'round'; known: abs, ceiling,
-clamp, …`, in alphabetical order), and so is a wrong number of arguments (`size takes 1 argument(s), got 2`, `link takes 1-3
+`DateFunctions` and `ListFunctions` fill it); a name outside it is a compile error (`unknown function 'ceil'; known: abs, accrued,
+acos, …`, in alphabetical order), and so is a wrong number of arguments (`size takes 1 argument(s), got 2`, `link takes 1-3
 argument(s), got 4`). The schema lists them with their argument counts (`x-rachana-functions`; an old spelling carries
 `oldSpellingOf`, and the editor checks it but never offers it). The whole catalogue, with each
-function's Excel and SAS equivalents and what is still to come, is [FUNCTION_CATALOGUE.md](../architecture/FUNCTION_CATALOGUE.md);
+function's Excel and SAS equivalents and its status (built, or the tier it belongs to), is [FUNCTION_CATALOGUE.md](../architecture/FUNCTION_CATALOGUE.md);
 the list generated from the registries, every function once with where it runs, is [FUNCTIONS.md](FUNCTIONS.md) (Help → Functions).
 
 **Aggregates come from the pivot engine.** Rachana's own functions are scalars (one value from values). Every aggregate is the pivot
@@ -2495,10 +2516,8 @@ and `avg_once`, the grouping behind `group`, and `measure` and `cell`. Each is w
 field of each element (`sum($.SECTORS, 'SHARE')`, a dotted path), or for two inputs over two lists of one length
 (`wavg($.ITEMS[*].PRICE, $.ITEMS[*].QUANTITY)`) or two fields (`wavg($.ITEMS, 'PRICE', 'QUANTITY')`); a number is the function's parameter
 (`percentile($.SECTORS[*].SHARE, 0.95)`). Text that reads as a number counts; anything else that is not a number is skipped; a masked
-value makes the result masked; `sum` and `count` of nothing are `0`, every other aggregate of nothing is empty. `sum`, `min`, `max` and
-`group` keep the names and the results they always had: a test evaluates every one of them in every shipped Sutra on every test case of
-its pack, before and after, and finds the same figures (a total of fractional numbers is now compensated, so it can differ from the old
-plain sum in the last binary digit, never in a figure shown). Where the engine is not on the class path (a tool that loads Rachana
+value makes the result masked; `sum` and `count` of nothing are `0`, every other aggregate of nothing is empty. A total of fractional numbers is compensated (a sum of 0.1 ten times is `1`), so it is exact to the last binary digit.
+Where the engine is not on the class path (a tool that loads Rachana
 alone), an aggregate still compiles, so a Sutra loads, and is refused with the reason when evaluated (`DRS-2102 sum: an aggregate …
 comes only from the pivot engine (engine-analytics), which is not on the class path here`).
 
@@ -2761,8 +2780,8 @@ Common reasons:
 
 | Message | Cause | Fix |
 |---|---|---|
-| `unexpected character '&' at 9` | `&` or `\|` alone, `and`/`or` written as symbols of another language | use `&&`, `\|\|` |
-| `unexpected '[' at 18` | a list written in the expression (`one_of($.CURRENCY, ['AUD', 'NZD'])`) | there are no list literals: compare (`$.CURRENCY == 'AUD' \|\| $.CURRENCY == 'NZD'`), or read a list from the document or a control |
+| `unexpected character '&' at 9` | `&` or `\|` alone | use `&&`, `\|\|` (or `and`, `or`) |
+| `expected ']' to close the list but found 'NZD' at 26` | two list items with no comma (`one_of($.CURRENCY, ['AUD' 'NZD'])`) | `['AUD', 'NZD']` |
 | `unexpected '=' at 10` | `=` written for a comparison (`$.CURRENCY = 'AUD'`) | `==`; a lone `=` only names a value inside `let(...)` |
 | `reduce does not add up a list: use sum(...) …` | `reduce($.SECTORS, 0, @acc + @.SHARE)` | `sum($.SECTORS, 'SHARE')`; to join text, `reduce($.EVENTS, '', concat(@acc, @.EVENT_TYPE))` |
 | `yearfrac: unknown day-count basis 'ACT/365' (known: …)` | a basis, interval or calendar spelt otherwise | the names in [Functions](#functions): `'ACT/365F'` |
@@ -2770,7 +2789,7 @@ Common reasons:
 | `expected ')' but the expression ends at 20` | a bracket or parenthesis not closed | close it |
 | `expected a field name but the expression ends at 7` | a path ending in a dot (`$.LEGS.`) | finish the path |
 | `the expression ends early: a value is missing at 7` | an operator with nothing after it (`$.QUANTITY >`) | finish the expression |
-| `unknown function 'round'; known: abs, ceiling, …` | a function that does not exist (the known ones are listed alphabetically) | `round_up`, `round_down` or `mround`, or `fmt(x, 'amount0')` to show a rounded figure |
+| `unknown function 'ceil'; known: abs, accrued, acos, …` | a function that does not exist (the known ones are listed alphabetically) | `round_up`, `round_down` or `mround`, or `fmt(x, 'amount0')` to show a rounded figure |
 | `fmt takes 2 argument(s), got 1 at 0` | `fmt($.QUANTITY)` | `fmt($.QUANTITY, 'amount0')` |
 | `unexpected 'b' at 4` | two values with no operator between them (`'a' 'b'`) | join with `+` |
 | `unclosed '${' at 4` | a template part not closed | add `}` |
@@ -2788,19 +2807,19 @@ family (`DRS-2040` to `DRS-2047`), shared blocks (`DRS-2048`), docstrings (`DRS-
 | Code | Message (exact form) | Cause | Fix |
 |---|---|---|---|
 | `DRS-2001` | `YAML syntax: <parser message>` | the file is not valid YAML (bad indentation, a `:` or `#` in an unquoted value, a tab) | fix the YAML; quote values with `: `, ` #`, or a leading `#`, `@`, `*`, `&` |
-| `DRS-2004` | `Markdown Sutras are no longer read (Sutras are YAML): convert it with python3 tools/rachana/md_to_yaml.py <file> --delete`, or `a Sutra file is named <name>.v<N>.sutra.yaml; rename <file>` | a `.sutra.md` file, or a plain `.yaml`/`.yml` file, in a Sutra directory | convert it with `python3 tools/rachana/md_to_yaml.py <file-or-folder> --delete`, or rename it to `<name>.v<N>.sutra.yaml` (or move a YAML file that is not a Sutra out of the directory) |
-| `DRS-2009` | `missing 'rachana: 1' (the Rachana language version) at the top`, `'rachana: 2' is not a language version this server reads (it reads 1)` | no `rachana:` key, or a version this server does not know | put `rachana: 1.2` first in the file |
+| `DRS-2004` | `Markdown Sutras are not read (Sutras are YAML): convert it with python3 tools/rachana/md_to_yaml.py <file> --delete`, or `a Sutra file is named <name>.v<N>.sutra.yaml; rename <file>` | a `.sutra.md` file, or a plain `.yaml`/`.yml` file, in a Sutra directory | convert it with `python3 tools/rachana/md_to_yaml.py <file-or-folder> --delete`, or rename it to `<name>.v<N>.sutra.yaml` (or move a YAML file that is not a Sutra out of the directory) |
+| `DRS-2009` | `missing 'rachana: 1' (the Rachana language version) at the top`, `'rachana: 2' is not a language version this server reads (it reads 1)`, `'rachana: 1.0' is a retired language level: use rachana 0.12 upgrade to move this Sutra to 1.2`, `'rachana: 1.8' is a language level this host does not read; the newest it reads is 1.7` | no `rachana:` key, a retired level or a level this server does not read | put `rachana: 1.2` first in the file |
 | `DRS-2010` | `missing 'sutra'`, `missing 'version'`, `missing 'kind'`, `missing 'id'`, `missing 'bind'`, `missing 'match' mapping with at least 'kind'`, `missing 'id' in title: the expression for the large identifier, such as $.ECONOMY_ID`, `a panel inside a tab needs an 'id'` | a required key is absent | add it |
 | `DRS-2011` | `unknown key 'pannels' in top level` (also `in match`, `in title`, `in strip item`, `in column`) | a misspelt or unsupported key | fix the spelling; panel options are reported as `DRS-2023` instead |
 | `DRS-2012` | `'panels' must be a list`, `'keys' must be a mapping of F-key to action`, `a column must be a mapping (label, bind, fmt, tone, total, link)`, `'kind' must be text`, `action for F7 must be text`, `'notes' is plain text`, `'kind' in match is an entity kind written as text (such as trade), not '42'`, `'priority' in match must be a whole number (higher is tried first), not 'high'` | a value of the wrong shape | write the shape shown in the message |
 | `DRS-2020` | `name 'Economy_Growth' must be lower-case kebab, 2-64 characters`, `version must be a positive integer up to 2147483647, not '0'` | bad name or version (also a version too large for any number, which is not reported as YAML syntax) | `economy-growth`; `version: 3` unquoted |
-| `DRS-2021` | `unknown panel kind 'chart'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map` | a kind that does not exist | use one of the 22 kinds |
+| `DRS-2021` | `unknown panel kind 'ladderr'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map, grid, tree, chart, live, treemap, bullet, form` | a kind that does not exist | use one of the 22 kinds of this guide (the specification names seven more that the console draws no panel for: [PANEL_KINDS](../products/rachana/v1.8.0/docs/PANEL_KINDS.md)) |
 | `DRS-2022` | `'table' panel 'flows' needs option 'rows'` | a required option is missing | add it (see each kind's table) |
 | `DRS-2023` | `option 'limit' is not valid for 'ladder' panels`, `only 'tabs' panels take a 'body'`, `only 'tabs' panels take 'panels'`, `a 'surface' panel cannot sit inside a tab; use one of kv, status, table, ladder, hbar, markdown, metric, line, area, timeline`, `a panel inside a tab cannot hold tabs of its own`, `a panel inside a tab cannot have Pivot; put the table in a panel of its own`, `option 'pivot' applies only to panels that show a table (table, ladder), not 'kv'` | an option the kind does not accept | remove it, or change the kind |
 | `DRS-2024` | `duplicate panel id 'legs'`, `two panels of this tab are called 'terms'` | two panels with one id | rename one |
 | `DRS-2025` | `'F13' is not a function key (F1-F12)`, `function key F2 is used twice` | a bad or repeated key | use `F1`–`F12` once each, across panels and `keys` |
 | `DRS-2026` | `the strip holds at most 8 figures, found 9` | more than 8 strip items | move figures into a `kv` panel |
-| `DRS-2027` | `area must be 'main' or 'right'` | `area: left`, `area: side` | `main` or `right` |
+| `DRS-2027` | `area 'left' is not 'main' or 'right': name areas in layout.areas first` | `area: left`, `area: side` | `main` or `right`, or name the areas in `layout.areas` |
 | `DRS-2028` | `economy-x@2 is already defined in /…/economy-x.v2.sutra.yaml` | two files define one `name@version` | raise the version, or remove the duplicate |
 | `DRS-2029` | `option 'agg' of 'pivot' panels must be one of sum, count, avg, min, max, not 'median'`, `option 'heat' of 'pivot' panels must be true or false, not 'yes'`, `option 'bins' of 'histogram' panels must be a whole number from 1 to 200, not '0'`, `each histogram marker must be a mapping with a 'value' expression …`, `option 'layout' of 'graph' panels must be one of tree, force, not 'circle'`, `option 'colors' of 'waterfall' panels must be one of gain-loss, theme, not 'rainbow'`, `option 'rows' of 'table' panels is an expression written as text (such as $.cashflows), not '5'`, `option 'limit' of 'table' panels must be a whole number of rows, 1 or more, not 'many'`, `option 'search' of 'table' panels must be true or false, not 'maybe'`, `option 'fields' of 'status' panels must be a list of { label, bind, fmt, tone }, not '5'`, `option 'series' of 'area' panels must be a list of { label, value, tone }, not '5'`, `option 'text' of 'markdown' panels is text (a template with ${expression} parts), not '[1, 2]'` | an option value the kind does not allow, or of the wrong type | use one of the values listed, or the type named |
 | `DRS-2030` | `span must be a whole number from 1 to 12 (columns of the 12-column grid), not '13'`, `height must be a whole number from 1 to 24 (grid rows), not '30'`, `'span' sizes a whole panel: a tabs body takes the size of its panel` | a size outside the grid, not a whole number, or on a `tabs` body or a panel inside a tab | a whole number in range, on the panel itself |
@@ -3006,7 +3025,7 @@ Each kind below says what is special to it. These hold for all of them. Empty pa
 
 | Mistake | What you see | Fix |
 |---|---|---|
-| `kind: chart`, `kind: bar` | `DRS-2021 unknown panel kind 'chart'; expected one of kv, table, …` | use one of the twenty-two |
+| `kind: bar`, `kind: pie` | `DRS-2021 unknown panel kind 'bar'; expected one of kv, table, …` | use one of the twenty-two: `hbar` for bars and a donut |
 | a scatter without `y`, a metric without `value` | `DRS-2022 'scatter' panel 'rr' needs option 'y'` | add it |
 | `rows:` on a `graph` or on a `metric` | `DRS-2023 option 'rows' is not valid for 'graph' panels` | a graph takes `nodes` and `edges`; a metric takes `value` |
 | `limit:` on a `ladder`, `search:` on a chart | `DRS-2023 option 'limit' is not valid for 'ladder' panels` | remove it, or use a `table` |
@@ -3026,15 +3045,13 @@ Every code is listed with its message in the [reference](#problem-codes); the wo
 
 This guide takes you from "Drishti has no panel for this" to a new panel kind that is parsed, validated, bound, drawn,
 editable in the workbench, exported, checked by the guard tests and documented. It uses a real kind as the worked
-example: **`metric`**, the 21st kind (a big-number KPI tile with a change, a unit and a caption). Every snippet below
-is the code that is in the repository today, with its path, not a sketch: open the file beside the guide and follow
-along. The commit that added the kind is a useful companion (`git show 7b59cdfd`, then `git show cab01094` for the
-merge).
+example: **`metric`** (a big-number KPI tile with a change, a unit and a caption). Every snippet below
+is the code of the repository, with its path, not a sketch: open the file beside the guide and follow along.
 
 Who it is for: a developer who changes Drishti itself. If you only *use* kinds in a Sutra, read the
 [catalogue above](#choosing-a-kind) and the [Rachana reference](#panels); if you design screens, read
 [Screen designer and the Build workbench](#screen-designer-and-the-build-workbench). The general repository rules (file size, header, vendored front end) are in
-[BUILD_GUIDE.md](DEVELOPER_GUIDE.md#3-project-rules).
+[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#3-project-rules).
 
 > **Why this is long.** A panel kind is not one class. It is a word in the grammar, a record in the view model, a
 > macro, a style, a row in the workbench's palette, a rule in the auto-designer, a CSV shape, an example, a
@@ -3120,8 +3137,7 @@ view model is **exactly** that shape and its **emptiness** is the same rule.
 | **Reuse** a record | the console can draw it with the same macro branch shape, and "empty" means the same | `table` and `ladder` both use `PanelData.Table`; `kv` and `status` both use `Fields` |
 | **Add** a record | the kind has parts the existing record cannot carry, or it needs its own emptiness | `PanelData.Gauge`, `Surface`, `Waterfall`, ... and `Metric` |
 
-`metric` first looked like a one-cell `Fields` (the old recipe in DEVELOPER_GUIDE did exactly that). It could not stay
-one, for two reasons that are the tests you apply to your own kind:
+`metric` is not a one-cell `Fields`, for two reasons that are the tests you apply to your own kind:
 
 1. **Does the record carry everything the kind shows?** A tile has a unit, a caption and an optional change next to the
    figure. `Fields` is a list of labelled cells and has nowhere to put them.
@@ -3206,7 +3222,7 @@ hang on this one line:
 - `accepts()` also lets `where` through on every kind that has `rows` except `kv`, and `on-select` on `table`, `ladder` and
   `hbar` (the controls of [Controls](#controls)); a kind with `rows` gets `where` for free.
 - A kind can sit **inside a tab** (`tabs` with `panels:`) only when it is in `TAB_PARTS` in `SutraBuilder.java`
-  (today `kv`, `status`, `table`, `ladder`, `hbar`, `markdown`, `metric`); any other kind there is `DRS-2023`. Add yours only if
+  (`kv`, `status`, `table`, `ladder`, `hbar`, `markdown`, `metric`, `line`, `area`, `timeline`); any other kind there is `DRS-2023`. Add yours only if
   the console draws it in a tab body.
 
 Also update the class Javadoc ("The twenty-two panel kinds of the grammar"): it is one of the counts in
@@ -3242,7 +3258,7 @@ literal text.
 
 ##### 5.4 `RachanaSchema`: the editor schema is *not* automatic
 
-This is the step the old recipe got wrong. `RachanaSchema` builds the JSON Schema from `PanelKind`, so the new kind and
+This step is not automatic. `RachanaSchema` builds the JSON Schema from `PanelKind`, so the new kind and
 its option **names** appear on their own. But each option's **type, choices and description** come from
 `kindOption(kind, option)`; an option it does not know gets only the generic `option of metric panels`, which is what
 the inspector would then show.
@@ -3463,8 +3479,7 @@ Rules for a macro branch:
 @media (max-width: 640px) { .metric-v { font-size: var(--d-fs-display-7); } }
 ```
 
-**A figure must never break inside.** The first version used `overflow-wrap: anywhere`, and a six-digit figure in a
-narrow workbench tile wrapped digit by digit. Now the tile is a size container (`container-type: inline-size`) and the
+**A figure must never break inside.** The tile is a size container (`container-type: inline-size`) and the
 figure keeps to one line (`white-space: nowrap`) while its size follows the tile's width (`16cqi`) between a readable
 minimum and the full size. `tabular-nums` keeps digits aligned when a live value ticks.
 
@@ -3473,9 +3488,7 @@ Colours are **theme variables only** (`--d-ink`, `--d-muted`, `--d-pos`, ...): t
 Tones are already defined (`.t-pos`, `.t-neg`, ...). Give a layout that survives a narrow column: `min-width: 0` and
 wrapping, `overflow-wrap`, and a phone rule at 640 px, the breakpoint `drishti_layout.css` uses.
 
-> A real limitation worth knowing: in the workbench's four-across layout (`span: 3` beside the side panes) a six-digit
-> figure can wrap digit by digit because `overflow-wrap: anywhere` breaks it. The screenshots draw the tile at a tile's
-> width for that reason. If you design a tile for narrow columns, prefer `fmt: compact` for large numbers.
+For a tile in a narrow column (`span: 3` beside the side panes), prefer `fmt: compact` for large numbers.
 
 ##### 9.3 Where the checks for 9.1 and 9.2 live
 
@@ -3552,7 +3565,7 @@ new HTML and the panel's id and kind.
 
 #### 11. CSV export
 
-The ↓ in a panel's heading opens its menu: **CSV** downloads `/export/{kind}/{id}/{panel}.csv`, **JSON Lines** the same rows as `.jsonl`. Three places, and the old recipe named one:
+The ↓ in a panel's heading opens its menu: **CSV** downloads `/export/{kind}/{id}/{panel}.csv`, **JSON Lines** the same rows as `.jsonl`. Three places:
 
 1. `drishti-console/core/export.py`, `EXPORTABLE`: the set of kinds that can download:
 
@@ -3635,7 +3648,7 @@ one of them, and `roles(kind)` (what the drop menu offers) is derived from this 
             "volume", "date", "detail", "status", "tone", "by", "across", "nodes", "edges", "source", "each", "max", "total", "sum", "delta", "highlight", "region");
 ```
 
-`metric` already had `value`; it needed `delta` added. A new option name is not bindable until it is here. **No guard
+`metric` takes `value` and `delta` from it. A new option name is not bindable until it is here. **No guard
 fails if you forget**: the symptom is a field dropped on the tile offering no `delta` role. Add a test beside the
 `Bind` operation tests.
 
@@ -3643,7 +3656,7 @@ fails if you forget**: the symptom is a field dropped on the tile offering no `d
 
 Rachana's `PanelChooser` answers "which panels suit this field,
 best first" for the field-drop menu (`S` on a field) and for the runner-up *alternatives* shown next to an auto-designed
-panel. For a lone measure it now offers `metric` (and `gauge` when the field is a fraction or has a limit):
+panel. For a lone measure it offers `metric` (and `gauge` when the field is a fraction or has a limit):
 
 ```java
                 boolean gaugeFirst = limit != null || isFraction(f);
@@ -3653,8 +3666,8 @@ panel. For a lone measure it now offers `metric` (and `gauge` when the field is 
 
 Each choice has a score (ordering), a **reason** (the user reads it: write one for every choice) and the filled-in
 options. Scores are comparable across kinds only through this class: adding a kind with a high score changes the first
-choice for existing fields, which is why `AutoDesignerTest.suggestReturnsTheExpectedFirstChoicePerRole` changed
-(`$.gdp` gave `gauge`, now `metric`). Decide deliberately, and change the test with a comment.
+choice for existing fields, which is why `AutoDesignerTest.suggestReturnsTheExpectedFirstChoicePerRole` pins the first choice per role
+(`$.gdp` gives `metric`). Decide deliberately, and change the test with a comment.
 
 ![The suggestion menu for a measure](img/panels/metric-suggest.jpg)
 
@@ -3712,8 +3725,7 @@ A kind is not done until each of these holds; each has a test or a screenshot yo
      - { id: headline, kind: metric, title: "21 · metric: GDP (USD bn)", area: right, value: $.gdp, fmt: signed0, tone: sign,
          label: Mark to market, unit: USD, delta: $.pnl1d, deltaFmt: signed0, caption: "change over the last day" }
    ```
-2. **An example of its own** when the kind needs its own data to be shown well: `metric.sutra.yaml`, `metric.json` and
-   `metric.md` (what it shows, kinds used, how to open, what to look for, what to copy), indexed in the examples README.
+2. **An example of its own** when the kind needs its own data to be shown well: `metric.sutra.yaml` and `metric.json`, described in the examples README (what it shows, kinds used, how to open, what to look for, what to copy).
    The example must give the auto-designer something to chew on: `AutoDesignerTest`'s example-wide test requires every
    example to produce at least one alternative, so the JSON needs a list as well as scalars (`metric.json` has `books`).
 3. **The canned view** `drishti-console/tests/fixtures/view_sutra_all-panels-showcase.json` (the fake backend's showcase) is
@@ -3768,7 +3780,7 @@ placeholder), `landing.html` (the statistic and the tooltip that lists the kinds
 
 | Where | What |
 |---|---|
-| []() | a `### <kind>` section: meaning, when to use and not, key options (linked, not copied), behaviour, a YAML example **cut from an example file**, a screenshot. The heading must be exactly the kind (`### metric`): the `?` icon in every panel, the inspector's *About metric* and F1 open `/help/rachana-reference#metric`. `test_panel_kinds.py` asserts all 21 anchors, that the YAML is a verbatim excerpt of an example and that the pictures exist. |
+| [Panel kinds](#panel-kinds) | a `### <kind>` section: meaning, when to use and not, key options (linked, not copied), behaviour, a YAML example **cut from an example file**, a screenshot. The heading must be exactly the kind (`### metric`): the `?` icon in every panel, the inspector's *About metric* and F1 open `/help/rachana-reference#metric`. `test_panel_kinds.py` asserts all 22 anchors, that the YAML is a verbatim excerpt of an example and that the pictures exist. |
 | [Panels](#panels) | the kind's full option table: the one place every option is listed |
 | `drishti-console/config/help.yaml` | the help centre's entries and counts (shared file: one owner at a time) |
 | `CHANGELOG.md` | one bullet under *Unreleased* |
@@ -3802,7 +3814,7 @@ Always write the Sutra with `rachana: 1.2` first (`DRS-2009` otherwise) and a lo
 | the suggest/first-choice contract | `AutoDesignerTest` (`suggestReturnsTheExpectedFirstChoicePerRole`, `everyExampleDrawsATitleAStripAndPanelsWithReasonsAndAlternatives`) | a new scalar choice changes a first choice; an example gives no alternatives |
 | operations over every kind | `OpApplierTest` (uses `PanelKind.values()`) | an op cannot add or bind a kind |
 | every picture exists and is used | `drishti-console/tests/test_guide_images.py` | the guide shows a missing picture; an unused picture; a picture the script cannot make |
-| the catalogue has all 21 anchors | `drishti-console/tests/test_panel_kinds.py` | a heading is missing, renamed, or not the first of its slug |
+| the catalogue has all 22 anchors | `drishti-console/tests/test_panel_kinds.py` | a heading is missing, renamed, or not the first of its slug |
 | contrast | `drishti-console/tests/test_contrast.py` | a theme's tokens fall below the ratios |
 | pack Sutras against mangled documents | `ImperfectDataTest` | a pack's panels error on a mangled document |
 | file size, headers, no CDN | `tools/license_headers.py --fix`; the 2,000-line cap | a new file lacks the header; a Java file is too long |
@@ -3835,8 +3847,7 @@ python3 -m pytest drishti-console/tests/test_metric.py drishti-console/tests/tes
 
 #### 16. What goes wrong, and which test says so
 
-The list below is what happened when `metric` was added by following the earlier recipe literally (the recipe has since
-been replaced by this guide). Each line is a trap and where it shows.
+Each line is a trap met when a kind is added, and where it shows.
 
 | Trap | What you see | Where it is caught |
 |---|---|---|

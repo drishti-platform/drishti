@@ -47,9 +47,9 @@ public final class ViewCopies {
         return new PanelData.Row(cells, r.highlight(), r.path(), children, r.pick(), r.crumb(), r.kidsTotal(), r.ev(), r.set(), r.on(), r.actions());
     }
 
-    /** {@code c} with its tone and link replaced and everything else as built (label, text, emphasis, path, event key, set, on, mask, sub, route). */
+    /** {@code c} with its tone and link replaced and everything else as built (label, text, emphasis, path, event key, set, on, mask, sub, route, bar, colour level, icon). */
     public static ViewModel.Cell retouched(ViewModel.Cell c, String tone, ViewModel.LinkView link) {
-        return new ViewModel.Cell(c.label(), c.text(), tone, link, c.emphasis(), c.path(), c.ev(), c.set(), c.on(), c.masked(), c.sub(), c.route());
+        return new ViewModel.Cell(c.label(), c.text(), tone, link, c.emphasis(), c.path(), c.ev(), c.set(), c.on(), c.masked(), c.sub(), c.route(), c.bar(), c.level(), c.icon());
     }
 
     /** {@code pv} with its denial replaced and everything else as built (actions, notices, load, select, icon, landmark included). */

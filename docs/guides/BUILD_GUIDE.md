@@ -3995,7 +3995,7 @@ the registry, the deploy check and the install checks; nothing in the pack depen
 | You changed | It takes effect |
 |---|---|
 | a Sutra or block (`sutras/`) | within about a second, on every server reading that folder |
-| `pack.yaml` (any key), `config/formats.yaml`, `config/semantics.yaml`, `config/about.yaml` | within a few seconds (`drishti.packs.poll`), all swapped in live; a bad edit keeps the last good version. A connector template change does not touch an existing connector file ([reset it](#48-connectors-the-pack-names-them-the-site-owns-them)) |
+| `pack.yaml` (any key), `config/formats.yaml`, `config/semantics.yaml`, `config/about.yaml` | within a few seconds (`drishti.packs.poll`), all swapped in live; a bad edit keeps the last good version. A connector template change reaches every key the site did not override ([section 4.8](#48-connectors-the-pack-names-them-the-site-owns-them)) |
 | `samples/` | within a few seconds (the demo source is restarted on its new folders) |
 | `console:` keys, `guides/`, `config/help.yaml`, `config/workspaces.yaml` | in the console within a minute |
 | data behind a connector | at once, or at the connector's next rescan |
@@ -4062,7 +4062,7 @@ progress) is acted on once the folder has been quiet for `drishti.packs.reload-d
 | What you do in the folder | What happens, with no restart |
 |---|---|
 | **Add** a pack folder (one with a `pack.yaml`) | Checked together with the loaded packs, then loaded and remembered in the overlay. A folder that does not check out is not loaded; Admin → Packs and Health say why, and it is tried again |
-| **Edit** `pack.yaml`, `about.yaml`, a Sutra or a sample | Checked again and swapped in; a mnemonic you renamed stops working under its old code. A template change does not rewrite an existing connector file |
+| **Edit** `pack.yaml`, `about.yaml`, a Sutra or a sample | Checked again and swapped in; a mnemonic you renamed stops working under its old code. A template change reaches every connector key the site did not override |
 | **Make a bad edit** (invalid YAML, a kind another pack owns, a missing parent) | **The last good version keeps running.** The problem shows on the pack's row in Admin → Packs and on Health (DEGRADED), and in the audit log (`pack-problem`). Fix the file and it clears |
 | **Delete** a pack folder | The pack is unloaded; connectors only it used stop; open views of its kinds say *pack removed*. If another loaded pack extends it, it stays as last loaded until that one goes. If `DRISHTI_PACKS` names a deleted pack, the server will not start until that is changed |
 
@@ -4075,7 +4075,7 @@ on a timer: use Retry now. Every change is audited (`pack-loaded`, `pack-reloade
 
 ### 29.7 Deploying an archive, history and roll back
 
-Each is written up step by step, with pictures, in [OPERATIONS_GUIDE.md, section 17](OPERATIONS_GUIDE.md#9-admin--packs-deploy-an-archive-history-and-roll-back).
+Each is written up step by step, with pictures, in [OPERATIONS_GUIDE.md, section 9](OPERATIONS_GUIDE.md#9-admin--packs-deploy-an-archive-history-and-roll-back).
 
 - **Deploy an archive.** Upload a `.tar.gz` made by `drishti.py pack bundle` or `pack make` (the pack only, never data) on Admin → Packs. The server checks
   the checksums and manifest, that no path leaves the pack folder, the server version it needs, the Sutras (lint and tests), the packs it extends, and an
@@ -4101,13 +4101,13 @@ The same from the terminal: `drishti.py server packs deploy|history|rollback|dat
    it now extends load with it.
 3. No restart: the server notices the new folder within the poll interval (or press Retry now). A refused pack keeps its last good version.
 4. Check *Admin → Health*: the new version, no Sutra problems, its connectors up and none *not configured* (a new version may name a connector this site
-   has no file for yet: create it in Admin → Connectors). Existing connector files are not changed by an upgrade; a pack switched off stays off.
+   has no file for yet: create it in Admin → Connectors). A site's own connector files and Admin overrides are not changed by an upgrade, and every key they leave out follows the new template; a pack switched off stays off.
 5. Open one of its example commands from `/t`.
 
 **Removing a pack:** prefer *Uninstall…* (Admin → Packs or Admin → Artifacts), which first lists what depends on the pack (packs that extend it,
 connectors only it uses, BI datasets and reports over its kinds, monitors, alert rules, subscriptions, workspaces, shares, embed hosts), refuses while
 anything does and offers *Disable instead*, and otherwise moves the folder to `<data>/uninstalled/`, where it can be restored for 30 days
-([OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely)). Deleting its folder (or Unload) works too; a pack
+([OPERATIONS_GUIDE.md section 10](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely)). Deleting its folder (or Unload) works too; a pack
 named in `DRISHTI_PACKS` can only be disabled in Artifacts. To hide a pack without removing it, switch it off ([section 31.3](#313-switching-packs-off-and-on-admin--packs)).
 
 ## 30. Generated packs and the README standard
@@ -4163,7 +4163,7 @@ For a handful of kinds, writing the pack by hand is simpler, and for existing da
 
 Every pack has a `README.md` in its folder: one or two pages that say what the pack holds, for people, for the console (Admin → Packs → the pack, and the
 pack's overview) and for AI (`GET /api/v1/packs/{pack}/readme`). It is **generated**, never edited: `tools/packgen/common/readme.py` reads `pack.yaml`,
-the samples, the Sutras and `config/about.yaml`, and adds a short hand-written **intro**. `tools/test_readmes.py` fails when a pack has no README, a
+the samples, the Sutras and `config/about.yaml`, and adds a short hand-written **intro**, the `intro:` block of the pack's `config/about.yaml`. `tools/test_readmes.py` fails when a pack has no README, a
 missing or invalid front matter, an empty section, a kind missing from *Data structures*, or a README its generator would write differently.
 
 ```markdown
@@ -4194,30 +4194,25 @@ generated-by: tools/packgen/library/make.py
 
 **Where the words come from.** Types and examples from the samples (up to 4,000 documents a kind; a field present in only part of them says so), ids
 from the catalogue and `graph.id-patterns`, links from `graph.fields`, descriptions from `config/about.yaml` glossaries, then the Sutras' labels, then
-the intro's `fields:`. A kind without samples lists the fields its screens show. **The intro**, `tools/packgen/<generator>/readme/<pack>.intro.md` (or
-`tools/packgen/intros/<pack>.intro.md` for a pack without a generator), holds what cannot be read from the files:
+the intro's `fields:`. A kind without samples lists the fields its screens show. **The intro**, the `intro:` block of the pack's `config/about.yaml` (for a pack whose `about.yaml` a generator writes: that generator's own about source,
+`tools/packgen/<generator>/about.yaml`), holds what cannot be read from the files:
 
-```markdown
-<!-- licence comment -->
----
-generator: tools/packgen/library/make.py
-sources:
-- name: The library's catalogue
-  licence: Proprietary
-  internal-only: false
-  used-for: book-copy, loan
-fields:
-  loan:
-    _: One loan of one copy to one member.          # a line under the kind's heading
-    DUE: The day the copy is due back
----
-## What it is
-
-Two or three sentences: what the pack is for and who uses it.
-
-## Data sources and licences
-
-Anything the table of sources does not say (an internal-only source and why).
+```yaml
+intro:
+  summary: One line about the pack.
+  generator: tools/packgen/library/make.py
+  sources:
+  - name: The library's catalogue
+    licence: Proprietary
+    internal-only: false
+    used-for: book-copy, loan
+  fields:
+    loan:
+      _: One loan of one copy to one member.          # a line under the kind's heading
+      DUE: The day the copy is due back
+  sections:
+    What it is: Two or three sentences: what the pack is for and who uses it.
+    Data sources and licences: Anything the table of sources does not say (an internal-only source and why).
 ```
 
 Any of the seven sections may have intro text; it comes before the generated part. A generator calls `readme.render_pack(pack_dir, files=out)` with the
@@ -4324,7 +4319,7 @@ without a restart, on *Admin → Packs* (`/admin/packs`):
 | **refused** | Could not be loaded, with the reason and the retry state | fix it, or **Retry now** |
 
 Switching off, at every user's next click: the pack's kinds cannot be opened (`DRS-5002`) and links to them show disabled; its mnemonics, suggestions,
-examples, guides, starter workspaces and monitors disappear; `GET /api/v1/packs` stops listing it. Its Sutras are no longer offered for their kind
+examples, guides, starter workspaces and monitors disappear; `GET /api/v1/packs` stops listing it. Its Sutras are no longer offered for their kind;
 its connectors are stopped (the pack's own, not one another pack names),
 its inbox rules are not matched (the files wait in the inbox) and the Help pages that name it (`pack:` in a `help.yaml` page) leave Help. Everything stays loaded,
 so switching it back on is instant. **A pack that a switched-on pack builds on cannot be switched off** (*Needed by …: switch those off first*;

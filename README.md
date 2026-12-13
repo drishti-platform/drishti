@@ -89,7 +89,7 @@ repositories under [github.com/drishti-platform](https://github.com/drishti-plat
 | Product | Version |
 |---|---|
 | Rachana (the Sutra language, language level 1.7) | 1.8.0 |
-| Drishti Elements (JavaScript libraries) | 4.0.0 |
+| Drishti Elements (JavaScript libraries) | 4.0.1 |
 | Drishti Lake | 0.9.6 |
 | Drishti Tools | 1.2.0 |
 | Drishti API (module API, engine API and kit, HTTP spec, Python SDK) | 0.10.0 |

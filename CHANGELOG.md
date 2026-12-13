@@ -73,7 +73,7 @@
 | Drishti AI | 0.9.0 | `v0.9.0` |
 | Drishti Platform Engines | 0.3.0 | `v0.3.0` |
 | Rachana | 1.8.0 | `v1.8.0` |
-| Drishti Elements | 4.0.0 | `v4.0.0` |
+| Drishti Elements | 4.0.1 | `v4.0.1` |
 | Drishti Lake | 0.9.6 | `v0.9.6` |
 | Drishti Tools | 1.2.0 | `v1.2.0` |
 | GenUI sample | 1.3.0 | `v1.3.0` |

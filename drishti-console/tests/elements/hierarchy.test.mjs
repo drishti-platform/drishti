@@ -20,10 +20,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import * as T_0 from '../../../vendor/drishti-elements/4.0.0/elements/drishti-tree-core/src/drishti_index.js';
-import * as T_1 from '../../../vendor/drishti-elements/4.0.0/elements/drishti-tree-grid/src/drishti_index.js';
-import * as T_2 from '../../../vendor/drishti-elements/4.0.0/elements/drishti-tree-spans/src/drishti_index.js';
-import * as T_3 from '../../../vendor/drishti-elements/4.0.0/elements/drishti-tree-decomposition/src/drishti_index.js';
+import * as T_0 from '../../../vendor/drishti-elements/4.0.1/elements/drishti-tree-core/src/drishti_index.js';
+import * as T_1 from '../../../vendor/drishti-elements/4.0.1/elements/drishti-tree-grid/src/drishti_index.js';
+import * as T_2 from '../../../vendor/drishti-elements/4.0.1/elements/drishti-tree-spans/src/drishti_index.js';
+import * as T_3 from '../../../vendor/drishti-elements/4.0.1/elements/drishti-tree-decomposition/src/drishti_index.js';
 const T = { ...T_0, ...T_1, ...T_2, ...T_3 };
 import { ROOT as ELEMENTS_ROOT } from './pin.mjs';
 
@@ -205,7 +205,7 @@ test('the outline: a filter keeps the matches and the nodes above them; Enter op
 });
 
 test('one outline: drishti-designer\'s Outline is drishti-tree\'s TreeOutline; nested nodes read as rows with their own fields', async () => {
-  const K = await import('../../../vendor/drishti-elements/4.0.0/elements/drishti-designer/src/drishti_index.js');
+  const K = await import('../../../vendor/drishti-elements/4.0.1/elements/drishti-designer/src/drishti_index.js');
   assert.equal(K.Outline, T.TreeOutline);
   assert.equal(K.moveNode, T.moveNode);
   const src = T.nodesSource([{ id: 's', label: 'Section', fixed: true, cls: 'ol-sec', attrs: { 'data-ol-sec': 'a' }, children: [{ id: 'p', label: 'Trades', detail: 'A table' }] }]);

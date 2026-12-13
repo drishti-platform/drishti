@@ -1,0 +1,91 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The graph canvas of a designer. Every colour is a drishti-core token, so Parchment, Simple and Simple Dark (and every other theme) draw it;
+   an error or a warning is a word as well as a colour. Below 640 px the minimap goes, ports are finger-sized and the toolbar wraps. */
+.dgn-canvas { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--d-ink); }
+.dgn-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dgn-btn, .dgn-select { background: var(--d-surface-2); border: 1px solid var(--d-border); color: var(--d-ink); border-radius: var(--d-radius-control); padding: 4px 10px; font-size: 12px; cursor: pointer; min-height: 28px; }
+.dgn-btn:disabled, .dgn-select:disabled { opacity: .5; cursor: not-allowed; }
+.dgn-btn:focus-visible, .dgn-select:focus-visible, .dgn-node:focus-visible, .dgn-scroll:focus-visible, .dgn-choose:focus-visible { outline: 2px solid var(--d-link); outline-offset: 1px; }
+.dgn-status { min-height: 1.3em; font-size: 12px; color: var(--d-muted); overflow-wrap: anywhere; }
+.dgn-scroll { position: relative; overflow: auto; height: 420px; min-height: 240px; background: var(--d-bg-2, var(--d-surface)); border: 1px solid var(--d-border); border-radius: var(--d-radius);
+  background-image: radial-gradient(var(--d-border) 1px, transparent 1px); background-size: 24px 24px; }
+.dgn-world { position: relative; min-width: 100%; min-height: 100%; }
+.dgn-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.dgn-edge .dgn-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.dgn-edge .dgn-line { fill: none; stroke: var(--d-muted); stroke-width: 2; pointer-events: none; }
+.dgn-edge .dgn-arrow { fill: var(--d-muted); pointer-events: none; }
+.dgn-edge.dgn-selected .dgn-line { stroke: var(--d-link); stroke-width: 3.5; }
+.dgn-edge.dgn-selected .dgn-arrow { fill: var(--d-link); }
+.dgn-edge.dgn-error .dgn-line { stroke: var(--d-bad); stroke-dasharray: 7 4; }
+.dgn-edge.dgn-warning .dgn-line { stroke: var(--d-warn); stroke-dasharray: 3 3; }
+.dgn-edge.dgn-error .dgn-arrow { fill: var(--d-bad); }
+.dgn-edge.dgn-warning .dgn-arrow { fill: var(--d-warn); }
+.dgn-emark rect { fill: var(--d-surface); stroke: var(--d-bad); }
+.dgn-warning .dgn-emark rect { stroke: var(--d-warn); }
+.dgn-emark text { fill: var(--d-ink); font-size: 11px; font-weight: 700; }
+.dgn-temp { fill: none; stroke: var(--d-link); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.dgn-temp[hidden] { display: none; }
+.dgn-node { position: absolute; box-sizing: border-box; background: var(--d-surface); border: 1.5px solid var(--d-border); border-radius: var(--d-radius); box-shadow: var(--d-shadow); user-select: none; }
+.dgn-node.dgn-selected { border-color: var(--d-link); box-shadow: 0 0 0 2px var(--d-link); }
+.dgn-node.dgn-target { border-color: var(--d-ok); box-shadow: 0 0 0 3px var(--d-ok); }
+.dgn-node.dgn-error { border-color: var(--d-bad); }
+.dgn-node.dgn-warning { border-color: var(--d-warn); }
+.dgn-head { display: flex; align-items: baseline; gap: 6px; height: 30px; box-sizing: border-box; padding: 6px 10px 0; cursor: grab; touch-action: none; border-bottom: 1px solid var(--d-border); overflow: hidden; white-space: nowrap; }
+body.dd-dragging .dgn-head { cursor: grabbing; }
+.dgn-title { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.dgn-kind { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--d-muted); margin-left: auto; }
+.dgn-badge { font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: var(--d-radius-pill); border: 1px solid var(--d-bad); color: var(--d-bad); }
+.dgn-warning .dgn-badge { border-color: var(--d-warn); color: var(--d-warn); }
+.dgn-badge[hidden] { display: none; }
+.dgn-port { position: absolute; width: 50%; display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0 12px; color: var(--d-ink); font-size: 11px; cursor: crosshair; touch-action: none; }
+.dgn-port.dgn-in { left: 0; justify-content: flex-start; }
+.dgn-port.dgn-out { right: 0; justify-content: flex-end; flex-direction: row-reverse; }
+.dgn-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--d-surface); border: 2px solid var(--d-muted); box-sizing: border-box; }
+.dgn-in .dgn-dot { left: -7px; }
+.dgn-out .dgn-dot { right: -7px; }
+.dgn-port.dgn-used .dgn-dot { background: var(--d-muted); }
+.dgn-port:hover .dgn-dot, .dgn-port:focus-visible .dgn-dot { border-color: var(--d-link); }
+.dgn-port.dgn-fit .dgn-dot { border-color: var(--d-ok); background: var(--d-ok); transform: scale(1.4); }
+.dgn-port.dgn-nofit .dgn-dot { border-color: var(--d-bad); background: var(--d-bad); transform: scale(1.4); }
+.dgn-ptype { font-size: 9px; color: var(--d-muted); }
+.dgn-plabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dgn-handle { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--d-link); border: 2px solid var(--d-surface); cursor: grab; touch-action: none; z-index: 2; }
+.dgn-marquee { position: absolute; border: 1px dashed var(--d-link); background: var(--d-surface-2); opacity: .6; pointer-events: none; z-index: 3; }
+.dgn-marquee[hidden] { display: none; }
+.dgn-mini { position: absolute; right: 10px; bottom: 10px; background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); opacity: .92; cursor: pointer; touch-action: none; }
+.dgn-mini-svg { display: block; }
+.dgn-mn { fill: var(--d-muted); }
+.dgn-mn.dgn-selected { fill: var(--d-link); }
+.dgn-mn.dgn-error { fill: var(--d-bad); }
+.dgn-view { fill: none; stroke: var(--d-link); stroke-width: 1.5; }
+.dgn-choose { position: absolute; z-index: 20; min-width: 200px; background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); box-shadow: var(--d-shadow); }
+.dgn-choose[hidden] { display: none; }
+.dgn-choice { padding: 8px 12px; cursor: pointer; font-size: 13px; }
+.dgn-choice[aria-selected="true"], .dgn-choice:hover { background: var(--d-fill-strong); color: var(--d-on-fill); }
+.dgn-connecting .dgn-node:not(.dgn-target) { opacity: .85; }
+@media (max-width: 640px) {
+  .dgn-mini { display: none; }
+  .dgn-scroll { height: 360px; }
+  .dgn-btn, .dgn-select { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+  .dgn-port { font-size: 12px; }
+  .dgn-dot { width: 18px; height: 18px; margin-top: -9px; }
+  .dgn-in .dgn-dot { left: -10px; }
+  .dgn-out .dgn-dot { right: -10px; }
+  .dgn-handle { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+  .dgn-ptype { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) { .dgn-dot { transition: transform .12s; } }

@@ -19,8 +19,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import * as C from '../../../vendor/drishti-elements/4.0.0/elements/drishti-chart-panels/src/drishti_index.js';
-import { EventBus } from '../../../vendor/drishti-elements/4.0.0/elements/drishti-kernel/src/drishti_index.js';
+import * as C from '../../../vendor/drishti-elements/4.0.1/elements/drishti-chart-panels/src/drishti_index.js';
+import { EventBus } from '../../../vendor/drishti-elements/4.0.1/elements/drishti-kernel/src/drishti_index.js';
 import * as fs from 'node:fs';
 import { ROOT as ELEMENTS_ROOT } from './pin.mjs';
 

@@ -411,7 +411,7 @@ Each row was tried against a scratch server. Points to know:
 * **The cluster launcher takes the same order** (`drishti.py start|stop|status cluster`): for the host, each node's port and each console's
   port, a command-line option (`--host`, `--port NODE=PORT`, repeatable, `--console-port [NAME=]PORT`) beats the environment
   (`DRISHTI_STACK_HOST`, `DRISHTI_STACK_PORT_<NODE>`, `DRISHTI_STACK_CONSOLE_PORT[_<NAME>]`; the name upper-cased, every character that is not a letter or
-  digit an underscore, so `drishti-b` is `DRISHTI_STACK_PORT_DRISHTI_B`), which beats the cluster file (`host:`, `port:`), which beats the default
+  digit an underscore, so `drishti-b` ends in `_DRISHTI_B`), which beats the cluster file (`host:`, `port:`), which beats the default
   (this machine's real address). Nothing is frozen into a generated file: a node's `node.yaml` says
   `advertise-url: http://${DRISHTI_STACK_HOST}:${DRISHTI_PORT}` and its seed file `url: ${DRISHTI_STACK_SEED_URL}`, resolved at every start. Give
   `stop` and `status` the same options as `start`, so they read the same ports.
@@ -6120,7 +6120,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_GOVERNANCE_DIR` | `drishti.governance.dir` | `<data>/governance` | server | where proposals are kept with store: file; with content (the default) they are in the content store |
 | `DRISHTI_HAMMER_TOKEN` | the Explain hammer's bearer token | `(none)` | tools | The token tools/drillkit/explain\_hammer.py sends to a server with sign-in on (else its --token) |
 | `DRISHTI_HEARTBEAT_SECONDS` | lake demo-all | `30` | tools | How often a long lake build prints that it is alive |
-| `DRISHTI_HOME` | the install folder (drishti.home) | `the folder holding tools/drishti.py` | tools | THE install root of drishti.py setup, build, start, stop and status (read only; Drishti's own jars in &lt;home&gt;/lib): --home, else DRISHTI\_HOME, else drishti.home of --settings, else the tools' own folder (command line > environment > settings file, as for every launch setting); --home naming another folder is refused, a settings file or DRISHTI\_HOME naming one is a WARNING and not used (tools/javacmd.py find\_home) |
+| `DRISHTI_HOME` | the install folder (drishti.home) | `the folder holding tools/drishti.py` | tools | THE install root of drishti.py setup, build, start, stop and status (read only; Drishti's own jars in &lt;home&gt;/lib): --home, else DRISHTI\_HOME, else drishti.home of --settings, else the tools' own folder (command line &gt; environment &gt; settings file, as for every launch setting); --home naming another folder is refused, a settings file or DRISHTI\_HOME naming one is a WARNING and not used (tools/javacmd.py find\_home) |
 | `DRISHTI_HOMES_DATA_DIR` | `drishti.homes.data-dir` | `<data>` | server | the cut-off snapshots, change events and drivers are kept under &lt;data-dir&gt;/homes (absolute) |
 | `DRISHTI_HOMES_DIR` | `drishti.homes.dir` | `<config>/homes` | server | &lt;module&gt;/&lt;home&gt;.home.yaml with its .measures.yaml (absolute) |
 | `DRISHTI_HOMES_ENABLED` | `drishti.homes.enabled` | `true` | server | role Homes on or off (off: no Home opens, the landing pages stay) |

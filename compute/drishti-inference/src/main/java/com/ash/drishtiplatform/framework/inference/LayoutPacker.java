@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.inference;
 
+import com.ash.drishtiplatform.framework.rachana.SutraCopies;
 import com.ash.drishtiplatform.rachana.model.Area;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rachana.model.PanelKind;
@@ -84,7 +85,7 @@ public final class LayoutPacker {
     }
 
     private static Panel withKey(Panel p, String key) {
-        return new Panel(p.id(), p.kind(), p.title(), key, p.code(), p.area(), p.infer(), p.columns(), p.body(), p.options(), p.location(), p.parts(), p.wiring());
+        return SutraCopies.withKey(p, key);
     }
 
     private static List<Candidate> pick(Iterable<Candidate> all, Area area, int max) {

@@ -17,7 +17,6 @@ package com.ash.drishtiplatform.framework.rachana;
 
 import com.ash.drishtiplatform.rachana.model.Column;
 import com.ash.drishtiplatform.rachana.model.Panel;
-import com.ash.drishtiplatform.rachana.model.PanelKind;
 import com.ash.drishtiplatform.rachana.model.ScreenPhone;
 import com.ash.drishtiplatform.rachana.model.StripItem;
 import com.ash.drishtiplatform.rachana.model.Sutra;
@@ -172,8 +171,7 @@ public final class UnderConstruction {
                 return null;
             }
             String label = x.title() == null || x.title().isBlank() ? "" : x.title();
-            return new Panel(x.id(), PanelKind.KV, x.title(), x.key(), x.code(), x.area(), false,
-                    List.of(new Column(label, LITERAL, null, TONE, false, false)), null, layoutOptions(x.options()), x.location());
+            return SutraCopies.asKeyValue(x, List.of(new Column(label, LITERAL, null, TONE, false, false)), layoutOptions(x.options()));
         }
         List<Column> cols = new ArrayList<>();
         boolean changed = false;
@@ -196,8 +194,7 @@ public final class UnderConstruction {
                 parts.add(r);
             }
         }
-        return changed ? new Panel(x.id(), x.kind(), x.title(), x.key(), x.code(), x.area(), x.infer(), cols, x.body(), x.options(), x.location(),
-                parts, x.wiring()) : x;
+        return changed ? SutraCopies.withColumns(x, cols, x.body(), parts) : x;
     }
 
     /** The options that place a panel on the screen (its span, height, area, order, section), kept when its content is replaced. */

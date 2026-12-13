@@ -21,6 +21,7 @@ import com.ash.drishtiplatform.framework.engine.design.Design.Pruned;
 import com.ash.drishtiplatform.framework.engine.shape.BuilderProperties;
 import com.ash.drishtiplatform.framework.engine.shape.Sample;
 import com.ash.drishtiplatform.framework.engine.shape.Shape;
+import com.ash.drishtiplatform.framework.rachana.SutraCopies;
 import com.ash.drishtiplatform.rachana.view.ViewModel;
 import com.ash.drishtiplatform.framework.inference.Candidate;
 import com.ash.drishtiplatform.framework.inference.LayoutPacker;
@@ -594,7 +595,7 @@ public final class AutoDesigner {
                 o.put(Panel.SPAN, span);
             }
             o.put(Panel.HEIGHT, height);
-            return new Panel(p.id(), p.kind(), p.title(), p.key(), p.code(), p.area(), p.infer(), p.columns(), p.body(), o, p.location(), p.parts(), p.wiring());
+            return SutraCopies.withOptions(p, o);
         }
 
         Map<String, List<PanelChoice>> alternatives() {

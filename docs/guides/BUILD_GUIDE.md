@@ -610,8 +610,8 @@ routes:
 ```
 
 and `TICKET_IDS: { kind: ticket, label: Ticket }` under `graph.fields`, so the members show as links, and
-`agent-load: [TICKET_COUNT, HOURS_OPEN, OLDEST_HOURS]` under `columns`. Save and wait for the reload: the server writes
-`config/connectors/agent-totals.yaml` from the template ([section 4.8](#48-connectors-the-pack-names-them-the-site-owns-them)) and computes the kind.
+`agent-load: [TICKET_COUNT, HOURS_OPEN, OLDEST_HOURS]` under `columns`. Save and wait for the reload: the connector `agent-totals` runs as the pack's template
+([section 4.8](#48-connectors-the-pack-names-them-the-site-owns-them)) and computes the kind.
 Type `LOAD AGT-07`:
 
 ```bash
@@ -698,9 +698,7 @@ routes:
   ticket: helpdesk-store            # tickets are read from this connector first
 ```
 
-Save. When the pack reloads the server writes `config/connectors/helpdesk-store.yaml` from the template, starting with the line
-`# Generated at first start from the connector template of pack 'helpdesk'. Edit it freely: an edited file is never overwritten; an unedited one follows the pack's template at an upgrade.`
-and a stamp line. Check the connector, then open `TKT TKT-2001`:
+Save. When the pack reloads, `helpdesk-store` runs as the pack's template; no file is written to `config/connectors/`. Check the connector, then open `TKT TKT-2001`:
 
 ```bash
 curl -s $B/sources | python3 -c 'import json,sys; [print(s["name"], s["kinds"], s["health"]) for s in json.load(sys.stdin)["sources"] if s["name"]=="helpdesk-store"]'
@@ -722,16 +720,16 @@ exported ticket together:
 The derived `LOAD` kind reads tickets through the normal routing, so it counts the exported ones too (at its next `refresh`). Three things worth
 knowing before you point a connector at real files:
 
-- **The template is used once.** Changing `helpdesk-store` in `pack.yaml` afterwards does not touch the file already written. Edit the file, or put
-  withdraw what you saved in Admin: `drishti.py connector reset helpdesk-store` (or *Reset to pack default* in Admin → Connectors); the template and your own site file
-  decide again and the withdrawn text stays in the connector's history.
+- **The site's keys win, the template supplies the rest.** A site file `config/connectors/helpdesk-store.yaml` or an Admin edit holds only the keys
+  it changes, so a change to the template in `pack.yaml` reaches every key the site did not override. To withdraw what was saved in Admin, run
+  `drishti.py connector reset helpdesk-store` (or *Reset* in Admin → Connectors); the template and the site file decide again and the withdrawn text stays in the connector's history.
 - **A dated file is the whole day.** For a business date that has a `<date>/ticket.jsonl`, that file alone answers; an undated
   `<domain>/ticket.jsonl` serves only the dates that have no dated file.
 - **A line without the id is skipped and counted**, and Health says so: `UP (1 unreadable line in 2026-10-16/ticket.jsonl (line 1: no id
   ("id" in a row, or the id-field "id" in a plain document)))` is what a missing `id-field` looks like.
 
 For a database, a lake, Kafka or S3 only the `plugin` and `settings` change; see the connector pages. A site can point the connector elsewhere
-without touching the pack: edit `root:` in `config/connectors/helpdesk-store.yaml` (or in Admin → Connectors), and the running server restarts
+without touching the pack: put `root:` in a site file `config/connectors/helpdesk-store.yaml` (or edit it in Admin → Connectors), and the running server restarts
 that one connector. The finished example pack in the repository leaves this step out, so that it needs no data folder.
 
 ### 3.18 Step 17: check it, and publish it
@@ -952,9 +950,9 @@ loading. A Sutra's tables opt in on their own (`pivot:` on the panel).
 
 ### 4.5 Reserved command words
 
-The console owns six command words: `BI`, `RUPAKA` (its alias), `FORM`, `FUNC`, `WHAT` and `DATAMAP`. A pack may not define a mnemonic with any of
-those names, in any case: the pack loader refuses it (`pack 'x' defines the mnemonic 'BI', which is a reserved command word (BI, DATAMAP, FORM,
-FUNC, RUPAKA, WHAT): choose another`) and `drishti.py pack check` fails the same way.
+The console owns ten command words: `ADMIN`, `BI`, `DATA`, `DATAMAP`, `EXPORT`, `FORM`, `FUNC`, `MODULE`, `RUPAKA` (the alias of `BI`) and `WHAT`. A pack may not
+define a mnemonic with any of those names, in any case: the pack loader refuses it (`pack 'x' defines the mnemonic 'BI', which is a reserved command
+word (ADMIN, BI, DATA, DATAMAP, EXPORT, FORM, FUNC, MODULE, RUPAKA, WHAT): choose another`) and `drishti.py pack check` fails the same way.
 
 ### 4.6 `form`: the search form of a kind
 
@@ -1723,7 +1721,7 @@ data stays in the lake. When the engine is built, remove the item in the change 
 
 You have **JSON Lines files** (a set of records, one file per source system or one per day) and want a pack: its kinds, one
 screen (Sutra) per kind or per combination of discriminator columns, its data binding, tests and a module to deploy. **Create → New pack**
-(`/build/pack/designer`; the old `/build/pack/new` redirects to it) is a workspace for that, with the same engine as the command line
+(`/build/pack/designer`) is a workspace for that, with the same engine as the command line
 (`drishti.py pack new`): the files go up to the server, **every record is read there**, and what it finds is shown at once.
 
 ```text
@@ -1819,7 +1817,7 @@ made a **child kind**: `LINES` of `order` becomes the kind `order-line`, one row
 | its **promoted columns** | the link first, then the element's own fields, as for any kind | `ORDER_ID`, `LINE_ID`, `CURRENCY`, `QUANTITY` |
 | its **own table** | written by the same loader in the same run, beside the parent, under the parent's business date | `<files root>/<pack>/2026-11-03/order-line.jsonl`, `<lake>/<pack>/order-line/` |
 | its **own Sutra** | one entity screen per line, its `ORDER_ID` a link back to the order (beside the title and on F7) | `order-line-default` |
-| a **BI relationship** | a model in the site's `tables/<pack>/` relating every line to its order, many-to-one and both ways | section 5.3 of the [Reports guide](bi/TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins) |
+| a **BI relationship** | a model in the site's `tables/<pack>/` relating every line to its order, many-to-one and both ways | section 1.3 of [TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins) |
 
 The parent is unchanged: it keeps the whole array in its document and its screen still shows it as a sub-table.
 
@@ -2272,7 +2270,7 @@ graph:
     REGION: {kind: orders-region, label: Region}
 ```
 
-The pack also carries one Sutra for each type and each page kind, anonymised samples and tests, and `config/bi/` (9.7).
+The pack also carries one Sutra for each type and each page kind, anonymised samples and tests; the BI model of 9.7 goes to the site's tables folder (`drishti.tables.root`, `config/tables/<domain>/`).
 
 ### 9.4 Load the data (Admin → Packs → book → Load data)
 
@@ -2341,7 +2339,7 @@ For analysis the pack ships a **BI model** with a table of the table layer for e
 counted by its order's customer ([README.md](bi/README.md)):
 
 ```yaml
-# config/bi/models/book-orders.model.yaml (shortened)
+# config/tables/book/book-orders.model.yaml, in the site's tables folder (shortened)
 rachana: 3
 model: book-orders
 tables:
@@ -2429,15 +2427,15 @@ does not carry (a figure that is always null, a list that is always empty).
   the lake is partitioned by `business_date`. Documents without the date are reported and left out; kinds without `--date` are served from `samples/`.
 - **`--store files --files-root DIR`** writes the File layout (`DIR/<pack>/<date>/<kind>.jsonl`, served with `DRISHTI_FILES_ROOT=DIR`) instead of a lake.
   `--force` overwrites an existing `--out`.
-- **New days later:** `drishti.py data ingest --from new/ticket.jsonl --pack config/packs/my-pack --lake lake/` replaces only the dates in the input
-  (`--mode overwrite-dates`, the default; `append` adds, `replace` rewrites the table; `--dry-run` prints counts per kind and date); a running server
+- **New days later:** `drishti.py data ingest --from new/ticket.jsonl --pack config/packs/my-pack --lake lake/` adds the documents
+  (`--mode append`, the default for Delta and files; `overwrite-dates` replaces only the dates in the input, the only mode of `--store iceberg`; `replace` rewrites the table; `--dry-run` prints counts per kind and date); a running server
   picks the new data up at its next refresh, or at once with the data-load signal. For large exports, `drishti.py lake build` streams the input with
   flat memory ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
 - **New data, new shapes:** `drishti.py pack regenerate` drafts Sutras, About text and tests from the new data and three-way merges them into the pack
   against `generated/`, keeping your edits.
 - **Version rule.** `version:` is **X.Y.Z** (optionally `-pre-release` and `+build`, such as `2.0.0-rc.1`); `pack bundle`, `pack make --version`,
   Create → New pack and the server's deploy check refuse anything else. For your own JSON Lines files the New pack page's default source is the **File
-  connector** (its generated template tells you to set `root`).
+  connector** (set its `root`).
 
 ### 10.1 After `pack make`: the folder, verify, preview, deploy, history and rollback
 

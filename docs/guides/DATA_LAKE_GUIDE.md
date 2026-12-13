@@ -35,16 +35,16 @@ Every example below uses the world-economy pack's kinds (`ECONOMY_ID`, `INCOME_N
 4. [The `.ready` file, every key](#4-the-ready-file-every-key)
 5. [Routing, business dates, modes, repeats and undo](#5-routing-business-dates-modes-repeats-and-undo)
 6. [Pointing Drishti at a lake](#6-pointing-drishti-at-a-lake) (6.2: [shared tables: where, set and map](#62-shared-tables-where-set-and-map))
-7. [The demo lake's one-time move](#7-the-demo-lakes-folder)
+7. [The demo lake's folder](#7-the-demo-lakes-folder)
 8. [Checking a load, and troubleshooting](#8-checking-a-load-and-troubleshooting)
 9. [Sizing](#9-sizing)
 10. [Connecting to an existing lakehouse (Databricks, Unity Catalog)](#10-connecting-to-an-existing-lakehouse-databricks-unity-catalog)
 11. [Archives: zip and tar](#11-archives-zip-and-tar)
-12. [Other lakes, packs and older installations](#12-other-lakes-packs-and-older-installations)
+12. [Other lakes and packs](#12-other-lakes-and-packs)
 13. [The in-memory lake](#13-the-in-memory-lake)
 14. [Delta protocol compliance](#14-delta-protocol-compliance)
 15. [Iceberg spec compliance](#15-iceberg-spec-compliance)
-18. [Announcing a load: expectations, late data and alerts](#18-announcing-a-load-expectations-late-data-and-alerts)
+16. [Announcing a load: expectations, late data and alerts](#16-announcing-a-load-expectations-late-data-and-alerts)
 
 ## 1. What a lake is
 
@@ -561,7 +561,7 @@ documents read: 200, rows written: 180, rejected: 0
 (*Illustrative*: the file repeated 20 ids, so `latest-by: UPDATED_AT` kept one copy of each and the date holds 180 rows.)
 On Windows, the same command in PowerShell with the jar's path; nothing else is needed. Command-line options over the file: `--as-of`,
 `--table`, `--pack`, `--kind`, `--mode append|replace`, `--key`, `--date-from`, `--plan`, `--set key.path=value`. Every key of a load
-file, with S3 and Iceberg examples, is [CLI_REFERENCE.md section 4.13](CLI_REFERENCE.md#713-the-parallel-lake-loader); the design and the memory model
+file, with S3 and Iceberg examples, is [CLI_REFERENCE.md section 7.13](CLI_REFERENCE.md#713-the-parallel-lake-loader); the design and the memory model
 are [DATA_ARCHITECTURE.md section 10](../architecture/DATA_ARCHITECTURE.md#10-the-parallel-lake-loader-lake-load).
 
 ### 3.4 Pushing data from your own programs
@@ -1170,13 +1170,13 @@ dataload:
 ```
 
 Every key of a rule: `match`, `pack`, `kind`, and optionally `connector`, `table`, `date-from` (`auto` or `name`), `date-field`, `key`,
-`lake` (a lake's name; a folder is the older form), `format` (`delta` or `iceberg`), `date-pattern` and `date-format` (below).
+`lake` (a lake's name), `format` (`delta` or `iceberg`), `date-pattern` and `date-format` (below).
 
 **Which lake**: the `.ready` file's `lake:`, else the rule's `lake:`, else, **when the file names no lake and the kind has exactly one enabled
 Delta or Iceberg connector that reads a known lake** (its `lake:`, or the lake whose root is its `root:`), that connector's lake: the load goes
 where the screens read it, and the report and the cycle's notices say so (*no lake was named: loaded into trades, the lake the connector of
 study-gene reads*). In every other case (a lake named, no connector, several connectors, or a connector whose lake is not known) the load goes
-to `drishti.dataload.lake` (`demo` as shipped), as before, and the warning of section 6 names the lake(s) the kind's connector(s) read. When the lake
+to `drishti.dataload.lake` (`demo` as shipped), and the warning of section 6 names the lake(s) the kind's connector(s) read. When the lake
 file has no entry for the table (a kind's, or one of a kind's several tables: `economy`), the pack's recommended entry is copied into it
 first (said in the log), with the kind's key as its `id:` when the entry names none (the `.ready` file's `key:`, else the pack's ingest
 key, else the single `key:` field of the kind's data contract); when the lake has no file at all, `config/lakes/<lake>.yaml` is created. From then on the lake file is the truth: edit it there.
@@ -1268,8 +1268,7 @@ rows, in one commit per table and date, and a replace is undone by restoring the
 - `POST /api/v1/admin/dataload/undo` (`{"loadId": …}` a dry run; `"confirm"`: the same id, the undo; `"lake"`: a lake to undo in);
 - `python3 tools/drishti.py dataload undo <load-id>` (a dry run; `--yes` undoes it; `--lake NAME`);
 
-These three undo in **the lake the load wrote into**: the server finds the load's `loaded` line in the ledger (its `loads`, or its
-`loaderRun` for lines written before the ids were recorded) and takes the route's `lake`. The answer names it (*would undo in examplelake: 1
+These three undo in **the lake the load wrote into**: the server finds the load's `loaded` line in the ledger (its `loads`) and takes the route's `lake`. The answer names it (*would undo in examplelake: 1
 table date*). A load the inbox did not make, such as a `lake build`, has no ledger line: it is looked for in the inbox's own lake
 (`lake:` in `config/engines/dataload.yaml`), or give `lake`.
 
@@ -1409,7 +1408,8 @@ from showing demo data beside yours:
   which answers any kind and, on a live read, before the lakes. Once a kind's routed connector, or any Delta or Iceberg connector serving
   it, names a lake other than `demo`, the samples no longer answer for that kind: not by id (`ECON 1`, a demo economy, is not
   found once `macro-store` reads examplelake), not in a search. A kind whose connectors all read `demo` keeps its samples, so a demo server
-  is unchanged. - **A whole pack, one lake.** Point every Delta and Iceberg connector of a pack at the lake, not one of them: the pack's screens read
+  is unchanged.
+- **A whole pack, one lake.** Point every Delta and Iceberg connector of a pack at the lake, not one of them: the pack's screens read
   all its connectors (`macro-store` and `civic-store` of world-economy). A connector file replaces the pack's
   template whole: keep its other keys when you change `lake:`.
 - **The warning.** A pack whose connectors read more than one lake is *DEGRADED* in Admin → Health and `GET /api/v1/health`
@@ -1455,7 +1455,7 @@ holds the contract's `binding-hint.lake-table` (`AUTO`, *found by convention: co
 **required** need switches off exactly the functions that use it, with the reason. A contract names no connector: its `binding-hint`
 gives the lake table, partitions and promoted columns a site usually binds ([contracts README](../contracts/README.md)).
 
-A connector file names no kinds (a `kinds:` line from an earlier release is ignored): `bindings.yaml` is the one home of which connectors serve a kind.
+A connector file names no kinds (a `kinds:` line is ignored): `bindings.yaml` is the one home of which connectors serve a kind.
 
 ### 6.2 Shared tables: where, set and map
 
@@ -1623,7 +1623,7 @@ tables:
   macro.economy: {kind: economy, promote: [ECONOMY_ID, ISO3, REGION_NAME]}   # macro: the schema (the REST namespace)
 ```
 
-AWS Glue and S3 Tables through their REST endpoints with SigV4 are built and **not yet run on AWS**
+AWS Glue and S3 Tables through their REST endpoints with SigV4 are tested without AWS only
 ([ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-iceberg/README.md#aws-glue)). Iceberg format
 version 3 is refused by name: write format version 2.
 
@@ -1644,15 +1644,15 @@ Check a connector against the real store before it serves anyone: `drishti.py co
 words. Every setting: [DELTA_CONNECTOR.md section 14](../../plugins/drishti-plugin-delta/README.md#settings),
 [ICEBERG_CONNECTOR.md section 15](../../plugins/drishti-plugin-iceberg/README.md#settings).
 
-### 10.2 Planned (not built)
+### 10.2 Not supported
 
-> **Under construction.** On the roadmap; none of this works today.
+Listed in [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md); what to use instead:
 
-| Planned | What it will do | Today |
-|---|---|---|
-| **Unity Catalog for Delta** | a table found by its name, `catalog.schema.table`; Unity Catalog's credential vending; Unity Catalog's grants as the permissions | read Delta by storage path (external tables), or the same table as Iceberg through Unity's REST endpoint (UniForm) |
-| **Delta Sharing** | read tables a provider shares through the Delta Sharing protocol | not supported |
-| **Plain tables without the `id`/`doc` shape** | read a table of ordinary columns directly, driven by per-table configuration | a small job writes a Drishti-shaped copy beside it ([DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-delta/README.md#writing-the-lake)) |
+| Not supported | Use instead |
+|---|---|
+| Unity Catalog for Delta: a table found by its name `catalog.schema.table`, the catalog's credential vending and grants | read Delta by storage path (external tables), or the same table as Iceberg through Unity's REST endpoint (UniForm) |
+| Delta Sharing | none |
+| Plain tables without the `id`/`doc` shape, read directly from per-table configuration | a small job writes a Drishti-shaped copy beside the table ([DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-delta/README.md#writing-the-lake)) |
 
 ## 11. Archives: zip and tar
 
@@ -1670,7 +1670,7 @@ python3 tools/drishti.py lake build --from /landing/2026-11-06/economies.tar.gz 
 python3 tools/drishti.py convert bundle.zip
 ```
 
-## 12. Other lakes, packs and older installations
+## 12. Other lakes and packs
 
 **A Delta lake in S3**, read by every node of a cluster:
 
@@ -1858,9 +1858,7 @@ scheduled report. Only a download by you may leave the server."*
   system after `idle-trim-minutes` of quiet, and at once when a cap is lowered.
 - **Host checks** (Admin → Health, *In-memory lake*): no swap (or encrypted swap), no heap dump on out-of-memory unless to a RAM disk, no
   JFR recording at launch, the temporary folder on a RAM disk. Each is amber when not met.
-- **Sizing.** Memory per table is close to its Parquet size with zstd, plus at most one partly filled chunk per file. Measured on the demo
-  tables (CLUSTER_GUIDE.md): the in-memory files are 4 to
-  42 times smaller than the decoded JSON and 1.6 to 3.9 times smaller than the disk lake's Snappy files. Small tables want small chunks
+- **Sizing.** Memory per table is close to its Parquet size with zstd, plus at most one partly filled chunk per file. Small tables want small chunks
   (`chunk-kb: 64`).
 
 ### 13.8 A cluster: the owner node binds the pack
@@ -1949,7 +1947,7 @@ Drishti reads what they write, or refuses a table by name; it never reads one wr
 [READ.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/READ.md). The connectors are [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-iceberg/README.md) and
 [ICEBERG_EXTERNAL_CONNECTOR.md](../../plugins/drishti-plugin-iceberg-external/README.md).
 
-## 18. Announcing a load: expectations, late data and alerts
+## 16. Announcing a load: expectations, late data and alerts
 
 The last step of a job that loads the store tells Drishti *this pack's data for this business date has landed* (the data-load signal, [DATA_GUIDE.md](DATA_GUIDE.md#1-telling-drishti-new-data-has-landed)).
 Drishti then refreshes what it caches, checks the data can be read, looks at the alerts that follow loads and tells the right people; if the job never calls, Drishti notices that too.
@@ -1957,7 +1955,7 @@ Tutorial 16, Part B sets an expectation and announces a first load; this section
 a failed batch, the REST call, the history and the states of an expectation, and taking a day back out. The pack is `world-economy` and its kind
 is `economy` (213 economies a day on the demo lakes); the dates are the lakes' (2026-10-13 to 2026-10-16 here), use yours. The token needs the scope `loads:write`; a real nightly job should use its own token with that one scope and nothing else.
 
-### 18.1 A failed batch
+### 16.1 A failed batch
 
 If the copy breaks, say so (quote the note: it has spaces):
 
@@ -1973,7 +1971,7 @@ economy load for 2026-10-14 FAILED: copy stopped: disk full
 You should see `FAILED`, the note, and only `record`, `late` and `notices`: Drishti tells people and does nothing else, and `late` says that a failed load does not clear a flag already raised. A later `ready` for the same kind and
 date replaces a `failed`.
 
-### 18.2 The same through the API
+### 16.2 The same through the API
 
 The command is a wrapper for one REST call, which is what Airflow, cron or any scheduler would make:
 
@@ -2031,7 +2029,7 @@ $ curl -s -X POST $DRISHTI_SERVER/api/v1/packs/world-economy/loads -H "Authoriza
 You should see the same steps as JSON: `receivedBy` is the token's owner, `verified: verified`, `entities`, `alerts` fired and `notices` sent, and the list of `steps`. The status is `201` for a new load and `200` for a duplicate.
 [DATA_GUIDE.md](DATA_GUIDE.md#1-telling-drishti-new-data-has-landed) has recipes for curl, Python, Airflow, a shell script after a copy, and DishtaYantra.
 
-### 18.3 Read the history and what is due
+### 16.3 Read the history and what is due
 
 ```text
 $ python3 tools/drishti.py data loads --pack world-economy --limit 6 --expectations
@@ -2065,7 +2063,7 @@ announcement for the date says so). `late` and `missing` are flagged **once**: o
 
 You should see the late data listed on Health, linked to the pack's Data loads page.
 
-### 18.4 Take a day back out
+### 16.4 Take a day back out
 
 The day that landed can be taken out again as a file, for a check in another tool or a hand-over: the **Export data**. Type `EXPORT economy 2026-10-15 <GO>`
 (or open **Views**, then **Data**, and pick `economy`).

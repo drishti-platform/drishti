@@ -101,3 +101,10 @@ items:
     release: "not scheduled"
     treatment: under-construction
     contracts: ["docs/architecture/ARCHITECTURE.md#3212-super-scale-design-not-built"]
+
+  - id: lakehouse-catalog-readers
+    what: engine
+    about: "Reading a lakehouse beyond storage paths: Delta by Unity Catalog name (catalog.schema.table, credential vending, grants), Delta Sharing, and plain tables without the id/doc shape read directly; today a Delta table is read by storage path, or as Iceberg through the catalog's REST endpoint, or through a Drishti-shaped copy"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/DATA_LAKE_GUIDE.md#102-not-supported"]

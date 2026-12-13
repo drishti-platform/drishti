@@ -48,7 +48,7 @@ STATE = {}
 
 # Where the bar of a category is, in whichever small chart has one (a small multiple without the category has no bar there).
 MARK = """([vis, category]) => {
-  const el = document.querySelector('[data-visual="' + vis + '"] .bi-chart');
+  const el = document.querySelector('[data-visual="' + vis + '"] :is(.bi-chart, .dv-report-chart, .dv-chart)');
   const c = echarts.getInstanceByDom(el), o = c.getOption();
   for (let k = 0; k < o.series.length; k++) {
     const axis = o.xAxis[o.series[k].xAxisIndex || 0];
@@ -168,7 +168,7 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
     assert m["pages"][0]["interactions"] == {"column-1": {"matrix-1": "none"}}
     assert any(p["id"] == "tip1" and p.get("tooltip") for p in m["pages"])
     designed(page)
-    expect(page.locator('[data-visual="column-1"] .bi-chart[data-multiples="3"]')).to_have_count(1)
+    expect(page.locator('[data-visual="column-1"] :is(.bi-chart, .dv-report-chart, .dv-chart)[data-multiples="3"]')).to_have_count(1)
     expect(page.locator('[data-visual="column-1"] [data-subtitle]')).to_have_text("By desk, one chart per currency")
 
     # 3. a KPI card and a currency slicer in a sync group
@@ -227,10 +227,10 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     expect(matrix.locator("tr[data-row]")).to_have_count(0)
     assert matrix.locator("td[data-cf-bg]").count() > 0 and matrix.locator("[data-cf-icon]").count() > 0
     # the small multiples: one small chart per currency
-    expect(page.locator('[data-visual="column-1"] .bi-chart[data-multiples="3"]')).to_have_count(1)
+    expect(page.locator('[data-visual="column-1"] :is(.bi-chart, .dv-report-chart, .dv-chart)[data-multiples="3"]')).to_have_count(1)
     assert card_value(page, "card-1") == len(rows)
     # a selection on the chart filters the card, and (Edit interactions: none) not the matrix
-    page.locator('[data-visual="column-1"] .bi-chart').scroll_into_view_if_needed()
+    page.locator('[data-visual="column-1"] :is(.bi-chart, .dv-report-chart, .dv-chart)').scroll_into_view_if_needed()
     at = page.evaluate(MARK, ["column-1", "DESK-FX"])
     assert at, page.evaluate(CHART, "column-1")
     page.mouse.move(at["x"], at["y"])
@@ -281,7 +281,7 @@ def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     page.click('[data-theme-family="matrix"] > summary')
     page.check('[data-theme-family="matrix"] [data-format-row-banding]')
     expect(page.locator("[data-theme-valid]")).to_have_text("The theme is valid.", timeout=60000)
-    expect(page.locator('[data-theme-preview] [data-theme-sample="column"] .bi-chart')).to_have_count(1)
+    expect(page.locator('[data-theme-preview] [data-theme-sample="column"] :is(.bi-chart, .dv-report-chart, .dv-chart)')).to_have_count(1)
     # the theme's YAML is the Studio shell's YAML panel (the kit's YamlPane), both ways: the visual side's edits are in it; an edit of the
     # YAML, read after a pause, shows in the form; a line that does not read keeps the theme as it was
     yaml_text = "() => document.querySelector('[data-theme-yaml] .CodeMirror').CodeMirror.getValue()"

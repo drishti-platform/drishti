@@ -207,17 +207,17 @@ def test_the_economy_page_shades_the_countries_with_a_legend_and_says_by_what(br
 def test_the_report_map_drills_from_the_world_to_australia_and_its_regions_and_back(browser):
     page = new_page(browser)
     page.goto(REPORT)
-    page.wait_for_selector(".bi-vis-map .bi-chart", timeout=60000)
+    page.wait_for_selector(".bi-vis-map :is(.bi-chart, .dv-report-chart, .dv-chart)", timeout=60000)
     page.wait_for_timeout(1500)
-    assert page.locator('[data-visual="economies"] .bi-card-value').first.inner_text().strip() not in ("", "1")      # the whole world
-    x, y = pixel(page, ".bi-vis-map .bi-chart", 134, -25)
+    assert page.locator('[data-visual="economies"] :is(.bi-card-value, .dv-metric-value)').first.inner_text().strip() not in ("", "1")      # the whole world
+    x, y = pixel(page, ".bi-vis-map :is(.bi-chart, .dv-report-chart, .dv-chart)", 134, -25)
     page.mouse.click(x, y)
     page.locator(".bi-map-crumb [data-map-up]").wait_for(timeout=20000)                 # at the world the crumb is only "World": the button appears once a country is open
     assert "Australia" in page.locator(".bi-map-crumb").inner_text()
     page.wait_for_timeout(1200)
-    names = [r[0] for r in regions(page, ".bi-vis-map .bi-chart")] or []
+    names = [r[0] for r in regions(page, ".bi-vis-map :is(.bi-chart, .dv-report-chart, .dv-chart)")] or []
     assert page.evaluate("echarts.getMap('drishti-geo-AUS') !== undefined")          # the regions of Australia are loaded and drawn
-    assert page.locator('[data-visual="economies"] .bi-card-value').first.inner_text().strip() == "1"               # the cross-filter: the page is Australia
+    assert page.locator('[data-visual="economies"] :is(.bi-card-value, .dv-metric-value)').first.inner_text().strip() == "1"               # the cross-filter: the page is Australia
     assert page.locator('.bi-vis-map [data-map-noregions="AUS"]').count() == 1, names                               # the field holds countries: said, not faked
     page.locator("[data-map-up]").click()
     page.wait_for_timeout(1000)
@@ -238,10 +238,10 @@ def test_on_a_phone_nothing_scrolls_sideways_and_the_way_in_is_a_list_of_big_lin
     assert box and box["height"] >= 44 and box["width"] >= 44, box
     assert page.evaluate("document.documentElement.scrollWidth") <= 391
     page.goto(REPORT)
-    page.wait_for_selector(".bi-vis-map .bi-chart", timeout=60000)
+    page.wait_for_selector(".bi-vis-map :is(.bi-chart, .dv-report-chart, .dv-chart)", timeout=60000)
     page.wait_for_timeout(1500)
     assert page.evaluate("document.documentElement.scrollWidth") <= 391
-    x, y = pixel(page, ".bi-vis-map .bi-chart", 134, -25)
+    x, y = pixel(page, ".bi-vis-map :is(.bi-chart, .dv-report-chart, .dv-chart)", 134, -25)
     page.mouse.click(x, y)
     page.wait_for_selector(".bi-map-crumb [data-map-up]", timeout=20000)
     up = page.locator(".bi-map-crumb [data-map-up]").bounding_box()

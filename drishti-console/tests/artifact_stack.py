@@ -30,7 +30,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from bi_stack import FORBIDDEN, listening, wait
+from bi_stack import FORBIDDEN, listening, wait, wait_ready
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
 
@@ -133,7 +133,7 @@ class Stack:
         env = clean_env(DRISHTI_PORT=str(SERVER_PORT), DRISHTI_PACKS="lab-core", DRISHTI_PACKS_DIR=str(packs), DRISHTI_CONNECTORS_DIR=str(self.work / "connectors"),
                    DRISHTI_BI_DIR=str(self.work / "bi"), DRISHTI_DEMO_ENABLED="false", DRISHTI_DATA_DIR=str(self.work / "data"), DRISHTI_BI_STORE=str(self.tmp / "store"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0]], tmp=self.tmp / "jvm-tmp", cwd=self.work, env=env), cwd=self.work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        wait(SERVER + "/actuator/health/readiness", proc=self.procs["server"])
+        wait_ready(SERVER, proc=self.procs["server"])
         cenv = clean_env(DRISHTI_SERVER=SERVER, DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT), DRISHTI_PACKS_DIR=str(packs))
         self.procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py")], cwd=CONSOLE, env=cenv, stdout=open(self.tmp / "console.log", "ab"),
                                                  stderr=subprocess.STDOUT)

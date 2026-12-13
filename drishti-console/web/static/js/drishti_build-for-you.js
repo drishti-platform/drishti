@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   var box = document.querySelector('[data-for-you]');
-  var C = window.Drishti.elements && window.Drishti.elements.app;
+  var E = window.Drishti.elements, C = E && E.app && E.kernel && Object.assign({}, E.kernel, E.app);   /* the API client is drishti-app's, the element maker drishti-kernel's */
   if (!box || !C) { return; }
   var doc = document, api = C.createClient({ base: drishti_url('/bi/api') }), msg = box.querySelector('[data-fy-msg]');
   var SECTIONS = ['recent', 'favourites', 'certified', 'shared'];
@@ -55,7 +55,7 @@
     box.hidden = false;
   }
   function load() {
-    return api.request('GET', 'home').then(draw, function (e) { box.hidden = false; msg.textContent = 'For you could not be shown: ' + e.message; });
+    return api.request('GET', 'home').then(draw).catch(function (e) { box.hidden = false; msg.textContent = 'For you could not be shown: ' + e.message; });
   }
   load();
 })();

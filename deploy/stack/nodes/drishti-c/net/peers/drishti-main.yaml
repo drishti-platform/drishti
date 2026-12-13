@@ -12,4 +12,4 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 # The seed: where drishti-c knocks when it joins.
-url: http://${DRISHTI_STACK_HOST}:18480     # the seed's real address (drishti.py start cluster sets it)
+url: ${DRISHTI_STACK_SEED_URL}     # the seed's real address and port (drishti.py start cluster sets it)

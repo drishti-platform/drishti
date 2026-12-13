@@ -325,8 +325,8 @@ def profiles_of_servers(home: Path) -> list[str]:
 
 def machine_files(home: Path, envs_dir: Path, dev_ini: Path | None, keys: dict | None = None) -> dict:
     """This machine's arguments files, one per server profile, as {file: (text, the data folder it names)}: serverstart.jvm_flags with the
-    data folder ``dev.ini`` (or ``keys``, the entries of a dev.ini about to be written) and the profile give, the Java order (the settings
-    file beats the environment; no ``DRISHTI_*`` folder variable is read). Nothing is written and no folder is made."""
+    data folder ``dev.ini`` (or ``keys``, the entries of a dev.ini about to be written) and the profile give (no ``DRISHTI_*`` folder variable
+    is read: an IDE's arguments file is the settings file's alone). Nothing is written and no folder is made."""
     out = {}
     clean = {k: v for k, v in os.environ.items() if k not in settingsfile.ROOT_VARS}
     for profile in profiles_of_servers(home):

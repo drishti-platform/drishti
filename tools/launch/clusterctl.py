@@ -14,13 +14,19 @@
 
 """A Drishti*net cluster on one machine, driven by a cluster file (deploy/stack/stack.yaml is the format and the default).
 
-    drishti.py start cluster [--cluster FILE] [--data-dir DIR] [node ...]   start what is not running (every node, then the console; or only those named, or "console")
+    drishti.py start cluster [--cluster FILE] [--data-dir DIR] [--host IP] [--port NODE=PORT ...] [--console-port [NAME=]PORT ...] [node ...]   start what is not running (every node, then the console; or only those named, or "console")
     drishti.py stop cluster  [--cluster FILE] [--data-dir DIR] [node ...]   stop by the pid files (never by name), the console first
     drishti.py status --cluster FILE [--data-dir DIR]                       the processes, the ports, the members each node sees, the console's servers
 
 The processes are started and stopped by ``drishti.py start server``, ``start console``, ``stop server`` and ``stop console``
 (tools/launch/serverstart.py and consolestart.py; docs/DEPLOYMENT_AND_QA_GUIDE.md section 7). This file adds what belongs to a cluster: the cluster file, the secrets, the jar copy, the
 synthetic lakes and each node's settings. The folder of the cluster file is configuration only: the file, nodes/<node>/net and secrets.env.
+
+Host and ports, each in descending priority: the command line (--host, --port NODE=PORT, --console-port [NAME=]PORT) > the environment
+(DRISHTI_STACK_HOST, DRISHTI_STACK_PORT_<NODE>, DRISHTI_STACK_CONSOLE_PORT[_<NAME>]; a node's name upper-cased, every non-alphanumeric
+character an underscore) > the cluster file (host:, a node's port:, the console's port:) > the built-in default (this machine's real address; no port default:
+the file's). Nothing is frozen into a generated file: a node's net files hold ``${DRISHTI_STACK_HOST}``, ``${DRISHTI_PORT}`` and
+``${DRISHTI_STACK_SEED_URL}``, resolved at every start. The same options on stop and status keep them reading the same cluster.
 
 Secrets live in secrets.env beside the cluster file (git-ignored, mode 600): DRISHTI_TOKEN_SECRET, DRISHTI_SESSION_SECRET and
 DRISHTI_NET_SECRET, each made on the first start when missing and kept. They reach the processes through their environment only; nothing
@@ -40,6 +46,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -83,6 +90,13 @@ except ImportError:                              # load_stack says what to do
     clusterlakes = None
 
 
+HOST_ENV = "DRISHTI_STACK_HOST"
+PORT_ENV = "DRISHTI_STACK_PORT_"             # + the node's name, upper-cased, every non-alphanumeric character an underscore
+CONSOLE_PORT_ENV = "DRISHTI_STACK_CONSOLE_PORT"    # the one console; DRISHTI_STACK_CONSOLE_PORT_<NAME> for a named one
+SEED_URL_ENV = "DRISHTI_STACK_SEED_URL"      # set for every node: the seed's address (peers/<seed>.yaml says url: ${DRISHTI_STACK_SEED_URL})
+#: from the command line (set by main): the host, {node: port}, {console name or "": port}
+CLI: dict = {"host": "", "ports": {}, "console_ports": {}}
+
 STACK = ROOT / "deploy" / "stack"        # the default cluster: stack.yaml, nodes/ and the git-ignored secrets.env
 
 
@@ -111,12 +125,74 @@ def notice(text: str) -> None:
 
 
 # -- configuration -----------------------------------------------------------------------------------------------------------------
+def env_key(name: str) -> str:
+    """A node's or console's name as the tail of an environment variable: upper-cased, non-alphanumerics an underscore."""
+    return "".join(c if c.isalnum() else "_" for c in name).upper()
+
+
+def pick_port(cli: str | int | None, env: str | None, file: object, what: str) -> int:
+    """The first of command line, environment, cluster file that is given, as a port 1-65535; a wrong one stops with its source named."""
+    for value, source in ((cli, "the command line"), (env, "the environment"), (file, "the cluster file")):
+        if value is None or str(value).strip() == "":
+            continue
+        try:
+            port = int(str(value).strip())
+        except ValueError:
+            port = 0
+        if not 0 < port < 65536:
+            sys.exit(f"{what}: {value!r} (from {source}) is not a port number (1-65535)")
+        return port
+    sys.exit(f"{what}: no port given (--port / --console-port, its environment variable or the cluster file's port:)")
+
+
+def parse_assignments(items: list[str] | None, flag: str, bare_ok: bool) -> dict:
+    """``NAME=PORT`` options as {name: port}; with bare_ok a lone ``PORT`` is {"": port}. Wrong text stops with the right form."""
+    out = {}
+    for item in items or []:
+        name, eq, port = str(item).partition("=")
+        if not eq:
+            name, port = "", name
+        if (not name and not bare_ok) or not port.strip().isdigit():
+            sys.exit(f"{flag} {item}: give {flag} " + ("[NAME=]PORT" if bare_ok else "NODE=PORT"))
+        out[name.strip()] = int(port)
+    return out
+
+
+def apply_overrides(stack: dict) -> dict:
+    """Host and ports of the stack as the operator set them, in descending priority: command line > environment > cluster file > default.
+    Every later use (the node's --port, the console's servers, the advertised address, status) reads the result, so one place is the truth."""
+    host = CLI["host"] or os.environ.get(HOST_ENV, "").strip() or str(stack.get("host") or "").strip()
+    if host:
+        stack["host"] = host
+    names = [n["name"] for n in stack.get("nodes") or []]
+    for bad in CLI["ports"]:
+        if bad not in names:
+            sys.exit(f"--port {bad}=...: no node named {bad} in {at.file}; the nodes are: {', '.join(names)}")
+    for node in stack.get("nodes") or []:
+        node["port"] = pick_port(CLI["ports"].get(node["name"]), os.environ.get(PORT_ENV + env_key(node["name"])), node.get("port"),
+                                 f"node {node['name']}")
+    entries = list(stack.get("consoles") or ([stack["console"]] if stack.get("console") else []))   # the stack's own dicts, so a port set here is kept
+    for bad in CLI["console_ports"]:
+        if bad and bad not in [str(c.get("name")) for c in entries]:
+            sys.exit(f"--console-port {bad}=...: no console named {bad} in {at.file}")
+    if "" in CLI["console_ports"] and len(entries) != 1:
+        sys.exit("--console-port PORT (no name) is for a cluster with one console; name each: --console-port NAME=PORT")
+    for c in entries:
+        name = str(c.get("name") or "")
+        cli = CLI["console_ports"].get(name) if name else None
+        cli = cli if cli is not None else CLI["console_ports"].get("")
+        env = os.environ.get(CONSOLE_PORT_ENV + ("_" + env_key(name) if name else "")) or (os.environ.get(CONSOLE_PORT_ENV) if len(entries) == 1 else None)
+        c["port"] = pick_port(cli, env, c.get("port"), f"console {name or CONSOLE}")
+    return stack
+
+
 def load_stack() -> dict:
     if clusterlakes is None:
         sys.exit("needs PyYAML: run with the Python you run Drishti with, its libraries installed (python tools/drishti.py setup)")
     if not at.file.exists():
         sys.exit(f"no cluster file at {at.file} (--cluster FILE; deploy/stack/stack.yaml is the format)")
-    return clusterlakes.read_stack(at.file.read_text(encoding="utf-8"))   # YAML 1.2 booleans: a node's off: list stays a list
+    stack = clusterlakes.read_stack(at.file.read_text(encoding="utf-8"))   # YAML 1.2 booleans: a node's off: list stays a list
+    return apply_overrides(stack)
 
 
 def settings_for(stack: dict, node: dict | None = None) -> str:
@@ -312,27 +388,29 @@ def listening(port: int) -> bool:
 
 
 def stack_host(stack: dict) -> str:
-    """The address every node advertises and the console is given: stack.yaml's host (for a machine with several interfaces), else this
-    machine's primary IPv4 address (the default route's interface; never a loopback or a container bridge). Members never advertise
+    """The address every node advertises and the console is given: --host, else DRISHTI_STACK_HOST, else the cluster file's host: (all three
+    already in stack["host"] by apply_overrides; for a machine with several interfaces), else this machine's primary IPv4 address (the default route's interface; never a loopback or a container bridge). Members never advertise
     localhost, 127.x.x.x or 0.0.0.0 (docs/guides/OPERATIONS_GUIDE.md)."""
     host = str(stack.get("host") or "").strip() or hostaddr.primary_ipv4()
     if not host:
-        sys.exit("this machine has no address but loopback: set host: in stack.yaml to the address the nodes advertise")
+        sys.exit("this machine has no address but loopback: give the address the nodes advertise (--host, DRISHTI_STACK_HOST or host: in the cluster file)")
     if hostaddr.loopback_or_wildcard(host):
-        sys.exit(f"stack.yaml host: {host} is a loopback or wildcard address; members advertise a real one"
+        sys.exit(f"the host {host} (--host, DRISHTI_STACK_HOST or host: of the cluster file) is a loopback or wildcard address; members advertise a real one"
                  + (f" (this machine's is {hostaddr.primary_ipv4()})" if hostaddr.primary_ipv4() else ""))
     return host
 
 
 # -- nodes -------------------------------------------------------------------------------------------------------------------------
 def node_net(stack: dict, node: dict) -> Path:
-    """nodes/<node>/net: made from stack.yaml the first time (node.yaml, gossip.yaml, peers/<seed>.yaml); kept as it is after that."""
+    """nodes/<node>/net: made from stack.yaml the first time (node.yaml, gossip.yaml, peers/<seed>.yaml); kept as it is after that. The files
+    hold placeholders only (${DRISHTI_STACK_HOST}, ${DRISHTI_PORT}, ${DRISHTI_STACK_SEED_URL}), resolved at every start from the effective
+    host and ports, so no port is frozen into them."""
     net = at.home / "nodes" / node["name"] / "net"
     (net / "peers").mkdir(parents=True, exist_ok=True)
     if not (net / "node.yaml").exists():
         (net / "node.yaml").write_text(HEADER + f"# {node['name']} of the cluster (its cluster file). The key comes from the environment only.\n"
                                        f"enabled: true\nnode-id: {node['name']}\n"
-                                       f"advertise-url: http://${{DRISHTI_STACK_HOST}}:{node['port']}     # this machine's real address (drishti.py start cluster sets it)\n"
+                                       "advertise-url: http://${DRISHTI_STACK_HOST}:${DRISHTI_PORT}     # this machine's real address and the node's port (drishti.py start cluster sets both)\n"
                                        "secret: ${DRISHTI_NET_SECRET}\n", encoding="utf-8")
     if not (net / "gossip.yaml").exists():
         g = stack.get("gossip") or {}
@@ -341,8 +419,32 @@ def node_net(stack: dict, node: dict) -> Path:
     seed = next((n for n in stack["nodes"] if n["name"] == stack.get("seed")), None)
     if seed and seed["name"] != node["name"] and not any((net / "peers").glob("*.yaml")):
         (net / "peers" / f"{seed['name']}.yaml").write_text(HEADER + f"# The seed: where {node['name']} knocks when it joins.\n"
-                                                           f"url: http://${{DRISHTI_STACK_HOST}}:{seed['port']}     # the seed's real address (drishti.py start cluster sets it)\n", encoding="utf-8")
+                                                           "url: ${DRISHTI_STACK_SEED_URL}     # the seed's real address and port (drishti.py start cluster sets it)\n", encoding="utf-8")
     return net
+
+
+_URL_PORT = re.compile(r"^\s*(advertise-url|url)\s*:\s*https?://(?:\$\{[^}]*\}|[^:/\s#]+):(\d+)")
+
+
+def net_port_mismatch(stack: dict, node: dict) -> str:
+    """The words naming a literal port in the node's kept net files (older versions wrote them) that is not the effective one, else "":
+    node.yaml's advertise-url against the node's port, peers/<seed>.yaml's url against the seed's. Refused rather than rewritten: the files are
+    the operator's, and the cluster would otherwise never form while the launcher prints the right address."""
+    net = at.home / "nodes" / node["name"] / "net"
+    seed = next((n for n in stack["nodes"] if n["name"] == stack.get("seed")), None)
+    checks = [(net / "node.yaml", "advertise-url", node["port"], "${DRISHTI_PORT}")]
+    if seed and seed["name"] != node["name"]:
+        checks.append((net / "peers" / f"{seed['name']}.yaml", "url", seed["port"], "${DRISHTI_STACK_SEED_URL} (the whole value)"))
+    for f, key, want, write in checks:
+        if not f.is_file():
+            continue
+        for line in f.read_text(encoding="utf-8").splitlines():
+            m = _URL_PORT.match(line)
+            if m and m.group(1) == key and int(m.group(2)) != want:
+                return (f"{node['name']}: {f} says port {m.group(2)} but the effective port is {want} (command line > environment > cluster file): it would "
+                        f"advertise an address the node does not listen on. Fix: put {write} where the port is, or delete the file to have it made again; "
+                        "nothing was started for this node")
+    return ""
 
 
 def _lakeconfig():
@@ -379,7 +481,10 @@ def node_env(stack: dict, node: dict, keys: dict) -> tuple[dict, Path]:
     env = {**os.environ, **{k: str(v) for k, v in (stack.get("settings") or {}).items()}, **{k: str(v) for k, v in (node.get("env") or {}).items()}}
     env.update(keys)
     env["DRISHTI_NET_DIR"] = str(node_net(stack, node))
-    env["DRISHTI_STACK_HOST"] = stack_host(stack)
+    env[HOST_ENV] = stack_host(stack)
+    seed = next((n for n in stack["nodes"] if n["name"] == stack.get("seed")), None)
+    if seed:
+        env[SEED_URL_ENV] = f"http://{env[HOST_ENV]}:{seed['port']}"
     env.setdefault("DRISHTI_STORE_ROOT", str(at.data / "fstore"))
     env.setdefault("DRISHTI_UI_KIT_DIR", str(ROOT / "config" / "ui-kit"))   # the platform UI kit for every node, whatever its working folder   # one content store for every node of this machine's cluster (DATA_ARCHITECTURE.md)
     if node.get("home") == "repo":
@@ -434,7 +539,10 @@ def start_node(stack: dict, node: dict, jar: Path, modules: Path | None = None) 
         say(f"{name}: already running (pid {pid}, port {port})")
         return True
     if listening(port):
-        say(f"{name}: port {port} is in use by another process: not started (stop that process, or change the port in stack.yaml)")
+        say(f"{name}: port {port} is in use by another process: not started (stop that process, or give another: --port {name}=PORT, {PORT_ENV}{env_key(name)} or port: in the cluster file)")
+        return False
+    if (why := net_port_mismatch(stack, node)):
+        say(why)
         return False
     if node.get("lake"):
         build_lake(stack, node["lake"])
@@ -597,6 +705,13 @@ def status(_names: list[str]) -> int:
     return 0
 
 
+def add_net_options(p) -> None:
+    """--host, --port NODE=PORT and --console-port [NAME=]PORT: also what drishti.py's start|stop|status cluster take (launchcli)."""
+    p.add_argument("--host", metavar="IP", help=f"the address every node advertises (default {HOST_ENV}, else host: of the cluster file, else this machine's real address; never a loopback one)")
+    p.add_argument("--port", action="append", metavar="NODE=PORT", help=f"a node's port (repeatable; default {PORT_ENV}<NODE>, else port: of the cluster file); priority: command line > environment > cluster file")
+    p.add_argument("--console-port", action="append", metavar="[NAME=]PORT", help=f"a console's port (default {CONSOLE_PORT_ENV}[_<NAME>], else port: of the cluster file)")
+
+
 def main(argv: list[str]) -> int:
     global at
     ap = argparse.ArgumentParser(prog="drishti.py start|stop|status cluster", description="Start, stop or show a cluster from its cluster file.")
@@ -604,8 +719,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--cluster", default="", help="the cluster file (default deploy/stack/stack.yaml)")
     ap.add_argument("--data-dir", default="", help="the data folder (default drishti.data.dir of the settings file, else DRISHTI_DATA_DIR, else <drishti>/data)")
     ap.add_argument("--settings", default="", help="a settings file (an absolute path) every node starts with (start-server --settings)")
+    add_net_options(ap)
     ap.add_argument("names", nargs="*", help="only these nodes (or console)")
     opts = ap.parse_args(argv)
+    CLI["host"] = (opts.host or "").strip()
+    CLI["ports"] = parse_assignments(opts.port, "--port", False)
+    CLI["console_ports"] = parse_assignments(opts.console_port, "--console-port", True)
     global SETTINGS
     if opts.settings and not Path(opts.settings).is_absolute():
         say(f"--settings {opts.settings}: give the settings file as an absolute path")

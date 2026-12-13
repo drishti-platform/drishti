@@ -2053,13 +2053,34 @@ Open the console at `http://<this machine's address>:17480` (`start cluster` pri
 
 **The nodes advertise this machine's real address, never 127.0.0.1** (members never advertise localhost, a loopback or a wildcard address:
 [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#2-a-cluster-of-three)). `start cluster` finds it (the default route's interface, never a docker bridge) and gives
-it to every node as `DRISHTI_STACK_HOST`, which the checked-in `node.yaml` and seed files name (`advertise-url: http://${DRISHTI_STACK_HOST}:18480`),
-so the files stay the same on every machine; the console is given `drishti-main` at that address too, so its discovered list matches what the
-cluster advertises. On a machine with several interfaces, set `host:` in `stack.yaml`. `drishti.py status` shows each member's advertised address.
+it to every node as `DRISHTI_STACK_HOST`, which the checked-in `node.yaml` and seed files name (`advertise-url: http://${DRISHTI_STACK_HOST}:${DRISHTI_PORT}`,
+the seed's `url: ${DRISHTI_STACK_SEED_URL}`), so the files stay the same on every machine and on every port; the console is given `drishti-main` at that address too, so its discovered list matches what the
+cluster advertises. On a machine with several interfaces, set `host:` in `stack.yaml`, or give `--host IP` or `DRISHTI_STACK_HOST`. `drishti.py status` shows each member's advertised address.
 The local addresses in the table above still open the pages from this machine.
 
 Open an entity that only `drishti-b` holds on the console: `drishti-main` forwards the read to it
 (**How this view was built** names the node that answered, for an administrator).
+
+### Host and ports: command line, environment, file, default
+
+The host and every port can be set where it is convenient, and the highest wins: **command line > environment variable > `stack.yaml` > the default** (this machine's
+real address for the host; a port has no default of its own, the file's is it). This is the order the server itself uses
+([CONFIGURATION.md](../admin/CONFIGURATION.md)). A second stack on the same machine needs no copy of the files:
+
+```bash
+python tools/drishti.py start cluster --port drishti-main=19960 --port drishti-b=19961 --port drishti-c=19962 --console-port 19963
+DRISHTI_STACK_PORT_DRISHTI_MAIN=19960 DRISHTI_STACK_PORT_DRISHTI_B=19961 DRISHTI_STACK_PORT_DRISHTI_C=19962 DRISHTI_STACK_CONSOLE_PORT=19963 python tools/drishti.py start cluster
+```
+
+| Setting | Command line | Environment variable | `stack.yaml` |
+|---|---|---|---|
+| the advertised address | `--host IP` | `DRISHTI_STACK_HOST` | `host:` |
+| a node's port | `--port NODE=PORT` (repeatable) | `DRISHTI_STACK_PORT_<NODE>` (`drishti-b` is `DRISHTI_STACK_PORT_DRISHTI_B`) | the node's `port:` |
+| the console's port | `--console-port PORT`, or `--console-port NAME=PORT` for a named console | `DRISHTI_STACK_CONSOLE_PORT`, or `DRISHTI_STACK_CONSOLE_PORT_<NAME>` | the console's `port:` |
+
+Give `stop cluster` and `status` the same options, so they read the same ports. The net files hold placeholders only (`${DRISHTI_STACK_HOST}`, `${DRISHTI_PORT}`,
+`${DRISHTI_STACK_SEED_URL}`), resolved at every start. A `node.yaml` or seed file kept from an older version with a literal port that is not the effective one is
+refused, naming the file and the line to change (put the placeholder there, or delete the file to have it made again); it is never rewritten.
 
 ### The files
 
@@ -2067,7 +2088,7 @@ Open an entity that only `drishti-b` holds on the console: `drishti-main` forwar
 |---|---|---|
 | `stack.yaml` | yes | the nodes (port, heap, packs, lake, connectors switched off), the lakes, the profile and the console. `start cluster` reads it |
 | `stack.ini`, `member.ini` | yes | the cluster's own settings after the profile (live news), and a member node's (no data inbox) |
-| `nodes/<node>/net/` | yes | each node's Drishti*net folder: `node.yaml` (its id, its address as `http://${DRISHTI_STACK_HOST}:<port>` and `secret: ${DRISHTI_NET_SECRET}`, references, never the key or this machine's IP), `gossip.yaml`, `peers/` (the seed) |
+| `nodes/<node>/net/` | yes | each node's Drishti*net folder: `node.yaml` (its id, its address as `http://${DRISHTI_STACK_HOST}:${DRISHTI_PORT}` and `secret: ${DRISHTI_NET_SECRET}`, references, never the key or this machine's IP), `gossip.yaml`, `peers/` (the seed, `url: ${DRISHTI_STACK_SEED_URL}`) |
 | `secrets.env.example` | yes | the names of the secrets, no values |
 | `secrets.env` | **no** (git-ignored) | the secrets themselves, mode 600 |
 | `../../data/run/`, `../../data/logs/` | **no** (`data/` is git-ignored) | the process ids (`server-<node>.pid`, `console.pid`) and the logs (`server-<node>.log`, `console.log`), where `drishti.py` keeps them |

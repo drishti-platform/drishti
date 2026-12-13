@@ -105,7 +105,7 @@ def folder_list(value: str, key: str = "drishti.modules.home", check: bool = Tru
 ROOTS = ("drishti.home", "drishti.data.dir", "drishti.modules.home", "drishti.lib.path")
 #: every DRISHTI_* variable that names a folder, the test of "outside this checkout" and the trust rule: one copy, the console's reader
 ROOT_VARS, inside, foreign_vars, drop_foreign_vars = _INI.ROOT_VARS, _INI.inside, _INI.foreign_vars, _INI.drop_foreign_vars
-#: the environment values :func:`apply_roots` replaced with the file's (the file wins): {variable: the old value}
+#: the environment values a settings file replaced: {variable: the old value}; none now (the environment beats the file), kept for the setup report
 REPLACED: dict[str, str] = {}
 
 
@@ -154,25 +154,23 @@ class MovedError(OSError):
 
 
 def apply_roots(entries: dict[str, str], environ=None) -> list[str]:
-    """Puts the launch roots the files name into the environment the Python tools read, the Java order: the settings file beats the
-    environment (as ``LaunchRoots`` does: -D, then the file, then the environment), so a stale ``DRISHTI_DATA_DIR`` from an old ``setx``
-    never overrides a correct dev.ini. A value replaced is kept in :data:`REPLACED`; the variables set, in order."""
+    """Puts the launch roots the files name into the environment the Python tools read, for each root the environment does not already
+    name: command line > environment > settings file (the order of every launch setting), so a variable the operator exported is kept
+    and the file's value fills the gap. The variables set, in order."""
     import os
     env = os.environ if environ is None else environ
     out = []
-    home = (entries.get("drishti.home") or "").strip() or (env.get("DRISHTI_HOME") or "").strip() or str(Path(__file__).resolve().parents[1])
+    home = (env.get("DRISHTI_HOME") or "").strip() or (entries.get("drishti.home") or "").strip() or str(Path(__file__).resolve().parents[1])
     for key in ROOTS:
         value = home_value((entries.get(key) or "").strip(), home)
         if not value:
             continue
         if key in LIST_ROOTS:
             folder_list(value, key)                  # each entry absolute; the value itself passes whole
-        old = (env.get(env_name(key)) or "").strip()
-        if old and old != value:
-            REPLACED[env_name(key)] = old
-        if old != value:
-            env[env_name(key)] = value
-            out.append(env_name(key))
+        if (env.get(env_name(key)) or "").strip():
+            continue                                 # the environment names it: kept
+        env[env_name(key)] = value
+        out.append(env_name(key))
     return out
 
 

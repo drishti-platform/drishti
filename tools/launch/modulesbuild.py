@@ -139,7 +139,7 @@ ENGINES_FOLDERS = ("drishti-platform-engines", "drishti-engines")      # the fol
 def maven_repository(a, env: dict | None = None) -> Path | None:
     """The local Maven repository of a build: ``--maven-repo``, else ``DRISHTI_LOCAL_MAVEN_REPO`` (else the ``-Dmaven.repo.local`` of
     ``MAVEN_ARGS`` / ``MAVEN_OPTS``), or None (Maven keeps its own default). Whatever is named is passed as ``-Dmaven.repo.local``: a build
-    never falls back to ``~/.m2`` while a repository is named."""
+    never falls back to Maven's default local repository while a repository is named."""
     import sdkbuild
     flag = getattr(a, "maven_repo", None)
     return Path(flag).expanduser().resolve() if flag else sdkbuild.configured_maven_repository(env)

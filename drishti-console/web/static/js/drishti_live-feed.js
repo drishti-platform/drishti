@@ -25,7 +25,7 @@
   /** The adapter's library, loaded (the live pages only pay for it). */
   function ready() {
     var E = window.Drishti.elements;
-    if (!E || !E.load) { return Promise.reject(new Error('Drishti Elements did not load: reload the page.')); }
+    if (!E || !E.load) { return Promise.reject(new Error(((document.body && document.body.dataset.product) || '').trim() + ' Elements did not load: reload the page.')); }
     return E.load('drishti-linked-live').then(function () { return E.linked_live; });
   }
 

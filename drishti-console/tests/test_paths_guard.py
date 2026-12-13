@@ -31,6 +31,7 @@ ALLOWED: list[tuple[str, str]] = [
     ("test_datacli.py", 'Path(".").iterdir()'),   # the CLI under test writes to the working folder; the test first chdirs into its own temp folder
     ("test_contracts.py", 'Path("src", "main", "java"'),   # a suffix joined onto each module folder, never opened from the working folder
     ("test_maintain_admin.py", 'Path("data/lakes/lake-maintenance.yaml")'),   # a value handed to a command builder and compared as text; no file is opened
+    ("test_api_docs.py", 'Path("kernel/x")'),   # the expected value api_docs.shown() returns (a path shown relative to the root), compared and never opened
     ("test_tmpdir.py", 'Path("data") / "tmp" / "console"'),   # builds the expected tail of a configured folder to compare a string with, never opens it
 ]
 

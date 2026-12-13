@@ -552,10 +552,12 @@ class Library:
 
     def _split_api_page(self, path: Path, anchor: str) -> str | None:
         """A pinned product's ``docs/API.md#<library>``: since Elements 3.8.0 the API reference is an index and each library has its own page
-        (``docs/api/<library>.md``), so the old section anchor names that page (a link in a document of the tag, which is not edited here)."""
+        (``docs/api/<library>.md``), so the old section anchor names that page (a library split into a family names its ``-core`` page; a link in a document of the tag, which is not edited here)."""
         if path.name != "API.md" or not anchor or "products" not in path.parts:
             return None
-        return self.by_file.get((path.parent / "api" / f"{anchor}.md").resolve())
+        api = path.parent / "api"
+        # a library that 4.0.0 split into a family (drishti-events -> drishti-events-core, -link, ...): the old anchor names its core page
+        return self.by_file.get((api / f"{anchor}.md").resolve()) or self.by_file.get((api / f"{anchor}-core.md").resolve())
 
     def _product_copy_target(self, source: Path, target: str) -> str | None:
         """A relative link inside a copied product document to a file that was not copied: the same file of that tag on GitHub."""

@@ -13,19 +13,16 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """No native <select> in the console (Drishti Elements' docs/DESIGN.md): a single choice is drishti-inputs' Select
 (<drishti-select>, a Form's select field, the grid's select editor), with search, type-ahead and the keys of the rest of the kit. This
-guard reads every console page (templates), script (static/js) and library source (static/elements/*/src, the libraries' harness pages,
-the gallery), and the plugins' pages and scripts, for a raw select: the tag in markup or in a string, document.createElement('select'), or an element helper asked for one
+guard reads every console page (templates), script (static/js) and library source (static/elements/*/src, the libraries' harness pages), and the plugins' pages and scripts, for a raw select: the tag in markup or in a string, document.createElement('select'), or an element helper asked for one
 (h(doc, 'select', ...), el('select', ...)).
 
 ALLOWED lists the files that still draw one, each with how many and why; it only shrinks: a file that draws more fails, and so does a
 file that draws fewer than its entry says (lower the number, or remove the entry at 0), so the list stays true. Comments are left out.
-Not read: the vendored libraries, the generated bundles (built from the sources read here) and the published renderer versions under
+Not read: the vendored Elements tree (libraries and its gallery: copies of Elements, whose own guard reads them; never edited here), the generated bundles (built from the sources read here) and the published renderer versions under
 static/render/<version>/ (frozen copies a host pins; the current renderer is drishti-renderer's source)."""
 import re
 
 import pytest
-
-from core import elements_pin
 
 from conftest import CONSOLE
 
@@ -47,7 +44,6 @@ ALLOWED: dict = {
 def _sources():
     files = (sorted((WEB / "static" / "js").rglob("*.js")) + sorted((WEB / "templates").rglob("*.html"))
              + sorted((WEB / "static" / "elements").glob("*/src/*.js")) + sorted((WEB / "static" / "elements").glob("*/*.html"))
-             + sorted((elements_pin.ROOT / "gallery").glob("*.js"))
              + sorted(CONSOLE.glob("plugins/*/templates/**/*.html")) + sorted(CONSOLE.glob("plugins/*/static/**/*.js")))
     return {(str(p.relative_to(CONSOLE)) if CONSOLE in p.parents else str(p.relative_to(CONSOLE.parent))): p for p in files}
 

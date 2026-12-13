@@ -13,6 +13,7 @@ written permission of the copyright holder.
 
 See the LICENSE file in the root of this repository for the full terms.
 """
+import os
 import re
 from pathlib import Path
 
@@ -27,6 +28,11 @@ CONSOLE = ROOT / "drishti-console"
 STATIC = CONSOLE / "web" / "static"
 
 pytestmark = pytest.mark.static
+
+
+def _shown(f: Path) -> str:
+    """A file as the report names it: relative to the framework, or to the checkout beside it (drishti-rupaka's plugin is not under ROOT)."""
+    return os.path.relpath(f, ROOT)
 
 # The console behind a reverse proxy at a URL sub-path (server.base_path, core/base_path.py): every root-absolute URL of the console a script
 # or a template writes goes through the one helper, drishti_url() (drishtiUrl in the Elements' modules), or {{ BASE }} / the filter u in a
@@ -51,6 +57,8 @@ ALLOWED: list[tuple[str, str]] = [
     ("/m/drishti_screen.js", "views(r, '/about'"),             # the same, in the screen
     # the host's endpoints for Drishti Elements: its endpoint(name) puts each under the console's base itself (drishti-core's url())
     ("js/drishti_elements-host.js", "endpoints: { live: '/api/rdp', changes: '/api/changes', pivotPage: '/pivot', capabilities: '/api/v1/data/capabilities' }"),
+    ("js/drishti_rupaka-studio-host.js", "'/bi/designer'"),    # the page names of the + New menu: each goes through url(pages[kind][1]) when the card is answered
+    ("js/drishti_rupaka-studio-host.js", "'/build/tables?new=table'"),   # the same table of pages
     ("js/drishti_bi-design-model.js", "path.slice('/reports/'.length)"),        # a length, not a URL
 ]
 
@@ -64,6 +72,9 @@ RELATIVE: list[tuple[str, str]] = [
     ("js/drishti_pivot.js", "call"),                  # drishti_url(API + path): the Pivot's own API
     ("js/drishti_pivot-switches.js", "call"),         # the Pivot screen's call (screen().call), the same
     ("/m/drishti_about.js", "link"),   # (R.server || basePath()) + href: the console's root, sub-path included
+    # drishti-rupaka's console part: its helpers put the base on every path (url() and base() are drishti_url when the page has it; call() sends through url())
+    ("js/drishti_rupaka-studio-host.js", "url"), ("js/drishti_rupaka-studio-host.js", "call"), ("js/drishti_rupaka-studio-host.js", "api"),
+    ("js/drishti_rupaka-studio-home.js", "base"), ("js/drishti_rupaka-studio-home.js", "H.call"),
 ]
 
 
@@ -272,7 +283,7 @@ def test_console_scripts_build_every_console_url_through_drishti_url():
         lines = src.splitlines()
         for n, lit in js_offenders(src, f.as_posix()):
             if not _allowed(f, lines[n - 1]):
-                offenders.append(f"{f.relative_to(ROOT)}:{n}  {lit}")
+                offenders.append(f"{_shown(f)}:{n}  {lit}")
     assert not offenders, ("root-absolute console URLs that skip the base path; write drishti_url('/api/...') (drishtiUrl in an Elements "
                            "module), or add the line to ALLOWED with its reason:\n" + "\n".join(offenders))
 
@@ -281,7 +292,7 @@ def test_console_templates_put_every_console_url_under_base():
     offenders = []
     for f in _templates():
         for n, attr in template_offenders(f.read_text(encoding="utf-8")):
-            offenders.append(f"{f.relative_to(ROOT)}:{n}  {attr}")
+            offenders.append(f"{_shown(f)}:{n}  {attr}")
     assert not offenders, "template URLs without {{ BASE }} (or | u for one from data):\n" + "\n".join(offenders)
 
 
@@ -372,7 +383,7 @@ def test_scripts_loaded_without_drishti_core_guard_drishti_url():
         for n, line in enumerate(bare.splitlines(), 1):
             code = line.split("//")[0]
             if re.search(r"\bdrishti_url\s*\(", code) and "typeof" not in code:
-                offenders.append(f"{f.relative_to(ROOT)}:{n}  {line.strip()[:100]}")
+                offenders.append(f"{_shown(f)}:{n}  {line.strip()[:100]}")
     assert not offenders, ("a script loaded on pages without drishti-core (embeds, the renderer) calls drishti_url unguarded; add inside its "
                            "IIFE:\n  " + LOCAL_GUARD + "\n" + "\n".join(offenders))
 

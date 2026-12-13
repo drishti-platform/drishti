@@ -1541,6 +1541,7 @@ python3 tools/drishti.py testdata capture-market
 
 Tables over files under an approved source root, as the token's user (the server checks `sources:declare:<root>` and the path; its refusals name no
 server path). Outside the 1.0 promise. The design and the steps are in [DATA_GUIDE.md](DATA_GUIDE.md#declared-tables-point-at-a-file-preview).
+The commands are registered by `tools/declaredcli.py` (the `data` group's declared-table part).
 
 ```
 drishti.py data roots [--json]                                      the source roots you may declare under

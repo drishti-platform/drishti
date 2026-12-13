@@ -90,8 +90,8 @@ FAMILIES: dict[str, list[str]] = {
         "web/help/_developer.html", "web/help/_examples.html", "web/help/about.html", "web/help/configuration.html",
         "web/help/guide.html", "web/help/index.html", "web/help/search.html", "web/help/section.html",
     ],
-    "personal": [  # 18
-        "web/account.html", "web/alert_form.html", "web/alerts.html", "web/alerts_all.html", "web/approvals.html",
+    "personal": [  # 19
+        "web/account.html", "web/data/mine.html", "web/alert_form.html", "web/alerts.html", "web/alerts_all.html", "web/approvals.html",
         "web/approvals_sutra.html", "web/inbox.html", "web/landing.html", "web/live/live.html", "web/monitor/index.html",
         "web/monitor/monitor.html", "web/reports.html", "web/reports_all.html", "web/role_home.html", "web/servers.html",
         "web/subscribe.html", "web/workspace/index.html", "web/workspace/workspace.html",

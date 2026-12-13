@@ -213,7 +213,7 @@ business dates, 250,000 counterparties), written as one zstd Parquet file of 882
 1,024 MB, **Java heap capped at 384 MB** (`-Xmx384m`).
 
 ```bash
-JAVA_TOOL_OPTIONS=-Xmx384m ~/.cache/drishti-lanes/heavy.sh ./mvnw -o clean test -pl engine-analytics -Dtest=ScaleBenchmark \
+JAVA_TOOL_OPTIONS=-Xmx384m ./mvnw -o clean test -pl engine-analytics -Dtest=ScaleBenchmark \
     -Dengine.test.forks=1 -Ddrishti.bench.parquet=<file> -Ddrishti.bench.spill=<folder> -Ddrishti.bench.out=<report>
 ```
 

@@ -238,6 +238,7 @@ in-context:
   /reports/subscribe: "Reports"
   /servers: "the server button of the top bar"
   /w/new: "Workspaces"
+  /bi/studio: "the canvas host of a Rūpaka report (its Edit link); a menu item is a later UX choice"
   /explain: "Explain › Open as a page, on any explained number (the one Explain's drawer)"
 
 # Addresses that are not pages: data for a page's script, redirects of old addresses, sign-in, health and files.

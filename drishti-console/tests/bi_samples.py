@@ -28,6 +28,7 @@ sys.path.append(str(ROOT / "tools"))
 import module_layout  # noqa: E402  (a shipped file is the site's or a module's: the folders of the module layout)
 SHIPPED = ROOT / "config" / "bi"
 TABLES = ROOT / "config" / "tables"
+SAMPLES = ROOT / "kernel" / "drishti-server" / "src" / "test" / "resources" / "bi" / "samples"      # the framework's sample models and tables: test resources of the server, not shipped config
 
 
 def _tables_of(model_text: str) -> list[str]:
@@ -54,15 +55,18 @@ def _source(rel: str) -> Path:
     p = ROOT / "config" / rel
     if p.exists() or not rel.startswith("tables/"):
         return p
+    if (SAMPLES / rel).exists():
+        return SAMPLES / rel
     found = module_layout.resource_files("tables", rel.rsplit("/", 1)[-1], ROOT)
     return found[0] if found else p
 
 
 def _model_file(name: str) -> str:
     """A model's file under config/tables: models live in a domain folder (``bi``, or ``banking`` since the domain split)."""
-    for domain in sorted(p.name for p in TABLES.iterdir() if p.is_dir()):
-        if (TABLES / domain / f"{name}.model.yaml").exists():
-            return f"tables/{domain}/{name}.model.yaml"
+    for root in (TABLES, SAMPLES / "tables"):
+        for domain in sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []:
+            if (root / domain / f"{name}.model.yaml").exists():
+                return f"tables/{domain}/{name}.model.yaml"
     for f in module_layout.resource_files("tables", f"{name}.model.yaml", ROOT):      # a module's own: the stack's domain folder is the module's id
         if f.is_relative_to(ROOT / "modules"):
             return f"tables/{f.relative_to(ROOT / 'modules').parts[0]}/{name}.model.yaml"

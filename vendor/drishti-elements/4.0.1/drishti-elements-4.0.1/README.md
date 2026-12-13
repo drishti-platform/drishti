@@ -107,7 +107,7 @@ cd dist/drishti-elements-<version> && python3 -m http.server 8765      # then op
 
 One version for every library, semantic versioning: `elements` in [elements/drishti_train.json](elements/drishti_train.json) (the index
 [elements/drishti_elements.json](elements/drishti_elements.json) is generated from it and from the libraries' manifests). This tree
-is **4.0.1**, the one pack that Drishti Rachana, Drishti Rūpaka, the Banking and Genomics applications, the Drishti framework and the GenUI sample pin
+is **4.0.1**, the one pack that Drishti Rachana, Drishti Rūpaka, the applications built on the framework, the Drishti framework and the GenUI sample pin
 for the platform release `v2.9.11.i_10b`; the exact pins per release are in the index repository's `COMPATIBILITY.md`. Every consumer names the fine
 libraries. What changed, release by release, is in [CHANGELOG.md](CHANGELOG.md).
 

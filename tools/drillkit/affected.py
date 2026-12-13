@@ -287,11 +287,11 @@ def commands(plan: Plan, root: Path = ROOT) -> list[tuple[str, list[str]]]:
     else:
         targets = sorted(plan.console)
     if targets:
-        cmds.append(("console", [py, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-n", str(CONSOLE_WORKERS), "--dist", "loadfile", *targets]))
+        cmds.append(("console", [py, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", "-n", str(CONSOLE_WORKERS), "--dist", "loadfile", *targets]))
     # an IGNORE pattern only (a user's own virtual environment is never scanned): IGNORE pattern
     tools = [str(p.relative_to(root)) for p in (root / "tools").rglob("test_*.py") if ".venv" not in p.parts and "cache" not in p.parts] \
         if plan.everything or plan.all_tools else sorted(plan.tools)
-    uv = [py, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+    uv = [py, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider"]
     for t in tools:
         cmds.append((t, [*uv, t]))
     return cmds

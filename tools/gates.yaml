@@ -62,7 +62,7 @@ commit:
 # tools/drill.sh --affected --dry-run prints the path map but took 46 s on a worktree: too slow for tier 0, so it is not a commit entry (a selector defect for A10).
 merge:
   - name: domain-boundary
-    run: python3 -m pytest -q -p no:cacheprovider -m static tools/test_domain_boundary.py
+    run: python3 -m pytest -q -rs -p no:cacheprovider -m static tools/test_domain_boundary.py
     paths: ["**/*.java", "**/*.py", "**/*.js", "**/*.html", "**/*.yaml", "**/*.md"]
     heavy: quick
   - name: gate

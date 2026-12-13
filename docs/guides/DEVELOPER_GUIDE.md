@@ -66,13 +66,15 @@ artifact id (`./mvnw -pl :drishti-server -am ...`), which works wherever its fol
 
 | Folder | Modules | What they are |
 |---|---|---|
-| `kernel/` | `drishti-api`, `drishti-common`, `drishti-kernel-api`, `drishti-module-runtime`, `drishti-registry`, `drishti-engine`, `drishti-engine-host`, `drishti-identity`, `drishti-packs`, `drishti-ai`, `drishti-server` | the platform's spine: the plugin SPI and the kernel API, the shared library, the module runtime, the access registry, the view engine, the host of the hosted engines of `lib/engines` (`drishti-engine-host`, on Drishti Engine's host library), identity, packs, the AI layer and the Spring Boot application |
+| `kernel/` | `drishti-common`, `drishti-module-runtime`, `drishti-registry`, `drishti-engine`, `drishti-engine-host`, `drishti-identity`, `drishti-packs`, `drishti-server` | the platform's spine: the shared library, the module runtime, the access registry, the view engine, the host of the hosted engines of `lib/engines` (`drishti-engine-host`, on the host library of the engine API), identity, packs and the Spring Boot application |
+| `capabilities/` | fourteen `drishti-cap-*` modules (`api`, `analytics-host`, `analytics-items`, `cluster`, `collab`, `entitlements`, `genui`, `lake-access`, `links`, `live-tables`, `model`, `module-host`, `pivot`, `rachana-host`) | the server's feature packages, each a Maven module that depends only on the capabilities its `pom.xml` names (the rule is `kernel/drishti-server/src/test/resources/guards/capability-modules.yaml`); the controllers, security, the BI engine and the module and Sutra tooling live here, and `drishti-server` wires them |
 | `compute/` | `drishti-rachana`, `drishti-inference`, `drishti-compute`, `drishti-tables` | what computes: the grammar and its expression language, layout inference, the compute engine (vectors, BLAS, sharding, the Python workers), the table layer (the pivot engine is `engine-analytics` of drishti-platform-engines, called in process by the analytics host) |
 | `lake/` | `drishti-lake-host` | Drishti's side of Drishti Lake: the shipped lake files, the catalog, the one runtime of the process, the loader and checker started with it, the connectors' read helper. Drishti Lake itself (the lake files, the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox, the read API) is a product with its own repository, used as jars |
 | `net/` | `drishti-net`, `drishti-flight` | between machines: Drishti\*net membership and routing, and Arrow Flight |
 | `plugins/` | `drishti-connectors` and the thirteen `drishti-plugin-*` | the connectors: the light ones built in, one module; each with a driver or a native library a plugin of its own ([§1.2](#12-source-plugins)) |
 | `modules/` | `external_data`, `market_data`, `news_and_events`, `reference_data` | the stock modules, each packed into a `.dmod` (`market_data` has Java of its own, `market-data-service`) |
-| (drishti-api repository, `java/`) | `drishti-module-parent`, `drishti-module-archetype` | the Module SDK ([§1.6](#16-the-module-sdk)); built into the SDK folder by `build sdk` |
+| (Drishti API repository, `java/`) | `drishti-api`, `drishti-kernel-api`, `drishti-plugin-kit`, `drishti-module-parent`, `drishti-module-archetype` and the engine API artifacts | the plugin and connector SPI, the module API (the kernel API) and the Module SDK ([§1.6](#16-the-module-sdk)); the framework compiles against them at one version (`drishti.api.version`) and `build sdk` builds the SDK folder from them |
+| (Drishti AI repository, `java/`) | `drishti-ai-api`, `drishti-ai` | the LLM provider and MCP client layer ([ADMIN_GUIDE.md section 27](ADMIN_GUIDE.md#27-ai-model-providers-and-mcp-servers)); the framework compiles against the API, the implementation jar is an optional add-on |
 | `packaging/` | `drishti-app`, `dist` (`drishti-modules`) | what the build ships: the server jar (the kernel; no module in it), the first-party `.dmod` packages (`packaging/dist/target/dmod`, installed into `modules/` by the same Maven build) and the engine JARs of Drishti Engines (installed into `lib/engines`). Drishti Elements is its own repository, vendored as bundles |
 | `testing/` | `drishti-it`, `drishti-modules-it`, `drishti-testkit`, `drishti-testroots`, `drishti-benchmarks` | repository-wide rules, the packaged-server tests, the connector contract kit, the JMH benchmarks |
 
@@ -85,21 +87,21 @@ inbox nor the in-memory lake, the disk cache sees nothing of `common`, and so on
 
 | Module | Package | What it owns | Key classes |
 |---|---|---|---|
-| `drishti-api` | `api` | The plugin SPI and data model. **No Spring**, no internal dependencies. | `SourcePlugin`, `PluginManifest`, `SourceCapabilities`, `SourceContext`, `EntityRef`, `EntityDocument`, `Provenance`, `AsOf`, `DataNode`, `HitIndex`, `PluginNotConfigured` |
+| `drishti-api` (Drishti API repository) | `api` | The plugin SPI and data model. **No Spring**, no internal dependencies. | `SourcePlugin`, `PluginManifest`, `SourceCapabilities`, `SourceContext`, `EntityRef`, `EntityDocument`, `Provenance`, `AsOf`, `DataNode`, `HitIndex`, `PluginNotConfigured` (and, in `drishti-plugin-kit`, `HitIndex`) |
 | `drishti-common` | `common`, `diskcache`, `messaging` | Error codes, the exception type, JSON, shape fingerprints, business calendars, branding, a pack's samples (`PackSamples`), retries and live settings; a disk-backed, size-bounded, self-clearing cache (RocksDB) for live connector state; the latest-state store and live fan-out shared by the ActiveMQ and RabbitMQ connectors. | `ErrorCode`, `DrishtiException`, `JsonCodec`, `ShapeFingerprinter`, `BusinessCalendar`, `PackSamples`, `RetryPolicy`, `RetryBoard`, `LiveSettings`, `diskcache.DiskCache`, `messaging.MessageStateSource` |
 | `drishti-rachana` | `rachana` | The Rachana grammar: the Sutra model, the YAML parser (`*.sutra.yaml`, `rachana: 1.3`, the language level the server runs; a 1.2 Sutra that uses no fragment still reads), the registry with hot reload, the JSON Schema of the language, Rachana-EL, formats and tones. | `SutraRegistry`, `SutraMatcher`, `parse.SutraParser`, `parse.SutraBuilder`, `RachanaSchema`, `model.PanelKind`, `el.ElCompiler`, `el.Functions`, `format.Formats` |
 | `drishti-inference` | `inference` | Layout inference: semantic hints, rules, the merge of a Sutra with inferred panels. | `InferenceEngine`, `Rules`, `Semantics`, `LayoutMerger`, `EffectiveLayout` |
 | `drishti-engine` | `engine`, `graph` | Sources and routing (including a **union** of connectors that serve one kind together), the view pipeline, binding, the ViewModel, commands and type-ahead, search, history, impact, business dates, live topics; entity references (which fields link to which kinds) and link badges. | `ViewPipeline`, `source.SourceRegistry`, `source.SourceRouter`, `source.ConnectorInstance`, `bind.Binder`, `view.ViewModel`, `view.PanelData`, `live.TopicHub`, `live.ViewStream`, `command.CommandParser`, `search.StructuredSearch` |
 | `drishti-identity` | `identity` | Users, passwords, roles, lockout, preferences, pack switches and the audit trail, in SQLite or PostgreSQL through JPA. | `UserService`, `JpaUserStore`, `RoleStore`, `PackStateStore`, `JpaAuditLog`, `IdentityDatabase`, `db.IdentityRepositories` |
 | `drishti-packs` | `packs` | Loads the enabled packs and turns them into the lowest-precedence property source; reads the packs' connector templates (it writes no connector file). | `PackLoader`, `PackLineage`, `PackEnvironmentPostProcessor` (registered in `META-INF/spring.factories`) |
-| `drishti-ai` | `ai` | The LLM provider layer and the MCP client: providers (Anthropic, OpenAI-compatible through Spring AI, a mock), model registry, call policy, prompt masking, MCP clients over streamable HTTP. Depends on `api` and `common` only (`ArchitectureRulesTest.aiLayerDependsOneWay`). **Off by default**; see [ADMIN_GUIDE.md › 27.1 Model providers](ADMIN_GUIDE.md#271-model-providers) and [ADMIN_GUIDE.md › 27.2 The MCP client: other servers' tools, behind Drishti's policy](ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy). | `LlmGateway`, `LlmRegistry`, `LlmProvider`, `AnthropicProvider`, `SpringAiOpenAiProvider`, `McpGateway`, `McpRegistry`, `McpClient` |
+| `drishti-ai-api`, `drishti-ai` (Drishti AI repository) | `ai.api`, `ai` | The LLM provider layer and the MCP client: providers (Anthropic, OpenAI-compatible through Spring AI, a mock), model registry, call policy, prompt masking, MCP clients over streamable HTTP. The server compiles against `drishti-ai-api`; the implementation jar is an optional add-on. **Off by default**; see [ADMIN_GUIDE.md › 27.1 Model providers](ADMIN_GUIDE.md#271-model-providers) and [ADMIN_GUIDE.md › 27.2 The MCP client: other servers' tools, behind Drishti's policy](ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy). | `ai.api.LlmGateway`, `ai.api.LlmRegistry`, `ai.api.LlmProvider`, `AnthropicProvider`, `SpringAiOpenAiProvider`, `ai.api.McpGateway`, `ai.api.McpRegistry`, `ai.api.McpClient` |
 | `drishti-lake-host` | `lakehost` | Drishti's side of Drishti Lake (the product's jars: `lake-api`, `lake-io`, `lake-config`, `lake-delta`, `lake-iceberg`, `lake-files`, `lake-load`, `lake-memory`; its own repository, its own gate). `DrishtiLakeCatalog`: the shipped lakes (every jar's and live module's `drishti/lakes/shipped.txt`), the packs' files from the one resolution, the connectors' templates, the named lake writers and the modules' `ReadyRule` extensions. `DrishtiLake`: the one `LakeRuntime` of the process, built once from the server's settings (`lake.*`, `LAKE_*`) with the catalog and the `mem://` storage. `DrishtiLakeCli load` and `check`: the loader and `LakeCheck` with that runtime (the server's loader child process and `tools/drishti.py lake` start it). `LakeReads`: opens a connector's lake through the product's read API and maps a failed read to `UnreadableData`. | `DrishtiLakeCatalog`, `DrishtiLake`, `DrishtiLakeCli`, `LakeReads` |
 | `drishti-testkit` | `testkit` | Contract tests every source plugin of a kind must pass. | `DatedSourceContract`, `MessageSourceContract`, `BrokerOutage` |
-| `drishti-module-runtime` | `module.runtime` | The module runtime ([§1.5](#15-the-module-runtime)): the `.dmod` package and its hash list, the manifest, verification V1–V8, discovery, the dependency resolver, a class loader and a child Spring context per module, the live route table, the registry of contributions and the unload sequence with its leak check; and the conformance checks C1–C18 ([§1.6](#16-the-module-sdk): `module.conformance`, run by `ModuleCli` in the server jar). Spring and Jackson only; one implementation for the kernel and, from i4, the console. | `ModuleRuntime`, `tool.ModuleTool`, `tool.ModuleConformance`, `KernelLibraries`, `DmodManifest`, `Dmod`, `ModuleVerifier`, `DependencyResolver`, `ModuleClassLoader`, `RouteTable`, `Contributions`, `LeakCheck` |
+| `drishti-module-runtime` | `module.runtime` | The module runtime ([§1.5](#15-the-module-runtime)): the `.dmod` package and its hash list, the manifest, verification V1–V8, discovery, the dependency resolver, a class loader and a child Spring context per module, the live route table, the registry of contributions and the unload sequence with its leak check; and the conformance checks C1–C18 ([§1.6](#16-the-module-sdk): `module.conformance`, run by `ModuleCli` in the server jar). Spring and Jackson only; one implementation for the kernel and the console. | `ModuleRuntime`, `conformance.ModuleConformance`, `KernelLibraries`, `DmodManifest`, `Dmod`, `ModuleVerifier`, `DependencyResolver`, `ModuleClassLoader`, `RouteTable`, `Contributions`, `LeakCheck` |
 | drishti-api `java/drishti-module-archetype`, `-parent` | `sdk` | The Module SDK ([§1.6](#16-the-module-sdk)): the archetype of a module project and the parent it inherits, whose executions run the server jar's packer and verifier (validate, pack the `.dmod`, the conformance checks C1–C18). | (none: the parent binds `exec-maven-plugin` to `java -jar <server jar> module verify` and `module pack`) |
 | `drishti-app` | (none) | The runnable jar, no code and no module: the kernel as `lib/drishti-server-<v>-exec.jar`. The modules are `.dmod` packages beside it in `modules/` (`build modules`, or `build all` for the jar and the modules); with none, Health says *no modules*. | |
-| `drishti-server` | `server` | The Spring Boot application: REST and SSE controllers, security, alerts, Sutra governance, and one sub-package per feature area (`admin`, `ai`, `alerts`, `bi`, `calc`, `cli`, `collab`, `connectors`, `deploy`, `design`, `dist`, `embed`, `explain`, `governance`, `layout`, `loads`, `notify`, `pivot`, `registry`, `reports`). `bi` is the BI engine (section 4.4). | `DrishtiApplication`, `api.*Controller`, `security.Entitlements`, `security.TokenFilter`, `alerts.AlertEngine`, `governance.SutraGovernance`, `bi.mq.MqService`, `bi.engine.QueryService` |
-| `drishti-it` | `it` | Repository-wide rules, as tests only. | `ArchitectureRulesTest`, `LicenseHeaderTest`, `SourceFileSizeTest`, `NoBlockingUnderSynchronizedTest` |
+| `drishti-server` | `server` | The Spring Boot application: `DrishtiApplication`, the wiring, and the packages `admin`, `capacity`, `home`, `kernelapi`, `playground`, `settings` and `sources`. Every other feature package of `com.ash.drishtiplatform.framework.server` (`api` with the REST and SSE controllers, `security`, `bi`, `alerts`, `governance`, `cli`, `loads`, `pivot`, `reports` ...) is in the capability module that owns it (`capabilities/`, above); the BI engine is `bi` of the model and analytics capabilities (section 4.4). | `DrishtiApplication`, `api.*Controller`, `security.Entitlements`, `security.TokenFilter`, `governance.SutraGovernance`, `cli.ModuleCli`, `analytics.host.mq.MqService`, `analytics.host.query.QueryService` |
+| `drishti-it` | `it` | Repository-wide rules, as tests only (the capability dependency rule is a guard file of the server, `guards/capability-modules.yaml`). | `ArchitectureRulesTest`, `LicenseHeaderTest`, `SourceFileSizeTest`, `NoBlockingUnderSynchronizedTest` |
 | `drishti-benchmarks` | `benchmarks` | JMH benchmarks of the hot paths (fingerprint, Rachana-EL, formats, cold inference). | `HotPathBenchmark` |
 
 ### 1.2 Source plugins
@@ -136,9 +138,8 @@ Besides these, the engine has the built-in plugin type `derived`: entities compu
 Compile-scope dependencies, from the POMs:
 
 ```text
-drishti-api                       (nothing internal; no Spring)
+drishti-api (own repository)       (nothing internal; no Spring)
 └── drishti-common                 (with the packages diskcache and messaging; RocksDB)
-    ├── drishti-ai                 (api, common; Spring AI)
     ├── drishti-rachana
     │   └── drishti-inference ──── drishti-engine (with the package graph)
     ├── drishti-identity
@@ -146,13 +147,14 @@ drishti-api                       (nothing internal; no Spring)
     └── drishti-testkit            (api, common)
 drishti-lake-host                 (api, kernel-api, engine; on Drishti Lake's jars: the lake core, Delta, Iceberg, the loader, the in-memory lake, the inbox)
 plugins/*                         (api, common; delta and iceberg add drishti-lake-host, and read through the product's read API)
-drishti-server                    (engine, identity, packs, ai, drishti-lake-host, drishti-connectors and all thirteen plugins)
+drishti-server                    (engine, identity, packs, capabilities, drishti-lake-host, drishti-connectors and all thirteen plugins)
+capabilities/*                    (entitlements first; each names the others it may use in its pom)
 drishti-it                        (server, testkit)
 drishti-benchmarks                (inference)
 ```
 
 `ArchitectureRulesTest` keeps these one-way (see [§3.4](#34-architecture-rules)): nothing below the engine may see `engine` or
-`server`, the engine may not see `server`, `api` sees nothing internal, `ai` sees only `api` and `common`, `memlake` sees neither the
+`server`, the engine may not see `server`, `api` sees nothing internal, the in-memory lake sees neither the
 server nor Spring, and the Delta and Iceberg source plugins read the lake through the product's public read API only (`sourcePluginsReadThroughThePublicReadApi`), the product knows no class of Drishti (`theLakeProductKnowsNoDrishti`). The reactor also builds
 `examples/connector`, the worked example plugin of [section 10](#1013-a-worked-example-the-dayfolder-plugin).
 
@@ -160,7 +162,7 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 
 | Folder | What is in it |
 |---|---|
-| `drishti-console/` | The web console: `run_drishti_web.py` (entry point), `core/` (app factory, backend client, auth, business date, packs, config loader, `ai/` for the console's LLM clients, and one module per feature such as `forms.py`, `bi.py`, `controls.py`, `calc.py`, `retry.py`), `routes/` (one router per area), `web/templates/` (Jinja2, with `_macros/panels.html` holding one macro per panel kind), `web/static/` (`js/`, `css/`, `img/`, and third-party code under `vendor/`), `web/guides/` (in-app guides), `config/` (`application.yaml`, `help.yaml`, `workspaces.yaml`), `tests/` (pytest, with a fake backend in `conftest.py`; 255 files, 89 of them Chromium tests named `*_browser.py`) |
+| `drishti-console/` | The web console: `run_drishti_web.py` (entry point), `core/` (app factory, backend client, auth, business date, packs, config loader, and one module per feature such as `forms.py`, `bi.py`, `controls.py`, `calc.py`), `routes/` (one router per area), `web/templates/` (Jinja2, with `_macros/panels.html` holding one macro per panel kind), `web/static/` (`js/`, `css/`, `img/`, and third-party code under `vendor/`), `config/` (`application.yaml`, `help.yaml`, `workspaces.yaml`), `tests/` (pytest, with a fake backend in `conftest.py`; the Chromium tests are named `*_browser.py`) |
 | `modules/<module>/packs/<name>/` | One domain pack: `pack.yaml`, `sutras/`, `samples/` (`catalog.jsonl` and one `<kind>.jsonl` per kind), `config/` (formats, semantics, help, workspaces), `guides/`, `python/` (Calc snippets) and `tests/`. Thirteen ship, in the four modules (the module folders list them; the README has the count).
 | `examples/packs/` | Example packs (for instance `compute-demo`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
 | `config/connectors/`, `config/connectors.examples/` | The site's connector files (yours: only what differs from a template, or a whole site connector; the server never writes one; not committed) and ready-made examples per store ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
@@ -170,20 +172,20 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 | `tools/drishti.py` | The one command line over the tools below and the server's REST: `sutra`, `pack ...` (`new`, `make`, `check`, `about-check`, `diff`, `i18n`, `publish`, `install`, `regenerate`, `catalogue`, `bundle`, `verify`, `deploy`, `rollback`, `keygen`), `data ingest|load|profile`, `server health|packs|smoke`, `connector ...`, `bi ...`, `view get|explain`, `design ...`, `lake build|publish|scan|status|demo|maintain`, `doctor`, `completion`, `docs shots`; the `test_cli_*.py` and `test_drishti_cli.py` suites cover it. See [CLI_REFERENCE.md](CLI_REFERENCE.md) and [CLI_REFERENCE.md](CLI_REFERENCE.md) |
 | `tools/loaders/` | the daily loaders, one parent folder: `external/` (public reference, statistics and market feeds), `news/` (news and events feeds), `common/` (the one feed engine behind `drishti.py feed`); each folder has a README for the person doing the daily loads ([tools/loaders/README.md](../../tools/loaders/README.md)) |
 | `tools/lake/` | the lake commands (`lake build|publish|scan|status|demo|maintain|undo|delete`): thin front ends that configure and start Drishti Lake's loader and upkeep (the writer is chosen by `--engine`, [CLI_REFERENCE.md section 7.6](CLI_REFERENCE.md#76-the-lake-writers---engine)) and add Drishti's parts (the data-load signal, the BI-store stamp, the lake files); the loading rules, guards, archives and maintenance are Lake's ([LOADER.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md)) |
-| `tools/testdata/` | `publicsnap.py` and `capture_market.py` (the committed public-data snapshots), `sample_docs.py`; an application's own test-data universe is in that application's repository; `test_deterministic.py` (the same bytes on every Python) |
+| `tools/testdata/` | `publicsnap.py` and `capture_market.py` (the committed public-data snapshots), `sample_docs.py`; an application's own test-data universe is in that application's repository; `test_public_data_pattern.py` and `test_capture_market.py` (the same bytes on every Python) |
 | `tools/packgen/` | Pack generators: `common/` (`packbuild.py`, `packsamples.py`, `walks.py`, `upper.py`), and one folder per generated public-data pack (`world/`, `economics/`, `politics/`, `publicsector/`, `funds/`, `gleif/`, `us_equities/`) |
-| `tools/samplegen/` | Sample-history helpers: `lake.py` (a pack's sample history as JSONL loader rows), `load_rows.py` (loads such rows into Delta), `layout.py` (the pack-declared lake layout: promoted columns, sorted files), `stream.py` (Kafka ticker), `dates.py` (business-day calendars) |
+| `tools/samplegen/` | Sample-history helpers: `lake.py` (a pack's sample history as JSONL loader rows), `load_rows.py` (loads such rows into Delta), `layout.py` (the pack-declared lake layout: promoted columns, sorted files), `blocks.py`, `curves.py`, `ids.py`, `legs.py` (trade blocks, yield curves, identifiers with check digits, swap and bond legs), `dates.py` (business-day calendars), `demo_rows.py` (the installed modules' demo data as loader rows) |
 | `tools/storeload.py` (`drishti.py data load`) | Load the samples into PostgreSQL, Iceberg, DuckDB, MongoDB, Redis, Aerospike, Cassandra, JSON-lines files or Delta |
 | `tools/bench/` | The scale benchmark: `scale.sh <store> <trades-a-day>`, `measure.py`, `report.py`; `results/` keeps each run's raw JSON lines; see [BENCHMARK.md](../admin/BENCHMARK.md) |
 | `tools/packgen/pack_from_jsonl.py`, `tools/packmake.py`, `tools/schemapack.py`, `tools/packbundle.py`, `tools/packform.py`, `tools/packdiff.py`, `tools/packi18n.py`, `tools/packregen.py`, `tools/sutragen.py`, `tools/authoring.py` | Pack authoring: a pack from JSON lines or from schemas, regeneration of unedited generated files, bundles, the `form:` section, `pack diff`, `pack i18n`; the `tools/drishti.py` commands call them (see [BUILD_GUIDE.md](BUILD_GUIDE.md) and [CLI_REFERENCE.md](CLI_REFERENCE.md)) |
 | `tools/realdata/`, `tools/docs/`, `tools/elements-demo/` | The real-data builds of the world-economy pack ([WORLD_DATA_GUIDE.md (world-economy)](WORLD_DATA_GUIDE.md#the-world-economy-data-in-detail)); the documentation screenshots (`tools/docs/screenshots.py`, `shots/`, one module per guide and tutorial); a sample host page for Drishti Elements |
 | `tools/packreg/` | `packreg.py`: signing keys, publishing packs to a signed registry, verifying one (ADR-018); `test_packreg.py` |
 | `tools/` (files) | `drill.sh` (verify and publish), `calcruntime.py` (`drishti.py calc install`: installs Calc's Python runtime, pinned and verified, into `drishti-console/web/static/vendor/pyodide/`), `storeload.py` (`drishti.py data load`: the demo data into any of the nine stores), `render_sheet.py` (regenerates the renderer's stylesheet), `make_icons.py` (favicon and app icons), `ingest_jsonl.py` and `ingest_watch.py` (`data ingest`), `serverpacks.py`, `serverconnectors.py`, `doctor.py`, `completion.py`, `viewcmd.py`, `dataprofile.py`, `license_headers.py` (check or insert the copyright header), `test_no_hidden_names.py` (no hidden names, section 8), `rachana/md_to_yaml.py` (converts Markdown Sutras to `*.sutra.yaml`) |
-| `deploy/` | `server.Dockerfile`, `console.Dockerfile`, `compose.yaml`, `compose.data.yaml`, `lake-maintenance.yaml`, `grafana/` |
+| `deploy/` | `docker/` (`server.Dockerfile`, `console.Dockerfile`, `compose.yaml`, `compose.data.yaml`), `stack/` (a member and node settings), `systemd/`, `jvm/`, `aws/`, `prometheus/`, `grafana/`, `lake-maintenance.yaml`, `rolling.example.yaml`; the use is in [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md) |
 | `config/license-header.txt` | The text of the copyright header that `license_headers.py` inserts |
 | `data/` | The **data folder** (`DRISHTI_DATA_DIR`): everything Drishti writes at run time, all git-ignored except `testdata/`: `delta/` (the demo lakes), `bi-store/` (BI columns and rollups), `identity/`, `feeds/`, `packs/` (`added.yaml`, installed archives), `loads/`, `governance/`, `collab/`, `reports/`, `qa/` (the QA profile), `build/` (tool output and staging), `drill/` (the drill's logs) |
 | `docs/` | These documents, by audience: `guides/` (getting started, user, developer, API, Rachana, reports and troubleshooting guides), `tutorials/` (18 hands-on tutorials), `connectors/` (the connector and plugin guides, a design document per store, demo data), `admin/` (operations, configuration, users, performance; the runbooks are in OPERATIONS_GUIDE.md), `architecture/` (architecture, design notes and the ADRs under `architecture/adr/`); `README.md` is the index; reference mockups and logos under `requirements/` |
-| `.github/workflows/fast.yml`, `windows.yml` | CI: `fast.yml` builds Tools, Rachana and Lake from their release tags, packages Drishti (`./mvnw -B -q package -DskipTests`; Java 21, and a compile on 25), then runs the header check, `docs generate --check` and the docs and Help tests on Python 3.13; `windows.yml` builds on Windows, runs the native Delta engine, the Delta connector and server tests, then the Python commands (`build jar`, `setup`, `setup --check`, `start server`, `status`, `stop server`) with the server on a small lake asked for a view, a search and a past date |
+| `.github/workflows/fast.yml`, `windows.yml` | CI: `fast.yml` builds Tools, Rachana and Lake from their release tags and Drishti API and the platform engines beside the checkout, packages Drishti (`./mvnw -B -q package -DskipTests`; Java 21, and a compile on 25), then runs the header check, `docs generate --check` and the docs and Help tests on Python 3.13; `windows.yml` builds on Windows, runs the native Delta engine, the Delta connector and server tests, then the Python commands (`build jar`, `setup`, `setup --check`, `start server`, `status`, `stop server`) with the server on a small lake asked for a view, a search and a past date |
 
 ### 1.5 The module runtime
 
@@ -201,7 +203,7 @@ rt.unload("acme", ModuleRuntime.Leave.REMOVE, hot);  // the design's steps 1-9; 
 
 | Step | Class | What it does |
 |---|---|---|
-| Package | `Dmod` | packs a folder (`module.yaml` first and stored, `META-INF/DMOD.MF`: `<sha-256>  <path>` per file), unpacks one (a path leaving the folder is refused), verifies an unpacked folder and the package beside it against the hash list. Signatures (`DMOD.SIG`) arrive in j: an absent one is accepted with a Health note |
+| Package | `Dmod` | packs a folder (`module.yaml` first and stored, `META-INF/DMOD.MF`: `<sha-256>  <path>` per file), unpacks one (a path leaving the folder is refused), verifies an unpacked folder and the package beside it against the hash list. Package signing is not built: a package with no `DMOD.SIG` is accepted with a Health note |
 | Manifest | `DmodManifest` | every field of the design's `module.yaml`; V1 refuses an unknown field, a missing required one, `format` other than 1, an unreadable version or range, and `taint` |
 | Discovery | `ModuleDiscovery` | `<folder>/<id>/<version>/module.yaml` in folder order (first wins), the highest version |
 | Checks | `ModuleVerifier`, `Claims` | V1 (id and version name the folders), V2 (hashes; no executables; no kernel API classes in a jar; native code only when declared and allowed), V3 (the API ranges the host knows), V5 (licence), V6 (API prefix, aliases, words, kinds and lenses against the kernel's reserved names and every loaded module), V7 (data needs parse; satisfiable when the host knows its kinds), V8 (memory budget: a warning, a refusal when strict) |
@@ -516,6 +518,7 @@ failure a sentence naming the file and the fix:
 | C15 No thread of its own | no class makes a thread; named executors come from `ModuleExecutors` |
 | C16 Leaves nothing behind | no shutdown hook, JDBC driver registration, system property, MBean, `java.util.logging`, or `ThreadLocal` that is set and not removed |
 | C17 Landing resolves | `landing:` names a Home, console route or kind of the module's own package |
+| C18 Feed refresh resolves | every kind named by `feeds.refresh` is in `provides.kinds` and is produced by an engine of the package |
 
 `ModuleCliTest` (in `drishti-server`) runs these paths without Maven: it generates a module from the archetype's templates, compiles it, packs it with the one packer (`ModulePack`), passes the eighteen checks through `ModuleCli`, adds a visual, and a broken copy fails the checks with their words.
 
@@ -549,26 +552,12 @@ sees, counted from 0), `{before: <tile id>}` or `{after: <tile id>}` (a tile tha
 (every F1, Knowledge and hub entry is read per request, never from a shared library). A `hub:` that is not this shape refuses the module's console part, and
 the console's log says which key and why.
 
-The Help file's other keys (all optional):
-
-| Key | What it does |
-|---|---|
-| `knowledge:` | "What does this mean?": screen or kind to `slug#anchor` of a Knowledge page |
-| `contextual:` | F1: screen to `slug#anchor` of a page of this module |
-| `hub:` | the module on the Help hub (below) |
-
-`hub:` is `{position: ..., most-used: [{slug: module-<id>-<n>, label: Quick start guide, position: 1}]}`. `position` is a whole number (the tile's place among the tiles the person
-sees, counted from 0), `{before: <tile id>}` or `{after: <tile id>}` (a tile that is not there: at the end); without it the module's tiles stand at the end.
-`most-used` adds `slug` pages to the hub's Most used row: `label` (optional) is the chip's text, `position` (optional) its place in the row counted from 0 (else after the console's own). A person sees these only when the module is on for them
-(every F1, Knowledge and hub entry is read per request, never from a shared library). A `hub:` that is not this shape refuses the module's console part, and
-the console's log says which key and why.
-
 **Two more places a module fills, by their folder alone** (read with the console part, only while the module is on and in the distribution; a name
 the kernel or an earlier module (by id) already owns keeps its first owner, and the later one is left out and said in the console's log):
 
 - **Pivot presets**: `console/pivot-presets.yaml`, the kernel's own file format (`presets: {<name>: {title, word, source, lens, landing, help, engine, mode, view, views, meanwhile}}`;
   `config/pivot-presets.yaml` documents each key). `/pivot?preset=<name>` and the preset's word open it; a preset's word grammar is registered by the module's
-  Java/Python plugin as before.
+  Java/Python plugin.
 - **Knowledge**: `docs/knowledge/*.md` are Knowledge pages (listed in Help's Knowledge section under the module's title, slug `knowledge-<id>-<file>`), and
   `docs/knowledge/glossary.yaml` is the module's glossary in the kernel's format (`domains:` page and title, `terms:` term, name, synonyms, domain, meaning,
   command). `WHAT <term>` opens an entry on the module's page at its anchor `term-<term in lower case, hyphens>`; the pages carry that anchor as a heading.
@@ -636,7 +625,7 @@ is not listed, so its visual is gone from the gallery (and its library answers 4
 
 | Tool | Version | Notes |
 |---|---|---|
-| JDK | 21 or newer (any vendor; Java 21 is the production target) | The enforcer rule in `pom.xml` (`requireJavaVersion [21,)`) stops an older Java with `Drishti needs Java 21 or newer (any vendor; production runs Java 21). Maven is running on Java …` The bytecode targets 21 (`maven.compiler.release`), so one jar runs on 21 and 25; `.java-version` says `25`, the version to develop on. On Java 25 run the server with `-XX:+UseCompactObjectHeaders` (about 10% less heap); Java 21 has no such flag and refuses to start with it. Java 21 pins a virtual thread's carrier while it blocks inside `synchronized`, so main code uses a `ReentrantLock` for anything that does I/O (`NoBlockingUnderSynchronizedTest` enforces it; see [CLUSTER_GUIDE.md](../architecture/ARCHITECTURE.md#14-concurrency-and-performance)). |
+| JDK | 21 or newer (any vendor; Java 21 is the production target) | The enforcer rule in `pom.xml` (`requireJavaVersion [21,)`) stops an older Java with `Drishti needs Java 21 or newer (any vendor; production runs Java 21). Maven is running on Java …` The bytecode targets 21 (`maven.compiler.release`), so one jar runs on 21 and 25; `.java-version` says `25`, the version to develop on. On Java 25 run the server with `-XX:+UseCompactObjectHeaders` (about 10% less heap); Java 21 has no such flag and refuses to start with it. Java 21 pins a virtual thread's carrier while it blocks inside `synchronized`, so main code uses a `ReentrantLock` for anything that does I/O (`NoBlockingUnderSynchronizedTest` enforces it; see [ARCHITECTURE.md section 14](../architecture/ARCHITECTURE.md#14-concurrency-and-performance)). |
 | Python | 3.13 ([the minimum and why](OPERATIONS_GUIDE.md#21-prerequisites)) | The console and the tools. CI uses 3.13. |
 | The offline wheel pack | the release's | you install the libraries from it with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)) into the Python you run Drishti with; `setup` only checks them (the system's, a dedicated one, or a virtual environment you made yourself). |
 | Docker | optional | Only for the Testcontainers tests (PostgreSQL, Aerospike, Cassandra, ScyllaDB, ActiveMQ, RabbitMQ, MinIO) and `deploy/docker/compose.yaml`. |
@@ -818,8 +807,7 @@ once; by default the first failure stops the rest), `--gate` (the gate only, sta
 branch; a check of a few minutes before a drill), `--affected [--base REF] [--dry-run]` (only the Maven modules and test files the diff can reach, for a builder's
 iterations: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.16; `tools/docs/shots_affected.py` does the same for screenshots), `--fix` (a fix drill: the gate,
 then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach; below), `--lanes a,b` (the gate and
-these parts only, to verify: a part by its name (`E-console`, `N-java`, ...) or every part of a lane: `browser`, `other`, `tools-a`, `tools-b`, `java21` (or `java-core` and `java-it`), `java25`, `containers`, `anywhere`, `dropin`; `--parts a,b` is the same; a gate that already passed at this exact commit with a clean tree is not run again, one line says so, and `--regate` runs it anyway), `--plan` (print the parts and their threads and GB by window, and run nothing; exit 1 over 22 threads or 40 GB), `--dry-run` (the admission loop alone, each part sleeping: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.36). The risk measure proof of a patch is the
-in-process `VarGoldenMatrixTest`; the server-against-server API comparison runs for releases only. `DRILL_MVN_ARGS="..."` adds Maven arguments to every Maven run (for example
+these parts only, to verify: a part by its name (`E-console`, `N-java`, ...) or every part of a lane: `browser`, `other`, `tools-a`, `tools-b`, `java21` (or `java-core` and `java-it`), `java25`, `containers`, `anywhere`, `dropin`; `--parts a,b` is the same; a gate that already passed at this exact commit with a clean tree is not run again, one line says so, and `--regate` runs it anyway), `--plan` (print the parts and their threads and GB by window, and run nothing; exit 1 over 22 threads or 40 GB), `--dry-run` (the admission loop alone, each part sleeping: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.36). `DRILL_MVN_ARGS="..."` adds Maven arguments to every Maven run (for example
 `-Ddrishti.test.forks=1` to run the test classes serially). `DRILL_BROWSER_WORKERS` and `DRILL_OTHER_WORKERS` set the console
 lanes' workers and `DRILL_TOOLS_WORKERS` each tools lane's (by the machine: browser max(2, CPUs/3), other max(2, CPUs/4), tools max(2, CPUs/6); 24 CPUs give 8, 6 and 4), `DRILL_BUDGET_<LANE>` a lane's wall budget in seconds, `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` the Java 21 verify as two concurrent lanes, `DRILL_BROWSER_RERUNS` the browser-lane files re-run at a time (default 2), `DRILL_CONTAINERS` the containers lane (`full`: every
 Testcontainers test too; `smoke`: never; default: when the diff since `origin/main` needs them), `DRILL_LANE_LIMIT` a console lane's
@@ -899,7 +887,7 @@ Both kinds are listed here.
 | No `synchronized` around blocking I/O (virtual threads) | `NoBlockingUnderSynchronizedTest` |
 | Front end vendored: no CDN, no external URL, no inline script, handler or style | `drishti-console/tests/test_assets_policy.py`, the console's Content Security Policy |
 | Phone: no sideways scroll, targets of at least 44 px | `test_page_widths_browser.py` and the pages' own browser tests |
-| Every sitemap page and top-bar link opens clean and within the page-load budget (10 s); every page a browser test opens is timed, p95 and median per page in BENCHMARK.md section 18.2; the key pages laid out at 1366 and 1920 px, dark and light; about 30 key pages look as their golden images (`--update-snapshots` refreshes them; TEST_HARNESS.md, "The visual snapshots") | `test_page_walk_browser.py` (TEST_HARNESS.md, "The page walk": how to run it alone or against a running console) and `test_page_snapshots_browser.py` (the snapshots) |
+| Every sitemap page and top-bar link opens clean and within the page-load budget (10 s); every page a browser test opens is timed, p95 and median per page in BENCHMARK.md section 18.2; the key pages laid out at 1366 and 1920 px, dark and light; about 30 key pages look as their golden images (`--update-snapshots` refreshes them; TEST_HARNESS.md, "The visual snapshots") | `test_page_walk_browser.py` (TEST_HARNESS.md, "The page walk": how to run it alone or against a running console) and `test_snapshots_*_browser.py` (the snapshots) |
 | The core names no domain (a module's words go through `DomainVocabulary` and the console's plugin hooks); the kernel boots with no module | `tools/domain_strings.py`, `KernelWithoutModulesTest`, `ApiSurfaceTest` ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md)) |
 | No copy and paste: duplicated lines per language never rise above `tools/cpd/baseline.txt`, which is only lowered | `tools/duplicates.py` (PMD's copy-paste detector at 100 tokens, in the gate) |
 | No hidden file or folder of our own; everything written at run time under the data folder | `tools/test_no_hidden_names.py` |
@@ -930,8 +918,8 @@ line); `{# … #}` for Jinja templates (`.html`). A Markdown document therefore 
 
 ### 3.2 File size
 
-`SourceFileSizeTest` fails when any `.java`, `.py`, `.yaml`, `.yml` or `.xml` file outside `drishti-console/web/` has more than 1500
-lines (`MAX_LINES = 1500`). UI templates, styles and scripts under `drishti-console/web/` are exempt. When a class approaches the
+`SourceFileSizeTest` fails when any `.java`, `.py`, `.yaml`, `.yml` or `.xml` file outside `drishti-console/web/` has more than the one code line cap
+(`CODE_LINE_CAP` in `tools/code_cap.py`: 2,500 lines). UI templates, styles and scripts under `drishti-console/web/` are exempt. When a class approaches the
 limit, split it by responsibility (a pack generator, for example, is a dozen focused modules under `tools/packgen/<pack>/`).
 
 ### 3.3 Error Prone and Spotless
@@ -952,11 +940,10 @@ ArchUnit:
 |---|---|
 | `apiIsSpringFree` | Nothing in `com.ash.drishtiplatform.api..` may use `org.springframework..`. A plugin must not need Spring. |
 | `apiDependsOnNothingInternal` | `api` may not use `common`, `rachana`, `engine` or `server`. |
-| `lowerLayersDoNotSeeEngine` | `common`, `rachana`, `inference`, `graph` and `identity` may not use `engine` or `server`. |
+| `lowerLayersDoNotSeeEngine` | `common`, `diskcache`, `messaging`, `rachana`, `inference`, `graph` and `identity` may not use `engine` or `server`. |
 | `engineDoesNotSeeServer` | `engine` may not use `server`. |
-| `controllersOnlyInServer` | `@RestController` classes live only in `com.ash.drishtiplatform.framework.server..`. |
+| `controllersOnlyInServer` | `@RestController` classes live only in `com.ash.drishtiplatform.framework.server..` (the server and its capability modules). |
 | `noFieldInjection` | No field is annotated `@Autowired`. Use constructor injection. |
-| `aiLayerDependsOneWay` | Nothing in `com.ash.drishtiplatform.ai..` may use `engine`, `server`, `identity`, `rachana` or `packs`: the AI layer sees only the SPI and `common`. |
 | `noSerializable` | No class implements `java.io.Serializable`, except enums, throwables and JPA `@Embeddable` keys (JPA requires composite keys to be serialisable). |
 
 Tests may use `@Autowired` fields (`@Autowired MockMvc mvc;`), because test classes are not analysed.
@@ -980,7 +967,7 @@ Tests may use `@Autowired` fields (`@Autowired MockMvc mvc;`), because test clas
   `drishtiFrameScheduler` (two platform threads) for live frames.
 - **Do not hold a monitor across I/O.** Guard I/O with a `ReentrantLock`, not `synchronized`, so a blocked virtual thread releases its
   carrier. The code says so where it matters, for example in `TopicHub` (`a ReentrantLock: the upstream subscribe may do I/O, and
-  synchronized would pin`), `FileAuditLog` and the BI store's single-flight builds (`bi.engine.Layers`).
+  synchronized would pin`), `FileAuditLog` and the BI store's single-flight builds (`analytics.host.query.Layers`).
 - **Thread safety is the default expectation.** `SourcePlugin` implementations are called concurrently from many virtual threads.
   Shared state is either immutable and swapped whole (`HitIndex` keeps an immutable list in an `AtomicReference`; `PackStateStore` keeps
   an immutable snapshot map that readers use lock-free), or guarded by a lock for writers only. Each class says in its Javadoc whether
@@ -1008,7 +995,7 @@ The identity database (`drishti-identity`) is reached only through Spring Data J
   mismatch stops start-up. SQLite types columns by value, so the check cannot apply there; the identity contract tests round-trip every
   column on both databases instead.
 
-The BI engine's SQL is not hand-written either: `bi.engine.SqlEmitter` and `SqlCompiler` emit parameterised DuckDB SQL from the plan
+The BI engine's SQL is not hand-written either: `analytics.host.query.SqlEmitter` and `SqlCompiler` emit parameterised DuckDB SQL from the plan
 (values are always parameters; names are checked against the model and quoted by `Dialect.quote`), and `QueryEngineTest` proves that
 names and values from a request never change the SQL's shape.
 
@@ -1148,7 +1135,7 @@ and its live push.
 
 ### 4.4 A BI question: model query, DEL and SQL
 
-The BI engine lives in `drishti-server` under `server.bi` and follows the model architecture of
+The BI engine lives in the capability modules `drishti-cap-model`, `drishti-cap-analytics-host` and `drishti-cap-analytics-items` (packages `server.bi` and `server.analytics.host`) and follows the model architecture of
 [ARCHITECTURE.md section 28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer): **datasets** (one governed table each, every pack kind publishing
 one automatically, `bi.layer.PackDatasets`), **data models** (datasets in a star, relationships, measures written in **DEL**, the
 Drishti Expression Language, [RACHANA_REFERENCE.md › Rachana-EL expressions](RACHANA_REFERENCE.md#rachana-el-expressions)), and **consumers** (reports, boards, notebooks, alerts, subscriptions,
@@ -1159,12 +1146,12 @@ plan. Nothing is computed in the browser.
 | Step | Where | What happens |
 |---|---|---|
 | 1 | `web/static/js/drishti_bi-consume.js` (a report, a board, Analyse) | A visual becomes one model query; the browser posts it to the console's `/bi/api/mq` (or `/bi/api/models/{id}/query`), which passes it to the server as the signed-in user. |
-| 2 | `server.bi.mq.MqController` (`POST /api/v1/bi/mq`), `bi.sql.SqlController` (`POST /api/v1/bi/sql`) | Read on the model is checked (`BiAccess`), then `MqParser` (or `DsqlParser` for SQL) reads the question. |
-| 3 | `bi.mq.MqService`, `MqValidator`, `MqCompiler` | Validates the question against the model (names, types, additivity, the currency guard, `DRS-91xx` problems with the field to fix), and compiles it to the engine's `QueryRequest`s: relative windows from the as-of date and the calendar, `top` as its own grouped request, totals per level for measures that do not add up. |
-| 4 | `bi.plan.Planner`, `SecurityRewriter`, `Guards`, `Optimiser`, `TierPlanner` | The logical plan: each measure aggregated at its own grain, facts met on shared fields, the reader's row rules and masks applied **before** any aggregation or join, guards (a join that would repeat rows is refused), then each node placed on a tier: the source (a SQL store that can aggregate), the console backend (Python nodes) or the Java tier. |
-| 5 | `bi.plan.ResultCache`, `bi.engine.QueryService` | The answer cache, keyed by plan hash, security signature and the model data's **generation** (any load, refresh or live batch moves it, so a stale answer is never served). Then admission (server and per-user concurrency) and the smallest layer that can answer. |
-| 6 | `bi.engine.Layers` | The BI store (`<data>/bi-store`): typed Parquet **columns** per table and business date, read once from the connectors (`ServerSourceGateway` → the union of a kind's connectors, a lake, a database) and **rollups** built from them; single-flight per partition. A data-load signal (`POST /api/v1/packs/{pack}/loads`, sent by `lake build --signal` and `lake demo`) clears the date's partitions; each partition also records the source data version it was read from (a Delta date's files), so a rebuilt lake is read again even without a signal. |
-| 7 | `bi.engine.DuckDbEngine`, `SqlEmitter` | One in-process DuckDB runs the parameterised SQL over the layer's Parquet files, each query with a watchdog at the time limit; row and byte limits apply. |
+| 2 | `bi.mqhost.MqController` (`POST /api/v1/bi/mq`), `bi.sql.SqlController` (`POST /api/v1/bi/sql`) | Read on the model is checked (`BiAccess`), then `bi.mq.MqParser` (or `analytics.host.sql.DsqlParser` for SQL) reads the question. |
+| 3 | `analytics.host.mq.MqService`, `bi.mq.MqValidator`, `bi.mq.MqCompiler` | Validates the question against the model (names, types, additivity, the currency guard, `DRS-91xx` problems with the field to fix), and compiles it to the engine's `QueryRequest`s: relative windows from the as-of date and the calendar, `top` as its own grouped request, totals per level for measures that do not add up. |
+| 4 | `analytics.host.plan.Planner`, `SecurityRewriter`, `Guards`, `Optimiser`, `TierPlanner` | The logical plan: each measure aggregated at its own grain, facts met on shared fields, the reader's row rules and masks applied **before** any aggregation or join, guards (a join that would repeat rows is refused), then each node placed on a tier: the source (a SQL store that can aggregate), the console backend (Python nodes) or the Java tier. |
+| 5 | `analytics.host.plan.ResultCache`, `analytics.host.query.QueryService` | The answer cache, keyed by plan hash, security signature and the model data's **generation** (any load, refresh or live batch moves it, so a stale answer is never served). Then admission (server and per-user concurrency) and the smallest layer that can answer. |
+| 6 | `analytics.host.query.Layers` | The BI store (`<data>/bi-store`): typed Parquet **columns** per table and business date, read once from the connectors (`ServerSourceGateway` → the union of a kind's connectors, a lake, a database) and **rollups** built from them; single-flight per partition. A data-load signal (`POST /api/v1/packs/{pack}/loads`, sent by `lake build --signal` and `lake demo`) clears the date's partitions; each partition also records the source data version it was read from (a Delta date's files), so a rebuilt lake is read again even without a signal. |
+| 7 | `analytics.host.query.DuckDbEngine`, `SqlEmitter` | One in-process DuckDB runs the parameterised SQL over the layer's Parquet files, each query with a watchdog at the time limit; row and byte limits apply. |
 | 8 | `MqService` | Writes the one answer shape: typed columns with stable ids, additivity and masks, the rows, the totals, and the meta (as-of, dates, layer, tables, masks, warnings, cache, time, the data generation). The console draws it with ECharts or Vega-Lite. |
 
 `EXPLAIN` (an MQ with `explain: true`, or `EXPLAIN SELECT …` in SQL) answers the plan with the tier and time of each node.
@@ -1174,10 +1161,10 @@ plan. Nothing is computed in the browser.
 | Step | Where | What happens |
 |---|---|---|
 | 1 | `drishti_bi-consume.js` `follow()` | A live visual posts its model query to `/bi/api/mq/subscribe` (`POST /api/v1/bi/mq/subscribe`, `{query, throttle, deliver}`) and gets its first answer and a subscription id, then subscribes `mq:<id>` on the browser's one channel (section 4.3). A closed tab ends its standing queries (`DELETE …/mq/subscribe/{id}`, sent with `keepalive`); an unread one is dropped after `drishti.bi.mq.idle-close` (60 s). |
-| 2 | `bi.engine.LiveTables` | For a dataset whose time mode is `live`, one in-memory table per live table, started on first use: it reads the kind once and subscribes to its entities through the connectors that push (a stream, the demo source); nothing in it is per reader. |
-| 3 | `bi.engine.GenerationBus` | Every change of the data a model reads is published once, in order: a live batch with its change set, a data load or refresh for a business date (`backdated` when the date is past), a history sample. |
-| 4 | `bi.mq.StandingQueries`, `StandingQueryRegistry`, `Maintainer` | Only the subscriptions on the model whose data moved are evaluated, grouped by (plan hash, security signature): one evaluation per group however many viewers share it, each delivered to its own throttled, latest-wins mailbox. A group is kept current by difference (sums and counts), by re-asking the touched groups, or on a tick when past the model's maintenance budget. |
-| 5 | `MqController` `GET /api/v1/bi/mq/stream` → the console's channel | Server-sent `answer` events (at most one per throttle; the latest state wins) and `status` events. A visual's chip says **Live** while changes flow, **Listening** while it follows data that has not changed (a daily lake), and why a subscription was refused. |
+| 2 | `analytics.host.query.LiveTables` | For a dataset whose time mode is `live`, one in-memory table per live table, started on first use: it reads the kind once and subscribes to its entities through the connectors that push (a stream, the demo source); nothing in it is per reader. |
+| 3 | `analytics.host.query.GenerationBus` | Every change of the data a model reads is published once, in order: a live batch with its change set, a data load or refresh for a business date (`backdated` when the date is past), a history sample. |
+| 4 | `analytics.host.mq.StandingQueries`, `StandingQueryRegistry`, `Maintainer` | Only the subscriptions on the model whose data moved are evaluated, grouped by (plan hash, security signature): one evaluation per group however many viewers share it, each delivered to its own throttled, latest-wins mailbox. A group is kept current by difference (sums and counts), by re-asking the touched groups, or on a tick when past the model's maintenance budget. |
+| 5 | `bi.mqhost.MqController` `GET /api/v1/bi/mq/stream` → the console's channel | Server-sent `answer` events (at most one per throttle; the latest state wins) and `status` events. A visual's chip says **Live** while changes flow, **Listening** while it follows data that has not changed (a daily lake), and why a subscription was refused. |
 
 ## 5. Recipes
 
@@ -1269,7 +1256,7 @@ Points to copy from the existing controllers:
 
 **3. Test it with MockMvc** in `kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/MnemonicApiTest.java`. With security off (the
 default), pass the user in `X-Drishti-User`. To test refusals, turn security on and mint a token with
-`TokenVerifier.mint(user, roles, ttlSeconds)`, as `CacheAdminTest` does. Name the shipped packs the test needs: here
+`TokenVerifier.mint(user, roles, ttlSeconds)`, as `SingleSignOnTest` does. Name the shipped packs the test needs: here
 `world-economy`, whose `economist` role opens the economy kinds:
 
 ```java
@@ -1431,7 +1418,7 @@ not linked from the index or a kind page not from its pack page. A kind may not 
 
 **Goal:** a `drishti_notice` table: site-wide notices that administrators switch on and off.
 
-**1. The entity**, `kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/db/NoticeEntity.java`, in the style of `PackStateEntity`
+**1. The entity**, `kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/db/NoticeEntity.java`, in the style of `SwitchEntity`
 (public fields, explicit column names):
 
 ```java
@@ -1767,14 +1754,14 @@ workspace templates are good models):
   </table></div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="/static/js/sources.js?v={{ ASSET_V }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="/static/js/drishti_sources.js?v={{ ASSET_V }}"></script>{% endblock %}
 ```
 
 Jinja autoescapes, so values from the server are safe to print. `ASSET_V` is the asset version plus a fingerprint of `static/js` and
 `static/css`: always add `?v={{ ASSET_V }}` to your own script and style URLs. A table must not scroll the page sideways at 390 px
 (`tbl-wrap` scrolls it inside itself), and every control needs a 44 px target on a phone.
 
-**4. The script**, `drishti-console/web/static/js/sources.js`. No inline script: the page wires behaviour by `data-*` attributes, and
+**4. The script**, `drishti-console/web/static/js/drishti_sources.js`. No inline script: the page wires behaviour by `data-*` attributes, and
 the script is an IIFE in strict mode like the others:
 
 ```js
@@ -1812,7 +1799,7 @@ def test_sources_page_lists_connectors(client):
     r = client.get("/sources")
     assert r.status_code == 200
     assert 'data-src-row="news-store headline"' in r.text
-    assert "/static/js/sources.js?v=" in r.text
+    assert "/static/js/drishti_sources.js?v=" in r.text
     assert "script-src 'self'" in r.headers["content-security-policy"]
 ```
 
@@ -1939,13 +1926,13 @@ the state more than once. Examples: `ReferenceCatalog`, `SearchProperties`, `Rol
 | Property-based | `drishti-rachana`, `drishti-engine` | plain JUnit 5 `@ParameterizedTest` over seeded generators (`SplittableRandom`/`Random`, base seed overridable with `-Ddrishti.test.seed`); failures print the case index, seed and input, with a greedy shrink | `ElTest` (random arithmetic), `ShapePropertyTest` |
 | Concurrency | api, engine, identity, server | many threads on one object, then invariants | `HitIndexConcurrencyTest`, `TopicHubTest`, `UserServiceConcurrencyTest`, `LiveStreamSlotsTest` |
 | Contract | `drishti-testkit` and subclasses | one abstract test class, one subclass per implementation | `DatedSourceContract` (Delta, Delta on S3, PostgreSQL table mode, Aerospike, Cassandra, ScyllaDB), `MessageSourceContract` and `BrokerOutage` (ActiveMQ, RabbitMQ), `IdentityStoreContract` (SQLite, PostgreSQL) |
-| Spring and HTTP | `drishti-server` | `@SpringBootTest` + `@AutoConfigureMockMvc`, properties set per test class | `ApiTest`, `SecurityTest`, `CacheAdminTest`, `IdentityApiTest`, `WorkspaceApiTest`, `StructuredSearchTest`, `LiveTest` |
+| Spring and HTTP | `drishti-server` | `@SpringBootTest` + `@AutoConfigureMockMvc`, properties set per test class | `ApiTest`, `SecurityTest`, `SingleSignOnTest`, `IdentityApiTest`, `WorkspaceApiTest`, `StructuredSearchTest`, `LiveTest` |
 | Whole pipeline | `drishti-server` | `ViewPipeline` from the context, real packs | `ViewPipelineTest`, `SamplePacksTest`, `ImperfectDataTest`, `BusinessDateTest` |
 | Multi-source kinds | engine, server | the union of connectors, read, searched and aggregated as one | `UnionConnectorsTest`, `UnionTableTest` |
 | BI engine | `drishti-server` `bi.*` | a small generated lake (`TestLake`), the real DuckDB engine | `QueryEngineTest` (layers, rollups, caching, a data load, a rebuilt source date, row rules and masks for several readers, SQL injection attempts), `DatasetRefresherTest`, `LiveTablesTest`, `TimeIntelligenceTest` |
 | Real services | plugins, identity | Testcontainers, skipped without Docker ([§2.3](#23-tests-that-need-docker)) | `PostgresIdentityStoreTest`, `AerospikeSourcePluginTest`, `RabbitMqOutageTest` |
 | Repository rules | `drishti-it`, `tools/` | ArchUnit and file walks | `ArchitectureRulesTest`, `LicenseHeaderTest`, `SourceFileSizeTest`, `NoBlockingUnderSynchronizedTest`, `tools/test_no_hidden_names.py` |
-| Documentation | rachana, server, console | the docs are parsed as code | `DocumentedSutrasTest` (every complete Sutra, a ```` ```yaml ```` block starting `rachana:`, in `docs/`, `drishti-console/web/guides/` and pack guides), `RachanaReferenceExampleTest`, `PackSutrasTest`; console `test_docs_*.py` (endpoints, error codes, settings, plugins, placeholders), `test_help*.py`, `test_tutorials.py`, `test_guide_images.py`, `test_tools_guide.py` |
+| Documentation | rachana, server, console | the docs are parsed as code | `DocumentedSutrasTest` (every complete Sutra, a ```` ```yaml ```` block starting `rachana:`, in `docs/`, `drishti-console/web/guides/` and pack guides), `PackSutrasTest`; console `test_docs_*.py` (endpoints, error codes, settings, plugins, placeholders), `test_help*.py`, `test_tutorials.py`, `test_guide_images.py`, `test_tools_guide.py` |
 | Performance gate | `drishti-server` | timed in the test | `ViewPipelineTest.warmViewsStayWellUnderFiftyMillisecondsAtP99`: 300 warm-up views, then 2000 timed; p99 must be under 50ms and the layout cache hit rate above 0.99 |
 | Micro-benchmarks | `drishti-benchmarks` | JMH, run by hand | `HotPathBenchmark` ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#16-tuning) has the commands) |
 | Console | `drishti-console/tests` | pytest with `FakeBackend`; fixtures in `tests/fixtures/` are ViewModels captured from the real server | `test_terminal.py` (every panel kind with broken data), `test_assets_policy.py` (no CDN, no inline code, Python size), `test_contrast.py` (theme contrast), `test_help.py` (every catalogued guide renders) |
@@ -1992,7 +1979,7 @@ With sign-in on (the run configurations), every `/api/v1` call needs `-H "Author
 | What does the server return for a view? | `curl -s localhost:18480/api/v1/views/economy/ECON-ABW \| python3 -m json.tool`. Add `-H 'X-Drishti-As-Of: 2026-10-15'` for a past date; `drishti.py view get economy/ECON-ABW` prints it as text |
 | What did the source send? | `F9` in the view, or `curl -s localhost:18480/api/v1/entities/economy/ECON-ABW/raw` (provenance `"source":"macro-store"`; masked fields read `•••` for roles without `raw`) |
 | Which Sutra, how long? | The view JSON's `provenance.layout` (`Sutra irs-fixfloat v1 + inference`, or `inference only`) and `timings` (`fetch`, `layout`, `links`, `bind`, `total` in ms) |
-| What would inference do on its own? | `curl -s localhost:18480/api/v1/studio/inferred/economy/ECON-ABW` returns the inferred Sutra as YAML (`text/yaml`, starting with a comment, then `rachana: 1.2`, `sutra: economy-custom`) |
+| What would inference do on its own? | `curl -s localhost:18480/api/v1/studio/inferred/economy/ECON-ABW` returns the inferred Sutra as YAML (`text/yaml`, starting with a comment, then `rachana:` and `sutra: economy-custom`) |
 | Is a Sutra broken? | `curl -s localhost:18480/api/v1/sutras/problems` (`{}` when none); see [OPERATIONS_GUIDE.md › A Sutra is broken](OPERATIONS_GUIDE.md#202-a-sutra-is-broken-or-an-edit-does-not-show) |
 | Which sources run? | `curl -s localhost:18480/api/v1/sources` (and `failures`); `drishti.py connector list` for the connector files |
 | What changed between dates? | `curl -s localhost:18480/api/v1/history/economy/ECON-ABW/diff` |
@@ -2050,7 +2037,7 @@ server's `GET /api/v1/bi/mq/stream` sends `answer` and `status` events (section 
 3. **Editing generated files.** Generated `pack.yaml`, Sutras, samples, guides, test data and `help.yaml` are overwritten by the next
    generator run, and the drill's `--check` rejects a hand edit. The packs' generated guides copy their header from the first 15
    lines of `docs/guides/RACHANA_REFERENCE.md` (`tools/packgen/<domain>/make_docs.py`), so editing that document's header makes them
-   stale too. Connector files the server generated are regenerated when the pack's template changes, unless you edited them.
+   stale too.
 4. **Sutras in documentation are compiled.** `DocumentedSutrasTest` parses every ```` ```yaml ```` block whose first line after any
    comments is `rachana:` in `docs/`, `drishti-console/web/guides/` and pack guides, and compiles its expressions. Such a block must be a
    complete, valid Sutra. A fragment (a panel, a strip) is a `yaml` block without `rachana:`; a block that is deliberately abridged
@@ -2303,7 +2290,7 @@ settings, its own `source-name` (shown in provenance), its own entry in Admin �
 **Several slices of one kind: a union.** A site may read one kind from several tables: for example three `delta` connectors, each
 reading its own table of the kind `economy` and each marked `union: "true"`. A union serves one kind **together**: a read of one id asks all
 three (ids are unique across them), a search or a type-ahead merges their hits, labelled by source, and a BI table over the kind reads
-the three tables as one (`source.SourceRouter`, `bi.engine.SourceGateway.plugins`; tests: `UnionConnectorsTest`, `UnionTableTest`).
+the three tables as one (`source.SourceRouter`, `analytics.host.query.SourceGateway.plugins`; tests: `UnionConnectorsTest`, `UnionTableTest`).
 `drishti.py connector test <name>` reads each connector and lists its kinds, business dates and rows; `GET /api/v1/sources` lists each
 as its own source. Adding a fourth slice is one more file with `union: "true"` and its own table; no pack changes.
 

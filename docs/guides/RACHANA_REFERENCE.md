@@ -4483,8 +4483,7 @@ docstring warnings; neither fails on a docstring warning yet (it will, under `--
 - **A followed masked id shows nothing (decided).** A panel whose `source:` (its `id`, `where`, `search` or `as-of`) reads an
   event value the reader was shown masked is not looked up at all: it shows no data and says, in words, **Hidden for you** (*It
   follows a value that is masked for you, so it shows nothing; pick a row whose value you can see.*), never an empty panel or "No
-  data available". The stored value kept with the selection is never used to follow a masked one (this replaces the UI Board's
-  rule of following a masked id for the same person, decision 14.1 #10). Where a source's id is itself masked at the source, the
+  data available". The stored value kept with the selection is never used to follow a masked one. Where a source's id is itself masked at the source, the
   panel says "Not available to your role". `SutraNextEventsTest` (the master-detail screen: the detail panels of a reader with
   `COUNTERPARTY` masked) and `test_wire_masks.py` (the words in the console) prove it.
 - **Sources and children check `kinds`.** A source of a kind the viewer may not open leaves the panel out and says so; links to it are
@@ -7481,7 +7480,7 @@ drishti:
   explain:
     ask:
       enabled: false
-      model: local/local-model   # a provider/model of the AI layer: config/ai/local.yaml (docs/guides/AI_GUIDE.md)
+      model: local/local-model   # a provider/model of the AI layer: config/ai/local.yaml (ADMIN_GUIDE.md section 27)
       packs: []              # packs where it is on; empty = none
       values: labels-only    # labels-only | shown   (whether rendered values go into the prompt)
       max-question-chars: 500

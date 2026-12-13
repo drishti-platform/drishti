@@ -1681,8 +1681,8 @@ java -jar lib/drishti-server-*-exec.jar
 
 **Off** is a module off (`config/modules/<module>.yaml` `enabled: false`, `POST /api/v1/admin/modules`, or
 `DRISHTI_MODULES_EXTERNAL_DATA_ENABLED=false` / `DRISHTI_MODULES_NEWS_AND_EVENTS_ENABLED=false`, then a restart): its packs and their connectors do not load, and its
-functions are gone everywhere (command line, type-ahead, search, menus, the APIs behind them, `404 DRS-1026`). A single function is switched off on
-Admin → Functions.
+functions are gone everywhere (command line, type-ahead, search, menus, the APIs behind them, `404 DRS-1026`). A single function is switched off by an administrator on
+the Functions page.
 
 ### 20.3 The screens
 

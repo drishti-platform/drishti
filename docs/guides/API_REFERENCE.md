@@ -42,7 +42,7 @@ numbers and times will differ. The OpenAPI document is at `/api/docs` and the Sw
 - [14. Alerts: `/api/v1`](#14-alerts-apiv1)
 - [15. Publishing and governance: `/api/v1/bi`](#15-publishing-and-governance-apiv1bi)
 - [16. AI and MCP: `/api/v1/ai` and `/api/v1/admin/ai`](#16-ai-and-mcp-apiv1ai-and-apiv1adminai)
-- [17. Compute workers (Admin → Compute)](#17-compute-workers-admin--compute)
+- [17. Compute workers (Admin → Compute)](#17-compute-workers-admin--python-workers)
 - [18. Explain any number](#18-explain-any-number)
 - [23. Pivot engine: `/api/v1/pivot`](#23-pivot-engine-apiv1pivot)
 - [24. Embedding views in another web application](#24-embedding-views-in-another-web-application)
@@ -623,7 +623,7 @@ curl -s -X POST "$DRISHTI/api/v1/changes" -H "Authorization: Bearer $TOKEN" -H '
 curl -s -X POST "$DRISHTI/api/v1/approvals/change/chg-01M5V6GM7NCKSR506RQ86M7YVV/approve" -H "Authorization: Bearer $CHECKER" -H \'Content-Type: application/json\' -d \'{"comment":"ticket 4411"}\'
 ```
 
-Administrators (Admin → Edits; the switches never for a token):
+Administrators (Admin → Record edits; the switches never for a token):
 
 | Method | Path | Notes |
 |---|---|---|
@@ -1234,7 +1234,7 @@ eyes: nothing ran; `state` is `pending` and `proposal` is the item in the Approv
 | 404 | DRS-1025 | no available package of that id; no installed module of that id; a file that is not on the server's machine |
 | 409 | DRS-1036 | already installed; a requirement not installed (the words name it); a module that others require |
 | 409 | DRS-2006 | a change of that module already waits for a decision; the proposal is already decided |
-| 409 | DRS-1033 | the server is one of a cluster (more than one member): a module is not added or removed while the servers run; adding or removing on all nodes at once comes in a later release. Nothing changed, nothing queued, nothing audited as done; `install.runtime` of the page's answer says `available: false, cluster: true` |
+| 409 | DRS-1033 | the server is one of a cluster (more than one member): a module is not added or removed while the servers run; stop the cluster, change the module folder on every node and start it again. Nothing changed, nothing queued, nothing audited as done; `install.runtime` of the page's answer says `available: false, cluster: true` |
 | 503 | DRS-1032 | no runtime behind add and remove on this server: *… is not available on this server (it has no module set service: no override store or no module node)*. Nothing changed, nothing is queued, nothing is audited as done |
 
 Every step is audited: `module-add`, `module-remove`, `module-proposed`, `module-approved`, `module-rejected`, `module-withdrawn`, each
@@ -2314,7 +2314,7 @@ curl -s -X POST $B/ai/chat -H 'Content-Type: application/json' -d '{"prompt":"hi
 {"type":"about:blank","title":"ai off","status":404,"detail":"DRS-4015 the AI layer is switched off (drishti.ai.enabled)","instance":"/api/v1/ai/chat","code":"DRS-4015"}
 ```
 
-## 17. Compute workers (Admin → Compute)
+## 17. Compute workers (Admin → Python workers)
 
 Administrators only ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-workers)); every decision is audited (`compute-approve`, `compute-reject`, `compute-revoke`,
 `compute-build`, `compute-cancel`).
@@ -2522,7 +2522,7 @@ For `<drishti-view>` ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)): a host appl
 | `POST /api/v1/admin/embed/apps/{id}/disable`, `/enable` | stop or resume the application without forgetting it (audited as `embed-app-disabled` / `-enabled`) |
 | `GET /api/v1/admin/embed/usage` | `{since, enabled, settings, apps: {id: {tokensIssued, calls, refusals, refusalsByCode, streamsOpen, lastUsedAt}}}`: counters since this server started, and what the registration form offers (`settings.scopes`, limits) |
 
-An application declared in `drishti.embed.apps` has `fromConfig: true` and answers `409` to every change; see [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtiembed--embedded-views-for-other-web-applications). The same pages are in the console at **Admin → Embedding**.
+An application declared in `drishti.embed.apps` has `fromConfig: true` and answers `409` to every change; see [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtiembed--embedded-views-for-other-web-applications). The same pages are in the console at **Admin → Embedded views**.
 
 **2. The host's backend buys a token** (RFC 8693; never from a browser: a request with an `Origin` header is refused `403 DRS-8002`):
 
@@ -3180,7 +3180,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-5721 | 422 | pivot: live | a live pivot refused or ended: live pivots off (`drishti.pivot.live.enabled`), the caller's or the server's live views at their most (`drishti.pivot.live.max-per-person`, `drishti.pivot.live.max-total`), over `drishti.pivot.live.max-cells`, an exact live view estimated over `drishti.pivot.live.max-rows`, a view pinned to a past version (`asOf`) |
 | DRS-5722 | 400 | pivot: comment | a cell comment refused: empty or over 2,000 characters, a dimension or measure not of the view, an Others cell, a change by someone who is neither its author nor the view's owner, a view at 1,000 comments |
 | DRS-9201 | 503 | Compute off | compute is off on this server (HTTP 503): `compute.enabled` in `config/compute/compute.yaml` ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#151-switch-it-on)) |
-| DRS-9202 | 409 | Compute refused | a compute request or decision refused before any work (HTTP 409): an unknown pool, requirements waiting for approval or rejected, an environment approved but not built, or four eyes (the person who asked cannot approve); the message says which ([OPERATIONS_GUIDE.md › Compute workers, section 10](OPERATIONS_GUIDE.md#155-admin--compute-reactive-connectors-and-when-something-is-wrong)) |
+| DRS-9202 | 409 | Compute refused | a compute request or decision refused before any work (HTTP 409): an unknown pool, requirements waiting for approval or rejected, an environment approved but not built, or four eyes (the person who asked cannot approve); the message says which ([OPERATIONS_GUIDE.md › Compute workers, section 10](OPERATIONS_GUIDE.md#155-admin--python-workers-reactive-connectors-and-when-something-is-wrong)) |
 | DRS-9203 | 429 | Compute busy | The pool's queue for the request's class is full |
 | DRS-9204 | 504 | Compute timeout | a computation passed its time budget and was stopped (HTTP 504): the pool's `timeout` (or `timeout-batch`), waiting for a worker included |
 | DRS-9205 | 502 | Compute failed | a computation failed (HTTP 502): it crashed, passed its CPU or memory limit, the sandbox refused something (a socket, a process, a write outside its scratch folder), or the engine refused in words; for any other failure the traceback is in the server's log under the request id |

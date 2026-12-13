@@ -2412,7 +2412,7 @@ same text mean something else. BI's tables, models, measures, filters and row ru
 | Code | Refuses | Example |
 |---|---|---|
 | `DRS-9127` | a type or a scope the expression may not have: booleans only for conditions (`&&`, `\|\|`, `!`, `?:`), no implicit casts (a text with `+`, a date compared with `'9 Oct'`), a chained comparison (`0 < x <= 10`: write `0 < x && x <= 10`), an aggregate in a row, a bare column in a measure ("wrap it: sum(rows.AMOUNT)"), a path of the source in a measure, `ctl.x`, `@panel`, `$src`, `#index` (a screen's, not data), an old spelling (`startsWith`), nesting of `calc`, `share_of`, `parent_of`, `as_of` deeper than three | `trades.STATUS + 1` |
-| `DRS-9129` | what is not yet in a table or a model: the rest of tier 1 (`concat`, `let`, `median` …) comes in the next release | `concat(rows.DESK, 'x')` |
+| `DRS-9129` | what is not yet in a table or a model: the rest of tier 1 (`concat`, `let`, `median` …) is not available | `concat(rows.DESK, 'x')` |
 | `DRS-9152` | a name the table or model does not have, with "did you mean" | `sum(rows.AMOUNT_X)` |
 | `DRS-9161` | a filter, `in`, sort or grouping on a field masked for the reader: a hidden value must not be inferred from what a filter keeps | `rows.DESK == 'DESK-FX'` when DESK is masked |
 

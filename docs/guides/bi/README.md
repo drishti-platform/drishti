@@ -104,10 +104,9 @@ here. This page quotes no prices. Section 9 lists every source and what could no
 |---|---|
 | **Built** | in the product today; checked in the code or a current guide |
 | **Built, in part** | the part stated is built; the rest is not |
-| **Planned (i2, i3, i4, i5, j...)** | a release in [the release notes](../../../RELEASE_NOTES.md); **not in the product, and never counted as a lead** |
-| **Not built** | not in the product and not in a planned release |
+| **Not built** | not in the product, and never counted as a lead |
 
-The **Lead today** column looks only at what ships today. Where Drishti plans something Power BI already has, the lead stays with Power BI.
+The **Lead today** column looks only at what ships today. Where Power BI has something Drishti does not, the lead stays with Power BI.
 
 ### 1. The verdict
 

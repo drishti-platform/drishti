@@ -2972,7 +2972,7 @@ environment.
 * **The server's own other HTTP clients** (the pack registry client, report e-mail, OIDC discovery and JWKS fetch, the collaboration bridge): they are
   not connectors; they use the JDK default (direct) and can be sent through a proxy only with the JVM's own `-Dhttps.proxyHost` family of options
   for those that honour them. Say if a site needs them on the shared mechanism.
-* The Admin → AI and MCP pages do not yet display the effective proxy (the connector pages do).
+* The Admin → AI and MCP pages do not display the effective proxy (the connector pages do).
 * Hadoop's S3A has no no-proxy list: the S3A proxy is set only when the endpoint is not on the connector's `no-proxy` list, and S3A reads `fs.s3a.proxy.*` once.
 * Iceberg's REST catalog client takes a host and port from `rest.client.proxy.*` and has no no-proxy list; Drishti applies the proxy to the catalog only
   when its address is not on the connector's `no-proxy` list.

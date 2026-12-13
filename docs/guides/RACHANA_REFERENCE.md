@@ -85,7 +85,7 @@ second dialect to learn, and any YAML tool (syntax highlighting, linters, JSON S
 Sutra as it is.
 
 **Language level.** Drishti reads Rachana language levels **1.2 to 1.7**. A Sutra declares the level that brought the keys it uses (each key's level is in
-[RACHANA_KEYS.md](../products/rachana/v1.8.0/docs/RACHANA_KEYS.md)); `rachana: 1` is 1.2. A key written below its level is `DRS-2008`. Tables, models, measures
+[Rachana, key reference](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/docs/RACHANA_KEYS.md)); `rachana: 1` is 1.2. A key written below its level is `DRS-2008`. Tables, models, measures
 and pivot formulas are read at 1.2. At 1.2 arithmetic on exact numbers is exact (decimals, 34 digits, half to even), so `0.1 + 0.2` is `0.3`; a value that is
 already a binary double keeps double arithmetic. The levels `rachana: 1.0` and `1.1` are refused (`DRS-2009`, *retired language level*), with words that name
 Rachana 0.12's `rachana upgrade`, the tool that moves a Sutra to 1.2 with the same meaning (move a Sutra and its own fragments together); a level above 1.7

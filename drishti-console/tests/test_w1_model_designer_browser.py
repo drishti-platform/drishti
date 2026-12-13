@@ -208,8 +208,8 @@ class Stack:
 def stack(request, tmp_path_factory):
     use_ports(getattr(request.module, "PORTS", PORTS))
     from resolved import pack_dir
-    if not (pack_dir("trading") / "pack.yaml").is_file():       # the stack serves the trading and market-risk packs of the banking modules: a checkout without them has nothing to serve
-        pytest.skip("needs the trading pack of the banking modules (drishti-banking tests/console holds its own copy of this stack)")
+    if not (pack_dir("trading") / "pack.yaml").is_file():       # the stack serves packs a framework checkout lacks: without them it has nothing to serve
+        pytest.skip("needs a pack this checkout lacks (the suite that ships it holds its own copy of this stack)")
     for port in (SERVER_PORT, CONSOLE_PORT):
         if listening(port):
             pytest.skip(f"port {port} is in use: stop whatever listens there")

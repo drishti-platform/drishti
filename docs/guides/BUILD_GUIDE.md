@@ -554,7 +554,7 @@ Exit code `1`. A mistake in the Sutra itself fails `sutra lint`, with the line:
 
 ```text
 PROBLEM config/packs/helpdesk/sutras/ticket.v1.sutra.yaml
-config/packs/helpdesk/sutras/ticket.v1.sutra.yaml:30 DRS-2021 unknown panel kind 'ladderr'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map
+config/packs/helpdesk/sutras/ticket.v1.sutra.yaml:30 RCH-2021 unknown panel kind 'ladderr'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map, grid, tree, chart, live, treemap, bullet, form
 ```
 
 Every testing command and convention is in [section 24](#24-testing-expectyaml-sutra-lint-sutra-test-and-pack-check).
@@ -2716,7 +2716,7 @@ You should see `identity [('Name', 'Aruba'), ('Capital', 'Oranjestad')]`.
 
 ![The YAML tab with a refused edit: the Problems tab names the code, the line and the reason](img/sutras/s01-yaml-problems.jpg)
 
-If the text has a problem, the **Problems** tab lists each one with its code, line and reason (`DRS-2021 line 7: unknown panel kind 'chart'`); click one
+If the text has a problem, the **Problems** tab lists each one with its code, line and reason (`DRS-2021 line 7: unknown panel kind 'ladderr'`); click one
 to jump to the line, and the design keeps its last good Sutra. The preview call answers `422` with the same list
 ([section 27](#27-common-mistakes-and-their-messages)).
 
@@ -3219,7 +3219,9 @@ kind by what you need to show:
 
 The other chart kinds work like those of section 14: `waterfall`, `histogram`, `scatter`, `candlestick` (daily bars), `graph`, `pivot`, `metric` and `map`. To see
 them working together, open an [example](examples/README.md) in the workbench, or the shipped Sutras: `world-economy`'s `economy` (a map, lines and bars) and
-`country-group` (controls), `market_data`'s vol surfaces. A new panel kind of your own: [Developing a panel kind](RACHANA_REFERENCE.md#developing-a-panel-kind).
+`country-group` (controls), `market_data`'s vol surfaces. A new panel kind of your own: [Developing a panel kind](RACHANA_REFERENCE.md#developing-a-panel-kind). The Rachana language names seven more kinds
+(`grid`, `tree`, `chart`, `live`, `treemap`, `bullet`, `form`), which `sutra lint` accepts and lists in its *unknown panel kind* message; they are described in the
+vendored [Rachana panel kinds](../products/rachana/v1.8.0/docs/PANEL_KINDS.md).
 
 ## 20. Reading other entities: `source:`
 
@@ -3364,7 +3366,7 @@ button reproduces the screen; `remember: user` keeps the last choice in the brow
 a kind (`FORM world-economy <GO>`) is not a Sutra feature: it is the pack's `form:` section ([section 4.6](#46-form-the-search-form-of-a-kind)).
 
 **When a Sutra is not enough.** A Sutra is a fixed layout everyone sees. For a one-off question about the screen in front of you, `Alt+C` opens Calc,
-Python in the browser with the view's document and tables loaded ([USER_GUIDE.md](bi/CALC.md)); for questions across many
+Python in the browser with the view's document and tables loaded ([CALC.md](bi/CALC.md)); for questions across many
 entities, use BI ([NOTEBOOK_AND_PYTHON.md](bi/NOTEBOOK_AND_PYTHON.md)).
 
 ## 23. Sutra and inference together
@@ -3430,10 +3432,9 @@ Publish the JUnit files with your CI's report step. A Sutra whose panels read ot
 run (`DRISHTI_PACKS=…` in the job). The Build workbench writes the same layout when you export a fragment, so an exported fragment passes `sutra test`
 unchanged.
 
-**In this repository's build.** Every shipped pack is checked on every build: the loader's rules and every pair of shipped packs loading together
-(`PackLoaderTest`, `AllShippedPacksTest`), every pack's Sutras parsing with unique `name@version` (`PackSutrasTest`), `sutra test` over every pack with a
-`tests/` folder (`SutraCliTest`), every Sutra surviving missing fields, wrong types and flipped shapes (`ImperfectDataTest`), every advertised example
-command opening a full view (`DomainPacksTest`), every shipped BI item reading only what the packs serve
+**In this repository's build.** Every shipped pack is checked on every build: the loader's rules
+(`PackLoaderTest`), every pack's Sutras parsing with unique `name@version` (`PackSutrasTest`), `sutra test` over every pack with a
+`tests/` folder (`SutraCliTest`), every Sutra surviving missing fields, wrong types and flipped shapes (`ImperfectDataTest`), every shipped BI item reading only what the packs serve
 (`ShippedExamplesPacksTest`), every documented example previewing (`ExamplePreviewTest`, `ConnectorExamplesTest`), the generators' `--check`, and the
 copyright header (`LicenseHeaderTest`). Running them is in [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md). A pack of your own outside this repository gets the
 same guarantees from `pack check` in its CI and the checklist on a scratch server.
@@ -3585,7 +3586,8 @@ Before you propose a Sutra:
 
 All the problems of a file are reported at once. `sutra lint` and the server log give `<file>:<line> <code> <message>`; the workbench lists them as
 `<code> line <n>: <message>`, and `GET /api/v1/sutras/problems` as a map from file to problems with line and column. Every message below is what
-`sutra lint` printed for the mistake. The full list of codes is in the [reference](RACHANA_REFERENCE.md#problem-codes).
+`sutra lint` printed for the mistake. The server, the workbench and `GET /api/v1/sutras/problems` write the codes of the Rachana language as `DRS-`;
+`sutra lint` and `sutra test` print the same number with Rachana's own prefix (`RCH-2021` for `DRS-2021`). The full list of codes is in the [reference](RACHANA_REFERENCE.md#problem-codes).
 
 | You wrote | You see | Fix |
 |---|---|---|
@@ -3596,7 +3598,7 @@ All the problems of a file are reported at once. `sutra lint` and the server log
 | no `match:` | `DRS-2010 missing 'match' mapping with at least 'kind'` | `match: { kind: economy }` |
 | `pannels:` | `DRS-2011 unknown key 'pannels' in top level` | `panels:` |
 | `version:` written twice | `DRS-2033 duplicate key 'version' (first written at line 3): YAML would keep only the last, so write each key once` | one of each key |
-| `kind: chart` | `DRS-2021 unknown panel kind 'chart'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map` | `kind: line` |
+| `kind: ladderr` | `DRS-2021 unknown panel kind 'ladderr'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map, grid, tree, chart, live, treemap, bullet, form` | `kind: ladder`; the first 22 kinds of that list are the ones this guide and the reference document ([section 19](#19-the-panel-kinds)) |
 | a `table` without `rows` | `DRS-2022 'table' panel 'sets' needs option 'rows'` | add `rows: $.SECTORS` |
 | `limit: 5` on a `ladder` | `DRS-2023 option 'limit' is not valid for 'ladder' panels` | use a `table`, or drop `limit` |
 | `body:` on a `kv` | `DRS-2023 only 'tabs' panels take a 'body'` | make it `kind: tabs` with `each:` |
@@ -3604,7 +3606,7 @@ All the problems of a file are reported at once. `sutra lint` and the server log
 | `key: F3` on a panel and in `keys:` too | `DRS-2025 function key F3 is used twice` | one key per action |
 | `key: F13` | `DRS-2025 'F13' is not a function key (F1-F12)` | `F2`–`F12` |
 | nine strip items | `DRS-2026 the strip holds at most 8 figures, found 9` | move some into a `kv` panel |
-| `area: left` | `DRS-2027 area must be 'main' or 'right'` | `area: right` |
+| `area: left` | `DRS-2027 area 'left' is not 'main' or 'right': name areas in layout.areas first` | `area: right`, or name the area under `layout.areas` |
 | `span: 13` | `DRS-2030 span must be a whole number from 1 to 12 (columns of the 12-column grid), not '13'` | `span: 12` (or leave it out) |
 | `pivot: { rows: [REGION] }` on a table with columns `@.ID` and `@.SHARE` | `DRS-2031 pivot rows name 'REGION', which is not one of its fields (ID, SHARE)` | use a name the message lists, or add the field to `fields` |
 | `{ id: group, kind: graph, title: Group, regions and income groups, … }` | `DRS-2023 option 'regions and income groups' is not valid for 'graph' panels` (in `{ }` a comma ends the value) | quote it: `title: "Group, regions and income groups"` |
@@ -3617,8 +3619,8 @@ All the problems of a file are reported at once. `sutra lint` and the server log
 | `economy-mine.v1.sutra.md` (a Markdown Sutra) | `DRS-2004 Markdown Sutras are no longer read (Sutras are YAML): convert it with python3 tools/rachana/md_to_yaml.py … --delete` | run the converter |
 | `economy-mine.yaml` in a Sutra folder | `DRS-2004 a Sutra file is named <name>.v<N>.sutra.yaml; rename economy-mine.yaml` | `economy-mine.v1.sutra.yaml` |
 | `bind: "size($.SECTORS, 'SHARE')"` | `DRS-2101 expression 'size($.SECTORS, 'SHARE')': size takes 1 argument(s), got 2 at 0` | `sum($.SECTORS, 'SHARE')` |
-| `bind: "round(@.SHARE)"` | `DRS-2101 expression 'round(@.SHARE)': unknown function 'round'; known: abs, ceiling, clamp, … (alphabetical) at 0` | `fmt: amount0` rounds for display; `round_up`, `round_down` or `mround` for a value |
-| `title: "Sets ${size($.SECTORS)"` | `DRS-2101 template 'Sets ${size($.SECTORS)': unclosed '${' at 5` | close the brace |
+| `bind: "ceil(@.SHARE)"` | `DRS-2101 expression 'ceil(@.SHARE)': unknown function 'ceil'; known: abs, accrued, acos, … (alphabetical) at 0` | `ceiling`; the names are in [FUNCTIONS.md](FUNCTIONS.md) |
+| a panel `title: "Sets ${size($.SECTORS)"` | `DRS-2101 template 'Sets ${size($.SECTORS)': unclosed '${' at 5` | close the brace |
 | `bind: $.gdp_usd_bn` | no error; the cell is empty | the field is `GDP_USD_BN`: names are exact; preview catches these |
 | `label: id` on an `hbar` over rows with `ID` | no error; no bars | `label: ID`: field names are exact on `line`, `area` and `hbar` |
 | `where: "$.INCOME_GROUP == 'ecg-hic'"` | no error; the Sutra never matches (`ECG-HIC` ≠ `ecg-hic`) | `lower($.INCOME_GROUP) == 'ecg-hic'`, or the case the data uses |
@@ -3857,8 +3859,8 @@ changes while the server runs (Load, Unload, a deploy, a registry install or rol
          - helpdesk
    ```
 
-3. It puts the pack to use **now**: its kinds, mnemonics (the command line, type-ahead and menus), Sutras and connectors (a template becomes a connector
-   file by the usual rule, and the connector starts); then the roles, the link graph, search columns and pivots, forms, formats, semantic hints, About
+3. It puts the pack to use **now**: its kinds, mnemonics (the command line, type-ahead and menus), Sutras and connectors (a template runs as the connector,
+   under the site's override, and the connector starts); then the roles, the link graph, search columns and pivots, forms, formats, semantic hints, About
    pages, guides, routes and the demo source's folders. Each is built first from the new packs; if one cannot be used the whole change is refused and
    nothing is swapped. A request sees the old settings or the new ones, never a mixture.
 

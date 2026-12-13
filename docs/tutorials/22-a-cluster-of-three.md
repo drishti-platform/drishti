@@ -380,7 +380,7 @@ You should see Members with all three nodes `alive` at the new version after the
 
 - [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet): every file and setting, the capability map, sizing, the meters (`drishti.net.members`, `.forwarded`,
   `.gossip.rounds`, `.peer.latency`).
-- [OPERATIONS_GUIDE.md section 12a](../guides/OPERATIONS_GUIDE.md): backups of `config/net/` and `<data dir>/net/`, rolling upgrades.
+- [CLUSTER_GUIDE.md section 11.3](../guides/CLUSTER_GUIDE.md#113-backups-and-disaster-recovery): backups of `config/` and `data/net/`; [section 8.2](../guides/CLUSTER_GUIDE.md#82-rolling-upgrades): rolling upgrades.
 
 ## If something goes wrong
 

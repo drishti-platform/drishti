@@ -108,6 +108,17 @@ You should see a new row, *Drishti dev admin mentioned you*, with the text. Open
 
 You should see Vera's reply under your comment, any value she quotes shown as *she* may see it. Back in your own window the bell now shows a reply; the thread is followed by both of you, and the **Viewed by** list in the title line says who has looked at the view.
 
+## Tidy up
+
+Vera's account and the shared view stay until you remove them. **In the UI:** as the administrator open **Admin → Users**, press **Delete** on the row of `vera` and confirm; her preferences, inbox, tokens and Build designs go with the account (the shares she sent stay as the record).
+**From the command line:**
+
+```bash
+curl -s -X DELETE -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/admin/users/vera
+```
+
+You should see no answer body (HTTP 204) and `vera` gone from Admin → Users. There is no YAML for this step: accounts are rows of the identity store, not files.
+
 ## Next steps
 
 - [Tutorial 2 · Look up anything](02-look-up-anything.md): the views you share.

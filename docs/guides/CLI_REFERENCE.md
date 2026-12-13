@@ -234,7 +234,7 @@ positional arguments:
                 warnings, connector writes)
     approvals   approvals: the one queue of four-eyes items (list, show,
                 approve, reject, withdraw, ask)
-    pivot       pivot: any table or VaR as a pivot computed by the server:
+    pivot       pivot: any table as a pivot computed by the server:
                 run, estimate, export, saved views
     admin       Administration over REST (administrators): the capacity
                 planner, the compute engines

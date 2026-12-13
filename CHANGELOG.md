@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased (i11)
+
+- **`tools/gates.yaml` (the gate list of this repository).** The generators with their `--check` lines, the tier-0 commit checks, the guards, and the merge and batch commands the gates and the drill chain run, in one file read by `quick.py` of the index repository (`python3 quick.py commit`, `merge`, `batch`, `doctor`, `list`). No suite is new; the file only names them.
+
 ## 2.9.11.i10b (2026-12-12; tag `v2.9.11.i_10b`)
 
 - **Docs: what the release draws and how it starts.** The report page draws as in 0.9.0 (`drishti.bi.report.painter` is `old`, the default; the setting is documented with its exit condition in CONFIGURATION.md); the Studio canvas and `/sutra/ask` draw through the Sutra painter, which is a preview on the report page behind `painter: sutra`. Release notes and the upgrade steps say that an exported `DRISHTI_PORT`, `DRISHTI_DATA_DIR`, `DRISHTI_MODULES_HOME`, `DRISHTI_HOME` or `DRISHTI_CONSOLE_PORT` now beats the settings file, and that the console's own settings and a JVM started without the launcher still let the file beat the root variables.

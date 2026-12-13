@@ -94,3 +94,17 @@ items:
     release: 2.9.11.k
     treatment: under-construction
     contracts: ["docs/guides/OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor"]
+
+  - id: super-scale-lake
+    what: engine
+    about: "The super-scale lake design (tables by year, range maps, a loader fleet, slices owned across servers) for 500 GB of JSON a day kept seven years: a design in ARCHITECTURE.md, not built; one server and the S3 pipeline of CLUSTER_GUIDE.md section 13 are what runs"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/architecture/ARCHITECTURE.md#3212-super-scale-design-not-built"]
+
+  - id: lakehouse-catalog-readers
+    what: engine
+    about: "Reading a lakehouse beyond storage paths: Delta by Unity Catalog name (catalog.schema.table, credential vending, grants), Delta Sharing, and plain tables without the id/doc shape read directly; today a Delta table is read by storage path, or as Iceberg through the catalog's REST endpoint, or through a Drishti-shaped copy"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/DATA_LAKE_GUIDE.md#102-not-supported"]

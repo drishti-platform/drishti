@@ -123,7 +123,7 @@ watched, each checked against its schema before use. `application.yaml` holds on
 ```yaml
 drishti:
   net:
-    dir: ${DRISHTI_NET_DIR:./config/net}     # created on first write; ready-made files in config/net.examples/
+    dir: ${DRISHTI_NET_DIR:${drishti.site.dir}/net}     # created on first write; ready-made files in config/net.examples/
     watch: ${DRISHTI_NET_WATCH:auto}         # auto (file events, polling as a fallback) | poll | off
     poll: 5s
 ```
@@ -185,7 +185,7 @@ digests there, on threads of its own; on either port those calls are answered fi
 `net: gossip port 41234 open (8 platform threads of its own; gossip, probes and digests only)`; Admin → Health shows `gossipPort`. With
 `auto` the port changes at each start: between machines behind a firewall set a number on every node and open it between them. A gossip
 port that refuses while the server's port answers is skipped for 5 minutes (gossip uses the server's port meanwhile, and the log says so).
-A node of an older release advertises no gossip port: its peers gossip on its server port. Seeds are always called on their server port
+A node that advertises no gossip port is gossiped with on its server port. Seeds are always called on their server port
 first. How it works inside: [ARCHITECTURE.md](../architecture/ARCHITECTURE.md#13a-several-servers-as-one-drishtinet).
 
 ### 1.5 What each node offers: the capability digest
@@ -412,8 +412,7 @@ modules:
   member or its labels, a module, the placement) is refused with `DRS-1031`: plan again. The apply writes the file (the old one kept as
   `.bak`), takes effect at once without a restart and is sent to every member; a member that was away adopts it from the version in the
   digest. Audited as `placement-planned`, `placement-applied`, `placement-rejected`, `placement-withdrawn`, `placement-adopted`.
-- **Built-in modules** (those still inside the server) count as placed on every node, unguarded, until each
-  becomes a module: their behaviour is unchanged, and a placement that names one is refused.
+- **Built-in modules** (those inside the server) count as placed on every node, unguarded; a placement that names one is refused.
 
 ### 1.10 Installing a module on a cluster
 
@@ -463,9 +462,9 @@ python tools/drishti.py stop cluster        # stop everything the cluster file s
 
 It starts each node and the console through `tools/drishti.py start` (2.0), so their pid files and logs are in `data/run/` and `data/logs/`.
 
-`drishti-main` (18480) serves the demo profile's packs (the packs of every module that is on and the demo's extras), the demo lakes and live news; `drishti-b` (18791) and `drishti-c` (18792) are members
-that each read a synthetic lake of their own (`lakes:` in the file); the console (17480) is given `drishti-main`
-alone, learns the others and fails over to them. Every node and the console start with the cluster file's profile (`profile: demo`, the
+`drishti-main` (18480) serves the demo profile's packs (the packs of every module that is on and the demo's extras), the demo lake and live news; `drishti-b` (18791) and `drishti-c` (18792) are members
+with a data folder of their own, serving the profile's packs (a node entry may also name a synthetic lake of its own, `lake:`, built from the file's `lakes:`);
+the console (17480) is given `drishti-main` alone, learns the others and fails over to them. Every node and the console start with the cluster file's profile (`profile: demo`, the
 file the IDE's **Drishti: run server (demo)** and `start server --demo` read), then `stack.ini` (live news) and, for the members,
 `member.ini` (no data inbox); the business day is the newest date of the demo lake.
 
@@ -869,7 +868,7 @@ the drain:**
 
 | Where | The drain before a stop | How long it may wait |
 |---|---|---|
-| systemd (`deploy/systemd/prod/drishti-server.service`) | the server's own drain on SIGTERM (`drishti.node.drain.on-stop`) | `DRISHTI_DRAIN_WAIT` (240 s), within `TimeoutStopSec` (300 s) |
+| systemd (`deploy/systemd/prod/drishti-server.service`) | the server's own drain on SIGTERM (`drishti.node.drain.on-stop`) | `DRISHTI_DRAIN_WAIT` (90 s unless set), within `TimeoutStopSec` (300 s) |
 | Docker (`deploy/docker/server.Dockerfile`) | the server's own drain on `docker stop` | 90 s; `stop_grace_period: 120s` in `compose.yaml` (or `docker stop -t 120`) |
 | ECS (`deploy/docker/ecs/`) | the same entry point, on the task's SIGTERM | 90 s within `stopTimeout` of **120 s, Fargate's most**: a hand-over can take longer, so drain before the stop (the rolling runner does) |
 | Windows | the server's own drain on a stop, or `py -3.13 tools\drishti.py node drain` first (the same REST call: `POST /api/v1/admin/node/drain` with `{"on":true}` (an administrator's token with the `node:drain` scope, as `Authorization: Bearer`), then `GET /api/v1/admin/node` until it says `safeToStop` | your own wait |
@@ -1722,8 +1721,8 @@ write-ahead log, kept across restarts). Admin → Caches shows every one with it
   `<data dir>/cache/<connector>` (id maps about 15 bytes a document a date; documents at most `doc-disk-cache.max-gb`), `<data dir>/derived`
   (about 0.55 KB a document a cached date).
 - **Limits on a read:** single-entity reads take one of `max-concurrent-reads` (16) a connector; a single read is cut at
-  `drishti.sources.fetch-timeout` (10 s, `DRS-1004`; keep the console's `backend.timeout_seconds`, 15, longer); searches and column reads at
-  20 s (`drishti.search.budget`, `columns-budget`).
+  `drishti.sources.fetch-timeout` (10 s, `DRS-1004`; keep the console's `backend.timeout_seconds`, 15, longer); searches at
+  `drishti.search.budget` (3 s).
 - **Provision for 1.5 million documents a day, a year kept:** 8–16 cores, 32 GB RAM (8 GB heap), about 1 TB of SSD
   ([BENCHMARK.md section 8](../admin/BENCHMARK.md#8-measuring-one-installation)). The connector settings: [CONFIGURATION.md](../admin/CONFIGURATION.md#the-delta-and-iceberg-disk-caches)
   and [the Delta connector](../../plugins/drishti-plugin-delta/README.md#memory).
@@ -2047,8 +2046,8 @@ Open the console at `http://<this machine's address>:17480` (`start cluster` pri
 | Process | Address | What it serves | Its data |
 |---|---|---|---|
 | `drishti-main` | `http://<this machine's address>:18480` (`start cluster` prints it) | your own stack: the demo profile's packs (every module's that is on, plus us-equities, gleif and funds), the demo lake, live news, the data inbox | the repository's `data/` (as from the IDE); its connectors are the modules' templates, with any override of yours in `config/connectors/` |
-| `drishti-b` | `http://<this machine's address>:18791` (`start cluster` prints it) | a member with a synthetic lake of its own (the first `lakes:` entry of `stack.yaml`) | `data/stack/nodes/drishti-b/`, lake `data/stack/lakes/<name>/` |
-| `drishti-c` | `http://<this machine's address>:18792` (`start cluster` prints it) | a member with a second synthetic lake (the second `lakes:` entry) | `data/stack/nodes/drishti-c/`, lake `data/stack/lakes/<name>/` |
+| `drishti-b` | `http://<this machine's address>:18791` (`start cluster` prints it) | a member serving the profile's packs, with no data inbox (`member.ini`) | `data/stack/nodes/drishti-b/` (its own data and connector folders; a `lake:` entry adds `data/stack/lakes/<name>/`) |
+| `drishti-c` | `http://<this machine's address>:18792` (`start cluster` prints it) | a member of the same kind | `data/stack/nodes/drishti-c/` (the same) |
 | console | `http://<this machine's address>:17480` (`start cluster` prints it) | the console, given `drishti-main` alone; it learns `drishti-b` and `drishti-c` and fails over to them | the repository's `data/console/` |
 
 **The nodes advertise this machine's real address, never 127.0.0.1** (members never advertise localhost, a loopback or a wildcard address:
@@ -2058,7 +2057,7 @@ the seed's `url: ${DRISHTI_STACK_SEED_URL}`), so the files stay the same on ever
 cluster advertises. On a machine with several interfaces, set `host:` in `stack.yaml`, or give `--host IP` or `DRISHTI_STACK_HOST`. `drishti.py status` shows each member's advertised address.
 The local addresses in the table above still open the pages from this machine.
 
-Open an entity that only `drishti-b` holds on the console: `drishti-main` forwards the read to it
+With a member given a lake of its own (`lake:` on its entry), an entity only that member holds is read through it: `drishti-main` forwards the request
 (**How this view was built** names the node that answered, for an administrator).
 
 ### Host and ports: command line, environment, file, default
@@ -2079,7 +2078,7 @@ DRISHTI_STACK_PORT_DRISHTI_MAIN=19960 DRISHTI_STACK_PORT_DRISHTI_B=19961 DRISHTI
 | the console's port | `--console-port PORT`, or `--console-port NAME=PORT` for a named console | `DRISHTI_STACK_CONSOLE_PORT`, or `DRISHTI_STACK_CONSOLE_PORT_<NAME>` | the console's `port:` |
 
 Give `stop cluster` and `status` the same options, so they read the same ports. The net files hold placeholders only (`${DRISHTI_STACK_HOST}`, `${DRISHTI_PORT}`,
-`${DRISHTI_STACK_SEED_URL}`), resolved at every start. A `node.yaml` or seed file kept from an older version with a literal port that is not the effective one is
+`${DRISHTI_STACK_SEED_URL}`), resolved at every start. A `node.yaml` or seed file with a literal port that is not the effective one is
 refused, naming the file and the line to change (put the placeholder there, or delete the file to have it made again); it is never rewritten.
 
 ### The files
@@ -2101,7 +2100,7 @@ lakes (built by a bench tool, as `lakes:` in `stack.yaml` says). The servers run
 rebuild never replaces the jar under a running server: every `start cluster` compares the copy with `lib/`'s jar by name, size and
 SHA-256 (`data/stack/server-jar.source`), never by time, and copies it when they differ; a restarted node runs it.
 
-The modules are pinned the same way. A module is a package (`modules/<id>-<version>.dmod`, made by `python3 tools/drishti.py build modules`; the server jar holds none), and every node is given `data/stack/modules/` as its modules folder (`DRISHTI_MODULES_HOME`), a copy of the `.dmod` files and `first-party.yaml` of `modules/`, refreshed at every `start cluster` when they differ by name, size and SHA-256 (`data/stack/modules.source`). A rebuild of the modules never changes the files under a running node, and a node restarted alone gets the same jar and the same packages, so the kernel build stamped into a package always matches the jar it runs. In a checkout `start cluster` refuses packages that are older than their module folders or stamped for another jar, naming the module and the command (`python3 tools/drishti.py build all`). Upgrading from an earlier release: stop the stack, `git pull`, `python3 tools/drishti.py build all`, start the stack.
+The modules are pinned the same way. A module is a package (`modules/<id>-<version>.dmod`, made by `python3 tools/drishti.py build modules`; the server jar holds none), and every node is given `data/stack/modules/` as its modules folder (`DRISHTI_MODULES_HOME`), a copy of the `.dmod` files and `first-party.yaml` of `modules/`, refreshed at every `start cluster` when they differ by name, size and SHA-256 (`data/stack/modules.source`). A rebuild of the modules never changes the files under a running node, and a node restarted alone gets the same jar and the same packages, so the kernel build stamped into a package always matches the jar it runs. In a checkout `start cluster` refuses packages that are older than their module folders or stamped for another jar, naming the module and the command (`python3 tools/drishti.py build all`). To update the stack: stop it, `git pull`, `python3 tools/drishti.py build all`, start it.
 
 The synthetic lakes are laid out as the demo lake's file says (`config/lakes/demo.yaml`, [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)):
 the bench tool writes through it (`lake build --lake demo --lake-root data/stack/lakes/<name>`), and a node with `lake:` reads the same file
@@ -2255,8 +2254,7 @@ deploy/aws/delta-s3/delta-s3.sh remove --bucket acme-drishti-lake --prefix delta
 The tests run with no AWS account: `python -m pytest -q -p no:cacheprovider deploy/aws/delta-s3` (the S3, IAM and STS calls on
 botocore's Stubber; `check` on an in-memory S3 holding Delta tables written by the Drishti Lake writer, with commits only and with a
 checkpoint). The connector itself is tested on S3Mock (`DeltaOnAwsS3Test`: the shipped template, credentials from the default chain).
-**Not run against AWS**: no AWS account is available to the build, so `create`, `check` and `remove` have not been run live; that run
-waits for an AWS sandbox account. With one, `DRISHTI_DELTA_S3_LIVE=1 python -m pytest deploy/aws/delta-s3` runs `check` against it.
+`create`, `check` and `remove` are tested without AWS only. With a sandbox account, `DRISHTI_DELTA_S3_LIVE=1 python -m pytest deploy/aws/delta-s3` runs `check` against it.
 
 ## deploy/aws/iceberg: Iceberg tables in S3
 
@@ -2279,8 +2277,8 @@ The connector side: [ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plug
 | `check-glue.sh` | proves Drishti's Iceberg engine against the real Glue Iceberg REST catalog (and, with `--s3-tables ARN`, S3 Tables through the connector's `catalog: s3tables`): `GlueLiveTest` creates, reads back bit for bit and drops a table. The S3 Tables bucket, namespace and policy themselves: [`deploy/aws/s3-tables/`](CLUSTER_GUIDE.md) |
 | `tables.example` | the tables, one a line |
 
-**Status.** Every script is tested with `--help` and `--dry-run` (`tools/test_deploy_aws.py`). **Not run against AWS**: the
-Glue and S3 Tables live runs (`check-glue.sh`) need an AWS account and are the product owner's to run; shellcheck was not run on this machine.
+**Status.** Every script is tested with `--help` and `--dry-run` (`tools/test_deploy_aws.py`). The Glue and S3 Tables live runs
+(`check-glue.sh`) need an AWS account.
 
 Every script takes `--help` and `--dry-run`, and reads `deploy/aws/env` (`--env FILE` or `DRISHTI_AWS_ENV`; copy it from `deploy/aws/env.example`).
 
@@ -2345,7 +2343,6 @@ deploy/aws/s3-tables/s3-tables.sh remove --bucket drishti-<app> --namespace mark
 
 The tests run with no AWS account: `python -m pytest -q -p no:cacheprovider deploy/aws/s3-tables` (the S3 Tables, IAM and STS calls
 on botocore's Stubber, the table's files on an in-memory S3, the Iceberg REST endpoint on a fake that checks the signature, the
-signatures against the ones recorded for lake-iceberg's Java signer). **Not run against AWS**: no AWS account is available to the
-build, so `create`, `check` and `remove` have not been run live; that run waits for an AWS sandbox account. With one,
-`DRISHTI_S3TABLES_LIVE=1 python -m pytest deploy/aws/s3-tables` runs `check` against it, and
+signatures against the ones recorded for lake-iceberg's Java signer). `create`, `check` and `remove` are tested without AWS only.
+With a sandbox account, `DRISHTI_S3TABLES_LIVE=1 python -m pytest deploy/aws/s3-tables` runs `check` against it, and
 `deploy/aws/iceberg/check-glue.sh --s3-tables <ARN>` runs Drishti's own write, read and drop.

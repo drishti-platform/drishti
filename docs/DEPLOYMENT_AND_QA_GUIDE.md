@@ -898,7 +898,7 @@ command) adds the install's `config/profiles/<NAME>.ini` after them ([1.6](#16-t
 | `status` | `--data-dir DIR` (repeatable), `--env-file FILE`, `--cluster FILE` (also the members each node sees and the console's servers) |
 | `start all` | `--demo`, `--distribution NAME`, `--env-file FILE`, `--data-dir DIR`, `--server-port N`, `--console-port N`, `--heap SIZE`, `--java-home DIR` |
 | `stop all` | `--data-dir DIR`, `--env-file FILE`, `--all-nodes` |
-| `start cluster`, `stop cluster` | `--cluster FILE`, `--data-dir DIR`, then node names (`console` for the console); `--settings` before the command: every node starts with it |
+| `start cluster`, `stop cluster` | `--cluster FILE`, `--data-dir DIR`, `--host IP`, `--port NODE=PORT` (repeatable), `--console-port [NAME=]PORT`, then node names (`console` for the console); `--settings` before the command: every node starts with it. Host and ports: command line > environment (`DRISHTI_STACK_HOST`, `DRISHTI_STACK_PORT_<NODE>`, `DRISHTI_STACK_CONSOLE_PORT`) > `stack.yaml` > default ([CLUSTER_GUIDE.md](guides/CLUSTER_GUIDE.md)) |
 
 **The environment they read:** the variables of [1.5](#15-environment-variables) (`DRISHTI_HOME`, `DRISHTI_DATA_DIR`,
 `DRISHTI_MODULES_HOME`, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `DRISHTI_PORT`, `DRISHTI_CONSOLE_PORT`, `DRISHTI_PACKS`, `DRISHTI_SERVER`,

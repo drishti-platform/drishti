@@ -547,3 +547,110 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+# ---- host and ports of a cluster: command line > environment > cluster file > default ---------------------------------------------------
+STACK_TEXT = """seed: a
+nodes:
+  - {name: a, port: 18480}
+  - {name: node-b, port: 18791}
+console: {port: 17480, servers: [a]}
+"""
+
+
+def _stack(tmp_path, monkeypatch, cli=None, env=None, text=STACK_TEXT):
+    """The cluster file as clusterctl reads it, with the command line (cli) and environment (env) given."""
+    import clusterctl
+    for k in list(os.environ):
+        if k.startswith(("DRISHTI_STACK_",)):
+            monkeypatch.delenv(k)
+    for k, v in (env or {}).items():
+        monkeypatch.setenv(k, v)
+    (tmp_path / "stack.yaml").write_text(text, encoding="utf-8")
+    at = clusterctl.Layout(str(tmp_path / "stack.yaml"), str(tmp_path / "data"))
+    cli = {"host": "", "ports": {}, "console_ports": {}, **(cli or {})}
+    with mock.patch.object(clusterctl, "at", at), mock.patch.dict(clusterctl.CLI, cli):
+        return clusterctl.load_stack(), clusterctl
+
+
+def test_a_nodes_port_is_the_command_line_then_the_environment_then_the_cluster_file(tmp_path, monkeypatch):
+    s, _ = _stack(tmp_path, monkeypatch)
+    assert [n["port"] for n in s["nodes"]] == [18480, 18791] and s["console"]["port"] == 17480           # the file
+    s, _ = _stack(tmp_path, monkeypatch, env={"DRISHTI_STACK_PORT_A": "19001", "DRISHTI_STACK_PORT_NODE_B": "19002", "DRISHTI_STACK_CONSOLE_PORT": "19003"})
+    assert [n["port"] for n in s["nodes"]] == [19001, 19002] and s["console"]["port"] == 19003           # the environment beats the file
+    s, _ = _stack(tmp_path, monkeypatch, cli={"ports": {"node-b": 19102}, "console_ports": {"": 19103}},
+                  env={"DRISHTI_STACK_PORT_A": "19001", "DRISHTI_STACK_PORT_NODE_B": "19002", "DRISHTI_STACK_CONSOLE_PORT": "19003"})
+    assert [n["port"] for n in s["nodes"]] == [19001, 19102] and s["console"]["port"] == 19103           # the command line beats the environment
+
+
+def test_the_host_is_the_command_line_then_the_environment_then_the_cluster_file_then_the_detected_address(tmp_path, monkeypatch):
+    with_host = STACK_TEXT + "host: 10.1.1.1\n"
+    assert _stack(tmp_path, monkeypatch, text=with_host)[0]["host"] == "10.1.1.1"
+    assert _stack(tmp_path, monkeypatch, env={"DRISHTI_STACK_HOST": "10.2.2.2"}, text=with_host)[0]["host"] == "10.2.2.2"
+    s, c = _stack(tmp_path, monkeypatch, cli={"host": "10.3.3.3"}, env={"DRISHTI_STACK_HOST": "10.2.2.2"}, text=with_host)
+    assert s["host"] == "10.3.3.3" and c.stack_host(s) == "10.3.3.3"
+    s, c = _stack(tmp_path, monkeypatch)
+    assert not s.get("host")                                                       # nothing given: detected by stack_host (hostaddr)
+    with mock.patch.object(c.hostaddr, "primary_ipv4", lambda: "10.9.9.9"):
+        assert c.stack_host(s) == "10.9.9.9"
+    with pytest.raises(SystemExit) as e:                                            # a loopback is refused wherever it came from
+        c.stack_host({"host": "127.0.0.1"})
+    assert "loopback" in str(e.value)
+
+
+def test_a_wrong_port_or_node_name_stops_with_its_source_named(tmp_path, monkeypatch):
+    with pytest.raises(SystemExit) as e:
+        _stack(tmp_path, monkeypatch, env={"DRISHTI_STACK_PORT_A": "http"})
+    assert "environment" in str(e.value)
+    with pytest.raises(SystemExit) as e:
+        _stack(tmp_path, monkeypatch, cli={"ports": {"nobody": 19000}})
+    assert "nobody" in str(e.value)
+    import clusterctl
+    assert clusterctl.parse_assignments(["a=1", "b=2"], "--port", False) == {"a": 1, "b": 2}
+    assert clusterctl.parse_assignments(["7"], "--console-port", True) == {"": 7}
+    with pytest.raises(SystemExit):
+        clusterctl.parse_assignments(["7"], "--port", False)
+
+
+def test_the_generated_net_files_hold_placeholders_and_a_kept_literal_port_is_refused(tmp_path, monkeypatch):
+    s, c = _stack(tmp_path, monkeypatch, env={"DRISHTI_STACK_PORT_NODE_B": "19002"})
+    node = s["nodes"][1]
+    with mock.patch.object(c, "at", c.Layout(str(tmp_path / "stack.yaml"), str(tmp_path / "data"))):
+        net = c.node_net(s, node)
+        text = (net / "node.yaml").read_text(encoding="utf-8")
+        assert "advertise-url: http://${DRISHTI_STACK_HOST}:${DRISHTI_PORT}" in text
+        seed_file = (net / "peers" / "a.yaml").read_text(encoding="utf-8")
+        assert "url: ${DRISHTI_STACK_SEED_URL}" in seed_file
+        assert not any(ch.isdigit() for ln in (text + seed_file).splitlines() if "url:" in ln for ch in ln.split("#")[0])
+        assert c.net_port_mismatch(s, node) == ""
+        env, _ = c.node_env(s, node, {})
+        assert env["DRISHTI_STACK_SEED_URL"].endswith(":18480") and env["DRISHTI_STACK_HOST"] == c.stack_host(s)
+        (net / "node.yaml").write_text(text.replace("${DRISHTI_PORT}", "18791"), encoding="utf-8")   # a file of an older version
+        why = c.net_port_mismatch(s, node)
+        assert "18791" in why and "19002" in why and "${DRISHTI_PORT}" in why
+        (net / "node.yaml").write_text(text.replace("${DRISHTI_PORT}", "19002"), encoding="utf-8")   # literal but right: kept
+        assert c.net_port_mismatch(s, node) == ""
+
+
+def test_no_file_of_deploy_stack_has_a_literal_port_in_a_url():
+    """The shipped cluster's net files are placeholders (host, port and seed come from the effective settings at the start)."""
+    import re
+    literal = re.compile(r"https?://[^\s#]*:\d{2,5}\b")
+    seen = 0
+    for f in (ROOT / "deploy" / "stack").rglob("*"):
+        if f.is_file() and f.suffix in (".yaml", ".yml", ".ini", ".env", ".example"):
+            seen += 1
+            for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+                assert not literal.search(line.split("#")[0]), f"{f.relative_to(ROOT)}:{n} has a literal port in a URL: {line}"
+    assert seen >= 8
+
+
+def test_the_cluster_commands_take_host_and_ports():
+    import argparse
+    import launchcli
+    p = argparse.ArgumentParser()
+    sub = p.add_subparsers()
+    c = sub.add_parser("cluster")
+    launchcli.clusterctl_net_options(c)
+    a = p.parse_args(["cluster", "--host", "10.0.0.5", "--port", "a=1", "--port", "b=2", "--console-port", "3"])
+    assert a.host == "10.0.0.5" and a.port == ["a=1", "b=2"] and a.console_port == ["3"]

@@ -14,5 +14,5 @@
 # drishti-c of the local cluster (deploy/stack/stack.yaml). The key comes from the environment only.
 enabled: true
 node-id: drishti-c
-advertise-url: http://${DRISHTI_STACK_HOST}:18792     # this machine's real address (drishti.py start cluster sets it)
+advertise-url: http://${DRISHTI_STACK_HOST}:${DRISHTI_PORT}     # this machine's real address and the node's port (drishti.py start cluster sets both)
 secret: ${DRISHTI_NET_SECRET}

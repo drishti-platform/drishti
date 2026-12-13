@@ -174,6 +174,13 @@ def cmd_stop(a, extra) -> int:
     return _run(serverstart.stop, _ns(data_dir=a.data_dir, env_file=a.env_file, node=None, all_nodes=a.all_nodes, timeout=60)) or rc
 
 
+def clusterctl_net_options(p) -> None:
+    """--host, --port NODE=PORT, --console-port [NAME=]PORT (command line > environment > cluster file > default; clusterctl.add_net_options)."""
+    p.add_argument("--host", metavar="IP", help="cluster: the address every node advertises (default DRISHTI_STACK_HOST, else host: of the cluster file, else this machine's real address)")
+    p.add_argument("--port", action="append", metavar="NODE=PORT", help="cluster: a node's port, repeatable (default DRISHTI_STACK_PORT_<NODE>, else port: of the cluster file)")
+    p.add_argument("--console-port", action="append", metavar="[NAME=]PORT", help="cluster: a console's port (default DRISHTI_STACK_CONSOLE_PORT[_<NAME>], else port: of the cluster file)")
+
+
 def cmd_cluster(a, extra) -> int:
     """start|stop cluster, status --cluster: tools/launch/clusterctl.py, which reads the cluster file with PyYAML: run with the one Python
     (DRISHTI_PYTHON, drishti.python) when this one has no PyYAML."""
@@ -189,6 +196,9 @@ def cmd_cluster(a, extra) -> int:
     verb = getattr(a, "verb", "status")
     data = a.data_dir[0] if isinstance(a.data_dir, list) else a.data_dir
     args = [verb, *(["--cluster", a.cluster] if a.cluster else []), *(["--data-dir", data] if data else [])]
+    args += [*(["--host", a.host] if getattr(a, "host", None) else [])]
+    for flag, key in (("--port", "port"), ("--console-port", "console_port")):
+        args += [x for v in (getattr(a, key, None) or []) for x in (flag, v)]
     settings = javacmd.settings()[0]
     if settings:
         args += ["--settings", settings]
@@ -340,9 +350,12 @@ def register(groups, add) -> None:
             add_options(p, verb, what)
             p.set_defaults(func=fn, cmd=what)
         c = sub.add_parser("cluster", help=f"{verb} cluster: a cluster on one machine from a cluster file (default deploy/stack/stack.yaml)",
-                           formatter_class=RAW, epilog=f"examples:\n  {P} {verb} cluster\n  {P} {verb} cluster --cluster deploy/stack/stack.yaml drishti-b console")
+                           formatter_class=RAW, epilog=f"examples:\n  {P} {verb} cluster\n  {P} {verb} cluster --cluster deploy/stack/stack.yaml drishti-b console\n  {P} {verb} cluster --port drishti-main=19960 --port drishti-b=19961 --console-port 19963\n"
+                           "Host and ports, in descending priority: command line (--host, --port, --console-port) > environment (DRISHTI_STACK_HOST, DRISHTI_STACK_PORT_<NODE>, DRISHTI_STACK_CONSOLE_PORT)\n"
+                           "> the cluster file (host:, port:) > the default (this machine's real address). Give the same options to stop and status.")
         c.add_argument("--cluster", metavar="FILE", help="the cluster file (default deploy/stack/stack.yaml); its folder holds nodes/ and secrets.env")
         c.add_argument("--data-dir", metavar="DIR", help="the data folder (default DRISHTI_DATA_DIR, else <home>/data)")
+        clusterctl_net_options(c)
         c.add_argument("names", nargs="*", help='only these nodes; "console" for the console')
         c.set_defaults(func=cmd_cluster, cmd="cluster", verb=verb)
 
@@ -378,4 +391,5 @@ def register(groups, add) -> None:
     st.add_argument("--data-dir", action="append", metavar="DIR", help="the data folder (repeatable; default DRISHTI_DATA_DIR, else <home>/data)")
     st.add_argument("--env-file", metavar="FILE", help="read DRISHTI_DATA_DIR from this file")
     st.add_argument("--cluster", metavar="FILE", help="a cluster file: also the members each node sees and the console's servers")
+    clusterctl_net_options(st)
     st.set_defaults(func=cmd_status, cmd=None, verb="status", names=[])

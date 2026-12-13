@@ -408,6 +408,13 @@ Each row was tried against a scratch server. Points to know:
   `--server.port=18989` beats `DRISHTI_PORT=18988` (tried: the server listened on 18989). The placeholder
   is resolved against all of them at once, so `DRISHTI_PORT` as an argument, property or environment variable is
   the same placeholder.
+* **The cluster launcher takes the same order** (`drishti.py start|stop|status cluster`): for the host, each node's port and each console's
+  port, a command-line option (`--host`, `--port NODE=PORT`, repeatable, `--console-port [NAME=]PORT`) beats the environment
+  (`DRISHTI_STACK_HOST`, `DRISHTI_STACK_PORT_<NODE>`, `DRISHTI_STACK_CONSOLE_PORT[_<NAME>]`; the name upper-cased, every character that is not a letter or
+  digit an underscore, so `drishti-b` is `DRISHTI_STACK_PORT_DRISHTI_B`), which beats the cluster file (`host:`, `port:`), which beats the default
+  (this machine's real address). Nothing is frozen into a generated file: a node's `node.yaml` says
+  `advertise-url: http://${DRISHTI_STACK_HOST}:${DRISHTI_PORT}` and its seed file `url: ${DRISHTI_STACK_SEED_URL}`, resolved at every start. Give
+  `stop` and `status` the same options as `start`, so they read the same ports.
 * **Nested.** The default may itself be a placeholder: `${A:${B:18480}}` uses `A`, else `B`, else `18480` (tried
   with `--server.port='${NOPE_A:${NOPE_B:18989}}'`). A placeholder may also sit inside a longer value
   (`optional:file:${DRISHTI_PACKS_OVERLAY:${drishti.data.dir}/packs/added.yaml}`, `s3a://${LAKE_BUCKET:bank-lake}/drishti`).

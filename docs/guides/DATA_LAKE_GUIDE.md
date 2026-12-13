@@ -1707,7 +1707,7 @@ and Parquet files) whose files live in the server's memory, off the Java heap, u
 fills each table from its feed; every page, search, BI dataset and Export data read it exactly as they read a lake on a disk; a guard
 refuses every way the data could reach a disk. Only a user's download leaves the server. How it is built:
 [DATA_ARCHITECTURE.md section 9](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk); a
-worked example: [tutorial 16, Part D](../tutorials/18-news-held-in-memory.md).
+worked example: [tutorial 18](../tutorials/18-news-held-in-memory.md).
 
 ### 13.1 How it works
 

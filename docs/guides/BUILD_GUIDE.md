@@ -4263,7 +4263,7 @@ this table is the map. Every shipped pack is on by default, less any a module's 
 | `news-and-markets` | news_and_events | `NWMK` | none | `TOPIC` `NEWS` `CO` `QUOTE` (a sample pack; its news and yfinance connectors are off as shipped) | `TOPIC TOPIC-FED` | [news-and-markets](../../modules/news_and_events/packs/news-and-markets/README.md) |
 | `official-news` | news_and_events | `ONEWS` | none | `PRESS` `PREL` | `PRESS <id> <GO>` | [official-news](../../modules/news_and_events/packs/official-news/README.md) |
 | `gdelt-events` | news_and_events | `GDLT` | none | `GDELT` | `GDELT <id> <GO>` | [gdelt-events](../../modules/news_and_events/packs/gdelt-events/README.md) |
-| `compute-demo` (`examples/packs/`) | none | `CMPD` | none | `PBOOK` `PSTRIP` `PSUM` `PSUMJ` (a sample pack for reactive connectors; [tutorial 19, Part C](../tutorials/25-computed-panels.md)) | `PSUM …` | [compute-demo](../../examples/packs/compute-demo/README.md) |
+| `compute-demo` (`examples/packs/`) | none | `CMPD` | none | `PBOOK` `PSTRIP` `PSUM` `PSUMJ` (a sample pack for reactive connectors; [tutorial 25](../tutorials/25-computed-panels.md)) | `PSUM …` | [compute-demo](../../examples/packs/compute-demo/README.md) |
 
 **Links between packs.** A `core` counterparty carries its country of risk and two link fields that open other packs when they are on: `ECONOMY`
 (`ECON-<alpha-3>`, its economy in `world-economy`) and `NEWS_ID` (its headlines in `news-and-markets`). A pack never has to list `core` or `market_data`: the

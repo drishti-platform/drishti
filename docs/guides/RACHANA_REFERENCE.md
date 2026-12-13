@@ -3993,9 +3993,9 @@ and a 304 for a matching `If-None-Match`; the URL the listing gives carries the 
 (`immutable`), any other URL for five minutes. A path with `..`, a hidden name, a backslash or a link out of the folder is a 404; an
 SVG is served with a sandboxing Content-Security-Policy. `GET /api/v1/sutras/library` stays as the fragments-only alias.
 
-**Gen UI streaming (later).** A Gen UI answer (AI_GUIDE.md) will stream screens as fragment uses (`{ use: key-figure@1,
+**Gen UI streaming.** A Gen UI answer ([GENUI_GUIDE.md](GENUI_GUIDE.md)) composes screens as fragment uses (`{ use: key-figure@1,
 with: {...} }`) checked by the same lint and masks, decorated with the kit's brand and assets by URL; the kit is what the model is
-told it may use (the docstrings), and `streaming: false` in the summary says it is not yet on.
+told it may use (the docstrings), and `streaming: false` in the summary says the kit is not streamed.
 
 ### 4. The doc: docstring
 
@@ -4367,7 +4367,7 @@ Still to come: `submit` emitting an event (the write itself is section 11).
 
 ### 11. Actions that write (write-back)
 
-An action writes through a connector's `writes:` template, exactly as APPROVALS_GUIDE.md designs it: a change request, an edit lane with
+An action writes through a connector's `writes:` template, exactly as [ADMIN_GUIDE.md section 28](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run) describes it: a change request, an edit lane with
 one owner, the edit log, approvals, off by default, permitted by role.
 
 ```yaml
@@ -4381,14 +4381,14 @@ actions:
     write: { connector: credit-store, template: update-limit }       # the connector's writes: entry
     with: { id: $.LIMIT_ID, limit: "@form.limit", reason: "@form.reason" }
     roles: [credit-officer]
-    approval: four-eyes                                                # none | four-eyes (APPROVALS_GUIDE.md › The design and its reasons, section 9)
+    approval: four-eyes                                                # none | four-eyes (ADMIN_GUIDE.md section 28)
     confirm: "Change the limit of ${$.COUNTERPARTY} to ${fmt(@form.limit, 'amount0')}?"
 ```
 
-- **Off by default**: a Sutra's actions will do nothing until write-back is switched on (a planned setting, APPROVALS_GUIDE.md) and the connector's `writes:` are on, and the
+- **Off by default**: a Sutra's actions will do nothing until write-back is switched on (`edit.enabled`, [ADMIN_GUIDE.md section 28.1](ADMIN_GUIDE.md#281-switching-write-back-on)) and the connector's `writes:` are on, and the
   viewer holds a role named in `roles:`. Otherwise the edit control is not drawn (honest UI: a read-only screen looks read-only).
 - **Lane owner and edit log**: every action becomes a change request in the edit log, ordered in its lane, performed by the lane's
-  owner (APPROVALS_GUIDE.md › The design and its reasons, sections 6 to 8); the screen shows "pending", "approved", "written" or "refused, because ...".
+  owner (ADMIN_GUIDE.md section 28.2); the screen shows "pending", "approved", "written" or "refused, because ...".
 - **Pushed back live**: when the write lands, the updated record is published on the live stream; every viewer of that record sees
   the new value (with their own masks) and a short "changed by A. Sinha just now" mark.
 - A write can only carry values the viewer could see and type; masked fields are never sent (section 15).
@@ -4490,7 +4490,7 @@ docstring warnings; neither fails on a docstring warning yet (it will, under `--
 - **Sources and children check `kinds`.** A source of a kind the viewer may not open leaves the panel out and says so; links to it are
   not drawn (as today's links panel).
 - **Forms and writes** never prefill or send masked values; an action is drawn only for a role it names, re-checked on the server when
-  submitted, and performed by the lane owner (APPROVALS_GUIDE.md) with the edit log recording who asked and who approved.
+  submitted, and performed by the lane owner (ADMIN_GUIDE.md section 28) with the edit log recording who asked and who approved.
 - **Live pushes** are masked per subscriber, as the live stream is today.
 - **Dynamic screens** have no more power than a pack Sutra; an AI agent composing one acts as the person asking.
 
@@ -6953,7 +6953,7 @@ A user whose role masks `GDP_USD_BN` and a row-level rule on one region:
 | [Panels: the twenty-two kinds, and developing a new one](#panels-the-twenty-two-kinds-and-developing-a-new-one) | the Chart icon on tables (*How a panel behaves*), `chart: false` on a table, and the new `chart` panel kind with its options, states and CSV |
 | this document, [BUILD_GUIDE.md](BUILD_GUIDE.md#11-what-a-sutra-is-and-when-one-applies) | the `chart` kind's options; promotion from the popup |
 | `config/help.yaml` | the context help card `table-chart: user-guide#chart-any-table`, and the popup's `?` links it |
-| [Tutorial 1, Part E](../tutorials/05-an-entity-over-time.md) and the tables tutorial | a section *Chart it* with UI, keys and the resulting YAML of a promoted chart panel, with screenshots (desktop and phone) |
+| [Tutorial 5](../tutorials/05-an-entity-over-time.md) and the tables tutorial | a section *Chart it* with UI, keys and the resulting YAML of a promoted chart panel, with screenshots (desktop and phone) |
 | [CONFIGURATION.md](../admin/CONFIGURATION.md) | the planned `drishti.charts.*` (with C2; none was built yet) |
 | [API_REFERENCE.md](API_REFERENCE.md) | `for=chart`, `/api/v1/me/charts`, `bi/drafts/from-chart` |
 | [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) N7 | `charts` among the replicated namespaces |

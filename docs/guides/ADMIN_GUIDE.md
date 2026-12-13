@@ -1640,7 +1640,7 @@ view into it either. The name `personal` is reserved (no root may take it, and n
 
 A **distribution** makes the product: its name, tagline, copyright, logo and theme, its modules, lenses, menus, Home cards and Help.
 It is one file, `config/distributions/drishti.<name>.yaml`, and the one way to brand Drishti
-([DISTRIBUTIONS.md](../architecture/KERNEL_AND_MODULES.md), [KERNEL_AND_MODULES.md section 6](../architecture/KERNEL_AND_MODULES.md#6-the-distribution-file-white-label)).
+([KERNEL_AND_MODULES.md section 6](../architecture/KERNEL_AND_MODULES.md#6-the-distribution-file-white-label)).
 Shipped: **Drishti All** (every module, the default), **Drishti Finance** (external_data, news_and_events, market_data and reference_data; the Markets and World lenses; light), **Drishti Public Sector** (external data and news and events; the World and Public sector lenses) and **Drishti Kernel** (no module). What a distribution leaves out does not exist in it: its commands, words, menus, Home cards, Help pages and the catalogue the
 AI reads; a command typed anyway answers *DRS-4023 ECON is not in Drishti Kernel*.
 

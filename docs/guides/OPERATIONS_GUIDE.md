@@ -1567,7 +1567,7 @@ Work through this for every shared installation. Each item says how to check it.
    `auth.recheck_seconds` (10); signing out ends the session on the server.
 3. **The development admin is gone.** Compose never creates it. Elsewhere sign in as `drishti-dev-admin`, create your own admin, change or
    disable the development one. In production give `DRISHTI_SEED_USERNAME` and `DRISHTI_SEED_PASSWORD` for the first start (the first
-   administrator), then remove the two lines ([PRODUCTION_DEPLOYMENT.md › The first administrator](#44-the-first-administrator));
+   administrator), then remove the two lines ([section 4.4, The first administrator](#44-the-first-administrator));
    never `DRISHTI_SEED_ADMIN=false` on an empty store, which then has no administrator at all. Check:
    no default-password warning; `/api/v1/admin/status` reports `"defaultAdminPasswordInUse": false`.
 4. **Single sign-on (optional).** `DRISHTI_OIDC_ENABLED=true`, `DRISHTI_OIDC_ISSUER` (https) and `DRISHTI_OIDC_CLIENT_ID` on both processes,
@@ -2487,7 +2487,7 @@ person asking, sending a Python engine's work to `engine.pool` (`engine.split` s
 server: Drishti's own always, any other only with `compute.in-process-java: true` after review. `GET /api/v1/admin/compute/reactive` (`drishti.py
 compute reactive`) lists each one's kinds, engine, readiness, cache, coalescing and latency. Triggers fire on `POST /api/v1/compute/events`
 (administrators and service tokens); loads reach `data-version` triggers by themselves. Audit: `compute.answer`, `compute.failed`, `compute.event`.
-The `compute-demo` pack brings two samples ([tutorial 19, Part C](../tutorials/25-computed-panels.md)).
+The `compute-demo` pack brings two samples ([tutorial 25](../tutorials/25-computed-panels.md)).
 
 | You see | Do |
 |---|---|

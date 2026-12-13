@@ -108,3 +108,17 @@ items:
     release: "not scheduled"
     treatment: under-construction
     contracts: ["docs/guides/DATA_LAKE_GUIDE.md#102-not-supported"]
+
+  - id: sutra-write-actions
+    what: decision
+    about: "A Sutra's own write actions (an action naming a connector's writes: template, a role list and an approval): a panel's form: with save: is how a screen writes, and the connector's writes: template is reached through its save.command"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/RACHANA_REFERENCE.md#11-actions-that-write-write-back"]
+
+  - id: table-chart-server-items
+    what: decision
+    about: "Charting any table: saved chart settings on the server, promotion of a chart to a Sutra chart panel, Open in BI, Chart all N through BI runs and the records endpoint for every table (for=chart); the chart dialog keeps its settings for the tab"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/RACHANA_REFERENCE.md#chart-any-table-the-design"]

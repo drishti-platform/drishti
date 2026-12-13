@@ -32,6 +32,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import com.ash.drishtiplatform.math.spi.ArrayBlas;
+import com.ash.drishtiplatform.math.spi.DrishtiMath;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +51,7 @@ class BlasGoldenTest {
 
     @Test
     void javaPathMatchesTheRecordedVectorsBitForBit() throws IOException {
-        Map<String, double[]> got = cases(JavaBlas.INSTANCE);
+        Map<String, double[]> got = cases(DrishtiMath.javaArrayBlas());
         if (RECORD != null) {
             write(Path.of(RECORD, "blas-java.txt.gz"), got);
         }
@@ -66,7 +68,7 @@ class BlasGoldenTest {
 
     @Test
     void nativePathMatchesTheRecordedVectorsToTheParityBound() throws IOException {
-        LinearAlgebra nb = Blas.nativeOrNull();
+        ArrayBlas nb = Blas.nativeOrNull();
         Assumptions.assumeTrue(nb != null, "the bundled OpenBLAS cannot load here");
         Map<String, double[]> got = cases(nb);
         if (RECORD != null) {
@@ -90,7 +92,7 @@ class BlasGoldenTest {
 
     // ---- the cases ---------------------------------------------------------------------------------------------------------------
 
-    static Map<String, double[]> cases(LinearAlgebra la) {
+    static Map<String, double[]> cases(ArrayBlas la) {
         Map<String, double[]> out = new LinkedHashMap<>();
         int[][] shapes = {{1, 1, 1}, {3, 5, 4}, {9, 13, 17}, {31, 33, 7}, {20, 7, 30}, {2, 30, 3}, {16, 16, 16}};
         int seed = 100;

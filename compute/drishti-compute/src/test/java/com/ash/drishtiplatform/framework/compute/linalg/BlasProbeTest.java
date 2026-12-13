@@ -17,6 +17,8 @@ package com.ash.drishtiplatform.framework.compute.linalg;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ash.drishtiplatform.math.spi.ArrayBlas;
+import com.ash.drishtiplatform.math.spi.DrishtiMath;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -27,12 +29,12 @@ class BlasProbeTest {
 
     @Test
     void theProductCheckPassesJavaAgainstItselfAndRefusesAWrongAnswer() {
-        assertThat(BlasProbe.product(JavaBlas.INSTANCE)).isNull();
-        LinearAlgebra lying = new LinearAlgebra() {
+        assertThat(BlasProbe.product(DrishtiMath.javaArrayBlas())).isNull();
+        ArrayBlas lying = new ArrayBlas() {
             @Override
             public void dgemm(boolean ta, boolean tb, int m, int n, int k, double alpha, double[] a, int aOff, int lda, double[] b, int bOff, int ldb,
                     double beta, double[] c, int cOff, int ldc) {
-                JavaBlas.INSTANCE.dgemm(ta, tb, m, n, k, alpha, a, aOff, lda, b, bOff, ldb, beta, c, cOff, ldc);
+                DrishtiMath.javaArrayBlas().dgemm(ta, tb, m, n, k, alpha, a, aOff, lda, b, bOff, ldb, beta, c, cOff, ldc);
                 c[7] += 1e-6;
             }
 

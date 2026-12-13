@@ -1153,7 +1153,7 @@ on Java 21 (JNI through JavaCPP) and keeps room for the Java 25 paths of that de
 the same interfaces.
 
 **What runs today.** Linear algebra: OpenBLAS (bundled through bytedeco for Linux and Windows x86-64) behind `LinearAlgebra` in
-`drishti-compute` (`compute.linalg`: `JavaBlas`, `NativeBlas`, `GuardedBlas`, `Canary`) and the server's `server.nativelib`
+drishti-math's `ArrayBlas` seam (`math-core`, `math-native-openblas`: the Java kernels, `OpenBlasArrayBlas`, `GuardedArrayBlas`, the self-test and the breaker), with `drishti-compute`'s `compute.linalg.Blas` as the host side only (modes, status, Admin switch, cluster agreement) and the server's `server.nativelib`
 (`NativeLibraries`, `OpenBlasEngine`), with the Java kernels as the fallback, `drishti.native.blas.mode` (`auto` or `java`), Health
 DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6](../plans/HIGH_PERFORMANCE_NATIVE.md#6-blas)). The module
 `drishti-native` below is the design that gathers every native capability into one home.
@@ -1172,7 +1172,7 @@ DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6]
 
 | Capability | Interface | Native | Java | Parity |
 |---|---|---|---|---|
-| Linear algebra, level 1–3 | `LinearAlgebra` (`dgemm`, `dgemv`, `ddot`, `daxpy`) | OpenBLAS (bytedeco) | Drishti's kernels (`JavaBlas`, `MultiSums`) | the Java kernels keep a fixed summation order; sums within 1e-12 relative |
+| Linear algebra, level 1–3 | `ArrayBlas` of drishti-math (`dgemm`, `dgemv`, `ddot`, `daxpy`) | OpenBLAS (bytedeco, through `math-native-openblas`) | drishti-math's `JavaArrayBlas` (the reference loop orders), used by `MultiSums` | the Java kernels keep a fixed summation order; sums within 1e-12 relative |
 | Decompositions and solvers | `Lapack` (Cholesky, LU, QR, symmetric eigen, SVD, least squares, solve) | LAPACK from the same OpenBLAS jar (no new dependency) | Hipparchus | within 1e-10 relative on reconstruction; eigenvalues sorted and compared |
 | Statistics and optimisation | `Stats`, `Optimise`, `Interpolate`, `Distributions` | none needed | Hipparchus, the one maths library of the server; Rachana's statistical functions call it through `drishti-native` | |
 | Compression | `Codecs` (zstd, Snappy, LZ4, gzip) | zstd-jni, snappy-java, lz4-java | aircompressor (the same formats) | byte-identical after a round trip |

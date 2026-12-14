@@ -35,6 +35,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryServic
 import com.ash.drishtiplatform.framework.server.analytics.host.query.ServerSourceGateway;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
 import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelItems;
 import com.ash.drishtiplatform.framework.server.loads.LoadService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
@@ -113,7 +114,7 @@ public class BiQueryConfiguration {
     }
 
     @Bean
-    public DatasetService datasetService(ItemService bi, QueryService queries, QueryProperties props, Entitlements entitlements, SecurityProperties security, UserService users,
+    public DatasetService datasetService(ModelItems bi, QueryService queries, QueryProperties props, Entitlements entitlements, SecurityProperties security, UserService users,
             AuditLog audit, PackRegistry packs, ReferenceCatalog graph, SourceGateway sources, LoadService loads) {
         DatasetService service = new DatasetService(bi, queries, props, entitlements, security, users, audit, packs, graph, sources);
         loads.onReady(service::onLoad);                                  // a data-load signal rebuilds exactly the date it names

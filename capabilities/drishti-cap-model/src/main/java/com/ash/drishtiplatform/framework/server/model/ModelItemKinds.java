@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.items;
+package com.ash.drishtiplatform.framework.server.model;
 
 import com.ash.drishtiplatform.framework.server.items.ItemKinds;
 

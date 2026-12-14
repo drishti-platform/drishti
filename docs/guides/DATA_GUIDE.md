@@ -1081,7 +1081,7 @@ Which definition wins (the file, then the pack's or module's template) is
 | in Iceberg tables behind a catalog (REST, Glue, AWS S3 Tables) | `iceberg` | the same at scale on Iceberg | [iceberg](../../plugins/drishti-plugin-iceberg/README.md) |
 | in Iceberg tables other engines write (Spark, Flink, Trino, Glue), read-only | `iceberg-external` | reading an existing lakehouse in its own layout | [iceberg-external](../../plugins/drishti-plugin-iceberg-external/README.md) |
 | in an existing database schema, with your own SQL | `jdbc` query mode | one SQL statement per kind; `:asOf` makes it dated | [jdbc](../../plugins/drishti-plugin-jdbc/README.md#query-mode-the-queries) |
-| in PostgreSQL loaded for Drishti | `jdbc` table mode | every kind of a domain in one table, partitioned by month | [jdbc](../../plugins/drishti-plugin-jdbc/README.md) |
+| in PostgreSQL loaded for Drishti | `postgres` (a lake) | one table per table in a schema, partitioned by business date, written by the Lake loader | [lake guide, section 2.8](DATA_LAKE_GUIDE.md) |
 | in DuckDB | `duckdb` | a dataset in one embedded file, one machine | [duckdb](../../plugins/drishti-plugin-duckdb/README.md) |
 | in MongoDB | `mongodb` | a document per entity per day, read as columns | [mongodb](../../plugins/drishti-plugin-mongodb/README.md) |
 | in Redis | `redis` | a million rows a day in memory, TTL retention | [redis](../../plugins/drishti-plugin-redis/README.md) |

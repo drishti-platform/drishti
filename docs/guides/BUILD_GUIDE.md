@@ -3897,11 +3897,11 @@ connectors:
   site-rates-db:
     plugin: jdbc
     kinds: [fx-spot]
-    settings:                                                # table mode; see the jdbc connector's page
+    settings:                                                # your own SQL (query mode); see the jdbc connector's page
       url: ${SITE_RATES_JDBC_URL}                            # e.g. jdbc:postgresql://db:5432/rates
       user: ${SITE_RATES_DB_USER}
       password: ${SITE_RATES_DB_PASSWORD}
-      table: rates.entities                                  # (kind, id, business_date, doc jsonb)
+      query.fx-spot: select doc::text as json from rates.entities where kind = 'fx-spot' and id = :id   # the document is the column json
 routes:
   fx-spot: site-rates-db                                    # replaces market_data's route
 ```

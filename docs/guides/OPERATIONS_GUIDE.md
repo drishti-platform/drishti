@@ -2114,7 +2114,7 @@ server.
 | Kafka disk cache | every live message of the day, on local disk (RocksDB, LZ4, oldest files dropped first), one folder per connector | `disk-cache.max-gb` (10), cleared every night at `disk-cache.reset-at` (02:00 New York), `disk-cache.dir` |
 | ActiveMQ / RabbitMQ connectors | recent documents; the latest document of every entity on disk (RocksDB, level compaction), synced per `state.durability` (`sync` default, `wal`, `none`); a message it cannot keep is not acknowledged and comes again | `cache-mb` (128); `state.max-gb` (10) under `state.dir` (`./data/state/<connector>`); past it `state.when-full: evict-oldest` (logged, counted in `evicted`) or `warn` |
 | Aerospike connector | the kinds' dates, the ids, days of promoted bins | `columns-cache-mb` (1024), kept `columns-seconds` (300) |
-| PostgreSQL (JDBC table mode) | nothing: every read is a query | `pool-size` (20) |
+| PostgreSQL (a lake, or JDBC query mode) | nothing: every read is a query | `pool-size` (20) |
 | Engine | layouts, shape fingerprints, compiled expressions | `drishti.engine.layout-cache-size` (10,000), `fingerprint-cache-size` (100,000), `drishti.rachana.expression-cache-size` (10,000) |
 | Live views | the current document of each watched entity | `drishti.live.max-streams` (20,000) |
 

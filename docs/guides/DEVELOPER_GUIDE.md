@@ -117,7 +117,7 @@ them, so they are on its class path; each starts only when enabled or used by a 
 | Module | Plugin name | Reads | Extra internal dependency |
 |---|---|---|---|
 | `drishti-connectors` | `demo`, `file`, `rest`, `feed`, `news`, `yfinance` | The built-in light connectors: the enabled packs' `samples/` with random-walk ticks ([demo](../connectors/types/demo/README.md)); JSON or JSON Lines documents in a folder, dated by folder ([file](../connectors/types/file/README.md)); an HTTP/JSON service ([rest](../connectors/types/rest/README.md)); public feeds: NY Fed SOFR, ECB €STR and FX, US Treasury, FRED ([feed](../connectors/types/feed/README.md)); headlines for a named entity from Google News RSS ([news](../connectors/types/news/README.md)); a quote and price history from Yahoo Finance ([yfinance](../connectors/types/yfinance/README.md)) | `drishti-common` |
-| `drishti-plugin-jdbc` | `jdbc` | A database by query, or the PostgreSQL entity-table mode | — |
+| `drishti-plugin-jdbc` | `jdbc` | A database by your own SQL (query mode) and its write commands | — |
 | `drishti-plugin-delta` | `delta` | Delta Lake tables through Delta Kernel (no Spark), with time travel; through Drishti Lake's Delta reader (no Hadoop); the demo lakes and every shipped pack's store | `drishti-lake-host` |
 | `drishti-plugin-aerospike` | `aerospike` | A set per data domain: a record per entity per business date with promoted bins, an index record per entity, a record per kind (`AerospikeLayout`); `AerospikeLoader` writes it | — |
 | `drishti-plugin-cassandra` | `cassandra` | Apache Cassandra, ScyllaDB, Astra: a keyspace per data domain, a partition per business day, generation and bucket keyed by id, `entity_days` and `kind_days` (`CassandraLayout`); `CassandraLoader` writes it, a day under a new generation | — |
@@ -1925,7 +1925,7 @@ the state more than once. Examples: `ReferenceCatalog`, `SearchProperties`, `Rol
 | Unit | every module, `src/test/java` | JUnit 5 and AssertJ, plain constructors, no Spring | `DataNodeTest`, `ShapeFingerprinterTest`, `SearchQueryTest`, `DocumentDiffTest`, `FormatsTest`, `SutraParserTest`, `IdColumnTest` |
 | Property-based | `drishti-rachana`, `drishti-engine` | plain JUnit 5 `@ParameterizedTest` over seeded generators (`SplittableRandom`/`Random`, base seed overridable with `-Ddrishti.test.seed`); failures print the case index, seed and input, with a greedy shrink | `ElTest` (random arithmetic), `ShapePropertyTest` |
 | Concurrency | api, engine, identity, server | many threads on one object, then invariants | `HitIndexConcurrencyTest`, `TopicHubTest`, `UserServiceConcurrencyTest`, `LiveStreamSlotsTest` |
-| Contract | `drishti-testkit` and subclasses | one abstract test class, one subclass per implementation | `DatedSourceContract` (Delta, Delta on S3, PostgreSQL table mode, Aerospike, Cassandra, ScyllaDB), `MessageSourceContract` and `BrokerOutage` (ActiveMQ, RabbitMQ), `IdentityStoreContract` (SQLite, PostgreSQL) |
+| Contract | `drishti-testkit` and subclasses | one abstract test class, one subclass per implementation | `DatedSourceContract` (Delta, Delta on S3, PostgreSQL query mode, Aerospike, Cassandra, ScyllaDB), `MessageSourceContract` and `BrokerOutage` (ActiveMQ, RabbitMQ), `IdentityStoreContract` (SQLite, PostgreSQL) |
 | Spring and HTTP | `drishti-server` | `@SpringBootTest` + `@AutoConfigureMockMvc`, properties set per test class | `ApiTest`, `SecurityTest`, `SingleSignOnTest`, `IdentityApiTest`, `WorkspaceApiTest`, `StructuredSearchTest`, `LiveTest` |
 | Whole pipeline | `drishti-server` | `ViewPipeline` from the context, real packs | `ViewPipelineTest`, `SamplePacksTest`, `ImperfectDataTest`, `BusinessDateTest` |
 | Multi-source kinds | engine, server | the union of connectors, read, searched and aggregated as one | `UnionConnectorsTest`, `UnionTableTest` |
@@ -2177,7 +2177,7 @@ came from.
 #### Dated and undated; snapshot and effective
 
 A **dated** connector keeps history: ask it for 29 September and it answers with the data for 29 September. Delta
-Lake, the database table mode, Aerospike, dated folders on disk or in S3, and the public feeds are dated. An
+Lake (Delta, Iceberg, PostgreSQL), Aerospike, dated folders on disk or in S3, and the public feeds are dated. An
 **undated** connector only knows "now": a REST service, a Kafka topic, a message queue.
 
 Dated stores keep each kind in one of two ways:
@@ -2323,8 +2323,8 @@ settings:
 ```
 
 with `drishti.sources.routes.economy: recent-files` in the site configuration (or a pack's `routes:`). Other plugins follow the same
-shape: a Delta connector on S3 (`root: s3a://…`, `s3.endpoint`, `s3.access-key: ${LAKE_ACCESS_KEY}`), a JDBC connector in table mode
-(`url`, `user`, `password: ${PG_PASSWORD}`, `table: orders.entities`) or in query mode (`query.<kind>` and `ids.<kind>` SQL), a Kafka
+shape: a Delta connector on S3 (`root: s3a://…`, `s3.endpoint`, `s3.access-key: ${LAKE_ACCESS_KEY}`), a PostgreSQL lake (`plugin: postgres`, `lake: orders`) or a JDBC connector in query mode
+(`url`, `user`, `password: ${PG_PASSWORD}`, `query.<kind>` and `ids.<kind>` SQL), a Kafka
 connector in `mode: ticks` (it only pushes changes to open views; the documents come from the dated stores) or `mode: state`.
 
 Which of them answers a read is decided as in [How a request picks a connector](#how-a-request-picks-a-connector):
@@ -2365,7 +2365,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | JSON or CSV files dropped in a folder by a nightly job | [`file`](DATA_GUIDE.md#82-which-connector) | no infrastructure; one folder per business date gives history | search sees new files after `rescan-seconds`; no live updates |
 | behind an in-house HTTP/JSON API, one entity per GET | [`rest`](DATA_GUIDE.md#82-which-connector) | uses the API the owning system already has | undated, no search, no reverse lookups; every view is a request to that service |
 | in an existing database schema | [`jdbc` query mode](DATA_GUIDE.md#82-which-connector) | one SQL statement per kind; your tables stay as they are | no search or reverse lookups; you write the SQL for dates |
-| loaded by you into PostgreSQL for Drishti | [`jdbc` table mode](DATA_GUIDE.md#82-which-connector) | one table per data domain, dated, search and reverse lookups from SQL | you run the load; size the indexes |
+| loaded by you into PostgreSQL for Drishti | [`postgres` lake](DATA_LAKE_GUIDE.md#28-a-postgresql-lake) | one table per table of a schema, dated, loaded by the Lake loader | you run the load; size the database |
 | in a data lake (Delta Lake on disk, S3, MinIO) | [`delta`](DATA_GUIDE.md#82-which-connector) | the shipped default; years of history, *known at* time travel, search, reverse lookups, no Spark | partitions by `business_date`; keep it bounded with `drishti.py lake maintain` |
 | in Aerospike | [`aerospike`](DATA_GUIDE.md#82-which-connector) | sub-millisecond key reads (two per view), millions of entities a day, retention by record TTL | searches and reverse lookups need the pack's promoted fields (`layout`) |
 | on Kafka topics (latest state per entity) | [`kafka`](DATA_GUIDE.md#82-which-connector) | live views that tick; the topic is the state | undated: pair it with a lake for history |
@@ -2386,7 +2386,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | `rest` | no | no | no | no | — | — |
 | `news`, `yfinance` | no (computed now) | no | only names or symbols already asked for | no | — | a bounded in-memory cache |
 | `jdbc` query mode | when a query uses `:asOf` | no | no | no | a small pool | — |
-| `jdbc` table mode | yes (`snapshot`/`effective`) | no | yes | yes | a small pool | — |
+| `postgres` lake | yes (`snapshot`/`effective`) | no | yes | yes | the lake's pool | — |
 | `delta` | yes (`snapshot`/`effective`, *known at*) | no | yes | yes | — | read cache in memory |
 | `aerospike` | yes (`snapshot`/`effective`) | no | yes | yes, from promoted bins (`reverse-index`) | cluster client | promoted bins cached in memory |
 | `iceberg` | yes (`snapshot`/`effective`, *known at*) | no | yes | yes, from promoted columns | — | read cache in memory |
@@ -2399,7 +2399,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | `feed` | yes, recent history | no | yes | no | — | — |
 | `derived` | yes, wherever its members have it | no | yes | no | — | computations cached per date |
 
-**For BI datasets** the `delta`, `duckdb`, `jdbc` (table mode) and `file` connectors implement `scan` over their promoted columns, and `duckdb` and `jdbc` (table mode) expose a `sqlTarget` for `direct` tables
+**For BI datasets** the `delta`, `postgres`, `duckdb` and `file` connectors implement `scan` over their promoted columns, and `duckdb` exposes a `sqlTarget` for `direct` tables
 ([Bulk reads for BI](#bulk-reads-for-bi-scan-and-sqltarget)); every other connector is read record by record, with a warning that a large table will be slow.
 
 **Rules of thumb.**
@@ -2408,7 +2408,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
   connector per pack, and a Kafka connector where a pack reads a live stream (off until switched on). See
   [Combining connectors](DATA_GUIDE.md#84-combining-connectors).
 - **Reverse lookups** (the *Linked entities* panel, impact analysis with F8) need a connector that indexes references:
-  Delta Lake, PostgreSQL table mode, Aerospike, or the demo samples.
+  Delta Lake, a PostgreSQL lake, Aerospike, or the demo samples.
 - **Cost.** `rest` and `jdbc` query mode put one request on your system per view opened (plus linked entities).
   Delta Lake, S3 and Aerospike read from storage Drishti does not load. Kafka, ActiveMQ and RabbitMQ read everything
   that arrives, whether or not anyone is looking.
@@ -2646,7 +2646,7 @@ that list the kind are then marked `partial: true` with that reason, instead of 
 
 #### `columnar(kind)` and `columns(kind, paths, asOf)`: promoted fields as columns
 
-For stores that keep a pack's promoted fields beside the document (Delta, PostgreSQL table mode, DuckDB, Redis,
+For stores that keep a pack's promoted fields beside the document (Delta, a PostgreSQL lake, DuckDB, Redis,
 MongoDB, Aerospike, Iceberg). `columnar` lists the document paths held as columns; `columns` returns every entity of
 the kind on the date, column by column (`ColumnSet`: `ids`, `numbers`, `texts`, `mixed`), so searches, pick lists,
 derived kinds and impact analysis read columns instead of documents. Return `Optional.empty()` when you cannot answer

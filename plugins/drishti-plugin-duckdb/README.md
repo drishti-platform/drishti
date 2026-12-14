@@ -55,7 +55,7 @@ doc: plugins/drishti-plugin-duckdb/README.md
 # The duckdb connector
 
 Plugin `duckdb` (`plugins/drishti-plugin-duckdb`): a large dataset in one file on a laptop or a single server, with searches
-over a whole day and no PostgreSQL, Aerospike or lake to run. It mirrors the `jdbc` connector's table mode setting for setting.
+over a whole day and no PostgreSQL, Aerospike or lake to run. Its settings are those the `jdbc` connector's table mode had (which a PostgreSQL lake, the `postgres` plugin, replaced).
 
 ## Build and use
 

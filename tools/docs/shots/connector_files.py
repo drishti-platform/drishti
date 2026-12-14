@@ -71,7 +71,7 @@ def start_servers(work: Path) -> list:
                     "-subj", "/CN=Ledger Root CA"], check=True, capture_output=True)
     (conns / "ledger-db.yaml").write_text(
         f"plugin: jdbc\nkinds: [ledger-entry]\ndescription: The ledger database (down on purpose)\nsettings:\n  url: jdbc:postgresql://127.0.0.1:{DEAD_DB}/ledger\n  user: drishti\n"
-        "  password: ${LEDGER_DB_PASSWORD}\n  table: ledger.entities\n  tls:\n    enabled: true\n    ca-file: " + str(ca) + "\n"
+        "  password: ${LEDGER_DB_PASSWORD}\n  query.ledger-entry: \"select doc::text as json from ledger.entities where id = :id\"\n  tls:\n    enabled: true\n    ca-file: " + str(ca) + "\n"
         "    truststore-password: ${LEDGER_TRUSTSTORE_PASSWORD}\n", encoding="utf-8")
     # an edited trade-murex (no template stamp): its file-rows changed by hand (a conflict, Use the pack's value) and NOTIONAL and
     # INDEX_NAME missing from its layout (added at start, keeping the edit)

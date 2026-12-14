@@ -51,7 +51,7 @@ def site_config(work: Path) -> str:
       desk-db:
         plugin: jdbc
         kinds: [desk-position]
-        settings: {{ url: "jdbc:postgresql://127.0.0.1:{DEAD_DB}/desk", user: drishti, password: none, table: desk.entities }}
+        settings: {{ url: "jdbc:postgresql://127.0.0.1:{DEAD_DB}/desk", user: drishti, password: none, "query.desk-position": "select doc::text as json from desk.entities where id = :id" }}
       desk-ticks:
         plugin: kafka
         kinds: [quote]

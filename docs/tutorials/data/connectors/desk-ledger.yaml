@@ -20,7 +20,7 @@ description: The desk ledger database (a pretend one, nothing listens here)
 settings:
   url: jdbc:postgresql://127.0.0.1:59997/desk_ledger
   user: drishti_reader
-  table: ledger.entities
+  query.ledger-entry: "select doc::text as json from ledger.entities where id = :id"
   pool-size: 5
   pool-connection-timeout: 5s
   tls:

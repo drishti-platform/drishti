@@ -92,7 +92,7 @@ def test_index_lists_every_example():
     for p in NOTEBOOKS + [EXAMPLES.joinpath("java", "ReadKindAndVarPnl.java"), EXAMPLES.joinpath("java", "JdbcFlightSql.java"),
                           EXAMPLES.joinpath("excel", "flight_to_excel.py")]:
         assert p.relative_to(EXAMPLES).as_posix() in index, p
-    assert "C#/.NET, R and Go" in index.split("## Later", 1)[1]
+    assert "## Later" not in index   # customer docs name no future plans (docs read 9047779845)
 
 
 def test_example_sources_parse():

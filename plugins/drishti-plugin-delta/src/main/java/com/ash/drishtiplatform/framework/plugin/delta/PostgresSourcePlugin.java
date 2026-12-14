@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.plugin.delta;
 
 import com.ash.drishtiplatform.api.SqlTarget;
-import com.ash.drishtiplatform.lake.postgres.PgPushdown;
+import com.ash.drishtiplatform.lake.read.SqlRelation;
 import com.ash.drishtiplatform.lake.read.TableSnapshot;
 import java.util.Optional;
 
@@ -37,16 +37,16 @@ public final class PostgresSourcePlugin extends DeltaSourcePlugin {
 
     /**
      * Aggregate pushdown: a {@code direct} table of the analytic engine is compiled to one SELECT that PostgreSQL runs over the table version's
-     * live rows ({@link PgPushdown}: the segments the log lists, the newest copy of an id, text in byte order), not read row by row into the engine.
+     * live rows ({@code SqlRelation}: the segments the log lists, the newest copy of an id, text in byte order), not read row by row into the engine.
      */
     @Override
     public Optional<SqlTarget> sqlTarget() {
         return Optional.of(target);
     }
 
-    private PgPushdown pushdown(String kind) {
+    private SqlRelation pushdown(String kind) {
         Optional<TableSnapshot> l = readableLayout(kind, null);
-        return l.flatMap(PgPushdown::of).orElse(null);
+        return l.flatMap(TableSnapshot::sqlRelation).filter(r -> r.dialect().equals("postgresql")).orElse(null);
     }
 
     private final class LakeSql implements SqlTarget {
@@ -57,14 +57,14 @@ public final class PostgresSourcePlugin extends DeltaSourcePlugin {
 
         @Override
         public Relation relation(String kind) {
-            PgPushdown p = pushdown(kind);
+            SqlRelation p = pushdown(kind);
             return p == null ? null : new Relation(p.from(), null, p.dateColumn(), p.idColumn(), p::columnOf);
         }
 
         @Override
         public <T> T with(Work<T> work) throws Exception {
             for (String kind : manifest().kinds()) {
-                PgPushdown p = pushdown(kind);
+                SqlRelation p = pushdown(kind);
                 if (p != null) {
                     return p.with(work::run);
                 }

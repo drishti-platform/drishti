@@ -176,11 +176,11 @@ class ArchitectureRulesTest {
                     "org.apache.parquet..", "org.apache.hadoop..");
 
     private static final java.util.Set<String> LAKE_PUBLIC = java.util.Set.of("com.ash.drishtiplatform.lake", "com.ash.drishtiplatform.lake.config", "com.ash.drishtiplatform.lake.contract",
-            "com.ash.drishtiplatform.lake.inbox", "com.ash.drishtiplatform.lake.load", "com.ash.drishtiplatform.lake.memory", "com.ash.drishtiplatform.lake.memory.store", "com.ash.drishtiplatform.lake.postgres", "com.ash.drishtiplatform.lake.read", "com.ash.drishtiplatform.lake.spi");
+            "com.ash.drishtiplatform.lake.inbox", "com.ash.drishtiplatform.lake.load", "com.ash.drishtiplatform.lake.memory", "com.ash.drishtiplatform.lake.memory.store", "com.ash.drishtiplatform.lake.postgres.connect", "com.ash.drishtiplatform.lake.read", "com.ash.drishtiplatform.lake.spi");
 
     /**
      * Drishti imports only Drishti Lake's public packages (the surface of its java/api-surface.txt: com.ash.drishtiplatform.lake, config, contract, inbox, load,
-     * memory, memory.store, postgres, read, spi; the test kit com.ash.drishtiplatform.lake.tck is test support). A Lake release can change anything else with no surface diff.
+     * memory, memory.store, postgres.connect, read, spi; the test kit com.ash.drishtiplatform.lake.tck is test support). A Lake release can change anything else with no surface diff.
      * No exceptions: a host writes rows through the loader (LakeLoad, here LakeRowsLoad), reads files beside the tables through LakeStorage, and maps a
      * failed read from LakeException with LakeError.UNREADABLE.
      */

@@ -39,9 +39,9 @@ final class JdbcPool {
         return create(name, settings, url, connectionProperties, null);
     }
 
-    /** As above; {@code postgres} (Drishti Lake's {@code PgConnect}, null for another driver) opens the connections of a PostgreSQL url. */
+    /** As above; {@code postgres} (Drishti Lake's {@code PostgresDatabase}, null for another driver) opens the connections of a PostgreSQL url. */
     static ResourcePool<Connection> create(String name, PoolSettings settings, String url, Properties connectionProperties,
-            com.ash.drishtiplatform.lake.postgres.PgConnect postgres) {
+            com.ash.drishtiplatform.lake.postgres.connect.PostgresDatabase postgres) {
         return new ResourcePool<>(name, "jdbc", settings, new Opener(url, connectionProperties, settings, postgres));
     }
 
@@ -53,9 +53,9 @@ final class JdbcPool {
         private final String url;
         private final Properties properties;
         private final long statementTimeoutMillis;
-        private final com.ash.drishtiplatform.lake.postgres.PgConnect postgres;
+        private final com.ash.drishtiplatform.lake.postgres.connect.PostgresDatabase postgres;
 
-        Opener(String url, Properties properties, PoolSettings settings, com.ash.drishtiplatform.lake.postgres.PgConnect postgres) {
+        Opener(String url, Properties properties, PoolSettings settings, com.ash.drishtiplatform.lake.postgres.connect.PostgresDatabase postgres) {
             this.url = url;
             this.properties = properties;
             this.postgres = postgres;

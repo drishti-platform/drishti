@@ -127,17 +127,17 @@ class PostgresTlsTest {
 
     private static final java.util.function.Function<String, String> ENV = System::getenv;
 
-    private static com.ash.drishtiplatform.lake.postgres.PgConnect connect(Map<String, String> given) {
+    private static com.ash.drishtiplatform.lake.postgres.connect.PostgresDatabase connect(Map<String, String> given) {
         Map<String, String> m = new LinkedHashMap<>(given);
         m.putIfAbsent("url", "jdbc:postgresql://h/db");
-        return com.ash.drishtiplatform.lake.postgres.PgConnect.of(com.ash.drishtiplatform.lake.postgres.PgConnect.connectorSettings(m, ENV), ENV);
+        return com.ash.drishtiplatform.lake.postgres.connect.PostgresDatabase.of(m, ENV);
     }
 
     @Test
     void otherDriversAreToldWhereTheirTlsOptionsGo() {
         assertThatThrownBy(() -> JdbcTls.check(Map.of("tls.enabled", "true"), "jdbc:mysql://h/db"))
                 .isInstanceOf(TlsException.class).hasMessageContaining("only mapped for jdbc:postgresql").hasMessageContaining("sslMode=VERIFY_IDENTITY");
-        JdbcTls.check(Map.of("tls.enabled", "true"), "jdbc:postgresql://h/db");                 // PostgreSQL's go through PgConnect
+        JdbcTls.check(Map.of("tls.enabled", "true"), "jdbc:postgresql://h/db");                 // PostgreSQL's go through PostgresDatabase
         JdbcTls.check(Map.of(), "jdbc:mysql://h/db");
     }
 

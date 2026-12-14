@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * TLS for the JDBC connector. {@code jdbc:postgresql://} is connected through Drishti Lake's {@code PgConnect}, which maps the shared
+ * TLS for the JDBC connector. {@code jdbc:postgresql://} is connected through Drishti Lake's {@code PostgresDatabase}, which maps the shared
  * {@code tls.*} settings ({@link TlsSettings}) onto the driver (the one place that does); the other drivers have their own options and no hook for a shared
  * context, so {@code tls.*} against them is a start-up error that says where their settings go (the URL), see
  * {@code plugins/drishti-plugin-jdbc/README.md}.

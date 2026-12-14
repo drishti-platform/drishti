@@ -15,20 +15,20 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelRuntime;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelSources;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.SqlCompiler;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelRuntime;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelSources;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import java.time.LocalDate;
 
@@ -68,12 +68,12 @@ public final class ModelRuntimeImpl implements ModelRuntime {
     }
 
     @Override
-    public QueryResult queryItem(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
+    public QueryResult queryItem(Principal p, ItemStore.Item item, ModelQuery q, boolean explain) {
         return datasets.queryItem(p, item, q, explain);
     }
 
     @Override
-    public QueryResult queryWith(Principal p, BiStore.Item item, Dataset ds, String salt, ModelQuery q, boolean explain) {
+    public QueryResult queryWith(Principal p, ItemStore.Item item, Dataset ds, String salt, ModelQuery q, boolean explain) {
         return datasets.queryWith(p, item, ds, salt, q, explain);
     }
 

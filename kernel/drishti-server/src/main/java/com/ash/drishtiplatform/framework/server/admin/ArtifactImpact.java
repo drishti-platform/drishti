@@ -19,13 +19,13 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.EmbedAppStore;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.identity.collab.Share;
 import com.ash.drishtiplatform.framework.identity.collab.ShareStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
 import com.ash.drishtiplatform.framework.server.connectors.ConnectorManager;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -89,13 +89,13 @@ public final class ArtifactImpact implements com.ash.drishtiplatform.framework.s
 
     private final PackRegistry packs;
     private final ConnectorManager connectors;
-    private final BiFolder folder;
-    private final BiStore bi;
+    private final ItemFolder folder;
+    private final ItemStore bi;
     private final PreferenceStore prefs;
     private final ObjectProvider<EmbedAppStore> embeds;
     private final ObjectProvider<ShareStore> shares;
 
-    public ArtifactImpact(PackRegistry packs, ConnectorManager connectors, BiFolder folder, BiStore bi, PreferenceStore prefs,
+    public ArtifactImpact(PackRegistry packs, ConnectorManager connectors, ItemFolder folder, ItemStore bi, PreferenceStore prefs,
             ObjectProvider<EmbedAppStore> embeds, ObjectProvider<ShareStore> shares) {
         this.packs = packs;
         this.connectors = connectors;
@@ -415,18 +415,18 @@ public final class ArtifactImpact implements com.ash.drishtiplatform.framework.s
 
     private List<BiRow> biRows() {
         List<BiRow> out = new ArrayList<>();
-        for (BiStore.Item i : folder.allItems()) {
+        for (ItemStore.Item i : folder.allItems()) {
             out.add(row(i, true));
         }
-        for (BiStore.Item i : bi.items()) {
-            if (!BiFolder.isShipped(i.id())) {
+        for (ItemStore.Item i : bi.items()) {
+            if (!ItemFolder.isShipped(i.id())) {
                 out.add(row(i, false));
             }
         }
         return out;
     }
 
-    private static BiRow row(BiStore.Item i, boolean shipped) {
+    private static BiRow row(ItemStore.Item i, boolean shipped) {
         String name = shipped ? i.id().substring(i.id().lastIndexOf(':') + 1) : i.title();
         return new BiRow(i.id(), i.kind(), name, shipped ? "" : i.owner(), shipped, i.isPublished(), BiBodies.pairs(YAML, i.body(), i.kind()));
     }

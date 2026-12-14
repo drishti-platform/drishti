@@ -18,12 +18,12 @@ package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
-import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.model.mq.MqParser;
+import com.ash.drishtiplatform.framework.server.model.mq.SecuritySignature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Duration;
@@ -138,7 +138,7 @@ public final class RunSharing {
         try {
             mq.validate(recipient, q);
         } catch (RuntimeException e) {
-            String code = e instanceof DrishtiException d ? d.errorCode().code() : e instanceof com.ash.drishtiplatform.framework.server.bi.mq.MqException m && !m.problems().isEmpty()
+            String code = e instanceof DrishtiException d ? d.errorCode().code() : e instanceof com.ash.drishtiplatform.framework.server.model.mq.MqException m && !m.problems().isEmpty()
                     ? m.problems().get(0).code() : "invalid";
             return new Decision(Mode.RECOMPUTED, Set.of(), "the question does not validate as the recipient (" + code + ")");
         }

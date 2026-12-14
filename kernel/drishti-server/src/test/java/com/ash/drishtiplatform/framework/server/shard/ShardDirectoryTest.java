@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The owners of fixed keys, pinned (i9f W03 M7): {@link ShardDirectory} moved from {@code bi.mq} to {@code shard} and hashes with
+ * The owners of fixed keys, pinned (i9f W03 M7): {@link ShardDirectory} moved from {@code model.mq} to {@code shard} and hashes with
  * {@code Hashes.sha256Hex} where it called {@code SecuritySignature.sha}, which did only that. The weights below are the first 15 hex digits of
  * SHA-256 of {@code node|key}, computed outside Java, so every node of a mixed-version cluster still agrees on every owner.
  */

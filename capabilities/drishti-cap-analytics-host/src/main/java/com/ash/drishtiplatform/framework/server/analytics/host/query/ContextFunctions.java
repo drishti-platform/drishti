@@ -15,14 +15,14 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.engines.analytics.context.FilterContext;
-import com.ash.drishtiplatform.engines.analytics.context.Periods;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.engines.analytics.context.FilterContext;
+import com.ash.drishtiplatform.engines.analytics.context.Periods;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
 import com.ash.drishtiplatform.rachana.el.DatePartFunctions;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -83,7 +83,7 @@ final class ContextFunctions {
             case "sum_by", "min_by", "max_by" -> {
                 Node.Call by = Node.keyword(c, "by");
                 if ("sum_by".equals(f) && agg instanceof Node.MeasureRef m && Contexts.notAdditive(e.dataset(), m.name())) {
-                    throw new DrishtiException(ErrorCode.MQ_CONTEXT, "DRS-9127 '" + m.name() + "' does not add across " + (by == null ? "groups" : com.ash.drishtiplatform.framework.server.bi.dataset.NodeText.print(by))
+                    throw new DrishtiException(ErrorCode.MQ_CONTEXT, "DRS-9127 '" + m.name() + "' does not add across " + (by == null ? "groups" : com.ash.drishtiplatform.framework.server.model.dataset.NodeText.print(by))
                             + ": it may be iterated (max_by, min_by, avg_by) but never summed");
                 }
                 yield contexts(e, f).iterate(f.substring(0, 3), kept(agg, e), by == null ? List.of() : by.args());

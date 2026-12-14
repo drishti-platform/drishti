@@ -15,22 +15,22 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
-import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
-import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
-import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.api.SqlTarget;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Rollups;
+import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.model.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.model.dataset.Rollups;
+import com.ash.drishtiplatform.framework.server.model.dataset.TableRules;
+import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.sql.PreparedStatement;
@@ -501,7 +501,7 @@ public final class QueryService implements AutoCloseable {
         // the owner scope first (TableScope): an answer over a personal table is its reader's alone and never lands in a key another reader can make
         String scope;
         try {
-            scope = com.ash.drishtiplatform.framework.server.bi.mq.DatasetScope.of(ds.dataset(), who.user()).key();
+            scope = com.ash.drishtiplatform.framework.server.model.mq.DatasetScope.of(ds.dataset(), who.user()).key();
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.TABLE_READ, "a personal table is read only by its signed-in owner");
         }
@@ -848,7 +848,7 @@ public final class QueryService implements AutoCloseable {
             Map<String, String> have = Layers.componentColumns(d, r);
             boolean ok = true;
             for (String m : plan.measureNames()) {
-                Map<String, com.ash.drishtiplatform.framework.server.bi.dataset.Node.Call> need = Rollups.components(d, d.measures().get(m), table);
+                Map<String, com.ash.drishtiplatform.framework.server.model.dataset.Node.Call> need = Rollups.components(d, d.measures().get(m), table);
                 if (need == null || !have.keySet().containsAll(need.keySet())) {
                     ok = false;
                     break;

@@ -39,7 +39,7 @@ packages:
   # Banking's one test package named bi (BiLiveApiTest); guard 1 covers all four repositories
   - { old: com.ash.drishtiplatform.banking.server.bi, new: com.ash.drishtiplatform.banking.server.rupaka, note: "JUDGEMENT: the test follows the product it tests (Rupaka live API)" }
   # test-only packages (drishti-server tests): they follow the class under test
-  - { old: com.ash.drishtiplatform.framework.server.bi.engine,    new: com.ash.drishtiplatform.framework.server.analytics.host.engine,    note: "test-only; tests the analytics host query engine (QueryEngineTest ...)" }
+  - { old: com.ash.drishtiplatform.framework.server.bi.engine,    new: com.ash.drishtiplatform.framework.server.analytics.host.query,    note: "test-only; tests the analytics host query engine (QueryEngineTest ...)" }
   - { old: com.ash.drishtiplatform.framework.server.bi.plan,      new: com.ash.drishtiplatform.framework.server.analytics.host.plan,      note: "test-only; OptimiserPropertyTest tests analytics.host.plan" }
   - { old: com.ash.drishtiplatform.framework.server.bi.transform, new: com.ash.drishtiplatform.framework.server.analytics.host.transform, note: "test-only; TransformServiceTest tests analytics.host.transform" }
   - { old: com.ash.drishtiplatform.framework.server.bi.pivot,     new: com.ash.drishtiplatform.framework.server.model.mq,                 note: "test-only; JUDGEMENT: BiMeasuresTest tests model.mq.BiMeasures" }
@@ -91,7 +91,6 @@ classes:
   - { old: com.ash.drishtiplatform.framework.server.bi.runs.RunSuggestionsTest,    new: com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSuggestionsTest }
   - { old: com.ash.drishtiplatform.framework.server.bi.runs.RunsContractTest,      new: com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsContractTest }
   - { old: com.ash.drishtiplatform.framework.server.bi.runs.StatementReplayTest,   new: com.ash.drishtiplatform.framework.server.analytics.host.runs.StatementReplayTest }
-  - { old: com.ash.drishtiplatform.framework.server.bi.expr.ShippedInRachanaTest,  new: com.ash.drishtiplatform.framework.server.analytics.items.expr.ShippedInRachanaTest }
 keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2); every old name is refused at start
   server:
     - { old: drishti.bi.admission.wait, kind: metric, new: kept, note: "micrometer meter name (wire, kept)" }
@@ -327,7 +326,7 @@ allowlist:   # stored and wire names that STAY (decisions 3 and 4). `bi-renames.
     - { name: "browser-storage keys drishti.bi.lastWorkspace, drishti.bi.designer.hideFilters, drishti.bi.catalogue.tab.*, drishti.bi.studio.{tabs,rail,dock}", why: "stored in the user's browser" }
     - { name: "CLI words (drishti.py bi ...)", why: "wire (decision 4)" }
     - { name: "console call ids bi.datasets, bi.model, bi.query, bi.search, bi.go, bi.tabs", why: "wire (not settings)" }
-  check_skip_paths: [checksums/, CHANGELOG.md, RELEASE_NOTES.md, tools/bi_names/, docs/archive/, tools/dev/asset_prefix_map.yaml]
+  check_skip_paths: [checksums/, CHANGELOG.md, RELEASE_NOTES.md, tools/bi_names/, docs/archive/, tools/dev/asset_prefix_map.yaml, tests/DECISIONS.tsv, tests/FRAMEWORK_REMOVALS.txt]
 persisted_class_names:   # class names found inside stored data (JSON type hints, run records)
   found: []
   searched: "JsonTypeInfo / Id.CLASS / default typing / Class.forName / ObjectInputStream / getClass().getName() in cap-model, cap-analytics-items, cap-analytics-host, kernel-identity; old fqcns in non-Java files of the four repositories (only CHANGELOG.md, ARCHITECTURE.md and Rupaka's kernel-internals.txt, a package list)"

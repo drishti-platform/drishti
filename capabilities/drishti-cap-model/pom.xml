@@ -16,7 +16,7 @@
   </parent>
   <artifactId>drishti-cap-model</artifactId>
   <name>drishti-cap-model</name>
-  <description>Capability model (i10 W4): the model layer, with no BI in it. Models, datasets, the checker, the catalogue, implicit models, roles and the model-query compiler: the sub-packages bi.mq, bi.layer, bi.dataset, bi.model and bi.expr of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, lake-access. What it needs of BI comes through its ports (ModelItems, ReportModels, ModelRuntime, QueryPlanCheck); ModelCapabilityImportsNoBiTest holds it to that. No auto-configuration: the wiring is the server's MqConfiguration.</description>
+  <description>Capability model (i10 W4): the model layer, with no BI in it. Models, datasets, the checker, the catalogue, implicit models, roles and the model-query compiler: the package model and its sub-packages mq, layer, dataset and expr of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, lake-access. What it needs of BI comes through its ports (ModelItems, ReportModels, ModelRuntime, QueryPlanCheck); ModelCapabilityImportsNoBiTest holds it to that. No auto-configuration: the wiring is the server's MqConfiguration.</description>
   <dependencies>
     <!-- capabilities below -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>

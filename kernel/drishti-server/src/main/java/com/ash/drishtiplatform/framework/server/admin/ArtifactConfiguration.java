@@ -18,15 +18,15 @@ package com.ash.drishtiplatform.framework.server.admin;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.EmbedAppStore;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.identity.collab.ShareStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.packs.PackPaths;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
+import com.ash.drishtiplatform.framework.server.connectors.ConnectorManager;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
+import com.ash.drishtiplatform.framework.server.items.ItemProperties;
 import com.ash.drishtiplatform.framework.server.lifecycle.PackOverlay;
 import com.ash.drishtiplatform.framework.server.lifecycle.PackReloader;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
-import com.ash.drishtiplatform.framework.server.bi.BiProperties;
-import com.ash.drishtiplatform.framework.server.connectors.ConnectorManager;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -53,7 +53,7 @@ public class ArtifactConfiguration {
     private static final Logger LOG = LoggerFactory.getLogger(ArtifactConfiguration.class);
 
     @Bean
-    public ArtifactPaths artifactPaths(ConfigurableEnvironment env, ConnectorManager connectors, BiProperties bi) {
+    public ArtifactPaths artifactPaths(ConfigurableEnvironment env, ConnectorManager connectors, ItemProperties bi) {
         return new ArtifactPaths(Path.of(PackPaths.packsDir(env)), Path.of(PackPaths.installedDir(env)), connectors.files().dir(), Path.of(bi.dir()),
                 PackPaths.resourceDirs(env).get("tables").site(), () -> PackPaths.resolution(env))
                 .withUploads(Path.of(uploadsDir(env), "bi"), Path.of(uploadsDir(env), "tables"))
@@ -73,20 +73,20 @@ public class ArtifactConfiguration {
     }
 
     @Bean
-    public ArtifactImpact artifactImpact(PackRegistry packs, ConnectorManager connectors, BiFolder folder, BiStore bi, PreferenceStore prefs,
+    public ArtifactImpact artifactImpact(PackRegistry packs, ConnectorManager connectors, ItemFolder folder, ItemStore bi, PreferenceStore prefs,
             ObjectProvider<EmbedAppStore> embeds, ObjectProvider<ShareStore> shares) {
         return new ArtifactImpact(packs, connectors, folder, bi, prefs, embeds, shares);
     }
 
     @Bean
     public ArtifactCatalog artifactCatalog(ArtifactPaths paths, PackRegistry packs, PackAccess access, ConfigurableEnvironment env, ConnectorManager connectors,
-            BiFolder folder, AuditLog audit) {
+            ItemFolder folder, AuditLog audit) {
         return new ArtifactCatalog(paths, packs, access, new PackOverlay(Path.of(PackPaths.overlay(env))), connectors, folder, audit);
     }
 
     @Bean
     public ArtifactService artifactService(ArtifactPaths paths, ArtifactArchive archive, ArtifactImpact impact, PackRegistry packs, PackAccess access, PackReloader reloader,
-            ConfigurableEnvironment env, ConnectorManager connectors, BiFolder folder, AuditLog audit) {
+            ConfigurableEnvironment env, ConnectorManager connectors, ItemFolder folder, AuditLog audit) {
         Duration keep = env.getProperty("drishti.admin.uninstalled-keep", Duration.class, Duration.ofDays(30));
         Path hidden = Path.of(env.getProperty("drishti.admin.hidden-bi-file", PackPaths.dataDir(env) + "/admin/bi-hidden.txt"));
         ArtifactService s = new ArtifactService(paths, archive, impact, packs, access, reloader, new PackOverlay(Path.of(PackPaths.overlay(env))), connectors, folder, audit, hidden,

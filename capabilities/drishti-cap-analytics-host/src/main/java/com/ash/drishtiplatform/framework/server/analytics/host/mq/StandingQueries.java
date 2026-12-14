@@ -15,16 +15,16 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
-import com.ash.drishtiplatform.framework.server.shard.ShardDirectory;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.GenerationBus;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.GenerationBus;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.model.mq.MqException;
+import com.ash.drishtiplatform.framework.server.model.mq.MqProperties;
+import com.ash.drishtiplatform.framework.server.shard.ShardDirectory;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

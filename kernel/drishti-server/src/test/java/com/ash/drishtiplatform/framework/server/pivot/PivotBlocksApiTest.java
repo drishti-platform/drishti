@@ -324,9 +324,9 @@ class PivotBlocksApiTest {
         JsonNode j = blocks(r);
         MvcResult res = call(post("/api/v1/pivot/blocks"), r, 200, "application/vnd.apache.arrow.stream");
         assertThat(res.getResponse().getContentType()).startsWith("application/vnd.apache.arrow.stream");
-        com.ash.drishtiplatform.framework.server.bi.engine.ArrowTestReader.Table t = com.ash.drishtiplatform.framework.server.bi.engine.ArrowTestReader.read(res.getResponse().getContentAsByteArray());
+        com.ash.drishtiplatform.framework.server.analytics.host.query.ArrowTestReader.Table t = com.ash.drishtiplatform.framework.server.analytics.host.query.ArrowTestReader.read(res.getResponse().getContentAsByteArray());
         assertThat(t.rows()).isEqualTo(j.path("rows").size());
-        assertThat(com.ash.drishtiplatform.framework.server.bi.engine.ArrowTestReader.metadata(res.getResponse().getContentAsByteArray()).get("drishti.answer"))
+        assertThat(com.ash.drishtiplatform.framework.server.analytics.host.query.ArrowTestReader.metadata(res.getResponse().getContentAsByteArray()).get("drishti.answer"))
                 .contains("\"rowCount\"");
     }
 }

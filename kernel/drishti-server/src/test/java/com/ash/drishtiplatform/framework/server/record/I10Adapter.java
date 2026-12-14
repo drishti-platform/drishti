@@ -15,6 +15,13 @@
  */
 package com.ash.drishtiplatform.framework.server.record;
 
+import com.ash.drishtiplatform.api.analytics.Batch;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.CellSet;
+import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.engines.analytics.cache.StateCache;
 import com.ash.drishtiplatform.engines.analytics.cluster.ClusterRoute;
@@ -24,13 +31,6 @@ import com.ash.drishtiplatform.engines.analytics.formula.FormulaFunction;
 import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.engines.analytics.sql.TabularProvider;
 import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
-import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
-import com.ash.drishtiplatform.api.analytics.Batch;
-import com.ash.drishtiplatform.api.analytics.preview.CellKey;
-import com.ash.drishtiplatform.api.analytics.preview.CellSet;
-import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
-import com.ash.drishtiplatform.api.analytics.preview.PivotView;
-import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -93,7 +93,7 @@ public final class I10Adapter implements RecorderAdapter {
     public Map<String, Object> biParity(Path scratch, int duckThreads) throws Exception {
         System.setProperty("drishti.record.duck-threads", String.valueOf(duckThreads));
         Files.createDirectories(scratch);
-        return com.ash.drishtiplatform.framework.server.bi.engine.BiParityBridge.answers(scratch);
+        return com.ash.drishtiplatform.framework.server.analytics.host.query.BiParityBridge.answers(scratch);
     }
 
     // ---- the pivot host -----------------------------------------------------------------------------------------------------------------

@@ -15,10 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.plan;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.dataset.NodeText;
-import com.ash.drishtiplatform.framework.server.bi.expr.Expressions;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.NodeText;
+import com.ash.drishtiplatform.framework.server.model.expr.Expressions;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;

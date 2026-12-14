@@ -16,17 +16,17 @@
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
-import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
-import com.ash.drishtiplatform.framework.server.bi.dataset.NodeText;
-import com.ash.drishtiplatform.framework.server.bi.expr.Expressions;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.NodeText;
+import com.ash.drishtiplatform.framework.server.model.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.model.dataset.TableRules;
+import com.ash.drishtiplatform.framework.server.model.expr.Expressions;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;

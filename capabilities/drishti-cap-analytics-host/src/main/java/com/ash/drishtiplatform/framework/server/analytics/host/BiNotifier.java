@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.analytics.host;
 
 import com.ash.drishtiplatform.framework.identity.User;
 import com.ash.drishtiplatform.framework.identity.UserService;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.identity.collab.Notice;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.server.collab.InboxHub;
 import com.ash.drishtiplatform.framework.server.collab.InboxService;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
@@ -51,7 +51,7 @@ public final class BiNotifier {
     private final java.util.function.BiPredicate<com.ash.drishtiplatform.api.kernel.security.Principal, String> access;
     private final java.util.function.Predicate<String> reviewerRole;
     private final Entitlements entitlements;
-    private final BiStore store;
+    private final ItemStore store;
 
     /**
      * @param tellPeople whether people are told at all (the governance setting {@code tell-people})
@@ -60,7 +60,7 @@ public final class BiNotifier {
      */
     public BiNotifier(java.util.function.BooleanSupplier tellPeople, InboxService inbox, InboxHub hub, UserService users, Principals principals,
             java.util.function.BiPredicate<com.ash.drishtiplatform.api.kernel.security.Principal, String> access,
-            java.util.function.Predicate<String> reviewerRole, Entitlements entitlements, BiStore store) {
+            java.util.function.Predicate<String> reviewerRole, Entitlements entitlements, ItemStore store) {
         this.tellPeople = tellPeople;
         this.reviewerRole = reviewerRole;
         this.inbox = inbox;
@@ -73,7 +73,7 @@ public final class BiNotifier {
     }
 
     /** Who reviews a proposal: the stewards and the members of its workspace who hold the approve power; never the author. */
-    public Set<String> reviewers(BiStore.Item i, String author) {
+    public Set<String> reviewers(ItemStore.Item i, String author) {
         Set<String> out = new LinkedHashSet<>();
         Set<String> members = new LinkedHashSet<>();
         store.members(i.workspace()).stream().filter(m -> reviewerRole.test(m.role())).forEach(m -> members.add(m.username()));

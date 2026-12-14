@@ -15,23 +15,23 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.Envelope;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.mq.Layered;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelItems;
-import com.ash.drishtiplatform.framework.server.bi.mq.ReportModels;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
-import com.ash.drishtiplatform.framework.server.bi.layer.Contracts;
-import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
-import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser;
-import com.ash.drishtiplatform.framework.server.bi.layer.Derivations;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser;
-import com.ash.drishtiplatform.framework.server.bi.layer.ResolvedDataset;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.model.layer.Contracts;
+import com.ash.drishtiplatform.framework.server.model.layer.DatasetDef;
+import com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser;
+import com.ash.drishtiplatform.framework.server.model.layer.Derivations;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDefParser;
+import com.ash.drishtiplatform.framework.server.model.layer.ResolvedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.Envelope;
+import com.ash.drishtiplatform.framework.server.model.mq.Layered;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelItems;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.ReportModels;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -58,20 +58,20 @@ public final class LayerLineage implements Layered {
         this.reports = reports;
     }
 
-    private boolean isLayer(BiStore.Item i, String body) {
+    private boolean isLayer(ItemStore.Item i, String body) {
         return "model".equals(i.kind()) || isTable(i, body)
                 || "report".equals(i.kind()) && reports.parse(body) != null && reports.parse(body).model() != null;
     }
 
     /** A table of the layer: an item of the kind {@code table}, or a stored dataset item that holds one. */
-    private static boolean isTable(BiStore.Item i, String body) {
+    private static boolean isTable(ItemStore.Item i, String body) {
         return ("table".equals(i.kind()) || "dataset".equals(i.kind())) && DatasetDefParser.isTable(body);
     }
 
     // ---- lineage -----------------------------------------------------------------------------------------------------
 
     @Override
-    public Map<String, Object> lineage(Principal p, BiStore.Item i) {
+    public Map<String, Object> lineage(Principal p, ItemStore.Item i) {
         String body = bi.bodyFor(p, i);
         if (!isLayer(i, body)) {
             return null;
@@ -124,7 +124,7 @@ public final class LayerLineage implements Layered {
 
     /** The consumers of a model with, for a report, what it uses of the model (its envelope); {@code hidden} counts those the caller may not open. */
     @SuppressWarnings("unchecked")
-    private void downstream(Principal p, BiStore.Item model, ModelView v, Map<String, Object> m) {
+    private void downstream(Principal p, ItemStore.Item model, ModelView v, Map<String, Object> m) {
         Map<String, Object> used = catalog.usedBy(p, model.id());
         List<Map<String, Object>> down = new ArrayList<>();
         for (Map<String, Object> c : (List<Map<String, Object>>) used.get("consumers")) {
@@ -144,14 +144,14 @@ public final class LayerLineage implements Layered {
 
     private ReportModels.Ref report(Principal p, String id) {
         try {
-            BiStore.Item r = bi.readableItem(p, id);
+            ItemStore.Item r = bi.readableItem(p, id);
             return reports.parse(r.isPublished() ? bi.publishedBody(r) : bi.bodyFor(p, r));
         } catch (DrishtiException e) {
             return null;
         }
     }
 
-    private void datasetLineage(Principal p, BiStore.Item i, String body, Map<String, Object> m) {
+    private void datasetLineage(Principal p, ItemStore.Item i, String body, Map<String, Object> m) {
         DatasetDefParser.Result parsed = DatasetDefParser.parse(body);
         DatasetDef d = parsed.dataset();
         if (d == null) {
@@ -182,19 +182,19 @@ public final class LayerLineage implements Layered {
     }
 
     /** A model that reads a dataset (under an alias, at a range), or a dataset that narrows it ({@code extends}); {@code reads}: the version it resolves now. */
-    private record Reading(BiStore.Item item, String alias, String range, String reads) {}
+    private record Reading(ItemStore.Item item, String alias, String range, String reads) {}
 
     /** The models (published, and the caller's drafts) and the narrowing datasets that read the dataset {@code name}, as their texts are now. */
     private List<Reading> readers(Principal p, String name) {
         List<Reading> out = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
-        List<BiStore.Item> pool = new ArrayList<>(bi.publishedOfKind("model"));
+        List<ItemStore.Item> pool = new ArrayList<>(bi.publishedOfKind("model"));
         pool.addAll(bi.draftsOfKind(p, "model"));
         pool.addAll(bi.publishedOfKind("dataset"));
         pool.addAll(bi.draftsOfKind(p, "dataset"));
         pool.addAll(bi.publishedOfKind("table"));
         pool.addAll(bi.draftsOfKind(p, "table"));
-        for (BiStore.Item it : pool) {
+        for (ItemStore.Item it : pool) {
             if (!seen.add(it.id())) {
                 continue;
             }
@@ -213,9 +213,9 @@ public final class LayerLineage implements Layered {
                 }
             } else if (DatasetDefParser.isTable(text)) {
                 DatasetDef dd = DatasetDefParser.parse(text).dataset();
-                if (dd != null && dd.extendsRef() != null && com.ash.drishtiplatform.framework.server.bi.layer.Semver.Ref.parse(dd.extendsRef()) != null
-                        && name.equals(com.ash.drishtiplatform.framework.server.bi.layer.Semver.Ref.parse(dd.extendsRef()).name())) {
-                    out.add(new Reading(it, "extends", com.ash.drishtiplatform.framework.server.bi.layer.Semver.Ref.parse(dd.extendsRef()).range().text(), dd.version()));
+                if (dd != null && dd.extendsRef() != null && com.ash.drishtiplatform.framework.server.model.layer.Semver.Ref.parse(dd.extendsRef()) != null
+                        && name.equals(com.ash.drishtiplatform.framework.server.model.layer.Semver.Ref.parse(dd.extendsRef()).name())) {
+                    out.add(new Reading(it, "extends", com.ash.drishtiplatform.framework.server.model.layer.Semver.Ref.parse(dd.extendsRef()).range().text(), dd.version()));
                 }
             }
         }
@@ -225,7 +225,7 @@ public final class LayerLineage implements Layered {
     // ---- impact ------------------------------------------------------------------------------------------------------
 
     @Override
-    public Map<String, Object> impact(Principal p, BiStore.Item i, List<String> remove) {
+    public Map<String, Object> impact(Principal p, ItemStore.Item i, List<String> remove) {
         String body = bi.bodyFor(p, i);
         if (!"model".equals(i.kind()) && !isTable(i, body)) {
             return null;
@@ -330,7 +330,7 @@ public final class LayerLineage implements Layered {
     }
 
     /** The measures of a model whose expression reads one of {@code fields}. */
-    private List<String> measuresReading(BiStore.Item model, Principal p, List<String> fields) {
+    private List<String> measuresReading(ItemStore.Item model, Principal p, List<String> fields) {
         ModelDef md = ModelDefParser.parse(bi.bodyFor(p, model)).model();
         if (md == null) {
             return List.of();
@@ -339,7 +339,7 @@ public final class LayerLineage implements Layered {
                 .matcher(x.expr()).find())).map(ModelDef.Meas::name).toList();
     }
 
-    private boolean readable(Principal p, BiStore.Item x) {
+    private boolean readable(Principal p, ItemStore.Item x) {
         try {
             bi.readableItem(p, x.id());
             return true;
@@ -348,7 +348,7 @@ public final class LayerLineage implements Layered {
         }
     }
 
-    private static Map<String, Object> ref(BiStore.Item x) {
+    private static Map<String, Object> ref(ItemStore.Item x) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", x.id());
         m.put("title", x.title());

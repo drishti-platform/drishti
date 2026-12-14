@@ -119,7 +119,7 @@ class DifferentialTest {
         "calc(count(trades), where = STATUS in [])", "sum(SECRET)", "count(SECRET)",
         "ratio(sum(MTM), sum(NOTIONAL)) * 1000000", "sum(MTM) / count(trades)", "round(sum(MTM), 2)", "sum(MTM) - calc(sum(MTM), where = MTM < 0)",
         "ratio(sum(MTM), calc(sum(MTM), where = MTM == 12345))", "abs(min(MTM))", "sum(MTM) > 0 ? sum(MTM) : 0",
-        // the shipped models' measures (config/bi/models), in Rachana
+        // the shipped models' measures (config/rupaka/models), in Rachana
         "sum(trades.NOTIONAL)", "count(trades)", "calc(sum(trades.MTM), where = trades.MTM < 0)", "min(trades.MTM)", "max(trades.MTM)",
         "distinct(trades.DESK)", "ratio(sum(trades.MTM), sum(trades.NOTIONAL)) * 1000000", "calc(max(trades.MTM), where = trades.DESK == 'DESK-FX')",
         "avg(trades.NOTIONAL * (trades.CCY == 'JPY' ? 1 / 148.2 : trades.CCY == 'EUR' ? 1.174 : trades.CCY == 'GBP' ? 1.348 : 1))",

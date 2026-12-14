@@ -76,13 +76,13 @@ class ArtifactApiTest {
         write("tables/art/composed.table.yaml", "rachana: 3\ntable: art.composed\nversion: 1.0.0\ntitle: Art composed\nfrom: { table: art.trades }\n");
         write("tables/art/art-model.model.yaml", "rachana: 3\nmodel: art-model\nversion: 1.0.0\ntitle: Art model\ntables:\n  trades: { table: art.trades, role: fact }\n"
                 + "measures:\n  Widgets: { expr: count(trades) }\n");
-        write("bi/reports/art-overview.report.yaml", "report: art-overview\ntitle: Art overview\nmodel: art-model@1\n");
-        write("bi/boards/art-wall.board.yaml", "board: art-wall\ntitle: Art wall\ntiles:\n  - { id: t1, report: art-overview, visual: v1 }\n");
+        write("rupaka/reports/art-overview.report.yaml", "report: art-overview\ntitle: Art overview\nmodel: art-model@1\n");
+        write("rupaka/boards/art-wall.board.yaml", "board: art-wall\ntitle: Art wall\ntiles:\n  - { id: t1, report: art-overview, visual: v1 }\n");
         write("connectors/art-boot.yaml", "plugin: file\nkinds: [artboot]\nsettings:\n  root: " + root.resolve("bootdata") + "\n");
-        write("bi/python/art-free.python.yaml", "python: art-free\ntitle: Art free\n");
+        write("rupaka/python/art-free.python.yaml", "python: art-free\ntitle: Art free\n");
         r.add("drishti.packs.installed-dir", () -> root.resolve("installed").toString());
         r.add("drishti.packs.overlay", () -> root.resolve("added.yaml").toString());
-        r.add("drishti.items.dir", () -> root.resolve("bi").toString());
+        r.add("drishti.items.dir", () -> root.resolve("rupaka").toString());
         r.add("drishti.tables.root", () -> root.resolve("tables-release").toString());      // the release layer: empty here
         r.add("drishti.tables.site", () -> root.resolve("tables").toString());          // the site layer, the only one Admin writes: under the test's folder, never the source tree
         r.add("drishti.sources.connectors-dir", () -> root.resolve("connectors").toString());
@@ -267,7 +267,7 @@ class ArtifactApiTest {
         assertThat(root.resolve("installed/artchild")).doesNotExist();
         // taking the dependants along hid the BI files that depend on the pack's kinds (kept on disk), and left people's own documents alone
         assertThat(Files.readString(root.resolve("hidden.txt"))).contains("file:table:art.trades", "file:table:art.composed", "file:model:art-model", "file:report:art-overview", "file:board:art-wall");
-        assertThat(root.resolve("bi/reports/art-overview.report.yaml")).exists();
+        assertThat(root.resolve("rupaka/reports/art-overview.report.yaml")).exists();
         assertThat(prefs.get("tester", "monitors", "art-mon")).isPresent();
         for (String[] f : new String[][] {{"table", "art.trades"}, {"table", "art.composed"}, {"model", "art-model"}, {"report", "art-overview"}, {"board", "art-wall"}}) {
             act("/enable", "{\"kind\":\"bi\",\"subtype\":\"" + f[0] + "\",\"name\":\"" + f[1] + "\"}");
@@ -371,7 +371,7 @@ class ArtifactApiTest {
     void biFilesAreHiddenNotDeletedAndAnUnusedOneOfTheSitesIsHiddenToo() throws Exception {
         act("/disable", "{\"kind\":\"bi\",\"subtype\":\"report\",\"name\":\"art-overview\"}");
         assertThat(folder.item("file:report:art-overview")).isEmpty();                            // hidden from the catalogue
-        assertThat(root.resolve("bi/reports/art-overview.report.yaml")).exists();                 // and kept
+        assertThat(root.resolve("rupaka/reports/art-overview.report.yaml")).exists();                 // and kept
         assertThat(Files.readString(root.resolve("hidden.txt"))).contains("file:report:art-overview");
         assertThat(find(json("/api/v1/admin/artifacts").path("artifacts"), "bi", "art-overview").path("state").asText()).isEqualTo("off");
         act("/enable", "{\"kind\":\"bi\",\"subtype\":\"report\",\"name\":\"art-overview\"}");
@@ -381,7 +381,7 @@ class ArtifactApiTest {
         JsonNode done = JSON.readTree(act("/uninstall", "{\"kind\":\"bi\",\"subtype\":\"python\",\"name\":\"art-free\"}"));
         assertThat(done.has("archive")).isFalse();
         assertThat(done.path("note").asText()).contains("switched off and hidden", "art-free.python.yaml", "remove that file");
-        assertThat(root.resolve("bi/python/art-free.python.yaml")).exists();                       // the site's file is never moved
+        assertThat(root.resolve("rupaka/python/art-free.python.yaml")).exists();                       // the site's file is never moved
         assertThat(folder.item("file:python:art-free")).isEmpty();
         act("/enable", "{\"kind\":\"bi\",\"subtype\":\"python\",\"name\":\"art-free\"}");
         assertThat(folder.item("file:python:art-free")).isPresent();

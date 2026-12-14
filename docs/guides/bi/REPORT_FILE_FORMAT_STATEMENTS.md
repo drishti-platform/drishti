@@ -42,7 +42,7 @@ The file and the look of a report, and the paginated statement. The designer tha
 
 #### 1.1 Where a report lives
 
-* **A file** in the BI folder, `config/bi/reports/<id>.report.yaml`: a published, read-only item of *Shipped content* (id
+* **A file** in the BI folder, `config/rupaka/reports/<id>.report.yaml`: a published, read-only item of *Shipped content* (id
   `file:report:<id>`), watched live (section 4.6).
 * **An item** of a workspace: a `report` item whose YAML body is a draft you edit in the designer, then publish like any item. Publishing checks
   it and refuses a report with errors (`DRS-9030`).
@@ -509,7 +509,7 @@ formatting*, choose the kind and **Add a rule**; nothing is typed but the number
 
 #### 2.3 Themes
 
-A **theme** is an item of kind `theme` (shipped in `config/bi/themes`, or stored, versioned, reviewed and published like a report), which a
+A **theme** is an item of kind `theme` (shipped in `config/rupaka/themes`, or stored, versioned, reviewed and published like a report), which a
 report names with `theme: corporate`:
 
 ```yaml

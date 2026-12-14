@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every BI item shipped in {@code config/bi} (datasets, models, reports, boards, notebooks, Python items) reads only what the seven
+ * Every BI item shipped in a module's {@code rupaka} folder (datasets, models, reports, boards, notebooks, Python items) reads only what the seven
  * shipped packs serve: each {@code source} kind is a kind of a shipped pack, each named connector is one a shipped pack defines, and
  * each pack-generated dataset ({@code pack.<pack>.<kind>}) names a shipped pack and one of its kinds. An example that still leans on a
  * retired pack (examples/packs) or a renamed one fails here, so it is moved or mended rather than left broken.
@@ -47,7 +47,6 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class ShippedExamplesPacksTest {
 
-    private static final Path BI = Path.of(TestRoots.repo(), "config", "bi");
     private static final Path PACKS = Path.of(TestRoots.repo(), "config", "packs");
     /** The table layer's shipped tables and models: BI's datasets and models since the switch. */
     private static final Path TABLES = Path.of(TestRoots.repo(), "config", "tables");
@@ -70,9 +69,9 @@ class ShippedExamplesPacksTest {
         List<String> problems = new ArrayList<>();
         int sources = 0;
         List<Path> all = new ArrayList<>();
-        List<Path> dirs = new ArrayList<>(List.of(BI, TABLES));
+        List<Path> dirs = new ArrayList<>(List.of(TABLES));
         // the modules' own BI and table files: each module the repository's resolution finds (its home)
-        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packs().modules().values().stream().map(com.ash.drishtiplatform.framework.common.resolution.PackResolver.Module::home).map(m -> m.resolve("bi")).filter(Files::isDirectory).sorted().forEach(dirs::add);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packs().modules().values().stream().map(com.ash.drishtiplatform.framework.common.resolution.PackResolver.Module::home).flatMap(m -> Stream.of(m.resolve("rupaka"), m.resolve("tables"))).filter(Files::isDirectory).sorted().forEach(dirs::add);
         for (Path dir : dirs) {
             try (Stream<Path> files = Files.walk(dir)) {
                 all.addAll(files.filter(x -> x.toString().endsWith(".yaml")).sorted().toList());
@@ -106,7 +105,7 @@ class ShippedExamplesPacksTest {
         }
         // the stock content: the two economics tables (world_economics_economies, region_economics_regions); the application tables left with the
         // application
-        assertThat(sources).as("data sources found in config/bi and config/tables").isGreaterThanOrEqualTo(2);
+        assertThat(sources).as("data sources found in the modules and config/tables").isGreaterThanOrEqualTo(2);
         assertThat(problems).as("shipped BI items that read a retired or renamed pack").isEmpty();
     }
 

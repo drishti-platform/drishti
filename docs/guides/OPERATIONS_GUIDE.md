@@ -823,7 +823,7 @@ Drishti is meant to run for months. Anything you can write as a file or set on a
 | **Sutras** (`*.sutra.yaml`) | pack `sutras/`, the site's Sutra folders | watched, within about a second | that Sutra's previous version stays; listed at `/api/v1/sutras/problems` and on Health |
 | **Connector files** | `config/connectors/` | watched (`drishti.sources.connectors-watch`, poll 5 s); only that connector restarts | the last good configuration keeps running; the file is listed |
 | **AI provider and MCP server files** (server and console) | `config/ai/`, `config/mcp/` | watched (`drishti.ai.watch`, `drishti.mcp.watch`; the console looks every `ai.poll_seconds`) | listed with its reason in `GET /api/v1/admin/ai`; the others load; retried |
-| **BI files** | `config/bi/`, `config/tables/` | watched (`drishti.items.watch`: `auto`, `poll`, `off`; every 5 s) | the last good version stays; listed in Admin → BI settings and Health (`bi`) |
+| **BI files** | `config/rupaka/`, `config/tables/` | watched (`drishti.items.watch`: `auto`, `poll`, `off`; every 5 s) | the last good version stays; listed in Admin → BI settings and Health (`bi`) |
 | **Engine files** | `config/engines/` | watched ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) | refused with the reason |
 | **Admin switches**: packs on/off, sample mode, roles and users, tokens, embedded applications, collaboration settings | the identity database and `data/` | at once | refused at save |
 | **Data loads** (expectations, who is told) | the pack's `loads:` and the Data loads page's overrides | read at each use | refused at save |
@@ -849,7 +849,7 @@ and secrets and embedded applications declared in configuration; Python and Java
   wins), and every module it needs is on. A module's lenses, functions and packs follow the switch at once; its code loads or leaves at the next start, and
   `GET /api/v1/admin/modules` says `restartNeeded: true` until then ([SWITCHES.md](../architecture/SWITCHES.md)). A module that is
   off is gone on the server and in the console: its API answers `404 DRS-1025`, its engines show *not installed*, its packs, connectors, BI
-  folders (`config/bi/reports/<module>/`, `config/tables/<module>/`), lenses, help, pages, menus, words and static files are not offered. A single
+  folders (`config/rupaka/reports/<module>/`, `config/tables/<module>/`), lenses, help, pages, menus, words and static files are not offered. A single
   function (command word) is turned off for everyone (`404 DRS-1026`). Check and switch:
 
   ```bash
@@ -1433,7 +1433,7 @@ user the admin role) ([CLI_REFERENCE.md](CLI_REFERENCE.md#server-packs-deploy-hi
 
 Everything an administrator installs is a file or folder the server watches: **packs** (`config/packs`, `data/packs/installed`),
 **connector files** (`config/connectors`) and the **shipped BI files** (tables and models in `config/tables/<module>`; reports, boards, notebooks
-and Python items in `config/bi`). **Admin → Artifacts** (`/admin/artifacts`, administrators only) lists them all, says what depends on each before
+and Python items in `config/rupaka`). **Admin → Artifacts** (`/admin/artifacts`, administrators only) lists them all, says what depends on each before
 you touch it, and offers a way out that cannot lose anything: **disable** (keep it, switch it off) or **uninstall** (switch it off and hide it; the file stays
 for you to remove, and only what Drishti keeps itself goes to an archive you can restore from). The same dialog opens from **Admin → Packs** (*Uninstall…* on each pack), **Admin → Connectors** and **Admin → BI** (*Shipped
 files*). Files you add, edit or delete by hand are still picked up; this page is the careful way.
@@ -1589,7 +1589,7 @@ Work through this for every shared installation. Each item says how to check it.
     **monitoring** scraping with the metrics token and alerts set ([section 13](#13-monitoring-and-health)).
 13. **Business intelligence**, if used: `drishti.analytics.query.store-dir` (`DRISHTI_ITEMS_STORE`) on a local disk with room for the dates in use (it can
     be deleted and rebuilt), `drishti.analytics.query.memory-limit` (768MB) and `threads` inside the host's memory next to the heap, the query limits
-    left on (`timeout`, `max-rows`, `max-concurrent`), `config/bi` in version control, `drishti.bi.poc.enabled` left `false`. Check: `GET
+    left on (`timeout`, `max-rows`, `max-concurrent`), `config/rupaka` in version control, `drishti.bi.poc.enabled` left `false`. Check: `GET
     /api/v1/bi/engine` as a `bi-admin` shows the limits; `GET /api/v1/bi/poc/bench` answers `404`.
 14. **AI and MCP stay off unless wanted** (`drishti.ai.enabled`, `drishti.mcp.enabled`): switch them on only with provider files in `config/ai`
     whose keys are `${ENV}` references, the policy limits set (`drishti.ai.policy`: `per-user-per-day`, `cost-per-user-per-day`,
@@ -2762,7 +2762,7 @@ The server writes state in a few folders; the console writes nothing that needs 
 | `sutras/` | your own Sutras and what the workbench saves | **yes**, preferably in version control | git, or copy |
 | `application.local.yaml`, `drishti-console/config/application.local.yaml`, `/etc/drishti/drishti.env` | your configuration and secrets | **yes**, securely | copy |
 | `config/connectors/`, `config/ai/`, `config/mcp/`, `config/net/`, `config/engines/` | connector, AI, MCP, cluster and engine files (no secret in clear) | **yes**, preferably in version control | commit, or copy (written atomically) |
-| `config/tables/`, `config/bi/` | the table layer's tables and models; reports, boards, notebooks, Python items (published BI items are saved here) | **yes**, in version control | version control, or copy |
+| `config/tables/`, `config/rupaka/` | the table layer's tables and models; reports, boards, notebooks, Python items (published BI items are saved here) | **yes**, in version control | version control, or copy |
 | `data/bi/imports/` | what each BI import replaced (*Roll back this import*) | yes, with the folders above | copy |
 | `data/packs/` | `installed/`, `added.yaml`, `deploy-history.jsonl`, `samples-mode` | **yes** | copy |
 | `data/loads/`, `data/designs/`, `data/collab/` (file store only), `data/reports/` | load history and expectation overrides; old-style designs; collaboration files; report output | yes (reports as you need) | copy |
@@ -2785,7 +2785,7 @@ if [ -f data/identity/drishti.db ]; then                      # a consistent cop
   sqlite3 data/identity/drishti.db ".backup 'data/identity/backup.db'"
 fi
 keep=()                                                         # only what exists here
-for p in data/fstore data/identity data/governance data/packs data/loads data/designs data/collab sutras config/connectors config/tables config/bi config/ai config/mcp application.local.yaml; do
+for p in data/fstore data/identity data/governance data/packs data/loads data/designs data/collab sutras config/connectors config/tables config/rupaka config/ai config/mcp application.local.yaml; do
   [ -e "$p" ] && keep+=("$p")
 done
 tar czf /backup/drishti/drishti-$stamp.tgz --exclude=data/identity/drishti.db* "${keep[@]}"
@@ -3346,7 +3346,7 @@ BI reads only tables and models of the table layer, and only Rachana. Nothing is
 
 | Symptom | Check and fix |
 |---|---|
-| A file under `config/bi/datasets` or `config/bi/models` says `DRS-9196`; Admin → Artifacts refuses a `.dataset.yaml` | BI's old form: write it as a table or a model under `config/tables/` ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)) |
+| A file under `config/rupaka/datasets` or `config/rupaka/models` says `DRS-9196`; Admin → Artifacts refuses a `.dataset.yaml` | BI's old form: write it as a table or a model under `config/tables/` ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)) |
 | An expression says `DRS-9100` | not Rachana (`and`, `or`, `None`, `x if c else y`, `&&`, `[Measure]`): rewrite it ([RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#rachana-el-expressions)) |
 | A dataset with `from:` or `derived:` says `DRS-9196` | write it as tables and a model of the layer |
 | A bookmark to the dataset wizard or model designer opens Build › Tables & models | those screens are replaced: open the table or model there |

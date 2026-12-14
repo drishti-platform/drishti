@@ -22,6 +22,7 @@ kernel: ">=2.9.11 <2.10"
 
 brand:
   product: Drishti Public Sector
+  product_short: Public sector
   product_native: दृष्टि
   tagline: Economies, governments and their statistics. One grammar.
   owner: Ashutosh Sinha

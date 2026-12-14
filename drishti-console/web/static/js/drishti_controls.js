@@ -22,14 +22,14 @@
    The multi-select, the date and the date range are drishti-inputs' MultiSelect, DatePicker and DateRangePicker (search, chips, Select
    all; typed dates such as T-1 or 6 Nov 2026; the range's presets are the server's, resolved on its calendar); the rest are native
    elements (select, input, button) or a radio group with arrow keys; 44 px on touch.
-   `window.drishtiModules.controls.init(root, options)` starts it on a document or a shadow root (the console, <drishti-view>):
+   `window.Drishti.modules.controls.init(root, options)` starts it on a document or a shadow root (the console, <drishti-view>):
    options.view (the .view element), options.panelsUrl(query) -> url, options.fetchJson(url) -> Promise, options.afterSwap(panel),
    options.urlState (write the address; default true on a page), options.scope (remembering), options.initial (ctl.* text to start from). */
 (function () {
   'use strict';
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }   // drishti-core's base helper when the page has it; a page without it (the renderer, an embed) keeps the URL as it is
   var me = document.currentScript, auto = !(me && me.hasAttribute('data-manual'));
-  var reg = (window.drishtiModules = window.drishtiModules || {});
+  var reg = (window.Drishti.modules = window.Drishti.modules || {});
   var SEARCH_PAUSE = 250;
 
   function el(tag, cls, text, attrs) {

@@ -13,13 +13,14 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* The model layer's start page and dataset page (docs/architecture/ARCHITECTURE.md §28 › The model layer: the specification of wave W1, sections 7 and 9.1): the pack-generated datasets (Use starts a report
    on the implicit model at once), the person's datasets and the models; New model; and one dataset's grain, keys, meanings, time mode and security. */
 (function () {
   'use strict';
   // the product's name from configuration (ui.product, on <body data-product>); its SQL is "<product> SQL"
   const PRODUCT = (document.body && document.body.dataset.product) || '', SQL_NAME = (PRODUCT + ' SQL').trim();
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const canvas = document.getElementById('biCanvas');
   if (!canvas || !B || !B.layer) { return; }
   const h = B.h, q = (s) => B.q(s, canvas);

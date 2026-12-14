@@ -149,7 +149,7 @@ def test_a_new_report_from_the_workspace_asks_for_its_dataset_and_a_new_title_is
     page.click("[data-create]")
     page.wait_for_url(re.compile(r"/bi/design/(?!board/)[^/?]+$"))
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
-    item = page.evaluate("(id) => window.drishtiBi.api('GET', '/items/' + id)", page.url.rsplit("/", 1)[1])
+    item = page.evaluate("(id) => window.Drishti.bi.api('GET', '/items/' + id)", page.url.rsplit("/", 1)[1])
     assert item["kind"] == "report" and "layout: board" in item["body"], item
     page.goto(bi_report_stack.CONSOLE_URL + "/bi/w/me")
     page.select_option("[data-new-item] [name=kind]", "notebook")

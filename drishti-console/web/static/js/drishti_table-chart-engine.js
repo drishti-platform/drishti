@@ -24,7 +24,7 @@
 (function (root) {
   'use strict';
   var P = typeof module !== 'undefined' && module.exports ? require('./drishti_pivot-engine.js') : null;
-  function PE() { return P || (root.Drishti || {}).pivotEngine || (root.drishtiModules || {}).pivotEngine; }
+  function PE() { return P || (root.Drishti || {}).pivotEngine || ((root.Drishti || {}).modules || {}).pivotEngine; }
 
   var MASK = '•••', OTHERS = 'Others', ROWS = '·rows', DOT = '·', OTHERS_KEY = '\u0000Others';   // the engine's Others member
   var TYPES = ['line', 'bar', 'area', 'pie', 'scatter', 'combo'];
@@ -546,7 +546,7 @@
     prepare: prepare, toArrangement: toArrangement, plan: plan, finish: finish, series: series, points: points, build: build, fromCube: fromCube,
     valueText: valueText, summary: summary, trend: trend, exportGrid: exportGrid };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else {
-    (root.drishtiModules = root.drishtiModules || {}).tableChartEngine = api;
+    ((root.Drishti = root.Drishti || {}).modules = (root.Drishti || {}).modules || {}).tableChartEngine = api;
     (root.Drishti = root.Drishti || {}).tableChartEngine = api;
   }
 })(this);

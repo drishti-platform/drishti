@@ -65,7 +65,9 @@ def _brand(request, ctx: dict) -> dict:
 
     def pick(key: str) -> str:
         return str(ctx.get(key) if ctx.get(key) is not None else g.get(key, "") or "")
-    return {"product": pick("PRODUCT"), "tagline": pick("TAGLINE"), "copyright": pick("COPYRIGHT"), "notice": pick("NOTICE"),
+    product = pick("PRODUCT")
+    short = pick("PRODUCT_SHORT") or (product.split() or [""])[0]   # blank in the configuration: the product's first word (one word: itself)
+    return {"product": product, "product_short": short, "tagline": pick("TAGLINE"), "copyright": pick("COPYRIGHT"), "notice": pick("NOTICE"),
             "owner": pick("OWNER"), "logo": pick("LOGO"), "favicon": pick("FAVICON"), "apple_touch_icon": pick("APPLE_TOUCH_ICON"),
             "default_theme": pick("DEFAULT_THEME")}
 

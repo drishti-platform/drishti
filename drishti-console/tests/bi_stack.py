@@ -174,15 +174,15 @@ class Stack:
         if not jars or not Path(java).exists():
             raise FileNotFoundError("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
         work = self.tmp / "server"
-        (work / "config" / "bi").mkdir(parents=True)
+        (work / "config" / "rupaka").mkdir(parents=True)
         for rel, text in SHIPPED.items():
-            (work / "config" / "bi" / rel).parent.mkdir(parents=True, exist_ok=True)
-            (work / "config" / "bi" / rel).write_text(text)
+            (work / "config" / "rupaka" / rel).parent.mkdir(parents=True, exist_ok=True)
+            (work / "config" / "rupaka" / rel).write_text(text)
         sys.path.append(str(ROOT / "tools"))
         import lane_profile
         lane_profile.fixture_content(work / "config", report=False)                  # publishing checks a report can be drawn: the model it names must exist (the lane fixture's)
         env = clean_env(DRISHTI_PACKS=",".join(PACKS), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
-                   DRISHTI_ITEMS_DIR=str(work / "config" / "bi"))
+                   DRISHTI_ITEMS_DIR=str(work / "config" / "rupaka"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work,
                                                 env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
         wait_ready(SERVER, proc=self.procs["server"])

@@ -69,8 +69,8 @@
   }
   function fail(e) { say(e.message, true); }
   /** A message beside the control that caused it (drishti_bi-lib.js draws it, in a live region, and scrolls it into view); the top line when that script is absent. */
-  function near(anchor, text, bad) { var B = window.drishtiBi; if (B && B.near && anchor) { B.near(anchor, text, bad); } else { say(text, bad); } }
-  function busy(btn, fn) { var B = window.drishtiBi; return B && B.busy ? B.busy(btn, fn) : fn(); }
+  function near(anchor, text, bad) { var B = window.Drishti.bi; if (B && B.near && anchor) { B.near(anchor, text, bad); } else { say(text, bad); } }
+  function busy(btn, fn) { var B = window.Drishti.bi; return B && B.busy ? B.busy(btn, fn) : fn(); }
 
   function ago(iso) {
     if (!iso) { return ''; }
@@ -390,7 +390,7 @@
     });
     q('[data-new-item] drishti-select[name=kind]').addEventListener('change', kindChanged);      // drishti-inputs' Select: a pick fires change
     kindChanged();
-    var fillPickers = function () { var B = window.drishtiBi; if (B && B.fillDatasetPickers) { B.fillDatasetPickers(q('[data-new-dataset]'), q('[data-new-also]')).then(function () { B.excludeMain(q('[data-new-dataset]'), q('[data-new-also]'))(); }).catch(function () {} /* silent: the pickers keep their first options */); } else { setTimeout(fillPickers, 50); } };
+    var fillPickers = function () { var B = window.Drishti.bi; if (B && B.fillDatasetPickers) { B.fillDatasetPickers(q('[data-new-dataset]'), q('[data-new-also]')).then(function () { B.excludeMain(q('[data-new-dataset]'), q('[data-new-also]'))(); }).catch(function () {} /* silent: the pickers keep their first options */); } else { setTimeout(fillPickers, 50); } };
     fillPickers();
     q('[data-new-item]').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -401,10 +401,10 @@
       if (kind === 'report') {
         if (!f.elements.dataset.value) { say('Choose a main dataset: a report draws one.', true); q('[data-new-dataset]', f).focus(); return; }
         also = (q('[data-new-also]', f).value || []).filter(function (v) { return v !== f.elements.dataset.value; }).map(function (v) { return String(v).replace(/^file:dataset:/, ''); });
-        body = 'rachana: 1\nreport: ' + name + '\ntitle: ' + JSON.stringify(title) + '\n' + window.drishtiBi.sourceLine(f.elements.dataset.value) + '\npages:\n  - id: page1\n    title: Page 1\n    visuals: []\n';
+        body = 'rachana: 1\nreport: ' + name + '\ntitle: ' + JSON.stringify(title) + '\n' + window.Drishti.bi.sourceLine(f.elements.dataset.value) + '\npages:\n  - id: page1\n    title: Page 1\n    visuals: []\n';
         to = drishti_url('/bi/design/');
       } else if (kind === 'python') {
-        var py = window.drishtiBi && window.drishtiBi.pythonStarter;
+        var py = window.Drishti.bi && window.Drishti.bi.pythonStarter;
         if (!py) { say('The starter is not loaded: reload the page.', true); return; }
         body = py(f.elements.pyinterface.value, name, title, f.elements.pyinputs.value);
         to = drishti_url('/bi/i/');
@@ -570,7 +570,7 @@
     /** A copy of this item in a workspace the person chooses (they need to be a contributor there): same kind, body and description, "(copy)" on the title, a draft. */
     function closePanels() { qa('[data-ask-workspace], [data-move-ui]').forEach(function (n) { n.remove(); }); }
     function duplicate(b) {
-      var B = window.drishtiBi;
+      var B = window.Drishti.bi;
       closePanels();
       if (!B || !B.askWorkspace) { say('Reload the page to duplicate.', true); return; }
       B.askWorkspace(b, 'Duplicate here', 'Duplicate into').then(function (to) {
@@ -629,7 +629,7 @@
     q('[data-edit]').addEventListener('submit', function (e) {
       e.preventDefault();
       var f = e.target;
-      var B = window.drishtiBi, go = f.querySelector('[type=submit]');
+      var B = window.Drishti.bi, go = f.querySelector('[type=submit]');
       var payload = { title: f.elements.title.value, description: f.elements.description.value, tags: f.elements.tags.value, audienceRoles: f.elements.audienceRoles.value,
         audienceUsers: f.elements.audienceUsers.value, audiencePacks: f.elements.audiencePacks.value, body: f.elements.body.value, message: f.elements.message.value };
       var copy = function () { return B.askWorkspace(go, 'Save mine as a copy', 'Save a copy into').then(function (to) { return api('POST', '/workspaces/' + encodeURIComponent(to) + '/items', { kind: it.kind, title: payload.title + ' (copy)', description: payload.description, tags: payload.tags, body: payload.body }); }).then(function (n) { window.location.href = drishti_url('/bi/i/' + encodeURIComponent(n.id).replace(/%3A/g, ':')); }); };

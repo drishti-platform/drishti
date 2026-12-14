@@ -53,7 +53,7 @@ class AlertsStack(DistStack):
 
     def prepare(self, work):
         super().prepare(work)
-        boards = work / "config" / "bi" / "boards"
+        boards = work / "config" / "rupaka" / "boards"
         boards.mkdir(parents=True, exist_ok=True)
         (boards / "desk-alerts.board.yaml").write_text(BOARD)
 

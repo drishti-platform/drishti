@@ -205,6 +205,6 @@
   });
   return api;
   }
-  (window.drishtiModules = window.drishtiModules || {}).about = { init: init };
+  (window.Drishti.modules = window.Drishti.modules || {}).about = { init: init };
   if (!(me && me.hasAttribute('data-manual'))) { window.Drishti.about = init(document) || undefined; }
 })();

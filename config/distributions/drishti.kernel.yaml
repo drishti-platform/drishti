@@ -21,6 +21,7 @@ kernel: ">=2.9.11 <2.10"
 
 brand:
   product: Drishti Kernel
+  product_short: Drishti
   product_native: दृष्टि
   tagline: The kernel, with no module
   owner: Ashutosh Sinha

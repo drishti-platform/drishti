@@ -162,7 +162,7 @@
     measures: measures, fromAnswer: fromAnswer, query: query, inlineBody: inlineBody, inline: inline };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else {
     var cs = typeof document !== 'undefined' && document.currentScript;
-    (root.drishtiModules = root.drishtiModules || {}).pivotEngine = api;
+    ((root.Drishti = root.Drishti || {}).modules = (root.Drishti || {}).modules || {}).pivotEngine = api;
     if (!(cs && cs.hasAttribute('data-manual'))) { (root.Drishti = root.Drishti || {}).pivotEngine = api; }
   }
 })(this);

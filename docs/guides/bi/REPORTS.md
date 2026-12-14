@@ -255,7 +255,7 @@ every query, for each reader (section 5.5); the catalogue decides only whether y
 
 #### 4.6 Shipped content, the samples and BI settings
 
-**Shipped content.** Files in the BI folder (`drishti.items.dir`, default `./config/bi`) appear as published, read-only items of the workspace
+**Shipped content.** Files in the BI folder (`drishti.items.dir`, default `./config/rupaka`) appear as published, read-only items of the workspace
 *Shipped content*: `reports/<id>.report.yaml` (boards are reports), `python/<id>.python.yaml`, `themes/<id>.theme.yaml`,
 `notebooks/<id>.notebook.yaml`, and the table layer's tables and models in `config/tables/` ([BI_GUIDE.md](TABLES_AND_MODELS.md)). The
 keys `title`, `description`, `owner`, `tags`, `endorsement` (`none`, `promoted`, `certified`) and `audience` (`roles`, `users`, `packs`)
@@ -263,10 +263,10 @@ describe the catalogue entry; the file is the body. The folder is read again **l
 events with a polling safety net every `folder-refresh`, 5 s; `poll`; or `off`): **add** a file and it appears; **change** it and the next
 read is the next version (counted since the server started); **delete** it and it is gone (`404 DRS-9001`). A file that does not parse
 **keeps its last good version** and is listed as a problem in *Admin, BI settings* and on *Health*. Shipped items cannot be edited here:
-change the file, or **Save a copy**. Details: [config/bi/README.md](../../../config/bi/README.md).
+change the file, or **Save a copy**.
 
 ```yaml
-# config/bi/reports/economy-weekly.report.yaml
+# config/rupaka/reports/economy-weekly.report.yaml
 title: Economy weekly
 description: Shipped with the site, read-only
 owner: analytics
@@ -276,8 +276,8 @@ pages: []
 ```
 
 **The samples**, each commented and marked `sample: true`: two models (`world-economics`, `region-economics`) in `config/tables/bi/` over the
-tables beside them, two reports in `config/bi/reports/` (`world-economics`, `region-economics`) and two themes (**Corporate** and **Print**)
-in `config/bi/themes/`. `world-economics` reads real World Bank data; `region-economics` (Australian and US states) has illustrative figures
+tables beside them, two reports in the `rupaka/reports/` folder of the `external_data` module (`world-economics`, `region-economics`) and two themes (**Corporate** and **Print**)
+in the `rupaka/themes/` folder of the Rūpaka module. `world-economics` reads real World Bank data; `region-economics` (Australian and US states) has illustrative figures
 rounded from public figures, not for reporting. A sample is hidden from the people who may not see sample packs (*Admin, Packs, Hide samples
 from business users* or *from everyone*).
 
@@ -569,7 +569,7 @@ Business intelligence from a first report to a published one: a model's question
 
 - **The quick-start environment** ([data/testdata/README.md](../../../data/testdata/README.md)): the demo lakes built (`python3 tools/drishti.py lake demo`, or the run configuration **Drishti: build demo lakes**), the server started on them (run configuration **Drishti: run server (demo)**: sign-in on, the samples off) and the console (**Drishti: run console**). The figures below are from the default lake built on 26 October 2026, sixty business days ending **2026-10-26**; `lake demo` moves the days to end on *your* business date, so your dates differ.
 - Signed in as the development administrator (`drishti-dev-admin`, password `drishti-dev-admin123`, the run configuration's seed), and, for the command line, a **personal API token** in `DRISHTI_TOKEN` (click your name → **My account** → **API tokens**, tick `bi:write` among the scopes, **Create token**; [tutorial 1, step 9](../../tutorials/01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)). Every command line below is run from the repository folder with the console's Python, `python3 tools/drishti.py ...` (written `python3 tools/drishti.py` for short), against `DRISHTI_SERVER` (default `http://localhost:18480`).
-- Nothing else to install. The sample models, datasets and reports are files in `config/bi/` that every server reads. The data of **World economics** is real and public: about 200 economies from the World Bank (CC BY 4.0), through the `world-economy` pack. The dataset uses only the World Bank
+- Nothing else to install. The sample models, datasets and reports are files in `config/rupaka/` that every server reads. The data of **World economics** is real and public: about 200 economies from the World Bank (CC BY 4.0), through the `world-economy` pack. The dataset uses only the World Bank
   fields on purpose; the pack's IMF fields stay out of it ([WORLD_DATA_GUIDE.md (world-economy)](../WORLD_DATA_GUIDE.md#the-world-economy-data-in-detail)). Every column of every shipped model is in **UPPER_SNAKE** (`REGION_NAME`, `GDP_USD_BN`, `POPULATION_M`), the names the data has in production.
 
 **Where this data comes from.** The *World economics* model reads the `world-economy` pack: World Bank figures (CC BY 4.0), fetched by `drishti.py feed run world-economy`; its IMF fields (internal only) stay out of the model. Each source, its licence and how to refresh it: [External data](../WORLD_DATA_GUIDE.md).

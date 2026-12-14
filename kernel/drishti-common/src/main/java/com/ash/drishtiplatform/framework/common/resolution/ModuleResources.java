@@ -76,7 +76,7 @@ public final class ModuleResources {
      * One kind, as {@code module-layout.yaml} declares it.
      *
      * @param name   the kind ({@code lenses})
-     * @param module its folder inside a module ({@code lenses}, {@code bi/tables})
+     * @param module its folder inside a module ({@code lenses}, {@code tables})
      * @param site   the site's folder
      * @param kernel the release's folder apart from the site's, or null
      * @param files  the globs of its files, on the path under the layer's folder

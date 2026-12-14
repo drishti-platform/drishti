@@ -22,6 +22,7 @@ kernel: ">=2.9.11 <2.10"
 
 brand:
   product: Drishti Finance
+  product_short: Finance
   product_native: दृष्टि
   tagline: Companies, funds, markets and economies. One grammar.
   owner: Ashutosh Sinha

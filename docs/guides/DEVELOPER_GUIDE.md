@@ -166,7 +166,7 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 | `modules/<module>/packs/<name>/` | One domain pack: `pack.yaml`, `sutras/`, `samples/` (`catalog.jsonl` and one `<kind>.jsonl` per kind), `config/` (formats, semantics, help, workspaces), `guides/`, `python/` (Calc snippets) and `tests/`. Thirteen ship, in the four modules (the module folders list them; the README has the count).
 | `examples/packs/` | Example packs (for instance `compute-demo`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
 | `config/connectors/`, `config/connectors.examples/` | The site's connector files (yours: only what differs from a template, or a whole site connector; the server never writes one; not committed) and ready-made examples per store ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
-| `config/bi/` | Shipped BI files: datasets, models, reports, boards |
+| `config/rupaka/` | The site's own BI files (reports, boards, notebooks, Python items, themes); a module ships its own in `modules/<id>/rupaka/` |
 | `run-configs/`, `drishti-console/run-configs/` | The IDE launchers, each project's own (IntelliJ opens `drishti`, PyCharm `drishti-console`), in the folders **IntelliJ-drishti-build/-run/-test** and **PyCharm-console-setup/-data/-run/-check**; as ordinary `*.run.xml` files, no `.idea` in the source: [IDE_GUIDE.md](IDE_GUIDE.md) |
 | `data/testdata/` | The committed test data: the datasets the shipped packs read, `.jsonl.gz`, with `testdata.yaml` and a README ([data/testdata/README.md](../../data/testdata/README.md)) |
 | `tools/drishti.py` | The one command line over the tools below and the server's REST: `sutra`, `pack ...` (`new`, `make`, `check`, `about-check`, `diff`, `i18n`, `publish`, `install`, `regenerate`, `catalogue`, `bundle`, `verify`, `deploy`, `rollback`, `keygen`), `data ingest|load|profile`, `server health|packs|smoke`, `connector ...`, `bi ...`, `view get|explain`, `design ...`, `lake build|publish|scan|status|demo|maintain`, `doctor`, `completion`, `docs shots`; the `test_cli_*.py` and `test_drishti_cli.py` suites cover it. See [CLI_REFERENCE.md](CLI_REFERENCE.md) and [CLI_REFERENCE.md](CLI_REFERENCE.md) |
@@ -780,7 +780,7 @@ The development loop that works best:
 |---|---|
 | A Sutra under `config/packs/*/sutras/` or a site Sutra directory | Nothing: `drishti.rachana.hot-reload` reloads it; an invalid edit keeps the last good version |
 | A connector file in `config/connectors/` | Nothing: the folder is watched and only that connector restarts |
-| A BI file under `config/bi/` | Nothing: the folder is watched (`drishti.items.watch`, `ItemFolder`); a changed file becomes the next version, one that does not parse keeps its last good version and is listed as a problem |
+| A BI file under `config/rupaka/` | Nothing: the folder is watched (`drishti.items.watch`, `ItemFolder`); a changed file becomes the next version, one that does not parse keeps its last good version and is listed as a problem |
 | Java code | Rebuild with `python3 tools/drishti.py build all` (`build modules` when only a module changed; `build jar` only when no module did), restart the server |
 | `pack.yaml` or anything in a pack folder | Nothing, usually: the packs folder is watched (`drishti.packs.watch`, `PackReloader`) and the running packs are reconciled with it; a change that cannot be applied live keeps the last version running, is refused with the reason in the log and on Admin → Packs, and is tried again by itself |
 | The demo lakes | `drishti.py lake demo` again: a running server is told (or notices a rebuilt Delta date by itself), so no restart |
@@ -1888,7 +1888,7 @@ A script that makes a rendered view interactive (sorting, charts, popovers) must
   no fixed positions computed against the window without the host's origin (`root.host.getBoundingClientRect()`).
 - Read theme tokens from `getComputedStyle(root.host || document.documentElement)`; size with a window `resize` for the document and a
   `ResizeObserver` on `root.host` for a shadow root.
-- Return `{ dispose }` (remove listeners and observers). Register `window.drishtiModules.<name> = { init }`; start `init(document)`
+- Return `{ dispose }` (remove listeners and observers). Register `window.Drishti.modules.<name> = { init }`; start `init(document)`
   unless `document.currentScript` has `data-manual`; publish console globals only in that case.
 - Add the script to `SCRIPTS` in `routes/embed_v2_routes.py` and to the renderer's behaviours; extend `test_embed_elements2_browser.py` to prove it inside the element. The console's own browser tests must
   pass unchanged.
@@ -3898,9 +3898,9 @@ nothing of ours collides with theirs:
   changed.
 * **One global.** Our scripts put one name on `window`: `Drishti`. A script that exports something starts with
   `(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis);` and sets
-  `window.Drishti.<name>` (`Drishti.workbench`, `Drishti.Busy`, `Drishti.pivotEngine`, `Drishti.drsMessage`). Three names stay on
-  `window` because the published renderer and Elements versions read them: `drishtiModules` (the root-scoped behaviours), `drishtiBi` (the
-  report code) and `drishtiGeo` (the map).
+  `window.Drishti.<name>` (`Drishti.workbench`, `Drishti.Busy`, `Drishti.pivotEngine`, `Drishti.drsMessage`). The root-scoped
+  behaviours register under `Drishti.modules` and the report code under `Drishti.bi`. One name stays on `window`, because the published
+  renderer and Elements versions read it: `drishtiGeo` (the map).
 * **Events, storage, elements.** A custom event is named `drishti:<what>` (`drishti:bi-reload`, `drishti:navigate`); a browser storage
   key starts `drishti.` or `drishti-`; a custom element is `drishti-<name>`.
 * **Classes and data- attributes.** A new CSS class is `drishti-<name>`, never a generic word. The generic classes the sheets already

@@ -133,21 +133,21 @@ class ModuleResourcesTest {
         modules();
         write(tmp.resolve("config/feeds/deep/nested.yaml"), "x: 1\n");        // feeds: only the folder's own files
         write(tmp.resolve("config/feeds/world.yaml"), "x: 1\n");
-        write(tmp.resolve("config/bi/README.md"), "# BI\n");
-        write(tmp.resolve("config/bi/reports/banking/desk.report.yaml"), "x: 1\n");
-        write(tmp.resolve("config/bi/reports/wrong.python.yaml"), "x: 1\n");
-        write(tmp.resolve("modules/banking/bi/tables/trades.table.yaml"), "x: 1\n");
-        write(tmp.resolve("modules/banking/bi/reports/wall.report.yaml"), "x: 1\n");
+        write(tmp.resolve("config/rupaka/README.md"), "# BI\n");
+        write(tmp.resolve("config/rupaka/reports/banking/desk.report.yaml"), "x: 1\n");
+        write(tmp.resolve("config/rupaka/reports/wrong.python.yaml"), "x: 1\n");
+        write(tmp.resolve("modules/banking/tables/trades.table.yaml"), "x: 1\n");
+        write(tmp.resolve("modules/banking/rupaka/reports/wall.report.yaml"), "x: 1\n");
         ModuleResources.Result res = resolve(id -> true).resources();
         assertThat(res.all("feeds")).extracting(ModuleResources.Located::rel).containsExactly("world.yaml");
-        assertThat(res.all("bi")).extracting(ModuleResources.Located::rel).containsExactly("reports/banking/desk.report.yaml", "reports/wall.report.yaml");
+        assertThat(res.all("rupaka")).extracting(ModuleResources.Located::rel).containsExactly("reports/banking/desk.report.yaml", "reports/wall.report.yaml");
         assertThat(res.all("tables")).extracting(ModuleResources.Located::origin).containsExactly("module:banking");
     }
 
     @Test
     void theKindsAreTheLayoutFilesList() {
-        assertThat(ModuleResources.names()).containsExactly("lenses", "homes", "feeds", "tables", "bi", "reports", "lakes", "engines", "acceptance");
-        assertThat(ModuleLayout.CONTENT).contains("homes", "reports", "lenses", "engines", "lakes", "bi", "feeds");
+        assertThat(ModuleResources.names()).containsExactly("lenses", "homes", "feeds", "tables", "rupaka", "reports", "lakes", "engines", "acceptance");
+        assertThat(ModuleLayout.CONTENT).contains("homes", "reports", "lenses", "engines", "lakes", "rupaka", "tables", "feeds");
         assertThat(ModuleResources.KINDS).allSatisfy(k -> assertThat(ModuleLayout.CONTENT).contains(k.module().split("/")[0]));
         assertThat(ModuleResources.kind("engines")).get().extracting(ModuleResources.Kind::rule).isEqualTo(ModuleResources.Rule.MERGE);
     }

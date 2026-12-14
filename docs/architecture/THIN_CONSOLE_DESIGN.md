@@ -896,7 +896,7 @@ console script draws a label and an input in a loop over a schema's properties o
 allow-list (2: a lake's classifier and promote checkboxes, a BI transform's parameters) only shrinks and ends at 0.
 
 **The BI designer's own panes.** The panes the guard does not see moved too: every settings pane of the report designer and
-the theme designer (and, in the second BI pass, the Filters pane's editor, bookmarks, links, drill-through, the Phone and Tablet rows) is a `Form` through one helper (`drishtiBi.formatPane.form`: fields, values, a handler per top-level field; each
+the theme designer (and, in the second BI pass, the Filters pane's editor, bookmarks, links, drill-through, the Phone and Tablet rows) is a `Form` through one helper (`Drishti.bi.formatPane.form`: fields, values, a handler per top-level field; each
 control keeps its `data-*` hook, so tests and tutorials find it), and the ExpressionEditor is a one-line `CodeEditor` (the editor's
 completion in place of its own list). Saved reports are unchanged: a field writes only when a person changes it, and what it writes is
 what the old control wrote. The second BI pass moved the drill-through target (its fields a row of checkboxes, a field to add), the links between

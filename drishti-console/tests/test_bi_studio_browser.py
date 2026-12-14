@@ -86,7 +86,7 @@ def day_trades():
 
 
 def model(page):
-    return page.evaluate("window.drishtiBi.design.model")
+    return page.evaluate("window.Drishti.bi.design.model")
 
 
 def designed(page):
@@ -99,7 +99,7 @@ def deselect(page):
     """Nothing selected (Escape, with the focus off any field): the next type chosen in Visualizations adds a visual, and Format shows the page and the report."""
     page.click("[data-studio] [data-title]")
     page.keyboard.press("Escape")
-    page.wait_for_function("() => window.drishtiBi.design.selected === null")
+    page.wait_for_function("() => window.Drishti.bi.design.selected === null")
 
 
 def add(page, vtype):
@@ -107,7 +107,7 @@ def add(page, vtype):
     deselect(page)
     before = len(model(page)["pages"])
     page.click(f'[data-types] [data-type="{vtype}"]')
-    page.wait_for_function("(t) => { const v = window.drishtiBi.design.sel(); return v && v.type === t; }", arg=vtype)
+    page.wait_for_function("(t) => { const v = window.Drishti.bi.design.sel(); return v && v.type === t; }", arg=vtype)
     assert len(model(page)["pages"]) == before
     page.click("[data-ptab='build']")
 
@@ -184,7 +184,7 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
     page.click("[data-ptab='format']")
     page.wait_for_function(select_helpers.has_option("[data-report-theme]", "corporate"))
     page.select_option("[data-report-theme]", "corporate")
-    page.wait_for_function("() => window.drishtiBi.design.theme && window.drishtiBi.design.theme.name === 'corporate'")
+    page.wait_for_function("() => window.Drishti.bi.design.theme && window.Drishti.bi.design.theme.name === 'corporate'")
     assert model(page)["theme"] == {"use": "corporate"}
 
     # 5. the tooltip page gets a card; a second page gets a slicer of the same sync group and a card

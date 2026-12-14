@@ -264,7 +264,7 @@
         holder.innerHTML = rewrite((r.panels || []).map(function (p) { return p.html; }).join(''));
         main.appendChild(holder.content);
         if (!(r.panels || []).length) { main.appendChild(WB.el('p', 'text-muted-d', 'No panel reads a control yet: use ctl.<id> in a panel\'s rows, where, limit or title.')); }
-        var mods = window.drishtiModules || {};
+        var mods = window.Drishti.modules || {};
         if (mods.controls && (r.controls || []).length) {
           runtime = mods.controls.init(document, {
             view: view, urlState: false, scope: 'wb-' + store.state.id, idPrefix: 'wbc-p-', rewrite: rewrite,

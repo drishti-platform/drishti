@@ -26,7 +26,7 @@
    values a keyword takes (via='r_5': the model's relationship ids; over=/ignore=: ALL). Everything is built with DOM calls and textContent; same-origin JSON only. */
 (function () {
   'use strict';
-  const B = (window.drishtiBi = window.drishtiBi || {});
+  const B = (window.Drishti.bi = window.Drishti.bi || {});
   const h = (...a) => B.h(...a);
   const GUIDE = drishti_url('/help/rachana-reference');
   const WORDS = { aggregate: ['true', 'false', 'null', 'ALL', 'in', 'not in'], row: ['true', 'false', 'null', 'in', 'not in'] };   // Rachana's words (&&, ||, !, ?: are operators)

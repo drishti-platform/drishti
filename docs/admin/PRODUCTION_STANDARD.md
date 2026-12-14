@@ -126,7 +126,7 @@ The licence and edition rules above are the start check only. The production acc
 | Admin -> Engines | `engines/<engine>.yaml` (`changed:` block) | site |
 | Admin -> Modules, licence, lenses, roles | `modules/<id>.yaml`, `access/*.yaml` | site |
 | Admin -> Configuration (approved) | `application.local.yaml`; the console's `console/application.local.yaml` | site |
-| Admin -> Artifacts (BI files) | `bi/...` | site (the release's shipped BI files are read first) |
+| Admin -> Artifacts (BI files) | `rupaka/...` | site (the release's shipped BI files are read first) |
 | Admin -> Artifacts (table or model file) | `tables/<domain>/<name>.table.yaml` | site (`<site>/tables`; the release's shipped tables are read first, never written; a name is unique across both layers) |
 | everything else Admin changes | identity, content store, packs overlay, loads, archives | data |
 

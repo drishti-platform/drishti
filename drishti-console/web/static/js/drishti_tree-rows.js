@@ -169,6 +169,6 @@
     mo.observe(root === document ? document.body : root, { childList: true, subtree: true });
     return { scan: scan, dispose: function () { mo.disconnect(); } };
   }
-  (window.drishtiModules = window.drishtiModules || {}).treeRows = { init: init };
+  (window.Drishti.modules = window.Drishti.modules || {}).treeRows = { init: init };
   if (!(me && me.hasAttribute('data-manual'))) { init(document); }
 })();

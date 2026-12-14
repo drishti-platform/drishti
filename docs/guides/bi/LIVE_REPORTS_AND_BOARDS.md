@@ -139,7 +139,7 @@ Drishti's own grid of the rows the server sends; for a pivot change the type to 
 A **board** is a wall of tiles for a screen on the wall of a trading desk, a risk team or an operations room. A board is a **report page** with
 `layout: board`: it holds **tiles** (visuals of other reports, with their alert colours) beside the report's **own visuals**, which take the
 report's filters, slicers, cross-filter and drill as on any page. It keeps them up to date as the data ticks, turns its pages by itself in
-**kiosk** mode, and colours a tile amber or red when its number crosses a threshold. The samples are `modules/<domain>/bi/reports/desk-wall.report.yaml`
+**kiosk** mode, and colours a tile amber or red when its number crosses a threshold. The samples are `modules/<domain>/rupaka/reports/desk-wall.report.yaml`
 and `python-wall.report.yaml`; the walk-through is [the reports tutorial, Part F](#part-f--live-bi-and-boards).
 
 #### 2.1 What a board is
@@ -303,8 +303,8 @@ A board is designed in the report designer:
 | *Warning: < 0* | `alert: { warn: { op: lt, value: 0 } }` |
 | *Kiosk: 20* | `board: { rotate: 20s }` |
 
-A board file in the older form (`config/bi/boards/*.board.yaml`, with `tiles:`) is read as a report: `POST /api/v1/bi/boards/convert` shows what a
-file becomes; save the result as `config/bi/reports/<name>.report.yaml`. Settings: the console's `rupaka.board.rotate_seconds`, `rupaka.live.min_interval_ms` and `rupaka.live.stale_seconds`; the server's
+A board file in the older form (`config/rupaka/boards/*.board.yaml`, with `tiles:`) is read as a report: `POST /api/v1/bi/boards/convert` shows what a
+file becomes; save the result as `config/rupaka/reports/<name>.report.yaml`. Settings: the console's `rupaka.board.rotate_seconds`, `rupaka.live.min_interval_ms` and `rupaka.live.stale_seconds`; the server's
 `drishti.analytics.live.*` and `drishti.alerts.*`. Endpoints: `GET /api/v1/bi/boards/{id}`, `GET /api/v1/bi/boards/reports` (the reports a tile can
 name) ([API_REFERENCE.md](../API_REFERENCE.md)).
 
@@ -560,7 +560,7 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
 
 **Part F · Live BI and boards.**
 
-- [Part A](REPORTS.md#part-a--your-first-bi-report) done (you know the report viewer). The shipped samples used here, the dataset **Live trading desk**, the reports **Live trading desk** and **Live exposure** and the boards **Desk wall** and **Python wall**, are in every server's `config/bi/`.
+- [Part A](REPORTS.md#part-a--your-first-bi-report) done (you know the report viewer). The shipped samples used here, the dataset **Live trading desk**, the reports **Live trading desk** and **Live exposure** and the boards **Desk wall** and **Python wall**, are in every server's `config/rupaka/`.
 - **Live and the model layer.** The two live samples are **version 1 datasets** (`rachana: 1`) that their reports read directly. The converter has made a **model** of each (`live-trading@1`, `live-exposure@1`) over the same live
   table, so a model query, the Notebook and an alert on a measure of a model read the live rows too (step 46).
 - **A source that ticks.** The demo lakes are daily snapshots: they do not move, so on the quick-start server (**Drishti: run server (demo)**, which sets
@@ -681,7 +681,7 @@ settings:
 ### Step 46 · A live table
 
 Open **Datasets** and **Live trading desk** (a version 1 dataset: its page is the 2.1 one, with **Layers**). Its trade table is declared with `mode: live`
-over the `markets-pack` pack's **trade valuations** (`modules/<domain>/bi/tables/live_trading_trade.table.yaml` and its model `modules/<domain>/bi/tables/live-trading.model.yaml`):
+over the `markets-pack` pack's **trade valuations** (`modules/<domain>/tables/live_trading_trade.table.yaml` and its model `modules/<domain>/tables/live-trading.model.yaml`):
 
 ```yaml
 tables:
@@ -842,7 +842,7 @@ $ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: ap
  "live":{"generation":36,"state":"live","tables":[{"table":"trade","kind":"trade-valuation","state":"live","rows":2000,"applied":18829,...}]}}
 ```
 
-**The YAML** of the two live visuals of the page (the report is `modules/<domain>/bi/reports/live-trading-desk.report.yaml`): a bar is any bar, the rolling line is
+**The YAML** of the two live visuals of the page (the report is `modules/<domain>/rupaka/reports/live-trading-desk.report.yaml`): a bar is any bar, the rolling line is
 its own type, and nothing says "live" because the dataset does:
 
 ```yaml
@@ -894,7 +894,7 @@ file:report:desk-wall report    promoted  published v1   Desk wall  (Shipped con
   tags: sample, trading, counterparties-pack, live, streaming, tutorial   views: 0   audience: {'roles': [], 'users': [], 'packs': []}
 ```
 
-(`--body` prints its YAML: modules/<domain>/bi/reports/desk-wall.report.yaml.) A board file of 2.3 (`board:` with `tiles:`) is read as such a report; `POST /api/v1/bi/boards/convert` shows the report it becomes, to save as `config/bi/reports/<name>.report.yaml` ([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 12](#26-designing-a-board)).
+(`--body` prints its YAML: modules/<domain>/rupaka/reports/desk-wall.report.yaml.) A board file of 2.3 (`board:` with `tiles:`) is read as such a report; `POST /api/v1/bi/boards/convert` shows the report it becomes, to save as `config/rupaka/reports/<name>.report.yaml` ([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 12](#26-designing-a-board)).
 
 ### Step 49 · Kiosk mode
 

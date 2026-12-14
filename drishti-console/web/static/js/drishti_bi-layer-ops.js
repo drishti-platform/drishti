@@ -13,12 +13,13 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* What an author does to a dataset of the model layer (an item: a pack's dataset is the pack's), on its page /bi/ds/<id>: its Refresh (the state of the
    schedule, the recent runs, Refresh now, and Set a schedule, which writes `refresh:` into a new saved state of the draft, comments and order kept) and its
    Expected values (`tests:`, run as yourself or a role you hold). Same-origin JSON only; the server applies who may do what. */
 (function () {
   'use strict';
-  const B = (window.drishtiBi = window.drishtiBi || {});
+  const B = (window.Drishti.bi = window.Drishti.bi || {});
   const h = (tag, attrs, ...kids) => B.h(tag, attrs, ...kids);
   const num = (v) => (typeof v === 'number' ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(v));
   const when = (x) => (x ? new Date(x).toLocaleString() : '–');

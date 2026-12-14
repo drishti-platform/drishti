@@ -16,11 +16,11 @@
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* Rupaka phase 3: what the report viewer, the designer and the Model view share (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, sections 6.2, 8 and 9): DOM building with text only (never markup
    strings), the same-origin JSON calls to /bi/api (passed on to the server under the signed-in user's identity), number formats, the chart palettes and the
-   few helpers about report models. Exposes window.drishtiBi. */
+   few helpers about report models. Exposes window.Drishti.bi. */
 (function () {
   'use strict';
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }   // drishti-core's base helper when the page has it; a page without it (the renderer, an embed) keeps the URL as it is
-  const B = (window.drishtiBi = window.drishtiBi || {});
+  const B = (window.Drishti.bi = window.Drishti.bi || {});
 
   /** h('div', {class: 'x', text: 'y', 'data-k': 1}, child, [children], 'text') */
   B.h = function (tag, attrs, ...kids) {

@@ -556,6 +556,6 @@
     return self;
   };
   api.registry = registry;
-  var reg = (window.drishtiModules = window.drishtiModules || {});
+  var reg = (window.Drishti.modules = window.Drishti.modules || {});
   reg.colFilter = api;
 })();

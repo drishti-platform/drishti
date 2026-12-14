@@ -22,7 +22,7 @@
    specification (translated and drawn by drishti-chart, or refused in words), an SVG or a PNG (shown as an image, which runs no script). Never HTML. */
 (function () {
   'use strict';
-  const B = (window.drishtiBi = window.drishtiBi || {});
+  const B = (window.Drishti.bi = window.Drishti.bi || {});
   const h = B.h;
   const P = (B.python = B.python || {});
 

@@ -172,7 +172,7 @@ def test_a_report_is_started_on_the_model_and_gets_a_relative_date_slicer_a_top_
     page.select_option('[data-filter-editor] [name="field"]', "trade.currency")
     page.fill('[data-filter-editor] [name="values"]', "USD")
     page.click('[data-filter-editor] button[type=submit]')
-    page.evaluate("window.drishtiBi.design.select(null)")                                                # what a click on the empty canvas does: the report's own settings show
+    page.evaluate("window.Drishti.bi.design.select(null)")                                                # what a click on the empty canvas does: the report's own settings show
     page.click('[data-ptab="format"]')
     page.fill("[data-bookmark-name]", "USD view")
     page.select_option("[data-bookmark-slicer]", "last-7-days")
@@ -363,8 +363,8 @@ def test_a_board_page_lists_a_draft_report_draws_its_tile_and_refuses_to_publish
     page.click("[data-studio] [data-title]")
     page.keyboard.press("Escape")
     page.click('[data-types] [data-type="tile"]')
-    page.wait_for_function("() => { const v = window.drishtiBi.design.sel(); return v && v.type === 'tile'; }")
-    tile = page.evaluate("window.drishtiBi.design.sel().id")
+    page.wait_for_function("() => { const v = window.Drishti.bi.design.sel(); return v && v.type === 'tile'; }")
+    tile = page.evaluate("window.Drishti.bi.design.sel().id")
     expect(page.locator(f'[data-design-root] [data-visual="{tile}"] [data-tile-placeholder]')).to_have_count(1)      # nothing chosen yet: it says what to do
     page.click("[data-ptab='format']")
     page.wait_for_function(select_helpers.has_option("[data-tile-report]", rep))
@@ -428,20 +428,20 @@ def test_a_visual_id_follows_its_type_and_what_named_it_follows_the_id(stack, pa
     page.on("dialog", lambda d: d.accept())
     page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{rep}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
-    page.evaluate("window.drishtiBi.design.select('card-1')")
+    page.evaluate("window.Drishti.bi.design.select('card-1')")
     page.click('[data-types] [data-type="bar"]')
-    m = page.evaluate("window.drishtiBi.design.model")
+    m = page.evaluate("window.Drishti.bi.design.model")
     ids = [v["id"] for v in m["pages"][0]["visuals"]]
     assert "bar-1" in ids and "card-1" not in ids, ids
     phone = m["layouts"]["phone"]["main"]
     assert "bar-1" in phone["order"] and "card-1" not in phone["order"] and "bar-1" in phone["span"] and "card-1" not in phone["span"], phone
-    page.evaluate("window.drishtiBi.design.select('slicer-1')")
+    page.evaluate("window.Drishti.bi.design.select('slicer-1')")
     page.click('[data-types] [data-type="table"]')
-    m = page.evaluate("window.drishtiBi.design.model")
+    m = page.evaluate("window.Drishti.bi.design.model")
     assert "table-1" in [v["id"] for v in m["pages"][0]["visuals"]]
     assert list(m["bookmarks"][0]["slicers"]) == ["table-1"] and "table-1" in m["layouts"]["phone"]["main"]["hide"], m["bookmarks"]
     page.click("[data-undo]")                                                                            # Undo brings the old id and its references back together
-    m = page.evaluate("window.drishtiBi.design.model")
+    m = page.evaluate("window.Drishti.bi.design.model")
     assert list(m["bookmarks"][0]["slicers"]) == ["slicer-1"] and "slicer-1" in m["layouts"]["phone"]["main"]["hide"], m
     clean(page)
 

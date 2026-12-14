@@ -2627,7 +2627,7 @@ The ordered migration list (the inventory of content kept on one node only, 2026
 8. **Files:** governance proposals (`<data>/governance`): done (section 5.10.5); load history (`<data>/loads`): done (section 5.10.6).
    Next, in this order: report outputs (`<data>/reports`), designer bound files (`<data>/dev-sutras`), pack admin state (`<data>/packs/*`, `uninstalled`,
    `admin/bi-hidden.txt`; a pack jar stays a local file materialised from the store, the store being the truth). UI-written config
-   (`config/connectors`, `config/bi`): done for connectors and data loads overrides, section 5.11.
+   (`config/connectors`, `config/rupaka`): done for connectors and data loads overrides, section 5.11.
 9. **BI store Parquet:** a derived cache. Never migrated.
 
 Then: a read cache driven by `changes`, push for Postgres and S3, the root in the Drishti*net capability digest (section 5.6), and
@@ -2804,7 +2804,7 @@ over only when its version moved. One walk of the store per interval, however ma
 **Data loads overrides** (`drishti.loads.config-store`: `content`, default; `file`): `loads/config/<pack>.yaml`, read on every use,
 saved by compare-and-set.
 
-**`config/bi`**: nothing is written there by the UI (BI content is in the store, section 5.9), so there is nothing to share.
+**`config/rupaka`**: nothing is written there by the UI (BI content is in the store, section 5.9), so there is nothing to share.
 
 **Not built yet (next):** the pack admin state (`packs/added.yaml`, `packs/installed/` archives materialised to a local cache on each
 node, `packs/settings/`, `packs/deploy-history.jsonl`, `packs/samples-mode`, `<data>/uninstalled/`, `<data>/admin/bi-hidden.txt`), with

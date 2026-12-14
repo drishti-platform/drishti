@@ -71,6 +71,16 @@ class PackLoaderTest {
     }
 
     @Test
+    void theOldBiKeyOfAPackManifestIsRefusedWithTheNewName(@TempDir Path dir) throws Exception {
+        Files.createDirectories(dir.resolve("a"));
+        Files.writeString(dir.resolve("a").resolve("pack.yaml"), "pack: a\nkinds: [thing]\nrupaka:\n  skip: [thing]\n");
+        PackLoader l = new PackLoader();
+        assertThat(l.load(dir, List.of("a"))).extracting(Pack::name).containsExactly("a");
+        Files.writeString(dir.resolve("a").resolve("pack.yaml"), "pack: a\nkinds: [thing]\nbi:\n  skip: [thing]\n");
+        assertThatThrownBy(() -> l.load(dir, List.of("a"))).hasMessageContainingAll("a/pack.yaml", "`bi:`", "retired", "`rupaka:`");
+    }
+
+    @Test
     void aPivotIsTrueFalseOrAMapping(@TempDir Path dir) throws Exception {
         Files.createDirectories(dir.resolve("a"));
         Files.writeString(dir.resolve("a").resolve("pack.yaml"), "pack: a\nkinds: [thing]\npivot:\n  thing: true\n");

@@ -13,12 +13,13 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* The Notebook (docs/guides/USER_GUIDE.md › The Notebook): more extracts in one notebook. Each is a masked extract of a model (the rows the signed-in person may see,
    built by the server as for the first), named so that a Python cell reads it as extract("name"). The Python cells send them
    with every run (drishti_bi-notebook-cells.js); the notebook stores them under `extracts:`. Text only, never markup. */
 (function () {
   'use strict';
-  var B = window.drishtiBi, X = B && B.notebook, root = document.getElementById('bx');
+  var B = window.Drishti.bi, X = B && B.notebook, root = document.getElementById('bx');
   if (!X || !root) { return; }
   var h = B.h, q = B.q, qa = B.qa, clear = B.clear;
   var list = q('[data-extras]', root), form = q('[data-add-extract]', root), sel = q('[data-edataset]', root), box = q('[data-efields-box]', root), fields = q('[data-efields]', root), add = q('[data-eadd]', root);

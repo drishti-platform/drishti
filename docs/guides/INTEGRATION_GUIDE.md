@@ -497,7 +497,7 @@ Nothing opens a new window or leaves your page unless you want it:
   click.
 
 **Names your page sees.** Everything Drishti adds keeps out of your way: one global (`window.Drishti`; Elements adds `DrishtiElements`
-and, for the console's behaviour scripts, `drishtiModules`), custom events `drishti:<what>`, custom elements `drishti-<name>`, storage
+and, for the console's behaviour scripts, `Drishti.modules`), custom events `drishti:<what>`, custom elements `drishti-<name>`, storage
 keys starting `drishti`, static files named `drishti_<name>`.
 
 #### 1.6.6 Live updates and streamed screens
@@ -840,7 +840,7 @@ data capabilities). A Drishti console serves the pinned copy under `/static/vend
 The console's scripts and styles keep out of a host's way: every static file we wrote is named `drishti_<name>` (`drishti_tables.js`,
 `drishti_tokens.css`), our scripts set one global, `window.Drishti`, custom events are `drishti:<what>`, custom elements `drishti-<name>`
 and storage keys start `drishti`. The names a published renderer or Elements version uses are its contract and stay as they are while it
-is served: the globals `drishtiModules`, `drishtiBi` and `drishtiGeo`, the classes and data- attributes of its markup, and the addresses
+is served: the global `drishtiGeo`, the classes and data- attributes of its markup, and the addresses
 it loads (`/static/js/<name>.js` and the embed routes' `/js/<name>.js` answer with the `drishti_` file). The developer guide
 ([DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#static-asset-names-and-the-one-namespace)) has the rules.
 

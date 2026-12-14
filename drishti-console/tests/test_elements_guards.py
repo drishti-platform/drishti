@@ -50,7 +50,7 @@ RULES = {
                "applies a live table's row changes itself: feed them through the LiveDeltaAdapter (js/drishti_live-feed.js), delete the page's own merge"),
     "visual": (re.compile(r"createElementNS\(|getContext\(\s*['\"]2d|<svg\b"),
                "draws a visual by hand: every visual lives in a Drishti Elements library (a domain visual in the domain's library)"),
-    "inputs": (re.compile(r"drishtiModules\.multiselect|\bms-(?:box|pop|sum|q)\b|Drishti\.People\.attach\(\s*[\w$.]+\s*,\s*[^{\s][^,{]*,"),
+    "inputs": (re.compile(r"Drishti.modules\.multiselect|\bms-(?:box|pop|sum|q)\b|Drishti\.People\.attach\(\s*[\w$.]+\s*,\s*[^{\s][^,{]*,"),
                "draws its own multi-select or picker list: use drishti-inputs (MultiSelect, upgradeCheckboxes, Combobox; Drishti.People.attach(input, opts))"),
 }
 

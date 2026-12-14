@@ -90,13 +90,13 @@ def design(c: Ctx):
     # the places: the YAML tab holds each visual's `at: {x, y, w, h}` on the 12-column grid (dragging a header and the corner does the same)
     p.click('[data-tab="yaml"]')
     p.wait_for_timeout(800)
-    yaml = p.evaluate("window.drishtiBi.design.yamlText()")
+    yaml = p.evaluate("window.Drishti.bi.design.yamlText()")
     places = (("card-1", "x: 0, y: 0, w: 3, h: 2", "GDP (USD bn)", ""), ("card-2", "x: 3, y: 0, w: 3, h: 2", "Population (m)", ""),
               ("slicer-1", "x: 6, y: 0, w: 6, h: 2", "Region", ""), ("map-1", "x: 0, y: 2, w: 8, h: 8", "GDP per capita (USD): click a country", ""),
               ("bar-1", "x: 8, y: 2, w: 4, h: 8", "Largest economies (GDP, USD bn)", "\n        filters: [{ field: economies.NAME, op: top, n: 10, by: GDP (USD bn) }]"))
     for vid, at, title, extra in places:
         yaml = re.sub(r"(- id: " + vid + r"\n\s+type: \w+\n)(\s+)at: \{[^}]*\}", lambda m: m.group(1) + m.group(2) + 'title: "' + title + '"\n' + m.group(2) + "at: { " + at + " }" + extra, yaml, count=1)
-    p.evaluate("(y) => window.drishtiBi.design.loadYaml(y)", yaml)
+    p.evaluate("(y) => window.Drishti.bi.design.loadYaml(y)", yaml)
     p.wait_for_timeout(500)
     c.save("06-yaml-places.jpg")
     p.click('[data-tab="canvas"]')
@@ -446,7 +446,7 @@ def controls(c: Ctx):
     p.evaluate("document.querySelector('[data-filters]').scrollIntoView({block: 'center'})")
     c.save("41-top-filter.jpg", locator="[data-filters]")
     p.click('[data-filter-editor] button[type=submit]')
-    p.evaluate("window.drishtiBi.design.select(null)")
+    p.evaluate("window.Drishti.bi.design.select(null)")
     p.click('[data-ptab="format"]')
     p.fill("[data-bookmark-name]", "Top desks")
     p.evaluate("document.querySelector('[data-bookmarks]').scrollIntoView({block: 'center'})")

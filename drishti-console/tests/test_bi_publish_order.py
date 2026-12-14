@@ -16,7 +16,7 @@
 
 After Save the designer reads the item again (refreshItem). A Publish clicked at once was answered first, set the state to Published, and then the read
 asked before it, answered after it, put the draft back: the page said "Saved draft" although the server had published (test_bi_wave_b_browser.py and
-test_bi_languages_browser.py saw it whenever the read took longer than the publish). The item's answers now go through drishtiBi.itemAnswers: a read
+test_bi_languages_browser.py saw it whenever the read took longer than the publish). The item's answers now go through Drishti.bi.itemAnswers: a read
 answered after a later write's answer is dropped. Here the race is played in Node with the real drishti_bi-lib.js, and the designer is checked to route every
 write and the refresh through it, so a new write path cannot bring the race back."""
 import json
@@ -33,7 +33,7 @@ needs_node = pytest.mark.skipif(node is None, reason="needs Node to run drishti_
 
 def play(script: str):
     prelude = ("global.drishti_url = (u) => u; "   # drishti-core's helper (the console at /): the page loads it first
-               "global.window = {location: {search: ''}, setTimeout, clearTimeout, addEventListener() {}}; global.document = {addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }}; require(%s); const B = window.drishtiBi;\n"
+               "global.window = {location: {search: ''}, setTimeout, clearTimeout, addEventListener() {}}; global.document = {addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }}; require(%s); const B = window.Drishti.bi;\n"
                "const later = (v, ms) => new Promise((r) => setTimeout(() => r(v), ms));\n" % json.dumps(str(JS / "drishti_bi-lib.js")))
     out = subprocess.run([node, "-e", prelude + script], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr

@@ -148,7 +148,7 @@ def push(page, backend, panel):
 
 
 def pin_today(page):
-    page.evaluate(f"window.drishtiModules.colFilter.today = () => Date.parse('{TODAY}') / 864e5")
+    page.evaluate(f"window.Drishti.modules.colFilter.today = () => Date.parse('{TODAY}') / 864e5")
 
 
 @pytest.fixture
@@ -213,14 +213,14 @@ def tick(page, names, name, panel="tbl"):
 # ---- the logic (run in the page: there is no JS test runner) -------------------------------------------------------------------
 
 def test_value_types_are_detected_from_the_cells(page):
-    r = page.evaluate("""() => { const c = window.drishtiModules.colFilter;
+    r = page.evaluate("""() => { const c = window.Drishti.modules.colFilter;
         return [c.detect(['1', '2.5', '1m', '−3', '', '•••']), c.detect(['2026-01-02', '2026-03-04 10:00', '']), c.detect(['a', 'b', '1']), c.detect([]),
                 c.detect(['1', '2', '3', '4', 'n/a']), c.kindOf('•••'), c.kindOf(' '), c.kindOf('12%'), c.kindOf('2026-13-40')]; }""")
     assert r == ["number", "date", "text", "text", "number", "mask", "blank", "num", "text"]
 
 
 def test_number_conditions(page):
-    r = page.evaluate("""async () => { const c = window.drishtiModules.colFilter, col = ['1,000', '250k', '5m', '−12,000', '', '•••', 'n/a'];
+    r = page.evaluate("""async () => { const c = window.Drishti.modules.colFilter, col = ['1,000', '250k', '5m', '−12,000', '', '•••', 'n/a'];
         const ok = (op, a, b) => { const cond = {op, a, b}, x = c.context(cond, col); return col.map(t => c.test('number', cond, t, x)); };
         // the average is the server's: asked of the pivot engine (POST /api/pivot/inline); while it is asked nothing is hidden
         const avg = async (op) => { const cond = {op}; let x = c.context(cond, col); const waiting = col.map(t => c.test('number', cond, t, x));
@@ -245,14 +245,14 @@ def test_number_conditions(page):
 
 
 def test_top_n_takes_the_n_largest_and_bottom_n_the_n_smallest(page):
-    r = page.evaluate("""() => { const c = window.drishtiModules.colFilter, col = ['5', '9', '1', '7', '3'];
+    r = page.evaluate("""() => { const c = window.Drishti.modules.colFilter, col = ['5', '9', '1', '7', '3'];
         const run = (op, a) => { const cond = {op, a}, x = c.context(cond, col); return col.filter(t => c.test('number', cond, t, x)); };
         return [run('top', '2'), run('bot', '2'), run('top', '99'), run('top', '')]; }""")
     assert r == [["9", "7"], ["1", "3"], ["5", "9", "1", "7", "3"], ["5", "9", "1", "7", "3"]]
 
 
 def test_date_conditions_against_a_pinned_today(page):
-    r = page.evaluate("""() => { const c = window.drishtiModules.colFilter, ds = ['2026-10-14', '2026-10-13', '2026-10-12', '2026-10-09', '2026-10-07', '2026-09-30', '2026-09-14', '2026-09-15', '2025-12-31', ''];
+    r = page.evaluate("""() => { const c = window.Drishti.modules.colFilter, ds = ['2026-10-14', '2026-10-13', '2026-10-12', '2026-10-09', '2026-10-07', '2026-09-30', '2026-09-14', '2026-09-15', '2025-12-31', ''];
         const run = (op, a, b) => { const cond = {op, a, b}, x = c.context(cond, ds); return ds.filter(t => c.test('date', cond, t, x)); };
         return { today: run('today'), yest: run('yest'), thisweek: run('thisweek'), lastweek: run('lastweek'), thismonth: run('thismonth'), lastmonth: run('lastmonth'),
                  last7: run('last7'), last30: run('last30'), bt: run('bt', '2026-10-09', '2026-10-13'), bf: run('bf', '2026-10-01'), af: run('af', '2026-10-12') }; }""")
@@ -269,7 +269,7 @@ def test_date_conditions_against_a_pinned_today(page):
 
 
 def test_text_conditions_and_a_masked_value_never_matches(page):
-    r = page.evaluate("""() => { const c = window.drishtiModules.colFilter, col = ['Alice Smith', 'bob', '', '•••'];
+    r = page.evaluate("""() => { const c = window.Drishti.modules.colFilter, col = ['Alice Smith', 'bob', '', '•••'];
         const run = (op, a) => { const cond = {op, a}; return col.map(t => c.test('text', cond, t, {})); };
         return { eq: run('eq', 'BOB'), ne: run('ne', 'bob'), ct: run('ct', 'ICE'), nc: run('nc', 'ice'), bw: run('bw', 'ali'), ew: run('ew', 'mith') }; }""")
     assert r["eq"] == [False, True, False, False] and r["ne"] == [True, False, True, False]
@@ -278,12 +278,12 @@ def test_text_conditions_and_a_masked_value_never_matches(page):
 
 
 def test_the_compact_url_form_round_trips(page):
-    r = page.evaluate("""() => { const c = window.drishtiModules.colFilter, fs = [{ v: ['a b', 'c,d', 'e~f', 'g:h'], b: true, m: false }, { v: [], b: false, m: true },
+    r = page.evaluate("""() => { const c = window.Drishti.modules.colFilter, fs = [{ v: ['a b', 'c,d', 'e~f', 'g:h'], b: true, m: false }, { v: [], b: false, m: true },
         { c: { op: 'gt', a: '1m' } }, { c: { op: 'bt', a: '2026-01-01', b: '2026-02-01' } }, { c: { op: 'today' } }, { c: { op: 'top', a: '5' } }, { c: { op: 'ct', a: 'x~y,z' } }];
         return fs.map(f => [c.encode(f), JSON.stringify(c.decode(c.encode(f))) === JSON.stringify(f)]); }""")
     assert all(ok for _, ok in r), r
     assert r[2][0] == "gt:1m" and r[4][0] == "today" and r[3][0] == "bt:2026-01-01~2026-02-01"
-    assert page.evaluate("window.drishtiModules.colFilter.decode('')") is None
+    assert page.evaluate("window.Drishti.modules.colFilter.decode('')") is None
 
 
 # ---- the menu --------------------------------------------------------------------------------------------------------------

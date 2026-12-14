@@ -288,7 +288,7 @@ def new_draft(page):
 
 
 def model(page):
-    return page.evaluate("window.drishtiBi.design.model")
+    return page.evaluate("window.Drishti.bi.design.model")
 
 
 def test_designer_drag_a_field_makes_the_best_visual_and_another_field_improves_it(stack, browser):
@@ -382,7 +382,7 @@ def test_designer_undo_redo_and_the_yaml_tab_work_both_ways(stack, browser):
     # YAML to canvas: a second visual typed in the text appears on the canvas, and Undo takes it away again
     edited = text.replace("    visuals:\n", "    visuals:\n      - id: typed\n        type: card\n        title: Typed in YAML\n        at: { x: 6, y: 0, w: 3, h: 2 }\n        wells: { values: [MTM] }\n", 1) if "    visuals:\n" in text else text
     page.evaluate("t => document.querySelector('.CodeMirror').CodeMirror.setValue(t)", edited)
-    page.wait_for_function("() => window.drishtiBi.design.model.pages[0].visuals.length === 2", timeout=10000)
+    page.wait_for_function("() => window.Drishti.bi.design.model.pages[0].visuals.length === 2", timeout=10000)
     page.click('[data-tab="canvas"]')
     expect(page.locator('.bi-dvis[data-visual="typed"]')).to_be_visible()
     # a mistake in the YAML is reported with its code and does not change the canvas
@@ -412,7 +412,7 @@ def test_designer_move_resize_duplicate_and_delete_from_the_keyboard(stack, brow
     expect(page.locator(".bi-dvis")).to_have_count(2)
     ids = [v["id"] for v in model(page)["pages"][0]["visuals"]]
     assert len(set(ids)) == 2
-    xs = page.evaluate("window.drishtiBi.design.model.pages[0].visuals.map(v => [v.at.x, v.at.y, v.at.w, v.at.h])")
+    xs = page.evaluate("window.Drishti.bi.design.model.pages[0].visuals.map(v => [v.at.x, v.at.y, v.at.w, v.at.h])")
     a, b = xs
     assert not (a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]), "the copy overlaps the original"     # the grid settles
     page.keyboard.press("Delete")

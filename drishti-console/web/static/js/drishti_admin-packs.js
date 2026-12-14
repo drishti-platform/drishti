@@ -142,7 +142,7 @@
       if (rep.bi && rep.bi.items) {
         out.appendChild(el('h3', { text: 'BI content' }));
         var bc = rep.bi.counts || {};
-        out.appendChild(el('p', { 'data-bi-content': true, text: rep.bi.items + ' report, dataset or board file(s) in config/bi will be loaded through the BI import'
+        out.appendChild(el('p', { 'data-bi-content': true, text: rep.bi.items + ' report, dataset or board file(s) in config/rupaka will be loaded through the BI import'
           + (rep.bi.counts ? ': ' + (bc.create || 0) + ' new, ' + (bc.update || 0) + ' changed, ' + (bc.unchanged || 0) + ' unchanged' + (bc.conflict || bc.invalid ? ', ' + ((bc.conflict || 0) + (bc.invalid || 0)) + ' held back' : '') : '') + '.' }));
         (rep.bi.plan || []).forEach(function (x) {
           out.appendChild(el('p', { class: 'dep-bi-item' + (x.blocks && x.blocks.length ? ' t-warn' : ''), text: x.kind + ' ' + x.title + ': ' + x.action + (x.blocks && x.blocks.length ? ' (' + x.blocks[0] + ')' : '') }));

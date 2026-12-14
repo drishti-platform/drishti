@@ -121,7 +121,7 @@ class LiveStack:
         if not jars or not Path(java).exists():
             raise FileNotFoundError("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
         work = self.tmp / "server"
-        tables, reports = work / "config" / "tables" / "bi", work / "config" / "bi" / "reports"
+        tables, reports = work / "config" / "tables" / "bi", work / "config" / "rupaka" / "reports"
         tables.mkdir(parents=True)
         reports.mkdir(parents=True)
         for name in ("modules", "lib"):    # the module folders (the stock modules' packs, the kernel's jars) beside the config, as the server reads them (wb_live._prepare_work)
@@ -134,7 +134,7 @@ class LiveStack:
         for name in LIVE_REPORTS:
             shutil.copy(FIXTURE / f"{name}.report.yaml", reports)
         env = clean_env(DRISHTI_PACKS=",".join(PACKS), DRISHTI_SECURITY_ENABLED="true",
-                   DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_ITEMS_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
+                   DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_ITEMS_DIR=str(work / "config" / "rupaka"), DRISHTI_DATA_DIR=str(work / "data"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
                                                  "--drishti.sources.plugins.demo.settings.tick-ms=200", f"--drishti.analytics.query.store-dir={self.tmp / 'store'}", *self.extra], tmp=self.tmp / "jvm-tmp", cwd=work, env=env),
                                                 cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)

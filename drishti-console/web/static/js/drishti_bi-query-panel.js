@@ -13,6 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* The Query panel (docs/architecture/ARCHITECTURE.md §28 sections 3.4, 3.6 and 8.1): the selected visual's question as a model query (MQ, YAML) or as Drishti
    SQL (DSQL), side by side with one switch. Both are one question and compile to one plan on the server: Run as SQL sends the SQL to /bi/api/sql and says
    whether its plan is the one the visual's query ran (the plan hash, when the server gives one). The SQL text is written here from the model query (a
@@ -21,7 +22,7 @@
   'use strict';
   // the product's name from configuration (ui.product, on <body data-product>); its SQL is "<product> SQL"
   const PRODUCT = (document.body && document.body.dataset.product) || '', SQL_NAME = (PRODUCT + ' SQL').trim();
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   if (!B || !B.mq) { return; }
   const h = B.h;
 

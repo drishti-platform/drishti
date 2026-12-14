@@ -103,9 +103,9 @@ public final class ArtifactPaths {
         return this;
     }
 
-    /** The file of {@code rel} the one resolution found for the kind of a BI file ({@code tables} or {@code bi}), or null. */
+    /** The file of {@code rel} the one resolution found for the kind of a BI file ({@code tables} or {@code rupaka}), or null. */
     private com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located located(String subtype, String name) {
-        String kind = LAYER_KINDS.contains(subtype) ? "tables" : "bi";
+        String kind = LAYER_KINDS.contains(subtype) ? "tables" : "rupaka";
         String rel = biRel(subtype, name);
         java.util.function.Function<String, List<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located>> f = scan;
         return (f != null ? f.apply(kind) : resolution.get().scan(kind)).stream().filter(l -> l.rel().equals(rel)).findFirst().orElse(null);
@@ -126,7 +126,7 @@ public final class ArtifactPaths {
             throw new DrishtiException(ErrorCode.ARTIFACT_CONFLICT, "the " + subtype + " '" + name + "' is shipped by the module " + l.module()
                     + ": a change to it goes in an override folder (drishti.overrides.dir), and none is named");
         }
-        String folder = com.ash.drishtiplatform.framework.common.resolution.ModuleResources.kind(LAYER_KINDS.contains(subtype) ? "tables" : "bi").orElseThrow().module();
+        String folder = com.ash.drishtiplatform.framework.common.resolution.ModuleResources.kind(LAYER_KINDS.contains(subtype) ? "tables" : "rupaka").orElseThrow().module();
         return dirs.get(dirs.size() - 1).resolve(l.module()).resolve(folder).resolve(l.rel());
     }
 

@@ -24,7 +24,7 @@
   'use strict';
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }   // drishti-core's base helper when the page has it; a page without it (the renderer, an embed) keeps the URL as it is
   var me = document.currentScript;
-  var CF = (window.drishtiModules || {}).colFilter;     // column filters; loaded before this script
+  var CF = (window.Drishti.modules || {}).colFilter;     // column filters; loaded before this script
   var VER = me && /[?&]v=([^&]+)/.exec(me.src || '') ? /[?&]v=([^&]+)/.exec(me.src)[1] : '';
   // where the chart kit comes from: beside this script (the console's /static/, or /embed/v2/ for the client-side renderer on another site)
   var ROOT = me && /\/js\/tables\.js/.test(me.src || '') ? me.src.replace(/js\/(?:drishti_)?tables\.js.*$/, '') : drishti_url('/static/');
@@ -53,12 +53,12 @@
     if (!window.echarts) { steps.push(ELEMENTS ? ELEMENTS.staticUrl('vendor/echarts/echarts.min.js') : 'vendor/echarts/echarts.min.js'); }
     var PART = 'elements/drishti-chart-report/drishti_chart_report.js';     // drishti-chart-report: the dialog's chart
     if (!(window.Drishti.elements && window.Drishti.elements.chart_report)) { steps.push(ELEMENTS ? ELEMENTS.staticUrl(PART) : PART); }
-    if (!window.Drishti.pivotEngine && !((window.drishtiModules || {}).pivotEngine)) { steps.push('js/drishti_pivot-engine.js'); }
+    if (!window.Drishti.pivotEngine && !((window.Drishti.modules || {}).pivotEngine)) { steps.push('js/drishti_pivot-engine.js'); }
     if (!window.Drishti.tableChartEngine) { steps.push('js/drishti_table-chart-engine.js'); }
     if (!window.Drishti.tableChartSources) { steps.push('js/drishti_table-chart-sources.js'); }
     if (!window.Drishti.tableChart) { steps.push('js/drishti_table-chart.js'); }
     kit = steps.reduce(function (p, src) { return p.then(function () { return script(src); }); }, Promise.resolve()).then(function () {
-      if (!window.Drishti.pivotEngine && window.drishtiModules && window.drishtiModules.pivotEngine) { window.Drishti.pivotEngine = window.drishtiModules.pivotEngine; }
+      if (!window.Drishti.pivotEngine && window.Drishti.modules && window.Drishti.modules.pivotEngine) { window.Drishti.pivotEngine = window.Drishti.modules.pivotEngine; }
       return { open: window.Drishti.tableChart.open, sources: window.Drishti.tableChartSources };
     });
     kit.catch(function () { kit = null; });
@@ -99,7 +99,7 @@
       openChart: function (t, view, opener) { return openChart(function (S) { return S.forTable(t, view, fetchJson); }, opener); }
     });
   }
-  var reg = (window.drishtiModules = window.drishtiModules || {});
+  var reg = (window.Drishti.modules = window.Drishti.modules || {});
   reg.tables = { init: init, chartKit: chartKit, openChart: openChart, fetchJson: fetchJson };
   if (!(me && me.hasAttribute('data-manual'))) { init(document); }
 })();

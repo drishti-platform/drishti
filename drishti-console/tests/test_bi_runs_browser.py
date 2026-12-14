@@ -106,10 +106,10 @@ def test_a_run_that_ended_before_its_card_listens_still_draws(ctx, stack):
     the card asks once (at hello, or at once when the stream is already open) and draws the result instead of saying Queued for ever."""
     page = open_page(ctx, stack, REPORT, HEAVY)
     draw = """(a) => { const host = document.createElement('div'); host.setAttribute('data-early', a.tag); document.body.prepend(host);
-        drishtiBi.runs.card(host, { id: a.id, state: 'queued', can: { cancel: true } }, { onAnswer: (r) => host.setAttribute('data-answered', String((r.rows || []).length)) }); }"""
+        Drishti.bi.runs.card(host, { id: a.id, state: 'queued', can: { cancel: true } }, { onAnswer: (r) => host.setAttribute('data-answered', String((r.rows || []).length)) }); }"""
     for tag in ("first", "streaming"):
         if tag == "streaming":
-            page.wait_for_function("drishtiBi.runs.streaming === true", timeout=15000)
+            page.wait_for_function("Drishti.bi.runs.streaming === true", timeout=15000)
         done = stack[1]._new("Done before the card", "done")
         done.update(progress=1.0, startedAt=done["submittedAt"], finishedAt=done["submittedAt"], actual={"rowsOut": 4, "seconds": 0})
         page.evaluate(draw, {"id": done["id"], "tag": tag})
@@ -399,7 +399,7 @@ def test_a_run_says_what_the_server_said_kept_reason_data_and_title(ctx, stack):
     page.click(f'[data-run-open="{bare["id"]}"]')
     page.wait_for_function("document.querySelector('[data-run-drawer-title]').textContent === 'Exposure by name · Counterparty risk'")
     assert 'Report "Counterparty risk"' in page.inner_text("[data-run-drawer]")
-    R = "window.drishtiBi.runs"
+    R = "window.Drishti.bi.runs"
     assert page.evaluate(f"{R}.keptUntil({{state: 'done', promotedTo: 'desk-pnl@1'}}, 30)") == "kept (promoted)"
     assert page.evaluate(f"{R}.keptUntil({{state: 'done', pinned: true}}, 30)") == "kept (pinned)"
     assert page.evaluate(f"{R}.keptUntil({{state: 'done', retentionDays: 7}}, 30)") == "7 days after it was last opened"
@@ -438,7 +438,7 @@ def test_promote_asks_name_title_and_kind_then_links_the_drafts(ctx, stack):
     assert "desk-notional@1" in text and "draft dataset and a draft report" in text
     assert page.get_attribute("[data-run-promoted-dataset]", "href") == "/bi/i/bi-ds-desk-notional"
     assert page.get_attribute("[data-run-promoted-report]", "href") == "/bi/i/bi-rpt-desk-notional"
-    assert "read only by the dataset it was promoted to" in page.evaluate("window.drishtiBi.runs.words('DRS-9108')")
+    assert "read only by the dataset it was promoted to" in page.evaluate("window.Drishti.bi.runs.words('DRS-9108')")
     assert not page.errors, page.errors
 
 

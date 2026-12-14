@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.module.runtime;
 
+import com.ash.drishtiplatform.framework.common.resolution.ModuleLayout;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -61,6 +62,10 @@ public final class ModuleDiscovery {
                 }
                 try (InputStream in = Files.newInputStream(dir.resolve(DmodManifest.FILE))) {
                     DmodManifest m = DmodManifest.read(in, where);
+                    List<String> old = ModuleLayout.retiredFolders(dir, where);
+                    if (!old.isEmpty()) {
+                        throw new ModuleRefusedException("V1", String.join("; ", old));          // an old folder is refused at start, naming the new one (never read)
+                    }
                     if (seen.putIfAbsent(m.id(), true) == null) {
                         out.add(new ModuleCandidate(m, dir, null));
                     }

@@ -396,7 +396,7 @@ def test_the_admin_page_sets_powers_and_the_workspace_policy(stack, browser):
 def test_the_bi_folder_is_live_a_file_added_changed_and_deleted_needs_no_restart(stack, browser):
     import time
 
-    folder = stack.tmp / "server" / "config" / "bi" / "reports"
+    folder = stack.tmp / "server" / "config" / "rupaka" / "reports"
     f = folder / "live-demo.report.yaml"
     page = sign_in(browser, "cat")
     page.goto(CONSOLE_URL + "/bi/catalogue")

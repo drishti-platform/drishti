@@ -19,7 +19,7 @@
    Text only, never markup. */
 (function () {
   'use strict';
-  var B = window.drishtiBi, root = document.getElementById('bx');
+  var B = window.Drishti.bi, root = document.getElementById('bx');
   if (!B || !root) { return; }
   var h = B.h, q = B.q, qa = B.qa, clear = B.clear;
   var MAX_SHOWN = 500;

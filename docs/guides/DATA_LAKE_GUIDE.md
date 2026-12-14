@@ -373,7 +373,7 @@ supplies the connection. The `jdbc` connector stays for your own SQL (query mode
 A lake can be one namespace of an Aerospike server (Community Edition is enough): `format: aerospike` and a `database:` block (`hosts`, `namespace`,
 `user`, `password-env`, `tls`, `tls-name`, `auth-mode`, `accept-ap-risk`), no `root`, `storage` or `catalog`. The example is
 `config/lakes.examples/aerospike/aerospike.yaml`; the connector files of `config/connectors.examples/aerospike/` read it with `plugin: aerospike`,
-`lake: aerospike` and `lake-tables`, and its answers are the Delta and Iceberg answers on the same rows. A table is the set `<domain>__<table>`, a
+`lake: aerospike` and `lake-tables`, and its answers are the Delta and Iceberg answers on the same rows (every store keeps a table the Delta way: segments listed by an append-only commit log). A table is the set `<domain>__<table>`, a
 record per row; the namespace also holds the commit log, the segment registry and the checkpoints (Drishti Lake's `GUIDE.md` gives the layout, the commit
 rules and the consistency rule: a cluster of several nodes in the default AP mode is refused unless `accept-ap-risk: true`). No record expires: row
 retention (`retention:` in the lake file) is the one way a row leaves a table. It is loaded by the one loader, like any lake:

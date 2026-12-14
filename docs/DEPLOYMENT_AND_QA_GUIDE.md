@@ -95,6 +95,8 @@ demo lake is written by Drishti Lake's Java loader (`--engine java`, [section 6]
 reader: both are pure Java, and there is no Hadoop engine to choose. Native libraries the server unpacks itself (DLLs loaded by `java.exe`) are not programs and are allowed. What
 works differently on Windows: [OPERATIONS_GUIDE.md › Drishti on Windows](guides/OPERATIONS_GUIDE.md#44-what-works-differently-on-windows).
 
+**Tests that start a PostgreSQL or Aerospike container** (the `containers` part of the drill, the Drishti Lake `-Pcontainers` build) need Docker and run on Linux only; a Windows machine runs the rest of the QA, and a PostgreSQL or Aerospike lake it reads is an existing server reached by the lake file's `database:` block.
+
 **Check the machine:**
 
 ```bash

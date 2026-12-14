@@ -96,7 +96,8 @@
   <main id="main">{% block content %}{% endblock %}</main>
   {% block footer %}{% include "_footer.html" %}{% endblock %}
   <script src="{{ BASE }}/static/vendor/bootstrap/js/bootstrap.bundle.min.js?v={{ ASSET_V }}"></script>
-  <script src="{{ BASE }}/static/js/drishti_keys.js?v={{ ASSET_V }}"></script>{# the one keymap: every key registers here first #}
+  <script src="{{ BASE }}/static/js/drishti_keys.js?v={{ ASSET_V }}"></script>
+  <script src="{{ BASE }}/static/js/drishti_topbar-fit.js?v={{ ASSET_V }}" defer></script>{# the top bar: the tool icons give way into a More menu, then the brand to its short name, as the room runs out #}{# the one keymap: every key registers here first #}
   <script src="{{ BASE }}/static/elements/drishti-insight/drishti_insight.js?v={{ ASSET_V }}"{% if not me %} data-explain="off"{% endif %}></script>{# drishti-insight: the one search box (command line, Help, the global search), the one Explain (every number with data-explain, THIN_CONSOLE_DESIGN.md 3; for someone signed in), the Approvals queue on its page #}
   <script src="{{ BASE }}/static/js/drishti_server-watch.js?v={{ ASSET_V }}"></script>
   <script src="{{ BASE }}/static/js/drishti_live-hub.js?v={{ ASSET_V }}"></script>

@@ -95,6 +95,7 @@ ui:
   # A second line under the headline, in italic serif; its accent is drawn in gold. Blank: no line (a distribution may change or hide it).
   headline_second: Your data is a treasury;   # a second line under the headline, italic serif (blank: no line)
   headline_second_accent: Drishti is its sentinel.  # its closing part, drawn in gold
+  product_short: ""                # the short name the top bar shows beside the logo when the full name does not fit (blank: the distribution's brand.product_short, else the product's first word)
   product_native: दृष्टि             # the name in its own script, beside it on the About page (blank for none)
   product_meaning: Drishti (दृष्टि) means <em>sight</em>.  # one line on the name's meaning, on the About page
   owner_email: ajsinha@gmail.com    # beside the owner on the About page (blank for none)

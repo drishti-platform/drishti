@@ -434,6 +434,7 @@
       "owner" : "Ashutosh Sinha",
       "product" : "Drishti Finance",
       "product_native" : "दृष्टि",
+      "product_short" : "Finance",
       "tagline" : "Companies, funds, markets and economies. One grammar."
     },
     "domains" : {
@@ -445,7 +446,6 @@
     "feature-keys" : {
       "ai" : [ ],
       "alerts" : [ "features.alerts" ],
-      "bi" : [ "bi.enabled" ],
       "build" : [ "features.build" ],
       "calc" : [ "labs.calc" ],
       "collaboration" : [ "features.collaboration" ],
@@ -577,7 +577,8 @@
           "default_mode" : "light",
           "default_theme" : "light",
           "help_title" : "Drishti Finance Help",
-          "product_native" : "दृष्टि"
+          "product_native" : "दृष्टि",
+          "product_short" : "Finance"
         }
       },
       "pinned" : {
@@ -1085,6 +1086,31 @@
   }, {
     "help" : [ ],
     "id" : "reporting-currency-setting",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "super-scale-lake",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "lakehouse-catalog-readers",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "sutra-write-actions",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "table-chart-server-items",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "public-sector-further-sources",
     "menus" : [ ],
     "treatment" : "under-construction"
   } ]

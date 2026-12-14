@@ -142,10 +142,10 @@ def branded(name: str = "all", lenses=(), **brand) -> dict:
     console is one whose server says so."""
     doc = bootstrap(name, list(lenses))
     d = doc["distribution"]
-    d["brand"] = {**(d.get("brand") or {}), **brand}
+    d["brand"] = {**{k: v for k, v in (d.get("brand") or {}).items() if k != "product_short"}, **brand}   # a site's own file names its own short name, or none
     settings = d.setdefault("settings", {})
     pinned = (settings.get("pinned") or {}).get("ui") or {}
-    layer = (settings.get("layer") or {}).get("ui") or {}
+    layer = {k: v for k, v in ((settings.get("layer") or {}).get("ui") or {}).items() if k != "product_short"}
     for k, v in brand.items():
         (pinned if k in NAMES else layer)[k] = v
     settings["pinned"], settings["layer"] = {"ui": pinned}, {"ui": layer}

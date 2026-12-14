@@ -53,7 +53,7 @@ public final class ConsoleDistribution {
 
     private static Map<String, String> brandKeys() {
         Map<String, String> m = new LinkedHashMap<>();
-        for (String k : List.of("product", "product_native", "tagline", "owner", "copyright", "notice", "logo", "favicon", "about", "headline",
+        for (String k : List.of("product", "product_short", "product_native", "tagline", "owner", "copyright", "notice", "logo", "favicon", "about", "headline",
                 "headline_second", "headline_second_accent")) {
             m.put(k, k);
         }

@@ -465,6 +465,7 @@ def create_app(settings: Settings) -> FastAPI:
         ASSET_V=f"{ASSET_VERSION}-{asset_fingerprint()}",
         ELEMENTS_DIR=_elements_pin.URL,      # the pinned Drishti Elements (static/vendor/drishti-elements/<version>): a page loads its libraries from here
         PRODUCT=settings.get("ui.product", ""),
+        PRODUCT_SHORT=settings.get("ui.product_short", ""),
         PRODUCT_MEANING=settings.get("ui.product_meaning", ""),
         PRODUCT_NATIVE=settings.get("ui.product_native", ""),
         NOTICE=settings.get("ui.notice", ""),
@@ -531,7 +532,7 @@ def create_app(settings: Settings) -> FastAPI:
     from core.edition import Editions
 
     def _branding_changed() -> None:                    # the instance's edition or the server's branding changed: the pages follow
-        for g, key in (("PRODUCT", "ui.product"), ("TAGLINE", "ui.tagline"), ("NOTICE", "ui.notice"), ("COPYRIGHT", "ui.copyright"),
+        for g, key in (("PRODUCT", "ui.product"), ("PRODUCT_SHORT", "ui.product_short"), ("TAGLINE", "ui.tagline"), ("NOTICE", "ui.notice"), ("COPYRIGHT", "ui.copyright"),
                        ("OWNER", "ui.owner"), ("LOGO", "ui.logo"), ("FAVICON", "ui.favicon"),
                        ("APPLE_TOUCH_ICON", "ui.apple_touch_icon"), ("HELP_TITLE", "ui.help_title"), ("DEFAULT_DENSITY", "ui.default_density")):
             templates.env.globals[g] = settings.get(key, "") or ""

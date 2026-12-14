@@ -22,6 +22,7 @@ kernel: ">=2.9.11 <2.10"
 
 brand:
   product: Drishti
+  product_short: Drishti
   product_native: दृष्टि
   tagline: Any data. Any domain. One grammar.
   owner: Ashutosh Sinha

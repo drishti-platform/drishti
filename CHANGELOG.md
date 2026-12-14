@@ -17,6 +17,8 @@
 
 ## Unreleased (i11)
 
+- **Guard G11 ceiling lowered 13 to 12.** The BLAS seam move (M4) deleted `GuardedBlas`, so its baseline line goes and the ceiling follows; the MICROKERNEL.md guards table is regenerated.
+
 - **The top bar's More menu shows each moved tool's name beside its icon** (the words of its title / aria-label: Approvals waiting for you, Inbox and alerts, Packs shown, Choose theme ...); in the bar the tools stay icons. `window.drishtiBi` and `window.drishtiModules` are now `window.Drishti.bi` and `window.Drishti.modules` (no published renderer read them any more); the asset-prefix guard is clean.
 
 - **A surface's 3D button works on entity pages.** The Heatmap | 3D buttons of a surface panel found their chart by the attribute `data-chart`, which the console's surface does not carry (`data-surface`): the click did nothing, with no network error and no note. The panel macro now marks the surface with `data-chart` too (the fix is in drishti-chart-panels, taken with the next Elements pin). Browser test: a click draws ECharts GL with no note, and where the GL script cannot load the page says so in words under the heatmap; a guard checks that every vendored engine address in the console's scripts and templates names a shipped file.

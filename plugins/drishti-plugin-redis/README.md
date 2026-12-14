@@ -265,7 +265,7 @@ redis: loaded <n> rows into redis://localhost:6379 in <s> s; documents <j> MB as
 | `--ttl-days N` | no expiry | every key expires N days after it is written; the kinds' days keep N days back from the load's newest business date |
 | `--replace` / `--merge` | replace | each day holds exactly the stream's entities, switched atomically / add to each day in place |
 | `--keep-replaced-seconds N` | `120` | how long a replaced generation stays readable (0: deleted at once) |
-| `--as-of`, `--future-days N`, `--zone Z` | the file's name, else the business today; `1`; `LAKE_BUSINESS_ZONE` else `America/New_York` | the options every loader takes: a plain file's business date, how far after today a date may be, in which zone ([Table mode: loading](../drishti-plugin-jdbc/README.md#table-mode-loading)) |
+| `--as-of`, `--future-days N`, `--zone Z` | the file's name, else the business today; `1`; `LAKE_BUSINESS_ZONE` else `America/New_York` | the options every loader takes: a plain file's business date, how far after today a date may be, in which zone ([Routing, business dates, modes, repeats and undo](../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)) |
 | `--max-drop-share F`, `--force-drop` | `0.5`, off | the largest share of a kind's days, or of a day's entities, one run may drop; drop more anyway |
 | `--codec`, `--level N` | `zstd-dict`, `3` | `zstd-dict`, `zstd`, `deflate` or `none`; the compression level |
 | `--chunk-rows N`, `--in-flight N`, `--threads N` | `10000`, `2000`, cores less two | values per column chunk; lines unanswered; worker threads |

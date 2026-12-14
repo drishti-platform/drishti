@@ -509,7 +509,7 @@ formatting*, choose the kind and **Add a rule**; nothing is typed but the number
 
 #### 2.3 Themes
 
-A **theme** is an item of kind `theme` (shipped in `config/rupaka/themes`, or stored, versioned, reviewed and published like a report), which a
+A **theme** is an item of kind `theme` (shipped in the Rupaka module's themes folder, or stored, versioned, reviewed and published like a report), which a
 report names with `theme: corporate`:
 
 ```yaml

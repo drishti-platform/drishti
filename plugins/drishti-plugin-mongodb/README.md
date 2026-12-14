@@ -212,7 +212,7 @@ python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 
 
 Options: `--keep-days N`, `--ttl-days N`, `--doc-format string|bson` (`string`), `--batch N` (1000), `--in-flight N` (16),
 `--pool-size N` (20), and the options every loader takes (`--as-of`, `--future-days`, `--zone`,
-`--max-drop-share`, `--force-drop`: [Table mode: loading](../drishti-plugin-jdbc/README.md#table-mode-loading)).
+`--max-drop-share`, `--force-drop`: [Routing, business dates, modes, repeats and undo](../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)).
 
 **Your own writer** (a Kafka consumer, a batch job) writes the same documents: `MongoLayout.record(...)` builds the domain document,
 `MongoLayout.columnsRecord(record)` its narrow copy and `MongoLayout.prepare(db, collection, ttl)` the collections and indexes. Any

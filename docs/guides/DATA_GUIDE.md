@@ -2383,9 +2383,9 @@ Each plugin's README (`plugins/drishti-plugin-<x>/README.md`) holds that store's
 - **Commands.** In the READMEs, `drishti.py` stands for `python3.13 tools/drishti.py` (Windows `py -3.13 tools\drishti.py`), run from the
   Drishti folder (the repository root, or the install folder of a release).
 - **Loader input.** Loader rows are one JSON line per entity per day, in the same files and folders as for every loader
-  ([Table mode: loading](../../plugins/drishti-plugin-jdbc/README.md#table-mode-loading)).
+  ([Loading, three ways](DATA_LAKE_GUIDE.md#3-loading-three-ways)).
 - **Business dates come from outside the row**, by the same rules for every loader: [the load rules](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)
-  and [the PostgreSQL loader's list](../../plugins/drishti-plugin-jdbc/README.md#table-mode-loading).
+  and [the loader's options](DATA_LAKE_GUIDE.md#3-loading-three-ways).
 
 ## 10. TLS and the outbound proxy
 

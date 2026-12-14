@@ -359,7 +359,7 @@ A lake can be one schema of a PostgreSQL database instead of a folder: `format: 
 `tls`, `pool`), no `root`, `storage` or `catalog`. The example is `config/lakes.examples/postgres/postgres.yaml`; the connector files of
 `config/connectors.examples/postgres/` read it with `plugin: postgres`, `lake: postgres` and `lake-tables`, and its answers are the Delta and Iceberg answers on the same
 rows. A table is one table `<domain>__<table>` partitioned by `business_date`; the schema also holds the commit log, the segment registry and the
-log's checkpoints (Drishti Lake's `docs/POSTGRES.md` and `GUIDE.md` give the layout and the commit rules). It is loaded by the one loader, like any lake:
+log's checkpoints (Drishti Lake's PostgreSQL guide and `GUIDE.md` give the layout and the commit rules). It is loaded by the one loader, like any lake:
 
 ```
 python tools/drishti.py data load --store postgres postgresql://db.internal:5432/drishti/lake_drishti --user drishti --password-env DRISHTI_PG_PASSWORD

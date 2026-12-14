@@ -2327,7 +2327,7 @@ benchmark's users phase at a small heap with more users than it holds: expect re
   (the symptom is `FATAL: sorry, too many clients already`). Raise `max_connections`, put PgBouncer (transaction mode) in front, or lower `pool-size`
   or the site default `drishti.db.pool.size`. A pool opens connections only as used; a busy one needs `scan-threads` plus the reads you expect, a
   quiet one 2 to 4. MongoDB, Redis and Aerospike have their own limits (`maxIncomingConnections`, `maxclients`, `proto-fd-max`).
-- **BI scale** (`drishti.bi.*`, [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtibiexec--execution-connectors-and-scale)): start with
+- **BI scale** (`drishti.bi.*`, [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtianalyticsexec--execution-connectors-and-scale)): start with
   `query.max-concurrent` twice the cores, `max-concurrent-per-user` 3 to 4, `exec.per-model-share` 0.5, time limits 30 s interactive and 300 s
   background, `query.memory-limit` half the server's memory (DuckDB spills to the store's scratch), `exec.max-estimated-rows` 200 million,
   `max-fragments` 8 (fewer for a small database), the breaker at 5 failures for 30 s, standing queries `mq.max-subscriptions` 500 and 20 per user. Readers

@@ -17,6 +17,8 @@
 
 ## Unreleased (i11)
 
+- **The documents' links and paths follow the renames.** Twelve links and four paths that went nowhere (settings anchors renamed from `bi.*` to `analytics.*` and `rupaka.*`, the loader rules that moved to the data lake guide, files that moved to the Rupaka, Lake and engines repositories) are fixed at their source; `CONFIGURATION.md` and the two stale PDFs are regenerated. `test_docs_rot.py` finds the sibling checkouts (drishti-api, drishti-ai, drishti-engines, drishti-rupaka) beside the framework, and `docs generate --check` also needs drishti-tools beside it.
+
 - **Drishti Math access (M3).** Engines read host vectors as Drishti Math views through `engine-math` (`MathViews`, engine API 0.1.5, host provided: the engine host depends on it; the one copy is handed to every engine parent-first), and the engine API
   gains declared functions on the engine side (index processor, binding, kit group `functions`). The analytics engine gives Rachana 18 functions that call Drishti Math: `t_test`, `f_test`, `z_test`, `chisq_test`, `ks_test`, `jarque_bera_test`, `mad`,
   `huber_location`, `winsorize`, `theil_sen_slope`, `theil_sen_intercept`, `spearman`, `ewma`, `autocorr`, `gev_dist`, `gev_inv`, `gpd_dist`, `gpd_inv` (FUNCTION_CATALOGUE 9b, FUNCTIONS.md); `ewma` and `winsorize` are promoted for the Drishti profile

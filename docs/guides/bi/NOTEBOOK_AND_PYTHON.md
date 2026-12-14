@@ -253,7 +253,7 @@ over the extract built for you. A cell cannot widen access, and a saved notebook
 
 #### 2.9 Notebook settings, errors and routes
 
-The console's `rupaka.notebook.*` settings ([CONFIGURATION.md › `bi.notebook`](../../admin/CONFIGURATION.md#binotebook)) set the most rows of an
+The console's `rupaka.notebook.*` settings ([CONFIGURATION.md › the console's placeholders](../../admin/CONFIGURATION.md#every-placeholder-in-the-consoles-applicationyaml)) set the most rows of an
 extract (`max_rows`, 10,000), its most columns (`max_fields`), a SQL cell's limits (`sql_max_rows`, `sql_max_chars`), a Python cell's
 limits (`cell_timeout_seconds`, `cell_memory_mb`, `cell_max_chars`), the most cells (`max_cells`) and the most further extracts
 (`max_extracts`).
@@ -663,7 +663,7 @@ Python dataset is written over it (the dataset wizard's source *A Python Transfo
 The sample is `modules/<domain>/rupaka/python/pnl-vs-exposure.python.yaml` with the Python dataset `desk-pnl-vs-exposure-py-result` and the
 model `desk-pnl-vs-exposure-py` over it ([the Notebook tutorial, step 8](#step-8--two-models-a-python-transform-and-a-join-in-the-notebook)).
 Settings: `drishti.analytics.transform.*` in
-[CONFIGURATION.md](../../admin/CONFIGURATION.md#drishtibitransform--python-transforms-and-composed-datasets).
+[CONFIGURATION.md](../../admin/CONFIGURATION.md#drishtianalyticstransform--python-transforms-and-composed-datasets).
 
 ### 5. Data prep: the Transform editor
 
@@ -911,9 +911,9 @@ server and handed in as an input; the code itself never reaches a network.
 | how many run at once | the pool's workers and queue ([section 9.2](#92-workers-memory-and-time)) |
 
 Every key, its default and its environment variable is in [CONFIGURATION.md](../../admin/CONFIGURATION.md):
-[`drishti.rupaka.report`](../../admin/CONFIGURATION.md#drishtibireport--reports-phase-3),
-[`drishti.analytics.transform`](../../admin/CONFIGURATION.md#drishtibitransform--python-transforms-and-composed-datasets),
-[`bi.notebook`](../../admin/CONFIGURATION.md#binotebook), [`bi.transform`](../../admin/CONFIGURATION.md#bitransform) and
+[`drishti.rupaka.report`](../../admin/CONFIGURATION.md#drishtirupakareport--reports-phase-3),
+[`drishti.analytics.transform`](../../admin/CONFIGURATION.md#drishtianalyticstransform--python-transforms-and-composed-datasets),
+[`rupaka.notebook`](../../admin/CONFIGURATION.md#every-placeholder-in-the-consoles-applicationyaml), [`rupaka.transform`](../../admin/CONFIGURATION.md#every-placeholder-in-the-consoles-applicationyaml) and
 [`compute`](../../admin/CONFIGURATION.md#compute-workers-configcomputecomputeyaml).
 
 #### 8.2 Errors: DRS-9070 to DRS-9077

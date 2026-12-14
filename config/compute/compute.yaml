@@ -41,7 +41,7 @@ compute:
         min: 0                       # kept warm
         max: ${DRISHTI_COMPUTE_SAMPLE_WORKERS:4}   # as many as this node should run: configuration only, no limit in the code
       mode: auto                     # fork on Linux (a fresh child per request), warm on Windows (reset and recycled)
-      memory: 1GB                    # per worker
+      memory: 1GB                    # resident private memory of one request (fork) or of a worker (warm); mapped files do not count
       cpu-seconds: 300               # per request
       recycle-after: 200             # requests, then the worker is replaced (50 in warm mode when unset)
       batch-share: 0.25              # batch requests hold at most this share of the workers
@@ -57,7 +57,7 @@ compute:
         min: 0
         max: ${DRISHTI_COMPUTE_PYTHON_WORKERS:4}
       mode: fork                     # strict isolation needs a fresh child per request
-      memory: 6GB                    # the worker's address space: pandas, NumPy and Arrow loaded (about 2.5 GB of it) plus an item's own memory
+      memory: 6GB                    # resident private memory of one request (fork) or of a worker (warm); mapped files do not count
       cpu-seconds: 120
       recycle-after: 200
       batch-share: 0.5               # a Python-driven table's scheduled build is batch work

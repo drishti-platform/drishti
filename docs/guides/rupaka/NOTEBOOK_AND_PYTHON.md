@@ -986,7 +986,7 @@ The shipped pool:
         min: 0
         max: ${DRISHTI_COMPUTE_PYTHON_WORKERS:4}
       mode: fork                     # strict isolation needs a fresh child per request
-      memory: 6GB                    # the worker's address space: pandas, NumPy and Arrow loaded (about 2.5 GB of it) plus an item's own memory
+      memory: 6GB                    # resident private memory of one request (fork) or of a worker (warm); mapped files do not count
       cpu-seconds: 120
       recycle-after: 200
       batch-share: 0.5               # a Python-driven table's scheduled build is batch work

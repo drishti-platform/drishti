@@ -144,3 +144,10 @@ def test_escaped_dots_keep_their_escaping(repo):
     assert run(r, t, "--write") == 0
     got = read(r, f"{base}/server/Rx.java")
     assert "server\\\\.model\\\\.mq\\\\." in got and "server\\.model\\.mq" in got and "server\\\\.bi" not in got
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

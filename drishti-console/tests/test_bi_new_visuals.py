@@ -79,7 +79,7 @@ def test_every_new_type_is_in_the_catalogue_of_the_designer_and_has_an_icon():
 
 def run(script: str):
     prelude = ("global.drishti_url = (u) => u;"   # drishti-core's helper (the console at /): the page loads it first
-               "global.window = { drishtiBi: { h: () => ({}), visuals: {}, fmt: (v) => String(v), compact: (v) => String(v), label: (x) => x, clear: (x) => x, column: () => null } };"
+               "global.window = { Drishti: { bi: { h: () => ({}), visuals: {}, fmt: (v) => String(v), compact: (v) => String(v), label: (x) => x, clear: (x) => x, column: () => null } } };"
                # drishti-chart's report part (vendored), which draws the charts: what the page loads beside the bundle
                "window.Drishti = { elements: { chart_report: require(%s) } };" % json.dumps(str(elements_pin.static_path("elements/drishti-chart-report/drishti_chart_report.js"))) +
                "for (const f of ['drishti_bi-visuals.js', 'drishti_bi-grids.js']) { require(%s + '/' + f); } const V = window.Drishti.bi.visuals;" % json.dumps(str(RA.asset("drishti_bi-visuals.js").parent)))

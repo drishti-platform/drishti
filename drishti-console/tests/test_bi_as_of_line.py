@@ -32,7 +32,7 @@ needs_node = pytest.mark.skipif(node is None, reason="needs Node to run the shar
 
 
 def line(meta, asked=""):
-    prelude = ("global.window = { drishtiBi: { h: () => ({}), visuals: {}, fmt: (v) => String(v), compact: (v) => String(v), label: (x) => x, clear: (x) => x, column: () => null } };"
+    prelude = ("global.window = { Drishti: { bi: { h: () => ({}), visuals: {}, fmt: (v) => String(v), compact: (v) => String(v), label: (x) => x, clear: (x) => x, column: () => null } } };"
                "require(%s); const V = window.Drishti.bi.visuals;" % json.dumps(str(RA.asset("drishti_bi-visuals.js"))))
     out = subprocess.run([node, "-e", prelude + "console.log(JSON.stringify(V.asOfLine(%s, %s)))" % (json.dumps(meta), json.dumps(asked))],
                          capture_output=True, text=True, timeout=30)

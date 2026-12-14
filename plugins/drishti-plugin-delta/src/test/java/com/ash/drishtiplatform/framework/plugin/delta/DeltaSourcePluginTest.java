@@ -281,4 +281,11 @@ class DeltaSourcePluginTest extends DatedSourceContract {
         assertThat(com.ash.drishtiplatform.api.lifecycle.HealthView.line(plugin().health())).isEqualTo("UP (engine: " + engine() + ")");
         assertThat(plugin().cacheStats()).containsEntry("engine", engine());
     }
+
+    @Test
+    void aConnectorThatNamesNoLakeIsNotConfiguredNotAFault() throws Exception {
+        // the plugin is installed with no connector file (postgres ships so): it stays idle, quietly, as every other optional plugin does
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new DeltaSourcePlugin().start(context(Map.of("domain", "desk", "source-name", "bare", "engine", engine()))))
+                .isInstanceOf(com.ash.drishtiplatform.api.PluginNotConfigured.class).hasMessageContaining("names no lake");
+    }
 }

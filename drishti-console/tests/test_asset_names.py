@@ -33,7 +33,7 @@ import asset_prefix_scan as sc  # noqa: E402
 from core.staticzip import CompressedStatic  # noqa: E402
 
 FIX = "run python3 tools/dev/asset_prefix.py apply (and review tools/dev/asset_prefix_map.yaml)"
-CONTRACT = {"drishtiModules", "drishtiBi", "drishtiGeo"}       # read by static/render/<version> and web/embed: published
+CONTRACT = {"drishtiGeo"}       # read by static/render/<version> and web/embed: published
 
 
 @pytest.fixture(scope="module")

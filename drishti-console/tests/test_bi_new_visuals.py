@@ -82,7 +82,7 @@ def run(script: str):
                "global.window = { drishtiBi: { h: () => ({}), visuals: {}, fmt: (v) => String(v), compact: (v) => String(v), label: (x) => x, clear: (x) => x, column: () => null } };"
                # drishti-chart's report part (vendored), which draws the charts: what the page loads beside the bundle
                "window.Drishti = { elements: { chart_report: require(%s) } };" % json.dumps(str(elements_pin.static_path("elements/drishti-chart-report/drishti_chart_report.js"))) +
-               "for (const f of ['drishti_bi-visuals.js', 'drishti_bi-grids.js']) { require(%s + '/' + f); } const V = window.drishtiBi.visuals;" % json.dumps(str(RA.asset("drishti_bi-visuals.js").parent)))
+               "for (const f of ['drishti_bi-visuals.js', 'drishti_bi-grids.js']) { require(%s + '/' + f); } const V = window.Drishti.bi.visuals;" % json.dumps(str(RA.asset("drishti_bi-visuals.js").parent)))
     out = subprocess.run([node, "-e", prelude + script], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)

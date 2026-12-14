@@ -216,6 +216,6 @@
       dispose: function () { unzoom(false); undo.splice(0).forEach(function (f) { f(); }); }
     };
   }
-  (window.drishtiModules = window.drishtiModules || {}).zoom = { init: init };
+  (window.Drishti.modules = window.Drishti.modules || {}).zoom = { init: init };
   if (!(me && me.hasAttribute('data-manual'))) { window.Drishti.zoom = init(document); }
 })();

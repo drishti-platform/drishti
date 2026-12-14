@@ -232,7 +232,7 @@ def test_the_watch_says_stale_failed_and_hidden_and_the_rules_colour_tiles(stack
     page = sign_in(browser)
     open_report(page)
     result = page.evaluate("""async () => {
-      const B = window.drishtiBi, saved = window.Drishti.Channel, handlers = {}, seen = [];
+      const B = window.Drishti.bi, saved = window.Drishti.Channel, handlers = {}, seen = [];
       (window.Drishti ??= Object()).Channel = { subscribe: (key, h) => { handlers[key] = h; return () => { delete handlers[key]; }; } };
       const w = B.live.watch(['r1'], { staleSeconds: 1, onState: (i) => seen.push(i.state + ':' + i.reason) });
       const h = handlers['bilive:r1'];
@@ -259,11 +259,11 @@ def test_the_watch_says_stale_failed_and_hidden_and_the_rules_colour_tiles(stack
     }""")
     assert result["states"] == ["live", "stale", "live", "failed kafka is down", "stale", "disconnected", "live", "hidden"]
     assert result["gen"] == 5
-    levels = page.evaluate("""() => { const L = window.drishtiBi.live.level; const res = { columns: [{ name: 'Price', type: 'decimal' }], rows: [[5], [-30]] };
+    levels = page.evaluate("""() => { const L = window.Drishti.bi.live.level; const res = { columns: [{ name: 'Price', type: 'decimal' }], rows: [[5], [-30]] };
       return [L({ on: 'Price', warn: { op: 'lt', value: 0 }, crit: { op: 'lt', value: -50 } }, res), L({ on: 'Price', warn: { op: 'lt', value: 0 }, crit: { op: 'lt', value: -20 } }, res),
               L({ on: 'Price', warn: { op: 'gt', value: 100 } }, res), L(null, res), L({ warn: { op: 'le', value: 5 } }, res)]; }""")
     assert levels == ["warn", "crit", "", "", "warn"]
-    runs = page.evaluate("""async () => { const c = window.drishtiBi.live.coalesce(() => new Promise(r => setTimeout(r, 30)), 100); for (let i = 0; i < 200; i++) c.request();
+    runs = page.evaluate("""async () => { const c = window.Drishti.bi.live.coalesce(() => new Promise(r => setTimeout(r, 30)), 100); for (let i = 0; i < 200; i++) c.request();
       await new Promise(r => setTimeout(r, 500)); return [c.runs(), c.busy()]; }""")
     assert runs[0] <= 4 and runs[1] is False, f"200 requests in a burst made {runs[0]} runs"
     page.context.close()

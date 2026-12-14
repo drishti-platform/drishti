@@ -301,7 +301,7 @@ STUB = """() => {
   const added = [], listeners = {};
   const D = { modules: [], q: (s) => document.querySelector(s), say: (t) => { D.said = t; }, extraEntries: () => added.map((r) => ({ ref: r })),
     addDataset: (ref) => { added.push(ref); return Promise.resolve(); }, on: (ev, fn) => { listeners[ev] = fn; }, added };
-  window.drishtiBi = { h, clear: (e) => { while (e.firstChild) { e.removeChild(e.firstChild); } return e; }, design: D };
+  (window.Drishti ??= Object()).bi = { h, clear: (e) => { while (e.firstChild) { e.removeChild(e.firstChild); } return e; }, design: D };
 }"""
 
 
@@ -316,7 +316,7 @@ def test_the_designers_fields_pane_opens_the_same_drawer_and_the_new_table_is_in
     page.goto(base + "/data/mine")
     page.evaluate(STUB)                                                    # the designer's own object, as far as the hook reads it
     page.add_script_tag(path=str(RA.asset("drishti_bi-design-adddata.js")))
-    page.evaluate("() => window.drishtiBi.design.modules.forEach((fn) => fn(window.drishtiBi.design))")
+    page.evaluate("() => window.Drishti.bi.design.modules.forEach((fn) => fn(window.Drishti.bi.design))")
     page.locator(".bi-pane-fields [data-add-data]").click()                # a click opens the one drawer
     page.wait_for_selector("[data-adddata]:not([hidden]) [data-ad-path]")
     page.keyboard.press("Escape")
@@ -329,8 +329,8 @@ def test_the_designers_fields_pane_opens_the_same_drawer_and_the_new_table_is_in
     page.locator("[data-ad-name]").fill("economies")
     page.locator("[data-ad-next]").click()
     page.wait_for_selector("[data-ad-result]")
-    page.wait_for_function("() => window.drishtiBi.design.added.length === 1")
-    assert page.evaluate("() => window.drishtiBi.design.added") == ["dataset:personal:economies"]                      # the Fields pane was asked to show it, at once
+    page.wait_for_function("() => window.Drishti.bi.design.added.length === 1")
+    assert page.evaluate("() => window.Drishti.bi.design.added") == ["dataset:personal:economies"]                      # the Fields pane was asked to show it, at once
     item = page.locator(".bi-pane-fields [data-mydata] li", has_text="economies")
     item.wait_for()
     assert "personal" in item.inner_text() and item.locator("button").is_disabled() and "In the pane" in item.inner_text()

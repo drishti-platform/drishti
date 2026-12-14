@@ -199,7 +199,7 @@
     if (root !== document) { root.addEventListener('keydown', onKey); }
     return { scan: start, dispose: function () { mo.disconnect(); if (root !== document) { root.removeEventListener('keydown', onKey); } } };
   }
-  (window.drishtiModules = window.drishtiModules || {}).drill = { init: init, show: show, up: up };
+  (window.Drishti.modules = window.Drishti.modules || {}).drill = { init: init, show: show, up: up };
   if (!auto) { return; }
   if (window.Drishti.keys) {           // the console's keymap: a drill's keys while the focus is in it (a renderer's own root binds its own)
     window.Drishti.keys.register({ id: 'drill.keys', keys: ['Escape', 'Backspace', 'ArrowLeft', 'ArrowRight'], scope: 'panel', area: 'drill', group: 'Drill-down',

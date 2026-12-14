@@ -30,7 +30,7 @@
    The browser computes nothing here: it asks, follows and draws. Everything is built with DOM calls and textContent. */
 (function () {
   'use strict';
-  const B = (window.drishtiBi = window.drishtiBi || {});
+  const B = (window.Drishti.bi = window.Drishti.bi || {});
   const C = (B.consume = B.consume || {});
   const h = (...a) => B.h(...a);
   const today = () => new Date().toISOString().slice(0, 10);

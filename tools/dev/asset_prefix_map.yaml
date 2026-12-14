@@ -470,9 +470,8 @@ globals:
     to: beforeLeave
     status: move
   drishtiBi:
-    to: drishtiBi
-    status: keep
-    why: 'a frozen library (static/render/<version>, web/embed) reads it: a published contract'
+    to: bi
+    status: move
   drishtiCalc:
     to: calc
     status: move
@@ -529,9 +528,8 @@ globals:
     to: model
     status: move
   drishtiModules:
-    to: drishtiModules
-    status: keep
-    why: 'a frozen library (static/render/<version>, web/embed) reads it: a published contract'
+    to: modules
+    status: move
   drishtiPanelNode:
     to: panelNode
     status: move

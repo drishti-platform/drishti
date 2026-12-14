@@ -31,7 +31,7 @@ pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka co
 
 REPORT = 'rachana: 1\nreport: pr\ntitle: "Private report"\nmodel: test-trades-basic@1\npages:\n  - id: page1\n    title: Page 1\n    visuals: []\n'
 BOARD = 'rachana: 1\nboard: pb\ntitle: "Private board"\npages:\n  - id: page1\n    title: Page 1\n    tiles: []\n'
-MAKE = "([k, t, b]) => window.drishtiBi.api('POST', '/workspaces/me/items', {kind: k, title: t, description: '', body: b}).then(i => i.id)"
+MAKE = "([k, t, b]) => window.Drishti.bi.api('POST', '/workspaces/me/items', {kind: k, title: t, description: '', body: b}).then(i => i.id)"
 
 
 def test_publish_in_a_private_workspace_explains_and_ctrl_s_saves_the_yaml(stack, browser):
@@ -99,7 +99,7 @@ def test_a_notebook_has_one_title_and_promotes_once_and_fits_a_phone(stack, brow
     page.wait_for_function("() => /rows,/.test(document.querySelector('[data-info]').textContent)", timeout=60000)
     assert page.evaluate("() => [document.querySelector('[data-dataset]').value, document.querySelector('input[name=title]').value]") == ["mq:test-trades-basic@1", "Changed in the YAML"]
     assert page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
-    assert page.evaluate("() => window.drishtiBi.fmt(-0.001, 'signed2')") == "0.00"                         # never "-0.00"
+    assert page.evaluate("() => window.Drishti.bi.fmt(-0.001, 'signed2')") == "0.00"                         # never "-0.00"
 
 
 def test_a_dataset_can_be_created_from_pasted_yaml(stack, browser):
@@ -120,10 +120,10 @@ def test_a_steward_outside_the_audience_approves_and_is_told_instead_of_seeing_a
                                                   "password": PASSWORD, "mustChangePassword": False})
     assert status in (200, 201, 409), said
     wes = sign_in(browser, "wes", "/bi/catalogue")
-    ws = wes.evaluate("() => window.drishtiBi.api('POST', '/workspaces', {name: 'Review desk', description: 'r'}).then(w => w.id)")
-    wes.evaluate("(w) => window.drishtiBi.api('PUT', '/workspaces/' + w, {reviewRequired: true})", ws)
-    iid = wes.evaluate("(w) => window.drishtiBi.api('POST', '/workspaces/' + w + '/items', {kind: 'report', title: 'To approve', description: '', body: %r}).then(i => i.id)" % REPORT, ws)
-    wes.evaluate("(i) => window.drishtiBi.api('POST', '/items/' + i + '/propose', {})", iid)
+    ws = wes.evaluate("() => window.Drishti.bi.api('POST', '/workspaces', {name: 'Review desk', description: 'r'}).then(w => w.id)")
+    wes.evaluate("(w) => window.Drishti.bi.api('PUT', '/workspaces/' + w, {reviewRequired: true})", ws)
+    iid = wes.evaluate("(w) => window.Drishti.bi.api('POST', '/workspaces/' + w + '/items', {kind: 'report', title: 'To approve', description: '', body: %r}).then(i => i.id)" % REPORT, ws)
+    wes.evaluate("(i) => window.Drishti.bi.api('POST', '/items/' + i + '/propose', {})", iid)
     stew = sign_in(browser, "stew", f"/approvals/bi/{iid}")                                # a steward outside the item's audience decides it in the queue
     stew.locator("[data-ap-item]:not([hidden])").wait_for()
     stew.get_by_role("button", name="Approve", exact=True).click()

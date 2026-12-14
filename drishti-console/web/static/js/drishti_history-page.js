@@ -204,7 +204,7 @@
   // Chart any table (RACHANA_REFERENCE.md): the days on the page as a chart, any column by date; Shift+K (lowercase k is the previous day)
   var chartBtn = root.querySelector('[data-hx-chart-open]');
   function chartDays() {
-    var T = (window.drishtiModules || {}).tables, data;
+    var T = (window.Drishti.modules || {}).tables, data;
     if (!T || !chartBtn) { return; }
     try { data = JSON.parse(chartBtn.getAttribute('data-hx-chart-rows')); } catch (err) { return; }
     T.openChart(function (S) { return S.history(data, { title: (data.id || '') + ' over time' }); }, chartBtn);

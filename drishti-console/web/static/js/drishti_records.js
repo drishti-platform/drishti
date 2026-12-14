@@ -57,7 +57,7 @@
   }
   /** Chart these rows: the held rows as the columns draw them, handed to the one chart dialog (Chart any table, drishti_table-chart.js). */
   function chart(x) {
-    var tables = (window.drishtiModules || {}).tables, grid = window.Drishti.elements && Object.assign({}, window.Drishti.elements.grid_model, window.Drishti.elements.grid_live);
+    var tables = (window.Drishti.modules || {}).tables, grid = window.Drishti.elements && Object.assign({}, window.Drishti.elements.grid_model, window.Drishti.elements.grid_live);
     if (!tables || !grid) { return; }
     var cols = (x.columns || []).filter(function (c) { return c.field; });
     var res = { columns: cols.map(function (c) { return { name: c.label || c.field, label: c.label || c.field, type: c.type === 'number' || c.type === 'amount' ? 'number' : 'text', key: c.type === 'id' }; }),

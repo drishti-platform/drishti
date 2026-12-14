@@ -1888,7 +1888,7 @@ A script that makes a rendered view interactive (sorting, charts, popovers) must
   no fixed positions computed against the window without the host's origin (`root.host.getBoundingClientRect()`).
 - Read theme tokens from `getComputedStyle(root.host || document.documentElement)`; size with a window `resize` for the document and a
   `ResizeObserver` on `root.host` for a shadow root.
-- Return `{ dispose }` (remove listeners and observers). Register `window.drishtiModules.<name> = { init }`; start `init(document)`
+- Return `{ dispose }` (remove listeners and observers). Register `window.Drishti.modules.<name> = { init }`; start `init(document)`
   unless `document.currentScript` has `data-manual`; publish console globals only in that case.
 - Add the script to `SCRIPTS` in `routes/embed_v2_routes.py` and to the renderer's behaviours; extend `test_embed_elements2_browser.py` to prove it inside the element. The console's own browser tests must
   pass unchanged.
@@ -3898,9 +3898,9 @@ nothing of ours collides with theirs:
   changed.
 * **One global.** Our scripts put one name on `window`: `Drishti`. A script that exports something starts with
   `(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis);` and sets
-  `window.Drishti.<name>` (`Drishti.workbench`, `Drishti.Busy`, `Drishti.pivotEngine`, `Drishti.drsMessage`). Three names stay on
-  `window` because the published renderer and Elements versions read them: `drishtiModules` (the root-scoped behaviours), `drishtiBi` (the
-  report code) and `drishtiGeo` (the map).
+  `window.Drishti.<name>` (`Drishti.workbench`, `Drishti.Busy`, `Drishti.pivotEngine`, `Drishti.drsMessage`). The root-scoped
+  behaviours register under `Drishti.modules` and the report code under `Drishti.bi`. One name stays on `window`, because the published
+  renderer and Elements versions read it: `drishtiGeo` (the map).
 * **Events, storage, elements.** A custom event is named `drishti:<what>` (`drishti:bi-reload`, `drishti:navigate`); a browser storage
   key starts `drishti.` or `drishti-`; a custom element is `drishti-<name>`.
 * **Classes and data- attributes.** A new CSS class is `drishti-<name>`, never a generic word. The generic classes the sheets already

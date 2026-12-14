@@ -13,12 +13,13 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* The Notebook's Profile tab (docs/guides/USER_GUIDE.md › The Notebook; docs/architecture/ARCHITECTURE.md §28 section 11.1, item P3): the extract's profile, worked out by the console
    (POST /bi/notebook/profile, no code of the reader's, over the rows the reader may see) and drawn by the Transform editor's panel (drishti_bi-transform-view.js). The page
    adds nothing up. Asked when the tab opens, again after the extract changes. */
 (function () {
   'use strict';
-  const B = window.drishtiBi, root = document.getElementById('bx');
+  const B = window.Drishti.bi, root = document.getElementById('bx');
   if (!B || !root || !B.notebook || !B.txView) { return; }
   const X = B.notebook, out = root.querySelector('[data-profile-out]'), meta = root.querySelector('[data-profile-meta]');
   let shownFor = null;

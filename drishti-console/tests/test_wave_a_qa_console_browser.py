@@ -52,8 +52,8 @@ measures:
 def test_a_visual_hidden_for_the_role_says_so_without_retry(browser):
     page = sign_in(browser, "wes")
     page.goto(CONSOLE_URL + "/bi/r/file:report:trades-overview")
-    page.wait_for_function("!!(window.drishtiBi && window.drishtiBi.frame)", timeout=30000)
-    out = page.evaluate("""() => { const B = window.drishtiBi, f = B.frame({ id: 'x', type: 'table', title: 'X' }, { onRetry: () => {} });
+    page.wait_for_function("!!(window.Drishti.bi && window.Drishti.bi.frame)", timeout=30000)
+    out = page.evaluate("""() => { const B = window.Drishti.bi, f = B.frame({ id: 'x', type: 'table', title: 'X' }, { onRetry: () => {} });
         document.body.appendChild(f.el); f.error({ code: 'DRS-9163', message: "the measure 'MTM' is not available to your role", detail: "the measure 'MTM' is not available to your role" });
         const a = f.el.textContent, retry = f.el.querySelectorAll('.bi-retry').length;
         f.result({ rowCount: 0, meta: { millis: 1, layer: 'engine', noAccess: ['trade'] } }, (host) => ({ dispose() {}, resize() {} }));

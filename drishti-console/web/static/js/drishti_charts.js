@@ -86,8 +86,8 @@
         gl = gl || window.Drishti.elements.kernel.loadScript(options.glUrl || window.Drishti.elements.kernel.staticUrl('vendor/echarts-gl/echarts-gl.min.js'));
         return gl;
       },
-      geo: function () {      // drishti-maps' geo helper, over the vendored shapes (an embed names where they are: drishtiBi.mapsBase)
-        var E = window.Drishti.elements, P = E.maps, given = window.drishtiBi && window.drishtiBi.mapsBase;
+      geo: function () {      // drishti-maps' geo helper, over the vendored shapes (an embed names where they are: Drishti.bi.mapsBase)
+        var E = window.Drishti.elements, P = E.maps, given = window.Drishti.bi && window.Drishti.bi.mapsBase;
         // one helper for the folder: every map of the page shares its shapes and its one fetch (a helper without a folder is a new one each time, and each fetched the world again)
         if (P) { return Promise.resolve(P.geoHelper({ base: given || E.kernel.staticUrl('vendor/echarts/maps/') })); }
         return window.drishtiGeo ? Promise.resolve(window.drishtiGeo) : Promise.reject(new Error('drishti-maps is not loaded'));   // the frozen embed v1 loads drishti_geomap.js instead (it goes with that embed)
@@ -114,7 +114,7 @@
     labelFit: E0 ? E0.labelFit : null,
     compact: E0 ? E0.panelCompact : null
   };
-  var reg = (window.drishtiModules = window.drishtiModules || {});
+  var reg = (window.Drishti.modules = window.Drishti.modules || {});
   reg.charts = { init: init, tokens: api.tokens, labelFit: api.labelFit, compact: api.compact };
   var me = document.currentScript;
   if (!(me && me.hasAttribute('data-manual'))) {

@@ -249,6 +249,6 @@
   }
   return { refresh: function () { wire(); if (lastIndex) { decorate(lastIndex); } }, dispose: function () { undo.splice(0).forEach(function (f) { f(); }); hideTip(); closePop(false); } };
   }
-  (window.drishtiModules = window.drishtiModules || {}).aboutHints = { init: init };
+  (window.Drishti.modules = window.Drishti.modules || {}).aboutHints = { init: init };
   if (!(me && me.hasAttribute('data-manual'))) { init(document); }
 })();

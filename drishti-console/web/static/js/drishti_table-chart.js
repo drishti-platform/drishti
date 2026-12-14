@@ -30,7 +30,7 @@
   function R() { return window.Drishti.elements && window.Drishti.elements.chart_report; }   // drishti-chart's report part draws the chart
   /** The option of a drawn model: drishti-chart's tableChartOption, with the engine's words for a value and the chart's summary. */
   function optionOf(m, s, t) { return R().tableChartOption(m, s, t, { fmt: E().valueText, description: E().summary(m, s) }); }
-  function PE() { return window.Drishti.pivotEngine || (window.drishtiModules || {}).pivotEngine; }
+  function PE() { return window.Drishti.pivotEngine || (window.Drishti.modules || {}).pivotEngine; }
   var MEMO = {};                                      // identity -> the settings a reader chose, for the tab's life
   var TYPES = [['line', 'Line', 'graph-up'], ['bar', 'Bar', 'bar-chart'], ['area', 'Area', 'graph-up-arrow'], ['pie', 'Pie', 'pie-chart'],
     ['scatter', 'Scatter', 'dot'], ['combo', 'Combo', 'bar-chart-line']];
@@ -480,7 +480,7 @@
   /** The chart's data as a table, drawn by drishti-grid (Drishti Elements): the engine's figures as they are (the grid sums nothing:
       clientAggregation false), sortable, the first column pinned; loaded the first time it is asked for. */
   Dialog.prototype.drawTable = function (m) {
-    var g = E().exportGrid(m, this.settings, this.src.title), PE = window.Drishti.pivotEngine || (window.drishtiModules || {}).pivotEngine, self = this;
+    var g = E().exportGrid(m, this.settings, this.src.title), PE = window.Drishti.pivotEngine || (window.Drishti.modules || {}).pivotEngine, self = this;
     var EL = window.Drishti.elements;
     if (!EL || !(EL.tables || EL.load)) { this.tableBox.textContent = 'The table needs the Elements grid (drishti-grid-view), which this page did not load.'; return; }
     if (!EL.grid_view) {
@@ -523,7 +523,7 @@
     else if (k === 'ArrowUp') { this.si = (this.si + m.series.length - 1) % Math.max(1, m.series.length); if (this.point < 0) { this.point = 0; } }
     else { return; }
     e.preventDefault(); e.stopPropagation();
-    var PE = window.Drishti.pivotEngine || (window.drishtiModules || {}).pivotEngine, j = this.point, self = this;
+    var PE = window.Drishti.pivotEngine || (window.Drishti.modules || {}).pivotEngine, j = this.point, self = this;
     var fmt = function (v, d) { return v == null ? 'no value' : PE ? PE.format(v, d && d.fmt === 'pct' ? 'pct' : 'compact') : String(v); };
     var text;
     if (m.axis === 'value') {
@@ -594,6 +594,6 @@
     return current;
   }
   var api = { open: open, current: function () { return current; }, memo: MEMO };
-  (window.drishtiModules = window.drishtiModules || {}).tableChart = api;
+  (window.Drishti.modules = window.Drishti.modules || {}).tableChart = api;
   window.Drishti.tableChart = api;
 })();

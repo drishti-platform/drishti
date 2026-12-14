@@ -27,7 +27,7 @@
   'use strict';
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }   // drishti-core's base helper when the page has it; a page without it (the renderer, an embed) keeps the URL as it is
   var MASK = '•••';
-  function CF() { return (window.drishtiModules || {}).colFilter; }
+  function CF() { return (window.Drishti.modules || {}).colFilter; }
   function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
 
   /** The heading text of a table's columns, without the filter buttons and sort marks drishti_tables.js adds. */
@@ -106,7 +106,7 @@
 
   // ---- the pivot engine: every row aggregated by the server, as the cube the chart engine draws (drishti_pivot-engine.js) -----------------
   function engineCube(source, arrangement, field, fetchJson) {
-    var PE = window.Drishti.pivotEngine || (window.drishtiModules || {}).pivotEngine;
+    var PE = window.Drishti.pivotEngine || (window.Drishti.modules || {}).pivotEngine;
     return PE.query(source, arrangement, field, fetchJson).then(function (cube) { return { cube: cube }; });
   }
 
@@ -164,6 +164,6 @@
   }
 
   var api = { forTable: forTable, dom: dom, records: records, history: history, bi: bi, cellValue: cellValue, headTexts: headTexts };
-  (window.drishtiModules = window.drishtiModules || {}).tableChartSources = api;
+  (window.Drishti.modules = window.Drishti.modules || {}).tableChartSources = api;
   window.Drishti.tableChartSources = api;
 })();

@@ -117,7 +117,7 @@ def drawn(page, vis):
 
 
 def model(page):
-    return page.evaluate("window.drishtiBi.design.model")
+    return page.evaluate("window.Drishti.bi.design.model")
 
 
 def designed(page):
@@ -128,7 +128,7 @@ def designed(page):
 def deselect(page):
     page.click("[data-studio] [data-title]")
     page.keyboard.press("Escape")
-    page.wait_for_function("() => window.drishtiBi.design.selected === null")
+    page.wait_for_function("() => window.Drishti.bi.design.selected === null")
 
 
 def new_report(page, body, title):
@@ -149,7 +149,7 @@ def test_the_studio_wells_offer_field_parameters_and_the_slicer_switches_the_cha
     open_designer(page, rid)
     deselect(page)
     page.click('[data-types] [data-type="column"]')
-    page.wait_for_function("() => { const v = window.drishtiBi.design.sel(); return v && v.type === 'column'; }")
+    page.wait_for_function("() => { const v = window.Drishti.bi.design.sel(); return v && v.type === 'column'; }")
     page.click("[data-ptab='build']")
     # the axis well offers the field parameter of fields only; the values well the one of measures only
     axis_params = [v for v in select_helpers.values(page, '[data-add="axis"]') if v.startswith("param.")]

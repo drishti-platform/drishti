@@ -13,6 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* The Notebook (docs/guides/USER_GUIDE.md › The Notebook): the SQL and Python cells of the page. SQL is Drishti SQL, run by the server over the model
    as the reader. A Python cell runs on the server's compute pool (POST /bi/notebook/python: the server reads the extracts as the reader and runs the
    cell in its strict sandbox); where the server cannot run Python safely, Run is off and says why. Nothing runs in the console or the browser. Output is data drawn as text, a table, a chart (ECharts,
@@ -21,7 +22,7 @@
   'use strict';
   // the product's name from configuration (ui.product, on <body data-product>); its SQL is "<product> SQL"
   const PRODUCT = (document.body && document.body.dataset.product) || '', SQL_NAME = (PRODUCT + ' SQL').trim();
-  var B = window.drishtiBi, X = B && B.notebook;
+  var B = window.Drishti.bi, X = B && B.notebook;
   if (!X) { return; }
   var h = B.h, q = B.q, qa = B.qa, clear = B.clear, root = document.getElementById('bx');
   var STARTER = { sql: '', python: "print(df.describe())\nresult = df.head(10)" };

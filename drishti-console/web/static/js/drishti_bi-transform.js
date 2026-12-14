@@ -21,7 +21,7 @@
    Nothing is computed here; the page draws. Text only, never markup. */
 (function () {
   'use strict';
-  const B = window.drishtiBi, root = document.getElementById('tx');
+  const B = window.Drishti.bi, root = document.getElementById('tx');
   if (!B || !root || !B.txView) { return; }
   const h = B.h, q = (s) => B.q(s, root), qa = (s) => B.qa(s, root), V = B.txView;
   const mayRun = root.getAttribute('data-may-python') === 'true';

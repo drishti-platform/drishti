@@ -84,7 +84,7 @@
   return api;
   }
 
-  var reg = (window.drishtiModules = window.drishtiModules || {});
+  var reg = (window.Drishti.modules = window.Drishti.modules || {});
   reg.view = { init: init };
   if (!auto) { return; }
   window.Drishti.view = init(document);

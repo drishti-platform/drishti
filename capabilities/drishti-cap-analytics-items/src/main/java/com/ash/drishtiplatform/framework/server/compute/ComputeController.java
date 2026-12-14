@@ -130,7 +130,7 @@ public class ComputeController {
     @PostMapping("/admin/compute/pools/{pool}/test")
     public Map<String, Object> test(@PathVariable String pool, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        String sample = "drishti_compute.samples.vectors:VectorEngine";
+        String sample = "drishti_engine_python.samples.vectors:VectorEngine";
         try {
             if (!compute.settings().pool(pool).engines().contains(sample)) {
                 throw new ComputeException(ComputeException.Code.REFUSED, "pool " + pool + " does not load the sample engine (" + sample + ")");

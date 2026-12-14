@@ -41,8 +41,9 @@ from core.config import load_settings  # noqa: E402
 from core.prep_snippets import SnippetError, SnippetLibrary  # noqa: E402
 from core.transform_editor import EditorError, compose, parse  # noqa: E402
 
-sys.path.insert(0, str(CONSOLE.parent / "compute/drishti-compute" / "src" / "main" / "python"))
-from drishti_compute import items  # noqa: E402  (the compute pool's engine: its step-by-step run, called here without its sandbox)
+import engines_home  # noqa: E402
+engines_home.put_on_path()
+from drishti_engine_python import items  # noqa: E402  (the python engine's worker package: its step-by-step run, called here without its sandbox)
 
 LIBRARY = SnippetLibrary([CONSOLE / "config" / "prep-snippets.yaml"])
 

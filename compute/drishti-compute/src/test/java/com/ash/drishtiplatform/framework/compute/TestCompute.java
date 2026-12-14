@@ -22,6 +22,7 @@ import com.ash.drishtiplatform.framework.compute.cluster.PeerTransport;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -34,7 +35,7 @@ import java.util.function.UnaryOperator;
 /** Test support: a Python interpreter to run workers with (or none: the tests that need one are skipped), and settings from YAML text. */
 public final class TestCompute {
 
-    public static final String VECTORS = "drishti_compute.samples.vectors:VectorEngine";
+    public static final String VECTORS = "drishti_engine_python.samples.vectors:VectorEngine";
     public static final String FAULTS = "compute_test_engines.faults:FaultEngine";
     public static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
     private static volatile String python;
@@ -61,19 +62,30 @@ public final class TestCompute {
         candidates.add(WINDOWS ? "python" : "python3");
         candidates.add("python");
         for (String c : candidates) {
+            boolean named = c.equals(p) || c.equals(e);                     // a named interpreter that cannot serve is an error, a guessed one is skipped
             try {
-                Process pr = new ProcessBuilder(c, "-c", "import sys;print(sys.version_info[:2] >= (3, 10))").redirectErrorStream(true).start();
-                String out = new String(pr.getInputStream().readAllBytes()).strip();
-                if (pr.waitFor(20, TimeUnit.SECONDS) && pr.exitValue() == 0 && out.equals("True")) {
-                    python = c;
-                    return c;
+                if (probe(c, "import sys;print(sys.version_info[:2] >= (3, 10))")) {
+                    if (probe(c, "import pyarrow;print(True)")) {
+                        python = c;
+                        return c;
+                    }
+                    if (named) {
+                        throw new IllegalStateException("the interpreter " + c + " (drishti.compute.test.python or DRISHTI_PYTHON) has no pyarrow: the worker package needs it;"
+                                + " point DRISHTI_PYTHON at an interpreter that has it");
+                    }
                 }
-            } catch (Exception ignored) {
+            } catch (IOException | InterruptedException ignored) {
                 // try the next
             }
         }
         python = "";
         return null;
+    }
+
+    private static boolean probe(String python, String code) throws IOException, InterruptedException {
+        Process pr = new ProcessBuilder(python, "-c", code).redirectErrorStream(true).start();
+        String out = new String(pr.getInputStream().readAllBytes()).strip();
+        return pr.waitFor(20, TimeUnit.SECONDS) && pr.exitValue() == 0 && out.endsWith("True");
     }
 
     /** The folder of the test engines, put on the workers' path. */

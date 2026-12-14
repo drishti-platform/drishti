@@ -134,16 +134,21 @@ class ComputeSettingsTest {
     }
 
     @Test
-    void theSdkFileListMatchesTheSources() throws Exception {
-        Path src = Path.of(TestRoots.module(), "src", "main", "python");
+    void theSdkFileListIsTheEnginesIndexAndMatchesTheSources() throws Exception {
+        List<String> index = Sdk.files();
+        assertThat(index).isNotEmpty().contains("drishti_engine_python/worker.py").isEqualTo(index.stream().sorted().toList());
+        String home = System.getenv("DRISHTI_ENGINES_HOME");
+        Path engines = home != null && !home.isBlank() ? Path.of(home) : Path.of(TestRoots.module()).resolve("../../../drishti-platform-engines").normalize();
+        Path src = engines.resolve("python/worker/src");
+        assertThat(src.resolve("drishti_engine_python")).as("the engines checkout (DRISHTI_ENGINES_HOME or ../drishti-platform-engines)").isDirectory();
         List<String> files;
-        try (Stream<Path> s = Files.walk(src.resolve("drishti_compute"))) {
-            files = s.filter(p -> p.toString().endsWith(".py")).map(p -> src.relativize(p).toString().replace('\\', '/')).sorted().toList();
+        try (Stream<Path> s = Files.walk(src.resolve("drishti_engine_python"))) {
+            files = s.filter(p -> p.toString().endsWith(".py") && !p.toString().contains("__pycache__")).map(p -> src.relativize(p).toString().replace('\\', '/')).sorted().toList();
         }
-        assertThat(Sdk.FILES.stream().sorted().toList()).isEqualTo(files);
+        assertThat(index).isEqualTo(files);
         Path installed = Sdk.install(dir.resolve("sdk"));
-        assertThat(installed.resolve("drishti_compute/worker.py")).exists();
-        assertThat(Sdk.install(dir.resolve("sdk"))).isEqualTo(installed);          // the same SDK is extracted once
+        assertThat(installed.resolve("drishti_engine_python/worker.py")).exists();
+        assertThat(Sdk.install(dir.resolve("sdk"))).isEqualTo(installed);          // the same package is extracted once
     }
 
     @Test
@@ -152,7 +157,7 @@ class ComputeSettingsTest {
         ComputeSettings s = ComputeSettings.load(Path.of(TestRoots.repo(), "config", "compute", "compute.yaml"), dir, "", defaults);
         assertThat(s.enabled()).isFalse();
         assertThat(s.pool("sample").workersMax()).isEqualTo(4);
-        assertThat(s.pool("sample").engines()).containsExactly(TestCompute.VECTORS, "drishti_compute.samples.paths:PathSumEngine");
+        assertThat(s.pool("sample").engines()).containsExactly(TestCompute.VECTORS, "drishti_engine_python.samples.paths:PathSumEngine");
         assertThat(s.pool("sample").systemEnvironment()).isTrue();
         assertThat(s.queueBatch()).isEqualTo(100_000);
     }

@@ -28,7 +28,7 @@ import subprocess
 import sys
 
 ROOTS = ("modules", "examples")
-SKIP_DIRS = {".git", "target", "node_modules", ".venv", "__pycache__"}
+SKIP_DIRS = {".git", "target", "node_modules", ".venv", "__pycache__"}   # IGNORE pattern: folders the rename never walks
 
 
 def modules(repo):

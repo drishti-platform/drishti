@@ -105,7 +105,7 @@ class PostgresTlsTest {
         s.put("url", "jdbc:postgresql://" + host + ":" + pg.getMappedPort(5432) + "/postgres");
         s.put("user", user);
         s.put("password", password);
-        s.put("table", "entities");
+        s.put("query.trade", "select doc::text as json from entities where kind = 'trade' and id = :id");
         s.put("pool-size", "1");
         s.put("refresh-seconds", "3600");
         return s;
@@ -125,40 +125,42 @@ class PostgresTlsTest {
 
     // ---- wiring, without a server
 
+    private static final java.util.function.Function<String, String> ENV = System::getenv;
+
+    private static com.ash.drishtiplatform.lake.postgres.PgConnect connect(Map<String, String> given) {
+        Map<String, String> m = new LinkedHashMap<>(given);
+        m.putIfAbsent("url", "jdbc:postgresql://h/db");
+        return com.ash.drishtiplatform.lake.postgres.PgConnect.of(com.ash.drishtiplatform.lake.postgres.PgConnect.connectorSettings(m, ENV), ENV);
+    }
+
     @Test
     void otherDriversAreToldWhereTheirTlsOptionsGo() {
-        assertThatThrownBy(() -> JdbcTls.plan(Map.of("tls.enabled", "true"), "jdbc:mysql://h/db", System::getenv))
+        assertThatThrownBy(() -> JdbcTls.check(Map.of("tls.enabled", "true"), "jdbc:mysql://h/db"))
                 .isInstanceOf(TlsException.class).hasMessageContaining("only mapped for jdbc:postgresql").hasMessageContaining("sslMode=VERIFY_IDENTITY");
+        JdbcTls.check(Map.of("tls.enabled", "true"), "jdbc:postgresql://h/db");                 // PostgreSQL's go through PgConnect
+        JdbcTls.check(Map.of(), "jdbc:mysql://h/db");
     }
 
     @Test
     void driverOptionsInTheUrlAndTlsSettingsAreNotMixed() {
-        assertThatThrownBy(() -> JdbcTls.plan(Map.of("tls.enabled", "true"), "jdbc:postgresql://h/db?sslmode=require", System::getenv))
+        assertThatThrownBy(() -> connect(Map.of("tls.enabled", "true", "url", "jdbc:postgresql://h/db?sslmode=require")))
                 .isInstanceOf(TlsException.class).hasMessageContaining("give TLS one way");
-        assertThat(JdbcTls.plan(Map.of(), "jdbc:postgresql://h/db?sslmode=verify-full&sslrootcert=/ca.pem", System::getenv).tls()).isNull();
+        assertThat(connect(Map.of("url", "jdbc:postgresql://h/db?sslmode=verify-full&sslrootcert=/ca.pem")).tls()).isNull();
     }
 
     @Test
     void tlsSettingsWithoutEnabledAndAMissingCaFileAreStartUpErrors() {
-        assertThatThrownBy(() -> JdbcTls.plan(Map.of("tls.ca-file", "/x.pem"), "jdbc:postgresql://h/db", System::getenv))
+        assertThatThrownBy(() -> connect(Map.of("tls.ca-file", "/x.pem")))
                 .isInstanceOf(TlsException.class).hasMessageContaining("tls.enabled is not true");
-        assertThatThrownBy(() -> JdbcTls.plan(Map.of("tls.enabled", "true", "tls.ca-file", "/etc/drishti/nope.pem"), "jdbc:postgresql://h/db", System::getenv))
+        assertThatThrownBy(() -> connect(Map.of("tls.enabled", "true", "tls.ca-file", "/etc/drishti/nope.pem")))
                 .isInstanceOf(TlsException.class).hasMessageContaining("tls.ca-file '/etc/drishti/nope.pem'");
     }
 
     @Test
-    void thePlanMapsOntoTheDriverOptions() {
-        JdbcTls.Plan p = JdbcTls.plan(Map.of("tls.enabled", "true"), "jdbc:postgresql://h/db", System::getenv);
-        try {
-            assertThat(p.properties().getProperty("sslmode")).isEqualTo("verify-full");
-            assertThat(p.properties().getProperty("ssl")).isEqualTo("true");
-            assertThat(p.properties().getProperty("sslfactory")).isEqualTo(PgSslFactory.class.getName());
-        } finally {
-            PgSslFactory.unregister(p.factoryId());
-        }
-        JdbcTls.Plan lax = JdbcTls.plan(Map.of("tls.enabled", "true", "tls.verify-hostname", "false"), "jdbc:postgresql://h/db", System::getenv);
-        assertThat(lax.properties().getProperty("sslmode")).isEqualTo("require");
-        PgSslFactory.unregister(lax.factoryId());
+    void aTableModeSettingIsRefusedAtStartWithWhereToGo() {
+        JdbcSourcePlugin p = new JdbcSourcePlugin();
+        assertThatThrownBy(() -> p.start(DatedSourceContract.context(Map.of("url", "jdbc:postgresql://h/db", "table", "entities"))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("table mode").hasMessageContaining("plugin: postgres");
     }
 
     // ---- a real PostgreSQL with ssl=on
@@ -192,7 +194,7 @@ class PostgresTlsTest {
         assumePg();
         JdbcSourcePlugin p = open(settings("localhost", "client", "whatever", enabled(pki.trustOnlySettings())));
         try {
-            assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-1"))).hasMessageContaining("requires a valid client certificate");
+            assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-1"))).hasStackTraceContaining("requires a valid client certificate");
             assertThat(com.ash.drishtiplatform.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
         } finally {
             p.close();
@@ -218,7 +220,7 @@ class PostgresTlsTest {
         s.put("url", s.get("url") + "?sslmode=disable");
         JdbcSourcePlugin p = open(s);
         try {
-            assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-1"))).hasMessageContaining("no pg_hba.conf entry");
+            assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-1"))).hasStackTraceContaining("no pg_hba.conf entry");
         } finally {
             p.close();
         }

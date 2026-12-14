@@ -1,1 +1,2 @@
 com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin
+com.ash.drishtiplatform.framework.plugin.delta.PostgresSourcePlugin

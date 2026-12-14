@@ -136,7 +136,7 @@ final class QueryMode {
     private final Map<String, List<String>> discovered = new ConcurrentHashMap<>(); // kind -> column paths of columns.<kind>
     private final Set<String> jsonColumns = ConcurrentHashMap.newKeySet();
     private final HitIndex index = new HitIndex();
-    private final TableCatalog.Db db;
+    private final JdbcDb db;
     private final SourceContext context;
     private final String sourceName;
     private final java.time.ZoneId zone;
@@ -144,7 +144,7 @@ final class QueryMode {
     private final Map<String, String> failing = new ConcurrentHashMap<>();    // query setting -> why it last failed
     private final Map<String, String> repeating = new ConcurrentHashMap<>();  // columns.<kind> -> the ids it repeated
 
-    QueryMode(SourceContext ctx, TableCatalog.Db db, String sourceName) {
+    QueryMode(SourceContext ctx, JdbcDb db, String sourceName) {
         this.context = ctx;
         this.db = db;
         this.sourceName = sourceName;

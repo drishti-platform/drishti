@@ -28,8 +28,7 @@
   <name>drishti-plugin-jdbc</name>
   <description>JDBC source (driver supplied by the site)</description>
   <dependencies>
-    <!-- Drishti Lake's row feed (the load rules) in the process's business zone -->
-    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-postgres</artifactId></dependency>   <!-- PgConnect: the one way into PostgreSQL (url, login, tls.*) -->
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-kit</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-core</artifactId></dependency>

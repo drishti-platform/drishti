@@ -43,6 +43,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers(disabledWithoutDocker = true)
 class PostgresReconnectTest {
 
+    /** The site's own SQL: the document is the one column {@code json}. */
+    private static final String QUERY = "select doc::text as json from entities where kind = 'trade' and id = :id";
+
     private static PostgreSQLContainer database(int port) {
         PostgreSQLContainer c = new PostgreSQLContainer("postgres:18-alpine");
         c.withCreateContainerCmdModifier(cmd -> ((com.github.dockerjava.api.command.CreateContainerCmd) cmd).getHostConfig()
@@ -84,7 +87,7 @@ class PostgresReconnectTest {
         }
         JdbcSourcePlugin p = new JdbcSourcePlugin();
         p.start(DatedSourceContract.context(Map.of("url", "jdbc:postgresql://localhost:" + port + "/test?connectTimeout=2&loginTimeout=3", "user", "test", "password", "test",
-                "table", "entities", "kinds", "trade", "source-name", "flaky-db", "pool-size", "2")));
+                "query.trade", QUERY, "kinds", "trade", "source-name", "flaky-db", "pool-size", "2")));
         assertThat(reads(p)).isFalse();                                         // nothing to read yet, but the connector is up
         assertThat(com.ash.drishtiplatform.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
 

@@ -86,7 +86,7 @@ import java.util.concurrent.TimeUnit;
  * {@code max-concurrent-reads} (16) single-entity reads run at once (each decodes one row group of documents), and at most
  * {@code max-queued-reads} (4096) wait for one: more are refused at once, and a read whose caller stopped waiting leaves the queue.
  */
-public final class DeltaSourcePlugin implements SourcePlugin {
+public class DeltaSourcePlugin implements SourcePlugin {
 
     /**
      * A partition of one table version. The version's commit time is part of the key: a table removed and written again (lake demo, a
@@ -232,9 +232,17 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     /** The kinds whose ids the last reindex could not list: searches say so (the reads' own problems are the lake reader's). */
     private final LakeReads.Listings listings = new LakeReads.Listings();
 
+    /**
+     * The lake format this connector reads and the plugin's name: {@code delta} here; a connector of another store that Drishti Lake reads through its one read
+     * API ({@link PostgresSourcePlugin}) is this class with its own format. Everything else is the same code, so there is one way to read a lake.
+     */
+    protected String format() {
+        return "delta";
+    }
+
     @Override
     public PluginManifest manifest() {
-        return new PluginManifest(sourceName == null ? "delta" : sourceName, "1.0", tables.keySet(), new SourceCapabilities(false, true, true, true));
+        return new PluginManifest(sourceName == null ? format() : sourceName, "1.0", tables.keySet(), new SourceCapabilities(false, true, true, true));
     }
 
     /** The newest business date of the kind's table, from its latest layout (cached; no data read). */
@@ -291,7 +299,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     @Override
     public void start(SourceContext ctx) throws IOException {
         this.context = ctx;
-        this.sourceName = ctx.setting("source-name", "delta");
+        this.sourceName = ctx.setting("source-name", format());
         com.ash.drishtiplatform.framework.common.support.IdMapFolder.ttl(sourceName, ctx.setting("id-map-disk.ttl", ""));   // a TTL under 24h fails the start, before anything opens
         com.ash.drishtiplatform.framework.common.support.IdMapFolder.idleRelease(sourceName, ctx.setting("id-map-disk.idle-release", "30m"));   // under 5m fails the start too
         this.lookbackDays = Integer.parseInt(ctx.setting("lookback-days", "10"));
@@ -305,7 +313,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         // a lake in memory (mem://, docs/architecture/DATA_ARCHITECTURE.md section 8): memory-only by contract, so nothing of it may reach a disk here either:
         // no id-map files, no document cache on disk, no index segments on disk (the memory caches still apply)
         this.memoryOnly = com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime().memoryOnly(root);
-        this.lake = LakeReads.open("delta", ctx.settings());
+        this.lake = LakeReads.open(format(), ctx.settings());
         this.discover = ctx.setting("kinds", "").isBlank();
         for (String kind : kinds(ctx.setting("kinds", ""))) {
             add(kind);

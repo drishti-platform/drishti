@@ -241,6 +241,7 @@
       <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-files</artifactId><version>${drishti.lake.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-memory</artifactId><version>${drishti.lake.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-load</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-postgres</artifactId><version>${drishti.lake.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-tck</artifactId><version>${drishti.lake.version}</version></dependency>
       <!-- test only: Rachana's conformance runner and its pinned cases, answered inside Drishti with the drishti profile (SPLIT_PLAN 8.8) -->
       <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-conformance</artifactId><version>${drishti.rachana.version}</version></dependency>

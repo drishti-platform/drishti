@@ -36,24 +36,36 @@ final class JdbcPool {
 
     /** A pool of connections to {@code url}; connections are opened on first use. */
     static ResourcePool<Connection> create(String name, PoolSettings settings, String url, Properties connectionProperties) {
-        return new ResourcePool<>(name, "jdbc", settings, new Opener(url, connectionProperties, settings));
+        return create(name, settings, url, connectionProperties, null);
+    }
+
+    /** As above; {@code postgres} (Drishti Lake's {@code PgConnect}, null for another driver) opens the connections of a PostgreSQL url. */
+    static ResourcePool<Connection> create(String name, PoolSettings settings, String url, Properties connectionProperties,
+            com.ash.drishtiplatform.lake.postgres.PgConnect postgres) {
+        return new ResourcePool<>(name, "jdbc", settings, new Opener(url, connectionProperties, settings, postgres));
+    }
+
+    static boolean isPostgres(String url) {
+        return url.toLowerCase(java.util.Locale.ROOT).startsWith("jdbc:postgresql:");
     }
 
     private static final class Opener implements ResourcePool.Factory<Connection> {
         private final String url;
         private final Properties properties;
         private final long statementTimeoutMillis;
+        private final com.ash.drishtiplatform.lake.postgres.PgConnect postgres;
 
-        Opener(String url, Properties properties, PoolSettings settings) {
+        Opener(String url, Properties properties, PoolSettings settings, com.ash.drishtiplatform.lake.postgres.PgConnect postgres) {
             this.url = url;
             this.properties = properties;
+            this.postgres = postgres;
             this.statementTimeoutMillis = settings.statementTimeout().toMillis();
         }
 
         @Override
         public Connection open() throws SQLException {
-            Connection c = DriverManager.getConnection(url, properties);
-            if (statementTimeoutMillis > 0 && url.startsWith("jdbc:postgresql:")) {
+            Connection c = postgres != null ? postgres.open() : DriverManager.getConnection(url, properties);
+            if (statementTimeoutMillis > 0 && postgres != null) {
                 try (Statement st = c.createStatement()) {
                     st.execute("SET statement_timeout = " + statementTimeoutMillis);
                 } catch (SQLException e) {

@@ -17,6 +17,8 @@
 
 ## Unreleased (i11)
 
+- **One build queue and a disk-honest kept-image cache (V1).** All engines' builds of kept images wait in one queue per host (`drishti.engine-lib.builds.cores-per-build|max|force|hold-seconds`; limit by cores and the engines' learned memory peaks; interactive waiters get `ENG-5025` after their limit). The byte cap now counts every file on disk, the least recently used goes first (`limits.disk-dates` bounds dates; the snapshot word `recent-<n>` prepares the newest dates); a start scan removes old `.part`, other-version and unreadable images. A new image no longer removes another viewer's (supersession is by snapshot, name and visibility). Kept images live in `drishti.engine-lib.kept-dir` (default `<cache>/engine-images`, capped together by `kept-max-gb`, a folder of the disk budget); the old `<data>/engines/<id>/kept` is cleaned once. Health `engine-images`, the engine card's `kept` block and eleven `drishti.engines.*` metrics. `TempFiles` now removes the folders of dead processes at start (a folder naming another host stays).
+
 - **Top bar fit script loads without `defer`** (it waits for the document itself); entity pages keep the no-defer rule of the one renderer.
 
 - **Test tags: a Java test tagged only `containers` is the containers part's, not a lane's.**

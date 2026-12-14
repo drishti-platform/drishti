@@ -24,8 +24,8 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * The one place the server makes temporary files and folders (the folder itself is Drishti Tools' {@code TempFolder}; this class adds the server's policy: the configured base, the JVM temp-folder warning and the health report). The server keeps a per-process folder, {@code drishti-<pid>}, under the configured temp base
- * ({@code drishti.tmp-dir} / {@code DRISHTI_TMP_DIR}, default {@code <data dir>/tmp/server}). {@link #start} makes it, lists (never removes) the folders of dead
- * processes, removes stale native-library copies from the base ({@link JvmTempDir}), sets the {@code java.io.tmpdir} property to the folder and removes the
+ * ({@code drishti.tmp-dir} / {@code DRISHTI_TMP_DIR}, default {@code <data dir>/tmp/server}). {@link #start} makes it, removes the folders of dead
+ * processes (their marker present, their process gone, on this host: the folder names its host in {@code drishti-temp-host.txt}), removes stale native-library copies from the base ({@link JvmTempDir}), sets the {@code java.io.tmpdir} property to the folder and removes the
  * folder on a clean shutdown.
  *
  * <p>Setting the property reaches only code that reads it at runtime ({@code System.getProperty}: sqlite-jdbc, snappy, Drishti's own files). It does not
@@ -38,6 +38,9 @@ public final class TempFiles {
 
     /** Names a folder as one of ours (a stale folder is listed only if it holds this marker and its process is gone). */
     static final String MARKER = "drishti-temp-folder.txt";
+
+    /** Names the host that made a folder: a folder of another host (a temp base on shared storage) is never removed from here. */
+    static final String HOST_FILE = "drishti-temp-host.txt";
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(TempFiles.class);
     private static final String PREFIX = "drishti-";
@@ -85,6 +88,7 @@ public final class TempFiles {
             JvmTempDir.startup();                                    // loads it, so it records java.io.tmpdir before it is set below
             Path b = Path.of(baseDir == null || baseDir.isBlank() ? configuredBase() : baseDir).toAbsolutePath();
             Path dir = make(b);
+            removeDeadFolders(dir, b);
             int swept = JvmTempDir.sweep(b);
             if (swept > 0) {
                 LOG.info("removed {} stale native-library copies left in {} by processes that did not stop cleanly", swept, b);
@@ -150,6 +154,41 @@ public final class TempFiles {
         return root;
     }
 
+    /** The folders of processes that are gone, removed (the owner: do not litter the disk); one that names another host stays, and is listed. */
+    private static void removeDeadFolders(Path mine, Path base) {
+        String host = hostName();
+        try {
+            java.nio.file.Files.writeString(mine.resolve(HOST_FILE), host);
+        } catch (IOException e) {
+            LOG.warn("the temporary folder {} could not be stamped with its host: {}", mine, e.getMessage());
+        }
+        int removed = 0;
+        for (Path dead : folder.staleFolders()) {
+            try {
+                Path stamp = dead.resolve(HOST_FILE);
+                if (java.nio.file.Files.isRegularFile(stamp) && !java.nio.file.Files.readString(stamp).strip().equals(host)) {
+                    continue;                                          // another host's: its process may be alive there
+                }
+            } catch (IOException e) {
+                continue;
+            }
+            TempFolder.deleteTree(dead);
+            removed++;
+        }
+        if (removed > 0) {
+            LOG.info("removed {} temporary folder(s) of processes that are gone from {}", removed, base);
+        }
+    }
+
+    private static String hostName() {
+        try {
+            return java.net.InetAddress.getLocalHost().getHostName();
+        } catch (IOException | RuntimeException e) {
+            String h = System.getenv("HOSTNAME");
+            return h == null || h.isBlank() ? "unknown" : h.strip();
+        }
+    }
+
     private static Path make(Path base) {
         folder = TempFolder.of(base, PREFIX, MARKER);
         return folder.root();                                        // makes it, with the clean-up on a clean stop
@@ -206,7 +245,7 @@ public final class TempFiles {
         return out;
     }
 
-    /** The process folders under the base that are left over from dead processes (for a test and the health page). */
+    /** The process folders under the base left over from dead processes that could not be removed: another host's, or one that would not delete (for a test and the health page). */
     public static List<String> staleFolders() {
         TempFolder f = folder;
         return f == null ? List.of() : f.staleFolders().stream().map(Path::toString).toList();

@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.enginehost;
 
 import com.ash.drishtiplatform.api.engine.EngineApi;
+import com.ash.drishtiplatform.api.engine.host.BuildQueue;
 import com.ash.drishtiplatform.api.engine.host.Provided;
 import com.ash.drishtiplatform.api.engine.host.StartChecks;
 import java.io.IOException;
@@ -47,9 +48,15 @@ import java.util.function.Function;
  *                     written to a file under {@code <data>/engines/<id>/answers} and read in place from its mapping, off the heap; 0: never
  * @param answersMappedBytes {@code drishti.engine-lib.answers-mapped-mb} in bytes (default 1024): the most all engines' spilled answers
  *                     map together (disk and page cache, never heap), shared among the engines like the heap share
+ * @param keptRoot     {@code drishti.engine-lib.kept-dir}: the engines' kept images, {@code <keptRoot>/<id>}; absent: {@code <DRISHTI_CACHE_ROOT or
+ *                     <data>/cache>/engine-images}
+ * @param keptMaxBytes {@code drishti.engine-lib.kept-max-gb} in bytes: the most every engine's kept images take on disk together (0: half the
+ *                     disk holding {@code keptRoot})
+ * @param builds       {@code drishti.engine-lib.builds.*}: the builds of kept images that run at once across the engines
  */
 public record EngineHostSettings(List<Path> libPaths, StartChecks.Trust trust, Path licenceFile, Path enginesDir, Path workRoot, Provided provided,
-        String kitMajor, Duration poll, long answersBytes, long answersSpillBytes, long answersMappedBytes) {
+        String kitMajor, Duration poll, long answersBytes, long answersSpillBytes, long answersMappedBytes,
+        Path keptRoot, long keptMaxBytes, BuildQueue.Settings builds) {
 
     /** The engine folders as words: one path, or the paths joined with {@code , }. */
     public String libPathsText() {
@@ -89,7 +96,34 @@ public record EngineHostSettings(List<Path> libPaths, StartChecks.Trust trust, P
                 Duration.ofSeconds(Long.parseLong(value(settings, "drishti.engine-lib.poll-seconds", "10"))),
                 Long.parseLong(value(settings, "drishti.engine-lib.answers-mb", "40")) << 20,
                 Long.parseLong(value(settings, "drishti.engine-lib.answers-spill-kb", "8")) << 10,
-                Long.parseLong(value(settings, "drishti.engine-lib.answers-mapped-mb", "1024")) << 20);
+                Long.parseLong(value(settings, "drishti.engine-lib.answers-mapped-mb", "1024")) << 20,
+                anchored(home, value(settings, "drishti.engine-lib.kept-dir", keptDefault(settings, dataDir))),
+                number(settings, "drishti.engine-lib.kept-max-gb", 0) << 30, builds(settings));
+    }
+
+    /** {@code <DRISHTI_CACHE_ROOT>/engine-images}, else {@code <data>/cache/engine-images}. */
+    private static String keptDefault(Function<String, String> settings, Path dataDir) {
+        String root = value(settings, "DRISHTI_CACHE_ROOT", dataDir.resolve("cache").toString());
+        return Path.of(root).resolve("engine-images").toString();
+    }
+
+    private static BuildQueue.Settings builds(Function<String, String> settings) {
+        String keys = "drishti.engine-lib.builds";
+        return new BuildQueue.Settings((int) number(settings, keys + ".cores-per-build", 4), (int) number(settings, keys + ".max", 0),
+                (int) number(settings, keys + ".force", 0), Duration.ofSeconds(number(settings, keys + ".hold-seconds", 30)), keys);
+    }
+
+    private static long number(Function<String, String> settings, String key, long dflt) {
+        String v = value(settings, key, String.valueOf(dflt));
+        try {
+            long n = Long.parseLong(v);
+            if (n < 0 || key.endsWith("cores-per-build") && n < 1) {
+                throw new IllegalArgumentException(key + " is " + v + ": a whole number" + (key.endsWith("cores-per-build") ? ", at least 1" : ", 0 or more"));
+            }
+            return n;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(key + " is " + v + ": a whole number");
+        }
     }
 
     /** The Arrow version the build pins (the root pom's {@code arrow.version}), or null when the properties are not filled. */

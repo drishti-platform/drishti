@@ -97,6 +97,15 @@ public class EngineHostConfiguration {
         return new com.ash.drishtiplatform.framework.common.support.WorkerCap(env.getProperty("drishti.python-workers-max", Integer.class, 64));
     }
 
+    /** The nearest existing folder at or above {@code p} (the kept folder is made when an engine first builds): the disk to measure. */
+    private static Path nearest(Path p) {
+        Path at = p;
+        while (at != null && !java.nio.file.Files.exists(at)) {
+            at = at.getParent();
+        }
+        return at == null ? p : at;
+    }
+
     static Supervisor supervisor(ConfigurableEnvironment env, java.util.function.UnaryOperator<String> getenv) {
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
         String python = PythonSetting.interpreter(env::getProperty, getenv);
@@ -135,6 +144,8 @@ public class EngineHostConfiguration {
                 (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file),   // the ledger above the file: the one precedence
                 workerSupervisor);
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
+        host.keptLimitBytes(settings.keptMaxBytes() > 0 ? settings.keptMaxBytes()
+                : com.ash.drishtiplatform.framework.server.disk.DiskBudget.shareOfDisk(nearest(settings.keptRoot()), 0.5));   // 0: half the disk holding the kept images
         host.engineFiles(() -> {                                     // the one resolution: each engine's module default, then the site's, key over key
             Map<String, List<Path>> layers = new TreeMap<>();
             for (var l : com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, "engines")) {

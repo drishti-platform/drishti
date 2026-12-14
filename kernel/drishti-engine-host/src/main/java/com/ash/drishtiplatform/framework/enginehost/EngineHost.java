@@ -252,7 +252,14 @@ public final class EngineHost implements AutoCloseable {
     /** The host's reason lines, given to each engine as it is made at the start (the server sets them before it). */
     private volatile java.util.function.Supplier<List<String>> hostNotes;
 
+    /** The builds of kept images across every engine of this host (V1); each engine is handed it as it is made. */
+    private final com.ash.drishtiplatform.api.engine.host.BuildQueue buildQueue;
+    private volatile long keptLimitBytes;
+    private volatile int legacyRemoved;
+
     public EngineHost(EngineHostSettings settings, ClassLoader platform, Ports ports) {
+        this.buildQueue = new com.ash.drishtiplatform.api.engine.host.BuildQueue(settings.builds(), Runtime.getRuntime()::availableProcessors,
+                java.time.Clock.systemUTC(), this::trimKept);
         this.answersMaximum = settings.answersBytes();
         this.heapBytes = com.ash.drishtiplatform.framework.common.support.KernelMemory.heapBytes();
         this.pool = new com.ash.drishtiplatform.api.engine.host.BudgetPool((long) (heapBytes * DEFAULT_POOL_SHARE));
@@ -396,7 +403,125 @@ public final class EngineHost implements AutoCloseable {
         return out;
     }
 
+    /** The host's build queue (Admin, Health and the metrics read it). */
+    public com.ash.drishtiplatform.api.engine.host.BuildQueue builds() {
+        return buildQueue;
+    }
+
+    /** The most all engines' kept images take on disk together (0: none). */
+    public void keptLimitBytes(long bytes) {
+        this.keptLimitBytes = bytes;
+    }
+
+    public long keptLimitBytes() {
+        return keptLimitBytes;
+    }
+
+    /** The folder of the engines' kept images ({@code <keptRoot>/<id>}). */
+    public java.nio.file.Path keptRoot() {
+        return settings.keptRoot();
+    }
+
+    /** The least recently used kept file across the engines, in words (empty: none). */
+    public String keptOldest() {
+        return engines.values().stream().map(HostedEngine::keptDisk).filter(java.util.Objects::nonNull)
+                .min(java.util.Comparator.comparingLong(com.ash.drishtiplatform.api.engine.host.KeptDisk::oldestUsed)).map(com.ash.drishtiplatform.api.engine.host.KeptDisk::oldest)
+                .orElse("");
+    }
+
+    /** The bytes of every engine's kept files on disk, from their inventories (no walk). */
+    public long keptBytes() {
+        return engines.values().stream().map(HostedEngine::keptDisk).filter(java.util.Objects::nonNull).mapToLong(com.ash.drishtiplatform.api.engine.host.KeptDisk::diskBytes).sum();
+    }
+
+    /** Deletes the least recently used kept files of every engine, oldest first across them, until all together hold at most {@code target} bytes; the bytes freed. */
+    public long freeKept(long target) {
+        long freed = 0;
+        while (keptBytes() > target) {
+            List<com.ash.drishtiplatform.api.engine.host.KeptDisk> order = engines.values().stream().map(HostedEngine::keptDisk).filter(java.util.Objects::nonNull)
+                    .sorted(java.util.Comparator.comparingLong(com.ash.drishtiplatform.api.engine.host.KeptDisk::oldestUsed)).toList();
+            long got = 0;
+            for (com.ash.drishtiplatform.api.engine.host.KeptDisk d : order) {
+                got = d.dropOldest("host-cap");
+                if (got > 0) {
+                    break;
+                }
+            }
+            if (got == 0) {
+                break;                                                  // what is left is in use
+            }
+            freed += got;
+        }
+        return freed;
+    }
+
+    /** After a build: the host-wide cap (the engines' own bounds are kept by each engine's disk). */
+    void trimKept() {
+        long limit = keptLimitBytes;
+        if (limit > 0 && keptBytes() > limit) {
+            freeKept(limit);
+        }
+    }
+
+    /** The files removed from the old default folders of kept images at start (V1: they moved under the kept-dir). */
+    public int legacyRemoved() {
+        return legacyRemoved;
+    }
+
+    /**
+     * Once at start: the image files and part files of the old default folder {@code <data>/engines/<id>/kept} are removed when the kept
+     * images now live elsewhere. Only {@code .part} files and {@code .kept} files with an image header go; every other file stays. (Removed
+     * in i13, with the roots.)
+     */
+    private void legacyKept() {
+        java.nio.file.Path engineRoot = settings.workRoot().getParent();
+        if (engineRoot == null || !java.nio.file.Files.isDirectory(engineRoot) || engineRoot.startsWith(settings.keptRoot())) {
+            return;
+        }
+        int n = 0;
+        long bytes = 0;
+        java.nio.file.Path first = null;
+        try (java.util.stream.Stream<java.nio.file.Path> ids = java.nio.file.Files.list(engineRoot)) {
+            for (java.nio.file.Path kept : ids.map(i -> i.resolve("kept")).filter(java.nio.file.Files::isDirectory).toList()) {
+                if (kept.startsWith(settings.keptRoot())) {
+                    continue;
+                }
+                try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(kept)) {
+                    for (java.nio.file.Path f : files.filter(java.nio.file.Files::isRegularFile).toList()) {
+                        String name = f.getFileName().toString();
+                        if (name.endsWith(".part") || name.endsWith(".kept") && com.ash.drishtiplatform.api.engine.host.ImageFile.readHeader(f) != null) {
+                            long size = java.nio.file.Files.size(f);
+                            if (java.nio.file.Files.deleteIfExists(f)) {
+                                n++;
+                                bytes += size;
+                                first = first == null ? kept : first;
+                            }
+                        }
+                    }
+                }
+                try (java.util.stream.Stream<java.nio.file.Path> dirs = java.nio.file.Files.walk(kept)) {
+                    for (java.nio.file.Path d : dirs.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                        if (java.nio.file.Files.isDirectory(d)) {
+                            try (java.util.stream.Stream<java.nio.file.Path> in = java.nio.file.Files.list(d)) {
+                                if (in.findAny().isEmpty()) {
+                                    java.nio.file.Files.deleteIfExists(d);   // the empty folders, deepest first; one that still holds another file stays
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("engine images: the old default folders under {} could not all be cleaned: {}", engineRoot, e.toString());
+        }
+        legacyRemoved = n;
+        if (n > 0) {
+            LOG.info("engine images: removed {} files ({} MB) of the old default folder {}; kept images now live in {}", n, bytes >> 20, first, settings.keptRoot());
+        }
+    }
+
     public void start() throws IOException {
+        legacyKept();
         List<HostedEngine> boot = new ArrayList<>();
         lock.lock();
         try {
@@ -496,6 +621,7 @@ public final class EngineHost implements AutoCloseable {
                 h.context().functions(f.apply(h));                   // set before the engine's init runs (the hook is called between the two)
             }
         });
+        h.buildQueue(buildQueue);
         h.watchdog(watchdog);
         h.supervisor(ports.supervisor());
         h.workerCap(workerCap);

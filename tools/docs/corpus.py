@@ -63,8 +63,6 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"(README|HOW_IT_FITS)\.md", "keep", "A", "", ""),
     (r"bin/README\.md", "merge", "A", GL + "OPERATIONS_GUIDE.md", ""),
     (r"compute/drishti-compute/README\.md", "merge", "A", GL + "DEVELOPER_GUIDE.md", ""),
-    (r"config/bi/README\.md", "note", "C", "", ""),
-    (r"config/bi/(python|reports)/README\.md", "merge", "C", "config/bi/README.md", ""),
     (r"(config|modules/[^/]+)/feeds/[^/]+\.md", "generate", "C", "", "tools/loaders/common/feedreadme.py"),
     (r"config/feeds/[^/]+\.md", "generate", "C", "", "tools/loaders/common/feedreadme.py"),
     (r"config/connectors\.examples/[^/]+/README\.md", "generate", "C", "", "tools/connector_readmes.py"),

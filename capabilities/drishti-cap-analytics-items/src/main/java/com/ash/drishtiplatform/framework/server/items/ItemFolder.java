@@ -165,6 +165,23 @@ public final class ItemFolder implements AutoCloseable {
         }
     }
 
+    /**
+     * Refuses a site that still has its items in the old {@code bi/} folder beside the default {@code rupaka/} (a folder the site names
+     * itself with {@code drishti.items.dir} is its own): the old folder is named with the new one, nothing is read from it.
+     */
+    public static void refuseRetiredFolder(Path siteDir) {
+        if (siteDir == null || siteDir.getParent() == null || !"rupaka".equals(String.valueOf(siteDir.getFileName()))) {
+            return;
+        }
+        Path old = siteDir.getParent().resolve("bi");
+        for (String sub : KINDS.keySet()) {
+            if (Files.isDirectory(old.resolve(sub))) {
+                throw new IllegalStateException(old + " is the old folder of the items (reports, boards, notebooks, python, themes): rename it to " + siteDir
+                        + " (its tables/ folder, if any, goes to the site's tables/ folder), then start again");
+            }
+        }
+    }
+
     /** Reads the folder once and starts watching it (unless {@code watch: off}). */
     public void start() {
         reload();
@@ -179,7 +196,7 @@ public final class ItemFolder implements AutoCloseable {
             }
             if (moduleDirs != null) {
                 java.util.Set<Path> seen = new java.util.LinkedHashSet<>();
-                for (String kind : List.of("bi", "tables")) {            // the module's bi folder holds its tables folder: one watcher each folder, once
+                for (String kind : List.of("rupaka", "tables")) {            // one watcher for each module folder, once
                     for (Path d : moduleDirs.apply(kind)) {
                         if (seen.add(d.toAbsolutePath().normalize())) {
                             DirectoryWatcher m = new DirectoryWatcher(d, watchMode, Math.max(50, refresh.toMillis()), this::reload, "drishti-bi-module-watch");
@@ -201,7 +218,7 @@ public final class ItemFolder implements AutoCloseable {
         java.util.function.Function<String, List<Path>> dirs = moduleDirs;
         if (dirs != null && watcher != null) {
             java.util.Set<Path> now = new java.util.LinkedHashSet<>();
-            for (String kind : List.of("bi", "tables")) {
+            for (String kind : List.of("rupaka", "tables")) {
                 dirs.apply(kind).forEach(d -> now.add(d.toAbsolutePath().normalize()));
             }
             for (DirectoryWatcher m : List.copyOf(moduleWatchers)) {
@@ -313,7 +330,7 @@ public final class ItemFolder implements AutoCloseable {
             }
             biRoots.add(dir);
             if (resolved) {                                                  // the shipped files come from the resolution; the folders: the old-form check
-                var d = resolvedDirs.get("bi");
+                var d = resolvedDirs.get("rupaka");
                 biRoots.clear();
                 if (d != null && d.kernel() != null) {
                     biRoots.add(d.kernel());
@@ -321,7 +338,7 @@ public final class ItemFolder implements AutoCloseable {
                 if (d != null && d.site() != null) {
                     biRoots.add(d.site());
                 }
-                for (var l : scan.apply("bi")) {
+                for (var l : scan.apply("rupaka")) {
                     String[] seg = l.rel().split("/");
                     String kind = KINDS.get(seg[0]);
                     if (kind != null && (seg.length < 3 || domainOn.test(seg[1]))) {

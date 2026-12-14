@@ -358,7 +358,7 @@ GET /api/v1/bi/imports
 
 #### 2.8 BI content in a pack archive
 
-A pack archive may carry `config/bi/tables/` and `models/` (in the table layer's form), `reports/`, `notebooks/` and `python/`, one file per
+A pack archive may carry `config/rupaka/tables/` and `models/` (in the table layer's form), `reports/`, `notebooks/` and `python/`, one file per
 item named `<name>.<kind>.yaml`. Deploying the pack does **not** copy them where readers could use them unchecked: they become a bundle and go
 through the same import ([BUILD_GUIDE.md](../BUILD_GUIDE.md)).
 
@@ -769,7 +769,7 @@ You should see one row for the import (`bundle`, one item, one replaced) and the
 
 ![After the roll back: the row says rolled back by sue, and the report has Ann's retitled draft again](../../tutorials/img/t13/23-rolled-back.jpg)
 
-You should see the row say it was rolled back, and the report's draft is Ann's again (as a new saved state with the origin `rollback`; nothing was lost). Had the report been edited **after** the import, the roll back would have stopped with nothing changed and named it; an administrator can force it. A pack deployed from **Admin, Packs** that carries BI files (`config/bi/` in the archive) is imported the same way, so it appears in this list with the source `pack <name> <version>` and rolls back the same way.
+You should see the row say it was rolled back, and the report's draft is Ann's again (as a new saved state with the origin `rollback`; nothing was lost). Had the report been edited **after** the import, the roll back would have stopped with nothing changed and named it; an administrator can force it. A pack deployed from **Admin, Packs** that carries BI files (`config/rupaka/` in the archive) is imported the same way, so it appears in this list with the source `pack <name> <version>` and rolls back the same way.
 
 ### Step 65 · Where does the data really come from?
 

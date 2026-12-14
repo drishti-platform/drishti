@@ -26,9 +26,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(ROOT / "tools"))
 import module_layout  # noqa: E402  (a shipped file is the site's or a module's: the folders of the module layout)
-SHIPPED = ROOT / "config" / "bi"
 TABLES = ROOT / "config" / "tables"
 SAMPLES = ROOT / "kernel" / "drishti-server" / "src" / "test" / "resources" / "bi" / "samples"      # the framework's sample models and tables: test resources of the server, not shipped config
+
+
+SHIPPED = SAMPLES                                     # the stock items (reports, themes) are test resources of the server: nothing ships in a site folder; a module's own come from module_layout
 
 
 def _tables_of(model_text: str) -> list[str]:
@@ -41,12 +43,12 @@ def _table_file(name: str) -> str:
 
 
 def shipped(kind: str, file: str) -> Path:
-    """A shipped BI file (``kind`` = reports, python, notebooks, ...) by its file name: at ``config/bi/<kind>/``, in a domain folder under it, or in
-    a module's ``bi/<kind>/`` (``modules/banking/bi/reports/``)."""
+    """A shipped BI file (``kind`` = reports, python, notebooks, themes ...) by its file name: in the server's sample resources (``<kind>/``), in a domain
+    folder under it, or in a module's ``rupaka/<kind>/`` (``modules/banking/rupaka/reports/``)."""
     top = SHIPPED / kind / file
     if top.exists():
         return top
-    found = sorted((SHIPPED / kind).glob(f"*/{file}")) + module_layout.resource_files("bi", f"{kind}/{file}", ROOT)
+    found = sorted((SHIPPED / kind).glob(f"*/{file}")) + module_layout.resource_files("rupaka", f"{kind}/{file}", ROOT)
     return found[0] if found else top
 
 
@@ -89,10 +91,10 @@ def copy_samples(bi_dir: Path, names) -> list[str]:
         return src.read_text()
 
     def put_python(name: str) -> None:
-        """A Python item, flat in the stack's bi/python (the stack's server has no domain folders to switch)."""
-        rel = f"bi/python/{name}.python.yaml"
+        """A Python item, flat in the stack's rupaka/python (the stack's server has no domain folders to switch)."""
+        rel = f"rupaka/python/{name}.python.yaml"
         if rel not in copied:
-            (config / "bi" / "python").mkdir(parents=True, exist_ok=True)
+            (config / "rupaka" / "python").mkdir(parents=True, exist_ok=True)
             src, dst = shipped("python", f"{name}.python.yaml"), config / rel
             if not (dst.exists() and dst.samefile(src)):    # the stack's config may link the committed folder
                 shutil.copy(src, dst)

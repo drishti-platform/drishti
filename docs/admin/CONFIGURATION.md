@@ -470,7 +470,7 @@ from its own setting or from one anchor, the install folder:
 | modules added | `drishti.modules.added` (`DRISHTI_MODULES_ADDED`) | `<data>/modules/added`; read after the list; the one modules folder the server may write |
 | module switches, access | `drishti.modules.dir`, `drishti.access.dir` | `<site>/modules`, `<site>/access` (the release's shipped `<config>/modules` are read first) |
 | lakes, connectors | `lake.lakes.dir`, `drishti.sources.connectors-dir` (`DRISHTI_CONNECTORS_DIR`) | `<site>/lakes`, `<site>/connectors` |
-| engine switches, AI and MCP providers, BI files | `drishti.engines.dir` (`DRISHTI_ENGINES_DIR`), `drishti.ai.dir`, `drishti.mcp.dir`, `drishti.items.dir` | `<site>/engines` (the jar's file first), `<site>/ai`, `<site>/mcp`, `<site>/bi` (the release's `<config>/bi` read first) |
+| engine switches, AI and MCP providers, BI files | `drishti.engines.dir` (`DRISHTI_ENGINES_DIR`), `drishti.ai.dir`, `drishti.mcp.dir`, `drishti.items.dir` | `<site>/engines` (the jar's file first), `<site>/ai`, `<site>/mcp`, `<site>/rupaka` (the release's `<config>/rupaka` read first) |
 | server and console local settings | (none: follows the site folder) | `<site>/application.local.yaml`, `<site>/console/application.local.yaml`; with no site folder named, `<home>/application.local.yaml` and `drishti-console/config/application.local.yaml` |
 | inbox | `drishti.dataload.dir` | `<data>/dataload` |
 | extra pack folders | `drishti.packs.extra-dirs` | none; each named one must exist |
@@ -517,7 +517,7 @@ Everything the product owner puts in files lives in one of two places, both unde
 |---|---|---|
 | `config/connectors/` | `drishti.sources.connectors-dir` (`DRISHTI_CONNECTORS_DIR`) | One file per connector ([../guides/DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)). |
 | `config/packs/` | `drishti.packs.dir` (`DRISHTI_PACKS_DIR`) | The domain packs. |
-| `config/bi/` | `drishti.items.dir` (`DRISHTI_ITEMS_DIR`) | Rupaka (BI) files: `reports/`, `boards/`, `themes/`, `notebooks/`, `python/` (`config/bi/README.md`); shipped files are read-only items of the catalogue ([README.md](../guides/bi/README.md)). |
+| `config/rupaka/` | `drishti.items.dir` (`DRISHTI_ITEMS_DIR`) | Rupaka (BI) files: `reports/`, `boards/`, `themes/`, `notebooks/`, `python/`; shipped files are read-only items of the catalogue ([README.md](../guides/bi/README.md)). |
 | `data/` | `drishti.data.dir` (`DRISHTI_DATA_DIR`) | Everything written at run time. |
 
 `drishti.data.dir` is the umbrella for every runtime path. Each of these defaults to a folder under it, and each keeps its own
@@ -739,7 +739,7 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_ANALYTICS_RUNS_STORE` | `drishti.analytics.runs.store` | `content` | Where BI runs, their shares, schedules, results and snapshots live: `content` (every node reads them; leases are compare-and-sets in the store) or `local` (this node's identity database and `store.dir`). |
 | `DRISHTI_ITEMS_STORE_LIST_TTL` | `drishti.items.store-list-ttl` | `1s` | How old the per-node snapshot behind BI and run listings may be (a single item or run is always read fresh; this node's writes drop it at once). |
 | `DRISHTI_INDEX_DIR` | `drishti.index.dir` | empty | The multi-day type-ahead index's segment files, one folder per connector; empty means `<data dir>/index` (`<data>/index`). See [`drishti.index`](#drishtiindex--the-multi-day-type-ahead-index). |
-| `DRISHTI_ITEMS_DIR` | `drishti.items.dir` | `<config>/bi` | Where Rupaka (BI) files live: `reports/`, `boards/`, `themes/`, `notebooks/`, `python/`. Never inside a pack. |
+| `DRISHTI_ITEMS_DIR` | `drishti.items.dir` | `<config>/rupaka` | Where Rupaka (BI) files live: `reports/`, `boards/`, `themes/`, `notebooks/`, `python/`. Never inside a pack. |
 | `DRISHTI_ANALYTICS_NODE` | `drishti.analytics.exec.node` | empty | This Java node's name when several Java nodes serve the site (`drishti.analytics.exec.nodes` lists them); empty: one node. |
 | `DRISHTI_ANALYTICS_RUNS_FILE` | `drishti.analytics.runs.file` | `<config>/runs/runs.yaml` | The BI runs settings file ([BI runs](#bi-runs-configrunsrunsyaml)); a missing file means the defaults. |
 | `DRISHTI_ITEMS_STORE` | `drishti.analytics.query.store-dir` | `<data>/bi-store` | The BI store: the typed Parquet layers (columns, rollups, live snapshots) the dataset query engine writes and reads, and DuckDB's spill folder. Rebuildable from the connectors; never commit it. |
@@ -1819,7 +1819,7 @@ shipped, read-only files. The BI powers are granted on roles, see below.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `dir` | `<config>/bi` (`DRISHTI_ITEMS_DIR`) | The BI folder: `reports/<id>.report.yaml`, `boards/<id>.board.yaml`, `notebooks/<id>.notebook.yaml`, `python/`. Shipped files appear as published, read-only items of the workspace *Shipped content*. Not inside a pack. See `config/bi/README.md` and [ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer), "Where BI files live". |
+| `dir` | `<config>/rupaka` (`DRISHTI_ITEMS_DIR`) | The BI folder: `reports/<id>.report.yaml`, `boards/<id>.board.yaml`, `notebooks/<id>.notebook.yaml`, `python/`. Shipped files appear as published, read-only items of the workspace *Shipped content*. Not inside a pack. See `config/rupaka/README.md` and [ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer), "Where BI files live". |
 | `watch` | `auto` | How the BI folder is watched, live, with no restart: `auto` (file events with a polling safety net), `poll`, or `off` (the folder is read on the first request after `folder-refresh`). A file added appears, a file changed becomes the next version, a file deleted goes; a bad file keeps its last good version and is listed in Admin, BI settings and on Health. |
 | `folder-refresh` | `5s` | The polling interval of the watcher (with `watch: off`, how long one read is reused). |
 | `workspace-creation` | `authors` | Who creates shared workspaces: `authors` (`bi-author`), `stewards` (`bi-steward`) or `admins` (`bi-admin` only). An administrator can change it at run time in Admin, BI settings (kept in the identity database; it then overrides this). |
@@ -2202,7 +2202,7 @@ Saved states, review, certification, impact analysis and bundles ([GOVERNANCE_AN
 | `bundle-max-bytes` | `8388608` | Largest BI bundle an import reads (`422 DRS-9041` above it). |
 | `imports-dir` | blank: `<drishti.data.dir>/bi/imports` | Where each import keeps what it replaced, one JSON file per import, so *Roll back this import* can put it back ([GOVERNANCE_AND_AI.md](../guides/bi/GOVERNANCE_AND_AI.md#27-environments-bundles)). Back it up with the identity database. |
 | `imports-keep` | `20` | Imports whose replaced states are kept (the oldest go first). |
-| `pack-workspace` | `packs` | The shared workspace that holds the BI content of deployed packs (`config/bi` inside a pack archive); made at the first deploy that carries some ([GOVERNANCE_AND_AI.md](../guides/bi/GOVERNANCE_AND_AI.md#28-bi-content-in-a-pack-archive)). |
+| `pack-workspace` | `packs` | The shared workspace that holds the BI content of deployed packs (`config/rupaka` inside a pack archive); made at the first deploy that carries some ([GOVERNANCE_AND_AI.md](../guides/bi/GOVERNANCE_AND_AI.md#28-bi-content-in-a-pack-archive)). |
 | `tell-people` | `true` | Tell people in the inbox (the bell) when a review is asked for (reviewers), decided (the author) or a certification is revoked (the owner and whoever certified). Off: no inbox rows; the audit log and the item's history still record everything. |
 
 ### `drishti.bi.poc` — removed
@@ -2405,7 +2405,7 @@ Admin → Artifacts ([OPERATIONS_GUIDE.md section 18](../guides/OPERATIONS_GUIDE
 | `uninstalled-keep` | `30d` (`DRISHTI_UNINSTALLED_KEEP`) | Archives older than this are deleted for good by the daily pruning (an audit event `artifact-pruned` names them). `0` keeps them for ever. |
 | `bi-uploads-dir` | `<data>/admin/bi-uploads` | Where a BI file uploaded in Admin is kept (`bi/` and `tables/` under it, laid out like the site's folders and read after them: an upload wins by path). Drishti's own folder; the site's BI and table folders are never written. |
 | `uninstalled-prune-interval` | `1d` | How often the pruning runs (and once a minute after start). `0` switches it off; Delete permanently in the console still works. |
-| `hidden-bi-file` | `<data>/admin/bi-hidden.txt` | The shipped BI files an administrator disabled: catalogue ids, one per line. A disabled file stays in `config/bi`; the catalogue does not show it. |
+| `hidden-bi-file` | `<data>/admin/bi-hidden.txt` | The shipped BI files an administrator disabled: catalogue ids, one per line. A disabled file stays in `config/rupaka`; the catalogue does not show it. |
 | `bi-upload-max-bytes` | `1048576` | The largest BI file Admin → Artifacts accepts. |
 
 ### `drishti.live` — live updates
@@ -3562,7 +3562,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.items.dir` | string | `<site>/bi` | `DRISHTI_ITEMS_DIR` | server | Rupaka files: reports/, boards/, themes/, notebooks/, python/ (config/bi/README.md); never inside a pack | restart |  | admin |
+| `drishti.items.dir` | string | `<site>/rupaka` | `DRISHTI_ITEMS_DIR` | server | Rupaka files: reports/, boards/, themes/, notebooks/, python/; never inside a pack | restart |  | admin |
 | `drishti.items.watch` | string | `auto` |  | server | watch the BI folder: auto (file events + polling), poll, off. Files added, changed or deleted are picked up live; a bad file keeps its last good version | restart |  | admin |
 | `drishti.items.folder-refresh` | duration | `5s` |  | server | the polling interval (with watch: off, how long a read is reused) | restart |  | admin |
 | `drishti.items.workspace-creation` | string | `authors` |  | server | who creates shared workspaces: authors (bi-author), stewards (bi-steward), admins (bi-admin); Admin, BI settings changes it at run time | restart |  | admin |
@@ -6027,7 +6027,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_IDENTITY_DB_USER` | `drishti.identity.database-user` | empty | server | the identity database's user (PostgreSQL) |
 | `DRISHTI_IDENTITY_SCHEMA_VERIFY_ONLY` | `drishti.identity.schema-verify-only` | `false` | server | true: the start only compares the identity database with this release's schema file and changes nothing; any difference refuses the start, naming each with the statements for the database administrator. false: the start applies the file and adds missing columns. Production: true, and false is refused. |
 | `DRISHTI_INDEX_DIR` | `drishti.index.dir` | empty | server | Where the connectors' multi-day type-ahead index keeps closed days as block-compressed segment files (one subfolder per connector). Blank: &lt;data dir&gt;/index. Size is capped per connector by its index.max-disk; a day that rolls out of the window, is evicted by the cap or is rebuilt gives its disk back at once. |
-| `DRISHTI_ITEMS_DIR` | `drishti.items.dir` | `<site>/bi` | server | Rupaka files: reports/, boards/, themes/, notebooks/, python/ (config/bi/README.md); never inside a pack |
+| `DRISHTI_ITEMS_DIR` | `drishti.items.dir` | `<site>/rupaka` | server | Rupaka files: reports/, boards/, themes/, notebooks/, python/; never inside a pack |
 | `DRISHTI_ITEMS_STORE` | `drishti.analytics.query.store-dir` | `<data>/bi-store` | server | the BI store: typed Parquet layers (columns, rollups) written here; never under the repository |
 | `DRISHTI_JAVA` | the Java the SDK harness runs | `(none)` | tools | The java executable the SDK harness starts its server with (tools/sdk\_harness.py); unset: the one lookup of the tools (JAVA\_HOME, the PATH) |
 | `DRISHTI_JAVA_HOME` | the JDK every tool runs | `(none)` | tools | The JDK folder every Drishti tool and launcher runs Java from, before JAVA\_HOME and the PATH (--java, --java-home and the settings key drishti.java.home come first: drishti.java.home is the JDK the Python tools run Java from (lake demo, lake build --engine java, start); the server in the IDE uses the project's JDK); older than 21 is refused (tools/javacmd.py find\_java) |

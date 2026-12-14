@@ -31,7 +31,7 @@ What the profile holds, in one place:
   test Python has ``cryptography``).
 - ``args(work)``: the server's command-line settings (anyone may sign in with a token: registered-users-only off; the BI refresh tick 2 s; the
   BI query store inside the server's folder).
-- ``prepare(work)``: the server's own config folders: ``config/bi`` and ``config/tables`` are copies of the committed ones (a test adds its own
+- ``prepare(work)``: the server's own config folders: ``config/tables`` is a copy of the committed one and ``config/rupaka`` starts empty (a test adds its own
   named items there; the folder is watched), with the read-only test fixtures beside the shipped content: the connectors ``test-trades`` (60
   trades x 2 days under the tests' lower-case names, kind trade) and ``test-valuations`` (the same trades as valuations, kind
   trade-valuation), and the model ``test-trades-basic`` and report ``test-trades-overview`` (tools/lanefixture: the lane's own, over
@@ -235,7 +235,7 @@ def fixture_content(config: Path, report: bool = True) -> None:
     files = [(f"tables/bi/{FIXTURE_TABLE.split('.')[1]}.table.yaml", f"{FIXTURE_TABLE.split('.')[1]}.table.yaml"),
              (f"tables/bi/{FIXTURE_MODEL}.model.yaml", f"{FIXTURE_MODEL}.model.yaml")]
     if report:
-        files.append((f"bi/reports/{FIXTURE_REPORT}.report.yaml", f"{FIXTURE_REPORT}.report.yaml"))
+        files.append((f"rupaka/reports/{FIXTURE_REPORT}.report.yaml", f"{FIXTURE_REPORT}.report.yaml"))
     for rel, name in files:
         (config / rel).parent.mkdir(parents=True, exist_ok=True)
         (config / rel).write_bytes((FIXTURE_DIR / name).read_bytes())
@@ -289,15 +289,15 @@ def lake_parts(work: Path, lake: Path) -> None:
 
 def prepare(work: Path, lake: Path | None = None) -> None:
     """The profile's part of the server's folder (called after the committed config parts are linked in, before the server starts):
-    ``config/bi`` and ``config/tables`` as copies with the fixtures, the fixture lake and its connectors in ``config/connectors``, and
+    ``config/rupaka`` and ``config/tables`` as copies with the fixtures, the fixture lake and its connectors in ``config/connectors``, and
     with ``lake`` (the shared lake's ``delta/``) its connectors and its own lakes (:func:`lake_parts`)."""
     config = work / "config"
-    for name in ("bi", "tables"):
-        dst = config / name
-        if dst.is_symlink():
-            dst.unlink()
-        if not dst.exists():
-            shutil.copytree(ROOT / "config" / name, dst, symlinks=False)
+    (config / "rupaka").mkdir(parents=True, exist_ok=True)     # the site's own BI files: nothing ships in a site folder (a module ships its own)
+    dst = config / "tables"
+    if dst.is_symlink():
+        dst.unlink()
+    if not dst.exists():
+        shutil.copytree(ROOT / "config" / "tables", dst, symlinks=False)
     fixture_content(config)
     fixture = work / "test-lake"                               # the fixture lake (never the ``lake`` parameter: the shared lake)
     write_lake(fixture)
@@ -374,7 +374,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         # Studio saving and development file binding, their folders inside the server's own
         "DRISHTI_STUDIO_SAVE": "true", "DRISHTI_BUILDER_FILE_BINDING": "true", "DRISHTI_SUTRAS": str(work / "sutras"),
         "DRISHTI_BUILDER_DEV_DIR": str(work / "dev-sutras"),
-        "DRISHTI_ITEMS_DIR": str(work / "config" / "bi"), "DRISHTI_OVERRIDES_DIR": str(work / "overrides"),
+        "DRISHTI_ITEMS_DIR": str(work / "config" / "rupaka"), "DRISHTI_OVERRIDES_DIR": str(work / "overrides"),
         # the page walk's and the snapshots' set-up (the pristine phase): the data inbox on over an empty folder of the server's own (Admin ->
         # Data loads -> Inbox and Upload are its pages; nothing is dropped there), the Markets lens beside the four default ones
         "DRISHTI_DATALOAD_ENABLED": "true", "DRISHTI_DATALOAD_DIR": str(work / "dataload"),

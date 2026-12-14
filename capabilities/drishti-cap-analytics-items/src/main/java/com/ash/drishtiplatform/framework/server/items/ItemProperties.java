@@ -39,7 +39,7 @@ public record ItemProperties(String dir, String watch, Duration folderRefresh, S
         Integer usageDays, Integer recent, Integer listLimit) {
 
     public ItemProperties {
-        dir = dir == null || dir.isBlank() ? com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.currentOrOffline().resources().dirs().get("bi").site().toString() : dir;
+        dir = dir == null || dir.isBlank() ? com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.currentOrOffline().resources().dirs().get("rupaka").site().toString() : dir;
         watch = watch == null || watch.isBlank() ? "auto" : watch.strip().toLowerCase(java.util.Locale.ROOT);
         folderRefresh = folderRefresh == null || folderRefresh.isNegative() ? Duration.ofSeconds(5) : folderRefresh;
         workspaceCreation = workspaceCreation == null || workspaceCreation.isBlank() ? "authors" : workspaceCreation;

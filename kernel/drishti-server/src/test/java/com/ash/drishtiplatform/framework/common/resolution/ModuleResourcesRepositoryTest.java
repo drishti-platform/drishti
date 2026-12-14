@@ -58,7 +58,7 @@ class ModuleResourcesRepositoryTest {
         readers.put("lenses", list(c.resolve("lenses"), 2, f -> f.endsWith(".yaml")));
         readers.put("homes", list(c.resolve("homes"), Integer.MAX_VALUE, f -> f.endsWith(".home.yaml") || f.endsWith(".measures.yaml") || f.endsWith(".panels.yaml")));
         readers.put("tables", domainFiles(c.resolve("tables"), f -> f.endsWith(".table.yaml") || f.endsWith(".model.yaml")));
-        readers.put("bi", bi(c.resolve("bi")));
+        readers.put("rupaka", bi(c.resolve("rupaka")));
         readers.put("reports", list(c.resolve("reports"), 2, f -> f.endsWith(".yaml")));
         readers.put("lakes", list(c.resolve("lakes"), 2, f -> f.endsWith(".yaml")));
         readers.put("engines", list(c.resolve("engines"), 1, f -> f.endsWith(".yaml")));
@@ -71,8 +71,8 @@ class ModuleResourcesRepositoryTest {
                 readers.get("lenses").addAll(list(m.resolve("lenses"), 2, f -> f.endsWith(".yaml")));
                 readers.get("homes").addAll(list(m.resolve("homes"), Integer.MAX_VALUE,
                         f -> f.endsWith(".home.yaml") || f.endsWith(".measures.yaml") || f.endsWith(".panels.yaml")));
-                readers.get("tables").addAll(list(m.resolve("bi/tables"), 1, f -> f.endsWith(".table.yaml") || f.endsWith(".model.yaml")));
-                readers.get("bi").addAll(bi(m.resolve("bi")));
+                readers.get("tables").addAll(list(m.resolve("tables"), 1, f -> f.endsWith(".table.yaml") || f.endsWith(".model.yaml")));
+                readers.get("rupaka").addAll(bi(m.resolve("rupaka")));
                 readers.get("reports").addAll(list(m.resolve("reports"), 2, f -> f.endsWith(".yaml")));
                 readers.get("lakes").addAll(list(m.resolve("lakes"), 2, f -> f.endsWith(".yaml")));
                 readers.get("engines").addAll(list(m.resolve("engines"), 1, f -> f.endsWith(".yaml")));

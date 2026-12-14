@@ -4081,7 +4081,7 @@ Each is written up step by step, with pictures, in [OPERATIONS_GUIDE.md, section
   the checksums and manifest, that no path leaves the pack folder, the server version it needs, the Sutras (lint and tests), the packs it extends, and an
   optional signature by a trusted publisher; shows what it **changes** from the running version (breaking first: kinds or mnemonics removed or renamed);
   and, once you confirm, swaps it into `drishti.packs.installed-dir`, keeps the version it replaces and puts the new version to use at once. If the pack
-  cannot be used, the old files are put back. A pack may carry BI items in `config/bi/` inside its folder; deploying imports them into the shared
+  cannot be used, the old files are put back. A pack may carry BI items in `config/rupaka/` inside its folder; deploying imports them into the shared
   workspace `packs` ([README.md](bi/README.md)).
 - **History and roll back.** Every deployment, rollback and reverted attempt is listed, with the kept versions (`drishti.packs.deploy.keep-versions`) and
   a **Roll back to this** button; `shipped` goes back to the copy that ships with the server.
@@ -4450,7 +4450,7 @@ within seconds and offers **Refresh**; on a phone each pack is a card. Server si
 
 Every kind of every pack you may open is a BI **dataset** named `pack.<pack>.<kind>` (`pack.world-economy.economy`), certified by its pack, read-only, versioned
 with the pack, its columns, keys, meanings and masks taken from the pack ([README.md](bi/README.md)); every BI model is rooted in packs
-([ARCHITECTURE.md](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer)). `config/bi/` holds the BI samples over the packs
+([ARCHITECTURE.md](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer)). `config/rupaka/` holds the BI samples over the packs
 (the reports `world-economics` and `region-economics`), and a test checks that each reads only
 what the packs serve.
 

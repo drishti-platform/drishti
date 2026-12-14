@@ -12,8 +12,8 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The BI tables and model a generated pack ships for a kind whose documents hold arrays (``config/bi/tables/<kind>_<level>.table.yaml``, tables of the
-table layer, and ``config/bi/models/<pack>-<kind>.model.yaml``): one
+"""The BI tables and model a generated pack ships for a kind whose documents hold arrays (``config/rupaka/tables/<kind>_<level>.table.yaml``, tables of the
+table layer, and ``config/rupaka/models/<pack>-<kind>.model.yaml``): one
 table for the documents and one for EVERY array at every depth (legs, each leg's cash flows, each flow's resets, events), each row of a
 nested table carrying the keys of the levels above it (``$.TRADE_ID``, ``^.LEG_ID``, ``^^.FLOW_ID``), every table joined to its document,
 and measures that count and add up each level. A deploy imports it into the pack's BI workspace (bi/README.md, BI content in packs)."""
@@ -146,7 +146,7 @@ def _grain(each: str) -> str:
 
 
 def files(kp: KindPlan, plan: Plan, connector: str) -> dict:
-    """{relative path under config/bi: YAML}: one table of the table layer per level (rachana 3) and the model that joins them, or {} for a
+    """{relative path under config/rupaka: YAML}: one table of the table layer per level (rachana 3) and the model that joins them, or {} for a
     flat kind."""
     spec = dataset(kp, plan, connector)
     if not spec:

@@ -2006,7 +2006,7 @@ if [ -f data/identity/drishti.db ]; then
   python3 -c "import sqlite3; s = sqlite3.connect('data/identity/drishti.db'); d = sqlite3.connect('data/identity/backup.db'); s.backup(d); d.close()"
 fi
 keep=()                                    # only what exists here
-for p in data/fstore data/identity data/governance data/packs data/loads data/designs data/collab sutras config/connectors config/tables config/bi config/ai config/mcp application.local.yaml; do
+for p in data/fstore data/identity data/governance data/packs data/loads data/designs data/collab sutras config/connectors config/tables config/rupaka config/ai config/mcp application.local.yaml; do
   [ -e "$p" ] && keep+=("$p")
 done
 tar czf /backup/drishti/drishti-$stamp.tgz --exclude=data/identity/drishti.db* "${keep[@]}"
@@ -2021,11 +2021,11 @@ data/identity/
 data/identity/backup.db
 data/governance/
 sutras/
-$ tar tzf /backup/drishti/drishti-20261013-0130.tgz | grep '^config/bi/[a-z]*/$'
-config/bi/reports/
-config/bi/python/
-config/bi/notebooks/
-config/bi/themes/
+$ tar tzf /backup/drishti/drishti-20261013-0130.tgz | grep '^config/rupaka/[a-z]*/$'
+config/rupaka/reports/
+config/rupaka/python/
+config/rupaka/notebooks/
+config/rupaka/themes/
 $ tar tzf /backup/drishti/drishti-20261013-0130.tgz | grep -E '^config/tables/' | head -6
 config/tables/
 config/tables/bi/

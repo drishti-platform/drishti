@@ -50,4 +50,17 @@ class ModuleLayoutTest {
         assertThat(ModuleLayout.strays(banking, "modules/banking"))
                 .containsExactly("modules/banking/banking-compute: not part of the module layout, left out (an old build folder? delete it)");
     }
+
+    @Test
+    void theRetiredBiFolderIsRefusedWithItsNewName() throws Exception {
+        Path m = tmp.resolve("modules/sample");
+        Files.createDirectories(m.resolve("bi/reports"));
+        Files.createDirectories(m.resolve("rupaka"));
+        assertThat(ModuleLayout.retired("bi")).get().asString().contains("rupaka/").contains("tables/");
+        assertThat(ModuleLayout.retired("rupaka")).isEmpty();
+        assertThat(ModuleLayout.retiredFolders(m, "modules/sample")).singleElement().asString()
+                .startsWith("modules/sample/bi: the folder is now rupaka/").contains("tables/");
+        assertThat(ModuleLayout.strays(m, "modules/sample")).singleElement().asString().contains("modules/sample/bi").contains("rupaka/");
+        assertThat(ModuleLayout.CONTENT).contains("rupaka", "tables").doesNotContain("bi");
+    }
 }

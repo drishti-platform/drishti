@@ -396,7 +396,8 @@ may publish only events under its own id (`<module>.*`).
 ├── cli/                              its command-line groups (cli/<name>.py), read by tools/drishti.py
 ├── engines/                          engine catalogue entries and defaults
 ├── lakes/                            its lake forms: tables only, no location
-├── bi/                               reports, models, tables, notebooks, themes
+├── rupaka/                           reports, boards, notebooks, python, themes (Rūpaka items)
+├── tables/                           tables and models (<domain>/<name>.table.yaml, .model.yaml)
 ├── feeds/                            feed definitions and their refresh scripts
 ├── settings/                         schema.json (JSON Schema 2020-12) and defaults.yaml
 ├── tokens/                           token-scopes.yaml, its API token scopes
@@ -408,6 +409,7 @@ may publish only events under its own id (`<module>.*`).
 
 This tree is generated from the one layout list, `module-layout.yaml` (its `content` names and their `describe` lines; `docs generate --check` fails on a stale tree).
 A name at a module's top that the list does not hold is left out of the package and said so (section 8.10).
+A module that still has the folder `bi/` or the manifest key `bi:` is refused at start (V1) in words naming `rupaka/` (and the module's own `tables/` for its `bi/tables/`); nothing is read from the old name. A site's items folder `<site>/bi` beside the default `<site>/rupaka`, and a pack's `config/bi` (a pack archive's BI content), are refused the same way.
 
 The shipped modules' trees are the folders `modules/<id>/`.
 
@@ -442,7 +444,7 @@ the registry (other kernel parts ask the registry). Every field:
 | `family`, `standalone`, `language` | no | for the catalogue: `family:` one lower-case word (`energy`, `cross-domain`); `standalone:` true when useful alone, false for an add-on; `language:` `java`, `python` or `none`, checked against the package (an id ending `_py` is `python`) |
 | `lenses`, `home` | no | `lenses/lenses.yaml`; Home cards and chips per lens |
 | `feeds` | no | one key, `refresh`: the module's scheduled refresh of its computed kinds (below). Any other key under `feeds` is refused (V1) |
-| `bi` | no | its BI folders |
+| `rupaka` | no | its Rūpaka folders (`folders: [rupaka]`); the old key `bi` is refused (V1) naming this one |
 | `docs` | no | Help sections and pages, guides, tutorials, glossary; `features:` rows for the docs register |
 | `settings` | no | `schema:` and `defaults:` |
 | `events` | no | events it publishes and subscribes to |
@@ -2552,7 +2554,7 @@ What the server and the console do with the model (the console's part: [section 
 | **Module permissions** | A module's action permissions: a role carries `permissions`, a list of the names `RoleDefinition.PERMISSIONS` knows (a module names its own, for example `<module>:<action>`). Configured roles and packs' roles list it (`permissions: [<module>:<action>]`); a role defined in Admin → Roles ticks it in its *Permissions* group (`PUT /api/v1/admin/role-definitions/{name}` `permissions`, kept as a row of `drishti_role_power` by its own name in both schema files: no schema change); every administrator holds every permission. `Entitlements.holds(person, permission)` asks; `requirePermission` answers `403` naming the permission. |
 | **API** | `GET /api/v1/admin/modules` (states, what each brings, licence, lenses, warnings), `POST /api/v1/admin/modules` (the switch), `GET /api/v1/modules` (as the caller: the modules loaded and `off` with why, the lenses open to them with their modules and functions, and `functions.off`: each function they may not use with its module, the reason and the words to say); `/public/about` lists the `modules` loaded at this start. |
 | **The console** | Asks the server, never the model: the installation's `modules` (from the about answer, per console app) and the person's `/api/v1/modules` (cached per person, set per request). Every door asks one helper module (`core/modules.py`): routes and pages (404), words (the edition's `word_on`, `command_shown`, `typed_shown`), menus and the sitemap (`domain:` tags, `requires: module:<id>`), the Admin strip, search and the type-ahead, the command line (*CRV is not available to you: ask your administrator*), Help, the Build home and static files (a module's files are not served while it is off, nor to a person whose lens does not use it; the Elements loader refuses a library of a module the page does not list). What a module brings to the console is its `drishti-console/plugins/<module>/plugin.yaml`. |
-| **Configuration by module** | A module's packs, lakes, BI files, tables, report definitions and lenses sit in a folder named after it (`config/packs/<module>/`, `config/lakes/<module>/`, `config/bi/reports/<module>/`, `config/tables/<module>/`, `config/reports/<module>/`, `config/lenses/<module>/`), read only while it is on; its token scopes come with its jar (`META-INF/drishti/token-scopes.yaml`) and its Help with its console plugin. Editions are lenses: `config/lenses/<module>/<lens>.yaml` carries a lens's packs by module, Home, menus, Help and branding ([section 21.5](#215-what-a-modules-switch-removes-from-the-console-and-the-configuration)). |
+| **Configuration by module** | A module's packs, lakes, BI files, tables, report definitions and lenses sit in a folder named after it (`config/packs/<module>/`, `config/lakes/<module>/`, `config/rupaka/reports/<module>/`, `config/tables/<module>/`, `config/reports/<module>/`, `config/lenses/<module>/`), read only while it is on; its token scopes come with its jar (`META-INF/drishti/token-scopes.yaml`) and its Help with its console plugin. Editions are lenses: `config/lenses/<module>/<lens>.yaml` carries a lens's packs by module, Home, menus, Help and branding ([section 21.5](#215-what-a-modules-switch-removes-from-the-console-and-the-configuration)). |
 | **Guarantee tests** | `AccessRegistryTest` (the decisions), the architecture rules; in the console `test_module_boundaries.py`. |
 
 ### 19.9 Related

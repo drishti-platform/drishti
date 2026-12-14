@@ -288,6 +288,9 @@ public final class PackLoader {
             if (!n.equals(m.get("pack"))) {
                 throw new IllegalStateException(manifest + " declares pack '" + m.get("pack") + "', expected '" + n + "'");
             }
+            if (m.containsKey("bi")) {
+                throw new IllegalStateException(n + "/pack.yaml: the key `bi:` is retired: use `rupaka:` (the same block, renamed)");
+            }
             m = withModuleConnectors(manifest, n, m, res);
             return new Pack(n, String.valueOf(m.getOrDefault("version", "0")), String.valueOf(m.getOrDefault("title", n)),
                     String.valueOf(m.getOrDefault("description", "")), packDir.toAbsolutePath(), m);

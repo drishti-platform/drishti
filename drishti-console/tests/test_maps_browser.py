@@ -92,12 +92,13 @@ def stack(tmp_path_factory):
     work.mkdir()
     wb_live._prepare_work(work)                                         # the shared stack's set-up: config linked in, modules/ and lib/ beside it
     for kind in ("datasets", "reports"):
-        (work / "config" / "bi" / kind).mkdir(parents=True, exist_ok=True)
+        (work / "config" / "rupaka" / kind).mkdir(parents=True, exist_ok=True)
     from bi_samples import copy_samples
-    copy_samples(work / "config/bi", ["world-economics"])               # the model and the dataset it reads
-    report = ROOT / "config/bi/reports/world-economics.report.yaml"
-    if not (work / "config/bi/reports" / report.name).exists():     # the stack's config links the committed folder: the report is already there
-        shutil.copy(report, work / "config/bi/reports")
+    copy_samples(work / "config/rupaka", ["world-economics"])               # the model and the dataset it reads
+    from bi_samples import SAMPLES
+    report = SAMPLES / "reports" / "world-economics.report.yaml"
+    if not (work / "config/rupaka/reports" / report.name).exists():     # the stack's config links the committed folder: the report is already there
+        shutil.copy(report, work / "config/rupaka/reports")
     # the dataset reads its own connector only (2.4.0), the pack's macro-store lake, which a scratch server has not built: a site file of that name
     # replaces the template with a file connector over the pack's sample economies, as one business date: five days back, on or before any
     # business date the console asks for today and within the file connector's lookback (lookback-days, 10), never a fixed date that ages out.
@@ -113,7 +114,7 @@ def stack(tmp_path_factory):
         (work / "config" / "connectors" / f"{name}.yaml").write_text(CONNECTOR.format(root=tmp / name, kind=kind, idf=idf, cols=", ".join(cols)))
     # which connector serves a kind is the site's bindings file (a connector file's kinds: is no longer read)
     (work / "config" / "bindings.yaml").write_text("format: 1\nbindings:\n  economy: { read: [macro-store] }\n  jurisdiction: { read: [civic-store] }\n")
-    env = {"DRISHTI_PACKS": "world-economy", "DRISHTI_ITEMS_DIR": str(work / "config/bi"), "DRISHTI_DATA_DIR": str(work / "data"),
+    env = {"DRISHTI_PACKS": "world-economy", "DRISHTI_ITEMS_DIR": str(work / "config/rupaka"), "DRISHTI_DATA_DIR": str(work / "data"),
            "DRISHTI_ANALYTICS_QUERY_STORE_DIR": str(tmp / "store")}   # a scrubbed environment (wb_live._launch_server)
     procs = []
     try:

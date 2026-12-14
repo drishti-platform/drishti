@@ -18,7 +18,7 @@
 * the pack ``lab-core`` named in ``DRISHTI_PACKS`` (a *configured* pack: it can be disabled here, not uninstalled), and three packs installed from archives:
   ``lab-base`` (kind ``lab-item``), ``lab-child`` which extends it (kind ``lab-part``), and ``lab-solo`` which nothing depends on;
 * the connector ``lab-files`` (a folder of JSON Lines read by ``lab-base``) and ``scratch-conn``, which nothing uses;
-* BI files in a scratch ``config/bi``: the dataset ``lab-items`` over the connector, the report ``lab-overview`` on it, and the Python item ``lab-spare``, which nothing uses.
+* BI files in a scratch ``config/rupaka``: the dataset ``lab-items`` over the connector, the report ``lab-overview`` on it, and the Python item ``lab-spare``, which nothing uses.
 
 Everything lives in the scratch directory; ports that are in use are never touched (the stack refuses to start)."""
 from __future__ import annotations

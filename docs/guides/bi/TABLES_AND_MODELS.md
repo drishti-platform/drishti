@@ -784,9 +784,9 @@ or stored items of kind `table` and `model`, and both are written in **Build ›
 YAML below it, a preview read as you, "adds up?" from the engine, and review before live. **Every key, check and command of tables and
 models is in the [Virtual tables and models](#virtual-tables-and-models) guide above**; this section is what a report author needs of them, and the BI pages that show them.
 
-BI reads only the table layer's form, and only Rachana in it. A file in BI's older dataset or model form under `config/bi/datasets` or
-`config/bi/models` is refused with `DRS-9196`: write it as a table or a model of the layer (the guide above).
-A pack carries its BI tables and models as `config/bi/tables/*.table.yaml` and `config/bi/models/*.model.yaml` in the layer's form (**Build →
+BI reads only the table layer's form, and only Rachana in it. A file in BI's older dataset or model form under `config/rupaka/datasets` or
+`config/rupaka/models` is refused with `DRS-9196`: write it as a table or a model of the layer (the guide above).
+A pack carries its BI tables and models as `config/rupaka/tables/*.table.yaml` and `config/rupaka/models/*.model.yaml` in the layer's form (**Build →
 New pack** writes them).
 
 ##### 1.1 The Models page and a table's page

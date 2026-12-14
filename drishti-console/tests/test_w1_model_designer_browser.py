@@ -160,7 +160,7 @@ class Stack:
                 raise FileNotFoundError("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
             work = self.tmp / "server"
             from bi_samples import copy_samples
-            copy_samples(work / "config" / "bi", ["trades-basic"])         # the shipped sample: the model trades-basic and the dataset it reads
+            copy_samples(work / "config" / "rupaka", ["trades-basic"])         # the shipped sample: the model trades-basic and the dataset it reads
             lake = self.tmp / "lake"
             write_lake(lake)
             (work / "config" / "connectors").mkdir(parents=True)
@@ -172,7 +172,7 @@ class Stack:
                                                            "  book: { read: [reference-store] }\n  trade-valuation: { read: [risk-store] }\n")
             env = clean_env(DRISHTI_PACKS=with_source_packs("trading,core,market-risk"), DRISHTI_LAKE_ENABLED="false",   # the packs' lakes off (the empty Calypso and Murex lakes would make every trade column text)
                        DRISHTI_SECURITY_ENABLED="true",
-                       DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_ITEMS_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
+                       DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_ITEMS_DIR=str(work / "config" / "rupaka"), DRISHTI_DATA_DIR=str(work / "data"))
             self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
                                                      f"--drishti.analytics.query.store-dir={self.tmp / 'store'}"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"),
                                                     stderr=subprocess.STDOUT)

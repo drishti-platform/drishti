@@ -102,7 +102,7 @@ class BiBackend(FakeBackend):
         if path == "/engine":
             return {"engine": "duckdb", "queries": 3}
         if path == "/settings":
-            return {"workspaceCreation": "authors", "workspaceCreationOptions": ["authors", "stewards", "admins"], "fourEyes": True, "dir": "./config/bi", "shippedItems": 0,
+            return {"workspaceCreation": "authors", "workspaceCreationOptions": ["authors", "stewards", "admins"], "fourEyes": True, "dir": "./config/rupaka", "shippedItems": 0,
                     "powers": ["bi", "bi-author", "bi-steward", "bi-admin"], "roles": [{"name": "viewer", "builtIn": True, "bi": ["bi"]}, {"name": "desk", "builtIn": False, "bi": []}]}
         if path == "/workspaces":
             return [{"id": "u-ash-0000", "name": "My workspace", "description": "", "personal": True, "shipped": False, "owner": "ash", "reviewRequired": False, "role": "admin", "items": 0}]

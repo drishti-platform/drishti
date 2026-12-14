@@ -130,7 +130,7 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="psp-retest-"))
     stack = S.ReportStack(tmp, delta_root="").start()
     try:
-        folder = tmp / "server" / "config" / "bi" / "reports"
+        folder = tmp / "server" / "config" / "rupaka" / "reports"
         (folder / "perspective-bench.report.yaml").write_text(REPORT)
         time.sleep(2.5)                                                                                         # the watched folder picks the file up
         report = "file:report:perspective-bench"

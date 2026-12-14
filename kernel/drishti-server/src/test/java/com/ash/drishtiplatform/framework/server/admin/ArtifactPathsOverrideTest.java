@@ -55,20 +55,20 @@ class ArtifactPathsOverrideTest {
         ModuleHomes homes = ModuleHomes.of(List.of(ModuleHomes.development(tmp.resolve("modules/banking").toAbsolutePath())));
         ConfigResolution r = ConfigResolution.build(new ResolutionSettings(site, site.resolve("none"), site.resolve("core"), tmp.resolve("modules"),
                 List.of(), homes, ModuleResources.dirsOf(config)), id -> true);
-        return new ArtifactPaths(site, site.resolve("installed"), config.resolve("connectors"), config.resolve("bi"), config.resolve("tables"), () -> r)
+        return new ArtifactPaths(site, site.resolve("installed"), config.resolve("connectors"), config.resolve("rupaka"), config.resolve("tables"), () -> r)
                 .withOverrides(() -> overrides);
     }
 
     @Test
     void aReplacementOfAModulesFileGoesInTheOverrideFolderAtTheModulesPath() throws IOException {
         write("modules/banking/module.yaml", "id: banking\nversion: 1.0.0\n");
-        Path shipped = write("modules/banking/bi/tables/banking/var.table.yaml", "table: banking.var\n");
-        Path shippedReport = write("modules/banking/bi/reports/banking/desk.report.yaml", "title: desk\n");
+        Path shipped = write("modules/banking/tables/banking/var.table.yaml", "table: banking.var\n");
+        Path shippedReport = write("modules/banking/rupaka/reports/banking/desk.report.yaml", "title: desk\n");
         Path ours = write("config/tables/site/ours.table.yaml", "table: site.ours\n");
         Path ov = tmp.resolve("overrides");
         ArtifactPaths p = paths(List.of(tmp.resolve("other-overrides"), ov));
         assertThat(p.biFile("table", "banking.var")).isEqualTo(shipped);                        // the file read, found through the resolution
-        assertThat(p.overrideFor("table", "banking.var")).isEqualTo(ov.resolve("banking/bi/tables/banking/var.table.yaml"));
+        assertThat(p.overrideFor("table", "banking.var")).isEqualTo(ov.resolve("banking/tables/banking/var.table.yaml"));
         assertThat(p.overrideFor("report", "desk")).isNull();                                  // reports/banking/ is a domain folder of reports: not named by a plain report name
         assertThat(p.overrideFor("table", "site.ours")).isNull();                              // the site's own file: an upload as before
         assertThat(p.overrideFor("table", "banking.new")).isNull();
@@ -79,7 +79,7 @@ class ArtifactPathsOverrideTest {
     @Test
     void aModulesFileWithNoOverrideFolderIsRefusedInWords() throws IOException {
         write("modules/banking/module.yaml", "id: banking\nversion: 1.0.0\n");
-        write("modules/banking/bi/tables/banking/var.table.yaml", "table: banking.var\n");
+        write("modules/banking/tables/banking/var.table.yaml", "table: banking.var\n");
         assertThatThrownBy(() -> paths(List.of()).overrideFor("table", "banking.var")).isInstanceOf(DrishtiException.class)
                 .hasMessageContaining("shipped by the module banking").hasMessageContaining("drishti.overrides.dir");
     }

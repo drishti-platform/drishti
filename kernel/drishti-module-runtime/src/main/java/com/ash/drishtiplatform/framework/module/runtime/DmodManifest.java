@@ -64,7 +64,7 @@ public record DmodManifest(int format, String id, String version, String title, 
     /** Every top-level field the design knows. */
     public static final Set<String> FIELDS = Set.of("format", "id", "version", "title", "about", "domain", "publisher", "licence", "kernel",
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
-            "api", "console", "functions", "lenses", "home", "feeds", "bi", "docs", "settings", "events", "parts", "resources", "health", "blotters",
+            "api", "console", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "events", "parts", "resources", "health", "blotters",
             "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli", "landing", "family",
             "standalone", "language");
 
@@ -169,6 +169,9 @@ public record DmodManifest(int format, String id, String version, String title, 
             if ("required".equals(k)) {
                 throw new ModuleRefusedException("V1", label + ": `required` is set by the application that lists the module, not by the module");
             }
+            if ("bi".equals(k)) {
+                throw new ModuleRefusedException("V1", label + ": the field `bi` is retired: use `rupaka` (its folders: [rupaka]; the module's folder bi/ is now rupaka/ and its tables/ moves to the module's own tables/)");
+            }
             if (!FIELDS.contains(k)) {
                 throw new ModuleRefusedException("V1", label + ": unknown field `" + k + "`");
             }
@@ -247,7 +250,7 @@ public record DmodManifest(int format, String id, String version, String title, 
         catalogueKeys(m, id, label);
         feedsKey(m, label);
         Map<String, Object> rest = new LinkedHashMap<>();
-        for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "bi", "docs", "settings", "blotters",
+        for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "blotters",
                 "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli",
                 "landing", "family", "standalone", "language")) {
             if (m.containsKey(k)) {

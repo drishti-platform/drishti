@@ -47,7 +47,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest(properties = {"drishti.packs.enabled=core,gleif", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.enabled=false",
         "drishti.var.official.enabled=false", "drishti.var.official.on-start=false", "drishti.ccr.exposure.official.enabled=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
-        "drishti.items.dir=${lake.repo.root}/config/bi", "drishti.tables.root=${lake.repo.root}/config/tables", "drishti.distributions-dir=${lake.repo.root}/config/distributions",
+        "drishti.items.dir=${lake.repo.root}/config/rupaka", "drishti.tables.root=${lake.repo.root}/config/tables", "drishti.distributions-dir=${lake.repo.root}/config/distributions",
         "drishti.lenses-dir=${lake.repo.root}/config/lenses",
         "drishti.analytics.query.store-dir=${drishti.test.dir}/console-answers-bi-store/${random.uuid}",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/console-answers-${random.uuid}/identity.db"})

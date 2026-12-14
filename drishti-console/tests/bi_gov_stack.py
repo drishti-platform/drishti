@@ -179,14 +179,14 @@ class Stack:
         if not jars or not Path(java).exists():
             raise FileNotFoundError("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
         work = self.tmp / "server"
-        (work / "config" / "bi").mkdir(parents=True)
+        (work / "config" / "rupaka").mkdir(parents=True)
         lake = self.tmp / "lake"
         write_lake(lake)
         (work / "config" / "connectors").mkdir(parents=True)
         (work / "config" / "connectors" / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"))
         (work / "config" / "connectors" / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=lake / "risk"))          # the valuations the model reads
         env = clean_env(DRISHTI_PACKS=",".join(PACKS), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
-                   DRISHTI_ITEMS_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
+                   DRISHTI_ITEMS_DIR=str(work / "config" / "rupaka"), DRISHTI_DATA_DIR=str(work / "data"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
                                                  f"--drishti.analytics.query.store-dir={self.tmp / 'store'}"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
         wait_ready(SERVER, proc=self.procs["server"])

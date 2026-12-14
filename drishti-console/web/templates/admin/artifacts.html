@@ -25,7 +25,7 @@
   {% with tab='artifacts' %}{% include "admin/_nav.html" %}{% endwith %}
   <h1 class="ws-h">Artifacts <a class="emb-help" href="{{ BASE }}/help/admin-artifacts" aria-label="Help: installing and uninstalling packs, connectors and BI files" title="Help: installing and uninstalling packs, connectors and BI files">?</a></h1>
   <details class="adm-about" open><summary>About this page</summary>
-  <p class="text-muted-d">Everything installed, in one list: domain packs, connector files and the BI files in <span class="mono">config/bi</span>. <b>Disable</b> keeps
+  <p class="text-muted-d">Everything installed, in one list: domain packs, connector files and the BI files in <span class="mono">config/rupaka</span>. <b>Disable</b> keeps
     an artifact and switches it off. <b>Uninstall</b> asks first what depends on it, then <em>moves</em> it to <span class="mono">{{ uninstalled_dir }}</span>; nothing is deleted
     for {{ keep_days }} days, and <b>Restore</b> puts it back. <span class="mono">/</span> focuses the filter.</p>
   </details>
@@ -73,7 +73,7 @@
         <p class="text-muted-d">One YAML file per connector, edited with a form, tested before it is saved.</p>
         <a class="btn-pill btn-ghost" href="{{ BASE }}/admin/connectors">Open Connectors, then New connector</a></section>
       <section class="art-card" data-bi-install><h3>A BI file</h3>
-        <p class="text-muted-d">A table, model, report, board, notebook or Python item as <span class="mono">&lt;name&gt;.&lt;kind&gt;.yaml</span>. It is checked and its impact shown first; then it is placed: a table or model in <span class="mono">config/tables/&lt;domain&gt;</span>, the rest in <span class="mono">config/bi</span>. A dataset file in BI's old form is refused (<span class="mono">DRS-9196</span>): migrate it with <span class="mono">drishti.py tables migrate</span> first.</p>
+        <p class="text-muted-d">A table, model, report, board, notebook or Python item as <span class="mono">&lt;name&gt;.&lt;kind&gt;.yaml</span>. It is checked and its impact shown first; then it is placed: a table or model in <span class="mono">config/tables/&lt;domain&gt;</span>, the rest in <span class="mono">config/rupaka</span>. A dataset file in BI's old form is refused (<span class="mono">DRS-9196</span>): migrate it with <span class="mono">drishti.py tables migrate</span> first.</p>
         {{ admin_form('artifact_bi_file') }}
         <div data-bi-result aria-live="polite"></div>
         <button type="button" class="btn-pill btn-accent" data-bi-place hidden>Place it</button></section>

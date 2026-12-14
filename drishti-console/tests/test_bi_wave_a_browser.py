@@ -106,7 +106,7 @@ class Stack(bi_report_stack.ReportStack):
         (work / "config/tables/bi").mkdir(parents=True, exist_ok=True)
         (work / "config/tables/bi" / "wa_demo_trade.table.yaml").write_text(TABLE_YAML)
         (work / "config/tables/bi" / f"{DATASET}.model.yaml").write_text(MODEL_YAML)
-        (work / "config/bi/reports" / "wa-demo.report.yaml").write_text(REPORT_YAML)
+        (work / "config/rupaka/reports" / "wa-demo.report.yaml").write_text(REPORT_YAML)
 
 
 @pytest.fixture(scope="module")

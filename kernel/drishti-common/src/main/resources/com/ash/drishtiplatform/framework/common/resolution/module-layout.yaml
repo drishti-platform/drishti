@@ -20,7 +20,7 @@
 # the .dmod content, packed as it is (java/: only the jars directly in it)
 content: [module.yaml, dataload.yaml, README.md, functions.yaml,
           packs, console, data, docs, guides, examples, connectors, mappings, blotters, elements, lenses, homes, reports,
-          java, lib, python, cli, engines, lakes, bi, feeds, settings, tokens, i18n, tests, NOTICES]
+          java, lib, python, cli, engines, lakes, rupaka, tables, feeds, settings, tokens, i18n, tests, NOTICES]
 
 # what only builds the module: allowed at its top, never packed (content.yaml is read by the packer, then dropped)
 build: [content.yaml, pom.xml, tools, target]
@@ -51,7 +51,8 @@ describe:
   engines: "engine catalogue entries and defaults"
   lakes: "its lake forms: tables only, no location"
   lenses: "its lenses (lenses/<lens>.yaml: modules, functions, cards, chips; menus, Home, Help)"
-  bi: "reports, models, tables, notebooks, themes"
+  rupaka: "reports, boards, notebooks, python, themes (Rūpaka items)"
+  tables: "tables and models (<domain>/<name>.table.yaml, .model.yaml)"
   feeds: "feed definitions and their refresh scripts"
   settings: "schema.json (JSON Schema 2020-12) and defaults.yaml"
   tokens: "token-scopes.yaml, its API token scopes"
@@ -79,10 +80,10 @@ resources:
   - {kind: homes,   module: homes,     site: {settings: [drishti.homes.dir], default: "config:homes"},
      files: ["**.home.yaml", "**.measures.yaml", "**.panels.yaml"], rule: unique}
   - {kind: feeds,   module: feeds,     site: {settings: [drishti.feeds.config], default: "config:feeds"}, files: ["*.yaml", "*.md"], rule: unique}
-  - {kind: tables,  module: bi/tables, site: {settings: [drishti.tables.site], default: "site:tables"},
+  - {kind: tables,  module: tables, site: {settings: [drishti.tables.site], default: "site:tables"},
      kernel: {settings: [drishti.tables.root], default: "config:tables"},
      files: ["*.table.yaml", "*.model.yaml", "*/*.table.yaml", "*/*.model.yaml"], rule: unique}
-  - {kind: bi,      module: bi,        site: {settings: [drishti.items.dir], default: "site:bi"}, kernel: {settings: [], default: "config:bi"},
+  - {kind: rupaka,  module: rupaka,    site: {settings: [drishti.items.dir], default: "site:rupaka"}, kernel: {settings: [], default: "config:rupaka"},
      files: ["reports/*.report.yaml", "reports/*/*.report.yaml", "boards/*.board.yaml", "boards/*/*.board.yaml",
              "notebooks/*.notebook.yaml", "notebooks/*/*.notebook.yaml", "python/*.python.yaml", "python/*/*.python.yaml",
              "themes/*.theme.yaml", "themes/*/*.theme.yaml"], rule: unique}

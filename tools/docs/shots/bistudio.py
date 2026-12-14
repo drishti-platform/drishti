@@ -117,7 +117,7 @@ def theme_designer(c: Ctx):
     sign_in(c)
     c.page.set_viewport_size({"width": 1600, "height": 1000})
     import re
-    body = re.sub(r"(?m)^theme: corporate\b", "theme: desk-theme", (ROOT / "config" / "bi" / "themes" / "corporate.theme.yaml").read_text(), count=1)
+    body = re.sub(r"(?m)^theme: corporate\b", "theme: desk-theme", (ROOT / "kernel" / "drishti-server" / "src" / "test" / "resources" / "bi" / "samples" / "themes" / "corporate.theme.yaml").read_text(), count=1)
     tid = item(c, "theme", "Desk theme", body)
     c.page.goto(c.base + "/bi/design/theme/" + tid)
     c.page.wait_for_selector("[data-theme-root][data-ready=yes]", timeout=30000)

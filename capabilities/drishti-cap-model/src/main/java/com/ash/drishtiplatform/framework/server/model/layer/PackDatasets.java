@@ -33,12 +33,12 @@ import java.util.function.Supplier;
 
 /**
  * The datasets every pack publishes for its kinds (decision D3, docs/architecture/ARCHITECTURE.md §28 › The model layer: the specification of wave W1, section 7): {@code pack.<pack>.<kind>}, derived when it is
- * first asked for and again whenever the packs change (the registry's version moves), never written to {@code config/bi}. Columns are the connector's promoted
+ * first asked for and again whenever the packs change (the registry's version moves), never written to {@code config/rupaka}. Columns are the connector's promoted
  * columns (else the paths of the pack's samples) under camel-case names; a column whose name the link graph knows ({@code desk}, {@code counterpartyId}) is a
  * dimension that {@code references} its kind; numbers are amounts, dates dates; a column named in the pack's vocabulary ({@code config/about.yaml}) carries
  * that meaning, and a {@code trade currency} unit becomes {@code unit: { currency: currency }}. The grain is one row per entity id per business date; the time
  * mode is {@code live} where the kind's connector pushes (and {@code drishti.model.mq.pack-live} allows it), else {@code snapshot}; the version is the pack's;
- * the owner is {@code pack:<pack>} and the endorsement {@code certified}. A pack may refine it with an optional {@code bi:} block in {@code pack.yaml}
+ * the owner is {@code pack:<pack>} and the endorsement {@code certified}. A pack may refine it with an optional {@code rupaka:} block in {@code pack.yaml}
  * ({@code datasets.<kind>.grain.keys}, {@code exclude}, {@code time}, {@code skip}). Read-only: an edit is {@code DRS-9107}; {@code extends} narrows one.
  * Thread-safe: one generation at a time per registry version, a lock (never {@code synchronized}) around the rebuild.
  */
@@ -126,7 +126,7 @@ public final class PackDatasets {
             }
             Map<String, DatasetDef> next = new LinkedHashMap<>();
             for (Pack p : packs.get()) {
-                Map<String, Object> bi = map(p.manifest().get("bi"));
+                Map<String, Object> bi = map(p.manifest().get("rupaka"));
                 List<?> skip = bi.get("skip") instanceof List<?> l ? l : List.of();
                 Map<String, Object> vocabulary = vocabulary(p);
                 for (String kind : p.kinds()) {

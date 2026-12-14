@@ -83,7 +83,7 @@ def realistic_lake(root, rows=ROWS, day="2026-10-08"):
 class BenchStack(bi_report_stack.OwnReportStack):
     def prepare(self, work):
         for n in SIZES:
-            (work / "config" / "bi" / "reports" / f"arrow-bench-{n}.report.yaml").write_text(GRID.format(n=n, limit=n + 1))
+            (work / "config" / "rupaka" / "reports" / f"arrow-bench-{n}.report.yaml").write_text(GRID.format(n=n, limit=n + 1))
 
 
 @pytest.fixture(scope="module")

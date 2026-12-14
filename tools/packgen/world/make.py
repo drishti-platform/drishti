@@ -75,7 +75,7 @@ def spec() -> PB.PackSpec:
         fragments=True,
         # a country is a JUR- id here; gleif's JURISDICTION (US-DE) and core's (DE) are other codes, so the link stays in this pack
         scoped_fields={"JURISDICTION"},
-        # the columns the shipped BI models read (config/bi/datasets/world-economics-economies, region-economics-regions): promoted, so a
+        # the columns the shipped BI models read (config/rupaka/datasets/world-economics-economies, region-economics-regions): promoted, so a
         # report reads them as columns instead of opening every document
         layouts={"economy": ["NAME", "ISO3", "REGION_NAME", "INCOME_NAME", "GDP_USD_BN", "GDP_PER_CAPITA", "GROWTH", "INFLATION", "UNEMPLOYMENT", "POPULATION_M"],
                  "region-economy": ["ISO3", "COUNTRY_NAME", "REGION_CODE", "NAME", "POPULATION", "GDP_USD_BN", "GDP_PER_CAPITA", "YEAR", "SOURCE"]})

@@ -65,6 +65,29 @@ public final class ModuleLayout {
         return Set.copyOf(l.stream().map(String::valueOf).toList());
     }
 
+    /**
+     * Names a module's top used to hold, each with its way forward (an old name is refused in words at start, never read): {@code bi} became
+     * {@code rupaka} (reports, boards, notebooks, python, themes) and its {@code tables} folder moved up to the module's top.
+     */
+    private static final Map<String, String> RETIRED = Map.of("bi",
+            "the folder is now rupaka/ (reports, boards, notebooks, python, themes); its tables/ folder moves up to the module's own tables/");
+
+    /** The way forward for a retired name at a module's top, empty for any other. */
+    public static java.util.Optional<String> retired(String top) {
+        return java.util.Optional.ofNullable(RETIRED.get(top));
+    }
+
+    /** The retired folders present at a module's top, each in words ({@code modules/sample/bi: the folder is now rupaka/ ...}); empty when none. */
+    public static List<String> retiredFolders(Path module, String label) {
+        List<String> out = new ArrayList<>();
+        RETIRED.forEach((name, way) -> {
+            if (Files.isDirectory(module.resolve(name))) {
+                out.add(label + "/" + name + ": " + way);
+            }
+        });
+        return out;
+    }
+
     /** Whether a name at a module's top is {@code .dmod} content. */
     public static boolean content(String top) {
         return CONTENT.contains(top);
@@ -82,7 +105,9 @@ public final class ModuleLayout {
         try (Stream<Path> s = Files.list(module)) {
             for (Path p : s.sorted().toList()) {
                 String n = p.getFileName().toString();
-                if (!CONTENT.contains(n) && !BUILD.contains(n)) {
+                if (RETIRED.containsKey(n)) {
+                    out.add(label + "/" + n + ": " + RETIRED.get(n));
+                } else if (!CONTENT.contains(n) && !BUILD.contains(n)) {
                     out.add(label + "/" + n + ": not part of the module layout, left out (an old build folder? delete it)");
                 }
             }

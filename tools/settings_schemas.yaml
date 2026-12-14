@@ -468,9 +468,10 @@ env:
   - { name: DRISHTI_US_EQUITIES_PRICES_ENABLED, by: packs, default: "false", sets: "us-equities-prices enabled", meaning: "The us-equities pack's live prices (internal use only)" }
   - { name: DRISHTI_US_EQUITIES_BENCHMARK, by: packs, default: "^GSPC", sets: "us-equities benchmark", meaning: "The index an equity's beta is measured against" }
   # the example connector files (config/connectors.examples/<store>/) and the store loader read these
-  - { name: DRISHTI_PG_URL, by: packs, default: "jdbc:postgresql://localhost:5432/drishti", sets: "postgres connector file", meaning: "The postgres connector file's database (tables <domain>.entities)" }
-  - { name: DRISHTI_PG_USER, by: packs, default: drishti, sets: "postgres connector file", meaning: "Its user" }
-  - { name: DRISHTI_PG_PASSWORD, by: packs, default: drishti, sets: "postgres connector file", meaning: "Its password (secret)" }
+  - { name: DRISHTI_PG_URL, by: packs, default: "jdbc:postgresql://localhost:5432/drishti", sets: "postgres lake file", meaning: "The postgres lake file's database (config/lakes.examples/postgres/postgres.yaml; tables <domain>__<table> in its schema)" }
+  - { name: DRISHTI_PG_SCHEMA, by: packs, default: lake_drishti, sets: "postgres lake file", meaning: "The schema that holds the lake" }
+  - { name: DRISHTI_PG_USER, by: packs, default: drishti, sets: "postgres lake file", meaning: "Its user" }
+  - { name: DRISHTI_PG_PASSWORD, by: packs, default: drishti, sets: "postgres lake file", meaning: "Its password (secret)" }
   - { name: DRISHTI_AEROSPIKE_HOSTS, by: packs, default: "localhost:3000", sets: "aerospike connector file", meaning: "The aerospike connector file's hosts" }
   - { name: DRISHTI_AEROSPIKE_NAMESPACE, by: packs, default: test, sets: "aerospike connector file", meaning: "Its namespace" }
   - { name: DRISHTI_DUCKDB_PATH, by: packs, default: data/duckdb/drishti.duckdb, sets: "duckdb connector file", meaning: "The duckdb connector file's file (one file, a schema per domain)" }

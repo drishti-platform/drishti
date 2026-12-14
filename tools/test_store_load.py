@@ -62,7 +62,7 @@ def loader_args(step):
 
 def test_every_loader_is_a_main_class_of_the_server_jar_through_javacmd():
     for store, s in SL.STORES.items():
-        if store in ("delta", "iceberg"):                 # written by Python and Drishti Lake's one loader (test below)
+        if store in ("delta", "iceberg", "postgres"):      # written by Python and Drishti Lake's one loader (test below)
             continue
         _, steps = plan(store, trades=5, env={"DRISHTI_LOADER_HEAP": "3g"})
         for j in javas(steps):
@@ -73,7 +73,7 @@ def test_every_loader_is_a_main_class_of_the_server_jar_through_javacmd():
 
 
 def test_the_heap_defaults_to_4g():
-    _, steps = plan("postgres")
+    _, steps = plan("mongodb")
     assert "-Xmx4g" in javas(steps)[0]
 
 
@@ -83,7 +83,7 @@ def gen_name(step):
 
 def test_every_store_loads_one_demo_tar_of_the_installed_modules_in_one_run():
     for store in SL.STORES:
-        if store in ("delta", "iceberg"):
+        if store in ("delta", "iceberg", "postgres"):
             continue
         rows, steps = plan(store, trades=3, days=2)
         assert rows == DATA / "build" / "loader-rows"
@@ -119,25 +119,38 @@ def test_iceberg_options_are_the_loaders_settings():
         plan("iceberg", extra=["--keep-days", "3"])
 
 
-def test_postgres_and_duckdb_recreate_their_tables():
-    for store in ("postgres", "duckdb"):
-        _, steps = plan(store, extra=["--keep-days" if store == "duckdb" else "--keep-months", "4", "--force-drop"])
-        args = loader_args(javas(steps)[0])
-        assert args[2] == "--recreate" and args[-1] == "--force-drop"
+def test_duckdb_recreates_its_tables():
+    _, steps = plan("duckdb", extra=["--keep-days", "4", "--force-drop"])
+    args = loader_args(javas(steps)[0])
+    assert args[2] == "--recreate" and args[-1] == "--force-drop"
+
+
+def test_postgres_is_written_by_the_one_loader_into_a_lake_schema():
+    rows, steps = plan("postgres", ["postgresql://pg:5433/risk/demo"], trades=3, days=1,
+                       extra=["--user", "loader", "--password-env=PG_PASS", "--set", "tls.enabled=true"])
+    assert [gen_name(s) for s in steps] == ["demo_rows.py", "load_rows.py"] and not javas(steps)
+    load = steps[1]
+    assert load[load.index("--format") + 1] == "postgres" and load[load.index("--root") + 1] == "postgresql://pg:5433/risk/demo"
+    assert [load[i + 1] for i, w in enumerate(load) if w == "--iceberg-set"] == ["user=loader", "password-env=PG_PASS", "tls.enabled=true"]
+    assert load[load.index("--work") + 1] == str(DATA / "build" / "postgres-work")
+    with pytest.raises(SL.LoadError, match="unknown option --keep-months for --store postgres"):
+        plan("postgres", extra=["--keep-months", "4"])
+    with pytest.raises(SL.LoadError, match="takes the lake's root postgresql://"):
+        SL.targets("postgres", ["jdbc:postgresql://h/d"], DATA, {}, Path("/"))
 
 
 def test_the_targets_and_their_defaults():
     def targets(store, given=(), env=None):
         _, steps = plan(store, given, env=env)
-        if store == "iceberg":
+        if store in ("iceberg", "postgres"):
             return [steps[-1][steps[-1].index("--root") + 1]]
         return loader_args(javas(steps)[0])[1:1 + len(SL.STORES[store].targets)]
     assert targets("files") == [str(DATA / "files")]
     assert targets("iceberg") == [str(DATA / "iceberg")]
     assert targets("duckdb") == [str(DATA / "duckdb" / "drishti.duckdb")]
     assert targets("duckdb", env={"DRISHTI_DUCKDB_PATH": "/db/x.duckdb"}) == ["/db/x.duckdb"]
-    assert targets("postgres") == ["jdbc:postgresql://localhost:5432/drishti"]
-    assert targets("postgres", env={"DRISHTI_PG_URL": "jdbc:postgresql://pg:5433/d"}) == ["jdbc:postgresql://pg:5433/d"]
+    assert targets("postgres") == ["postgresql://localhost:5432/drishti/demo"]
+    assert targets("postgres", env={"DRISHTI_PG_ROOT": "postgresql://pg:5433/d/s"}) == ["postgresql://pg:5433/d/s"]
     assert targets("mongodb") == ["mongodb://localhost:27017", "drishti"]
     assert targets("mongodb", ["mongodb://m:1"]) == ["mongodb://m:1", "drishti"]
     assert targets("redis") == ["redis://localhost:6379"]
@@ -150,8 +163,8 @@ def test_a_typed_relative_path_means_where_the_command_was_typed():
     assert loader_args(javas(steps)[0])[1] == "/home/me/out/files"
     _, steps = plan("iceberg", ["s3a://lake/iceberg"])
     assert steps[-1][steps[-1].index("--root") + 1] == "s3a://lake/iceberg"
-    _, steps = plan("postgres", ["jdbc:postgresql://h/d"])                    # not a path: never touched
-    assert loader_args(javas(steps)[0])[1] == "jdbc:postgresql://h/d"
+    _, steps = plan("postgres", ["postgresql://h/d/s"])                       # not a path: never touched
+    assert steps[-1][steps[-1].index("--root") + 1] == "postgresql://h/d/s"
 
 
 def test_delta_needs_no_java():
@@ -177,7 +190,7 @@ def test_options_are_checked_against_the_store():
 
 def test_the_date_and_retention_guards_reach_every_java_loader():
     for store, s in SL.STORES.items():
-        if store not in ("delta", "iceberg"):             # iceberg: Drishti Lake's loader keeps its own date rule
+        if store not in ("delta", "iceberg", "postgres"):   # iceberg, postgres: Drishti Lake's loader keeps its own date rule
             assert {"--future-days", "--zone"} <= set(s.valued), store
             if store not in ("files", "aerospike"):
                 assert "--max-drop-share" in s.valued and "--force-drop" in s.flags, store
@@ -218,7 +231,7 @@ def test_a_run_uses_one_data_folder_and_removes_its_input(ran):
 
 def test_a_failed_load_ends_with_the_loaders_line_then_ours(ran, capsys):
     fake, data = ran
-    fake.fail_on = "PostgresLoader"
+    fake.fail_on = "load_rows.py"
     assert SL.run("postgres", [], None, None, []) == 1
     err = capsys.readouterr().err.strip().splitlines()
     assert err == ["iceberg: the bucket 'warehouse' does not exist at http://localhost:9000",

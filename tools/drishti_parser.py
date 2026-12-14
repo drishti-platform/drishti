@@ -322,7 +322,7 @@ def build_parser(h) -> argparse.ArgumentParser:
     dl = add(d, "load", h.cmd_data_load, "data load: load the demo data (1,791 sample documents x 10 days, optionally a trade book) into a store "
              "(tools/storeload.py: the generators, then the store's loader from the server jar)", [jvm],
              epilog="examples:\n  drishti.py data load --store delta\n  drishti.py data load --store files --trades 10000 --days 3\n"
-                    "  drishti.py data load --store postgres jdbc:postgresql://localhost:5433/drishti --trades 10000 --user u --password p\n"
+                    "  drishti.py data load --store postgres postgresql://localhost:5433/drishti/demo --trades 10000 --user u --password-env PG_PASSWORD\n"
                     "  drishti.py data load --store cassandra localhost:9042 datacenter1 --create --create-keyspace 1\n"
                     "Each store's own options (--keep-days, --ttl-days, --create, ...) are listed in tools/storeload.py and docs/guides/CLI_REFERENCE.md; "
                     "the loader's heap is DRISHTI_LOADER_HEAP (default 4g). Keep local runs small (10,000 trades); see modules/banking/guides/BANK_DATA_GUIDE.md section 9.")

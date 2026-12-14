@@ -124,8 +124,9 @@ case "$STORE" in
     wait_for 120 docker exec "$NAME" pg_isready -U drishti -d drishti -h 127.0.0.1
     sleep 2
     URL="jdbc:postgresql://localhost:$PG_PORT/drishti"
-    LOADER=("${DLOAD[@]}" postgres "$URL" --user drishti --password drishti --trades "$TRADES" --days "$DAYS")
-    ENV+=(DRISHTI_CONNECTORS_DIR="$PWD/config/connectors.examples/postgres"DRISHTI_PG_URL="$URL" DRISHTI_PG_USER=drishti DRISHTI_PG_PASSWORD=drishti) ;;
+    LOADER=(env DRISHTI_PG_PASSWORD=drishti "${DLOAD[@]}" postgres "postgresql://localhost:$PG_PORT/drishti/lake_drishti" --user drishti --password-env DRISHTI_PG_PASSWORD --trades "$TRADES" --days "$DAYS")
+    ENV+=(DRISHTI_CONNECTORS_DIR="$PWD/config/connectors.examples/postgres" DRISHTI_PG_URL="$URL" DRISHTI_PG_USER=drishti DRISHTI_PG_PASSWORD=drishti DRISHTI_PG_SCHEMA=lake_drishti
+          lake.lakes.dir="$PWD/config/lakes.examples/postgres") ;;
   redis)
     note "starting redis:8.2 (memory $CMEM)"
     docker run -d --name "$NAME" -m "$CMEM" -p "$REDIS_PORT:6379" -v "$VOLUME:/data" redis:8.2 \

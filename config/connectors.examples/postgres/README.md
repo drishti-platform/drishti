@@ -16,55 +16,52 @@
 ---
 template: postgres
 category: template
-summary: The six domain data domains read from PostgreSQL through the jdbc connector in table mode, one partitioned entities table per domain; they replace the former application-postgres.yaml profile.
+summary: The domain data domains read from a PostgreSQL lake (one schema of Drishti Lake tables) through the postgres connector, written by the Lake loader.
 connectors:
-- jdbc
+- postgres
 files:
 - collateral-store.yaml
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
 - trading-store.yaml
-doc: plugins/drishti-plugin-jdbc/README.md
+doc: plugins/drishti-plugin-delta/README.md
 ---
 # PostgreSQL connector templates
 
-Ready-made connector files for the `jdbc` plugin in table mode: one file per domain data domain (`trading`, `reference`, `market`,
-`risk`, `credit`, `collateral`), all reading one PostgreSQL database that `python tools/drishti.py data load --store postgres` fills.
+Ready-made connector files for the `postgres` plugin: one file per domain data domain (`trading`, `reference`, `market`,
+`credit`, `collateral`), all reading one PostgreSQL schema, a Drishti Lake, that `python tools/drishti.py data load --store postgres` fills.
 
 ## What it reads
 
-Each file reads one schema of the database, the table `<domain>.entities`, and serves the kinds listed in it. The reference kinds
-are read in `effective` mode (a row when an entity changes); every other kind in `snapshot` mode (every entity every day). Nothing is
-written. The files carry no promoted columns: a pack's `layout.<kind>.columns` must be added to a copied file, since a file replaces
-the pack's template wholesale.
+The lake is `config/lakes.examples/postgres/postgres.yaml` (copy it to `config/lakes/postgres.yaml`): `format: postgres`, a `database:` block
+(url, schema, user, `password-env`, `tls`, `pool`) and the tables. Each connector file names the lake and the tables it reads
+(`lake-tables`); a table is `<domain>__<table>` in the schema, partitioned by `business_date`. The reference kinds are read in `effective` mode
+(a row when an entity changes); every other kind in `snapshot` mode. Nothing is written. A table's promoted columns come from the lake file.
 
 ## Settings
 
-| Setting or variable | Default in the files | Meaning |
+| Setting or variable | Default in the lake file | Meaning |
 |---|---|---|
-| `DRISHTI_PG_URL` (`url`) | `jdbc:postgresql://localhost:5432/drishti` | The JDBC URL; never put a password in it |
-| `DRISHTI_PG_USER` (`user`) | `drishti` | The database user (needs `SELECT` only) |
-| `DRISHTI_PG_PASSWORD` (`password`) | none: must be set | The password, from the environment (or replace with `file:/path`) |
-| `domain` | the file's domain (`trading`, …) | The data domain |
-| `table` | `<domain>.entities` | The domain's table; setting it turns table mode on |
+| `DRISHTI_PG_URL` (`database.url`) | `jdbc:postgresql://localhost:5432/drishti` | The JDBC URL; never put a password in it |
+| `DRISHTI_PG_SCHEMA` (`database.schema`) | `lake_drishti` | The schema that holds the lake |
+| `DRISHTI_PG_USER` (`database.user`) | `drishti` | The database user |
+| `DRISHTI_PG_PASSWORD` (`database.password-env`) | none: must be set | The password, in the environment (only its name is written in the lake file) |
+| `lake`, `lake-tables` | `postgres`, the file's tables | The lake and the tables this connector reads |
 | `mode.<kind>` | `effective` for the 12 reference kinds | How a date is read |
-| `pool-size` | the site's `drishti.db.pool.size` (20), commented out | Uncomment to size one connector's pool |
 
 ## Data structure
 
-The database holds, per domain, the table mode layout (see the [jdbc connector README](../../../plugins/drishti-plugin-jdbc/README.md)):
-`<domain>.entities (kind, id, business_date, doc jsonb, promoted columns…)`, partitioned by month on `business_date`, primary key
-`(kind, id, business_date)`, the index `(kind, business_date, id)`, and `<domain>.entity_dates (kind, business_date, rows, loaded_at)`.
+One schema holds the lake: a table `<domain>__<table>` per table (`id`, `business_date`, `doc`, the promoted columns, `_load_id`), the commit
+log `_lake_log`, the segment registry `_lake_segments` and `_lake_checkpoints`. Nothing but the Lake loader writes them.
 
-| Schema | Kinds the file serves |
+| Domain | Kinds the file serves |
 |---|---|
 | `trading` | `trade` |
 | `reference` | `counterparty`, `counterparty-group`, `issuer`, `agreement`, `ccp`, `legal-entity`, `book`, `desk`, `trader`, `calendar`, `csa`, `clearing-account` |
 | `market` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
-| `risk` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
-| `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
-| `collateral` | `pledge-balance`, `call-notice`, `margin-model` |
+| `credit` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` |
+| `collateral` | `collateral-balance`, `margin-call`, `simm` |
 
 ## Examples
 
@@ -72,8 +69,9 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```bash
 export DRISHTI_PG_URL=jdbc:postgresql://db.example.com:5432/drishti DRISHTI_PG_USER=drishti DRISHTI_PG_PASSWORD=...
-python tools/drishti.py data load --store postgres "$DRISHTI_PG_URL"                       # the samples: 1,791 documents x 10 business days
-cp config/connectors.examples/postgres/risk-store.yaml config/connectors/
+python tools/drishti.py data load --store postgres postgresql://db.example.com:5432/drishti/lake_drishti --user drishti --password-env DRISHTI_PG_PASSWORD
+cp config/lakes.examples/postgres/postgres.yaml config/lakes/
+cp config/connectors.examples/postgres/market-store.yaml config/connectors/
 ```
 
 The server starts the copied connector within seconds. `trading-store.yaml` is a single trade connector, while the trading pack routes
@@ -83,21 +81,21 @@ The server starts the copied connector within seconds. `trading-store.yaml` is a
 <!-- files:begin (generated by tools/connector_readmes.py from the files in this folder) -->
 | File | Plugin | Kinds | What it is |
 |---|---|---|---|
-| `collateral-store.yaml` | `jdbc` | the plugin's own | collateral-store read from postgres (the former application-postgres.yaml profile) |
-| `credit-store.yaml` | `jdbc` | the plugin's own | credit-store read from postgres (the former application-postgres.yaml profile) |
-| `market-store.yaml` | `jdbc` | the plugin's own | market-store read from postgres (the former application-postgres.yaml profile) |
-| `reference-store.yaml` | `jdbc` | the plugin's own | reference-store read from postgres (the former application-postgres.yaml profile) |
-| `trading-store.yaml` | `jdbc` | the plugin's own | trading-store read from postgres (the former application-postgres.yaml profile) |
+| `collateral-store.yaml` | `postgres` | the plugin's own | collateral-store read from postgres (a Drishti Lake in one schema) |
+| `credit-store.yaml` | `postgres` | the plugin's own | credit-store read from postgres (a Drishti Lake in one schema) |
+| `market-store.yaml` | `postgres` | the plugin's own | market-store read from postgres (a Drishti Lake in one schema) |
+| `reference-store.yaml` | `postgres` | the plugin's own | reference-store read from postgres (a Drishti Lake in one schema) |
+| `trading-store.yaml` | `postgres` | the plugin's own | trading-store read from postgres (a Drishti Lake in one schema) |
 <!-- files:end -->
 
 ## Troubleshooting
 
 - `DOWN: <driver message> (reconnecting)`: the database is unreachable or `DRISHTI_PG_PASSWORD` is not set or wrong.
-- `UP (catalogue not refreshed: …)`: the schema or table is missing; load that domain with `python tools/drishti.py data load --store postgres`.
-- `UP (not laid out as the pack declares: …; searches read documents)`: add the pack's `layout.<kind>.columns` and reload.
-- Trades still come from Delta: the trading pack does not read `trading-store`; see the note above.
+- A kind reads nothing: its table is not loaded yet; load it with `python tools/drishti.py data load --store postgres`.
+- The lake file is rejected at start: `database.schema` is required (lower-case letters, digits, underscores).
 
 ## See also
 
-- [The PostgreSQL connector](../../../plugins/drishti-plugin-jdbc/README.md) and the [jdbc connector README](../../../plugins/drishti-plugin-jdbc/README.md).
+- [The Delta, Iceberg and PostgreSQL lake plugins](../../../plugins/drishti-plugin-delta/README.md) and the [data lake guide](../../../docs/guides/DATA_LAKE_GUIDE.md).
+- [The jdbc connector](../../../plugins/drishti-plugin-jdbc/README.md): your own SQL (query mode) and writes.
 - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.

@@ -11,17 +11,11 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-# Example: PostgreSQL with a client certificate as the log-in (pg_hba.conf: "hostssl all drishti all cert"; the certificate's
-# common name is the database user). No password. Copy to config/connectors/postgres-tls-client-cert.yaml.
-plugin: jdbc
-description: Trades in PostgreSQL, certificate log-in
+# Example: a PostgreSQL lake over TLS (client certificate log-in, no password). Copy to config/connectors/postgres-tls-client-cert.yaml.
+# The lake (the database, its schema, the login, tls.* and tables) is config/lakes.examples/other/customer-pg-cert.yaml: copy it to
+# config/lakes/customer-pg-cert.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md). See plugins/drishti-plugin-jdbc/README.md, section Security.
+plugin: postgres
+description: Customer tables in PostgreSQL, certificate log-in
 settings:
-  url: jdbc:postgresql://db.example.com:5432/drishti
-  user: drishti
-  table: entities
-  tls:
-    enabled: true
-    ca-file: /etc/drishti/tls/ca.pem
-    cert-file: /etc/drishti/tls/client.pem
-    key-file: /etc/drishti/tls/client.key
-    key-password-file: /run/secrets/pg-client-key-password
+  lake: customer-pg-cert
+  lake-tables: customer.customer

@@ -34,6 +34,8 @@ plugins:
       - { name: user, desc: "Database user", group: connection }
       - { name: password, secret: true, desc: "Database password: ${ENV_VAR} or file:/path", group: connection }
       - { name: kinds, type: list, desc: "Comma list of kinds to serve", group: mapping }
+      - { name: zone, desc: "Time zone of the business day your queries run for", group: mapping, default: "America/New_York" }
+      - { name: json-columns, type: list, desc: "Columns of your queries that hold JSON", group: mapping }
       - { name: pool-size, type: int, default: "20", desc: "Connections at most (the site default `drishti.db.pool.size`); at least `scan-threads` plus the concurrent reads you expect. All the pool settings are read too", group: pool }
       - { name: pool-min-idle, type: int, default: "2", desc: "Idle connections kept when quiet (default: drishti.db.pool.min-idle)", group: pool }
       - { name: pool-idle-timeout, type: duration, default: "10m", desc: "An idle connection beyond pool-min-idle is closed after this long", group: pool }
@@ -41,6 +43,8 @@ plugins:
       - { name: pool-connection-timeout, type: duration, default: "10s", desc: "How long a caller waits for a free connection before failing", group: pool }
       - { name: pool-leak-threshold, type: duration, default: "60s", desc: "A connection borrowed (or a command in flight) longer than this is logged with the borrower's stack; 0 = off", group: pool }
       - { name: statement-timeout, type: duration, default: "5m", desc: "Longest one statement or operation may run; 0 = none", group: pool }
+      - { name: columns-cache-mb, type: int, desc: "Memory for days of columns.<kind> results", group: tuning, default: "1024" }
+      - { name: columns-seconds, type: int, desc: "How long a day's columns are kept (a new load clears them at once)", group: tuning, default: "300" }
       - { name: refresh-seconds, type: int, desc: "How often the type-ahead ids are read again", group: tuning, default: "60" }
       - { name: "query.*", desc: "Custom SQL per purpose (query.trade, ...)", group: mapping }
       - { name: "ids.*", desc: "A day's ids (and optionally a title) for type-ahead: ids.<kind>, SQL with :asOf", group: mapping }

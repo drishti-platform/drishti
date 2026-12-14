@@ -705,7 +705,7 @@ Docker is not reachable:
 | Test | Starts |
 |---|---|
 | `drishti-identity` `PostgresIdentityStoreTest` | PostgreSQL 18 |
-| `drishti-plugin-jdbc` `PostgresEntityTableTest`, `PostgresReconnectTest` | PostgreSQL |
+| `drishti-plugin-jdbc` `PostgresTlsTest`, `PostgresReconnectTest` | PostgreSQL |
 | `drishti-plugin-aerospike` `AerospikeSourcePluginTest` | Aerospike Community Edition |
 | `drishti-plugin-cassandra` (every test class but `CassandraLayoutTest`) | one Cassandra 5 node shared by the module's classes, ScyllaDB for `ScyllaSourcePluginTest`, a TLS node for `CassandraTlsTest` |
 | `drishti-plugin-activemq` `ActiveMqSourcePluginTest`, `ActiveMqOutageTest` | ActiveMQ |
@@ -2954,7 +2954,7 @@ Other shapes the shipped connectors show, for a library that wants something oth
   gives the client the context, protocols and ciphers, and honours `tls.verify-hostname: false`, which the JDK client would
   otherwise ignore.
 - **A driver that loads its socket factory by class name** (PostgreSQL's `sslfactory`): register the `TlsMaterial` under a
-  generated id and pass the id as the driver's factory argument (`PgSslFactory` in `drishti-plugin-jdbc`); unregister on close.
+  generated id and pass the id as the driver's factory argument (`PgSslFactory` in Drishti Lake's `lake-postgres`, reached through `PgConnect`, the one way into PostgreSQL for the jdbc and postgres plugins); unregister on close.
 - **A client that takes its own policy object** (Aerospike's `TlsPolicy`, MongoDB's `SslSettings`, Lettuce's `SslOptions`, the AWS
   SDK's `TlsTrustManagersProvider`): copy `sslContext()`, `trustManagers()`/`keyManagers()`, the protocols and the cipher suites
   from the material; see `AerospikeTls`, `MongoTls`, `RedisTls` and `S3SourcePlugin.tlsMaterial`.

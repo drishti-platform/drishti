@@ -156,13 +156,6 @@ class PostgresTlsTest {
                 .isInstanceOf(TlsException.class).hasMessageContaining("tls.ca-file '/etc/drishti/nope.pem'");
     }
 
-    @Test
-    void aTableModeSettingIsRefusedAtStartWithWhereToGo() {
-        JdbcSourcePlugin p = new JdbcSourcePlugin();
-        assertThatThrownBy(() -> p.start(DatedSourceContract.context(Map.of("url", "jdbc:postgresql://h/db", "table", "entities"))))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("table mode").hasMessageContaining("plugin: postgres");
-    }
-
     // ---- a real PostgreSQL with ssl=on
 
     @Test

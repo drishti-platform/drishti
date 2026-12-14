@@ -16,7 +16,7 @@
 ---
 connector: jdbc
 category: plugin
-summary: Reads a relational database over JDBC, either Drishti's partitioned entities table (table mode, PostgreSQL) or your own tables through one SQL query per kind (query mode).
+summary: Reads a relational database over JDBC through your own SQL, one query per kind (query mode), and writes records back with commands; a PostgreSQL lake of Drishti Lake tables is the postgres plugin's.
 capabilities:
 - fetch
 - search
@@ -28,14 +28,9 @@ settings:
 - url
 - user
 - password
-- table
-- kind-column
-- id-column
-- doc-column
-- date-column
-- json-columns
 - kinds
 - zone
+- json-columns
 - pool-size
 - pool-min-idle
 - pool-idle-timeout
@@ -43,13 +38,9 @@ settings:
 - pool-connection-timeout
 - pool-leak-threshold
 - statement-timeout
-- refresh-seconds
-- lookback-days
-- max-load-rows
-- scan-threads
 - columns-cache-mb
 - columns-seconds
-- reverse-index
+- refresh-seconds
 - query.*
 - ids.*
 - columns.*
@@ -67,14 +58,16 @@ settings:
 - tls.*
 auth: Database user and password (password as ${ENV} or file:, never in the URL); for PostgreSQL the shared tls.* settings, including a client certificate; other drivers take their TLS options in the URL.
 licence: PostgreSQL JDBC driver (BSD-2-Clause), shipped with the server; any other driver (MySQL, SQL Server, Oracle) is yours to put on the class path under its own licence.
-windows: Works the same on Windows (pure Java driver); there is no Windows loader script, so load PostgreSQL from Linux or with your own SQL.
+windows: Works the same on Windows (pure Java driver).
 doc: plugins/drishti-plugin-jdbc/README.md
 ---
 # The jdbc connector
 
-Plugin `jdbc` (`plugins/drishti-plugin-jdbc`): one plugin, two ways to read a database. **Table mode** (setting `table`) reads
-the layout `python3.13 tools/drishti.py data load --store postgres` writes, a monthly-partitioned table per data domain, and needs no SQL from you. **Query
-mode** (settings `query.<kind>`) reads your own schema as it is, with your own `SELECT` per kind.
+Plugin `jdbc` (`plugins/drishti-plugin-jdbc`): reads your own schema as it is, with your own `SELECT` per kind (**query mode**, settings
+`query.<kind>`), and changes records through `writes:` commands. A **PostgreSQL lake**, the tables Drishti Lake's loader writes
+(`python tools/drishti.py data load --store postgres`), is not read here: it is a lake like Delta and Iceberg, read by the `postgres`
+plugin (`plugin: postgres`, `lake: <name>`; see `config/lakes.examples/postgres/` and the [lake plugin README](../drishti-plugin-delta/README.md)). The
+former table mode (setting `table`) is gone: a connector that still sets `table` is refused at start with this pointer.
 
 ## Build and use
 
@@ -82,14 +75,11 @@ A connector file in `config/connectors/` with `plugin: jdbc` turns it on (ready-
 
 ## What it reads
 
-- **Table mode:** a data domain (`macro`) is a schema; its kinds share one table `<domain>.entities`, a row per entity per business
-  day with the whole document in `doc` and the promoted fields as narrow columns. A sibling table `entity_dates` lists the days, so
-  the connector never asks the large table which days exist.  Built on PostgreSQL.
-- **Query mode:** any JDBC database. `query.<kind>` returns one entity; `query.<kind>.<part>` adds parts from other tables;
+- Any JDBC database. `query.<kind>` returns one entity; `query.<kind>.<part>` adds parts from other tables;
   `ids.<kind>` (type-ahead), `columns.<kind>` (searches, aggregates) and `reverse.<kind>` (linked entities) each add a capability.
   A kind is dated when its queries use `:asOf`. Without those optional queries a query-mode kind is fetch only.
 
-It is read-only in both modes: its database user needs `SELECT` only. A URL that carries a password is refused.
+Reading is read-only: its database user needs `SELECT` only (`writes:` commands need what they change). A URL that carries a password is refused.
 
 ## Settings
 
@@ -100,14 +90,9 @@ It is read-only in both modes: its database user needs `SELECT` only. A URL that
 | `url` | string |  | **Required.** JDBC URL, e.g. jdbc:postgresql://host:5432/db |
 | `user` | string |  | Database user |
 | `password` | string |  | Database password: ${ENV_VAR} or file:/path (secret: give `${ENV_VAR}` or `file:/path`, never the value) |
-| `table` | string |  | `schema.table`; setting it turns table mode on |
-| `kind-column` | string | `kind` | Column holding the kind |
-| `id-column` | string | `id` | Column holding the entity id |
-| `doc-column` | string | `doc` | Column holding the JSON document |
-| `date-column` | string | `business_date` | Column holding the business date |
-| `json-columns` | list |  | Columns that hold JSON |
 | `kinds` | list |  | Comma list of kinds to serve |
-| `zone` | string |  | Time zone of the date column |
+| `zone` | string | `America/New_York` | Time zone of the business day your queries run for |
+| `json-columns` | list |  | Columns of your queries that hold JSON |
 | `pool-size` | int | `20` | Connections at most (the site default `drishti.db.pool.size`); at least `scan-threads` plus the concurrent reads you expect. All the pool settings are read too |
 | `pool-min-idle` | int | `2` | Idle connections kept when quiet (default: drishti.db.pool.min-idle) |
 | `pool-idle-timeout` | duration | `10m` | An idle connection beyond pool-min-idle is closed after this long |
@@ -115,13 +100,9 @@ It is read-only in both modes: its database user needs `SELECT` only. A URL that
 | `pool-connection-timeout` | duration | `10s` | How long a caller waits for a free connection before failing |
 | `pool-leak-threshold` | duration | `60s` | A connection borrowed (or a command in flight) longer than this is logged with the borrower's stack; 0 = off |
 | `statement-timeout` | duration | `5m` | Longest one statement or operation may run; 0 = none |
-| `refresh-seconds` | int | `60` | How often the catalogue is read again |
-| `lookback-days` | int | `10` | How far back a snapshot read looks for the newest day on or before the date asked |
-| `max-load-rows` | int | `200000` | The most documents a reverse lookup reads for a kind without promoted link columns |
-| `scan-threads` | int | `4` | Id ranges of a day read at once |
-| `columns-cache-mb` | int | `1024` | Memory for days of promoted columns |
+| `columns-cache-mb` | int | `1024` | Memory for days of columns.<kind> results |
 | `columns-seconds` | int | `300` | How long a day's columns are kept (a new load clears them at once) |
-| `reverse-index` | boolean | `true` | Build the reverse index |
+| `refresh-seconds` | int | `60` | How often the type-ahead ids are read again |
 | `query.*` | string |  | Custom SQL per purpose (query.trade, ...) |
 | `ids.*` | string |  | A day's ids (and optionally a title) for type-ahead: ids.<kind>, SQL with :asOf |
 | `columns.*` | string |  | A day's id and promoted fields, one row per entity: columns.<kind>, SQL with :asOf |
@@ -142,27 +123,7 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 
 ## Data structure
 
-Table mode, the layout `PostgresLoader` writes (one schema per data domain):
-
-```sql
-CREATE TABLE macro.entities (
-  kind text NOT NULL, id text NOT NULL, business_date date NOT NULL,
-  doc  jsonb COMPRESSION lz4 NOT NULL,                       -- the whole document
-  "ISO3" text, "REGION_NAME" text, "GDP_USD_BN" double precision, ...,   -- promoted columns (layout.<kind>.columns)
-  PRIMARY KEY (kind, id, business_date)
-) PARTITION BY RANGE (business_date);                         -- one partition a month: macro.entities_y2026m09
-CREATE INDEX entities_day_ids ON macro.entities (kind, business_date, id);
-CREATE TABLE macro.entity_dates (kind text, business_date date, rows bigint, loaded_at timestamptz,
-                                   PRIMARY KEY (kind, business_date));
-```
-
-- **Id rule:** the `id` column; `(kind, id, business_date)` is the key. Column names can be changed with `kind-column`,
-  `id-column`, `date-column` and `doc-column`.
-- **Document:** `doc` holds the JSON document as the pack's kind defines it; nested lists stay inside it.
-- **Promoted columns:** a path `GROWTH_PATH.YEAR` is the column `"GROWTH_PATH__YEAR"` (quoted, case kept); numbers are
-  `double precision`, everything else `text`.
-
-Query mode, how a row becomes a document: each column is a field named from its label (`economy_id` becomes `economyId`, a double
+How a row becomes a document: each column is a field named from its label (`economy_id` becomes `economyId`, a double
 underscore is kept, a quoted label is kept as written); a column named `json` is the whole document; `generation` and
 `business_date` columns are read as the version and the date; `json`/`jsonb` columns and those in `json-columns` become nested data.
 A part is a list of row objects under the field `<part>` (`part-shape.<kind>.<part>: object` takes the first row). In
@@ -171,23 +132,7 @@ column (see [Query mode: the queries](#query-mode-the-queries)).
 
 ## Examples
 
-Table mode (the shape of `config/connectors.examples/postgres/`):
-
-```yaml
-# config/connectors/macro-store.yaml
-plugin: jdbc
-kinds: [economy]
-settings:
-  domain: macro
-  url: ${DRISHTI_PG_URL:jdbc:postgresql://localhost:5432/drishti}
-  user: ${DRISHTI_PG_USER:drishti}
-  password: ${DRISHTI_PG_PASSWORD}          # or file:/run/secrets/pg-password
-  table: macro.entities                     # setting table turns table mode on
-  mode.economy: snapshot
-  layout.economy.columns: NAME,ISO3,REGION_NAME,INCOME_NAME,GDP_USD_BN
-```
-
-Query mode over your own tables:
+Your own tables:
 
 ```yaml
 # config/connectors/economy-db.yaml
@@ -205,27 +150,17 @@ settings:
   query.region: SELECT * FROM regions WHERE id = :id
 ```
 
-Load table mode with `python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti` (add `--keep-months N` for retention).
-
 ## Troubleshooting
 
 - `DOWN: <driver message> (reconnecting)`: the database is unreachable or the credentials are wrong; check `url`, `user`,
   `password`. Connections reopen by themselves.
-- `UP (not laid out as the pack declares: economy (0 of 5 columns); searches read documents)`: the table lacks the promoted
-  columns; reload with `python3.13 tools/drishti.py data load --store postgres`.
-- `not a plain SQL identifier: ...`: `table` or a column name holds more than letters, digits, `_` and one `.`.
+- Setting `table` is refused at start (`the table mode … is gone`): the PostgreSQL lake is `plugin: postgres`, see above.
+- Reads fail with `DRS-1003` while the database is down (never "not held").
 - A view fails with `… its query query.<kind>.<part> failed (SQL state …)`, Health `DEGRADED: query.<kind>.<part> failed: …`:
   run that query in a client with the parameters filled in.
-- Searches say `partial: true`: the field is not promoted (table mode) or not a column of `columns.<kind>` (query mode).
+- Searches say `partial: true`: the field is not a column of `columns.<kind>`.
 - `tls.* is set and the url also carries driver TLS options (sslmode, sslrootcert, ...): give TLS one way`: use one form.
-- Reads fail with `DRS-1003` while the database is down (never "not held"); a connector without `kinds` that has not read its table
-  since start says `… has not read its table yet`, and reads its catalogue again after 10 s, then every `refresh-seconds`.
-- `UP (catalogue not refreshed: …)`: the last refresh failed (database restarting, table being recreated); it retries by itself.
 - Type-ahead misses new entities: the load finished less than `refresh-seconds` ago.
-- Loader `… is a plain table of the old layout: load with --recreate`: the table is not partitioned; load with `--recreate`.
-- A picked date returns nothing for a snapshot kind: the newest date on or before it is more than `lookback-days` older; load every
-  business date, or set `mode.<kind>: effective` for data that changes rarely.
-- A search on an older day is slow every time: raise `columns-cache-mb` (a column set is one array per promoted column, per day).
 - Query mode: no suggestions for a kind (no `ids.<kind>`, or it failed: see the server log); a part missing from the document (its
   query returned no rows: a list part is `[]`, an object part `null`); views wait, then `no free connection in … pool` (raise
   `pool-size`); `UP (columns.<kind> returned N rows for M entities …)` or entities missing from searches (`columns.<kind>` joins a
@@ -238,134 +173,7 @@ Load table mode with `python3.13 tools/drishti.py data load --store postgres jdb
   `tls.key-file`; `FATAL: no pg_hba.conf entry … no encryption`: the connection was plain text and only `hostssl` lines exist;
   `tls.* is set but tls.enabled is not true`: add `tls.enabled: true`.
 
-`GET /api/v1/admin/health` shows the catalogue (`ids`, `kinds`, `datesIndexed`, `columnSets`; in query mode also `parts`).
-
-## Table mode: why this layout
-
-A plain `(kind, id, business_date, doc)` table is fine at a few thousand entities. At a million entities a day for years every
-question becomes a scan: `LIKE` over every row for type-ahead, `MAX(business_date)` per read, documents parsed for every search,
-`jsonb_path_exists` for linked entities, and retention as a huge `DELETE` and `VACUUM`. The layout under
-[Data structure](#data-structure) answers each:
-
-- **Partitioned by month.** A business day sits in one partition, so every query that names a date reads one partition and its
-  indexes, and dropping a month is dropping a table: instant, nothing to vacuum. Seven years is 84 partitions (daily partitions would mean 1,760 tables and slower planning).
-- **The document stays whole,** as `jsonb` in TOAST storage compressed with LZ4, so the row itself is small (the promoted columns
-  and a pointer) and SQL can still answer any question about the document.
-- **Promoted columns are copies** of the fields questions filter, sort, group and link by; reading a day's columns reads the small
-  rows, never the documents. A declared path the table lacks shows in Health. The pack declares them as for Delta Lake (how to
-  choose them: [the delta connector](../drishti-plugin-delta/README.md)); a connector file repeats them as `layout.<kind>.columns`.
-- **The primary key** `(kind, id, business_date)` serves single reads with one probe in one partition; **`(kind, business_date,
-  id)`** holds a day's ids in order, so type-ahead reads them from the index alone and a day is cut into equal id ranges read on
-  several connections.
-- **`entity_dates`** lists each kind's dates and load times, so the connector never asks the large table which days exist and
-  knows when a load replaced a day.
-
-## Table mode: loading
-
-`python3.13 tools/drishti.py data load --store postgres` loads the packs' sample data
-through `PostgresLoader` (in the plugin):
-
-Run these from the Drishti folder (the repository root, or the install folder of a release).
-
-```bash
-python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti                               # the packs' samples
-python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti --keep-months 84              # keep seven years
-```
-
-- **Input:** loader rows, one JSON line per entity per day (`{"domain", "kind", "id", "date", "doc", "columns": {path: value}}`),
-  (tars of `<kind>/<YYYY-MM-DD>/rows.jsonl`
-  folders); `-` reads standard input (one kind on one date). A folder argument loads each `.tar`, `.tgz`, `.tar.gz`, `.jsonl` and
-  `.jsonl.gz` in it, in name order.
-- **Business dates come from outside the row** ([the load rules](../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)):
-  a tar's folder names the date; a plain file (`<kind>.<YYYY-MM-DD>.jsonl[.gz]`, or `-`) is one kind on one date: `--as-of`, else
-  its `.ready` file's `business-date:`, else the date in its name, else the business today. Rows whose own `date` differs are
-  loaded under the file's date and counted; a plain file of two kinds, or `--as-of` with a tar, is refused. A row dated after
-  tomorrow in the business zone is not loaded and the load ends with an error.
-- **`COPY`, in parallel, into a stage:** batches of `--batch` rows on `--writers` connections into an unlogged, unindexed stage
-  table (`<schema>.entities_load_<token>`).
-- **The table is made as needed:** schema, partitioned table, indexes and `entity_dates`; a month's partition when a date in it
-  first arrives; a promoted column when a path first arrives with a value (`ALTER TABLE … ADD COLUMN`, which rewrites nothing).
-- **A day is replaced whole, in one transaction:** each staged (kind, day) is published on its own (up to `--writers` at once): the
-  day's rows deleted, the staged rows inserted, the day and its row count recorded in `entity_dates`. Readers see the old day or
-  the new one, never half. Two loads of the same day are serialised by an advisory lock; the later replaces the earlier whole.
-- **A load that fails or is killed changes nothing** a reader sees; its stage is dropped by itself or by the next load of the domain.
-- **`--recreate`** builds each domain anew in a shadow schema and swaps it in in one transaction (the samples' load uses it); a
-  table that is not partitioned is refused until then.
-- **A bad row names itself** (`line 3 (id T-BAD): the doc contains \u0000 ...`: PostgreSQL text cannot store `\u0000`) and fails the
-  load before anything is published. **A duplicate id is not an error:** the last line of a (kind, date) wins, and the first ten
-  are named on standard error.
-- **At the end** every partition written is vacuumed and analysed, so type-ahead reads ids from the index alone.
-
-Options: `--user`, `--password` (default `DRISHTI_PG_USER`/`DRISHTI_PG_PASSWORD`, else `drishti`), `--writers` (8), `--batch`
-(2,000), `--pool-size N` (20, or `DRISHTI_DB_POOL_SIZE`; `--writers` is capped at one less), `--recreate`, `--keep-months N`,
-the options every loader takes: `--as-of yyyy-MM-dd` (a plain file's business date, refused for a tar), `--future-days N` (1), `--zone Z` (`LAKE_BUSINESS_ZONE`,
-else `America/New_York`), `--max-drop-share F` (0.5), `--force-drop`.
-
-**Your own loader** (an ETL job, a Kafka consumer) writes the same rows. For one business day:
-
-```sql
-CREATE TABLE IF NOT EXISTS macro.entities_y2026m10 PARTITION OF macro.entities FOR VALUES FROM ('2026-10-01') TO ('2026-11-01');
-BEGIN;
-DELETE FROM macro.entities WHERE kind = 'economy' AND business_date = '2026-10-01';
-COPY macro.entities (kind, id, business_date, doc, "NAME", "ISO3", "REGION_NAME", "GDP_USD_BN", …) FROM STDIN;
-INSERT INTO macro.entity_dates (kind, business_date, rows) VALUES ('economy', '2026-10-01', 200)
-  ON CONFLICT (kind, business_date) DO UPDATE SET rows = EXCLUDED.rows, loaded_at = now();
-COMMIT;
-VACUUM (ANALYZE) macro.entities_y2026m10;
-```
-
-What matters: the promoted columns hold exactly the document's values, a day is written whole and recorded in `entity_dates`, and
-the partition is vacuumed after a large load.
-
-## Table mode: how the connector reads
-
-- **Catalogue,** at start and every `refresh-seconds`: `entity_dates` (each kind's dates and last load; without it, a skip scan of
-  the index, one probe per date), the table's columns (`information_schema`), and, when a kind's newest day or last load changed,
-  that day's ids from the index alone into the in-memory type-ahead index (an `effective` kind: every day's ids). A new load time
-  drops the days of columns in memory and re-reads the newest in the background.
-- **One entity:** the snapshot date from memory (the kind's newest date on or before the date asked, within `lookback-days`), then
-  `SELECT doc::text FROM macro.entities WHERE kind = 'economy' AND id = 'ECON-GBR' AND business_date = '2026-09-30'`: one
-  primary-key probe in one partition. An `effective` kind reads the newest row on or before the date.
-- **Type-ahead** answers from memory, never a query per keystroke. With `index.days: 5` (and `index.storage: mmap` for a lake
-  searched often by past date) the ids of the last five business days are kept, so a past date answers from its own ids
-  ([several business days](../../docs/architecture/ARCHITECTURE.md#91-several-business-days),
-  [sizing](../../docs/guides/OPERATIONS_GUIDE.md#144-the-multi-day-type-ahead-index)); a change of `loaded_at` rebuilds them, a
-  restated day is caught every `index.reload-every`, and **Admin → Connectors → this connector → Index** reloads a day by hand.
-  Query mode keeps the newest day only.
-- **A day's columns:** `percentile_disc` over the day's ids gives `scan-threads - 1` boundaries; the ranges are read at once, each on
-  its own pooled connection and in its own transaction, streaming (`fetchSize` 20,000), selecting only the promoted columns (the
-  documents stay in TOAST). If `entity_dates` says the day was reloaded meanwhile, it is read again, so a search never mixes two
-  loads. The set is kept within `columns-cache-mb` for `columns-seconds`, dropped at once on a new load; at most two days are read
-  at a time.
-- **Reverse lookups** come from the day's promoted text columns; a kind without promoted link columns is answered with
-  `jsonb_path_exists` over at most `max-load-rows` documents. `reverse-index: false` turns them off.
-- **Derived kinds and impact** work from the column set as on Delta Lake.
-- **History** ([history queries](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)) is one query,
-  `SELECT doc, business_date … WHERE kind = ? AND id = ? AND business_date BETWEEN ? AND ? ORDER BY business_date`, pruned to the
-  months asked. Query mode reads day by day through `query.<kind>`.
-
-## Table mode: retention, sizing and memory
-
-`--keep-months N` drops every monthly partition older than the N newest months, counted back from the load's newest business date,
-and removes their dates from `entity_dates`, in one transaction (`postgres: dropped macro.entities_y2019m09 (keeping from
-2019-10-01)`). A run that would drop more than `--max-drop-share` of a domain's rows drops nothing and fails, unless `--force-drop`.
-Dropping a partition is a catalogue change: instant, the space returned at once. Seven years is `--keep-months 84`.
-
-**Disk:** the rows of every day kept, plus indexes, in as many partitions as months. Every read touches one partition, so the size of
-history does not slow reads, but backups, replicas and storage grow with it; measure the size of a month of your own data. A common
-split keeps recent history in PostgreSQL and the full history in Delta Lake (or Iceberg): a second connector for the same kind with
-the same layout, PostgreSQL first in the route; a read, a search, a pick list, a derived kind and impact take the first connector that
-holds the business day.
-
-**Server memory:** the type-ahead ids of the newest day and a day's column set, within `columns-cache-mb`; documents are not cached
-(PostgreSQL's buffers keep what is read often). **PostgreSQL itself:** `shared_buffers` a quarter of its memory,
-`effective_cache_size` three quarters, `maintenance_work_mem` 1 GB for the vacuum after loads, `max_wal_size` 16 GB to avoid
-checkpoints mid-load.
-
-**Limits:** the first search on a business day other than the newest waits for that day's columns; only promoted fields are fast
-(other fields read at most 20,000 documents, `partial`); `effective` kinds are read as documents; a load is seen within
-`refresh-seconds`; publishing a day from the stage costs a second write (about a tenth more than writing straight into the table);
-table and column names must be plain SQL identifiers, so a setting cannot carry SQL.
+`GET /api/v1/admin/health` shows the query catalogue (`ids`, `kinds`, `parts`).
 
 ## Query mode: the queries
 
@@ -451,9 +259,7 @@ in SQL if you must join); keep business logic out; alias columns to the pack's p
 `ids` and `columns`, link columns with the date for `reverse`; test the SQL in a client with the parameters filled in.  The day's
 columns are read once and then served from memory.
 
-**Query mode or table mode:** query mode reads an existing database as it is (parts for several tables per entity, type-ahead,
-searches and reverse through your queries), best for kinds of up to hundreds of thousands of entities a day; table mode needs no SQL, is loaded
-into Drishti's layout with monthly partitions and retention by dropping months, and is built for a million entities a day.
+Query mode is best for kinds of up to hundreds of thousands of entities a day; for a million entities a day load a lake (Delta, Iceberg, or a PostgreSQL lake read by the `postgres` plugin).
 
 ### Query mode: a walk-through
 
@@ -530,9 +336,9 @@ own change id (`<id>#1`, `#2`), on a connection borrowed from the connector's po
 ## Security: TLS and credentials
 
 A password is an `${ENV}` placeholder or a `file:` reference, never a literal, and a URL that carries one (`jdbc:…//user:pw@host`,
-`?password=…`) is refused. For `jdbc:postgresql://` the connector hands the shared `tls.*` settings
+`?password=…`) is refused. For `jdbc:postgresql://` the connector opens its connections through Drishti Lake's `PgConnect` (the one way into PostgreSQL), which hands the shared `tls.*` settings
 ([DATA_GUIDE.md section 10](../../docs/guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy), [the keys](../../docs/admin/CONFIGURATION.md#shared-tls)) to the driver through its own
-socket factory, so a private CA bundle, a PKCS12/JKS store and a client key in any PEM format (PKCS#1, SEC1, encrypted) work.
+socket factory (the same mapping a PostgreSQL lake uses), so a private CA bundle, a PKCS12/JKS store and a client key in any PEM format (PKCS#1, SEC1, encrypted) work.
 `tls.*` needs `tls.enabled: true` and **replaces** the driver's options: a URL with `sslmode`, `sslrootcert`, `sslfactory` or
 `ssl=true` beside `tls.*` is refused.
 
@@ -556,7 +362,7 @@ description: Economies in PostgreSQL, certificate log-in
 settings:
   url: jdbc:postgresql://db.example.com:5432/drishti
   user: drishti
-  table: entities
+  query.economy: SELECT doc::text AS json FROM economies WHERE economy_id = :id
   tls:
     enabled: true
     ca-file: /etc/drishti/tls/ca.pem
@@ -589,24 +395,18 @@ connector starts while the database is down. A read borrows one for one query an
 across a stream to a client. `statement-timeout` is set as the connection's `statement_timeout`; a borrow held longer than
 `pool-leak-threshold` is logged with the borrower's stack. `pool-size` must be at least `scan-threads` plus the reads you expect at
 once (and, in query mode, room for parts). See [connection pools](../../docs/guides/DATA_GUIDE.md#914-connection-pools) and
-[sizing them](../../docs/guides/OPERATIONS_GUIDE.md#148-capacity-figures-database-pools-and-bi-scale). The loader uses its own pool: one connection
-for the whole load (it holds the advisory lock) and one per batch, never more than `--pool-size`.
+[sizing them](../../docs/guides/OPERATIONS_GUIDE.md#148-capacity-figures-database-pools-and-bi-scale).
 
 ## Production checklist
 
-1. Declare `layout.<kind>.columns` for every large kind; load with the `columns` in each row (or write them from the same document).
-2. Load each business day whole, in one transaction, record it in `entity_dates`, and vacuum the partition after.
-3. Choose the history PostgreSQL keeps (`--keep-months`); keep the full history in a lake.
-4. Size the database from a month of your own data, and the Drishti server's heap from the caches above.
-5. Leave `pool-size` at the site default unless the database's `max_connections` says otherwise.
-6. Use `tls.enabled: true` and a database user with `SELECT` only.
-7. Check Admin → Health, then measure on your data (`elapsedMs`, `scanned` and `partial` of a search).
+1. Write `ids.<kind>` and `columns.<kind>` for every large kind, and index the tables they read.
+2. Use `tls.enabled: true` and a database user with `SELECT` only.
+3. Size the database from a day of your own data, and `pool-size` from the reads you expect at once.
+4. Check Admin → Health, then measure on your data (`elapsedMs`, `scanned` and `partial` of a search).
 
-A quick start: `docker compose -f deploy/docker/compose.data.yaml up -d postgres`, `python3.13 tools/drishti.py data load --store postgres
-jdbc:postgresql://localhost:5432/drishti` (one table per data domain, ten business days), copy
-`config/connectors.examples/postgres/*.yaml` into `config/connectors/`, start the server, then
-`curl -s "http://localhost:18480/api/v1/entities/economy/ECON-GBR/raw?asOf=2026-09-29" | jq -c .provenance` shows
-`"source":"macro-store"`.
+For a PostgreSQL lake: `docker compose -f deploy/docker/compose.data.yaml up -d postgres`, load with `python tools/drishti.py data load --store postgres
+postgresql://localhost:5432/drishti/lake_drishti --user drishti --password-env DRISHTI_PG_PASSWORD`, copy `config/lakes.examples/postgres/postgres.yaml` to
+`config/lakes/` and the connector files of `config/connectors.examples/postgres/` to `config/connectors/` (that is the `postgres` plugin, not this one).
 
 ## See also
 

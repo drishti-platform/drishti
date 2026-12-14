@@ -23,10 +23,10 @@ connectors:
 - cassandra
 - delta
 - iceberg
-- jdbc
 - kafka
 - mongodb
 - news
+- postgres
 - rabbitmq
 - redis
 - rest
@@ -105,7 +105,7 @@ Each file needs what its plugin expects; the detail is in the plugin's README (`
   the value the document (`id-field: TRADE_ID`); on Confluent Cloud, Avro through the Schema Registry.
 - **ActiveMQ, RabbitMQ** (`activemq-ssl.yaml`, `ops-events.yaml`, `orders-queue.yaml`, `rabbitmq-external.yaml`): queues `orders` or
   `events` whose JSON bodies are envelopes `{kind, id, doc}` (no `kind.<queue>` is set).
-- **PostgreSQL** (`postgres-tls*.yaml`): table mode, `entities (kind, id, business_date, doc, <promoted columns>)`.
+- **PostgreSQL** (`postgres-tls*.yaml`): a Drishti Lake in one schema (`plugin: postgres`; the lake file's `database:` block), written by the Lake loader.
 - **MongoDB** (`positions-mongo.yaml`, `mongodb-x509.yaml`): the `positions` collection of database `drishti`, as its loader writes it.
 - **Redis, Aerospike, Cassandra** (`redis-tls.yaml`, `aerospike-tls.yaml`, `cassandra-tls.yaml`, `cassandra-astra.yaml`): the domain
   `trading` in each store's layout (Cassandra: keyspace `drishti_trading` on Astra, promoted columns from `layout.trade.columns`).
@@ -149,8 +149,8 @@ apply` refuse a credential written in clear. There is no loader for these files:
 | `ops-events.yaml` | `activemq` | the plugin's own |  |
 | `orders-queue.yaml` | `rabbitmq` | the plugin's own | Orders from the order-management broker |
 | `positions-mongo.yaml` | `mongodb` | the plugin's own |  |
-| `postgres-tls-client-cert.yaml` | `jdbc` | the plugin's own | Trades in PostgreSQL, certificate log-in |
-| `postgres-tls.yaml` | `jdbc` | the plugin's own | Trades in PostgreSQL, verified TLS |
+| `postgres-tls-client-cert.yaml` | `postgres` | the plugin's own | Customer tables in PostgreSQL, certificate log-in |
+| `postgres-tls.yaml` | `postgres` | the plugin's own | Customer tables in PostgreSQL, verified TLS |
 | `pricing-api.yaml` | `rest` | the plugin's own |  |
 | `rabbitmq-external.yaml` | `rabbitmq` | the plugin's own | Orders from RabbitMQ, logged in by certificate |
 | `redis-tls.yaml` | `redis` | the plugin's own | Trades in Redis over mutual TLS |

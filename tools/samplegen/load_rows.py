@@ -34,7 +34,7 @@ A row (one JSON object a line, UTF-8):
 
 A row whose own ``date`` differs from the date it is stored under is counted and said (as lake build says it), never moved.
 
-``--format iceberg`` writes the same tables into Apache Iceberg through Drishti Lake's one loader (``tools/lake/loaderows.py``; the server's
+``--format iceberg`` (or ``--format postgres``, a ``postgresql://host:port/database/schema`` root) writes the same tables into Apache Iceberg (or a PostgreSQL schema) through Drishti Lake's one loader (``tools/lake/loaderows.py``; the server's
 exec jar or LAKE_CLASSPATH): one load a table, each business date replaced, the corrections applied before it. Every table named in --rows
 is written afresh: its rows, every business date, in the layout its pack declares (samplegen/layout.py:
 promoted columns, sorted, files of file-rows). Each --restated input is a second commit on top: its rows replace the rows of the same
@@ -135,9 +135,9 @@ def _layout(domain: str, table: str, kind: str, layouts) -> Layout | None:
     return found.get(table) or found.get(kind)
 
 
-def _write_iceberg(path: pathlib.Path, domain: str, table: str, kind: str, by_day: dict, lay: Layout | None, work: pathlib.Path, settings,
+def _write_lake(root, fmt: str, domain: str, table: str, kind: str, by_day: dict, lay: Layout | None, work: pathlib.Path, settings,
                    jar: str | None, java: str | None, say) -> None:
-    """One table into Iceberg through the one loader (``loaderows``: Drishti Lake's ``DrishtiLakeCli load``): each business day replaced, the
+    """One table into Iceberg or PostgreSQL through the one loader (``loaderows``: Drishti Lake's ``DrishtiLakeCli load``): each business day replaced, the
     layout's promoted columns beside the document."""
     import loaderows
 
@@ -148,20 +148,21 @@ def _write_iceberg(path: pathlib.Path, domain: str, table: str, kind: str, by_da
                 yield json.dumps({"domain": domain, "kind": kind, "id": i, "date": d.isoformat(), "doc": body, "columns": cols},
                                  ensure_ascii=False, separators=(",", ":"))
     try:
-        loaderows.load(lines(), path.parent.parent, domain, table, work / table, "iceberg", settings=settings, jar=jar, java=java, say=say)
+        loaderows.load(lines(), root, domain, table, work / table, fmt, settings=settings, jar=jar, java=java, say=say)
     except loaderows.LoadError as e:
-        raise SystemExit(f"{domain}/{table}: the Iceberg load did not finish: {e}") from None
+        raise SystemExit(f"{domain}/{table}: the {fmt} load did not finish: {e}") from None
 
 
-def load(rows: list[pathlib.Path], root: pathlib.Path, restated: list[pathlib.Path] = (), layouts=None, say=print,
+def load(rows: list[pathlib.Path], root, restated: list[pathlib.Path] = (), layouts=None, say=print,
          as_of: date | None = None, fmt: str = "delta", work: pathlib.Path | None = None, iceberg_set=(), jar: str | None = None,
          java: str | None = None) -> int:
     """Writes every table of `rows` under root/<domain>/<table>, then applies `restated`. layouts: {table or kind: Layout} for
     every table, or None for each domain's packs (layouts_for_domain). ``as_of``: the business date of every plain file (refused for a
-    tar). ``fmt`` ``iceberg``: the tables go into Iceberg through the one loader (``work``: its working folder, removed afterwards;
-    ``iceberg_set``: its ``KEY=VALUE`` settings; ``jar``, ``java``). Returns the number of history rows written."""
-    if fmt == "iceberg" and work is None:
-        raise SystemExit("--format iceberg needs --work DIR: the loader's working folder")
+    tar). ``fmt`` ``iceberg`` or ``postgres`` (``root``: ``postgresql://host:port/database/schema``): the tables go into the lake through the one loader (``work``: its working folder, removed afterwards;
+    ``iceberg_set``: its ``KEY=VALUE`` settings (the catalog's, or the database's user, password-env, tls.*); ``jar``, ``java``). Returns the number of history rows written."""
+    through_loader = fmt in ("iceberg", "postgres")
+    if through_loader and work is None:
+        raise SystemExit(f"--format {fmt} needs --work DIR: the loader's working folder")
     cache: dict[str, dict] = {}
 
     def lays(domain):
@@ -193,12 +194,12 @@ def load(rows: list[pathlib.Path], root: pathlib.Path, restated: list[pathlib.Pa
     for (domain, table), t in tables.items():
         lay = _layout(domain, table, t["kind"], layouts if layouts is not None else lays)
         by_day = {d: [(i, body, json.loads(body) if lay else None) for i, body in rs] for d, rs in t["days"].items()}
-        path = lakeconfig.locate_path(root, domain, table)
-        if fmt == "iceberg":                            # the corrections first, then one load: each date is replaced once
+        path = lakeconfig.locate(root, domain, table)
+        if through_loader:                            # the corrections first, then one load: each date is replaced once
             for d, rs in sorted(fixes.get((domain, table), {}).items()):
                 ids = {i for i, _ in rs}
                 by_day[d] = [r for r in by_day.get(d, []) if r[0] not in ids] + [(i, body, json.loads(body) if lay else None) for i, body in rs]
-            _write_iceberg(path, domain, table, t["kind"], by_day, lay, work, iceberg_set, jar, java, say)
+            _write_lake(root, fmt, domain, table, t["kind"], by_day, lay, work, iceberg_set, jar, java, say)
         else:
             write_days(str(path), by_day, lay, "overwrite")
             for d, rs in sorted(fixes.get((domain, table), {}).items()):
@@ -210,14 +211,14 @@ def load(rows: list[pathlib.Path], root: pathlib.Path, restated: list[pathlib.Pa
         total += rows
         files = len(t["files"])
         say(f"{path}: {entities} entities x {len(by_day)} business days" + (f", {len(lay.columns)} promoted columns" if lay else "")
-            + f"; {rows} rows from {files} file{'s' if files != 1 else ''}" + ("" if fmt == "iceberg" else f", version {_version(path)}"))
+            + f"; {rows} rows from {files} file{'s' if files != 1 else ''}" + ("" if through_loader else f", version {_version(path)}"))
     if work is not None:
         import shutil
         shutil.rmtree(work, ignore_errors=True)
     return total
 
 
-def _version(path: pathlib.Path):
+def _version(path):
     """The table's Delta version after the writes (for the report line); '?' when it cannot be read."""
     try:
         from deltalake import DeltaTable
@@ -232,18 +233,20 @@ def main(argv=None) -> int:
     ap.add_argument("--rows", action="append", required=True, metavar="FILE",
                     help="a tar of <table>/<YYYY-MM-DD>/ folders of rows, or a file of one table's rows of one date (repeatable)")
     ap.add_argument("--restated", action="append", default=[], metavar="FILE", help="corrections in the same forms, a second commit (repeatable)")
-    ap.add_argument("--root", required=True, help="the lake's root (the demo lake's root, data/delta/demo; data/iceberg with --format iceberg)")
-    ap.add_argument("--format", choices=("delta", "iceberg"), default="delta",
-                    help="the table format; iceberg goes through Drishti Lake's one loader (tools/lake/loaderows.py)")
-    ap.add_argument("--iceberg-set", action="append", default=[], metavar="KEY=VALUE", help="--format iceberg: a setting of the loader (catalog=rest, uri=..., "
-                                                                                              "warehouse=..., s3.region=...); repeatable")
-    ap.add_argument("--work", metavar="DIR", help="--format iceberg: the loader's working folder (removed afterwards)")
-    ap.add_argument("--jar", help="--format iceberg: the server's exec jar (default: the one in <home>/lib)")
-    ap.add_argument("--java", help="--format iceberg: the Java to run the loader")
+    ap.add_argument("--root", required=True, help="the lake's root (the demo lake's root, data/delta/demo; data/iceberg with --format iceberg; postgresql://host:port/database/schema "
+                                                  "with --format postgres)")
+    ap.add_argument("--format", choices=("delta", "iceberg", "postgres"), default="delta",
+                    help="the table format; iceberg and postgres go through Drishti Lake's one loader (tools/lake/loaderows.py)")
+    ap.add_argument("--iceberg-set", "--database-set", action="append", default=[], dest="iceberg_set", metavar="KEY=VALUE",
+                    help="--format iceberg: a setting of the loader (catalog=rest, uri=..., warehouse=..., s3.region=...); --format postgres: the database's "
+                         "(user=..., password-env=..., tls.enabled=true, pool.size=...); repeatable")
+    ap.add_argument("--work", metavar="DIR", help="--format iceberg|postgres: the loader's working folder (removed afterwards)")
+    ap.add_argument("--jar", help="--format iceberg|postgres: the server's exec jar (default: the one in <home>/lib)")
+    ap.add_argument("--java", help="--format iceberg|postgres: the Java to run the loader")
     ap.add_argument("--as-of", metavar="YYYY-MM-DD", help="the business date of every plain file (over its .ready file's and its name's); "
                                                           "refused for a tar, whose folders name their dates")
     a = ap.parse_args(argv)
-    total = load([pathlib.Path(p) for p in a.rows], pathlib.Path(a.root), [pathlib.Path(p) for p in a.restated],
+    total = load([pathlib.Path(p) for p in a.rows], a.root if a.format == "postgres" else pathlib.Path(a.root), [pathlib.Path(p) for p in a.restated],
                  as_of=date.fromisoformat(a.as_of) if a.as_of else None, fmt=a.format, work=pathlib.Path(a.work) if a.work else None,
                  iceberg_set=a.iceberg_set, jar=a.jar, java=a.java)
     print(f"{total} rows under {a.root}")

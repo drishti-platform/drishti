@@ -353,6 +353,21 @@ A Delta or files run reads the table's rows to judge them, so its memory is abou
 bound to a durable table keeps its own retention in each place: the memory table's ttl trims the memory only, and the durable table keeps what its
 own block says (none by default).
 
+### 2.8 A PostgreSQL lake
+
+A lake can be one schema of a PostgreSQL database instead of a folder: `format: postgres` and a `database:` block (`url`, `schema`, `user`, `password-env`,
+`tls`, `pool`), no `root`, `storage` or `catalog`. The example is `config/lakes.examples/postgres/postgres.yaml`; the connector files of
+`config/connectors.examples/postgres/` read it with `plugin: postgres`, `lake: postgres` and `lake-tables`, and its answers are the Delta and Iceberg answers on the same
+rows. A table is one table `<domain>__<table>` partitioned by `business_date`; the schema also holds the commit log, the segment registry and the
+log's checkpoints (Drishti Lake's `docs/POSTGRES.md` and `GUIDE.md` give the layout and the commit rules). It is loaded by the one loader, like any lake:
+
+```
+python tools/drishti.py data load --store postgres postgresql://db.internal:5432/drishti/lake_drishti --user drishti --password-env DRISHTI_PG_PASSWORD
+```
+
+(`--set tls.enabled=true` and the other `database:` keys follow the same form), or `target.format: postgres` in a load file; a lake file that names the table
+supplies the connection. The `jdbc` connector stays for your own SQL (query mode) and for writes.
+
 ## 3. Loading, three ways
 
 **Who owns what.** Loading is done by **Drishti Lake**, one loader in Java and one in Python on the same configuration. The load's rules

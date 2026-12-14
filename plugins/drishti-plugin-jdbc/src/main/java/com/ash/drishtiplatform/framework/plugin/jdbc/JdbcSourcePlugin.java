@@ -15,19 +15,15 @@
  */
 package com.ash.drishtiplatform.framework.plugin.jdbc;
 
-import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.PluginManifest;
-import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
 import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
 import com.ash.drishtiplatform.api.pool.PoolStats;
 import com.ash.drishtiplatform.framework.common.pool.ResourcePool;
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -58,6 +54,13 @@ import java.util.concurrent.TimeUnit;
  * {@code lake: <name>}), not here: a {@code table:} setting is refused at start with that pointer.
  */
 public final class JdbcSourcePlugin implements SourcePlugin {
+
+    /** The environment as PgConnect reads it: the site's opt-in for {@code tls.insecure-trust-all} is DRISHTI_ALLOW_INSECURE_TLS, as for every connector. */
+    private static final java.util.function.Function<String, String> ENV = name ->
+            com.ash.drishtiplatform.lake.LakeOptions.ALLOW_INSECURE_TLS.equals(name) ? System.getenv("DRISHTI_ALLOW_INSECURE_TLS") : System.getenv(name);
+
+    /** The retired table mode's setting: refused at start, so not a setting of the catalogue. */
+    private static final String RETIRED_TABLE_MODE = "table";
 
     private QueryMode queryMode;
     private volatile ResourcePool<Connection> pool;
@@ -183,7 +186,7 @@ public final class JdbcSourcePlugin implements SourcePlugin {
         if (url.isEmpty()) {
             throw new com.ash.drishtiplatform.api.PluginNotConfigured("jdbc needs settings.url");
         }
-        if (!ctx.setting("table", "").isBlank()) {
+        if (!ctx.setting(RETIRED_TABLE_MODE, "").isBlank()) {
             throw new IllegalArgumentException("jdbc: the table mode (settings.table) is gone: a PostgreSQL table of entities is a Drishti Lake table now; load it with the "
                     + "Lake loader (target.format: postgres) and read it with plugin: postgres and lake: <name> (config/lakes.examples/postgres, "
                     + "plugins/drishti-plugin-jdbc/README.md); this connector keeps your own SQL (query.<kind>)");
@@ -202,8 +205,7 @@ public final class JdbcSourcePlugin implements SourcePlugin {
                     given.put(k, v);
                 }
             });
-            java.util.function.Function<String, String> env = com.ash.drishtiplatform.tools.settings.Placeholders::process;
-            this.postgres = com.ash.drishtiplatform.lake.postgres.PgConnect.of(com.ash.drishtiplatform.lake.postgres.PgConnect.connectorSettings(given, env), env);
+            this.postgres = com.ash.drishtiplatform.lake.postgres.PgConnect.of(com.ash.drishtiplatform.lake.postgres.PgConnect.connectorSettings(given, ENV), ENV);
         }
         // pool-size (default 20, or the site's drishti.db.pool.size) and the other pool-* keys; connections open on first use,
         // because the database may still be starting

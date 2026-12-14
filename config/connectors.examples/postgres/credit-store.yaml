@@ -12,13 +12,11 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 # Example: copy to config/connectors/credit-store.yaml to read the credit-store data from postgres. It replaces the
-# connector file of the same name (settings are not merged). Credentials are ${ENV_VAR} references.
-plugin: jdbc
-description: credit-store read from postgres (the former application-postgres.yaml profile)
+# connector file of the same name (settings are not merged).
+# The lake (the database, its schema, the login, TLS and the tables) is config/lakes.examples/postgres/postgres.yaml: copy it to
+# config/lakes/postgres.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md). This file keeps only what the connector reads.
+plugin: postgres
+description: credit-store read from postgres (a Drishti Lake in one schema)
 settings:
-  domain: credit
-  url: ${DRISHTI_PG_URL:jdbc:postgresql://localhost:5432/drishti}
-  user: ${DRISHTI_PG_USER:drishti}
-  password: ${DRISHTI_PG_PASSWORD}
-  table: credit.entities
-  # pool-size: inherits drishti.db.pool.size (20); set it here to size this connector's pool alone
+  lake: postgres
+  lake-tables: credit.netting-set,credit.credit-limit,credit.cva,credit.sa-ccr

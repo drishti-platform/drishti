@@ -1000,7 +1000,7 @@ its own):
 
 ```bash
 docker compose -f deploy/docker/compose.data.yaml up -d
-python tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti
+python tools/drishti.py data load --store postgres postgresql://localhost:5432/drishti/lake_drishti --user drishti --password-env DRISHTI_PG_PASSWORD
 python tools/drishti.py data load --store aerospike localhost:3000 test
 ```
 

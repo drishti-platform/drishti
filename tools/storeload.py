@@ -19,7 +19,7 @@ asks a module's trade generator for a book of N trades a day for ``--days D`` da
 
     python tools/drishti.py data load --store delta [root] [--trades N --days D]
     python tools/drishti.py data load --store files [root] [--future-days N] [--zone Z]
-    python tools/drishti.py data load --store postgres [jdbc-url] [--user U --password P --keep-months N --writers N --batch N]
+    python tools/drishti.py data load --store postgres [root] [--user U --password-env VAR --set k=v]
     python tools/drishti.py data load --store duckdb [database] [--keep-days N --memory-limit M --parsers N --threads N]
     python tools/drishti.py data load --store iceberg [root] [--catalog rest --uri U --warehouse W --credential C --token T --set k=v]
     python tools/drishti.py data load --store mongodb [uri] [database] [--keep-days N | --ttl-days N --doc-format string|bson --batch N --in-flight N]
@@ -30,12 +30,13 @@ asks a module's trade generator for a book of N trades a day for ``--days D`` da
                                                           --keep-days N --buckets N|KIND=N --in-flight N --batch-rows N --consistency C
                                                           --username U --password P --setting k=v --max-drop-share F --force-drop]
 
-Every store but delta and iceberg also takes the date guard's ``--future-days N``, ``--zone Z`` and (not files, aerospike) ``--max-drop-share F``
+Every store but delta, iceberg and postgres also takes the date guard's ``--future-days N``, ``--zone Z`` and (not files, aerospike) ``--max-drop-share F``
 and ``--force-drop``. The steps: ``samplegen/demo_rows.py`` writes the installed modules' demo data as ONE tar of ``<kind>/<YYYY-MM-DD>/`` folders under
 ``<data>/build/loader-rows``, then the store's loader, a main class of the server's exec jar (``-Dloader.main``, started through javacmd:
 heap ``DRISHTI_LOADER_HEAP``, default 4g), loads it; the folder is removed afterwards. Delta needs no Java: ``demo_rows.py``, then
-``samplegen/load_rows.py``. Iceberg is written by Drishti Lake's one loader (``samplegen/load_rows.py --format iceberg``,
-``DrishtiLakeCli load`` in the exec jar, one load a table, each business day replaced); its options are the loader's settings: ``--catalog rest --uri U --warehouse W --credential C --token T`` and ``--set KEY=VALUE`` (``s3.region=..``). ``--dry-run`` prints the
+``samplegen/load_rows.py``. Iceberg and PostgreSQL are written by Drishti Lake's one loader (``samplegen/load_rows.py --format iceberg|postgres``,
+``DrishtiLakeCli load`` in the exec jar, one load a table, each business day replaced); the options are the loader's settings: Iceberg ``--catalog rest --uri U --warehouse W --credential C --token T`` and ``--set KEY=VALUE`` (``s3.region=..``);
+PostgreSQL: the root is ``postgresql://host:port/database/schema`` (default ``$DRISHTI_PG_ROOT``), ``--user U``, ``--password-env VAR`` (the NAME of the variable that holds the password, never the password) and ``--set KEY=VALUE`` (``tls.enabled=true``, ``pool.size=8``). ``--dry-run`` prints the
 steps. A relative path means what it means where the command is typed."""
 from __future__ import annotations
 
@@ -75,13 +76,14 @@ class Store:
 #: Iceberg's options: each a setting of Drishti Lake's loader (``--catalog rest`` is ``catalog=rest``; ``--set KEY=VALUE`` any other)
 ICEBERG_SETTINGS = ("--catalog", "--uri", "--warehouse", "--credential", "--token", "--set")
 
+#: PostgreSQL's options: each a setting of Drishti Lake's loader (``target.database``: ``--user U`` is ``user=U``; ``--set KEY=VALUE`` any other)
+POSTGRES_SETTINGS = ("--user", "--password-env", "--set")
+
 #: the nine stores' differences; a default "<data>/x" is under the data folder, "$VAR|fallback" an environment variable first
 STORES: dict[str, Store] = {
     "delta": Store("", (("root", "$DRISHTI_DELTA_ROOT|<data>/delta/demo"),), paths=True),
     "files": Store("com.ash.drishtiplatform.framework.plugin.file.JsonlLoader", (("root", "<data>/files"),), GUARD, paths=True),
-    "postgres": Store("com.ash.drishtiplatform.framework.plugin.jdbc.PostgresLoader", (("jdbc-url", "$DRISHTI_PG_URL|jdbc:postgresql://localhost:5432/drishti"),),
-                      ("--user", "--password", "--keep-months", "--writers", "--batch", *GUARD, *DROP), ("--force-drop",),
-                      sample_args=("--recreate",)),
+    "postgres": Store("", (("root", "$DRISHTI_PG_ROOT|postgresql://localhost:5432/drishti/demo"),), POSTGRES_SETTINGS),
     "duckdb": Store("com.ash.drishtiplatform.framework.plugin.duckdb.DuckDbLoader", (("database", "$DRISHTI_DUCKDB_PATH|<data>/duckdb/drishti.duckdb"),),
                     ("--keep-days", "--memory-limit", "--parsers", "--threads", *GUARD, *DROP), ("--force-drop",),
                     sample_args=("--recreate",), paths=True),
@@ -144,6 +146,9 @@ def targets(store: str, given: list[str], data: Path, env, cwd: Path) -> list[st
         raise LoadError(f"--store {store} takes at most {len(s.targets)} target(s) ({' '.join(n for n, _ in s.targets)}), not {len(given)}: "
                         + " ".join(given))
     out = list(given) + [_default(d, data, env) for _, d in s.targets[len(given):]]
+    if store == "postgres" and not out[0].startswith("postgresql://"):
+        raise LoadError(f"--store postgres takes the lake's root postgresql://host:port/database/schema, not {out[0]} (the database is part of the root; "
+                        "the login is --user and --password-env)")
     if s.paths:
         out = [t if URI.match(t) or t.startswith("s3a:") else str((cwd / t).resolve()) for t in out]
     return out
@@ -165,7 +170,7 @@ def plan(store: str, given: list[str], trades: int | None, days: int | None, ext
         gen[3] = str(tar)
         return None, [gen, [py, str(LOAD_ROWS), "--root", str(root), "--rows", str(tar)]]
     heap = "-Xmx" + (env.get("DRISHTI_LOADER_HEAP") or "4g")
-    if store == "iceberg":                               # the demo rows through Drishti Lake's one loader, one load a table
+    if store in ("iceberg", "postgres"):                 # the demo rows through Drishti Lake's one loader, one load a table
         words, i = [], 0
         while i < len(opts):
             name, eq, val = opts[i].partition("=")
@@ -173,7 +178,7 @@ def plan(store: str, given: list[str], trades: int | None, days: int | None, ext
                 val, i = opts[i + 1], i + 1
             words += ["--iceberg-set", val if name == "--set" else f"{name[2:]}={val}"]
             i += 1
-        load = [py, str(LOAD_ROWS), "--format", "iceberg", "--root", tg[0], "--work", str(data / "build" / "iceberg-work"), "--jar", jar,
+        load = [py, str(LOAD_ROWS), "--format", store, "--root", tg[0], "--work", str(data / "build" / f"{store}-work"), "--jar", jar,
                 "--java", java, "--rows", str(tar), *words]
         return rows, [gen, load]
     gen.append("--columns")                              # the stores that keep the promoted columns beside the document

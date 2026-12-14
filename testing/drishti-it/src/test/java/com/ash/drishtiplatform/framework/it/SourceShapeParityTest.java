@@ -23,6 +23,9 @@ import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.engine.source.SourcesProperties;
 import com.ash.drishtiplatform.lake.load.LakeLoad;
 import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.delta.PostgresSourcePlugin;
+import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
+import com.ash.drishtiplatform.lake.tck.DbContainers;
 import com.ash.drishtiplatform.framework.plugin.file.FileSourcePlugin;
 import com.ash.drishtiplatform.framework.plugin.iceberg.IcebergSourcePlugin;
 import com.ash.drishtiplatform.framework.common.JsonCodec;
@@ -44,7 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * {@code where}, {@code set} and {@code map} on real stores (DATA_LAKE_GUIDE.md, "Several source systems"): the same rows are written to a
- * Delta table, an Iceberg table and a JSON Lines folder, and one connector of each kind, with the same three options, reads the same
+ * Delta table, an Iceberg table and a JSON Lines folder (and, in the containers run, a PostgreSQL lake schema), and one connector of each kind, with the same three options, reads the same
  * records: a shared table split by {@code where}, a table of native names mapped by {@code map} with {@code set} stamping the system.
  */
 @Tag("kernel")
@@ -60,13 +63,13 @@ class SourceShapeParityTest {
     @TempDir
     Path tmp;
 
-    /** Writes {@code lines} as one table of the store ({@code delta}, {@code iceberg}) or as the day's JSON Lines file ({@code file}). */
-    private void write(String store, Path lake, String table, String id, List<String> lines) throws Exception {
+    /** Writes {@code lines} as one table of the store ({@code delta}, {@code iceberg}, {@code postgres}) or as the day's JSON Lines file ({@code file}). */
+    private void write(String store, String lake, String table, String id, List<String> lines) throws Exception {
         Path drop = Files.createDirectories(tmp.resolve("drop-" + store + "-" + table));
         Path file = drop.resolve("trade." + DAY + ".jsonl");
         Files.write(file, lines);
         if (store.equals("file")) {
-            Path day = Files.createDirectories(lake.resolve(table).resolve(DAY.toString()));
+            Path day = Files.createDirectories(Path.of(lake).resolve(table).resolve(DAY.toString()));
             Files.copy(file, day.resolve("trade.jsonl"));
             return;
         }
@@ -78,7 +81,7 @@ class SourceShapeParityTest {
         assertThat(code).as(said.toString(StandardCharsets.UTF_8)).isZero();
     }
 
-    private Map<String, Map<String, Object>> read(String store, Path lake) throws Exception {
+    private Map<String, Map<String, Object>> read(String store, String lake) throws Exception {
         Files.createDirectories(tmp.resolve("mappings"));
         Files.writeString(tmp.resolve("mappings/delta-trade.yaml"), "format: 1\nfields:\n  TRAN_NUM: TRADE_ID\n  PORTFOLIO: DESK\n"
                 + "  NOTIONAL_AMT: { to: NOTIONAL, cast: number }\n");
@@ -92,7 +95,7 @@ class SourceShapeParityTest {
         var cfg = new LinkedHashMap<String, SourcesProperties.ConnectorSettings>();
         connectors.forEach((n, s) -> cfg.put(n, new SourcesProperties.ConnectorSettings(plugin, true, List.of("trade"), s)));
         var props = new SourcesProperties(Map.of(), null, Map.of(), Duration.ofSeconds(5), null, cfg, tmp.toString(), null, null, null);
-        SourceRegistry registry = new SourceRegistry(List.of(new DeltaSourcePlugin(), new IcebergSourcePlugin(), new FileSourcePlugin()), props,
+        SourceRegistry registry = new SourceRegistry(List.of(new DeltaSourcePlugin(), new PostgresSourcePlugin(), new IcebergSourcePlugin(), new FileSourcePlugin()), props,
                 new JsonCodec());
         registry.shapeBases(List.of(tmp));
         SourceRouter router = new SourceRouter(registry, props, Executors.newVirtualThreadPerTaskExecutor());
@@ -108,9 +111,9 @@ class SourceShapeParityTest {
         return out;
     }
 
-    private Map<String, String> settings(String store, Path lake, String name, String... kv) {
+    private Map<String, String> settings(String store, String lake, String name, String... kv) {
         Map<String, String> m = new LinkedHashMap<>();
-        m.put("root", lake.toString());
+        m.put("root", lake);
         m.put("domain", "trading");
         m.put("source-name", name);
         m.put("union", "true");
@@ -123,21 +126,41 @@ class SourceShapeParityTest {
             m.put(kv[i], kv[i + 1]);
         }
         if (store.equals("file")) {                      // a folder of files holds one table: <root>/<date>/trade.jsonl
-            m.put("root", lake.resolve(m.get("table.trade")).toString());
+            m.put("root", Path.of(lake).resolve(m.get("table.trade")).toString());
             m.remove("domain");
             m.put("id-field", m.get("table.trade").equals("trade_native") ? "TRAN_NUM" : "TRADE_ID");
         }
         return m;
     }
 
+    private Map<String, Map<String, Object>> loadAndRead(String store, String lake) throws Exception {
+        write(store, lake, "trades_shared", "TRADE_ID", SHARED);
+        write(store, lake, "trade_native", "TRAN_NUM", NATIVE);
+        return read(store, lake);
+    }
+
+    /** The same rows in a PostgreSQL lake schema (a container of its own, removed at exit) read through the {@code postgres} plugin answer as Delta's do. */
+    @Test
+    @Tag("containers")
+    void whereSetAndMapReadTheSameRowsFromAPostgresLake() throws Exception {
+        String root = "postgresql://" + DbContainers.postgresJdbcUrl().substring("jdbc:postgresql://".length()) + "/" + DbContainers.uniqueName("shape");
+        Map<String, String> settings = Map.of("postgres.user", DbContainers.PG_USER, "postgres.password-env", "SHAPE_PG_PASSWORD", "SHAPE_PG_PASSWORD", DbContainers.PG_PASSWORD);
+        DrishtiLake.use(DrishtiLake.build(settings::get, settings::keySet));
+        try {
+            Map<String, Map<String, Object>> delta = loadAndRead("delta", Files.createDirectories(tmp.resolve("lake-delta")).toString());
+            Map<String, Map<String, Object>> postgres = loadAndRead("postgres", root);
+            assertThat(postgres.keySet()).containsExactly("C1", "E1", "E2", "S1");
+            assertThat(postgres).as("a PostgreSQL lake reads the rows Delta does").isEqualTo(delta);
+        } finally {
+            DrishtiLake.use(null);
+        }
+    }
+
     @Test
     void whereSetAndMapReadTheSameRowsFromDeltaIcebergAndFiles() throws Exception {
         Map<String, Map<String, Map<String, Object>>> byStore = new LinkedHashMap<>();
         for (String store : List.of("delta", "iceberg", "file")) {
-            Path lake = Files.createDirectories(tmp.resolve("lake-" + store));
-            write(store, lake, "trades_shared", "TRADE_ID", SHARED);
-            write(store, lake, "trade_native", "TRAN_NUM", NATIVE);
-            byStore.put(store, read(store, lake));
+            byStore.put(store, loadAndRead(store, Files.createDirectories(tmp.resolve("lake-" + store)).toString()));
         }
         Map<String, Map<String, Object>> delta = byStore.get("delta");
         assertThat(delta.keySet()).containsExactly("C1", "E1", "E2", "S1");

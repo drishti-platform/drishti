@@ -12,13 +12,11 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 # Example: copy to config/connectors/collateral-store.yaml to read the collateral-store data from postgres. It replaces the
-# connector file of the same name (settings are not merged). Credentials are ${ENV_VAR} references.
-plugin: jdbc
-description: collateral-store read from postgres (the former application-postgres.yaml profile)
+# connector file of the same name (settings are not merged).
+# The lake (the database, its schema, the login, TLS and the tables) is config/lakes.examples/postgres/postgres.yaml: copy it to
+# config/lakes/postgres.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md). This file keeps only what the connector reads.
+plugin: postgres
+description: collateral-store read from postgres (a Drishti Lake in one schema)
 settings:
-  domain: collateral
-  url: ${DRISHTI_PG_URL:jdbc:postgresql://localhost:5432/drishti}
-  user: ${DRISHTI_PG_USER:drishti}
-  password: ${DRISHTI_PG_PASSWORD}
-  table: collateral.entities
-  # pool-size: inherits drishti.db.pool.size (20); set it here to size this connector's pool alone
+  lake: postgres
+  lake-tables: collateral.collateral-balance,collateral.margin-call,collateral.simm

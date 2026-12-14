@@ -28,7 +28,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /**
- * The connector files of config/connectors.examples/postgres turn each data domain's store (of the enabled packs) into a JDBC table connector. With no database at
+ * The connector files of config/connectors.examples/postgres (and the lake file config/lakes.examples/postgres) turn each data domain's store (of the enabled packs) into a postgres lake connector. With no database at
  * the configured URL the connectors still start (they reconnect once it is up), report themselves down, and the
  * server runs. The packs are the stock ones that declare a store: core (reference-store) and market_data (market-store); the banking packs'
  * stores (risk, credit, collateral) left the framework with the banking module.
@@ -41,16 +41,17 @@ class StoreProfilesTest {
     @DynamicPropertySource
     static void connectorFiles(DynamicPropertyRegistry r) {
         r.add("drishti.sources.connectors-dir", () -> Path.of(TestRoots.repo(), "config", "connectors.examples", "postgres").toString());
+        r.add("lake.lakes.dir", () -> Path.of(TestRoots.repo(), "config", "lakes.examples", "postgres").toString());
     }
 
     @Autowired SourceRegistry registry;
 
     @Test
-    void eachDomainStoreBecomesATableConnector() {
+    void eachDomainStoreBecomesAPostgresLakeConnector() {
         for (String store : new String[] {"reference-store", "market-store"}) {
             assertThat(registry.failures()).doesNotContainKey(store);
             assertThat(registry.plugin(store)).as(store).isPresent();
-            // table kinds are listed in the background once the database answers; reads meanwhile fail and health says so
+            // the lake's tables are opened once the database answers; reads meanwhile fail and health says so
             assertThat(com.ash.drishtiplatform.api.lifecycle.HealthView.line(registry.plugin(store).orElseThrow().health())).as(store).startsWith("DOWN");
         }
         assertThat(registry.plugin("demo")).isPresent();

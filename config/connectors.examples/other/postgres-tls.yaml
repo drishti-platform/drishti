@@ -11,16 +11,11 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-# Example: PostgreSQL over verified TLS with a private CA, logging in by password. The driver is configured through the shared
-# tls.* settings (sslmode becomes verify-full, so the server name is checked). Copy to config/connectors/postgres-tls.yaml.
-# See plugins/drishti-plugin-jdbc/README.md, section Security.
-plugin: jdbc
-description: Trades in PostgreSQL, verified TLS
+# Example: a PostgreSQL lake over TLS (verified, private CA, password log-in). Copy to config/connectors/postgres-tls.yaml.
+# The lake (the database, its schema, the login, tls.* and tables) is config/lakes.examples/other/customer-pg-tls.yaml: copy it to
+# config/lakes/customer-pg-tls.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md). See plugins/drishti-plugin-jdbc/README.md, section Security.
+plugin: postgres
+description: Customer tables in PostgreSQL, verified TLS
 settings:
-  url: jdbc:postgresql://db.example.com:5432/drishti
-  user: drishti
-  password: ${DRISHTI_DB_PASSWORD}
-  table: entities
-  tls:
-    enabled: true
-    ca-file: /etc/drishti/tls/ca.pem
+  lake: customer-pg-tls
+  lake-tables: customer.customer

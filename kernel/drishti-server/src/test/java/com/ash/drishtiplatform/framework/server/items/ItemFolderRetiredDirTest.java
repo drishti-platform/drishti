@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.items;
 
+import com.ash.drishtiplatform.framework.server.analytics.items.ProductItemKinds;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -35,19 +36,19 @@ class ItemFolderRetiredDirTest {
     @Test
     void anOldBiFolderWithItemFoldersIsRefusedNamingTheNewOne() throws Exception {
         Files.createDirectories(site.resolve("bi/reports"));
-        assertThatThrownBy(() -> ItemFolder.refuseRetiredFolder(site.resolve("rupaka")))
+        assertThatThrownBy(() -> ItemFolder.refuseRetiredFolder(site.resolve("rupaka"), ProductItemKinds.all().byFolder().keySet()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContainingAll(site.resolve("bi").toString(), "old folder", site.resolve("rupaka").toString(), "tables/");
     }
 
     @Test
     void aBiFolderWithNoItemFolderAnotherNameOrAnExplicitFolderIsLeftAlone() throws Exception {
-        assertThatCode(() -> ItemFolder.refuseRetiredFolder(site.resolve("rupaka"))).doesNotThrowAnyException();       // no bi/
+        assertThatCode(() -> ItemFolder.refuseRetiredFolder(site.resolve("rupaka"), ProductItemKinds.all().byFolder().keySet())).doesNotThrowAnyException();       // no bi/
         Files.createDirectories(site.resolve("bi/other"));
-        assertThatCode(() -> ItemFolder.refuseRetiredFolder(site.resolve("rupaka"))).doesNotThrowAnyException();       // bi/ holds none of the item folders
+        assertThatCode(() -> ItemFolder.refuseRetiredFolder(site.resolve("rupaka"), ProductItemKinds.all().byFolder().keySet())).doesNotThrowAnyException();       // bi/ holds none of the item folders
         Files.createDirectories(site.resolve("bi/boards"));
-        assertThatCode(() -> ItemFolder.refuseRetiredFolder(site.resolve("mine"))).doesNotThrowAnyException();         // a folder the site named itself
-        assertThatCode(() -> ItemFolder.refuseRetiredFolder(null)).doesNotThrowAnyException();
+        assertThatCode(() -> ItemFolder.refuseRetiredFolder(site.resolve("mine"), ProductItemKinds.all().byFolder().keySet())).doesNotThrowAnyException();         // a folder the site named itself
+        assertThatCode(() -> ItemFolder.refuseRetiredFolder(null, java.util.List.of())).doesNotThrowAnyException();
         assertThat(site.resolve("bi")).isDirectory();
     }
 }

@@ -56,17 +56,15 @@ public final class ItemFolder implements AutoCloseable {
     /** The id of the virtual workspace that holds the folder's items. */
     public static final String WORKSPACE = "shipped";
     /** The tag a shipped file with {@code sample: true} carries; the sample-visibility setting hides tagged items from those who may not see samples. */
-    public static final String SAMPLE_TAG = com.ash.drishtiplatform.framework.server.model.mq.ModelItems.SAMPLE_TAG;
+    public static final String SAMPLE_TAG = "sample";
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
-    private static final Map<String, String> KINDS = Map.of("reports", "report", "boards", "board", "notebooks", "notebook", "python", "python", "themes", "theme");
+    private ItemKinds kinds = new ItemKinds();
     /** BI's old folders of dataset and model files: a file there is refused with the migration's command (docs/architecture/ARCHITECTURE.md §28 Q18). */
     private static final List<String> OLD_FOLDERS = List.of("datasets", "models");
     /** The code of an old dataset or model file the server refuses (rupaka/TABLES_AND_MODELS.md, the migration). */
     public static final String MIGRATE_FIRST = "DRS-9196";
     /** The code of a file refused because another file (another domain folder's) holds the same id: neither is read. */
     public static final String DEFINED_TWICE = "DRS-9610";
-    /** The table layer's files (docs/architecture/ARCHITECTURE.md §28 step 5): items of the kinds {@code table} and {@code model}, as the editors store them. */
-    private static final Map<String, String> LAYER = Map.of("table", "table", "model", "model");
 
     /** One file as last read: its stamp, the last good item (null until one parses) and the problem with the latest content, if any. */
     private record Entry(long modified, long size, ItemStore.Item item, String problem, Instant problemSince) {}
@@ -142,6 +140,12 @@ public final class ItemFolder implements AutoCloseable {
         return this;
     }
 
+    /** The kinds whose files this folder reads (their authored folders and the layer's file name endings): the registrations of ItemKinds. */
+    public ItemFolder withKinds(ItemKinds k) {
+        this.kinds = k;
+        return this;
+    }
+
     public ItemFolder withDomains(java.util.function.Predicate<String> on) {
         this.domainOn = on == null ? d -> true : on;
         return this;
@@ -169,12 +173,12 @@ public final class ItemFolder implements AutoCloseable {
      * Refuses a site that still has its items in the old {@code bi/} folder beside the default {@code rupaka/} (a folder the site names
      * itself with {@code drishti.items.dir} is its own): the old folder is named with the new one, nothing is read from it.
      */
-    public static void refuseRetiredFolder(Path siteDir) {
+    public static void refuseRetiredFolder(Path siteDir, java.util.Collection<String> kindFolders) {
         if (siteDir == null || siteDir.getParent() == null || !"rupaka".equals(String.valueOf(siteDir.getFileName()))) {
             return;
         }
         Path old = siteDir.getParent().resolve("bi");
-        for (String sub : KINDS.keySet()) {
+        for (String sub : kindFolders) {
             if (Files.isDirectory(old.resolve(sub))) {
                 throw new IllegalStateException(old + " is the old folder of the items (reports, boards, notebooks, python, themes): rename it to " + siteDir
                         + " (its tables/ folder, if any, goes to the site's tables/ folder), then start again");
@@ -312,7 +316,7 @@ public final class ItemFolder implements AutoCloseable {
     }
 
     public static boolean isShipped(String id) {
-        return com.ash.drishtiplatform.framework.server.model.mq.ModelItems.isShipped(id);
+        return id != null && id.startsWith("file:");
     }
 
     /** Looks at the folder now: adds, changes and removes what the files say. One pass at a time; a pass already running makes this a no-op. */
@@ -340,7 +344,7 @@ public final class ItemFolder implements AutoCloseable {
                 }
                 for (var l : scan.apply("rupaka")) {
                     String[] seg = l.rel().split("/");
-                    String kind = KINDS.get(seg[0]);
+                    String kind = kinds.byFolder().get(seg[0]);
                     if (kind != null && (seg.length < 3 || domainOn.test(seg[1]))) {
                         cands.put(l.rel(), new Object[] {kind, l.path()});
                         if (l.module() != null) {
@@ -350,7 +354,7 @@ public final class ItemFolder implements AutoCloseable {
                 }
                 for (var l : scan.apply("tables")) {
                     String n = l.name();
-                    String layerKind = n.endsWith(".table.yaml") ? "table" : n.endsWith(".model.yaml") ? "model" : null;
+                    String layerKind = kinds.layerKindOf(n);
                     String[] seg = l.rel().split("/");
                     if (layerKind != null && (seg.length < 2 || domainOn.test(seg[0]))) {
                         cands.put("tables/" + l.rel(), new Object[] {layerKind, l.path()});
@@ -391,7 +395,7 @@ public final class ItemFolder implements AutoCloseable {
                     LOG.warn("BI folder: {} unreadable: {}", folder, e.getMessage());
                 }
             }
-            for (Map.Entry<String, String> k : KINDS.entrySet()) {
+            for (Map.Entry<String, String> k : kinds.byFolder().entrySet()) {
                 Path folder = biRoot.resolve(k.getKey());
                 if (!Files.isDirectory(folder) || resolved && !isUploadRoot(biRoot)) {
                     continue;
@@ -425,10 +429,10 @@ public final class ItemFolder implements AutoCloseable {
                         try (Stream<Path> files = Files.list(domain)) {
                             for (Path f : files.sorted().toList()) {
                                 String n = f.getFileName().toString();
-                                String layerKind = n.endsWith(".table.yaml") ? "table" : n.endsWith(".model.yaml") ? "model" : null;
+                                String layerKind = kinds.layerKindOf(n);
                                 if (layerKind != null) {
                                     String key = "tables/" + domain.getFileName() + "/" + n;
-                                    cands.put(key, new Object[] {LAYER.get(layerKind), f});
+                                    cands.put(key, new Object[] {layerKind, f});
                                 }
                             }
                         }
@@ -517,7 +521,7 @@ public final class ItemFolder implements AutoCloseable {
             return before != null ? before : new Entry(0, 0, null, e.getMessage(), Instant.now());
         }
         if (before != null && before.modified() == modified && before.size() == size
-                && !(before.item() != null && "board".equals(before.item().kind()) && ItemHooks.current() != ItemHooks.NONE)) {
+                && !(before.item() != null && ItemKinds.BOARD.equals(before.item().kind()) && ItemHooks.current() != ItemHooks.NONE)) {
             return before;                                                    // unchanged (a 2.3 board kept as a board was read before the BI product's hook was there: read it again once it is)
         }
         try {
@@ -549,13 +553,13 @@ public final class ItemFolder implements AutoCloseable {
         } else {
             name = name.substring(0, name.length() - ("." + kind + ".yaml").length());
         }
-        if ("board".equals(kind)) {                                       // 2.4.0 (R7): a board is a report with board pages; a 2.3 board file is read as one
+        if (ItemKinds.BOARD.equals(kind)) {                                       // 2.4.0 (R7): a board is a report with board pages; a 2.3 board file is read as one
             String converted = ItemHooks.current().boardFileToReport(text, "boards/" + file.getFileName());
             if (converted == null) {
                 LOG.warn("BI folder: {} is a 2.3 board that does not parse, so it is not read as a report with board pages; its problems show on its item page", file.getFileName());
             } else {
                 LOG.info("BI folder: {} is a 2.3 board, read as the report file:report:{}", file.getFileName(), name);
-                kind = "report";
+                kind = ItemKinds.REPORT;
                 text = converted;
             }
         }

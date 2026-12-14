@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.items;
 
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,9 +23,6 @@ import java.util.regex.Pattern;
  * read the same. A rename on either side is carried to the other: the catalogue title written into the body, or the body's title read into the item.
  */
 final class ItemTitles {
-
-    /** The kinds whose body has a top-level {@code title:}. */
-    static final Set<String> KINDS = Set.of("dataset", "model", "report", "board", "notebook", "theme");
 
     private static final Pattern LINE = Pattern.compile("^title:[ \\t]*(.*?)[ \\t]*$", Pattern.MULTILINE);
 

@@ -52,7 +52,7 @@ final class LayerYaml {
         try {
             root = yaml == null || yaml.isBlank() ? null : YAML.readTree(yaml);
         } catch (JsonProcessingException e) {
-            error(code, "", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.model.layer.YamlErrors.describe(e));
+            error(code, "", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.items.YamlErrors.describe(e));
             return null;
         }
         if (root == null || !root.isObject()) {

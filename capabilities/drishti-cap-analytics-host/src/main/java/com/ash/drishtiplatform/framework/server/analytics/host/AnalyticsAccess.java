@@ -23,25 +23,21 @@ import com.ash.drishtiplatform.api.kernel.security.Principal;
  */
 public interface AnalyticsAccess {
 
-    /** Open BI and published content. */
-    String BI = "bi";
+    /** Open Analytics and published content. */
+    String BI = com.ash.drishtiplatform.framework.server.items.ItemPowers.BI;
     /** Author content, publish. */
-    String AUTHOR = "bi-author";
+    String AUTHOR = com.ash.drishtiplatform.framework.server.items.ItemPowers.AUTHOR;
     /** Certify. */
-    String STEWARD = "bi-steward";
+    String STEWARD = com.ash.drishtiplatform.framework.server.items.ItemPowers.STEWARD;
     /** Administer: holds every other power. */
-    String ADMIN = "bi-admin";
+    String ADMIN = com.ash.drishtiplatform.framework.server.items.ItemPowers.ADMIN;
 
-    /**
-     * The platform permissions the powers are known by on every site (rupaka on or off): {@code analytics:use} (open Analytics and published content,
-     * the pivot and function powers), {@code analytics:author}, {@code analytics:steward} and {@code analytics:admin}. The roles keep storing the powers
-     * under the names above (no migration: the same people hold the same access); a check may name either.
-     */
-    java.util.Map<String, String> PERMISSIONS = java.util.Map.of("analytics:use", BI, "analytics:author", AUTHOR, "analytics:steward", STEWARD, "analytics:admin", ADMIN);
+    /** The platform permissions the powers are known by on every site (rupaka on or off); the roles keep storing the powers under the names above (no migration). */
+    java.util.Map<String, String> PERMISSIONS = com.ash.drishtiplatform.framework.server.items.ItemPowers.PERMISSIONS;
 
     /** The stored power a permission name stands for (a power name stands for itself). */
     static String powerOf(String permissionOrPower) {
-        return PERMISSIONS.getOrDefault(permissionOrPower, permissionOrPower);
+        return com.ash.drishtiplatform.framework.server.items.ItemPowers.powerOf(permissionOrPower);
     }
 
     /** True when the caller holds the power (an administrator holds them all); no failure when not. */

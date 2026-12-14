@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.items;
 
+import com.ash.drishtiplatform.framework.server.analytics.items.ProductItemKinds;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Dirs;
@@ -54,7 +55,7 @@ class ItemFolderModuleWatchTest {
             }
             return out;
         };
-        try (ItemFolder folder = new ItemFolder(site.toString(), tables.toString(), Duration.ofMillis(100), "poll")
+        try (ItemFolder folder = new ItemFolder(site.toString(), tables.toString(), Duration.ofMillis(100), "poll").withKinds(ProductItemKinds.all())
                 .withModuleDirs(kind -> "bi".equals(kind) ? List.of(module) : List.of())
                 .withResolution(scan, Map.of("bi", new Dirs(site, null), "tables", new Dirs(tables, null)))) {
             folder.start();

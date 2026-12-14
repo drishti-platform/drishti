@@ -16,10 +16,11 @@
   </parent>
   <artifactId>drishti-cap-analytics-items</artifactId>
   <name>drishti-cap-analytics-items</name>
-  <description>Capability analytics-items: the platform item store and what hangs on it: the packages items, analytics.items, dist, reports, alerts, compute, calc, tables of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, model, analytics-host, cluster, collab, lake-access, module-host, rachana-host, live-tables</description>
+  <description>Capability analytics-items: the platform item store and what hangs on it: the packages items, analytics.items, dist, reports, alerts, compute, calc, tables of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, items, model, analytics-host, cluster, collab, lake-access, module-host, rachana-host, live-tables</description>
   <dependencies>
     <!-- capabilities below -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-items</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-model</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-analytics-host</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-cluster</artifactId><version>${project.version}</version></dependency>

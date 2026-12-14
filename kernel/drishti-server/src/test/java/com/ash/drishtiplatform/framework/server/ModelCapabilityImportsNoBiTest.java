@@ -33,18 +33,19 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The model capability ({@code capabilities/drishti-cap-model}, i10 W4) imports no BI: of the packages under {@code …server} it owns {@code server.model} (mq, layer, dataset,
- * expr) and names neither the item store ({@code server.items}) nor the analytics host and items ({@code server.analytics}), whether by {@code import} or by full name in the code.
- * What it needs of them (the item store, the report grammar, where a bound question runs, the engine's plan check) comes through its ports ({@code ModelItems},
- * {@code ReportModels}, {@code ModelRuntime}, {@code QueryPlanCheck}); the item store and analytics implement them. A source scanner, like {@code CapabilityDependencyGuardTest}: it needs no build output.
+ * expr) and names the analytics host and items ({@code server.analytics}) never, whether by {@code import} or by full name in the code; of the item store it names only what the
+ * items capability ({@code server.items}, A1 S7) offers it to register with (the kinds, the rules port, the YAML message). What it needs of the rest (the stored items, the report
+ * grammar, where a bound question runs, the engine's plan check) comes through its ports ({@code ModelItems},
+ * {@code ReportModels}, {@code ModelRuntime}, {@code QueryPlanCheck}); analytics implements them. A source scanner, like {@code CapabilityDependencyGuardTest}: it needs no build output.
  */
 @Tag("kernel")
 class ModelCapabilityImportsNoBiTest {
 
-    /** The packages the model capability may not name: the item store ({@code server.items}) and the analytics host and items ({@code server.analytics}). */
-    private static final Pattern FORBIDDEN = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server\\.(items|analytics)\\b");
+    /** The packages the model capability may not name: the analytics host and items ({@code server.analytics}). */
+    private static final Pattern FORBIDDEN = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server\\.(analytics)\\b");
 
     @Test
-    void theModelCapabilityNamesNeitherTheItemStoreNorTheAnalyticsPackages() throws IOException {
+    void theModelCapabilityNamesNoAnalyticsPackage() throws IOException {
         Path root = Path.of(TestRoots.repo(), "capabilities", "drishti-cap-model", "src", "main", "java");
         List<String> problems = new ArrayList<>();
         int files = 0;
@@ -69,7 +70,7 @@ class ModelCapabilityImportsNoBiTest {
     void theModelCapabilityNamesNoOtherServerPackageThanItsModulesOffer() throws IOException {
         Path root = Path.of(TestRoots.repo(), "capabilities", "drishti-cap-model", "src", "main", "java");
         Pattern any = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server\\.([a-z]\\w*)\\.");
-        Set<String> allowed = Set.of("model", "security", "data");                      // entitlements and lake-access (capability-modules.yaml: model depends on them)
+        Set<String> allowed = Set.of("model", "security", "data", "items");               // entitlements, items and lake-access (capability-modules.yaml: model depends on them)
         List<String> problems = new ArrayList<>();
         try (Stream<Path> s = Files.walk(root)) {
             for (Path f : s.filter(p -> p.toString().endsWith(".java")).sorted().toList()) {

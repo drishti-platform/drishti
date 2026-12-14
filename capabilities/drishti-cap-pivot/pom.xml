@@ -16,10 +16,11 @@
   </parent>
   <artifactId>drishti-cap-pivot</artifactId>
   <name>drishti-cap-pivot</name>
-  <description>Capability pivot: the pivot doors and Arrow Flight: the packages pivot, flight of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, model, analytics-host, cluster, links, lake-access, module-host, rachana-host, live-tables, bi</description>
+  <description>Capability pivot: the pivot doors and Arrow Flight: the packages pivot, flight of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, items, model, analytics-host, cluster, links, lake-access, module-host, rachana-host, live-tables, bi</description>
   <dependencies>
     <!-- capabilities below -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-items</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-model</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-analytics-host</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-cluster</artifactId><version>${project.version}</version></dependency>

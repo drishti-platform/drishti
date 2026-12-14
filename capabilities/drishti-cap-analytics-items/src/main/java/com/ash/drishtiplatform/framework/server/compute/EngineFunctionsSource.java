@@ -71,7 +71,7 @@ public final class EngineFunctionsSource implements FunctionSource {
         return b.declared();
     }
 
-    private record Sig(List<String> params, String result) {
+    record Sig(List<String> params, String result) {
     }
 
     /** The parameter and result words of a JVM method descriptor such as {@code (Lcom/x/RowSet;D)D}. */

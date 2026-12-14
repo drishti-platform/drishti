@@ -901,6 +901,7 @@ prefix.
   workers as a site's pool: one implementation); its workers' path is the SDK, that folder and the module's `python:` `path:` folders, so
   modules cannot clash. The reactive connector and compute requests name the pool. On unload the pool is withdrawn (`PYTHON_ITEM`, step 4)
   and the folder removed (`PYTHON_PATH`, step 7). A module whose `compute` part is not placed on a node gets no pool there.
+- **Pack functions.** A pack's `python:` key may also declare `functions` (with `requires` and `version-range`): Python functions in package folders under the pack's `python/`, callable through the function catalogue (`docs/architecture/FUNCTION_CATALOGUE.md`, Sutra `call(...)`). They run in derived pools `fn-<pack>-<pool>`; the manifest keys are in the Python runtime guide of the engines repository (`python/README.md`).
 - **No network, no pip at install time.** A module vendors its dependencies as pure-Python wheels (`py3-none-any`) in its wheels folder and
   lists them in `python.requires`; the verifier (V2) and conformance check C9 refuse a requirement without its wheel, a native or
   compiled file in the Python folders or a wheel, and an entry point without its module and class.

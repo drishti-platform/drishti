@@ -164,9 +164,11 @@
          add-opens java.base/java.nio for its memory module (see drishti-flight and the server launch flags) -->
     <arrow.version>19.0.0</arrow.version>
     <!-- BLAS (HIGH_PERFORMANCE_NATIVE.md section 6): JavaCPP's OpenBLAS preset, the library bundled per platform; only the linux-x86_64 and
-         windows-x86_64 classifiers (never openblas-platform, which brings every platform); only compute.linalg.NativeBlas names it -->
+         windows-x86_64 classifiers (never openblas-platform, which brings every platform); only drishti-math's math-native-openblas names it (it brings the same libraries; they are pinned here so one version serves the whole server) -->
     <javacpp.version>1.5.10</javacpp.version>
     <openblas.version>0.3.26-${javacpp.version}</openblas.version>
+    <!-- drishti-math: the BLAS seam and the native OpenBLAS (M4). Exact pin, one property. A local SNAPSHOT until its release: at the drishti-math 0.2.0 tag set this to 0.2.0 -->
+    <drishti.math.version>0.1.0-SNAPSHOT</drishti.math.version>
     <!-- test classes run in this many parallel JVM forks per module (each fork reused for many classes); -Ddrishti.test.forks=1
          runs them serially. Fixed scratch paths in a module's surefire configuration carry ${surefire.forkNumber} -->
     <drishti.test.forks>4</drishti.test.forks>
@@ -255,6 +257,8 @@
       <!-- Redis: Lettuce on Netty 4.1 (the line Spring Boot 3.5 manages); zstd for compressed documents and columns -->
       <dependency><groupId>io.lettuce</groupId><artifactId>lettuce-core</artifactId><version>${lettuce.version}</version></dependency>
       <dependency><groupId>com.github.luben</groupId><artifactId>zstd-jni</artifactId><version>${zstd-jni.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-core</artifactId><version>${drishti.math.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-native-openblas</artifactId><version>${drishti.math.version}</version></dependency>
       <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><version>${javacpp.version}</version></dependency>
       <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><version>${javacpp.version}</version><classifier>linux-x86_64</classifier></dependency>
       <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><version>${javacpp.version}</version><classifier>windows-x86_64</classifier></dependency>

@@ -204,12 +204,11 @@ class ArchitectureRulesTest {
             .allowEmptyShould(true);
 
     /**
-     * The native BLAS binding is named in one class (HIGH_PERFORMANCE_NATIVE.md section 6.3): every caller uses LinearAlgebra, so the binding
-     * can change there alone and nothing else can reach native code around GuardedBlas's checks.
+     * The native BLAS binding is drishti-math's alone (HIGH_PERFORMANCE_NATIVE.md section 6.3): every caller uses its ArrayBlas seam, so the binding
+     * can change there alone and nothing here can reach native code around its guards.
      */
     @ArchTest
-    static final ArchRule onlyNativeBlasNamesTheBinding = noClasses()
-            .that().doNotHaveFullyQualifiedName("com.ash.drishtiplatform.framework.compute.linalg.NativeBlas")
+    static final ArchRule onlyDrishtiMathNamesTheNativeBinding = noClasses()
             .should().dependOnClassesThat().resideInAnyPackage("org.bytedeco..", "dev.ludovic.netlib..");
 
     @ArchTest

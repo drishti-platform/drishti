@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.compute.linalg;
 
+import com.ash.drishtiplatform.math.spi.ArrayBlas;
+import com.ash.drishtiplatform.math.spi.DrishtiMath;
+import com.ash.drishtiplatform.math.spi.NativeInfo;
+import com.ash.drishtiplatform.math.spi.OpenBlasProvider;
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,7 +29,7 @@ import java.util.Random;
 
 /**
  * The child process that proves the bundled OpenBLAS before the server binds it (MK-7; HIGH_PERFORMANCE_NATIVE.md): it loads the library with
- * the server's settings, runs {@link GuardedBlas#selfTest()} (inside the binding) and one 200 x 200 product against {@link JavaBlas} to 1e-12,
+ * the server's settings, asks drishti-math to bind it (its start-up self-test against Java runs inside) and runs one 200 x 200 product against the Java kernels to 1e-12,
  * and prints {@code OK <version>}. A fault of the library ends this process, not the server. Exit codes: 0 passed, 2 the library did not
  * load or fail its self-test (the words are printed), 3 a wrong answer.
  *
@@ -38,17 +42,25 @@ public final class BlasProbe {
     public static void main(String[] args) {
         try {
             Blas.Settings st = new Blas.Settings(Blas.Mode.AUTO, Path.of(args[0]), Long.parseLong(args[1]), Long.parseLong(args[2]));
-            Blas.Binding b = Blas.select(st);
-            if (b.guard() == null) {
-                System.out.println("FAILED " + b.status().reason());
+            Blas.prepare(st);
+            DrishtiMath.setMode(DrishtiMath.Mode.AUTO);
+            ArrayBlas la = DrishtiMath.arrayBlas();
+            NativeInfo n = null;
+            for (NativeInfo i : DrishtiMath.natives()) {
+                if ("openblas".equals(i.name())) {
+                    n = i;
+                }
+            }
+            if (!la.isNative() || n == null) {
+                System.out.println("FAILED " + (n == null ? "no native provider is installed" : n.reason()));
                 System.exit(2);
             }
-            String wrong = product(b.la());
+            String wrong = product(la);
             if (wrong != null) {
                 System.out.println("WRONG " + wrong);
                 System.exit(3);
             }
-            System.out.println("OK " + b.status().version());
+            System.out.println("OK " + n.version());
             System.exit(0);
         } catch (RuntimeException | LinkageError e) {
             System.out.println("FAILED " + e);
@@ -57,7 +69,7 @@ public final class BlasProbe {
     }
 
     /** One 200 x 200 product on {@code la} against Java to a relative 1e-12; null when equal, else the words. */
-    static String product(LinearAlgebra la) {
+    static String product(ArrayBlas la) {
         int n = 200;
         Random r = new Random(7);
         double[] a = new double[n * n];
@@ -69,7 +81,7 @@ public final class BlasProbe {
         double[] x = new double[n * n];
         double[] y = new double[n * n];
         la.dgemm(false, false, n, n, n, 1.0, a, 0, n, b, 0, n, 0.0, x, 0, n);
-        JavaBlas.INSTANCE.dgemm(false, false, n, n, n, 1.0, a, 0, n, b, 0, n, 0.0, y, 0, n);
+        DrishtiMath.javaArrayBlas().dgemm(false, false, n, n, n, 1.0, a, 0, n, b, 0, n, 0.0, y, 0, n);
         for (int i = 0; i < x.length; i++) {
             double scale = Math.max(1.0, Math.abs(y[i]));
             if (Math.abs(x[i] - y[i]) > 1e-12 * scale) {
@@ -84,12 +96,12 @@ public final class BlasProbe {
      * the JVM's {@code java.vm.version} and the threads per call. A change of any is a new key: the library is checked again.
      */
     public static String key(Blas.Settings st) {
-        return key(st, NativeBlas.libraryHash());
+        return key(st, OpenBlasProvider.bundledLibraryHash());
     }
 
     /** {@link #key(Blas.Settings)} for a library file of the given content hash (a test changes the content). */
     public static String key(Blas.Settings st, String libraryHash) {
-        String text = String.join("|", String.valueOf(NativeBlas.bundledVersion()), libraryHash, cpu(),
+        String text = String.join("|", String.valueOf(OpenBlasProvider.bundledVersion()), libraryHash, cpu(),
                 System.getProperty("java.vm.version", ""), "threads=1", "call=" + st.maxCallBytes());
         return Hashes.sha256Hex(text).substring(0, 32);
     }
@@ -115,6 +127,6 @@ public final class BlasProbe {
 
     /** True where a native build is bundled (64-bit Linux or Windows on x86-64): elsewhere nothing is tried, so nothing is probed. */
     public static boolean supported() {
-        return NativeBlas.unsupported(System.getProperty("os.name", ""), System.getProperty("os.arch", ""), System.getProperty("sun.arch.data.model")) == null;
+        return OpenBlasProvider.platformBundled();
     }
 }

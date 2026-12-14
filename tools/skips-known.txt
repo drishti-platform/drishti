@@ -7,3 +7,4 @@ drishti-console/tests/test_arrow_bench_bi_browser.py	the Arrow benchmark runs on
 drishti-console/tests/test_page_shadow_ratchet.py	the drill's gate sets DRISHTI_TEST_DRILL_GATE=1	lead: runs in the gate leg only
 drishti-console/tests/test_page_capture_extra_browser.py	a capture run: DRISHTI_TEST_PAGE_CAPTURE_DIR	lead: screenshots on request only
 drishti-console/tests/test_embed_frameworks_browser.py	the framework builds are not fetched	lead: needs docs/guides/examples/embed/fetch-vendor.sh (network); to be decided in B1
+drishti-console/tests/test_snapshots_admin_browser.py	the admin goldens are drawn with the rupaka module installed	lead: needs APP_TEST_RUPAKA; runs in the ON leg (drill/legs/on.sh, on its own); E-pristine has no rupaka console part, so it skips there

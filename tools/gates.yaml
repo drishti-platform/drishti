@@ -77,7 +77,7 @@ batch:
     heavy: slot
 exempt:
   - path: tools/docs/generate.py
-    reason: the runner itself: docs-generate calls it (drishti.py docs generate --check)
+    reason: "the runner itself: docs-generate calls it (drishti.py docs generate --check)"
   - path: tools/docs/*.py
     listed_in: tools/docs/generate.py
     reason: run by docs-generate (drishti.py docs generate --check runs every GENERATORS entry); the guard checks the list names the file

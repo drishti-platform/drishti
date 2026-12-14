@@ -62,7 +62,7 @@ class NoBiProductInKernelGuardTest {
 
     /** The item store itself, in its own capability {@code drishti-cap-items} (package {@code …server.items}; A1 S7): a named list, ratchet: only ever shorter. */
     private static final Set<String> CAP_ITEMS_CEILING = Set.of("ItemService", "ItemAccess", "ItemFolder", "ItemTitles", "ItemProperties", "ItemGovProperties", "ItemReaderView", "ItemHooks",
-            "ItemKinds", "ItemRules", "ItemNotifier", "ItemPowers", "YamlErrors");
+            "ItemKinds", "ItemRules", "ItemNotifier");
 
     private static Path repo() {
         return Path.of(TestRoots.repo());
@@ -156,6 +156,6 @@ class NoBiProductInKernelGuardTest {
         }
         assertThat(extra).as("a class in the BI packages that is not the item store (the list only shrinks)").isEmpty();
         assertThat(ITEM_STORE_CEILING.size()).as("ratchet: the item store wiring ceiling").isLessThanOrEqualTo(9);
-        assertThat(CAP_ITEMS_CEILING.size()).as("ratchet: the item store capability ceiling").isLessThanOrEqualTo(13);
+        assertThat(CAP_ITEMS_CEILING.size()).as("ratchet: the item store capability ceiling").isLessThanOrEqualTo(11);
     }
 }

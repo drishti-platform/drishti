@@ -23,11 +23,15 @@ public final class ModelItemKinds {
     private ModelItemKinds() {
     }
 
-    /** Registers dataset, model and table. */
+    /** Registers dataset and model (the first of the kinds' order; the table follows the product's kinds: {@link #registerTable}). */
     public static ItemKinds register(ItemKinds kinds) {
         return kinds
                 .register(ItemKinds.DATASET, null, null, ItemKinds.DATA, ItemKinds.TITLED, ItemKinds.TESTED)
-                .register(ItemKinds.MODEL, null, ".model.yaml", ItemKinds.TITLED, ItemKinds.TESTED, ItemKinds.LAYER)
-                .register(ItemKinds.TABLE, null, ".table.yaml", ItemKinds.DATA, ItemKinds.TESTED, ItemKinds.LAYER);
+                .register(ItemKinds.MODEL, null, ".model.yaml", ItemKinds.TITLED, ItemKinds.TESTED, ItemKinds.LAYER);
+    }
+
+    /** Registers table: last in the order the kinds are listed in (the order of the i10b release). */
+    public static ItemKinds registerTable(ItemKinds kinds) {
+        return kinds.register(ItemKinds.TABLE, null, ".table.yaml", ItemKinds.DATA, ItemKinds.TESTED, ItemKinds.LAYER);
     }
 }

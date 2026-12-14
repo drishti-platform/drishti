@@ -40,6 +40,14 @@ public final class ItemKinds {
     public static final String PYTHON = "python";
     public static final String THEME = "theme";
 
+    /** The tag of sample content, hidden from business users. */
+    public static final String SAMPLE_TAG = "sample";
+
+    /** True for an item that comes from a file (its id starts {@code file:}): shipped by a module or the site, read-only. */
+    public static boolean isShipped(String id) {
+        return id != null && id.startsWith("file:");
+    }
+
     /** Roles of a kind. */
     public static final String DATA = "data";
     public static final String TITLED = "titled";

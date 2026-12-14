@@ -27,11 +27,11 @@ import java.util.Optional;
 public interface ModelItems {
 
     /** The tag a shipped file with {@code sample: true} carries; the sample-visibility setting hides tagged items from those who may not see samples. */
-    String SAMPLE_TAG = com.ash.drishtiplatform.framework.server.items.ItemFolder.SAMPLE_TAG;
+    String SAMPLE_TAG = com.ash.drishtiplatform.framework.server.items.ItemKinds.SAMPLE_TAG;
 
     /** True for an item shipped as a file (its id starts {@code file:}). */
     static boolean isShipped(String id) {
-        return com.ash.drishtiplatform.framework.server.items.ItemFolder.isShipped(id);
+        return com.ash.drishtiplatform.framework.server.items.ItemKinds.isShipped(id);
     }
 
     /** Every published dataset and table, whoever may read it (no caller): what a data-load signal concerns. */

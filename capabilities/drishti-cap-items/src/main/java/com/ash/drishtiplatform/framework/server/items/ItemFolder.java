@@ -56,7 +56,7 @@ public final class ItemFolder implements AutoCloseable {
     /** The id of the virtual workspace that holds the folder's items. */
     public static final String WORKSPACE = "shipped";
     /** The tag a shipped file with {@code sample: true} carries; the sample-visibility setting hides tagged items from those who may not see samples. */
-    public static final String SAMPLE_TAG = "sample";
+    public static final String SAMPLE_TAG = ItemKinds.SAMPLE_TAG;
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
     private ItemKinds kinds = new ItemKinds();
     /** BI's old folders of dataset and model files: a file there is refused with the migration's command (docs/architecture/ARCHITECTURE.md §28 Q18). */
@@ -188,6 +188,9 @@ public final class ItemFolder implements AutoCloseable {
 
     /** Reads the folder once and starts watching it (unless {@code watch: off}). */
     public void start() {
+        if (kinds.names().isEmpty()) {
+            throw new IllegalStateException("the item folder has no kinds: call withKinds(...) before start(), or it reads nothing");
+        }
         reload();
         if (!"off".equals(watchMode) && watcher == null) {
             DirectoryWatcher w = new DirectoryWatcher(dir, watchMode, Math.max(50, refresh.toMillis()), this::reload, "drishti-bi-watch");
@@ -319,7 +322,7 @@ public final class ItemFolder implements AutoCloseable {
     private static final String BI_MODULE = "rupaka";
 
     public static boolean isShipped(String id) {
-        return id != null && id.startsWith("file:");
+        return ItemKinds.isShipped(id);
     }
 
     /** Looks at the folder now: adds, changes and removes what the files say. One pass at a time; a pass already running makes this a no-op. */

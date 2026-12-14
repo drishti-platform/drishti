@@ -31,7 +31,6 @@ import com.ash.drishtiplatform.framework.server.items.ItemKinds;
 import com.ash.drishtiplatform.framework.server.items.ItemProperties;
 import com.ash.drishtiplatform.framework.server.items.ItemRules;
 import com.ash.drishtiplatform.framework.server.items.ItemService;
-import com.ash.drishtiplatform.framework.server.model.ModelItemKinds;
 import com.ash.drishtiplatform.framework.server.model.ModelItemRules;
 import com.ash.drishtiplatform.framework.server.model.mq.ModelItems;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
@@ -101,7 +100,7 @@ public class BiConfiguration {
     /** The kinds of item: the model layer's (dataset, model, table), then the Analytics product's (report, board, notebook, python, theme and the folders their files come from). */
     @Bean
     public ItemKinds itemKinds() {
-        return ProductItemKinds.register(ModelItemKinds.register(new ItemKinds()));
+        return ProductItemKinds.all();
     }
 
     /** The rules of the model layer's kinds, for the item store. */

@@ -41,8 +41,8 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class ModelCapabilityImportsNoBiTest {
 
-    /** The packages the model capability may not name: the analytics host and items ({@code server.analytics}) and every type of {@code server.items} but ItemKinds, ItemRules, YamlErrors and ItemFolder (the two shipped-file constants of ModelItems). */
-    private static final Pattern FORBIDDEN = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server\\.(analytics\\b|items\\.(?!(ItemKinds|ItemRules|YamlErrors|ItemFolder)\\b))");
+    /** The packages the model capability may not name: the analytics host and items ({@code server.analytics}) and every type of {@code server.items} but ItemKinds and ItemRules. */
+    private static final Pattern FORBIDDEN = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server\\.(analytics\\b|items\\.(?!(ItemKinds|ItemRules)\\b))");
 
     @Test
     void theModelCapabilityNamesNoAnalyticsPackage() throws IOException {

@@ -33,8 +33,8 @@ public final class ProductItemKinds {
                 .register(ItemKinds.THEME, "themes", null, ItemKinds.TITLED);
     }
 
-    /** Every kind: the model layer's, then the product's (what a server has when both are on). */
+    /** Every kind, in the order of the i10b release: dataset, model, the product's, then table (what a server has when both are on). */
     public static ItemKinds all() {
-        return register(com.ash.drishtiplatform.framework.server.model.ModelItemKinds.register(new ItemKinds()));
+        return com.ash.drishtiplatform.framework.server.model.ModelItemKinds.registerTable(register(com.ash.drishtiplatform.framework.server.model.ModelItemKinds.register(new ItemKinds())));
     }
 }

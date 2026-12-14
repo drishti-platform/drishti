@@ -24,20 +24,20 @@ import com.ash.drishtiplatform.api.kernel.security.Principal;
 public interface AnalyticsAccess {
 
     /** Open Analytics and published content. */
-    String BI = com.ash.drishtiplatform.framework.server.items.ItemPowers.BI;
+    String BI = com.ash.drishtiplatform.framework.server.items.ItemAccess.BI;
     /** Author content, publish. */
-    String AUTHOR = com.ash.drishtiplatform.framework.server.items.ItemPowers.AUTHOR;
+    String AUTHOR = com.ash.drishtiplatform.framework.server.items.ItemAccess.AUTHOR;
     /** Certify. */
-    String STEWARD = com.ash.drishtiplatform.framework.server.items.ItemPowers.STEWARD;
+    String STEWARD = com.ash.drishtiplatform.framework.server.items.ItemAccess.STEWARD;
     /** Administer: holds every other power. */
-    String ADMIN = com.ash.drishtiplatform.framework.server.items.ItemPowers.ADMIN;
+    String ADMIN = com.ash.drishtiplatform.framework.server.items.ItemAccess.ADMIN;
 
     /** The platform permissions the powers are known by on every site (rupaka on or off); the roles keep storing the powers under the names above (no migration). */
-    java.util.Map<String, String> PERMISSIONS = com.ash.drishtiplatform.framework.server.items.ItemPowers.PERMISSIONS;
+    java.util.Map<String, String> PERMISSIONS = com.ash.drishtiplatform.framework.server.items.ItemAccess.PERMISSIONS;
 
     /** The stored power a permission name stands for (a power name stands for itself). */
     static String powerOf(String permissionOrPower) {
-        return com.ash.drishtiplatform.framework.server.items.ItemPowers.powerOf(permissionOrPower);
+        return com.ash.drishtiplatform.framework.server.items.ItemAccess.powerOf(permissionOrPower);
     }
 
     /** True when the caller holds the power (an administrator holds them all); no failure when not. */

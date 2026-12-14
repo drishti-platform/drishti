@@ -1085,7 +1085,7 @@ Which definition wins (the file, then the pack's or module's template) is
 | in DuckDB | `duckdb` | a dataset in one embedded file, one machine | [duckdb](../../plugins/drishti-plugin-duckdb/README.md) |
 | in MongoDB | `mongodb` | a document per entity per day, read as columns | [mongodb](../../plugins/drishti-plugin-mongodb/README.md) |
 | in Redis | `redis` | a million rows a day in memory, TTL retention | [redis](../../plugins/drishti-plugin-redis/README.md) |
-| in Aerospike | `aerospike` | a million rows a day for years | [aerospike](../../plugins/drishti-plugin-aerospike/README.md) |
+| in Aerospike | `aerospike` (a lake) | recent days with key reads, written by the Lake loader | [lake guide, section 2.9](DATA_LAKE_GUIDE.md) |
 | in Apache Cassandra, ScyllaDB, DataStax Astra or Amazon Keyspaces | `cassandra` | a partition per business day; a day appears whole or not at all | [cassandra](../../plugins/drishti-plugin-cassandra/README.md) |
 | JSON objects in a bucket (S3, MinIO, Ceph) | `s3` | documents another system writes, one per entity; no reverse lookups | [s3](../../plugins/drishti-plugin-s3/README.md) |
 | behind an in-house HTTP/JSON API | `rest` | one GET per entity, the owner's current answer; no search, undated | [rest](../../docs/connectors/types/rest/README.md) |
@@ -2308,7 +2308,7 @@ Every setting of this part, with its type, default, environment variable, meanin
 | PostgreSQL / any JDBC ([POSTGRES_CONNECTOR.md](../../plugins/drishti-plugin-jdbc/README.md#connection-pool)) | JDBC connections, opened on first use | all settings above; the loader takes `--pool-size` |
 | MongoDB ([MONGODB_CONNECTOR.md](../../plugins/drishti-plugin-mongodb/README.md#connection-pool)) | the driver's pool (`maxPoolSize`, `minPoolSize`, `maxWaitTime`) | the statement timeout is the socket read timeout |
 | Redis ([REDIS_CONNECTOR.md](../../plugins/drishti-plugin-redis/README.md#connection-pool)) | Lettuce connections, each multiplexed | another is opened only when the open ones are busy (`pool-pipeline-depth`); `pool-max-lifetime` and `pool-connection-timeout` do not apply |
-| Aerospike ([AEROSPIKE_CONNECTOR.md](../../plugins/drishti-plugin-aerospike/README.md#connection-pool)) | the client's pool **per node** | `pool-size` is per node; `pool-connection-timeout` and `pool-max-lifetime` do not apply; borrows are not timed |
+| Aerospike ([lake guide, section 2.9](DATA_LAKE_GUIDE.md)) | the client's pool **per node**, one client per cluster | the lake file's `database:` block; borrows are not timed |
 | The identity database on PostgreSQL | a Hikari pool (`drishti.identity.database-pool-size`, else the site default) | leak detection is Hikari's |
 | **SQLite** (the default identity database) and **DuckDB** | **not pooled** | see below |
 
@@ -2422,7 +2422,7 @@ Every connector with a network client reads these settings. This is what each do
 | [PostgreSQL](../../plugins/drishti-plugin-jdbc/README.md#security-tls-and-credentials) (`jdbc:postgresql:`) | `tls.enabled` | yes (also the log-in, `cert` in `pg_hba.conf`) | yes | yes (`sslmode=require`) | yes | PostgreSQL 18 in Docker, `ssl=on` |
 | [AI providers](ADMIN_GUIDE.md#271119-tls-the-same-block-as-the-connectors) (every `type:` in `config/ai`, the console's AI and MCP clients) | `https://` `base-url` | yes | yes (the console: `TLSv1.2` / `TLSv1.3`, OpenSSL cipher names; Bedrock: no) | yes (Bedrock: **refused**) | yes (`GET /api/v1/admin/ai`) | fake HTTPS servers with a test CA, mutual TLS and a CONNECT proxy tunnel, in Java and Python; the console reads PEM and PKCS12, not JKS |
 | other JDBC drivers | not mapped: the driver's own options in the URL | | | | | documented only |
-| [Aerospike](../../plugins/drishti-plugin-aerospike/README.md#security) | `tls.enabled` | yes (also the log-in, `auth-mode: pki`) | yes | yes (no TLS name is given) | yes | unit tests of the wiring; the live check is a manual procedure (the server's TLS is Enterprise Edition) |
+| [Aerospike](DATA_LAKE_GUIDE.md) (the lake file's `database:` block) | `tls.enabled` | yes (also the log-in, `auth-mode: pki`) | yes | yes (no TLS name is given) | yes | unit tests of the wiring; the live check is a manual procedure (the server's TLS is Enterprise Edition) |
 | [Cassandra](../../plugins/drishti-plugin-cassandra/README.md#security) (also ScyllaDB; Astra: its bundle) | `tls.enabled` | yes | yes | yes | yes | Cassandra 5 in Docker, `client_encryption_options` with `require_client_auth: true` |
 | [Delta](../../plugins/drishti-plugin-delta/README.md#security-tls-and-credentials) | `https://` `s3.endpoint` | yes | yes | yes | yes | an HTTPS stand-in S3 in the test process |
 | [Iceberg](../../plugins/drishti-plugin-iceberg/README.md#security-tls-and-credentials) (REST catalog's object store) | `https://` `s3.endpoint` | yes | checked, not narrowed | **refused** | yes | an HTTPS stand-in S3 in the test process; refused with `catalog: hadoop` |

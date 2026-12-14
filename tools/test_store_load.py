@@ -62,7 +62,7 @@ def loader_args(step):
 
 def test_every_loader_is_a_main_class_of_the_server_jar_through_javacmd():
     for store, s in SL.STORES.items():
-        if store in ("delta", "iceberg", "postgres"):      # written by Python and Drishti Lake's one loader (test below)
+        if store in ("delta", "iceberg", "postgres", "aerospike"):      # written by Python and Drishti Lake's one loader (test below)
             continue
         _, steps = plan(store, trades=5, env={"DRISHTI_LOADER_HEAP": "3g"})
         for j in javas(steps):
@@ -83,7 +83,7 @@ def gen_name(step):
 
 def test_every_store_loads_one_demo_tar_of_the_installed_modules_in_one_run():
     for store in SL.STORES:
-        if store in ("delta", "iceberg", "postgres"):
+        if store in ("delta", "iceberg", "postgres", "aerospike"):
             continue
         rows, steps = plan(store, trades=3, days=2)
         assert rows == DATA / "build" / "loader-rows"
@@ -139,10 +139,24 @@ def test_postgres_is_written_by_the_one_loader_into_a_lake_schema():
         SL.targets("postgres", ["jdbc:postgresql://h/d"], DATA, {}, Path("/"))
 
 
+def test_aerospike_is_written_by_the_one_loader_into_a_lake_namespace():
+    rows, steps = plan("aerospike", ["aerospike://as:3100/risk"], trades=3, days=1,
+                       extra=["--user", "loader", "--password-env=AS_PASS", "--set", "tls.enabled=true", "--set", "accept-ap-risk=true"])
+    assert [gen_name(s) for s in steps] == ["demo_rows.py", "load_rows.py"] and not javas(steps)
+    load = steps[1]
+    assert load[load.index("--format") + 1] == "aerospike" and load[load.index("--root") + 1] == "aerospike://as:3100/risk"
+    assert [load[i + 1] for i, w in enumerate(load) if w == "--iceberg-set"] == ["user=loader", "password-env=AS_PASS", "tls.enabled=true", "accept-ap-risk=true"]
+    assert load[load.index("--work") + 1] == str(DATA / "build" / "aerospike-work")
+    with pytest.raises(SL.LoadError, match="unknown option --ttl-days for --store aerospike"):
+        plan("aerospike", extra=["--ttl-days", "4"])           # a record never expires: retention is the one way a row leaves
+    with pytest.raises(SL.LoadError, match="takes the lake's root aerospike://"):
+        SL.targets("aerospike", ["localhost:3000"], DATA, {}, Path("/"))
+
+
 def test_the_targets_and_their_defaults():
     def targets(store, given=(), env=None):
         _, steps = plan(store, given, env=env)
-        if store in ("iceberg", "postgres"):
+        if store in ("iceberg", "postgres", "aerospike"):
             return [steps[-1][steps[-1].index("--root") + 1]]
         return loader_args(javas(steps)[0])[1:1 + len(SL.STORES[store].targets)]
     assert targets("files") == [str(DATA / "files")]
@@ -154,7 +168,8 @@ def test_the_targets_and_their_defaults():
     assert targets("mongodb") == ["mongodb://localhost:27017", "drishti"]
     assert targets("mongodb", ["mongodb://m:1"]) == ["mongodb://m:1", "drishti"]
     assert targets("redis") == ["redis://localhost:6379"]
-    assert targets("aerospike") == ["localhost:3000", "test"]
+    assert targets("aerospike") == ["aerospike://localhost:3000/test"]
+    assert targets("aerospike", env={"DRISHTI_AEROSPIKE_ROOT": "aerospike://as:3100/risk"}) == ["aerospike://as:3100/risk"]
     assert targets("cassandra") == ["localhost:9042", "datacenter1"]
 
 
@@ -190,7 +205,7 @@ def test_options_are_checked_against_the_store():
 
 def test_the_date_and_retention_guards_reach_every_java_loader():
     for store, s in SL.STORES.items():
-        if store not in ("delta", "iceberg", "postgres"):   # iceberg, postgres: Drishti Lake's loader keeps its own date rule
+        if store not in ("delta", "iceberg", "postgres", "aerospike"):   # iceberg, postgres: Drishti Lake's loader keeps its own date rule
             assert {"--future-days", "--zone"} <= set(s.valued), store
             if store not in ("files", "aerospike"):
                 assert "--max-drop-share" in s.valued and "--force-drop" in s.flags, store
@@ -222,7 +237,7 @@ def ran(monkeypatch, tmp_path):
 
 def test_a_run_uses_one_data_folder_and_removes_its_input(ran):
     fake, data = ran
-    assert SL.run("aerospike", [], 3, 1, ["--ttl-days", "30"]) == 0
+    assert SL.run("mongodb", [], 3, 1, ["--ttl-days", "30"]) == 0
     assert len(fake.calls) == 2
     assert all(env["DRISHTI_DATA_DIR"] == str(data) for _, env in fake.calls)
     assert not (data / "build" / "loader-rows").exists()

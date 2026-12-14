@@ -106,8 +106,9 @@ Each file needs what its plugin expects; the detail is in the plugin's README (`
 - **ActiveMQ, RabbitMQ** (`activemq-ssl.yaml`, `ops-events.yaml`, `orders-queue.yaml`, `rabbitmq-external.yaml`): queues `orders` or
   `events` whose JSON bodies are envelopes `{kind, id, doc}` (no `kind.<queue>` is set).
 - **PostgreSQL** (`postgres-tls*.yaml`): a Drishti Lake in one schema (`plugin: postgres`; the lake file's `database:` block), written by the Lake loader.
+- **Aerospike** (`aerospike-tls.yaml`): a Drishti Lake in one namespace (`plugin: aerospike`; the lake file's `database:` block), written by the Lake loader.
 - **MongoDB** (`positions-mongo.yaml`, `mongodb-x509.yaml`): the `positions` collection of database `drishti`, as its loader writes it.
-- **Redis, Aerospike, Cassandra** (`redis-tls.yaml`, `aerospike-tls.yaml`, `cassandra-tls.yaml`, `cassandra-astra.yaml`): the domain
+- **Redis, Cassandra** (`redis-tls.yaml`, `cassandra-tls.yaml`, `cassandra-astra.yaml`): the domain
   `trading` in each store's layout (Cassandra: keyspace `drishti_trading` on Astra, promoted columns from `layout.trade.columns`).
 - **Delta, Iceberg** (`customer-lake.yaml`, `delta-private-ca.yaml`, `iceberg-rest-private-ca.yaml`): a table per kind under the root,
   partitioned by business date. `iceberg-external-risk-mart.yaml` maps tables a Spark pipeline writes: `tables.<kind>` names the table,
@@ -136,7 +137,7 @@ apply` refuse a credential written in clear. There is no loader for these files:
 | File | Plugin | Kinds | What it is |
 |---|---|---|---|
 | `activemq-ssl.yaml` | `activemq` | the plugin's own | Orders from ActiveMQ over SSL |
-| `aerospike-tls.yaml` | `aerospike` | the plugin's own | Trades in Aerospike over mutual TLS |
+| `aerospike-tls.yaml` | `aerospike` | the plugin's own | Customer tables in an Aerospike lake over mutual TLS |
 | `cassandra-astra.yaml` | `cassandra` | the plugin's own | Trades in DataStax Astra |
 | `cassandra-tls.yaml` | `cassandra` | the plugin's own | Trades in Cassandra over mutual TLS |
 | `customer-lake.yaml` | `delta` | the plugin's own | Customer tables in the data lake |
@@ -179,7 +180,7 @@ apply` refuse a credential written in clear. There is no loader for these files:
 - The plugins' documents: [Kafka](../../../plugins/drishti-plugin-kafka/README.md), [ActiveMQ](../../../plugins/drishti-plugin-activemq/README.md),
   [RabbitMQ](../../../plugins/drishti-plugin-rabbitmq/README.md), [REST](../../../docs/connectors/types/rest/README.md),
   [PostgreSQL](../../../plugins/drishti-plugin-jdbc/README.md), [MongoDB](../../../plugins/drishti-plugin-mongodb/README.md),
-  [Redis](../../../plugins/drishti-plugin-redis/README.md), [Aerospike](../../../plugins/drishti-plugin-aerospike/README.md),
+  [Redis](../../../plugins/drishti-plugin-redis/README.md), [Aerospike](../../../plugins/drishti-plugin-delta/README.md),
   [Cassandra](../../../plugins/drishti-plugin-cassandra/README.md), [Delta Lake](../../../plugins/drishti-plugin-delta/README.md),
   [Iceberg](../../../plugins/drishti-plugin-iceberg/README.md), [external Iceberg](../../../plugins/drishti-plugin-iceberg-external/README.md),
   [S3](../../../plugins/drishti-plugin-s3/README.md), [news](../../../docs/connectors/types/news/README.md), [yfinance](../../../docs/connectors/types/yfinance/README.md).

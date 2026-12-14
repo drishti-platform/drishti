@@ -12,10 +12,11 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 # Example: copy to config/connectors/market-store.yaml to read the market-store data from aerospike. It replaces the
-# connector file of the same name (settings are not merged). Credentials are ${ENV_VAR} references.
+# connector file of the same name (settings are not merged).
+# The lake (the database, its schema, the login, TLS and the tables) is config/lakes.examples/aerospike/aerospike.yaml: copy it to
+# config/lakes/aerospike.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md). This file keeps only what the connector reads.
 plugin: aerospike
-description: market-store read from aerospike (the former application-aerospike.yaml profile)
+description: market-store read from aerospike (a Drishti Lake in one namespace)
 settings:
-  domain: market
-  hosts: ${DRISHTI_AEROSPIKE_HOSTS:localhost:3000}
-  namespace: ${DRISHTI_AEROSPIKE_NAMESPACE:test}
+  lake: aerospike
+  lake-tables: market.ir-curve,market.repo-curve,market.fx-spot,market.fx-forward-curve,market.fx-vol-surface,market.ir-vol-cube,market.cap-vol-surface,market.equity,market.equity-index,market.dividend-curve,market.equity-vol-surface,market.credit-curve,market.inflation-index,market.inflation-curve,market.commodity,market.commodity-curve,market.commodity-vol-surface,market.rate-fixing,market.bond,market.correlation-matrix

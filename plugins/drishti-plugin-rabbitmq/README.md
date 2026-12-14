@@ -314,7 +314,7 @@ The connector does not declare `pushes(ref)`: it ticks only entities it holds it
 - **Throughput:** one consumer thread per connector, no batching, no parallelism across its queues; split a heavy feed over several
   connectors by kind or queue.
 - **Millions of entities a day** belong in a dated store ([delta](../drishti-plugin-delta/README.md),
-  [jdbc](../drishti-plugin-jdbc/README.md), [aerospike](../drishti-plugin-aerospike/README.md)); a queue is a fine carrier for many
+  [jdbc](../drishti-plugin-jdbc/README.md), [aerospike](../../docs/guides/DATA_LAKE_GUIDE.md)); a queue is a fine carrier for many
   *changes* a day of a few thousand entities.
 
 ### History: RabbitMQ with a lake

@@ -23,6 +23,7 @@ import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.engine.source.SourcesProperties;
 import com.ash.drishtiplatform.lake.load.LakeLoad;
 import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.delta.AerospikeSourcePlugin;
 import com.ash.drishtiplatform.framework.plugin.delta.PostgresSourcePlugin;
 import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
 import com.ash.drishtiplatform.lake.tck.DbContainers;
@@ -47,7 +48,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * {@code where}, {@code set} and {@code map} on real stores (DATA_LAKE_GUIDE.md, "Several source systems"): the same rows are written to a
- * Delta table, an Iceberg table and a JSON Lines folder (and, in the containers run, a PostgreSQL lake schema), and one connector of each kind, with the same three options, reads the same
+ * Delta table, an Iceberg table and a JSON Lines folder (and, in the containers run, a PostgreSQL lake schema and an Aerospike lake namespace), and one connector of each kind, with the same three options, reads the same
  * records: a shared table split by {@code where}, a table of native names mapped by {@code map} with {@code set} stamping the system.
  */
 @Tag("kernel")
@@ -63,7 +64,7 @@ class SourceShapeParityTest {
     @TempDir
     Path tmp;
 
-    /** Writes {@code lines} as one table of the store ({@code delta}, {@code iceberg}, {@code postgres}) or as the day's JSON Lines file ({@code file}). */
+    /** Writes {@code lines} as one table of the store ({@code delta}, {@code iceberg}, {@code postgres}, {@code aerospike}) or as the day's JSON Lines file ({@code file}). */
     private void write(String store, String lake, String table, String id, List<String> lines) throws Exception {
         Path drop = Files.createDirectories(tmp.resolve("drop-" + store + "-" + table));
         Path file = drop.resolve("trade." + DAY + ".jsonl");
@@ -95,7 +96,7 @@ class SourceShapeParityTest {
         var cfg = new LinkedHashMap<String, SourcesProperties.ConnectorSettings>();
         connectors.forEach((n, s) -> cfg.put(n, new SourcesProperties.ConnectorSettings(plugin, true, List.of("trade"), s)));
         var props = new SourcesProperties(Map.of(), null, Map.of(), Duration.ofSeconds(5), null, cfg, tmp.toString(), null, null, null);
-        SourceRegistry registry = new SourceRegistry(List.of(new DeltaSourcePlugin(), new PostgresSourcePlugin(), new IcebergSourcePlugin(), new FileSourcePlugin()), props,
+        SourceRegistry registry = new SourceRegistry(List.of(new DeltaSourcePlugin(), new PostgresSourcePlugin(), new AerospikeSourcePlugin(), new IcebergSourcePlugin(), new FileSourcePlugin()), props,
                 new JsonCodec());
         registry.shapeBases(List.of(tmp));
         SourceRouter router = new SourceRouter(registry, props, Executors.newVirtualThreadPerTaskExecutor());
@@ -154,6 +155,18 @@ class SourceShapeParityTest {
         } finally {
             DrishtiLake.use(null);
         }
+    }
+
+    /** The same rows in an Aerospike lake namespace (a container of its own, removed at exit) read through the {@code aerospike} plugin answer as Delta's do. */
+    @Test
+    @Tag("containers")
+    void whereSetAndMapReadTheSameRowsFromAnAerospikeLake() throws Exception {
+        DbContainers.Endpoint e = DbContainers.aerospike();
+        String root = "aerospike://" + e.host() + ":" + e.port() + "/" + DbContainers.AEROSPIKE_NAMESPACE;
+        Map<String, Map<String, Object>> delta = loadAndRead("delta", Files.createDirectories(tmp.resolve("lake-delta")).toString());
+        Map<String, Map<String, Object>> aerospike = loadAndRead("aerospike", root);
+        assertThat(aerospike.keySet()).containsExactly("C1", "E1", "E2", "S1");
+        assertThat(aerospike).as("an Aerospike lake reads the rows Delta does").isEqualTo(delta);
     }
 
     @Test

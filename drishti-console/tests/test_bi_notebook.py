@@ -33,8 +33,9 @@ import rupaka_assets  # noqa: E402
 from core.app import create_app  # noqa: E402
 from core.config import load_settings  # noqa: E402
 from core.notebook import Limits, NotebookError, check_extracts, from_arrow, parse_notebook, promote_python, promote_transform  # noqa: E402
-sys.path.insert(0, str(CONSOLE.parent / "compute/drishti-compute" / "src" / "main" / "python"))
-from drishti_compute.items import check_source  # noqa: E402  (the compute pool's static check, parsed here: nothing runs)
+import engines_home  # noqa: E402
+engines_home.put_on_path()
+from drishti_engine_python.items import check_source  # noqa: E402  (the python engine's static check, parsed here: nothing runs)
 
 DS = "file:dataset:trades-basic"
 FIELDS = ["trade.desk", "trade.notional", "trade.mtm"]

@@ -131,10 +131,14 @@ def check_java(cfg: dict) -> list[str]:
 # ---- Python: every public function, class and method has a docstring and type hints -------------------------------------------------
 
 def surface_path(p: str) -> Path:
-    """A surface path: relative to this repository, or ``${DRISHTI_API_HOME}/...`` in the drishti-api checkout (ONE named root, tools/api_home.py)."""
+    """A surface path: relative to this repository, or ``${DRISHTI_API_HOME}/...`` in the drishti-api checkout (ONE named root, tools/api_home.py),
+    or ``${DRISHTI_ENGINES_HOME}/...`` in the drishti-platform-engines checkout (tools/engines_home.py)."""
     if p.startswith("${DRISHTI_API_HOME}"):
         import api_home
         return api_home.home() / p[len("${DRISHTI_API_HOME}"):].lstrip("/")
+    if p.startswith("${DRISHTI_ENGINES_HOME}"):
+        import engines_home
+        return engines_home.home() / p[len("${DRISHTI_ENGINES_HOME}"):].lstrip("/")
     return ROOT / p
 
 

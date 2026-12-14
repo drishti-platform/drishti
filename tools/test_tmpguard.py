@@ -63,7 +63,6 @@ TMP_NAMED_OK = {
     "tools/iceberg/fixtures.py": "the hand-run fixture generator: the short fixed warehouse path is recorded in the committed fixtures",
     "tools/loaders/common/tests/test_publicdata.py": "a path outside the checkout, never written",
     "drishti-console/tests/test_admin.py": "a reported value in a fake answer, never written",
-    "compute/drishti-compute/src/test/python/test_items.py": "the sandbox test: a render that tries to write /tmp is refused",
 }
 
 

@@ -27,6 +27,10 @@ import java.io.IOException;
  */
 public final class AerospikeSourcePlugin extends DeltaSourcePlugin {
 
+    /** The older plugin's connection settings: refused at start, so not settings of the catalogue. */
+    private static final String RETIRED_HOSTS = "hosts";
+    private static final String RETIRED_NAMESPACE = "namespace";
+
     @Override
     protected String format() {
         return "aerospike";
@@ -34,7 +38,7 @@ public final class AerospikeSourcePlugin extends DeltaSourcePlugin {
 
     @Override
     public void start(SourceContext ctx) throws IOException {
-        if (ctx.setting("lake", "").isBlank() && !(ctx.setting("hosts", "").isBlank() && ctx.setting("namespace", "").isBlank())) {
+        if (ctx.setting("lake", "").isBlank() && !(ctx.setting(RETIRED_HOSTS, "").isBlank() && ctx.setting(RETIRED_NAMESPACE, "").isBlank())) {
             throw new IllegalArgumentException("plugin: aerospike reads an Aerospike lake: give the connector lake: <name>, and put hosts and namespace in the lake file's "
                     + "database: block (config/lakes.examples/aerospike/aerospike.yaml); hosts and namespace in the connector file are no longer read");
         }

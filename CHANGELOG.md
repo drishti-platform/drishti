@@ -17,6 +17,7 @@
 
 ## Unreleased (i11)
 
+- **Aerospike is a Drishti Lake store (S5).** `plugin: aerospike` is the Delta connector's engine over an Aerospike lake (`format: aerospike`, `lake: <name>`; the cluster in the lake file's `database:` block); `plugins/drishti-plugin-aerospike`, its loader and its three-set layout are retired and the old per-connector form (`hosts`, `namespace`, no `lake:`) is refused at start in words. `tools/storeload.py --store aerospike` is the Lake loader; examples under `config/lakes.examples/aerospike/` and `config/connectors.examples/aerospike/`; connector type READMEs for `aerospike` and `postgres` under `docs/connectors/types/`. Tests: `SourceShapeParityTest` over five stores, `AerospikeSourcePluginContainerTest`, and `RouterWindowContainerTest` (Aerospike holds the recent days, Delta the rest, read entity by entity).
 - **`drishti.py gate static`: the drill's static gate in a lane.** It runs, in any checkout and with no drill environment, what `tools/drill.sh --gate` runs
   in gate-static, gate-checks and gate-docs (generated content current, every test marked static, the docs and help console tests); the drill takes its
   generated-content list from the same module (`tools/drillkit/gate_static.py`). Fixed with it, the reds the batch found: the postgres connector had no type README
@@ -11194,7 +11195,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   - **Reads:** the connector never loads a day. An id map per day finds an entity's file; one row group is read per entity; type-ahead comes from the id column.
   - **Columns:** searches, pick lists, derived kinds, impact and reverse lookups read a day's promoted columns, cached and warmed for the newest day. A search over a million trades takes 120–320 ms and is exact, no longer `partial`.
   - **Log:** statistics leave out the document, so the log stays small. Maintenance re-sorts only the days that drifted from the layout.
-- **Aerospike at scale** ([AEROSPIKE_CONNECTOR.md](plugins/drishti-plugin-aerospike/README.md)). Data is stored as a record per entity per business day, an index record per entity and a dates record per kind, with promoted bins. This replaces a record per entity with a bin per day, which could not hold more than about four and a half years.
+- **Aerospike at scale** ([AEROSPIKE_CONNECTOR.md](docs/connectors/types/aerospike/README.md)). Data is stored as a record per entity per business day, an index record per entity and a dates record per kind, with promoted bins. This replaces a record per entity with a bin per day, which could not hold more than about four and a half years.
   - **Reads:** two key reads per entity. Type-ahead comes from the index set.
   - **Columns:** a day's promoted bins are read by filtered scans, run in parallel over partition ranges.
   - **Loader and retention:** the loader streams and writes in parallel; record TTL gives retention without a maintenance job.

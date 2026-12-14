@@ -1011,7 +1011,7 @@ The example files read their location and credentials from `DRISHTI_PG_URL`, `DR
 
 **Aerospike at scale, and retention.** An Aerospike lake is one namespace: a set `<domain>__<table>` per table (a record per row), and the sets
 `_lake_log`, `_lake_segments` and `_lake_checkpoints` beside them. No record expires; the rows leave a table through the lake's row retention
-(`retention:` in the lake file, `drishti.py lake retention`), and the sweep removes what no version lists. A bulk load:
+(`retention:` in the lake file, `drishti.py lake maintain`), and the sweep removes what no version lists. A bulk load:
 
 ```bash
 python tools/drishti.py data load --store aerospike aerospike://localhost:3000/test --trades 10000 --days 3

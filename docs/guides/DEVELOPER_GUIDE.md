@@ -71,7 +71,7 @@ artifact id (`./mvnw -pl :drishti-server -am ...`), which works wherever its fol
 | `compute/` | `drishti-rachana`, `drishti-inference`, `drishti-compute`, `drishti-tables` | what computes: the grammar and its expression language, layout inference, the compute engine (vectors, BLAS, sharding, the Python workers), the table layer (the pivot engine is `engine-analytics` of drishti-platform-engines, called in process by the analytics host) |
 | `lake/` | `drishti-lake-host` | Drishti's side of Drishti Lake: the shipped lake files, the catalog, the one runtime of the process, the loader and checker started with it, the connectors' read helper. Drishti Lake itself (the lake files, the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox, the read API) is a product with its own repository, used as jars |
 | `net/` | `drishti-net`, `drishti-flight` | between machines: Drishti\*net membership and routing, and Arrow Flight |
-| `plugins/` | `drishti-connectors` and the thirteen `drishti-plugin-*` | the connectors: the light ones built in, one module; each with a driver or a native library a plugin of its own ([§1.2](#12-source-plugins)) |
+| `plugins/` | `drishti-connectors` and the twelve `drishti-plugin-*` | the connectors: the light ones built in, one module; each with a driver or a native library a plugin of its own ([§1.2](#12-source-plugins)) |
 | `modules/` | `external_data`, `market_data`, `news_and_events`, `reference_data` | the stock modules, each packed into a `.dmod` (`market_data` has Java of its own, `market-data-service`) |
 | (Drishti API repository, `java/`) | `drishti-api`, `drishti-kernel-api`, `drishti-plugin-kit`, `drishti-module-parent`, `drishti-module-archetype` and the engine API artifacts | the plugin and connector SPI, the module API (the kernel API) and the Module SDK ([§1.6](#16-the-module-sdk)); the framework compiles against them at one version (`drishti.api.version`) and `build sdk` builds the SDK folder from them |
 | (Drishti AI repository, `java/`) | `drishti-ai-api`, `drishti-ai` | the LLM provider and MCP client layer ([ADMIN_GUIDE.md section 27](ADMIN_GUIDE.md#27-ai-model-providers-and-mcp-servers)); the framework compiles against the API, the implementation jar is an optional add-on |
@@ -146,7 +146,7 @@ drishti-api (own repository)       (nothing internal; no Spring)
     └── drishti-testkit            (api, common)
 drishti-lake-host                 (api, kernel-api, engine; on Drishti Lake's jars: the lake core, Delta, Iceberg, the loader, the in-memory lake, the inbox)
 plugins/*                         (api, common; delta and iceberg add drishti-lake-host, and read through the product's read API)
-drishti-server                    (engine, identity, packs, capabilities, drishti-lake-host, drishti-connectors and all thirteen plugins)
+drishti-server                    (engine, identity, packs, capabilities, drishti-lake-host, drishti-connectors and all twelve plugins)
 capabilities/*                    (entitlements first; each names the others it may use in its pom)
 drishti-it                        (server, testkit)
 drishti-benchmarks                (inference)
@@ -2127,7 +2127,7 @@ Releases are numbered `MAJOR.MINOR.PATCH` and tagged `vX.Y.Z` on `main` (`git ta
 
 ## 10. Connectors: choosing, combining and writing one
 
-This chapter is for the person who connects Drishti to data: choosing among the nineteen connectors that ship (six built in, thirteen plugins), combining
+This chapter is for the person who connects Drishti to data: choosing among the eighteen connectors that ship (six built in, twelve plugins), combining
 and operating them, and, when none fits, writing a new one. The exact settings, data layouts, health texts and limits of each
 connector live in its README (`plugins/drishti-plugin-<name>/README.md`; the built-in types in `docs/connectors/types/<type>/README.md`),
 and this chapter links there instead of repeating them. Named connectors are **files**, one YAML file per connector in

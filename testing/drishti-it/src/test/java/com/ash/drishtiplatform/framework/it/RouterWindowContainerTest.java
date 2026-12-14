@@ -18,6 +18,7 @@ package com.ash.drishtiplatform.framework.it;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.AsOf;
+import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.framework.common.JsonCodec;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
@@ -37,7 +38,6 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -68,10 +68,9 @@ class RouterWindowContainerTest {
         assertThat(code).as(said.toString(StandardCharsets.UTF_8)).isZero();
     }
 
-    private String note(SourceRouter router, LocalDate day) {
-        Map<String, String> out = new TreeMap<>();
-        router.documents("trade", AsOf.of(day), d -> out.put(d.ref().id(), d.data().get("NOTE").asText()));
-        return out.get("T1");
+    /** One entity read: a source that does not hold the day answers empty and the router asks the next (a whole-kind read takes the first source only). */
+    private String note(SourceRouter router, LocalDate day) throws Exception {
+        return router.fetch(new EntityRef("trade", "T1"), AsOf.of(day)).get(30, java.util.concurrent.TimeUnit.SECONDS).data().get("NOTE").asText();
     }
 
     @Test

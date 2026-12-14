@@ -260,6 +260,11 @@ schemas:
       - { key: database.tls.key-file, type: string, default: none, meaning: "The client key (PEM)" }
       - { key: database.tls.key-password-file, type: string, default: none, meaning: "A file holding the client key's password" }
       - { key: database.pool, type: map, default: none, meaning: "size (connections at most) and timeout-seconds (how long a read waits for one)" }
+      - { key: database.hosts, type: string, meaning: "Aerospike (format: aerospike): host:port list, comma separated" }
+      - { key: database.namespace, type: string, meaning: "Aerospike (format: aerospike): the namespace that holds the tables, the log and the segment registry" }
+      - { key: database.auth-mode, type: string, default: internal, meaning: "Aerospike: internal, external or pki (pki logs in with the client certificate in database.tls)" }
+      - { key: database.tls-name, type: string, default: none, meaning: "Aerospike: the name the server certificate carries; default each host's own name" }
+      - { key: database.accept-ap-risk, type: boolean, default: "false", meaning: "Aerospike: accept a cluster of several nodes that is not strongly consistent (a split can lose a write)" }
       - { key: memory, type: map, default: none, meaning: "An in-memory store's (root: mem://<store>) max-mb (the hard cap), chunk-kb, contract, owner, idle-trim-minutes" }
       - { key: "memory.*", type: string, meaning: "One memory setting of the store" }
       - { key: defaults, type: map, default: "{}", meaning: "Table keys that apply to every table unless it says otherwise" }

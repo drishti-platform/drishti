@@ -78,7 +78,7 @@ public final class SampleLake implements SourceGateway {
 
     /** The id of the first entity of a kind ({@code DESK-0}): what a desk-head's profile names. */
     public String first(String kind) {
-        // a kind no shipped dataset reads (desk, since the banking models left) still names an entity: the profile's desks then match no row
+        // a kind no shipped dataset reads (desk, since the application models left) still names an entity: the profile's desks then match no row
         return ids.getOrDefault(kind, List.of(kind.toUpperCase(Locale.ROOT) + "-0")).get(0);
     }
 

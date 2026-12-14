@@ -52,7 +52,7 @@ class Table:
             o, n = old.rsplit(".", 1)[1], new.rsplit(".", 1)[1]
             if o != n:
                 self.simple[o] = n
-        self.roots = sorted(k for k in self.packages if k.endswith(".bi"))   # every old root package (…server.bi, …identity.bi, …banking.server.bi)
+        self.roots = sorted(k for k in self.packages if k.endswith(".bi"))   # every old root package (…server.bi, …identity.bi, and an application's own server.bi)
         self.rx = re.compile(self._token_regex())
 
     def _token_regex(self):

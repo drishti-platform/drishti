@@ -46,7 +46,7 @@ class MqParserTest {
             sort:  [{ by: MTM, desc: true }]
             limit: 100
             totals: { levels: [[], [counterparties.sector]] }
-            drill:  { hierarchy: Counterparty, path: [Banking] }
+            drill:  { hierarchy: Counterparty, path: [Retail] }
             shape: grouped
             params: {}
             options: { layer: auto, explain: false, format: json }
@@ -70,7 +70,7 @@ class MqParserTest {
         assertThat(q.where().get(2).n()).isEqualTo(10);
         assertThat(q.time().asOf()).hasToString("2026-10-09");
         assertThat(q.totals().levels()).containsExactly(List.of(), List.of("counterparties.sector"));
-        assertThat(q.drill().path()).containsExactly("Banking");
+        assertThat(q.drill().path()).containsExactly("Retail");
     }
 
     @Test

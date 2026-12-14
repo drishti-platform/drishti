@@ -260,6 +260,11 @@ schemas:
       - { key: database.tls.key-file, type: string, default: none, meaning: "The client key (PEM)" }
       - { key: database.tls.key-password-file, type: string, default: none, meaning: "A file holding the client key's password" }
       - { key: database.pool, type: map, default: none, meaning: "size (connections at most) and timeout-seconds (how long a read waits for one)" }
+      - { key: database.hosts, type: string, meaning: "Aerospike (format: aerospike): host:port list, comma separated" }
+      - { key: database.namespace, type: string, meaning: "Aerospike (format: aerospike): the namespace that holds the tables, the log and the segment registry" }
+      - { key: database.auth-mode, type: string, default: internal, meaning: "Aerospike: internal, external or pki (pki logs in with the client certificate in database.tls)" }
+      - { key: database.tls-name, type: string, default: none, meaning: "Aerospike: the name the server certificate carries; default each host's own name" }
+      - { key: database.accept-ap-risk, type: boolean, default: "false", meaning: "Aerospike: accept a cluster of several nodes that is not strongly consistent (a split can lose a write)" }
       - { key: memory, type: map, default: none, meaning: "An in-memory store's (root: mem://<store>) max-mb (the hard cap), chunk-kb, contract, owner, idle-trim-minutes" }
       - { key: "memory.*", type: string, meaning: "One memory setting of the store" }
       - { key: defaults, type: map, default: "{}", meaning: "Table keys that apply to every table unless it says otherwise" }
@@ -485,8 +490,8 @@ env:
   - { name: DRISHTI_PG_SCHEMA, by: packs, default: lake_drishti, sets: "postgres lake file", meaning: "The schema that holds the lake" }
   - { name: DRISHTI_PG_USER, by: packs, default: drishti, sets: "postgres lake file", meaning: "Its user" }
   - { name: DRISHTI_PG_PASSWORD, by: packs, default: drishti, sets: "postgres lake file", meaning: "Its password (secret)" }
-  - { name: DRISHTI_AEROSPIKE_HOSTS, by: packs, default: "localhost:3000", sets: "aerospike connector file", meaning: "The aerospike connector file's hosts" }
-  - { name: DRISHTI_AEROSPIKE_NAMESPACE, by: packs, default: test, sets: "aerospike connector file", meaning: "Its namespace" }
+  - { name: DRISHTI_AEROSPIKE_HOSTS, by: packs, default: "localhost:3000", sets: "aerospike lake file", meaning: "The aerospike lake file's hosts (config/lakes.examples/aerospike/aerospike.yaml; tables <domain>__<table> sets in its namespace)" }
+  - { name: DRISHTI_AEROSPIKE_NAMESPACE, by: packs, default: test, sets: "aerospike lake file", meaning: "Its namespace" }
   - { name: DRISHTI_DUCKDB_PATH, by: packs, default: data/duckdb/drishti.duckdb, sets: "duckdb connector file", meaning: "The duckdb connector file's file (one file, a schema per domain)" }
   - { name: DRISHTI_DUCKDB_MEMORY, by: packs, default: 1GB, sets: "duckdb connector file", meaning: "The shared DuckDB instance's memory limit" }
   - { name: DRISHTI_FILES_ROOT, by: packs, default: "<data>/files", sets: "files connector file", meaning: "The files connector file's root (<root>/<domain>/<date>/<kind>.jsonl)" }

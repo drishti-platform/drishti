@@ -3575,10 +3575,10 @@ loader is a main class of the server jar in `<home>/lib` (`-Dloader.main`), star
 | `iceberg` | root (`<data>/iceberg`, or `s3a://…`) | Apache Iceberg tables (a folder or a REST catalog); written by Drishti Lake's one loader (`samplegen/load_rows.py --format iceberg`, one load a table, each business day replaced), no Hadoop | `--catalog`, `--uri`, `--warehouse`, `--credential`, `--token`, `--set k=v` (the loader's settings) | the loader's own date rule |
 | `mongodb` | URI (`mongodb://localhost:27017`), database (`drishti`) | MongoDB, a collection per domain, zstd, the `day_ids` index | `--doc-format string\|bson`, `--batch`, `--in-flight` | `--keep-days N` or `--ttl-days N` |
 | `redis` | URI (`redis://localhost:6379`) | Redis, a compressed document per entity per day, each day replaced atomically (`--merge` adds instead) | `--codec`, `--level`, `--chunk-rows`, `--in-flight`, `--threads`, `--keep-replaced-seconds`, `--cluster`, `--publish`, `--retrain`, `--replace`, `--merge` | `--ttl-days N` |
-| `aerospike` | hosts (`localhost:3000`), namespace (`test`) | Aerospike, a set per domain, promoted fields as bins | | `--ttl-days N` |
+| `aerospike` | root (`aerospike://localhost:3000/test`, or `$DRISHTI_AEROSPIKE_ROOT`) | an Aerospike lake (a set per table, a record per row), written by Drishti Lake's one loader (`samplegen/load_rows.py --format aerospike`, one load a table, each business day replaced) | `--user`, `--password-env`, `--set k=v` (`tls.enabled=true`, `tls-name=..`, `accept-ap-risk=true`) | |
 | `cassandra` | contact points (`localhost:9042`), datacenter (`datacenter1`) | Apache Cassandra or ScyllaDB, a keyspace per domain, a partition per day per bucket, each day under a new generation (appears whole) | `--create` (makes the tables; without it the CQL is printed), `--create-keyspace RF`, `--keyspace`, `--buckets`, `--in-flight`, `--batch-rows`, `--consistency`, `--username`, `--password`, `--setting k=v` | `--ttl-days N` or `--keep-days N` |
 
-Every store but `delta` also takes the date guard's `--future-days N` and `--zone Z`, and every one but `files` and `aerospike` the
+Every store but `delta` also takes the date guard's `--future-days N` and `--zone Z`, and every one but `files`, `iceberg`, `postgres` and `aerospike` the
 retention guard's `--max-drop-share F` and `--force-drop`. A failed step ends the command with exit 1 and the line
 `data load <store>: the load did not finish: see the line above`; the loader rows are removed either way.
 

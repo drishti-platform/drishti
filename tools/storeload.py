@@ -25,18 +25,18 @@ asks a module's trade generator for a book of N trades a day for ``--days D`` da
     python tools/drishti.py data load --store mongodb [uri] [database] [--keep-days N | --ttl-days N --doc-format string|bson --batch N --in-flight N]
     python tools/drishti.py data load --store redis [uri] [--ttl-days N --codec C --level N --chunk-rows N --in-flight N --threads N
                                                           --keep-replaced-seconds N --cluster --publish --retrain --replace --merge]
-    python tools/drishti.py data load --store aerospike [hosts] [namespace] [--ttl-days N]
+    python tools/drishti.py data load --store aerospike [root] [--user U --password-env VAR --set k=v]
     python tools/drishti.py data load --store cassandra [contact-points] [datacenter] [--create --create-keyspace RF --keyspace K --ttl-days N
                                                           --keep-days N --buckets N|KIND=N --in-flight N --batch-rows N --consistency C
                                                           --username U --password P --setting k=v --max-drop-share F --force-drop]
 
-Every store but delta, iceberg and postgres also takes the date guard's ``--future-days N``, ``--zone Z`` and (not files, aerospike) ``--max-drop-share F``
+Every store but delta, iceberg, postgres and aerospike also takes the date guard's ``--future-days N``, ``--zone Z`` and (not files) ``--max-drop-share F``
 and ``--force-drop``. The steps: ``samplegen/demo_rows.py`` writes the installed modules' demo data as ONE tar of ``<kind>/<YYYY-MM-DD>/`` folders under
 ``<data>/build/loader-rows``, then the store's loader, a main class of the server's exec jar (``-Dloader.main``, started through javacmd:
 heap ``DRISHTI_LOADER_HEAP``, default 4g), loads it; the folder is removed afterwards. Delta needs no Java: ``demo_rows.py``, then
-``samplegen/load_rows.py``. Iceberg and PostgreSQL are written by Drishti Lake's one loader (``samplegen/load_rows.py --format iceberg|postgres``,
+``samplegen/load_rows.py``. Iceberg, PostgreSQL and Aerospike are written by Drishti Lake's one loader (``samplegen/load_rows.py --format iceberg|postgres|aerospike``,
 ``DrishtiLakeCli load`` in the exec jar, one load a table, each business day replaced); the options are the loader's settings: Iceberg ``--catalog rest --uri U --warehouse W --credential C --token T`` and ``--set KEY=VALUE`` (``s3.region=..``);
-PostgreSQL: the root is ``postgresql://host:port/database/schema`` (default ``$DRISHTI_PG_ROOT``), ``--user U``, ``--password-env VAR`` (the NAME of the variable that holds the password, never the password) and ``--set KEY=VALUE`` (``tls.enabled=true``, ``pool.size=8``). ``--dry-run`` prints the
+PostgreSQL: the root is ``postgresql://host:port/database/schema`` (default ``$DRISHTI_PG_ROOT``), ``--user U``, ``--password-env VAR`` (the NAME of the variable that holds the password, never the password) and ``--set KEY=VALUE`` (``tls.enabled=true``, ``pool.size=8``); Aerospike: the root is ``aerospike://host:port/namespace`` (default ``$DRISHTI_AEROSPIKE_ROOT``) with the same ``--user``, ``--password-env`` and ``--set`` (``tls.enabled=true``, ``tls-name=..``, ``accept-ap-risk=true``). ``--dry-run`` prints the
 steps. A relative path means what it means where the command is typed."""
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ class Store:
 #: Iceberg's options: each a setting of Drishti Lake's loader (``--catalog rest`` is ``catalog=rest``; ``--set KEY=VALUE`` any other)
 ICEBERG_SETTINGS = ("--catalog", "--uri", "--warehouse", "--credential", "--token", "--set")
 
-#: PostgreSQL's options: each a setting of Drishti Lake's loader (``target.database``: ``--user U`` is ``user=U``; ``--set KEY=VALUE`` any other)
+#: PostgreSQL's and Aerospike's options: each a setting of Drishti Lake's loader (``target.database``: ``--user U`` is ``user=U``; ``--set KEY=VALUE`` any other)
 POSTGRES_SETTINGS = ("--user", "--password-env", "--set")
 
 #: the nine stores' differences; a default "<data>/x" is under the data folder, "$VAR|fallback" an environment variable first
@@ -93,8 +93,7 @@ STORES: dict[str, Store] = {
     "redis": Store("com.ash.drishtiplatform.framework.plugin.redis.RedisLoader", (("uri", "redis://localhost:6379"),),
                    ("--ttl-days", "--codec", "--level", "--chunk-rows", "--in-flight", "--threads", "--keep-replaced-seconds", *GUARD, *DROP),
                    ("--cluster", "--publish", "--retrain", "--replace", "--merge", "--force-drop")),
-    "aerospike": Store("com.ash.drishtiplatform.framework.plugin.aerospike.AerospikeLoader", (("hosts", "localhost:3000"), ("namespace", "test")),
-                       ("--ttl-days", *GUARD)),
+    "aerospike": Store("", (("root", "$DRISHTI_AEROSPIKE_ROOT|aerospike://localhost:3000/test"),), POSTGRES_SETTINGS),
     "cassandra": Store("com.ash.drishtiplatform.framework.plugin.cassandra.CassandraLoader", (("contact-points", "localhost:9042"), ("datacenter", "datacenter1")),
                        ("--create-keyspace", "--keyspace", "--ttl-days", "--keep-days", "--buckets", "--in-flight", "--batch-rows", "--consistency",
                         "--username", "--password", "--setting", *GUARD, *DROP), ("--create", "--force-drop")),
@@ -146,6 +145,9 @@ def targets(store: str, given: list[str], data: Path, env, cwd: Path) -> list[st
         raise LoadError(f"--store {store} takes at most {len(s.targets)} target(s) ({' '.join(n for n, _ in s.targets)}), not {len(given)}: "
                         + " ".join(given))
     out = list(given) + [_default(d, data, env) for _, d in s.targets[len(given):]]
+    if store == "aerospike" and not out[0].startswith("aerospike://"):
+        raise LoadError(f"--store aerospike takes the lake's root aerospike://host:port/namespace, not {out[0]} (the namespace is part of the root; "
+                        "the login is --user and --password-env)")
     if store == "postgres" and not out[0].startswith("postgresql://"):
         raise LoadError(f"--store postgres takes the lake's root postgresql://host:port/database/schema, not {out[0]} (the database is part of the root; "
                         "the login is --user and --password-env)")
@@ -170,7 +172,7 @@ def plan(store: str, given: list[str], trades: int | None, days: int | None, ext
         gen[3] = str(tar)
         return None, [gen, [py, str(LOAD_ROWS), "--root", str(root), "--rows", str(tar)]]
     heap = "-Xmx" + (env.get("DRISHTI_LOADER_HEAP") or "4g")
-    if store in ("iceberg", "postgres"):                 # the demo rows through Drishti Lake's one loader, one load a table
+    if store in ("iceberg", "postgres", "aerospike"):      # the demo rows through Drishti Lake's one loader, one load a table
         words, i = [], 0
         while i < len(opts):
             name, eq, val = opts[i].partition("=")

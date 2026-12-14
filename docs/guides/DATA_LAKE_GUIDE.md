@@ -368,6 +368,23 @@ python tools/drishti.py data load --store postgres postgresql://db.internal:5432
 (`--set tls.enabled=true` and the other `database:` keys follow the same form), or `target.format: postgres` in a load file; a lake file that names the table
 supplies the connection. The `jdbc` connector stays for your own SQL (query mode) and for writes.
 
+### 2.9 An Aerospike lake
+
+A lake can be one namespace of an Aerospike server (Community Edition is enough): `format: aerospike` and a `database:` block (`hosts`, `namespace`,
+`user`, `password-env`, `tls`, `tls-name`, `auth-mode`, `accept-ap-risk`), no `root`, `storage` or `catalog`. The example is
+`config/lakes.examples/aerospike/aerospike.yaml`; the connector files of `config/connectors.examples/aerospike/` read it with `plugin: aerospike`,
+`lake: aerospike` and `lake-tables`, and its answers are the Delta and Iceberg answers on the same rows. A table is the set `<domain>__<table>`, a
+record per row; the namespace also holds the commit log, the segment registry and the checkpoints (Drishti Lake's `GUIDE.md` gives the layout, the commit
+rules and the consistency rule: a cluster of several nodes in the default AP mode is refused unless `accept-ap-risk: true`). No record expires: row
+retention (`retention:` in the lake file) is the one way a row leaves a table. It is loaded by the one loader, like any lake:
+
+```
+python tools/drishti.py data load --store aerospike aerospike://as1.internal:3000/risk --user drishti --password-env DRISHTI_AEROSPIKE_PASSWORD
+```
+
+(`--set tls.enabled=true` and the other `database:` keys follow the same form), or `target.format: aerospike` in a load file. The recent days can live
+in Aerospike and the years in Delta: give the two connectors to one kind and the source router reads the first that holds the day.
+
 ## 3. Loading, three ways
 
 **Who owns what.** Loading is done by **Drishti Lake**, one loader in Java and one in Python on the same configuration. The load's rules

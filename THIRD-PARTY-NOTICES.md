@@ -52,7 +52,7 @@ Drishti is proprietary. It bundles or builds with these third-party components u
 | MongoDB Java driver, sync (`mongodb-driver-sync`, `drishti-plugin-mongodb`) | Apache-2.0 |
 | Lettuce (`lettuce-core`, `drishti-plugin-redis`) | MIT |
 | DuckDB JDBC driver (`duckdb_jdbc`, with DuckDB's native library inside, `drishti-plugin-duckdb`) | MIT |
-| Aerospike Java client (`aerospike-client-jdk21`, `drishti-plugin-aerospike`) | Apache-2.0 |
+| Aerospike Java client (`aerospike-client-jdk21`, `lake-aerospike`) | Apache-2.0 |
 | Apache Cassandra Java driver (`java-driver-core`, `drishti-plugin-cassandra`) | Apache-2.0 |
 
 ## Data bundled in the `world-economy` pack

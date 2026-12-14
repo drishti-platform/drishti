@@ -288,31 +288,56 @@ plugins:
   aerospike:
     tls: true
     settings:
-      - { name: "layout.*", desc: "Per-kind promoted columns: layout.<kind>.columns: a, b, c", group: mapping }
-      - { name: hosts, default: "localhost:3000", desc: "host:port list, comma separated", group: connection }
-      - { name: namespace, default: test, desc: "Namespace", group: connection }
-      - { name: set, desc: "The data domain's set (`<set>_ix` and `<set>_kinds` beside it)", group: connection }
-      - { name: domain, desc: "Domain", group: connection }
-      - { name: kinds, type: list, desc: "Comma list of kinds to serve", group: mapping }
-      - { name: user, desc: "User (leave out with auth-mode: pki)", group: connection }
-      - { name: password, secret: true, desc: "Password: ${ENV_VAR} or file:/path", group: connection }
+      - { name: lake, desc: "The lake this connector reads (config/lakes/<lake>.yaml, docs/guides/DATA_LAKE_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.<kind> and layout.<kind>.* are refused here. Not set: the older form (those keys in this file, one warning)", group: connection }
+      - { name: lake-tables, type: list, desc: "With lake: the lake file's entries this connector reads (trading.trade_endur), where a kind has several tables; not set: the one table of each kind", group: connection }
+      - { name: lake-name, desc: "Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand", group: connection }
+      - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
+      - { name: namespace, desc: "The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file", group: connection }
+      - { name: user, desc: "Database user (leave out with auth-mode: pki)", group: connection }
+      - { name: password-env, desc: "The NAME of an environment variable that holds the password", group: connection }
       - { name: auth-mode, type: "enum:internal|external|pki", desc: "pki logs in with the client certificate (tls.cert-file + tls.key-file, or tls.keystore)", group: security }
       - { name: tls-name, desc: "The name the server certificate carries (the server's tls-name); default: each host's own name", group: security }
-      - { name: connect-timeout-ms, type: int, desc: "Connect timeout", group: tuning, default: "3000" }
-      - { name: pool-size, type: int, default: "20", desc: "Connections to each node at most (default: drishti.db.pool.size)", group: pool }
-      - { name: pool-min-idle, type: int, default: "2", desc: "Idle connections kept when quiet (default: drishti.db.pool.min-idle)", group: pool }
-      - { name: pool-idle-timeout, type: duration, default: "10m", desc: "An idle connection beyond pool-min-idle is closed after this long", group: pool }
-      - { name: pool-max-lifetime, type: duration, default: "30m", desc: "A connection is replaced after this long", group: pool }
-      - { name: pool-connection-timeout, type: duration, default: "10s", desc: "How long a caller waits for a free connection before failing", group: pool }
-      - { name: pool-leak-threshold, type: duration, default: "60s", desc: "A connection borrowed (or a command in flight) longer than this is logged with the borrower's stack; 0 = off", group: pool }
-      - { name: statement-timeout, type: duration, default: "5m", desc: "Longest one statement or operation may run; 0 = none", group: pool }
-      - { name: refresh-seconds, type: int, desc: "How often the kinds' dates and the ids are re-read", group: tuning, default: "60" }
-      - { name: lookback-days, type: int, desc: "How far back a snapshot read looks for the newest day on or before the date asked", group: tuning, default: "10" }
-      - { name: max-load-rows, type: int, desc: "The most documents scanned for a reverse lookup on a kind without promoted bins", group: tuning, default: "200000" }
-      - { name: scan-threads, type: int, desc: "Partition ranges scanned at once when reading a day's columns", group: tuning, default: "8" }
-      - { name: columns-cache-mb, type: int, desc: "Memory for days' column sets", group: tuning, default: "1024" }
-      - { name: columns-seconds, type: int, desc: "How long a day's column set is kept before it is read again", group: tuning, default: "300" }
-      - { name: reverse-index, type: boolean, desc: "Build the reverse index", group: tuning, default: "true" }
+      - { name: accept-ap-risk, type: boolean, default: "false", desc: "Accept a cluster of several nodes in the default (AP) mode: a network split can lose an acknowledged commit (see the lake guide, Consistency of an aerospike lake)", group: connection }
+      - { name: root, type: path, desc: "Lake root: aerospike://host:port/namespace, from the lake file (never typed here)", group: connection }
+      - { name: "pool.*", desc: "pool.size and pool.timeout-seconds: the connections the lake keeps open at most and how long a read waits for one", group: connection }
+      - { name: domain, desc: "The data-domain folder under the root; may not contain `..` or start with `/`", group: connection }
+      - { name: kinds, type: list, desc: "Kinds to serve (comma list); not set: every table found under the domain", group: mapping }
+      - { name: "mode.*", desc: "Per-kind read mode", group: mapping }
+      - { name: "layout.*", desc: "Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.<kind>.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (result-vector, scenario-values, profile-path, trade-valuation, regulatory capital sensitivity, position-input), so a connector with no layout keys searches every kind except the bulk ones", group: mapping }
+      - { name: "table.*", desc: "Per-kind table folder under the domain when it is not the kind's name (table.trade: trade_endur)", group: mapping }
+      - { name: date-column, default: "business_date", desc: "Business date column", group: mapping }
+      - { name: id-column, default: "id", desc: "Entity id column", group: mapping }
+      - { name: doc-column, default: "doc", desc: "Document column", group: mapping }
+      - { name: warm-dates, type: int, default: "3", desc: "After start, in the background, each table's newest N dates get their id map and one document read, so the first read of a recent past date is not the slow one (cold about 5x a warm read: 40-70 ms against 10 ms on the samples, more on a large day); the warm-up reads take their own read slots, so a page never waits behind them; `0` turns it off", group: tuning }
+      - { name: refresh-seconds, type: int, default: "10", desc: "How often each table's latest version is checked; the type-ahead index is rebuilt every six checks", group: tuning }
+      - { name: lookback-days, type: int, default: "10", desc: "How far back (days) a snapshot read looks for the newest day on or before the date asked; effective tables have no limit", group: tuning }
+      - { name: max-load-rows, type: int, default: "200000", desc: "The largest day loaded whole for reverse lookups when a table has no promoted columns", group: tuning }
+      - { name: max-concurrent-reads, type: int, default: "16", desc: "Single-document reads at once (each decodes one row group of documents)", group: tuning }
+      - { name: max-queued-reads, type: int, default: "4096", desc: "Document reads that may wait for a slot; more are refused at once, and a read whose caller has gone leaves the queue", group: tuning }
+      - { name: cache-mb, type: int, desc: "Memory for whole days of small tables, in MB; not set: the shared cache of every Aerospike connector, 5 % of the heap; set: a cache of this connector's own", group: tuning }
+      - { name: doc-cache-mb, type: int, desc: "Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own", group: tuning }
+      - { name: doc-disk-cache.enabled, type: bool, default: "true", desc: "Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart", group: tuning }
+      - { name: doc-disk-cache.dir, type: path, default: "<data dir>/cache/<connector>/docs", desc: "Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-delta/README.md › Opening one entity)", group: tuning }
+      - { name: doc-disk-cache.max-gb, type: number, default: "1", desc: "Its size cap; the oldest files go first", group: tuning }
+      - { name: doc-disk-cache.ttl, type: duration, default: "12h", desc: "Entries written longer ago go (compacted hourly)", group: tuning }
+      - { name: doc-disk-cache.reset-at, default: "02:00", desc: "Daily clearing time", group: tuning }
+      - { name: doc-disk-cache.zone, default: "America/New_York", desc: "Zone of the daily clearing", group: tuning }
+      - { name: id-map-disk.enabled, type: bool, default: "true", desc: "Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts", group: tuning }
+      - { name: id-map-disk.dir, type: path, default: "<data dir>/cache/<connector>/idmaps", desc: "Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day)", group: tuning }
+      - { name: id-map-disk.max-gb, type: number, default: "5", desc: "The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
+      - { name: id-map-disk.ttl, type: duration, desc: "Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
+      - { name: id-map-disk.idle-release, type: duration, default: "30m", desc: "A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
+      - { name: columns-cache-mb, type: int, desc: "Memory for days' column sets, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own", group: tuning }
+      - { name: id-map-mb, type: int, desc: "Memory for days' id maps, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own", group: tuning }
+      - { name: index.days, type: int, default: "1", desc: "Business days of ids kept for type-ahead (1 = the newest day only)", group: tuning }
+      - { name: index.max-memory, default: "600MB", desc: "Most memory the kept days may use; older days drop early above it (600MB, 2GB; 0 = no cap)", group: tuning }
+      - { name: index.warm, type: "enum:background|lazy", default: "background", desc: "Build past days in the background after start, or on the first search for them", group: tuning }
+      - { name: index.any-recent-day, type: boolean, default: "false", desc: "A bare id on the newest day also suggests ids seen only on earlier kept days (marked last seen)", group: tuning }
+      - { name: index.storage, type: "enum:heap|mmap", default: "heap", desc: "heap: closed days stay in memory until max-memory, then move to memory-mapped files; mmap: closed days go to files at once", group: tuning }
+      - { name: index.max-disk, default: "2GB", desc: "Most disk the connector's index segment files may use (under drishti.index.dir); the oldest days drop above it; 0 = no cap", group: tuning }
+      - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
+      - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
+      - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
   cassandra:
     tls: true
     settings:

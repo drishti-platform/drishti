@@ -55,7 +55,6 @@
     <module>plugins/drishti-connectors</module>
     <module>plugins/drishti-plugin-jdbc</module>
     <module>plugins/drishti-plugin-delta</module>
-    <module>plugins/drishti-plugin-aerospike</module>
     <module>plugins/drishti-plugin-cassandra</module>
     <module>plugins/drishti-plugin-redis</module>
     <module>plugins/drishti-plugin-mongodb</module>
@@ -146,7 +145,6 @@
     <!-- Kotlin is used only by S3Mock (tests): its runtime needs the stdlib it was built with, not Boot 3.5's 1.9 -->
     <kotlin.version>2.2.21</kotlin.version>
     <rocksdb.version>11.0.4</rocksdb.version>
-    <aerospike.version>10.5.0</aerospike.version>
     <!-- the Apache Cassandra Java driver (also ScyllaDB, Astra, Keyspaces): pure Java, no native library -->
     <cassandra-driver.version>4.19.3</cassandra-driver.version>
     <lettuce.version>6.8.2.RELEASE</lettuce.version>
@@ -243,6 +241,7 @@
       <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-memory</artifactId><version>${drishti.lake.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-load</artifactId><version>${drishti.lake.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-postgres</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-aerospike</artifactId><version>${drishti.lake.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-tck</artifactId><version>${drishti.lake.version}</version></dependency>
       <!-- test only: Rachana's conformance runner and its pinned cases, answered inside Drishti with the drishti profile (SPLIT_PLAN 8.8) -->
       <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-conformance</artifactId><version>${drishti.rachana.version}</version></dependency>
@@ -253,7 +252,6 @@
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-packs</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-connectors</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-delta</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-aerospike</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-cassandra</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-redis</artifactId><version>${project.version}</version></dependency>
       <!-- Redis: Lettuce on Netty 4.1 (the line Spring Boot 3.5 manages); zstd for compressed documents and columns -->

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The one writer of loader rows (``{domain, kind, id, date, doc, columns}`` a line) into an Iceberg or PostgreSQL lake table: Drishti Lake's loader, started
+"""The one writer of loader rows (``{domain, kind, id, date, doc, columns}`` a line) into an Iceberg, PostgreSQL or Aerospike lake table: Drishti Lake's loader, started
 as ``DrishtiLakeCli load`` with ``source.format: loader-rows`` (one table a load, each business date replaced). ``lake build --format
 iceberg``, ``ingest_jsonl --store iceberg`` and ``stores.copy`` (a Delta table moved to Iceberg) all come here: there is no second
 Iceberg writer.
@@ -50,12 +50,12 @@ def _is_vector(v) -> bool:
 def load(rows, root, domain: str, table: str, workdir: pathlib.Path, fmt: str = "iceberg", vectors=(), settings=None, jar: str | None = None,
          java: str | None = None, say=None) -> dict:
     """Loads the loader-rows lines (each a JSON text) into ``<root>/<domain>/<table>``; {rows, dates, summary}. ``settings`` are the
-    target's ``KEY=VALUE`` words (``target.iceberg`` for Iceberg: catalog, uri, ...; ``target.database`` for ``fmt="postgres"``: user, password-env,
-    tls.*, pool.*; its ``root`` is ``postgresql://host:port/database/schema``, which carries the url). Raises LoadError with the loader's last line when it fails (a date that did not commit is
+    target's ``KEY=VALUE`` words (``target.iceberg`` for Iceberg: catalog, uri, ...; ``target.database`` for ``fmt="postgres"`` or ``"aerospike"``: user, password-env,
+    tls.*, pool.* (postgres), tls-name, accept-ap-risk (aerospike); the ``root`` is ``postgresql://host:port/database/schema`` or ``aerospike://host:port/namespace``, which carries the url or the hosts). Raises LoadError with the loader's last line when it fails (a date that did not commit is
     unchanged)."""
     base = javaload.command(jar, java)
     if not base:
-        raise LoadError("the Iceberg and PostgreSQL writer is Drishti Lake's loader: it needs the server's exec jar (python tools/drishti.py build jar; "
+        raise LoadError("the Iceberg, PostgreSQL and Aerospike writer is Drishti Lake's loader: it needs the server's exec jar (python tools/drishti.py build jar; "
                         "--jar) or LAKE_CLASSPATH, and Java 21")
     feed = workdir / "rows"
     feed.mkdir(parents=True, exist_ok=True)
@@ -108,7 +108,7 @@ def load(rows, root, domain: str, table: str, workdir: pathlib.Path, fmt: str = 
         k, v = kv.split("=", 1)
         ice[k.strip()] = v
     if ice:
-        cfg["target"]["database" if fmt == "postgres" else "iceberg"] = ice
+        cfg["target"]["database" if fmt in ("postgres", "aerospike") else "iceberg"] = ice
     cfg_file = workdir / "loader.json"
     cfg_file.write_text(json.dumps(cfg, indent=1), encoding="utf-8")
     summary_file = workdir / "loader-summary.json"

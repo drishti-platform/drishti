@@ -150,8 +150,9 @@ case "$STORE" in
     wait_for 120 docker exec "$NAME" asinfo -v status
     sleep 3
     HOSTS="localhost:$AS_PORT"
-    LOADER=("${DLOAD[@]}" aerospike "$HOSTS" test --trades "$TRADES" --days "$DAYS")
-    ENV+=(DRISHTI_CONNECTORS_DIR="$PWD/config/connectors.examples/aerospike"DRISHTI_AEROSPIKE_HOSTS="$HOSTS" DRISHTI_AEROSPIKE_NAMESPACE=test) ;;
+    LOADER=("${DLOAD[@]}" aerospike "aerospike://$HOSTS/test" --trades "$TRADES" --days "$DAYS")
+    ENV+=(DRISHTI_CONNECTORS_DIR="$PWD/config/connectors.examples/aerospike" DRISHTI_AEROSPIKE_HOSTS="$HOSTS" DRISHTI_AEROSPIKE_NAMESPACE=test
+          lake.lakes.dir="$PWD/config/lakes.examples/aerospike") ;;
 esac
 mkdir -p "$DATA/empty-lake"
 

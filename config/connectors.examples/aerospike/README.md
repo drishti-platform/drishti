@@ -16,75 +16,60 @@
 ---
 template: aerospike
 category: template
-summary: The six domain data domains (trading, risk, market, reference, credit, collateral) read from Aerospike, one connector file per domain, replacing the former application-aerospike.yaml profile.
+summary: The framework's data domains (trading, reference, market) read from an Aerospike lake (one namespace of Drishti Lake tables) through the aerospike connector, written by the Lake loader.
 connectors:
 - aerospike
 files:
-- collateral-store.yaml
-- credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
 - trading-store.yaml
-doc: plugins/drishti-plugin-aerospike/README.md
+doc: plugins/drishti-plugin-delta/README.md
 ---
-# The aerospike connector templates
+# Aerospike connector templates
 
-Six ready-made connector files for the `aerospike` plugin: each reads one data domain of the domain packs from an Aerospike namespace
-that `python tools/drishti.py data load --store aerospike` (or your own loader keeping the same layout) fills. They do what the deprecated
-`application-aerospike.yaml` profile did, as connector files.
+Ready-made connector files for the `aerospike` plugin: one file per domain data domain (`trading`, `reference`, `market`),
+all reading one Aerospike namespace, a Drishti Lake, that `python tools/drishti.py data load --store aerospike` fills.
 
 ## What it reads
 
-Each file serves the kinds of one domain (`settings.domain`) from three sets in the namespace: `<domain>` (a record per entity per
-business day), `<domain>_ix` (a record per entity: its dates) and `<domain>_kinds` (a record per kind: its dates). Reads are two key
-lookups; searches, pick lists and reverse lookups read the day's promoted bins. `reference-store.yaml` reads its twelve kinds in
-`effective` mode (a record only when the entity changes); the others are snapshots (a record every business day).
+The lake is `config/lakes.examples/aerospike/aerospike.yaml` (copy it to `config/lakes/aerospike.yaml`): `format: aerospike`, a `database:` block
+(`hosts`, `namespace`, `user`, `password-env`, `tls`, `tls-name`, `accept-ap-risk`) and the tables. Each connector file names the lake and the
+tables it reads (`lake-tables`); a table is the set `<domain>__<table>`, a record per row, partitioned by `business_date`. The reference kinds are
+read in `effective` mode (a row when an entity changes); every other kind in `snapshot` mode. Nothing is written. A table's promoted columns come
+from the lake file. Community Edition is enough; a cluster of several nodes in the default (AP) mode is refused unless `accept-ap-risk: true`.
 
 ## Settings
 
-The settings the files set (every other setting takes the plugin's default; the full list is in the plugin's settings table):
-
-| Setting or variable | Default in the files | Meaning |
+| Setting or variable | Default in the lake file | Meaning |
 |---|---|---|
-| `domain` | `trading`, `risk`, `market`, `reference`, `credit`, `collateral` (one per file) | The data domain: the names of the three sets |
-| `hosts` ← `DRISHTI_AEROSPIKE_HOSTS` | `localhost:3000` | Seed nodes, `host:port`, comma separated |
-| `namespace` ← `DRISHTI_AEROSPIKE_NAMESPACE` | `test` | The namespace holding the sets |
-| `mode.<kind>` | `effective` for the twelve reference kinds | The newest record on or before the date asked, instead of the record of that date |
-
-No credentials are set: a development node without security. For a secured cluster add `user` and `password` (as `${ENV}` references)
-or mutual TLS with certificate log-in, as `../other/aerospike-tls.yaml` shows.
+| `DRISHTI_AEROSPIKE_HOSTS` (`database.hosts`) | `localhost:3000` | Seed nodes, `host:port`, comma separated |
+| `DRISHTI_AEROSPIKE_NAMESPACE` (`database.namespace`) | `test` | The namespace that holds the lake |
+| `database.user`, `database.password-env` | none | The login; only the NAME of the environment variable that holds the password is written |
+| `lake`, `lake-tables` | `aerospike`, the file's tables | The lake and the tables this connector reads |
+| `mode.<kind>` | `effective` for the 12 reference kinds | How a date is read |
 
 ## Data structure
 
-For each file, the namespace must hold the domain's three sets with the layout the loader writes:
+One namespace holds the lake: a set `<domain>__<table>` per table (a record per row: the bins `c0`, `c2`, ... are the columns by position), the commit
+log `_lake_log`, the segment registry `_lake_segments`, `_lake_checkpoints` and the directory records. Nothing but the Lake loader writes them.
 
-```
-set trading,       key "trade/MX-20000001/20260930"   bins kind, id, date (20260930), doc (the JSON document), promoted bins (TRADE_ID, PORTFOLIO, …)
-set trading_ix,    key "trade/MX-20000001"            bins kind, id, dates [20260928, 20260929, 20260930]
-set trading_kinds, key "trade"                        bins kind, dates [20260917, …, 20260930]
-```
+| Domain | Kinds the file serves |
+|---|---|
+| `trading` | `trade` |
+| `reference` | `counterparty`, `counterparty-group`, `issuer`, `agreement`, `ccp`, `legal-entity`, `book`, `desk`, `trader`, `calendar`, `csa`, `clearing-account` |
+| `market` | 20 kinds: curves, FX, vol surfaces, equities, commodities, `rate-fixing`, `bond`, ... |
 
-| File | Domain (sets) | Kinds |
-|---|---|---|
-| `trading-store.yaml` | `trading` | `trade` |
-| `risk-store.yaml` | `risk` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
-| `market-store.yaml` | `market` | twenty market_data kinds (curves, FX, vol surfaces, equities, commodities, `rate-fixing`, `bond`, …) |
-| `reference-store.yaml` | `reference` | `counterparty`, `book`, `desk`, `trader`, `csa`, `legal-entity` and six more, effective |
-| `credit-store.yaml` | `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
-| `collateral-store.yaml` | `collateral` | `pledge-balance`, `call-notice`, `margin-model` |
 
-Bin names are at most 15 characters (a longer promoted path is cut and suffixed with a hash); searches need the pack's promoted fields
-as bins (`layout.<kind>.columns`). The record layout and the bin rule are in the Aerospike connector document, section *The record layout*.
 
 ## Examples
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-cp config/connectors.examples/aerospike/*.yaml config/connectors/       # or only the domains you want
 export DRISHTI_AEROSPIKE_HOSTS=aero-1.example.com:3000 DRISHTI_AEROSPIKE_NAMESPACE=drishti
-python tools/drishti.py data load --store aerospike "$DRISHTI_AEROSPIKE_HOSTS" "$DRISHTI_AEROSPIKE_NAMESPACE"          # the samples x 10 days
-python tools/drishti.py data load --store aerospike "$DRISHTI_AEROSPIKE_HOSTS" "$DRISHTI_AEROSPIKE_NAMESPACE" --ttl-days 90   # records expire after 90 days
+python tools/drishti.py data load --store aerospike "aerospike://$DRISHTI_AEROSPIKE_HOSTS/$DRISHTI_AEROSPIKE_NAMESPACE"
+cp config/lakes.examples/aerospike/aerospike.yaml config/lakes/
+cp config/connectors.examples/aerospike/market-store.yaml config/connectors/
 ```
 
 A file copied into `config/connectors/` replaces the connector file of the same name (settings are not merged) and is applied within
@@ -94,24 +79,20 @@ seconds. The trading pack routes `trade` to `trade-endur`: save `trading-store.y
 <!-- files:begin (generated by tools/connector_readmes.py from the files in this folder) -->
 | File | Plugin | Kinds | What it is |
 |---|---|---|---|
-| `collateral-store.yaml` | `aerospike` | the plugin's own | collateral-store read from aerospike (the former application-aerospike.yaml profile) |
-| `credit-store.yaml` | `aerospike` | the plugin's own | credit-store read from aerospike (the former application-aerospike.yaml profile) |
-| `market-store.yaml` | `aerospike` | the plugin's own | market-store read from aerospike (the former application-aerospike.yaml profile) |
-| `reference-store.yaml` | `aerospike` | the plugin's own | reference-store read from aerospike (the former application-aerospike.yaml profile) |
-| `trading-store.yaml` | `aerospike` | the plugin's own | trading-store read from aerospike (the former application-aerospike.yaml profile) |
+| `market-store.yaml` | `aerospike` | the plugin's own | market-store read from aerospike (a Drishti Lake in one namespace) |
+| `reference-store.yaml` | `aerospike` | the plugin's own | reference-store read from aerospike (a Drishti Lake in one namespace) |
+| `trading-store.yaml` | `aerospike` | the plugin's own | trading-store read from aerospike (a Drishti Lake in one namespace) |
 <!-- files:end -->
 
 ## Troubleshooting
 
-- `DOWN: not connected to Aerospike`: wrong `hosts`, a closed port or the cluster down (`nc -z <host> 3000`).
-- A snapshot kind shows *gone* for one entity: no record `kind/id/yyyyMMdd` for the newest date; write every entity each date, or
-  `mode.<kind>: effective`.
-- Searches say `partial: true`: the field is not a promoted bin; add it to `layout.<kind>.columns` and reload.
+- `DOWN: ...`: wrong `database.hosts`, a closed port or the cluster down (`nc -z <host> 3000`).
+- The lake file is refused with words about a cluster of several nodes: run the lake on a single node or a strongly consistent namespace, or set `accept-ap-risk: true`.
+- A kind reads nothing: its table is not loaded yet; load it with `python tools/drishti.py data load --store aerospike`.
 - Trades from the lake still show: the file was saved as `trading-store.yaml`, which the trading pack does not route to; name it `trade-endur.yaml`.
-- Loader `max connections … would be exceeded`: an old loader; use the current `python tools/drishti.py data load --store aerospike`.
 
 ## See also
 
-- [The aerospike connector README](../../../plugins/drishti-plugin-aerospike/README.md): layout, loading, TTL retention, sizing, security.
+- [The Delta connector README](../../../plugins/drishti-plugin-delta/README.md): the lake connectors' reads, caches and settings.
+- [The data lake guide](../../../docs/guides/DATA_LAKE_GUIDE.md): lake files, the Aerospike lake and its consistency.
 - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade connectors' names) and [TLS](../../../docs/guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy).
-- The demo data (the samples loaded into every store).

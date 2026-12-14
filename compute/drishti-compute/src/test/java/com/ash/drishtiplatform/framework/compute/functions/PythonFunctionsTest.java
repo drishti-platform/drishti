@@ -157,7 +157,8 @@ class PythonFunctionsTest {
     void aWrongColumnTypeIsRefusedWithTheColumnNamed() {
         start(true);
         ArrowTable bad = ArrowTable.builder().strings("PNL", "a", "b").build();
-        assertThatThrownBy(() -> catalogue.call(call("compute-demo/path-sum@1", bad))).isInstanceOf(EngineException.class).hasMessageContaining("PNL");
+        assertThatThrownBy(() -> catalogue.call(call("compute-demo/path-sum@1", bad))).isInstanceOf(EngineException.class).hasMessageContaining("PNL")
+                .extracting(e -> ((EngineException) e).code()).isEqualTo("PYT-4003");
     }
 
     @Test

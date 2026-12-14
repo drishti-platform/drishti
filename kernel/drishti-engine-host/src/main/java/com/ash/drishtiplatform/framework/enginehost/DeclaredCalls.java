@@ -51,7 +51,7 @@ public final class DeclaredCalls {
         }
         Snapshot snap = engine.snapshot(engine.descriptor(), snapshot);
         HostControl control = new HostControl(deadline == null ? Instant.now().plus(Duration.ofSeconds(60)) : deadline, Clock.systemUTC(), false);
-        HostedEngine.Running running = engine.take(engine.calls(), control, RequestClass.INTERACTIVE, new Sessions.Key(snap, null), engine.openWait(RequestClass.INTERACTIVE), false);
+        Running running = engine.take(engine.calls(), control, RequestClass.INTERACTIVE, new Sessions.Key(snap, null), engine.openWait(RequestClass.INTERACTIVE), false);
         try {
             return declared.call(i, running.lease.session(), name, version, args);
         } finally {

@@ -1517,60 +1517,6 @@ public final class HostedEngine implements AutoCloseable {
         }
     }
 
-    /**
-     * The three things one attempt of an ask holds, released together (R1): the place in {@link CallsInFlight}, the admission permit and
-     * the session lease. {@code NEW -> HANDED -> RELEASED} or {@code NEW -> RELEASED}, each one compare-and-set: the call's end releases a
-     * handed one (never the caller), the caller's {@code finally} releases one that never reached the engine.
-     */
-    static final class Running {
-        private enum State { NEW, HANDED, RELEASED }
-
-        private final AtomicReference<State> state = new AtomicReference<>(State.NEW);
-        private final CallsInFlight held;
-        private final HostControl control;
-        private final Admission.Permit permit;
-        final Sessions.Lease lease;
-
-        private final AtomicLong closed;
-
-        Running(CallsInFlight held, HostControl control, Admission.Permit permit, Sessions.Lease lease, AtomicLong closed) {
-            this.closed = closed;
-            this.held = held;
-            this.control = control;
-            this.permit = permit;
-            this.lease = lease;
-        }
-
-        void hand() {
-            state.compareAndSet(State.NEW, State.HANDED);
-        }
-
-        void release() {
-            if (state.compareAndSet(State.HANDED, State.RELEASED)) {
-                free();
-            }
-        }
-
-        void releaseUnlessHanded() {
-            if (state.compareAndSet(State.NEW, State.RELEASED)) {
-                free();
-            }
-        }
-
-        private void free() {
-            try {
-                lease.close();
-                closed.incrementAndGet();
-            } finally {
-                try {
-                    permit.close();
-                } finally {
-                    held.exit(control);
-                }
-            }
-        }
-    }
-
     /** The place, the permit and the lease of one attempt, in that order (R2); what was taken is given back when a later one throws. */
     Running take(CallsInFlight held, HostControl control, RequestClass requestClass, Sessions.Key key, Duration wait, boolean preparing)
             throws EngineException {

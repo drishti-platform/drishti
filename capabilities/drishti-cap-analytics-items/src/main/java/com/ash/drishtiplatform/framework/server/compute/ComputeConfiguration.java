@@ -135,41 +135,20 @@ public class ComputeConfiguration {
         com.ash.drishtiplatform.framework.compute.functions.PythonFunctions python = new com.ash.drishtiplatform.framework.compute.functions.PythonFunctions(
                 compute, settings.root());
         PackFunctionsWiring wiring = new PackFunctionsWiring(packs, python);
-        com.ash.drishtiplatform.framework.compute.functions.FunctionGate gate = new com.ash.drishtiplatform.framework.compute.functions.FunctionGate() {
-            @Override
-            public boolean may(com.ash.drishtiplatform.framework.compute.ComputeRequest.Viewer v, FunctionInfo f) {
-                if (v.user().equals("pack:" + f.owner())) {
-                    return true;                                    // a pack's own code
-                }
-                com.ash.drishtiplatform.api.kernel.security.Principal p = new com.ash.drishtiplatform.api.kernel.security.Principal(v.user(), v.roles(), null);
-                if (wiring.kind().equals(kindOf(f, python))) {
-                    return wiring.people(f.ref()) && entitlements.mayPack(p, f.owner()) && entitlements.holds(p, "functions:" + f.owner());
-                }
-                return entitlements.isAdmin(p) || entitlements.holds(p, "functions:" + f.owner());
-            }
-
-            @Override
-            public void audit(com.ash.drishtiplatform.framework.compute.ComputeRequest.Viewer v, String ref, String outcome, long millis) {
-                if (log != null) {
-                    log.record(v.user(), "function-call", ref, outcome + " " + millis + " ms");
-                }
-            }
-        };
+        com.ash.drishtiplatform.framework.compute.functions.FunctionGate gate = new FunctionsGate(new FunctionsGate.Rules(entitlements::isAdmin,
+                entitlements::holds, entitlements::mayPack, ref -> python.list().stream().anyMatch(x -> x.ref().equals(ref)), wiring::people),
+                log == null ? null : log::record);
         com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue catalogue = new com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue(gate);
         python.catalogue(catalogue);
         catalogue.add(wiring);
         com.ash.drishtiplatform.framework.enginehost.EngineHost host = engines.getIfAvailable();
         if (host != null) {
-            catalogue.add(new EngineFunctionsSource(host));
+            catalogue.add(EngineFunctionsSource.of(host));
             host.functions(h -> catalogue.forEngine(h.id(), id -> h.viewerOf(id).map(v -> new com.ash.drishtiplatform.framework.compute.ComputeRequest.Viewer(
                     v.actor(), List.copyOf(v.roles()), ""))));
         }
         com.ash.drishtiplatform.framework.rachana.DrishtiRachana.addFunctions("core", new CallFunction(catalogue));
         return catalogue;
-    }
-
-    private static String kindOf(FunctionInfo f, com.ash.drishtiplatform.framework.compute.functions.PythonFunctions python) {
-        return python.list().stream().anyMatch(x -> x.ref().equals(f.ref())) ? "python" : "engine";
     }
 
     /** The owners the permission family {@code functions:} may name: the packs that declare functions and the engines that declare some. */

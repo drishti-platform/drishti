@@ -25,7 +25,6 @@ import com.ash.drishtiplatform.framework.compute.functions.FunctionCall;
 import com.ash.drishtiplatform.framework.compute.functions.FunctionSource;
 import com.ash.drishtiplatform.framework.enginehost.DeclaredCalls;
 import com.ash.drishtiplatform.framework.enginehost.EngineHost;
-import com.ash.drishtiplatform.framework.enginehost.HostedEngine;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,11 +45,61 @@ public final class EngineFunctionsSource implements FunctionSource {
     private static final Logger LOG = LoggerFactory.getLogger(EngineFunctionsSource.class);
     private static final List<String> VIEWS = List.of("RowSet", "DoubleVectors", "FloatVectors", "Columns");
 
-    private final EngineHost host;
-    private final Map<String, Bound> bound = new ConcurrentHashMap<>();
+    /** What the source needs of the hosted engines: kept apart from the host so a test can offer an engine of its own. */
+    public interface Engines {
+        List<Hosted> engines();
+    }
 
-    public EngineFunctionsSource(EngineHost host) {
-        this.host = host;
+    /** One hosted engine: its id, whether it runs, its bound declared functions and how a call reaches its shared session. */
+    public interface Hosted {
+        String id();
+
+        boolean running();
+
+        DeclaredFunctions declared();
+
+        Object call(String name, String version, List<Object> args, java.time.Instant deadline) throws EngineException;
+    }
+
+    private final Engines hosts;
+
+    public EngineFunctionsSource(Engines hosts) {
+        this.hosts = hosts;
+    }
+
+    /** The source over the engine host: every engine whose JAR is installed, called through {@link DeclaredCalls}. */
+    public static EngineFunctionsSource of(EngineHost host) {
+        Map<String, Bound> bound = new ConcurrentHashMap<>();
+        return new EngineFunctionsSource(() -> host.engines().stream().filter(h -> h.entry() != null && h.entry().jar() != null).map(h -> {
+            Object jar = h.entry().jar();
+            Bound b = bound.get(h.id());
+            if (b == null || b.jar() != jar) {
+                b = new Bound(jar, DeclaredFunctions.bind(h.entry().jar(), h.entry().engine()));
+                bound.put(h.id(), b);
+            }
+            DeclaredFunctions d = b.declared();
+            return (Hosted) new Hosted() {
+                @Override
+                public String id() {
+                    return h.id();
+                }
+
+                @Override
+                public boolean running() {
+                    return "running".equalsIgnoreCase(h.state());
+                }
+
+                @Override
+                public DeclaredFunctions declared() {
+                    return d;
+                }
+
+                @Override
+                public Object call(String name, String version, List<Object> args, java.time.Instant deadline) throws EngineException {
+                    return DeclaredCalls.call(h, d, name, version, Map.of(), args, deadline);
+                }
+            };
+        }).toList());
     }
 
     private record Bound(Object jar, DeclaredFunctions declared) {
@@ -59,16 +108,6 @@ public final class EngineFunctionsSource implements FunctionSource {
     @Override
     public String kind() {
         return "engine";
-    }
-
-    private DeclaredFunctions declared(HostedEngine h) {
-        Object jar = h.entry().jar();
-        Bound b = bound.get(h.id());
-        if (b == null || b.jar() != jar) {
-            b = new Bound(jar, DeclaredFunctions.bind(h.entry().jar(), h.entry().engine()));
-            bound.put(h.id(), b);
-        }
-        return b.declared();
     }
 
     record Sig(List<String> params, String result) {
@@ -117,17 +156,14 @@ public final class EngineFunctionsSource implements FunctionSource {
     @Override
     public List<FunctionInfo> list() {
         List<FunctionInfo> out = new ArrayList<>();
-        for (HostedEngine h : host.engines()) {
-            if (h.entry() == null || h.entry().jar() == null) {
-                continue;
-            }
-            for (DeclaredFunction f : declared(h).list()) {
+        for (Hosted h : hosts.engines()) {
+            for (DeclaredFunction f : h.declared().list()) {
                 Sig sig = signature(f.descriptor());
                 Map<String, String> params = new LinkedHashMap<>();
                 for (int i = 0; i < sig.params().size(); i++) {
                     params.put("p" + (i + 1), VIEWS.contains(sig.params().get(i)) ? sig.params().get(i) : paramType(sig.params().get(i)));
                 }
-                boolean running = "running".equalsIgnoreCase(h.state());
+                boolean running = h.running();
                 String reason = f.state() == DeclaredFunction.State.OFF ? f.reason() : running ? null : "engine " + h.id() + " is not running";
                 try {
                     out.add(new FunctionInfo(h.id() + "/" + f.name() + "@" + f.version(), h.id(), f.name(), f.description(), Map.of(), params, null,
@@ -148,9 +184,9 @@ public final class EngineFunctionsSource implements FunctionSource {
         String engine = c.ref().substring(0, slash);
         String name = c.ref().substring(slash + 1, at);
         String version = c.ref().substring(at + 1);
-        HostedEngine h = host.engines().stream().filter(x -> x.id().equals(engine)).findFirst()
+        Hosted h = hosts.engines().stream().filter(x -> x.id().equals(engine)).findFirst()
                 .orElseThrow(() -> new EngineException("ENG-3006", Kind.REFUSED, c.ref() + " is not in the function catalogue"));
-        DeclaredFunction f = declared(h).list().stream().filter(x -> x.name().equals(name) && x.version().equals(version)).findFirst()
+        DeclaredFunction f = h.declared().list().stream().filter(x -> x.name().equals(name) && x.version().equals(version)).findFirst()
                 .orElseThrow(() -> new EngineException("ENG-3006", Kind.REFUSED, c.ref() + " is not in the function catalogue"));
         Sig sig = signature(f.descriptor());
         for (String p : sig.params()) {
@@ -167,7 +203,7 @@ public final class EngineFunctionsSource implements FunctionSource {
             }
             args.add(scalar(c.ref(), i + 1, sig.params().get(i), v));
         }
-        Object r = DeclaredCalls.call(h, declared(h), name, version, Map.of(), args, c.deadline());
+        Object r = h.call(name, version, args, c.deadline());
         if (r instanceof com.ash.drishtiplatform.api.engine.Table t) {
             return FunctionResult.ofTables(Map.of("result", t));
         }

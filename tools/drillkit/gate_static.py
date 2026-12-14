@@ -138,4 +138,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import javacmd; javacmd.use_drishti_tmp()   # the temp folder is Drishti's, never /tmp
     sys.exit(main())

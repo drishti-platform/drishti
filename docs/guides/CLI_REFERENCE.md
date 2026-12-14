@@ -85,6 +85,7 @@ codes and, where it helps scripts, `--json`.
 | `pivot` | the pivot engine | REST | [13](#13-the-pivot-engine-pivot) |
 | `compute`, `contract`, `feed` | reactive connectors; data contracts; the data feeds | REST; `tools/contracts.py`; `tools/loaders/common/` | [14](#14-compute-contract-and-feed) |
 | `docs` | `docs generate [--check]`, `docs shots` | `tools/docs/generate.py`; `tools/docs/screenshots.py` (Playwright) | [17](#docs-generate-every-generated-document); [17](#docs-shots-screenshots) |
+| `gate` | `gate static [--only JOB] [--logs DIR]` | `tools/drillkit/gate_static.py` | [17](#gate-static-the-drills-static-gate-in-a-lane) |
 | `settings` | `settings rename FILE [--write]` | `tools/bi_names/settings_rename.py` | [17](#settings-rename-a-settings-file-with-the-old-bi-names) |
 | `calc` | `calc install` (Calc's Python runtime) | `tools/calcruntime.py` | [17](#17-developer-tools) |
 | `completion` | `completion bash`, `zsh`, `powershell` | the command tree | [2](#shell-completion) |
@@ -3574,10 +3575,10 @@ loader is a main class of the server jar in `<home>/lib` (`-Dloader.main`), star
 | `iceberg` | root (`<data>/iceberg`, or `s3a://…`) | Apache Iceberg tables (a folder or a REST catalog); written by Drishti Lake's one loader (`samplegen/load_rows.py --format iceberg`, one load a table, each business day replaced), no Hadoop | `--catalog`, `--uri`, `--warehouse`, `--credential`, `--token`, `--set k=v` (the loader's settings) | the loader's own date rule |
 | `mongodb` | URI (`mongodb://localhost:27017`), database (`drishti`) | MongoDB, a collection per domain, zstd, the `day_ids` index | `--doc-format string\|bson`, `--batch`, `--in-flight` | `--keep-days N` or `--ttl-days N` |
 | `redis` | URI (`redis://localhost:6379`) | Redis, a compressed document per entity per day, each day replaced atomically (`--merge` adds instead) | `--codec`, `--level`, `--chunk-rows`, `--in-flight`, `--threads`, `--keep-replaced-seconds`, `--cluster`, `--publish`, `--retrain`, `--replace`, `--merge` | `--ttl-days N` |
-| `aerospike` | hosts (`localhost:3000`), namespace (`test`) | Aerospike, a set per domain, promoted fields as bins | | `--ttl-days N` |
+| `aerospike` | root (`aerospike://localhost:3000/test`, or `$DRISHTI_AEROSPIKE_ROOT`) | an Aerospike lake (a set per table, a record per row), written by Drishti Lake's one loader (`samplegen/load_rows.py --format aerospike`, one load a table, each business day replaced) | `--user`, `--password-env`, `--set k=v` (`tls.enabled=true`, `tls-name=..`, `accept-ap-risk=true`) | |
 | `cassandra` | contact points (`localhost:9042`), datacenter (`datacenter1`) | Apache Cassandra or ScyllaDB, a keyspace per domain, a partition per day per bucket, each day under a new generation (appears whole) | `--create` (makes the tables; without it the CQL is printed), `--create-keyspace RF`, `--keyspace`, `--buckets`, `--in-flight`, `--batch-rows`, `--consistency`, `--username`, `--password`, `--setting k=v` | `--ttl-days N` or `--keep-days N` |
 
-Every store but `delta` also takes the date guard's `--future-days N` and `--zone Z`, and every one but `files` and `aerospike` the
+Every store but `delta` also takes the date guard's `--future-days N` and `--zone Z`, and every one but `files`, `iceberg`, `postgres` and `aerospike` the
 retention guard's `--max-drop-share F` and `--force-drop`. A failed step ends the command with exit 1 and the line
 `data load <store>: the load did not finish: see the line above`; the loader rows are removed either way.
 
@@ -3624,6 +3625,7 @@ that re-runs is safe; the details are in `tools/storeload.py`. The connectors' g
 | `tools/packgen/swapone_synth.py`, `tools/packgen/comswap_synth.py`, `tools/packgen/note_synth.py` | synthetic trade files of three shapes with invented names, to show and test `--source-for` and the generic pack generator |
 | `tools/packgen/<application>/make_docs.py`, `make_packs.py`, `make_sutras.py` | the generators of a domain application's packs, Sutras and guides, kept with the application's repository |
 | `tools/packgen/trades/make_trades.py` and the other generators under `tools/packgen/` | a domain application's synthetic trades and inputs, kept with the application's repository |
+| `tools/engines_home.py` | where the drishti-platform-engines checkout is: `DRISHTI_ENGINES_HOME`, default the sibling folder `drishti-platform-engines`, else `drishti-engines` (imported by the tools that read the engines checkout and its Python worker package) |
 | `tools/api_home.py` | where the drishti-api checkout is: `DRISHTI_API_HOME`, default the sibling folder `drishti-api` (imported by the tools that read the API checkout) |
 | `tools/distmerge.py` | merges an application's distribution into the site's (`tools/app.py install`): a first install starts from the base the file names, a later one keeps the site's edits and adds the new modules and lenses; a repeat install changes nothing |
 | `tools/packs_to_modules.py` | the one-off that moved the first-party packs into their modules and rewrites every path naming them (idempotent) |
@@ -3638,6 +3640,7 @@ the same bytes on every Python version and machine.
 |---|---|
 | `tools/drill.sh` | "Drill it" ([DEVELOPER_GUIDE.md section 2.6](DEVELOPER_GUIDE.md#26-the-drill-toolsdrillsh)): first a gate of a few minutes (licence headers, the generated documents and data that must be current, the docs and help console tests, the quick file checks (every test marked `static`), and one Java 21 build of the working tree with Javadoc, doclint and Spotless that runs only the rule tests), stopping at its first failure; then at once the console suite in a browser lane (handed out by test on as many workers as the memory available holds, its memory sampled, files over the 300 s per-file budget flagged; [TEST_HARNESS.md](../architecture/TEST_HARNESS.md)) and an other lane (by file), each longest first, the Python tool tests in two lanes (every `tools/**/test_*.py` and `tests/` folder, found rather than listed, one pytest process a file, a failed file listed after all have run), and the Java 21 verify and the Java 25 lane (the whole tree compiled, the tests of what a JDK version can change: `tools/drill-java25.txt`), each in a copy of the committed tree, and the containers lane (both images built and booted on the host network beside the browser lane: health, a golden answer through the API, four console pages; every Testcontainers test after the browser lane only when the diff since the last release touches the Dockerfiles, the JDK, native code or a module with container tests, or with `DRILL_CONTAINERS=full`; `tools/drillkit/container_smoke.py`); failed console tests run once more file by file (flakes logged, `tools/drill-known.txt` lists accepted failures); a check that the tests left no file under `config/` and wrote nothing to the data folder (a server running from the repository turns the data check into a listed warning); then push develop, merge into main, push main; nothing is pushed unless all pass. `--docs` for a docs-only change, `--no-push` to verify only, `--keep-going` to see every failure, `--gate` for the gate alone, `--affected [--base REF]` for only what a diff can reach (a builder's iterations). **Fix drills:** `--fix` runs the gate and then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach (each lane's last pass is kept in `<data>/drill/lanes-state.json`; a path no rule names reaches every lane; a console lane that failed in some files runs those files and the files the fix reaches); it never skips a lane the commits touch, and pushes like a full drill when everything it ran passed. `--lanes browser,java21` runs the gate and those lanes only, to verify (no push). A gate that passed at this commit with a clean tree is not run again (`--regate` forces it); `--staged` runs the browser lane alone and then the others. The release drill is the full one (`--full`). Once per release wave. |
 | `tools/drillkit/drill_plan.py` | the drill's console planner: `lanes` (the browser lane holds every file that drives a browser or uses the scratch ports, the other lane the rest; each longest first from `data/drill/durations.json`), `merge` (a run's per-file seconds into the durations), `rerun` (each failed test once more, file by file, under a time limit of twice the file's recorded time and at least ten minutes; every outcome reported; known failures from `tools/drill-known.txt` accepted), `workers` (the browser lane's workers from the memory available, the CPU threads and the scratch ports' limit of 12), `budget` (the browser files of a run over the 300 s per-file budget; `tools/drill-budgets.txt` lists the files allowed over it with their reasons), `static` (the quick file checks the gate runs: the console files with a test marked `static`, or `--kind tools` the tools files marked so) |
+| `tools/drillkit/gate_static.py` | the drill gate's static part, for a lane: `gate_static.py commands` (the generated-content checks the drill runs) and `run` (`drishti.py gate static`, above) |
 | `tools/drillkit/drill_monitor.py` | what a test run holds in memory: `watch` samples, every few seconds, the server JVMs, other JVMs, Chromium processes, consoles and pytest processes (count and resident memory) and the machine's available memory into a CSV (`--under PID` for one lane); `summary` prints the peaks. The drill samples its browser lane into `data/drill/monitor-browser.csv` |
 | `tools/drillkit/drill_timings.py` | the drill's pytest plugin (`-p drill_timings`): the seconds each test file took, written to the file `DRILL_TIMINGS_OUT` names when the session ends |
 | `tools/drill-known.txt` | the console tests the drill accepts when they fail: one line each, its pytest id, a `\|` and the reason; reported at the end of the lane, never hidden |
@@ -3693,8 +3696,8 @@ The BI names cleanup moved the analytics, item and model settings from `drishti.
 still sets an old name is refused at start with the new name. This command renames a settings file for you:
 
 ```bash
-python3 tools/drishti.py settings rename ~/drishti-envs/base.ini            # print the file with the new names
-python3 tools/drishti.py settings rename ~/drishti-envs/base.ini --write    # replace it (the old file stays as base.ini.before-rename)
+python3 tools/drishti.py settings rename <settings-file>            # print the file with the new names
+python3 tools/drishti.py settings rename <settings-file> --write    # replace it (the old file stays as base.ini.before-rename)
 ```
 
 Exit 1 means a line needs a hand edit: a nested `bi:` block of a YAML file, or the retired `drishti.bi.enabled` / `bi.enabled` /
@@ -3721,6 +3724,24 @@ It reads the built server jar (`build jar`). CI and the drill run `--check`; the
 
 `docs shots` regenerates the screenshots of the guides (Playwright, against a scratch server and console on their own ports,
 never the usual ones): `--list` shows the pictures, `--guide NAME` and `--only FRAGMENT` narrow it.
+
+### `gate static`: the drill's static gate in a lane
+
+`gate static` runs, in the checkout you stand in and with no drill environment, the static part of what `tools/drill.sh --gate` runs: the
+generated-content checks (licence headers, `CONFIGURATION.md`, the data contracts and their pages, the API documentation of the Python side, every
+`tools/packgen/*/make.py --check`), every test marked `static` (the console's in one pytest session, each tools file in a process of its own) and the
+console's docs and help tests. A lane runs it before it merges; the drill takes its list of generated-content checks from the same place
+(`tools/drillkit/gate_static.py commands`), so the two cannot differ.
+
+```bash
+python3 tools/drishti.py gate static                 # every part, about 90 seconds on a few cores
+python3 tools/drishti.py gate static --only checks   # one job: static (generated content), checks (tests marked static) or docs
+```
+
+Each part's result is one line, a failed part's last lines follow, and its whole log is under `--logs` (default `$TMPDIR/drishti-gate-static`); exit 1
+when any part failed. It needs the built server jar in `lib/` (`build jar`; exit 2 and the command to run without one) and the checkouts the
+checks read beside this folder: `drishti-rachana`, `drishti-api`, `drishti-ai`, `drishti-engines` (or `drishti-platform-engines`), `drishti-rupaka`
+and `drishti-tools`, each at the branch this one is built against (the generated Sutras carry the newest Rachana language level).
 
 ### API references
 

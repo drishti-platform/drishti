@@ -210,12 +210,14 @@ files:
   - {path: 'docs/bring-your-data/statistics-series.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/trader.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/us-company.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/connectors/types/aerospike/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/demo/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/derived/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/feed/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/file/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/net/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/news/README.md', class: connector, lane: C}
+  - {path: 'docs/connectors/types/postgres/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/reactive/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/rest/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/yfinance/README.md', class: connector, lane: C}
@@ -520,7 +522,6 @@ files:
   - {path: 'modules/trading/docs/guide.md', class: merge, lane: A}
   - {path: 'plugins/drishti-connectors/src/test/resources/RECORDED.md', class: notdoc, lane: C}
   - {path: 'plugins/drishti-plugin-activemq/README.md', class: connector, lane: C}
-  - {path: 'plugins/drishti-plugin-aerospike/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-cassandra/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-delta/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-duckdb/README.md', class: connector, lane: C}

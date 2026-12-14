@@ -17,7 +17,7 @@
 The brand is never clipped or cut mid-word; the tool icons give way first into the More menu (real elements, so keyboard and counts work); the
 brand shows its short name (ui.product_short, else the product's first word) only when that is not enough; no top-bar item overlaps another; the
 phone's own bar is untouched. Checked on two products (Drishti and Drishti Finance, each a distribution's brand) at 1800, 1280, 1024 and 390 px
-and on the narrow desktop widths between. One console per product on the stand-in server (ports 17947 and 17948); skipped when Playwright or its
+and on the narrow desktop widths between. One console per product on the stand-in server (ports 17952 and 17953); skipped when Playwright or its
 Chromium is missing."""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from conftest import CONSOLE, FakeBackend  # noqa: E402
 from scratch_ports import worker_port  # noqa: E402
 from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared browser fixture
 
-PORTS = {"all": worker_port(17947), "finance": worker_port(17948)}
+PORTS = {"all": worker_port(17952), "finance": worker_port(17953)}
 WIDTHS = (1800, 1280, 1024)
 NARROW = (900, 820, 700)                                   # still the desktop bar (the phone bar starts at 640)
 
@@ -59,13 +59,18 @@ def site(request):
     thread.join(10)
 
 
+def _settle(pg):
+    """The page's settled signal (Drishti.settled: nothing changed for 100 ms, fonts in, no request pending): the fit runs on load, on fonts ready, on a resize and on a key."""
+    pg.evaluate("window.Drishti.settled({quiet: 100, timeout: 10000})")
+
+
 def _open(browser, base, width, height=900):  # noqa: F811
     ctx = browser.new_context(viewport={"width": width, "height": height})
     pg = ctx.new_page()
     pg.goto(base + "/t", wait_until="load")
     pg.wait_for_function("window.Drishti && window.Drishti.TopbarFit")
     pg.evaluate("document.fonts.ready")
-    pg.wait_for_timeout(500)                                # the fit runs on load, on fonts ready and on resize
+    _settle(pg)                                # the fit runs on load, on fonts ready and on resize
     return ctx, pg
 
 
@@ -148,7 +153,7 @@ def test_the_brand_name_scales_and_stays_whole_at_1800(browser, site):  # noqa: 
         assert m["shown"]["text"] == product, "the full name fits at 1800 px, so it shows whole (never cut to its first letters)"
         big = m["shown"]["fs"]
         pg.set_viewport_size({"width": 1024, "height": 900})
-        pg.wait_for_timeout(500)
+        _settle(pg)
         small = pg.evaluate(_ITEMS)["shown"]
         assert small and (small["text"] != product or small["fs"] < big), "the brand's font scales down (clamp) before the name changes"
     finally:
@@ -163,7 +168,7 @@ def test_the_more_menu_holds_the_hidden_icons_and_opens_by_keyboard(browser, sit
         found = None
         for width in (1280, 1100, 1024, 960, 900, 820, 700):        # the widest at which something has moved into More
             pg.set_viewport_size({"width": width, "height": 900})
-            pg.wait_for_timeout(450)
+            _settle(pg)
             m = pg.evaluate(_ITEMS)
             _assert_fits(m, width)
             if m["moved"]:
@@ -182,7 +187,7 @@ def test_the_more_menu_holds_the_hidden_icons_and_opens_by_keyboard(browser, sit
         assert pg.evaluate("document.activeElement.classList.contains('tbar-more-btn')")
         assert btn.get_attribute("aria-expanded") == "false"
         pg.keyboard.press("Enter")
-        pg.wait_for_timeout(250)
+        _settle(pg)
         assert btn.get_attribute("aria-expanded") == "true" and pg.locator("#tbarMorePanel").is_visible()
         rows = pg.evaluate("""() => [...document.querySelectorAll('[data-tbar-panel] > [data-tbar-prio]')].map(e => {
             const c = e.matches('.tool, .theme-btn, .asof-live') ? e : e.querySelector('.tool, .theme-btn, .asof-live');
@@ -202,14 +207,14 @@ def test_the_more_menu_holds_the_hidden_icons_and_opens_by_keyboard(browser, sit
         for _ in range(3):
             assert pg.evaluate("(() => { const r = document.querySelector('#tbarMorePanel').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1; })()")
         pg.keyboard.press("Escape")
-        pg.wait_for_timeout(250)
+        _settle(pg)
         assert btn.get_attribute("aria-expanded") == "false" and not pg.locator("#tbarMorePanel").is_visible()
         pg.focus(".tbar-more-btn")
         pg.keyboard.press("Space")                          # Space opens it as well
-        pg.wait_for_timeout(250)
+        _settle(pg)
         assert btn.get_attribute("aria-expanded") == "true"
         pg.set_viewport_size({"width": 1800, "height": 900})   # the room returns: every icon is back in the bar
-        pg.wait_for_timeout(500)
+        _settle(pg)
         back = pg.evaluate(_ITEMS)
         assert back["moved"] == 0 and not back["moreShown"], back
         assert pg.evaluate("[...document.querySelectorAll('.tbar-more-label')].every(e => e.getBoundingClientRect().width === 0)"), "the names show only inside the More menu"
@@ -223,7 +228,7 @@ def test_the_phone_bar_is_unchanged(browser, site):  # noqa: F811
     pg = ctx.new_page()
     try:
         pg.goto(base + "/t", wait_until="load")
-        pg.wait_for_timeout(400)
+        _settle(pg)
         assert pg.locator(".tbar-phone").is_visible() and not pg.locator(".tbar-row1").is_visible()
         assert pg.locator(".tbp-title").inner_text().strip(), "the phone bar names the product"
         assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")

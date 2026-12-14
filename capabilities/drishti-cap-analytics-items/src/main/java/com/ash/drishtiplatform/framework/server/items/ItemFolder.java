@@ -311,6 +311,9 @@ public final class ItemFolder implements AutoCloseable {
         return out;
     }
 
+    /** The id of the BI module: the files it ships in its own folder are BI's own items (module "kernel" in the catalogue), not another module's. */
+    private static final String BI_MODULE = "rupaka";
+
     public static boolean isShipped(String id) {
         return com.ash.drishtiplatform.framework.server.model.mq.ModelItems.isShipped(id);
     }
@@ -343,7 +346,7 @@ public final class ItemFolder implements AutoCloseable {
                     String kind = KINDS.get(seg[0]);
                     if (kind != null && (seg.length < 3 || domainOn.test(seg[1]))) {
                         cands.put(l.rel(), new Object[] {kind, l.path()});
-                        if (l.module() != null) {
+                        if (l.module() != null && !BI_MODULE.equals(l.module())) {      // BI's own files (its themes) are BI's own items: kernel, not a module's
                             candModule.put(l.rel(), l.module());
                         }
                     }

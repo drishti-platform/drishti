@@ -1,0 +1,30 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# config/lakes.examples/other/customer-as-tls.yaml: an example lake file (docs/guides/DATA_LAKE_GUIDE.md), the lake the connector file of
+# config/connectors.examples/other/aerospike-tls.yaml names. Copy it to config/lakes/customer-as-tls.yaml. An Aerospike namespace over mutual TLS
+# with certificate (PKI) log-in. tls-name is the name the server certificate carries (the server's tls-name).
+lake: customer-as-tls
+format: aerospike
+database:
+  hosts: as-1.example.com:4333,as-2.example.com:4333
+  namespace: drishti
+  tls-name: aerospike.example.com
+  auth-mode: pki
+  tls:
+    enabled: true
+    ca-file: /etc/drishti/tls/ca.pem
+    cert-file: /etc/drishti/tls/client.pem
+    key-file: /etc/drishti/tls/client.key
+tables: {customer.customer: null}

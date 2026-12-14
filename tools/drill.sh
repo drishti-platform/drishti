@@ -432,20 +432,8 @@ all_of() {   # runs each argument (a command line) at once and waits for all; fa
 }
 gate_static() {   # most of these run the server jar (resolve --json): they wait for the one the gate builds
   [[ "$MODE" == docs ]] || wait_gate_jar || return 1
-  local checks=(
-    "python3 tools/license_headers.py"
-    "python3 tools/settings_catalogue.py --check"      # CONFIGURATION.md's every setting: each key has a meaning, every variable indexed, current
-    "python3 tools/contracts.py check"                 # every command has a data contract that matches its pack and data
-    "python3 tools/contracts.py docs --check"          # the contracts' pages are current (each kind's example: the samples' pages are gone)
-    "python3 tools/api_docs.py check-python")          # every public Python function, class and method has a docstring and type hints
-  # (tools/test_no_hidden_names.py runs in the tool tests only: its pack-make case needs the server jar, which the gate runs before)
-  local gen
-  for gen in $(grep -l -- "--check" modules/*/packs/*/tools/make_*.py tools/packgen/*/make*.py 2>/dev/null); do
-    # a domain application's generators read the application's own packs and data: in a tree with no module of its own (none has command-line tools) they have nothing to check
-    case "$gen" in tools/packgen/world/*|tools/packgen/funds/*|tools/packgen/us_equities/*|tools/packgen/economics/*|tools/packgen/politics/*|tools/packgen/publicsector/*|tools/packgen/gleif/*|tools/packgen/common/*|modules/*) ;;
-      *) compgen -G 'modules/*/tools/test_*.py' >/dev/null || continue ;; esac
-    checks+=("python3 $gen --check")   # generated pack content is current
-  done   # generated pack content is current
+  # the command lines come from tools/drillkit/gate_static.py, the same list `drishti.py gate static` runs in a lane
+  local checks=(); mapfile -t checks < <(python3 tools/drillkit/gate_static.py commands) && (( ${#checks[@]} )) || { echo "drill: gate_static.py listed no checks" >&2; return 1; }
   all_of "${checks[@]}"
 }
 

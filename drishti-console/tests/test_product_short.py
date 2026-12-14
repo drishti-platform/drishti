@@ -27,7 +27,6 @@ from core import shell_model
 from core.app import create_app
 from core.config import load_settings
 
-pytestmark = pytest.mark.static
 ENV = "DRISHTI_CONSOLE__UI__PRODUCT_SHORT"
 
 

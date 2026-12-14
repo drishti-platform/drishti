@@ -184,6 +184,18 @@ def test_the_more_menu_holds_the_hidden_icons_and_opens_by_keyboard(browser, sit
         pg.keyboard.press("Enter")
         pg.wait_for_timeout(250)
         assert btn.get_attribute("aria-expanded") == "true" and pg.locator("#tbarMorePanel").is_visible()
+        rows = pg.evaluate("""() => [...document.querySelectorAll('[data-tbar-panel] > [data-tbar-prio]')].map(e => {
+            const c = e.matches('.tool, .theme-btn, .asof-live') ? e : e.querySelector('.tool, .theme-btn, .asof-live');
+            const lab = c.querySelector(':scope > .tbar-more-label'), r = lab ? lab.getBoundingClientRect() : null;
+            return {words: c.getAttribute('aria-label') || c.getAttribute('title') || '', chip: !!c.querySelector('.srv-name'),
+                    icon: !!c.querySelector('i, .ring, .srv-dot'), label: lab ? lab.innerText.trim() : null, shown: !!r && r.width > 0 && r.height > 0};
+        })""")
+        assert rows and len(rows) == m["moved"], rows
+        for r in rows:                                      # each moved item shows its icon AND its name, the words of its title / aria-label
+            assert r["icon"] and r["words"], r
+            if r["chip"]:
+                continue                                    # the server chip's own text is its name
+            assert r["shown"] and r["label"] == r["words"], f"a moved item shows no name in the More menu: {r}"
         _shot(pg, f"topbar-more-open-{width}", width)
         pg.keyboard.press("Tab")                            # the menu's first item takes focus: no hover-only path
         assert pg.evaluate("!!document.activeElement.closest('#tbarMorePanel')"), pg.evaluate("document.activeElement.outerHTML.slice(0,120)")
@@ -200,6 +212,7 @@ def test_the_more_menu_holds_the_hidden_icons_and_opens_by_keyboard(browser, sit
         pg.wait_for_timeout(500)
         back = pg.evaluate(_ITEMS)
         assert back["moved"] == 0 and not back["moreShown"], back
+        assert pg.evaluate("[...document.querySelectorAll('.tbar-more-label')].every(e => e.getBoundingClientRect().width === 0)"), "the names show only inside the More menu"
     finally:
         ctx.close()
 

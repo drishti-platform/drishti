@@ -50,6 +50,18 @@
       items.forEach(function (el) { if (el.parentNode === panel) { panel.appendChild(el); } });   /* keep the menu in the bar's own order */
     }
     if (overflows()) { brand.classList.add('tbar-brand-short'); }
+    items.forEach(function (el) { if (el.parentNode === panel) { nameInMenu(el); } });
+  }
+
+  /* A tool moved into the More menu shows its name beside its icon: the words of its aria-label (else its title), in a span the bar's own CSS shows
+     only inside the menu. Refreshed on every fit, so a label that changes (the Live toggle's) is never stale; the span is aria-hidden: the control keeps its own name. */
+  function nameInMenu(el) {
+    var c = el.matches('.tool, .theme-btn, .asof-live') ? el : el.querySelector('.tool, .theme-btn, .asof-live');
+    if (!c || c.querySelector('.srv-name')) { return; }                           /* the server chip already shows its name */
+    var words = c.getAttribute('aria-label') || c.getAttribute('title') || '', s = c.querySelector(':scope > .tbar-more-label');
+    if (!words) { return; }
+    if (!s) { s = doc.createElement('span'); s.className = 'tbar-more-label'; s.setAttribute('aria-hidden', 'true'); c.appendChild(s); }
+    if (s.textContent !== words) { s.textContent = words; }
   }
 
   function queue() {

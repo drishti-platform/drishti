@@ -185,5 +185,7 @@
 .tbar-more-panel { padding: var(--d-sp-6_4); min-width: 220px; }
 .tbar-more-panel.show { display: flex; flex-direction: column; align-items: stretch; gap: var(--d-sp-4); }
 .tbar-more-panel .tool, .tbar-more-panel .theme-btn, .tbar-more-panel .asof-live { width: 100%; justify-content: flex-start; }
+.tbar-more-label { display: none; }
+.tbar-more-panel .tbar-more-label { display: inline; white-space: nowrap; font-size: var(--d-fs-13_12); }
 .tbar-more-panel .dropdown-menu { position: static; width: 100%; box-shadow: none; margin-top: var(--d-sp-4); }
 @media (max-width: 900px) { .tbar-name .tbar-full { display: none; } .tbar-name .tbar-short { display: block; } }   /* a narrow window: the logo and the short name from the start */

@@ -116,7 +116,7 @@ def _item_id(config: Path, f: Path) -> str | None:
 
 
 def _content(config: Path) -> dict[Path, tuple[int, int]]:
-    return {p: (p.stat().st_size, p.stat().st_mtime_ns) for d in ("bi", "tables") for p in (config / d).rglob("*.yaml") if p.is_file()}
+    return {p: (p.stat().st_size, p.stat().st_mtime_ns) for d in ("rupaka", "tables") for p in (config / d).rglob("*.yaml") if p.is_file()}
 
 
 class ReportStack:

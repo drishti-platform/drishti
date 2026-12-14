@@ -39,7 +39,7 @@ H2, S1, SHELL, PAINTER, HOST, FRAG, ACCEPT = ("H2", "S1", "Shell+page.section", 
                                               "Sutra/library fragment", "accept-migration-only")
 CLOSERS = [H2, S1, SHELL, PAINTER, HOST, FRAG, ACCEPT]
 
-SECTION_PAGES = {"admin/admin_users", "admin/admin_tokens", "bi/rupaka_usage", "banking/admin_scopes"}
+SECTION_PAGES = {"admin/admin_users", "admin/admin_tokens", "rupaka/rupaka_usage", "banking/admin_scopes"}
 
 
 def _tabs() -> tuple[set[str], set[str]]:
@@ -154,7 +154,7 @@ def tag(fam: str, page: str, g: str) -> tuple[str, str, str]:
         return "form-label", PAINTER, "field labels and required marks"
     # 8. actions
     if kind == "actions":
-        if fam == "bi":
+        if fam == "rupaka":
             return "tool-surface", ACCEPT, "engine details toggle of the usage table"
         return "row-action", PAINTER, "row actions, disabled reasons, header buttons, submit buttons"
     # 9. states
@@ -164,11 +164,11 @@ def tag(fam: str, page: str, g: str) -> tuple[str, str, str]:
         return "state-words", PAINTER, "state words"
     # 10. texts
     if kind == "texts":
-        if fam == "bi" and page == "bi_runs_admin":
+        if fam == "rupaka" and page == "rupaka_runs_admin":
             return "tool-surface", ACCEPT, "BI runs live tables: script-filled headers and buttons"
         if fam == "terminal-lists":
             return "prose-unpainted", FRAG, "form index chips and counts, search help text"
-        if fam == "bi" or fam == "banking":
+        if fam == "rupaka" or fam == "banking":
             return "prose-unpainted", PAINTER, "page prose and table words (markdown/prose kinds)"
         return "prose-unpainted", PAINTER, "page prose and table words"
     return "other", ACCEPT, "unexplained"

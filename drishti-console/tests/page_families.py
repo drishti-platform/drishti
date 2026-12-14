@@ -75,7 +75,7 @@ FAMILIES: dict[str, list[str]] = {
         "web/admin/net.html", "web/admin/pack_detail.html", "web/admin/packs.html", "web/admin/roles.html",
         "web/admin/tokens.html", "web/admin/upload.html", "web/admin/users.html", "web/admin/white_label.html",
     ],
-    "bi": [  # 7: the platform's (the report, designer, catalogue and workspace pages are the rupaka module's console part)
+    "rupaka": [  # 7: the platform's (the report, designer, catalogue and workspace pages are the rupaka module's console part)
         "web/rupaka/datasets.html", "web/rupaka/layer_dataset.html", "web/rupaka/models.html", "web/rupaka/notebook.html", "web/rupaka/settings.html",
         "web/rupaka/transform.html", "web/rupaka/usage.html",
     ],

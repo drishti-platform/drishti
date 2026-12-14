@@ -68,7 +68,7 @@ def test_no_file_references_the_vega_library():
 @pytest.mark.static
 def test_the_report_and_designer_pages_load_drishti_chart():
     for page in ("report", "design", "notebook", "design_theme"):
-        html = rupaka_assets.template(f"bi/{page}.html").read_text(encoding="utf-8")
+        html = rupaka_assets.template(f"rupaka/{page}.html").read_text(encoding="utf-8")
         assert "{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-head.css" in html, page
     base = (CONSOLE / "web/templates/base.html").read_text(encoding="utf-8")   # the bundle comes once with every page, before the grid that requires it
     assert base.index("{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart_core.js") < base.index("{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid_view.js")

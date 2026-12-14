@@ -47,7 +47,7 @@ COMMITTED = {
     "admin": ["admin/users.html", "admin/tokens.html"],
     "auth-embed": ["auth/login.html", "embed/sign_in.html"],
     "genui": ["genui/ask.html", "genui/boards.html"],
-    "bi": ["rupaka/usage.html"],
+    "rupaka": ["rupaka/usage.html"],
     "build-designer": ["build/new.html", "build/home.html"],
 }
 #: the pages whose chrome the shell family compares (they keep the whole shell model): the full top bar, the Admin tabs, the BI rail

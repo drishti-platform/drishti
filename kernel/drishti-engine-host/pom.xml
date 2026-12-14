@@ -47,6 +47,8 @@
     <!-- Drishti Math is the host's fourth family library (engine API 0.1.4): one copy per JVM, handed to every engine parent-first, with its natives (org.bytedeco); engine JARs carry neither -->
     <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-core</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-native-openblas</artifactId></dependency>
+    <!-- the engine-kit adapter to Drishti Math (engine API 0.1.5): host provided like engine-api, parent-first for every engine -->
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-math</artifactId></dependency>
     <!-- the host side of Arrow for table files (EngineContext.tableFiles, engine API 0.1.3): engines never link Arrow, the host does -->
     <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host-arrow</artifactId></dependency>
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId></dependency>

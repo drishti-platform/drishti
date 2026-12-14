@@ -59,4 +59,16 @@ class EngineHostMathTest {
             DrishtiMath.setMode(before);
         }
     }
+
+    @Test
+    void anEnginesLoaderTakesTheHostsMathViews(@TempDir Path dir) throws Exception {
+        Path f = dir.resolve("empty3.jar");
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(f))) {
+            out.putNextEntry(new JarEntry("x.txt"));
+            out.closeEntry();
+        }
+        try (EngineJarLoader l = new EngineJarLoader(f, getClass().getClassLoader())) {
+            assertThat(l.loadClass("com.ash.drishtiplatform.api.engine.math.MathViews")).isSameAs(com.ash.drishtiplatform.api.engine.math.MathViews.class);
+        }
+    }
 }

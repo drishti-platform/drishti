@@ -329,6 +329,31 @@ these serve the tests a person builds.
 | `standardize(x, mean, sd)`, `confidence_norm(alpha, sd, n)`, `confidence_t(alpha, sd, n)` | a z-score; the half-width of a confidence interval for a mean | `avg($.TRADES[*].PNL) + confidence_t(0.05, stddev($.TRADES[*].PNL), count($.TRADES[*].PNL))` | `STANDARDIZE`, `CONFIDENCE.NORM`, `CONFIDENCE.T` / PROC MEANS `CLM` | R | built (Rachana) |
 | `fisher(x)`, `fisher_inv(y)` | Fisher's transformation of a correlation and back | `fisher_inv(fisher(corr(trades.PNL, trades.NOTIONAL)) + 1.96 / sqrt(count(trades.PNL) - 3))` | `FISHER`, `FISHERINV` / PROC CORR `FISHER` | R | built (Rachana) |
 
+## 9b. Tests, robust statistics and series (Drishti Math)
+
+Every function here is one call into Drishti Math (the host's one library, the engine's `engine-analytics` provider `MathFunctions`). A list is a Rachana list of numbers
+(`$.TRADES[*].PNL`): a null element is skipped; the functions of paired data keep the pairs where both are present and refuse lists of different lengths; a masked element makes the
+result masked; an empty list or a non-finite result is empty; a text element is an error naming the function, the argument and the element. The p-values are Drishti Math's,
+checked against scipy to 1e-12.
+
+| Function | Means | Example | Excel / SAS | Runs | Status |
+|---|---|---|---|---|---|
+| `t_test(xs, ys, [tails=2], [type=2])` | the p-value of a t test: type 1 paired, 2 equal variances, 3 unequal variances; one tail is half the two-sided value | `t_test($.TRADES[*].PNL, $.TRADES[*].PNL_PRIOR, 2, 1)` | `T.TEST` / PROC TTEST | E | built (engine, Drishti Math) |
+| `f_test(xs, ys)` | the two-sided p-value of an F test of equal variances | `f_test($.TRADES[*].PNL, $.TRADES[*].PNL_PRIOR)` | `F.TEST` / PROC TTEST (folded F) | E | built (engine, Drishti Math) |
+| `z_test(xs, mu0, [sigma])` | the one-sided p-value of a z test of the mean; sigma is the sample's when omitted | `z_test($.TRADES[*].PNL, 0)` | `Z.TEST` / none | E | built (engine, Drishti Math) |
+| `chisq_test(observed, expected)` | the p-value of a chi-squared goodness of fit, k - 1 degrees of freedom | `chisq_test($.BUCKETS[*].OBSERVED, $.BUCKETS[*].EXPECTED)` | `CHISQ.TEST` (one row) / PROC FREQ `CHISQ` | E | built (engine, Drishti Math) |
+| `ks_test(xs, ys)` | the p-value of the two-sample Kolmogorov-Smirnov test | `ks_test($.TRADES[*].PNL, $.TRADES[*].PNL_PRIOR)` | none / PROC NPAR1WAY | E | built (engine, Drishti Math) |
+| `jarque_bera_test(xs)` | the p-value of the Jarque-Bera test of normality | `jarque_bera_test($.TRADES[*].PNL)` | none / PROC UNIVARIATE `NORMAL` | E | built (engine, Drishti Math) |
+| `mad(xs, [scaled=false])` | the median absolute deviation; scaled it estimates the standard deviation of a normal sample | `mad($.TRADES[*].PNL)` | none / PROC UNIVARIATE `ROBUSTSCALE` | E | built (engine, Drishti Math) |
+| `huber_location(xs, [k=1.345])` | Huber's robust location | `huber_location($.TRADES[*].PNL)` | none / PROC ROBUSTREG | E | built (engine, Drishti Math) |
+| `winsorize(xs, p)` | the list with the lowest and highest proportion p pulled in to the nearest kept value; empty places stay empty | `winsorize($.TRADES[*].PNL, 0.05)` | none / PROC UNIVARIATE `WINSORIZED` | E | built (engine, Drishti Math) |
+| `theil_sen_slope(ys, xs)`, `theil_sen_intercept(ys, xs)` | the Theil-Sen line (median of pairwise slopes), y first as `slope` | `theil_sen_slope($.TRADES[*].PNL, $.TRADES[*].QUANTITY)` | none / PROC ROBUSTREG | E | built (engine, Drishti Math) |
+| `spearman(xs, ys)` | Spearman's rank correlation of paired lists | `spearman($.TRADES[*].PNL, $.TRADES[*].QUANTITY)` | none / PROC CORR `SPEARMAN` | E | built (engine, Drishti Math) |
+| `ewma(xs, alpha)` | the exponentially weighted moving average, alpha on the newest value; a missing element is an error | `ewma($.TRADES[*].PNL, 0.3)` | `FORECAST.ETS` (single smoothing) / PROC ESM | E | built (engine, Drishti Math) |
+| `autocorr(xs, lag)` | the sample autocorrelation at a lag from 1 to n - 1 | `autocorr($.TRADES[*].PNL, 1)` | none / PROC ARIMA | E | built (engine, Drishti Math) |
+| `gev_dist(x, mu, sigma, xi, cumulative)`, `gev_inv(p, mu, sigma, xi)` | the generalised extreme value distribution | `gev_inv(0.99, 0, 1, 0.2)` | none / none | E | built (engine, Drishti Math) |
+| `gpd_dist(x, mu, sigma, xi, cumulative)`, `gpd_inv(p, mu, sigma, xi)` | the generalised Pareto distribution | `gpd_inv(0.99, 0, 1, 0.2)` | none / none | E | built (engine, Drishti Math) |
+
 ## 10. Matrices, at native speed (Java 25)
 
 The engine calls BLAS and LAPACK (OpenBLAS) through the Foreign Function & Memory API, in tiles, with BLAS's threads at one and
@@ -347,10 +372,9 @@ to the Java kernel, shown in Admin → Health → Native. Small matrices stay in
 
 ## 11. Candidates (tier 3)
 
-Frequency tables with chi-square (PROC FREQ, Excel's `FREQUENCY`, `CHISQ.TEST`), two-sample tests over two columns (`T.TEST`, `F.TEST`,
-`Z.TEST`: the distributions they rest on are built, section 9), regression with several variables and its statistics (PROC REG,
-`LINEST`, `LOGEST`, on `solve`), `forecast` and `trend` (Excel's linear forms; `slope` and `intercept` give them today), exponential
-smoothing (`FORECAST.ETS`), `winsorize(x, pct)` (PROC UNIVARIATE), histogram bins as a dimension. Each decided one by one.
+Frequency tables (PROC FREQ, Excel's `FREQUENCY`), regression with several variables and its statistics (PROC REG,
+`LINEST`, `LOGEST`, on `solve`), `forecast` and `trend` (Excel's linear forms; `slope` and `intercept` give them today), seasonal exponential
+smoothing (`FORECAST.ETS`), histogram bins as a dimension. Each decided one by one. The two-sample tests, `winsorize` and the normality test are built (section 9b).
 
 ## 12. Excel, SAS and MATLAB/Octave coverage
 

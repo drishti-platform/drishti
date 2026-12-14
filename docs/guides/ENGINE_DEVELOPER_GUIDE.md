@@ -176,3 +176,49 @@ drishti:
 **In an IDE.** The drishti-api repository ships launchers: IntelliJ opens the repository root and links `java/pom.xml`, VS Code opens
 `drishti-api.code-workspace`, and both run the kit on the sample JAR (`Engine: run kit (sample)`); Java only, so PyCharm is not needed.
 Drishti's own IDE setup is in [IDE_GUIDE.md](IDE_GUIDE.md).
+
+## 9. Drishti Math in an engine
+
+Drishti Math is the host's fourth family library: one copy per server, parent-first, with its natives. To use it, add `engine-math` and `math-core` to the build in scope `provided`, say `api: "0.1.5"` and
+`platform: { math: "<major.minor>" }` in the descriptor, and read host data through `MathViews` (SPEC 18.4). The view is the host's memory, not a copy; it is valid while the call's lease is open.
+
+```java
+@EngineFunction(name = "row-mad", version = "1.0", description = "The median absolute deviation of one row's values (Drishti Math, Robust.mad)")
+public double rowMad(DoubleVectors rows, int row) throws EngineException {
+    return Robust.mad(MathViews.row(rows, row), false);            // a Vec over the row's buffer: no copy
+}
+
+@EngineFunction(name = "row-sum", version = "1.0", mergeable = true, description = "The sum of the given rows' values (Drishti Math, SpanReduce)")
+public double rowSum(DoubleVectors rows, RowSet set) throws EngineException {
+    return SpanReduce.sum(MathViews.rows(rows, set));              // one Span, one chunk a row, following the engine lease
+}
+```
+
+`MathViews.row`, `rows` and `numbers` refuse with `ENG-5024` when the lease closed; a `Span` made before the close fails with a Drishti Math exception in words at its next access. Do not keep a view past the call.
+`FloatVectors` are not adapted (Drishti Math is float64); add float rows into a `double[]` in the host's order. The code above is the fixture of the kit's own tests (`VectorStatsSession` in `engine-sample`, run by `VectorStatsKitIT`).
+
+## 10. Declared functions
+
+A public method of the engine's **session class** marked `@EngineFunction(name, version, description)` is a declared function (SPEC 19.7). Parameters may be `RowSet`, `FloatVectors`, `DoubleVectors`, `Columns`,
+`int`, `long`, `double`, `boolean` and `String`; the result `int`, `long`, `double`, `boolean`, `String`, `double[]` or `Table`. A mergeable function (`mergeable = true`) has a method marked
+`@EngineFunction.Merge(name, version)` taking one `List` of its partials and returning its result type.
+
+1. **Index.** Name the processor in the build, so the JAR carries `META-INF/drishti-engine/functions.idx`:
+
+```xml
+<plugin>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <configuration>
+    <proc>full</proc>
+    <annotationProcessorPaths>
+      <path><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-processor</artifactId><version>${engine.api.version}</version></path>
+    </annotationProcessorPaths>
+  </configuration>
+</plugin>
+```
+
+2. **Covariant session.** Declare `public MySession session(Snapshot, Inputs, Control)` (the session class, not plain `Session`): the host binds the functions to that class.
+3. **The kit** has a group `functions`: the index matches the annotations in the class files, every function binds, the session class is declared.
+4. **The host** reads the index without loading a class, binds each function (`AVAILABLE` or `OFF` with the reason) and calls it as one request of the engine. Listing, enabling and mapping a function, and
+   its access, licence and audit, are the host's.
+

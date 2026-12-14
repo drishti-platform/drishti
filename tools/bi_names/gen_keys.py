@@ -12,11 +12,11 @@
 #
 """Generate the `keys` part of bi-renames.yaml from the code (decision 2 of i11a-bi-names-decisions.md).
 
-Usage: gen_keys.py <repo-dir> [<repo-dir> ...] > keys.yaml        (counts go to stderr)
+Usage: gen_keys.py [--console-config FILE] <repo-dir> [<repo-dir> ...] > keys.yaml        (counts go to stderr; FILE is the console's settings tree: its `bi:` leaves are the console keys)
 
 Sources scanned: every tracked text file of the given repositories except CHANGELOG.md / RELEASE_NOTES.md (history).
  - server keys   drishti.bi.<tail>        (code, application.yaml, CONFIGURATION.md, guides, tests)
- - console keys  bi.<tail> from drishti-console/config/application.yaml (a settings tree; the leaves are the keys)
+ - console keys  bi.<tail> from the file --console-config names (a settings tree; the leaves are the keys)
  - environment   DRISHTI_BI_<TAIL>
 The prefix follows the reader, the tail never changes (decision 2). A token that is the head of other tokens is a
 `family`; micrometer names are `metric` (wire, kept); browser-storage names are `browser` (stored, kept).
@@ -78,7 +78,16 @@ def owner_of(tail):
     return "unassigned", None
 
 
-def main(repos):
+def reader(repo):
+    """A repository as the readers list names it: the framework and Rupaka by name, any application as `the-application`."""
+    return repo if repo in ("drishti", "drishti-rupaka") else "the-application"
+
+
+def main(args):
+    console_config = None
+    if args and args[0] == "--console-config":
+        console_config, args = args[1], args[2:]
+    repos = args
     srv, env, camel = {}, {}, {}
     console = OrderedDict()
     rx = re.compile(r"drishti\.bi\.([a-z][a-z0-9]*(?:[.\-][a-z0-9]+)*)(?![A-Za-z0-9_])")
@@ -92,7 +101,7 @@ def main(repos):
                 camel.setdefault(m.group(0), set()).add(f)
             for m in rxe.finditer(t):
                 env.setdefault(m.group(1), set()).add(repo.rstrip("/").split("/")[-1])
-        cf = f"{repo}/drishti-console/config/application.yaml"
+        cf = console_config or ""
         try:
             import yaml
             tree = yaml.safe_load(open(cf, encoding="utf-8"))["bi"]
@@ -140,9 +149,9 @@ def main(repos):
         if tail in ("parity.record", "foundation.record"):
             extra = ", test: true"
         lines.append(f"    - {{ old: {old}, kind: key, owner: {who}, new: {new}{extra}"
-                     f", readers: [{', '.join(sorted(srv[tail]))}] }}")
+                     f", readers: [{', '.join(sorted(reader(r) for r in srv[tail]))}] }}")
         counts["key"] += 1
-    lines.append("  console:   # drishti-console/config/application.yaml block `bi:` (leaves); the prefix follows the reader: Rupaka's console part")
+    lines.append("  console:   # the console settings block `bi:` (leaves); the prefix follows the reader: Rupaka's console part")
     for k in console:
         if k == "bi.enabled":
             lines.append(f"    - {{ old: {k}, kind: key, owner: retired, new: retired, note: \"no successor: the rupaka module switch\" }}")

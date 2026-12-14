@@ -2663,9 +2663,9 @@ Windows pip uses the Windows certificate store (pip's `truststore`), so it works
 |---|---|
 | `--check` | only report, change nothing; exit 1 when something needs doing |
 | `--home HOME`, `--data-dir DIR` | the install and data folders to use |
-| `--envs-dir DIR` | the settings folder (default: the folder `DRISHTI_ENVS` names, else `~/drishti-envs`; Windows `%USERPROFILE%\drishti-envs`) |
+| `--envs-dir DIR` | the settings folder (default: the folder `DRISHTI_ENVS` names, else the folder `drishti-envs` in the user's home folder) |
 | `--java-home DIR` | the JDK to check |
-| `--wheels FOLDER` | the unzipped offline wheel pack, only to name it in the printed pip commands (default `DRISHTI_WHEELS`, else `~/drishti-wheels`) |
+| `--wheels FOLDER` | the unzipped offline wheel pack, only to name it in the printed pip commands (default `DRISHTI_WHEELS`, else the folder `drishti-wheels` in the user's home folder) |
 | `--system` | accepted for old command lines and ignored: setup always uses the Python you run it with |
 
 **`build jar|modules|all`** refuses in one line while a server of this install runs (from an IDE, a terminal or `start`): *stop the server

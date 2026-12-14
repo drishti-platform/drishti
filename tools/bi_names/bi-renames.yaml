@@ -36,7 +36,7 @@ packages:
   - { old: com.ash.drishtiplatform.framework.server.bi,         new: com.ash.drishtiplatform.framework.server.analytics.items }
   # identity: the item-store SPI and its two implementations
   - { old: com.ash.drishtiplatform.framework.identity.bi,       new: com.ash.drishtiplatform.framework.identity.items }
-  # Banking's one test package named bi (BiLiveApiTest); guard 1 covers all four repositories
+  # an application's one test package named bi (BiLiveApiTest); guard 1 covers all four repositories
   - { old: com.ash.drishtiplatform.banking.server.bi, new: com.ash.drishtiplatform.banking.server.rupaka, note: "JUDGEMENT: the test follows the product it tests (Rupaka live API)" }
   # test-only packages (drishti-server tests): they follow the class under test
   - { old: com.ash.drishtiplatform.framework.server.bi.engine,    new: com.ash.drishtiplatform.framework.server.analytics.host.query,    note: "test-only; tests the analytics host query engine (QueryEngineTest ...)" }
@@ -108,7 +108,7 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.cache.requests, kind: metric, new: kept, note: "micrometer meter name (wire, kept)" }
     - { old: drishti.bi.catalogue.tab, kind: key, owner: rupaka, new: drishti.rupaka.catalogue.tab, readers: [drishti] }
     - { old: drishti.bi.designer, kind: key, owner: rupaka, new: drishti.rupaka.designer, readers: [drishti, drishti-rupaka] }
-    - { old: drishti.bi.dir, kind: key, owner: items, new: drishti.items.dir, readers: [drishti, drishti-banking, drishti-rupaka] }
+    - { old: drishti.bi.dir, kind: key, owner: items, new: drishti.items.dir, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.enabled, kind: key, owner: retired, new: retired, note: "no successor: the rupaka module switch is the one way (BEHAVIOUR CHANGE, owner OK)" }
     - { old: drishti.bi.exec, kind: family, owner: analytics, new: drishti.analytics.exec }
     - { old: drishti.bi.exec.background, kind: key, owner: analytics, new: drishti.analytics.exec.background, readers: [drishti] }
@@ -126,12 +126,12 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.exec.standing-share, kind: key, owner: analytics, new: drishti.analytics.exec.standing-share, readers: [drishti] }
     - { old: drishti.bi.expr, kind: family, owner: analytics, new: drishti.analytics.expr }
     - { old: drishti.bi.expr.parse-cache, kind: key, owner: analytics, new: drishti.analytics.expr.parse-cache, readers: [drishti] }
-    - { old: drishti.bi.folder-refresh, kind: key, owner: items, new: drishti.items.folder-refresh, readers: [drishti, drishti-banking, drishti-rupaka] }
+    - { old: drishti.bi.folder-refresh, kind: key, owner: items, new: drishti.items.folder-refresh, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.foundation.record, kind: key, owner: rupaka, new: drishti.rupaka.foundation.record, test: true, readers: [drishti-rupaka] }
     - { old: drishti.bi.fragment, kind: metric, new: kept, note: "micrometer meter name (wire, kept)" }
     - { old: drishti.bi.governance, kind: family, owner: items, new: drishti.items.governance }
     - { old: drishti.bi.governance.bundle-max-bytes, kind: key, owner: items, new: drishti.items.governance.bundle-max-bytes, readers: [drishti, drishti-rupaka] }
-    - { old: drishti.bi.governance.imports-dir, kind: key, owner: items, new: drishti.items.governance.imports-dir, readers: [drishti, drishti-banking, drishti-rupaka] }
+    - { old: drishti.bi.governance.imports-dir, kind: key, owner: items, new: drishti.items.governance.imports-dir, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.governance.imports-keep, kind: key, owner: items, new: drishti.items.governance.imports-keep, readers: [drishti-rupaka] }
     - { old: drishti.bi.governance.pack-workspace, kind: key, owner: items, new: drishti.items.governance.pack-workspace, readers: [drishti, drishti-rupaka] }
     - { old: drishti.bi.governance.preview-rows, kind: key, owner: items, new: drishti.items.governance.preview-rows, readers: [drishti] }
@@ -142,18 +142,18 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.layer.rebuild, kind: metric, new: kept, note: "micrometer meter name (wire, kept)" }
     - { old: drishti.bi.list-limit, kind: key, owner: items, new: drishti.items.list-limit, readers: [drishti] }
     - { old: drishti.bi.live, kind: family, owner: analytics, new: drishti.analytics.live }
-    - { old: drishti.bi.live.batch, kind: key, owner: analytics, new: drishti.analytics.live.batch, readers: [drishti, drishti-banking, drishti-rupaka] }
+    - { old: drishti.bi.live.batch, kind: key, owner: analytics, new: drishti.analytics.live.batch, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.live.enabled, kind: key, owner: analytics, new: drishti.analytics.live.enabled, readers: [drishti] }
     - { old: drishti.bi.live.follow-max, kind: key, owner: analytics, new: drishti.analytics.live.follow-max, readers: [drishti] }
-    - { old: drishti.bi.live.frame, kind: key, owner: analytics, new: drishti.analytics.live.frame, readers: [drishti, drishti-banking, drishti-rupaka] }
+    - { old: drishti.bi.live.frame, kind: key, owner: analytics, new: drishti.analytics.live.frame, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.live.idle-close, kind: key, owner: analytics, new: drishti.analytics.live.idle-close, readers: [drishti] }
     - { old: drishti.bi.live.incremental-aggregates, kind: key, owner: analytics, new: drishti.analytics.live.incremental-aggregates, readers: [drishti] }
     - { old: drishti.bi.live.max-rows, kind: key, owner: analytics, new: drishti.analytics.live.max-rows, readers: [drishti] }
     - { old: drishti.bi.live.max-streams, kind: key, owner: analytics, new: drishti.analytics.live.max-streams, readers: [drishti, drishti-rupaka] }
-    - { old: drishti.bi.live.max-streams-per-user, kind: key, owner: analytics, new: drishti.analytics.live.max-streams-per-user, readers: [drishti-banking] }
+    - { old: drishti.bi.live.max-streams-per-user, kind: key, owner: analytics, new: drishti.analytics.live.max-streams-per-user, readers: [the-application] }
     - { old: drishti.bi.live.resync, kind: key, owner: analytics, new: drishti.analytics.live.resync, readers: [drishti, drishti-rupaka] }
     - { old: drishti.bi.live.stale-after, kind: key, owner: analytics, new: drishti.analytics.live.stale-after, readers: [drishti] }
-    - { old: drishti.bi.live.status, kind: key, owner: analytics, new: drishti.analytics.live.status, readers: [drishti, drishti-banking, drishti-rupaka] }
+    - { old: drishti.bi.live.status, kind: key, owner: analytics, new: drishti.analytics.live.status, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.max-body-bytes, kind: key, owner: items, new: drishti.items.max-body-bytes, readers: [drishti, drishti-rupaka] }
     - { old: drishti.bi.mq, kind: family, owner: model, new: drishti.model.mq }
     - { old: drishti.bi.mq.grouped-limit, kind: key, owner: model, new: drishti.model.mq.grouped-limit, readers: [drishti] }
@@ -182,7 +182,7 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.query.eager-rebuild, kind: key, owner: analytics, new: drishti.analytics.query.eager-rebuild, readers: [drishti] }
     - { old: drishti.bi.query.infer-min-match, kind: key, owner: analytics, new: drishti.analytics.query.infer-min-match, readers: [drishti] }
     - { old: drishti.bi.query.infer-sample, kind: key, owner: analytics, new: drishti.analytics.query.infer-sample, readers: [drishti] }
-    - { old: drishti.bi.query.json-max-rows, kind: key, owner: analytics, new: drishti.analytics.query.json-max-rows, readers: [drishti, drishti-banking, drishti-rupaka] }
+    - { old: drishti.bi.query.json-max-rows, kind: key, owner: analytics, new: drishti.analytics.query.json-max-rows, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.query.latest-ttl, kind: key, owner: analytics, new: drishti.analytics.query.latest-ttl, readers: [drishti] }
     - { old: drishti.bi.query.live-ttl, kind: key, owner: analytics, new: drishti.analytics.query.live-ttl, readers: [drishti] }
     - { old: drishti.bi.query.max-bytes, kind: key, owner: analytics, new: drishti.analytics.query.max-bytes, readers: [drishti] }
@@ -194,9 +194,9 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.query.record-read-max, kind: key, owner: analytics, new: drishti.analytics.query.record-read-max, readers: [drishti] }
     - { old: drishti.bi.query.rows, kind: metric, new: kept, note: "micrometer meter name (wire, kept)" }
     - { old: drishti.bi.query.scan-batch-rows, kind: key, owner: analytics, new: drishti.analytics.query.scan-batch-rows, readers: [drishti] }
-    - { old: drishti.bi.query.store-dir, kind: key, owner: analytics, new: drishti.analytics.query.store-dir, readers: [drishti, drishti-banking, drishti-rupaka] }
+    - { old: drishti.bi.query.store-dir, kind: key, owner: analytics, new: drishti.analytics.query.store-dir, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.query.store-max-dates, kind: key, owner: analytics, new: drishti.analytics.query.store-max-dates, readers: [drishti] }
-    - { old: drishti.bi.query.store-max-gb, kind: key, owner: analytics, new: drishti.analytics.query.store-max-gb, readers: [drishti, drishti-banking] }
+    - { old: drishti.bi.query.store-max-gb, kind: key, owner: analytics, new: drishti.analytics.query.store-max-gb, readers: [drishti, the-application] }
     - { old: drishti.bi.query.threads, kind: key, owner: analytics, new: drishti.analytics.query.threads, readers: [drishti] }
     - { old: drishti.bi.query.timeout, kind: key, owner: analytics, new: drishti.analytics.query.timeout, readers: [drishti] }
     - { old: drishti.bi.recent, kind: key, owner: items, new: drishti.items.recent, readers: [drishti] }

@@ -39,10 +39,10 @@ class ItemFolderDuplicatesTest {
     void aModelInTwoDomainFoldersIsRefusedAndBothFilesAreNamed() throws Exception {
         Path bi = dir.resolve("bi");
         Path tables = dir.resolve("tables");
-        write(tables.resolve("banking/trades-basic.model.yaml"), "model: trades-basic\ntitle: With the rules\n");
+        write(tables.resolve("desk-a/trades-basic.model.yaml"), "model: trades-basic\ntitle: With the rules\n");
         write(tables.resolve("bi/trades-basic.model.yaml"), "model: trades-basic\ntitle: Without them\n");
-        write(tables.resolve("banking/other.model.yaml"), "model: other\ntitle: Once\n");
-        write(bi.resolve("reports/banking/desk.report.yaml"), "title: Desk\npages: []\n");
+        write(tables.resolve("desk-a/other.model.yaml"), "model: other\ntitle: Once\n");
+        write(bi.resolve("reports/desk-a/desk.report.yaml"), "title: Desk\npages: []\n");
         write(bi.resolve("reports/desk.report.yaml"), "title: Desk again\npages: []\n");
         try (ItemFolder folder = new ItemFolder(bi.toString(), tables.toString(), Duration.ofMillis(100), "off")) {
             folder.start();
@@ -50,13 +50,13 @@ class ItemFolderDuplicatesTest {
             assertThat(folder.item("file:report:desk")).isEmpty();
             assertThat(folder.item("file:model:other")).isPresent();
             assertThat(folder.problems()).anySatisfy(p -> {
-                assertThat(p.file()).isEqualTo("tables/banking/trades-basic.model.yaml");
-                assertThat(p.message()).startsWith(ItemFolder.DEFINED_TWICE).contains("tables/banking/trades-basic.model.yaml")
+                assertThat(p.file()).isEqualTo("tables/desk-a/trades-basic.model.yaml");
+                assertThat(p.message()).startsWith(ItemFolder.DEFINED_TWICE).contains("tables/desk-a/trades-basic.model.yaml")
                         .contains("tables/bi/trades-basic.model.yaml").contains("none is read");
                 assertThat(p.keptLastGood()).isFalse();
             });
             assertThat(folder.problems()).anySatisfy(p -> assertThat(p.file()).isEqualTo("tables/bi/trades-basic.model.yaml"));
-            assertThat(folder.problems()).anySatisfy(p -> assertThat(p.message()).contains("reports/banking/desk.report.yaml").contains("reports/desk.report.yaml"));
+            assertThat(folder.problems()).anySatisfy(p -> assertThat(p.message()).contains("reports/desk-a/desk.report.yaml").contains("reports/desk.report.yaml"));
 
             Files.delete(tables.resolve("bi/trades-basic.model.yaml"));                       // one file left: it is read, the problem goes
             folder.reload();

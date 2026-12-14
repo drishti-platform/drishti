@@ -67,8 +67,8 @@ def text(path: Path) -> str:
 class Server(unittest.TestCase):
     #: file -> what proves JSON Lines is offered there
     WANT = {"api/SearchController.java": '@GetMapping(path = "/jsonl"',
-            "bi/sql/SqlController.java": 'case "jsonl" ->',
-            "bi/runs/RunsController.java": 'format.equals("jsonl")',
+            "analytics/items/sql/SqlController.java": 'case "jsonl" ->',
+            "analytics/items/runs/RunsController.java": 'format.equals("jsonl")',
             "dist/ContentExporter.java": "JSONL(JsonlWriter.MEDIA_TYPE",
             "dist/StatementController.java": 'format.equals("jsonl")',
             "dist/SubscriptionService.java": '"html", "pdf", "xlsx", "jsonl"',
@@ -79,7 +79,7 @@ class Server(unittest.TestCase):
         for rel, proof in self.WANT.items():
             with self.subTest(rel):
                 self.assertIn(proof, text(SERVER / rel))
-        self.assertIn('"jsonl".equalsIgnoreCase(format)', text(SERVER / "bi/runs/RunsController.java"))           # a stored result
+        self.assertIn('"jsonl".equalsIgnoreCase(format)', text(SERVER / "analytics/items/runs/RunsController.java"))           # a stored result
 
     def test_the_compliance_export_is_jsonl(self):
         export = text(SERVER / "collab/compliance/ExportService.java")

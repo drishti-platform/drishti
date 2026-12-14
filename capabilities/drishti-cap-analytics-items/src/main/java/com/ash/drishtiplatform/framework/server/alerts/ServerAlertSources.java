@@ -20,12 +20,12 @@ import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.Subscription;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.engine.live.TopicHub;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -51,7 +51,7 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
 
     private final ReportAlertReader reports;
     private final DatasetService datasets;
-    private final BiService bi;
+    private final ItemService bi;
     private final Entitlements entitlements;
     private final FieldValueReader fields;
     private final SourceRouter router;
@@ -59,11 +59,11 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
     private final Clock clock;
     private final Map<String, Cached> watches = new ConcurrentHashMap<>();
     private final Map<EntityRef, FieldWatch> fieldWatches = new ConcurrentHashMap<>();
-    private volatile com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models;
+    private volatile com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog models;
     private volatile com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq;
 
     @SuppressWarnings("java:S107")
-    public ServerAlertSources(ReportAlertReader reports, DatasetService datasets, BiService bi, Entitlements entitlements, FieldValueReader fields,
+    public ServerAlertSources(ReportAlertReader reports, DatasetService datasets, ItemService bi, Entitlements entitlements, FieldValueReader fields,
             SourceRouter router, TopicHub hub, Clock clock) {
         this.reports = reports;
         this.datasets = datasets;
@@ -76,7 +76,7 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
     }
 
     /** The model layer, for {@code type: model} sources (set once at start-up). */
-    public ServerAlertSources withModels(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
+    public ServerAlertSources withModels(com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
         this.models = models;
         this.mq = mq;
         return this;

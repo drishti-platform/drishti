@@ -16,10 +16,10 @@
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryPlanCheck;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryPlanCheck;
 
 /** The model checker's port to the SQL compiler: plans the request as the reader, so what a query would refuse is said while the model or measure is written. */
 public final class EnginePlanCheck implements QueryPlanCheck {

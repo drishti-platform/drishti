@@ -23,8 +23,6 @@ import com.ash.drishtiplatform.framework.identity.PreferenceStore;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.collab.CollabProperties;
 import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
-import com.ash.drishtiplatform.rachana.format.Formats;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.collab.InboxHub;
 import com.ash.drishtiplatform.framework.server.collab.InboxService;
@@ -36,9 +34,11 @@ import com.ash.drishtiplatform.framework.server.collab.mail.MailRenderer;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailTemplates;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailTransport;
 import com.ash.drishtiplatform.framework.server.dist.SubscriptionService.Person;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.ash.drishtiplatform.framework.server.loads.LoadService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
+import com.ash.drishtiplatform.rachana.format.Formats;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
@@ -61,14 +61,14 @@ public class AlertConfiguration {
 
     @Bean
     public BiValueReader biValueReader(ReportAlertReader reports, DatasetService datasets,
-            com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
+            com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
         return new BiValueReader(reports, datasets).withModels(models, mq);
     }
 
     @Bean(destroyMethod = "close")
     @SuppressWarnings("java:S107")
-    public ServerAlertSources serverAlertSources(ReportAlertReader reports, DatasetService datasets, BiService bi, Entitlements entitlements,
-            FieldValueReader fields, SourceRouter router, TopicHub hub, com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
+    public ServerAlertSources serverAlertSources(ReportAlertReader reports, DatasetService datasets, ItemService bi, Entitlements entitlements,
+            FieldValueReader fields, SourceRouter router, TopicHub hub, com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
         return new ServerAlertSources(reports, datasets, bi, entitlements, fields, router, hub, Clock.systemUTC()).withModels(models, mq);
     }
 
@@ -92,8 +92,8 @@ public class AlertConfiguration {
     public AlertService alertService(PreferenceStore store, BiValueReader bi, FieldValueReader fields, ServerAlertSources sources, AlertEnvironment.Boards boards,
             AlertChannels channels, UserService users, Principals principals, SecurityProperties security, AuditLog audit, AlertProperties props, BusinessDates dates, LoadService loads,
             ObjectProvider<BridgeItemRenderer> renderer, CollabProperties collab, org.springframework.core.env.Environment env, @Value("${drishti.branding.product:}") String product,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog> models, ObjectProvider<com.ash.drishtiplatform.framework.server.metrics.PlatformAlerts> platform,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.bi.BiFolder> folder) {
+            ObjectProvider<com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog> models, ObjectProvider<com.ash.drishtiplatform.framework.server.metrics.PlatformAlerts> platform,
+            ObjectProvider<com.ash.drishtiplatform.framework.server.items.ItemFolder> folder) {
         ValueReader reader = (spec, who, date) -> spec.source().type().equals("field") ? fields.read(spec, who, date) : bi.read(spec, who, date);
         // with security off the signed-in name need not be a user of the directory: it is still a person to alert (no email address, the rights security-off gives)
         AlertEnvironment.People people = name -> users.find(name)
@@ -115,7 +115,7 @@ public class AlertConfiguration {
                     a.severity(), a.summary(), a.member(), a.openedAt(), a.closedAt())).toList());
             pa.quiet(a -> s.systemSnoozed(com.ash.drishtiplatform.framework.server.metrics.PlatformAlerts.key(a)));
         }
-        com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog = models.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog catalog = models.getIfAvailable();
         if (catalog != null) {                                                          // an alert on a model query is one of the model's consumers
             catalog.consumers().source(names -> s.all().stream().filter(a -> "model".equals(a.path("source").path("type").asText()) && names.test(a.path("source").path("model").asText()))
                     .map(a -> java.util.Map.<String, Object>of("kind", "alert", "id", a.path("owner").asText() + "/" + a.path("name").asText(),

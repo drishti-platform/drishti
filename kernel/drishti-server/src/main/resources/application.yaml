@@ -965,7 +965,7 @@ drishti:
     max-snippet-chars: 50000         # a saved snippet's code (each user keeps at most 50 snippets)
   bi:
     enabled: true                    # Rupaka phase 1 (shell and catalogue): false answers DRS-9006 and the console hides the BI menu
-    dir: ${DRISHTI_BI_DIR:${drishti.site.dir}/bi}   # Rupaka files: datasets/, reports/, boards/, notebooks/, python/ (config/bi/README.md); never inside a pack
+    dir: ${DRISHTI_BI_DIR:${drishti.site.dir}/bi}   # Rupaka files: reports/, boards/, themes/, notebooks/, python/ (config/bi/README.md); never inside a pack
     watch: auto                      # watch the BI folder: auto (file events + polling), poll, off. Files added, changed or deleted are picked up live; a bad file keeps its last good version
     folder-refresh: 5s               # the polling interval (with watch: off, how long a read is reused)
     workspace-creation: authors      # who creates shared workspaces: authors (bi-author), stewards (bi-steward), admins (bi-admin); Admin, BI settings changes it at run time

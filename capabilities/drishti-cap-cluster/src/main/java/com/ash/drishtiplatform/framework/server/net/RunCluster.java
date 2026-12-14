@@ -37,7 +37,7 @@ import java.util.UUID;
  * BI runs on a Drishti*net cluster (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 13): {@link ShardDirectory} over the members that are alive, so a heavy run executes
  * on its model's owning node; calls to another node for one person (signed, the hop header, an on-behalf-of token: the owner computes it as that person,
  * with that person's row rules and masks). The lease loop, which renews this node's runs and adopts the runs of a dead node whose lease lapsed, is
- * {@code bi.runs.RunLeases}. Members are called at the address they advertise, which is never a loopback one.
+ * {@code analytics.host.runs.RunLeases}. Members are called at the address they advertise, which is never a loopback one.
  */
 public final class RunCluster {
 

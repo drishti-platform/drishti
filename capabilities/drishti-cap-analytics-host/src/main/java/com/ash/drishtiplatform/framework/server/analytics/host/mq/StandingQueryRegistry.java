@@ -15,14 +15,14 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.GenerationBus;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.Incremental;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.model.mq.MqProperties;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

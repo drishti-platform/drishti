@@ -165,8 +165,8 @@ def test_the_developer_guide_walks_through_metric_with_the_real_code():
     for snippet in rachana:
         assert snippet in text, f"the guide no longer quotes Rachana's {snippet}"
     metric = next(k for k in _grammar()["panelKinds"] if k["name"] == "metric")
-    assert 'METRIC(Set.of("value"), Set.of("label", "fmt", "tone", "delta", "deltaFmt", "deltaTone", "unit", "caption")),' in text
-    assert metric["required"] == ["value"] and sorted(metric["optional"]) == sorted(["label", "fmt", "tone", "delta", "deltaFmt", "deltaTone", "unit", "caption"])
+    assert 'METRIC(Set.of("value"), Ordered.set("label", "fmt", "tone", "delta", "deltaFmt", "deltaTone", "unit", "caption", "goodWhen", "spark", "valueIcon")),' in text
+    assert metric["required"] == ["value"] and sorted(metric["optional"]) == sorted(["label", "fmt", "tone", "delta", "deltaFmt", "deltaTone", "unit", "caption", "goodWhen", "spark", "valueIcon"])
     sources = {
         "drishti-console/core/export.py": "if isinstance(d.get(\"value\"), dict):",
         "drishti-console/web/static/js/build/drishti_palette.js": "['metric', 'hash',",

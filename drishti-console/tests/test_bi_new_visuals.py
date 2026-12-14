@@ -56,7 +56,7 @@ def test_the_licence_of_the_map_data_is_recorded():
 
 
 def test_the_map_is_served_from_the_console_and_to_the_element_with_cors(backend, client):
-    r = client.get("/static/vendor/drishti-elements/4.0.0/vendor/echarts/maps/world-countries.json")
+    r = client.get("/static/vendor/drishti-elements/4.0.1/vendor/echarts/maps/world-countries.json")
     assert r.status_code == 200 and r.json()["type"] == "FeatureCollection"
     embed = make_client(backend)
     e = embed.get("/embed/v2/vendor/echarts/maps/world-countries.json", headers={"Origin": HOST})
@@ -81,7 +81,7 @@ def run(script: str):
     prelude = ("global.drishti_url = (u) => u;"   # drishti-core's helper (the console at /): the page loads it first
                "global.window = { drishtiBi: { h: () => ({}), visuals: {}, fmt: (v) => String(v), compact: (v) => String(v), label: (x) => x, clear: (x) => x, column: () => null } };"
                # drishti-chart's report part (vendored), which draws the charts: what the page loads beside the bundle
-               "window.Drishti = { elements: { chart_report: require(%s) } };" % json.dumps(str(elements_pin.static_path("elements/drishti-chart/drishti_chart-report.js"))) +
+               "window.Drishti = { elements: { chart_report: require(%s) } };" % json.dumps(str(elements_pin.static_path("elements/drishti-chart-report/drishti_chart_report.js"))) +
                "for (const f of ['drishti_bi-visuals.js', 'drishti_bi-grids.js']) { require(%s + '/' + f); } const V = window.drishtiBi.visuals;" % json.dumps(str(RA.asset("drishti_bi-visuals.js").parent)))
     out = subprocess.run([node, "-e", prelude + script], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr

@@ -15,18 +15,18 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelReader;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelReader;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.model.mq.MqException;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +49,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public DatasetService.Asked ask(Principal p, BiStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain) {
+    public DatasetService.Asked ask(Principal p, ItemStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain) {
         if (catalog.isVersion1(p, item)) {
             return new DatasetService.Asked(catalog.askVersion1(p, item, q, explain), null);   // a 2.1 live dataset's reports, until wave W3
         }
@@ -63,7 +63,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public QueryResult detail(Principal p, BiStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
+    public QueryResult detail(Principal p, ItemStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         if (catalog.isVersion1(p, item)) {
             return catalog.askVersion1(p, item, q, false);
         }
@@ -78,10 +78,10 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset loadedModel(Principal p, String model, String consumer) {
+    public com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset loadedModel(Principal p, String model, String consumer) {
         MqBound b = consumer == null ? catalog.bind(p, model) : catalog.bindVia(p, model, consumer);
         ModelView v = b.view();
-        return new com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset(v.id(), v.key(), v.flat(), v.hash());
+        return new com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset(v.id(), v.key(), v.flat(), v.hash());
     }
 
     @Override
@@ -97,7 +97,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, BiStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, ItemStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         try {
             if (catalog.isVersion1(p, item)) {
                 return java.util.Optional.empty();
@@ -122,7 +122,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public java.util.Optional<DatasetService.AccessProfile> accessProfile(Principal p, BiStore.Item item) {
+    public java.util.Optional<DatasetService.AccessProfile> accessProfile(Principal p, ItemStore.Item item) {
         try {
             return catalog.isVersion1(p, item) ? java.util.Optional.empty() : java.util.Optional.of(profile(catalog.bindItem(p, item)));
         } catch (RuntimeException e) {
@@ -186,7 +186,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> parameters(Principal p, String model, String consumer) {
+    public Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> parameters(Principal p, String model, String consumer) {
         MqBound b = consumer == null ? catalog.bind(p, model) : catalog.bindVia(p, model, consumer);
         return b.view().def().calculation().parameters();
     }
@@ -200,7 +200,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public List<com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset> publishedModels() {
+    public List<com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset> publishedModels() {
         return catalog.publishedLoaded();
     }
 

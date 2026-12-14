@@ -207,6 +207,9 @@ class Stack:
 @pytest.fixture(scope="module")
 def stack(request, tmp_path_factory):
     use_ports(getattr(request.module, "PORTS", PORTS))
+    from resolved import pack_dir
+    if not (pack_dir("trading") / "pack.yaml").is_file():       # the stack serves packs a framework checkout lacks: without them it has nothing to serve
+        pytest.skip("needs a pack this checkout lacks (the suite that ships it holds its own copy of this stack)")
     for port in (SERVER_PORT, CONSOLE_PORT):
         if listening(port):
             pytest.skip(f"port {port} is in use: stop whatever listens there")

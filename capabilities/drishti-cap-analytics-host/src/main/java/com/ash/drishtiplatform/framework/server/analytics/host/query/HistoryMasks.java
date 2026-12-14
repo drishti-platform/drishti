@@ -15,10 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Histories;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Histories;
+import com.ash.drishtiplatform.framework.server.model.dataset.Masks;
 import java.util.Map;
 
 /**

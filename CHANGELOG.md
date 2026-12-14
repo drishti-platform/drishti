@@ -15,9 +15,16 @@
 -->
 # Changelog
 
+## Unreleased (i11)
+
+- **`tools/gates.yaml` (the gate list of this repository).** The generators with their `--check` lines, the tier-0 commit checks, the guards, and the merge and batch commands the gates and the drill chain run, in one file read by `quick.py` of the index repository (`python3 quick.py commit`, `merge`, `batch`, `doctor`, `list`). No suite is new; the file only names them.
+- **One BLAS seam: the framework's copy is deleted, drishti-math serves it (M4 of the i11 maths migration).** `compute.linalg` loses `LinearAlgebra`, `JavaBlas`, `NativeBlas`, `GuardedBlas`, `Canary` and `BlasUnavailableException`; the kernels, the OpenBLAS binding, the guards, the self-test and the circuit breaker are drishti-math's `ArrayBlas` seam (`math-core` and `math-native-openblas`, one exact pin: property `drishti.math.version`, a local snapshot until the drishti-math 0.2.0 tag, at which the one property changes). `compute.linalg.Blas` stays as the framework's host side only (it names no native library): the modes, the status words and banner, the Admin switch (`DrishtiMath.setMode`, with drishti-math's own self-test on the way back), the cluster's agreement, the trip listeners, the child-process proof (`BlasProbe`, key built from `OpenBlasProvider.bundledVersion()` and `bundledLibraryHash()`, which load nothing), and its Health adapter `Blas.health(Instant)` (`UP`, or `DEGRADED` with the reason when `auto` fell back to Java; never `DOWN`). `MultiSums` takes an `ArrayBlas`. The architecture rule now says no class of the framework depends on `org.bytedeco`. Settings keep their names; two notes: `drishti.native.blas.canary-interval` is read in whole hours (at least one) and must be named before the first bind (drishti-math owns the canary), and the native-call bound is drishti-math's `drishti.math.native.array-max-call-mb` (set from `drishti.native.blas.max-call-mb`). No figure changes: golden vectors of every routine, recorded from the old kernels before they were deleted, pass bit for bit on the Java path and to a relative 1e-12 on OpenBLAS (bit-identical to the old OpenBLAS output on the machine they were recorded on). Call sites: `compute.vector.MultiSums` (and its cluster use), `server.nativelib.NativeLibraries`, `BlasProbeRunner`, `OpenBlasEngine`, the engine host's health and describe notes, the benchmark `ManyScopeBenchmark`. **Not yet moved, for the Banking repin:** Drishti Banking's `ParametricVar`, `VarParametric` and two tests still compile against the framework's `compute.linalg.LinearAlgebra`, `JavaBlas` and `Blas.get()` at the framework version they pin; they move to `ArrayBlas` when Banking repins this framework.
+
 ## 2.9.11.i10b (2026-12-12; tag `v2.9.11.i_10b`)
 
-- **`tools/gates.yaml` (the gate list of this repository).** The generators with their `--check` lines, the tier-0 commit checks and the merge and batch commands the gates and the drill chain already run, in one file read by `quick.py` of the index repository (`python3 quick.py commit`, `doctor`, `list`). No suite is new; the file only names them.
+- **Docs: what the release draws and how it starts.** The report page draws as in 0.9.0 (`drishti.bi.report.painter` is `old`, the default; the setting is documented with its exit condition in CONFIGURATION.md); the Studio canvas and `/sutra/ask` draw through the Sutra painter, which is a preview on the report page behind `painter: sutra`. Release notes and the upgrade steps say that an exported `DRISHTI_PORT`, `DRISHTI_DATA_DIR`, `DRISHTI_MODULES_HOME`, `DRISHTI_HOME` or `DRISHTI_CONSOLE_PORT` now beats the settings file, and that the console's own settings and a JVM started without the launcher still let the file beat the root variables.
+- **One launch order for every launcher setting: command line, environment, settings file, default.** Ports, the console host, the data, modules and home roots, and a cluster's host and ports (`--host`, `--port NODE=PORT`, `--console-port [NAME=]PORT`; `DRISHTI_STACK_*`) resolve through one resolver (`procs.pick`); net files hold placeholders, resolved at every start, and a literal port that differs from the one in force is refused in words; a cluster's nodes read the module copy under `<data>/stack/modules`. Tests: `tools/test_launch.py`.
+- **Report page painter setting.** `drishti.bi.report.painter` (`old` default, `sutra` preview; a wrong value refuses the start in words); the answer names `old:<TYPE>` for a visual the old painter draws. `ViewCopies.withDenied` names all 29 panel members and `SutraCopies` carries `srcLine` at the hand copies; the Build home's For you strip takes its element maker from the kernel; `/bi/studio` is in the sitemap.
 - **Docs: the Rupaka Studio routes in API_REFERENCE.** `check`, `preview`, `suggest`, `visuals`, `format-schemas`, `open` and `passage` under `/api/v1/bi/studio`.
 
 - **Docs: the phone top bar, the card of a mark and the bookmarks star.** The user guide's *On a phone* gains *The phone top bar* (the console help shows it), with [tutorial 28](docs/tutorials/28-the-phone-top-bar.md); the BI reports guide and the report-file reference describe the card (a tap or Enter, a sheet on a phone, no hover), the drill-through button and the star menu in place of the old popover and Bookmarks select, with a check step in the reports tutorial. Screenshots are listed in each document where they are still to be taken.
@@ -74,7 +81,7 @@
 | Drishti AI | 0.9.0 | `v0.9.0` |
 | Drishti Platform Engines | 0.3.0 | `v0.3.0` |
 | Rachana | 1.8.0 | `v1.8.0` |
-| Drishti Elements | 4.0.0 | `v4.0.0` |
+| Drishti Elements | 4.0.1 | `v4.0.1` |
 | Drishti Lake | 0.9.6 | `v0.9.6` |
 | Drishti Tools | 1.2.0 | `v1.2.0` |
 | GenUI sample | 1.3.0 | `v1.3.0` |
@@ -8358,7 +8365,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   read-only; the four-eyes approval (requests and approved items in `drishti_compute_request` and `drishti_compute_approval` of both
   schema files; revocable; audited): a connector with unapproved requirements stays off and says why. **Admin → Compute**; the
   configuration `config/compute/compute.yaml` (off as shipped); errors `DRS-9201` to `DRS-9206`. A load test with a configurable
-  worker count (`ComputeLoadTest`; 16 to 64 workers measured, [COMPUTE.md section 9](docs/guides/OPERATIONS_GUIDE.md#155-admin--compute-reactive-connectors-and-when-something-is-wrong)).
+  worker count (`ComputeLoadTest`; 16 to 64 workers measured, [COMPUTE.md section 9](docs/guides/OPERATIONS_GUIDE.md#155-admin--python-workers-reactive-connectors-and-when-something-is-wrong)).
   Still planned: the pricer interface, QLRisk and the QuantLib Java worker (C4 to C6), the reactive connectors (R1 to R6).
 - **2.8.0 designs (design only, nothing built):** reactive connectors that compute when asked and on events, with point-in-time
   stamps, coalescing and per-user isolation ([REACTIVE_CONNECTORS.md](docs/architecture/DATA_ARCHITECTURE.md#4-reactive-connectors)); out-of-process

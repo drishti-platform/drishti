@@ -17,7 +17,7 @@
 
 Release date: 2026-12-12. Tag: `v2.9.11.i_10b`.
 
-*The function release.* i10a moved things; i10b adds what people use. Rūpaka draws reports and the Studio canvas through Rachana's one painter, Rachana 1.8.0 (language level 1.7) and Elements 4.0.0 (the fine libraries; the nine old library names are gone) ship together,
+*The function release.* i10a moved things; i10b adds what people use. the Studio canvas draws through Rachana's one painter (the Sutra painter; a report page keeps the 0.9.0 painter unless a setting asks for the Sutra painter, a preview), Rachana 1.8.0 (language level 1.7) and Elements 4.0.1 (the fine libraries; the nine old library names are gone) ship together,
 users bring their own data (declared tables over files under a source root, personal and shared tables, the Add data drawer, Bring your data guides for every kind), the Simple themes join the console, and Drishti Risk 0.2.6 adds the smoothed tail rule of VaR.
 The figures are held: Drishti Banking on this release answers VaR 99% 167,372,692 and expected shortfall 97.5% 210,131,972 on the stack's data. API 1.0.0 follows the i11a breaking release; Drishti API 0.10.0 is pre-1.0.
 
@@ -28,7 +28,7 @@ The figures are held: Drishti Banking on this release answers VaR 99% 167,372,69
 | Drishti AI (optional add-on) | 0.9.0 | `v0.9.0` |
 | Drishti Platform Engines | 0.3.0 | `v0.3.0` |
 | Rachana (language level 1.7) | 1.8.0 | `v1.8.0` |
-| Drishti Elements | 4.0.0 | `v4.0.0` |
+| Drishti Elements | 4.0.1 | `v4.0.1` |
 | Drishti Lake | 0.9.6 | `v0.9.6` |
 | Drishti Tools | 1.2.0 | `v1.2.0` |
 | GenUI sample | 1.3.0 | `v1.3.0` |
@@ -41,7 +41,7 @@ The index repository's `COMPATIBILITY.md` row `i10b` lists the same tags.
 
 ## What changes for users
 
-- **Reports and the Studio canvas** are drawn by Rūpaka 0.10.0 through the Sutra painter: data labels and smooth lines, field parameters, matrix cell words, the TEXT view, the report page's card, star and sheet; a histogram is selected by click and shift-click (it has no drag brush).
+- **Reports and the Studio canvas.** The report page draws as in 0.9.0 (`drishti.bi.report.painter` is `old`, the default): data labels and smooth lines, field parameters, the card of a mark, the star menu and the sheet on a phone. The Studio canvas and `/sutra/ask` draw through the Sutra painter, which adds the matrix cell words and the TEXT view as a markdown panel; a histogram there is selected by click and shift-click (it has no drag brush). The Sutra painter on a report page is a preview behind `drishti.bi.report.painter: sutra`; the conditions for making it the page's painter are listed next to the key in [CONFIGURATION.md](docs/admin/CONFIGURATION.md).
 - **Your own data.** Files under a source root (an unmanaged lake, `managed: false`) can be declared as tables, shared or personal (`personal:<name>`); the Add data drawer and My data say what a person owns; a role may hold `sources:declare:<root>`; uploading needs `sources:upload`. The Bring your data guides, one for each kind of each pack, have a landing page per pack and an index.
 - **The Simple and Simple dark themes** (twelve themes in all); Elements owns the theme menu; the phone top bar is one slim row.
 - **The live grid shows the server's stale mark** itself; the Rows view offers "Is in a list" and "Is not in a list".
@@ -54,11 +54,13 @@ The index repository's `COMPATIBILITY.md` row `i10b` lists the same tags.
 - **A fresh install answers for the newest date the data holds.** With no business date configured (`DRISHTI_BUSINESS_TODAY`, `drishti.business-date.today`), the default business date is the newest date any source holds, never later than the clock's today. Set the variable to pin another date; it always wins. A date with no VaR data names the dates the lake holds.
 - **Old cluster file key.** A lake entry that says `systems:` is refused with a message naming `kinds:`.
 - **A console distribution given as a file path** stops the console at start with a message; give the file to the server.
+- **One launch order for every launcher setting: command line, then environment, then settings file, then default.** It holds for the ports (`DRISHTI_PORT`, `DRISHTI_CONSOLE_PORT`), the console host, the data, modules and home roots (`DRISHTI_DATA_DIR`, `DRISHTI_MODULES_HOME`, `DRISHTI_HOME`) and a cluster's host and ports (`--host`, `--port NODE=PORT`, `--console-port [NAME=]PORT`, then `DRISHTI_STACK_HOST`, `DRISHTI_STACK_PORT_<NODE>`, `DRISHTI_STACK_CONSOLE_PORT[_<NAME>]`, then the cluster file). An exported variable now beats the settings file (before, the file won), so check `env | grep '^DRISHTI_'` before the first start. A node's net files hold placeholders resolved at every start; a literal port that differs from the one in force is refused in words. A cluster's nodes read the modules folder the launcher copies for them (`<data>/stack/modules`).
+- **The console and a JVM started by hand still read the roots file-first.** The console's own settings let the settings file beat the root variables (`DRISHTI_HOME`, `DRISHTI_DATA_DIR`, etc.), and so does a server started without the launcher; the launcher and the command-line tools take the variable first. Keep one folder in the file and none exported.
 
 ## What changes for developers
 
 - **Drishti API 0.10.0** (pre-1.0; API 1.0.0 follows i11a): `TableScope` and `Freshness.staleSince` in the kernel API; the SQL form of an aggregate function moves to the preview interface `SqlAggFunction` (a plug-in jar built on 0.9.0 with a SQL form must be rebuilt).
-- **Elements 4.0.0**: the nine old library names are removed; a page names the fine libraries (`tools/elements/migrate.py`). **Rachana 1.8.0**: language level 1.7.
+- **Elements 4.0.1**: the nine old library names are removed; a page names the fine libraries (`tools/elements/migrate.py`). **Rachana 1.8.0**: language level 1.7.
 - **An application is a module** on an exact framework revision (`-Drevision=2.9.11.i10b` in its `.mvn/maven.config`); the framework names no application.
 - `tools/api_docs.py check-java` tells a Javadoc outside the repository by its whole path (it no longer crashes), whether or not the Javadoc was built first; the console boundary guard skips the generated root `sdk/` folder.
 
@@ -77,7 +79,8 @@ The index repository's `COMPATIBILITY.md` row `i10b` lists the same tags.
 1. Back up the data folder, stop the server, put the new release beside the old, start it on the same data folder. No migration step is run.
 2. Build or install the products in this order: Tools, Rachana, Lake, Drishti API, Drishti AI, Drishti Platform Engines, then this framework (the index repository's `build_all.py` and `clone_all.py --release i10b` do it from the tags).
 3. Rebuild and install the modules (Rūpaka 0.10.0, Banking 1.2.0, Genomics 0.1.3) with `tools/app.py`: a package of i10a does not load on i10b (the revision is stamped).
-4. Plug-ins built on Drishti API 0.9.0 with an aggregate function's SQL form: implement `SqlAggFunction` and rebuild against 0.10.0.
+4. Before the first start, run `env | grep '^DRISHTI_'` in the shell that starts the server: an exported root, port or host variable now beats the settings file, and an old `export` or `setx` takes effect. Unset any you do not mean. On a cluster, remove the previous release's module packages from every folder in `drishti.modules.home` (two versions of one module are not told apart).
+5. Plug-ins built on Drishti API 0.9.0 with an aggregate function's SQL form: implement `SqlAggFunction` and rebuild against 0.10.0.
 
 # Drishti 2.9.11.i10a: release notes
 

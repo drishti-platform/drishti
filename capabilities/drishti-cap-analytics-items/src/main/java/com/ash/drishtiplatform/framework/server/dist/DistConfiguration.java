@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.dist;
 
-import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import com.ash.drishtiplatform.framework.engine.ViewPipeline;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
@@ -23,13 +22,14 @@ import com.ash.drishtiplatform.framework.identity.PreferenceStore;
 import com.ash.drishtiplatform.framework.identity.User;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.collab.CollabProperties;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailRenderer;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailTemplates;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailTransport;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.ash.drishtiplatform.framework.server.loads.LoadService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
+import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
@@ -64,7 +64,7 @@ public class DistConfiguration {
     @Bean(destroyMethod = "close")
     @SuppressWarnings("java:S107")
     public SubscriptionService subscriptionService(PreferenceStore store, ContentExporter exports, UserService users, Principals principals, Entitlements entitlements,
-            BiService bi, AuditLog audit, ObjectProvider<JavaMailSender> sender, CollabProperties collab, DistProperties props, Environment env, BusinessDates dates,
+            ItemService bi, AuditLog audit, ObjectProvider<JavaMailSender> sender, CollabProperties collab, DistProperties props, Environment env, BusinessDates dates,
             LoadService loads, SubscriptionService.Narrator narrator, com.ash.drishtiplatform.framework.server.notify.NotifyChannels notify,
             com.ash.drishtiplatform.framework.server.notify.PhoneBook phones, @Value("${drishti.branding.product:}") String product) {
         String from = collab.email().from();

@@ -464,7 +464,7 @@ gate_checks() {
   console_files checks 4 2 -m static "${console[@]}" & pids+=($!); names+=(console)
   for f in "${tools[@]}"; do
     out="$LOGS/checks-$(basename "$f" .py).txt"
-    timeout --kill-after=30 600 "$PY" -m pytest -q -p no:cacheprovider -m static "$f" > "$out" 2>&1 & pids+=($!); names+=("$f")
+    timeout --kill-after=30 600 "$PY" -m pytest -q -rs -p no:cacheprovider -m static "$f" > "$out" 2>&1 & pids+=($!); names+=("$f")
   done
   for i in "${!pids[@]}"; do
     wait "${pids[$i]}" && continue
@@ -571,7 +571,7 @@ run_tool_tests() {   # files and folders: one pytest-xdist session, the files lo
   # the lane's bound: 1800 s (about 600 s measured at four workers beside the other lanes; one file alone took 592 s run one by one)
   DRILL_TIMINGS_OUT="$LOGS/timings-$TOOLS_LANE.json" DRILL_MEMORY_OUT="$LOGS/memory-$TOOLS_LANE.jsonl" timeout --kill-after=60 "${DRILL_TOOLS_LIMIT:-1800}" \
     uv run -q --with deltalake --with pyarrow --with pyyaml --with pytest --with pytest-xdist --with polars==2.1.0 --with numpy --with "moto[server]==5.2.3" \
-    python -m pytest -q -rfE -p no:cacheprovider -p drill_timings -p drill_memory -n "$tools_workers" --dist loadfile --no-loadscope-reorder "${ordered[@]}" \
+    python -m pytest -q -rfEs -p no:cacheprovider -p drill_timings -p drill_memory -n "$tools_workers" --dist loadfile --no-loadscope-reorder "${ordered[@]}" \
     2>&1 | grep -v '^{"at"' || rc=${PIPESTATUS[0]}
   (( rc == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && { echo "drill: $TOOLS_LANE: nothing left to run at this commit"; rc=0; }   # it passed before
   (( rc == 124 || rc == 137 )) && echo "drill: the tools' tests hit the lane's ${DRILL_TOOLS_LIMIT:-1800} s bound (exit $rc): the tests not named passed above did not finish" >&2
@@ -608,8 +608,8 @@ tools_lane_b() {
 run_tool_extra() {   # folders outside tools/ with an environment of their own (drill_parts.TOOLS_EXTRA): the compute SDK, the AWS tool scripts
   local ex=0   # a resumed run whose tests all passed before exits 5
   case $1 in
-    compute/*) timeout --kill-after=30 600 uv run -q --with pytest python -m pytest -q -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
-    *) timeout --kill-after=30 600 uv run -q --with pytest --with boto3 --with pyarrow --with deltalake python -m pytest -q -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
+    compute/*) timeout --kill-after=30 600 uv run -q --with pytest python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
+    *) timeout --kill-after=30 600 uv run -q --with pytest --with boto3 --with pyarrow --with deltalake python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
   esac
   (( ex == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && { echo "drill: ${DRILL_LANE:-tools}: nothing left to run at this commit"; ex=0; }
   (( ex == 0 ))
@@ -769,7 +769,7 @@ ANYWHERE_TEST=drishti-console/tests/test_release_from_other_folder.py
 release_anywhere() {
   local rc=0
   DRILL_LANE=O-anywhere DRILL_RESUME_FILE="$LOGS/resume-O-anywhere.jsonl" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
-    timeout --kill-after=60 2400 "$PY" -m pytest -q -rfE -p no:cacheprovider -p drill_timings "$ANYWHERE_TEST" || rc=$?
+    timeout --kill-after=60 2400 "$PY" -m pytest -q -rfEs -p no:cacheprovider -p drill_timings "$ANYWHERE_TEST" || rc=$?
   (( rc == 5 )) && { (( RESUME )) || [[ -s "$LOGS/resume-O-anywhere.jsonl" ]]; } && { echo "drill: O-anywhere: nothing left to run at this commit"; rc=0; }   # exit 5 = every test passed earlier (a resume, or a part shed and started again: part_resume wrote the journal snapshot)
   return $rc   # three server starts of 100-140 s each beside the other lanes, the checks and a lake load
 }

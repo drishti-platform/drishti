@@ -222,12 +222,12 @@ Rūpaka (BI) is **a module**, not part of the framework: `modules/` holds the fo
 
 | Root | Taken from the first of |
 |---|---|
-| install folder | `--home`, `drishti.home` in the settings file, `DRISHTI_HOME`, the folder `tools/drishti.py` is in |
-| data folder | `--data-dir`, `drishti.data.dir` in the settings file, `DRISHTI_DATA_DIR`, `<drishti>/data` |
-| modules folder | `drishti.modules.home` in the settings file, `DRISHTI_MODULES_HOME`, `<drishti>/modules` |
+| install folder | `--home`, `DRISHTI_HOME`, `drishti.home` in the settings file, the folder `tools/drishti.py` is in |
+| data folder | `--data-dir`, `DRISHTI_DATA_DIR`, `drishti.data.dir` in the settings file, `<drishti>/data` |
+| modules folder | `DRISHTI_MODULES_HOME`, `drishti.modules.home` in the settings file, `<drishti>/modules` |
 | Java | `--java-home` (`--java` for `lake demo`), `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH`; older than 21 is refused in words |
 
-The settings file beats the environment, as on the Java side, so a variable left from an earlier copy never overrides it.
+Every launch setting (the roots, the ports, a node's address) is read in one order: the command line, then the environment variable, then the settings file, then the default. A variable you exported therefore beats the file; the launcher hands the server the value it resolved (`-Ddrishti.data.dir`, `--server.port`), so the server never disagrees. A variable naming a folder outside this checkout is ignored when no settings file is given, and a `DRISHTI_HOME` naming another install is a warning and not used (`drishti.py setup` lists every such variable).
 
 **The folders live in the settings file, not in the environment.** `setup` writes them into `dev.ini` for the checkout it runs in; never
 set `DRISHTI_HOME`, `DRISHTI_DATA_DIR`, `DRISHTI_MODULES_HOME`, `DRISHTI_LIB_PATH` or `DRISHTI_TMP_DIR` permanently on a developer or QA
@@ -854,13 +854,13 @@ command) adds the install's `config/profiles/<NAME>.ini` after them ([1.6](#16-t
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--port N` | `server.port` of the settings files (a profile's), else `DRISHTI_PORT`, else `18480` | the server's port |
+| `--port N` | `DRISHTI_PORT`, else `server.port` of the settings files (a profile's), else `18480` | the server's port |
 | `--heap SIZE` | `drishti.launch.heap` of the settings files (`4g` in the demo profile), else `2g` | the heap limit (`-Xmx`) |
 | `--jar FILE` | the newest `drishti-server-*-exec.jar` in `<drishti>/lib` | a server jar for a one-off run |
 | `--java-home DIR` | `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH` | the JDK (21 or newer; refused when older) |
-| `--home DIR` | `drishti.home` of the settings file, `DRISHTI_HOME`, the folder `tools/drishti.py` is in | the install folder; `--home` naming another install's folder is refused; a settings file or `DRISHTI_HOME` naming one is a WARNING and not used |
+| `--home DIR` | `DRISHTI_HOME`, else `drishti.home` of the settings file, else the folder `tools/drishti.py` is in | the install folder; `--home` naming another install's folder is refused; a settings file or `DRISHTI_HOME` naming one is a WARNING and not used |
 | `--packs LIST` | `drishti.packs.enabled` of the settings files, else `DRISHTI_PACKS`, else the packs of the modules that are on | the packs to load (it beats a profile's list) |
-| `--data-dir DIR` | the settings files' `drishti.data.dir`, else `DRISHTI_DATA_DIR`, else `<drishti>/data` | the data folder; the pid, log and temporary files go under it, and the server is given it as `-Ddrishti.data.dir`, so the two always agree |
+| `--data-dir DIR` | `DRISHTI_DATA_DIR`, else the settings files' `drishti.data.dir`, else `<drishti>/data` | the data folder; the pid, log and temporary files go under it, and the server is given it as `-Ddrishti.data.dir`, so the two always agree |
 | `--env-file FILE` | none | `KEY=VALUE` lines put into the server's environment: the secrets stay off the command line, and their values are never printed |
 | `--demo` | off | the demo profile, `config/profiles/demo.ini`, the same file **Drishti: run server (demo)** names: the offline demo on the lake of [section 6](#6-build-the-demo-lake) (the packs of every module that is on plus us-equities, gleif and funds, samples off, offline, sign-in on, the data inbox on, a 4 GB heap), with **development secrets and the `drishti-dev-admin` account: not for production**; a secret you set yourself wins |
 | `--lake-root DIR` | the lake files' own roots | the Delta lake root (`DRISHTI_DELTA_ROOT`) |
@@ -872,10 +872,10 @@ command) adds the install's `config/profiles/<NAME>.ini` after them ([1.6](#16-t
 | `--background` | off (the foreground; Ctrl+C stops it) | detach; the server writes its own rotated log |
 | `--wait SECONDS` | `300` | how long to wait for the health answer |
 | `--node NAME` | none (a single server) | **a cluster node**: its id; its pid, log and temporary folder are named after it, so several run on one machine |
-| `--node-dir DIR` | `<data>/nodes/<node>/net`, made with a `node.yaml` when missing | the node's Drishti\*net folder (`node.yaml`, `gossip.yaml`, `peers/`; [section 11.4](#114-configuration-per-node)) |
-| `--node-data DIR` | the data folder | the node's own data folder (its identity database, saved members, inbox). Two servers never share one: a second node on the same folder is refused. Several nodes on one machine: one each, e.g. `data/nodes/<node>/data` |
-| `--seed HOST:PORT` | none | a member to join through (repeatable, or comma-separated); written to `<node-dir>/peers/` when not there yet |
-| `--advertise IP` | this machine's real LAN address | the address the node advertises. Never `127.0.0.1`, `localhost` or `0.0.0.0`: they are refused |
+| `--node-dir DIR` | `DRISHTI_NET_DIR`, else `<data>/nodes/<node>/net`, made with a `node.yaml` when missing | the node's Drishti\*net folder (`node.yaml`, `gossip.yaml`, `peers/`; [section 11.4](#114-configuration-per-node)) |
+| `--node-data DIR` | `DRISHTI_NODE_DATA`, else the data folder | the node's own data folder (its identity database, saved members, inbox). Two servers never share one: a second node on the same folder is refused. Several nodes on one machine: one each, e.g. `data/nodes/<node>/data` |
+| `--seed HOST:PORT` | `DRISHTI_NET_SEED` (comma-separated), else none | a member to join through (repeatable, or comma-separated); written to `<node-dir>/peers/` when not there yet |
+| `--advertise IP` | `DRISHTI_ADVERTISE_HOST`, else this machine's real LAN address | the address the node advertises. Never `127.0.0.1`, `localhost` or `0.0.0.0`: they are refused |
 
 **`start console` options**
 
@@ -883,6 +883,7 @@ command) adds the install's `config/profiles/<NAME>.ini` after them ([1.6](#16-t
 |---|---|---|
 | `--server URLS` | `DRISHTI_SERVER`, else the settings files' `console.backend.url` (or `server.port`), else this machine's LAN address `:18480` (with a warning) | the server, or a cluster's **entry nodes**, comma-separated (`http://<ip>:18480,http://<ip2>:18480`): the console uses the first that answers and **learns the other members from the cluster**, failing over to them |
 | `--port N` | `DRISHTI_CONSOLE_PORT`, else `console.server.port` of the settings files (the QA profile's 17580), else `17480` | the console's port |
+| `--host IP` | `DRISHTI_CONSOLE_HOST`, else `console.server.host` of the settings files, else every interface | the address the console listens on (`127.0.0.1`: this machine only) |
 | `--data-dir DIR` | as for the server | the data folder |
 | `--env-file FILE` | none | `KEY=VALUE` lines (the token and session secrets, the same as the servers') |
 | `--demo` | off | the demo profile's console keys (`[console.auth]`: sign-in on, plain-http cookies) with **development secrets: not for production** |
@@ -898,7 +899,7 @@ command) adds the install's `config/profiles/<NAME>.ini` after them ([1.6](#16-t
 | `status` | `--data-dir DIR` (repeatable), `--env-file FILE`, `--cluster FILE` (also the members each node sees and the console's servers) |
 | `start all` | `--demo`, `--distribution NAME`, `--env-file FILE`, `--data-dir DIR`, `--server-port N`, `--console-port N`, `--heap SIZE`, `--java-home DIR` |
 | `stop all` | `--data-dir DIR`, `--env-file FILE`, `--all-nodes` |
-| `start cluster`, `stop cluster` | `--cluster FILE`, `--data-dir DIR`, then node names (`console` for the console); `--settings` before the command: every node starts with it |
+| `start cluster`, `stop cluster` | `--cluster FILE`, `--data-dir DIR`, `--host IP`, `--port NODE=PORT` (repeatable), `--console-port [NAME=]PORT`, then node names (`console` for the console); `--settings` before the command: every node starts with it. Host and ports: command line > environment (`DRISHTI_STACK_HOST`, `DRISHTI_STACK_PORT_<NODE>`, `DRISHTI_STACK_CONSOLE_PORT`) > `stack.yaml` > default ([CLUSTER_GUIDE.md](guides/CLUSTER_GUIDE.md)) |
 
 **The environment they read:** the variables of [1.5](#15-environment-variables) (`DRISHTI_HOME`, `DRISHTI_DATA_DIR`,
 `DRISHTI_MODULES_HOME`, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `DRISHTI_PORT`, `DRISHTI_CONSOLE_PORT`, `DRISHTI_PACKS`, `DRISHTI_SERVER`,
@@ -1076,7 +1077,7 @@ machine and on three machines, are in [section 11.6](#116-start-order-and-joinin
 ### 7.7 Starting a white-labelled instance
 
 One build, several products: a distribution (`config/distributions/drishti.<name>.yaml`,
-[DISTRIBUTIONS.md](architecture/KERNEL_AND_MODULES.md)) decides the name, theme, modules, lenses, Home and Help. Without one you get
+[KERNEL_AND_MODULES.md](architecture/KERNEL_AND_MODULES.md)) decides the name, theme, modules, lenses, Home and Help. Without one you get
 Drishti All, exactly as in 7.2. What a distribution leaves out does not exist in it: Drishti Public Sector has no market-data command, because
 it does not carry that module. The distributions that ship are `drishti.all`, `drishti.finance`, `drishti.kernel` and `drishti.public-sector`.
 

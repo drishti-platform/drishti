@@ -15,15 +15,15 @@
  */
 package com.ash.drishtiplatform.framework.server.alerts;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.model.mq.MqParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.LocalDate;

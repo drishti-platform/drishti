@@ -390,7 +390,7 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
 
 **Part D · BI that runs itself.**
 
-- [Part A](REPORTS.md#part-a--your-first-bi-report) done (it made the workspace `Economics desk`), and [tutorial 1, Part D](../../tutorials/04-share-and-collaborate.md) for the colleague `vera`
+- [Part A](REPORTS.md#part-a--your-first-bi-report) done (it made the workspace `Economics desk`), and [tutorial 4](../../tutorials/04-share-and-collaborate.md) for the colleague `vera`
   (a user with the `viewer` role and the address `vera@example.com`); [Part E](#part-e--scheduled-searches-and-subscriptions) for how the **Reports** page lists subscriptions.
 - A personal token **reads** and writes BI items, but it never calls your own
   `/me/...` addresses (subscriptions, alerts): those are made in the console, and steps 31 and 34 say so.
@@ -401,7 +401,7 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
 
 **Part E · Scheduled searches and subscriptions.**
 
-- [Tutorial 1, Part A](../../tutorials/01-first-15-minutes.md#part-a--install-start-and-look-around) done (signed in as the development administrator, the token for the command line set) and [tutorial 1, Part D](../../tutorials/04-share-and-collaborate.md) for the user `vera`.
+- [Tutorial 1, Part A](../../tutorials/01-first-15-minutes.md#part-a--install-start-and-look-around) done (signed in as the development administrator, the token for the command line set) and [tutorial 4](../../tutorials/04-share-and-collaborate.md) for the user `vera`.
 - Email needs an SMTP server, which a fresh install does not have. The tutorial shows what Drishti does without one (it keeps the run and retries); [OPERATIONS_GUIDE.md](../../guides/OPERATIONS_GUIDE.md) says how to set `spring.mail.host` and the email channel.
 
 ### What you will learn

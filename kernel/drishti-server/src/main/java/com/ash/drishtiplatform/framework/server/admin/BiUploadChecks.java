@@ -15,16 +15,16 @@
  */
 package com.ash.drishtiplatform.framework.server.admin;
 
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
-import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
+import com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDefParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -61,7 +61,7 @@ final class BiUploadChecks {
         String base = filename == null ? "" : filename.replace('\\', '/');
         base = base.substring(base.lastIndexOf('/') + 1);
         if (OLD.matcher(base).matches()) {
-            problems.add(BiFolder.MIGRATE_FIRST + ": a dataset file in BI's old form is not read: write it as tables and a model and upload those (<name>.table.yaml, <name>.model.yaml; TABLES_AND_MODELS.md)");
+            problems.add(ItemFolder.MIGRATE_FIRST + ": a dataset file in BI's old form is not read: write it as tables and a model and upload those (<name>.table.yaml, <name>.model.yaml; TABLES_AND_MODELS.md)");
             return new Outcome("", "", "", problems, warnings);
         }
         Matcher m = FILE.matcher(base);
@@ -121,7 +121,7 @@ final class BiUploadChecks {
             switch (sub) {
                 case "table" -> DatasetDefParser.parse(text).problems().forEach(p -> (p.error() ? problems : warnings).add(p.path() + ": " + p.message()));
                 case "model" -> ModelDefParser.parse(text).problems().forEach(p -> (p.error() ? problems : warnings).add(p.path() + ": " + p.message()));
-                case "report", "board" -> com.ash.drishtiplatform.framework.server.bi.BiItemHooks.current().problems(sub, text).forEach(p -> (p.error() ? problems : warnings).add(p.path() + ": " + p.message()));
+                case "report", "board" -> com.ash.drishtiplatform.framework.server.items.ItemHooks.current().problems(sub, text).forEach(p -> (p.error() ? problems : warnings).add(p.path() + ": " + p.message()));
                 default -> {
                     // notebooks and Python items: the structure above is what is checked before they are used
                 }

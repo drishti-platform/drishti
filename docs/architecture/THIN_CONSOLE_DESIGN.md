@@ -595,7 +595,7 @@ Mock-up: [g1-editor-shell.html](mockups/editors/g1-editor-shell.html), option **
   Impact and **Propose for review**.
 - **+ New** opens guided steps in plain language (option B); when the object exists it opens in the three-pane editor.
 - **As built**: the shell is drishti-designer's `DesignerShell` and the YAML its `YamlPane` over drishti-inputs' `CodeEditor`
-  ([ELEMENTS.md section 8.9](https://github.com/drishti-platform/drishti-elements/blob/v4.0.0/docs/DESIGN.md)), the same for every designer: the table,
+  ([ELEMENTS.md section 8.9](https://github.com/drishti-platform/drishti-elements/blob/v4.0.1/docs/DESIGN.md)), the same for every designer: the table,
   model and Python editors, the Build workbench's canvas and YAML, the BI report designer's canvas, undo and YAML. Its look is mock-up
   g7's: **studio** (option A, the default: the left rail's tabs, the canvas with the YAML docked under it, the inspector, the preview),
   **side by side** (B: the canvas and the YAML side by side, the inspector a card by the selection) and **terminal** (C: a command line
@@ -672,7 +672,7 @@ Mock-up: [g6-apikeys.html](mockups/editors/g6-apikeys.html); all three options.
 - **Impact before change**: every editor shows what uses the object (models, Sutras, reports, boards, keys) before it is changed.
 - **One grammar**: every formula, filter, row rule and computed column is Rachana, typed in drishti-inputs' code editor (one line for a
   field, the whole text for the statement) with the function catalogue and the editor's names as its completion.
-- **Built from Drishti Elements, never by hand** ([ELEMENTS.md section 3.1](https://github.com/drishti-platform/drishti-elements/blob/v4.0.0/docs/DESIGN.md)): every pane of
+- **Built from Drishti Elements, never by hand** ([ELEMENTS.md section 3.1](https://github.com/drishti-platform/drishti-elements/blob/v4.0.1/docs/DESIGN.md)): every pane of
   fields is drishti-inputs' `Form` (live, with the formula widget for a Rachana field: the table's name, rows and look-ups, the model's
   Overview and masks, the Build workbench's inspector through drishti-designer's `Inspector`); the rows of a table of settings (a model's
   tables, relationships, measures, hierarchies, row rules, fields and access matrix; a table's source and look-ups and its columns
@@ -708,11 +708,11 @@ in its own repository, [github.com/drishti-platform/drishti-elements](https://gi
 [drishti-platform.github.io/drishti-elements](https://drishti-platform.github.io/drishti-elements/). Drishti uses it as an external, vendored component at a
 pinned version. Everything about the libraries themselves (the design, the API, the contracts, theming, using them in an app, moving from
 AG Grid) is in its docs, one home for each fact:
-[DESIGN.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.0/docs/DESIGN.md),
-[API.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.0/docs/API.md),
-[CONTRACTS.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.0/docs/CONTRACTS.md),
+[DESIGN.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.1/docs/DESIGN.md),
+[API.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.1/docs/API.md),
+[CONTRACTS.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.1/docs/CONTRACTS.md),
 [THEMING.md](https://github.com/drishti-platform/drishti-elements/blob/v2.4.0/docs/THEMING.md),
-[USING.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.0/docs/USING.md) and
+[USING.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.1/docs/USING.md) and
 [MOVING_FROM_AG_GRID.md](https://github.com/drishti-platform/drishti-elements/blob/v2.4.0/docs/MOVING_FROM_AG_GRID.md).
 This page says how Drishti holds and uses it.
 
@@ -722,7 +722,7 @@ The release tree of a tag of Drishti Elements (built by its `python3 tools/eleme
 working folder) is copied, unchanged, to `vendor/drishti-elements/<version>/` **at the repository root, outside the console's folder** (the Java build, the SDK typings and the
 console read the same pin; the console's `/static/vendor/drishti-elements/` address is served from it by `elements_pin.mount`). **The pin has one home: the name of
 that single folder.** `drishti-console/core/elements_pin.py` reads it (`VERSION`, the tree's `ROOT` on disk and its `URL` under the
-console) and maps a static path as pages name it (`elements/drishti-grid/drishti_grid.css`, `css/drishti_tokens.css`,
+console) and maps a static path as pages name it (`elements/drishti-grid-view/drishti_grid-view.css`, `css/drishti_tokens.css`,
 `vendor/echarts/echarts.min.js`) to the vendored file (`static_path`, `static_url`). The tree holds the eight libraries (their modules,
 bundles, type declarations and sheets), drishti-core's sheets (`css/`), the themes, the engines with their licences (`vendor/`: Apache ECharts
 and ECharts GL, CodeMirror, Apache Arrow JS, the Natural Earth map shapes), the gallery, the two shared tables (`data/`), the build tool
@@ -732,7 +732,7 @@ SHA-384 of every file). Its licence is the owner's proprietary licence, the same
 ### 9.2 How pages load it
 
 A template names the copy through one global, `ELEMENTS_DIR` (`/static/vendor/drishti-elements/<version>`, set in `core/app.py` from the
-pin): `{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid/drishti_grid.js`. No template spells the version. `base.html` loads drishti-core's
+pin): `{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid_view.js`. No template spells the version. `base.html` loads drishti-core's
 bundle first, and drishti-core knows the folder it came from: a console script that needs another library's file or an engine asks it
 (`Drishti.elements.core.staticUrl('vendor/echarts/echarts.min.js')`); inside an embed (`/embed/v2/`) the scripts keep the
 embed routes beside them, which serve the same vendored files (`routes/embed_routes.py`, `routes/embed_v2_routes.py`). The live hub's

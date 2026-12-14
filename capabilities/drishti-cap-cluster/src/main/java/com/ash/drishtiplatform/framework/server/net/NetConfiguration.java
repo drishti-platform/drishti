@@ -267,7 +267,7 @@ public class NetConfiguration {
         return r;
     }
 
-    /** The cluster's calls for a person (ARCHITECTURE.md §28 13): the model owners over the members alive; BI's lease loop is bi.runs.RunLeases. */
+    /** The cluster's calls for a person (ARCHITECTURE.md §28 13): the model owners over the members alive; BI's lease loop is analytics.host.runs.RunLeases. */
     @Bean
     public RunCluster runCluster(NetService net) {
         return new RunCluster(net);

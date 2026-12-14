@@ -84,7 +84,7 @@ async def editor_api(request: Request, path: str):
     return JSONResponse(got, headers=NO_STORE)
 
 
-#: the BI workspace roles that may add items (BiAccess.ROLES from contributor up; drishti_bi-lib.js B.writable asks the same)
+#: the BI workspace roles that may add items (ItemAccess.ROLES from contributor up; drishti_bi-lib.js B.writable asks the same)
 WRITERS = ("contributor", "member", "admin")
 
 

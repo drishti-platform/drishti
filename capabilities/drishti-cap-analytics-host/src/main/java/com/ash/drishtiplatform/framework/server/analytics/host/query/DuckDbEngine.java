@@ -15,10 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;

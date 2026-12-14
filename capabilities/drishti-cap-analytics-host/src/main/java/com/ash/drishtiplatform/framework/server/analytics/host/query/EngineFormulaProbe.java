@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.engines.analytics.formula.FormulaFunction;
 import com.ash.drishtiplatform.engines.analytics.formula.FormulaLowering;
-import com.ash.drishtiplatform.framework.server.bi.mq.FormulaProbe;
+import com.ash.drishtiplatform.framework.server.model.mq.FormulaProbe;
 import java.util.List;
 
 /** The model layer's port to the formula engine (engine-analytics): scalar names and the plain-sum test, as {@code BiMeasures} asked of it before the split. */

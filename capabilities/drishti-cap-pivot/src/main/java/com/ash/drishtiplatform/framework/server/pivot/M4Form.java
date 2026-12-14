@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
+import com.ash.drishtiplatform.framework.server.data.ChartMarks;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotInline;
 import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
@@ -27,7 +28,7 @@ import org.springframework.stereotype.Component;
 @Order(20)
 public class M4Form extends PivotDetailForm {
 
-    public M4Form(PivotCore core, PivotInline door, Entitlements entitlements, @Value("${drishti.live.detail.max-rows:5000000}") long maxRows) {
-        super(core, door, entitlements, "m4", maxRows);
+    public M4Form(PivotCore core, PivotInline door, Entitlements entitlements, ChartMarks marks, @Value("${drishti.live.detail.max-rows:5000000}") long maxRows) {
+        super(core, door, entitlements, marks, "m4", maxRows);
     }
 }

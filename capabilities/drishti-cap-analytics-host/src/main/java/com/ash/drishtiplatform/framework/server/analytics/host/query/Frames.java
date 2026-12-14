@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;

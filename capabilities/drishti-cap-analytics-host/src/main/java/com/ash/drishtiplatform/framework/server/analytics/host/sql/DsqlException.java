@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.sql;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
+import com.ash.drishtiplatform.framework.server.model.mq.MqException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

@@ -17,11 +17,11 @@ package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
-import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.model.dataset.TableRules;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

@@ -15,14 +15,14 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelReader;
-import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
+import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.RefreshSpec;
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.RefreshSpec;
+import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelReader;
+import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -35,9 +35,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
-import java.util.concurrent.ThreadLocalRandom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

@@ -18,8 +18,7 @@
 This guide explains every part of the Drishti console, one feature at a time. Each section says what
 the feature is for, then walks through an example: the exact text to type and what you should see.
 
-If Drishti is not running yet, start with [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (ten minutes) or
-[OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (every step explained).
+If Drishti is not running yet, start with [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (every step explained).
 
 The examples use the packs of the stock modules (`core`, `market_data`, `world-economy`, `news-and-markets` and the others in `modules/*/packs`)
 on the demo lakes of the quick start (`drishti.py lake demo`; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine)), so the ids they show exist. If your administrator loaded other packs, the
@@ -86,7 +85,7 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | Tables & models | `/build/tables` | The editors of virtual tables, semantic models and Python-driven tables, for people with the `bi` power ([Tables and models: the editors](#tables-and-models-the-editors)) |
 | My account | `/account` | Your profile, settings and password |
 | Servers | `/servers` | The Drishti servers this console may talk to ([Working with several servers](#working-with-several-servers)) |
-| Admin | `/admin/users`, `/admin/roles`, `/admin/audit`, `/admin/packs`, `/admin/connectors`, `/admin/artifacts`, `/admin/loads`, `/admin/lakes`, `/admin/collab`, `/admin/embedding`, `/admin/net`, `/admin/health`, `/admin/caches` (and `/admin/ai`, `/admin/bi`, `/admin/tokens`, `/admin/access` where those features are on) | Users, roles, audit log, packs, connectors, installed artifacts, data loads, lakes (Delta, the default; Iceberg tables where configured: a **Format** column, and Iceberg maintenance with orphan-file removal, [OPERATIONS_GUIDE.md › Lake maintenance: Admin → Lakes → Maintain and `lake maintain`, section 8](OPERATIONS_GUIDE.md#163-iceberg-lakes)), collaboration moderation, embedding, Drishti\*net, health and caches (admins only) |
+| Admin | `/admin/users`, `/admin/roles`, `/admin/audit`, `/admin/packs`, `/admin/connectors`, `/admin/artifacts`, `/admin/loads`, `/admin/lakes`, `/admin/collab`, `/admin/embedding`, `/admin/net`, `/admin/health`, `/admin/caches` (and `/admin/bi`, `/admin/tokens`, `/admin/access`, `/admin/bindings`, `/admin/edits`, `/admin/data-out`, `/admin/modules`, `/admin/engines`, `/admin/compute`, `/admin/capacity`, `/admin/configuration` where those features are on) | Users, roles, audit log, packs, connectors, installed artifacts, data loads, lakes (Delta, the default; Iceberg tables where configured: a **Format** column, and Iceberg maintenance with orphan-file removal, [OPERATIONS_GUIDE.md › Lake maintenance: Admin → Lakes → Maintain and `lake maintain`, section 16.3](OPERATIONS_GUIDE.md#163-iceberg-lakes)), collaboration moderation, embedding, Drishti\*net, health and caches (admins only) |
 | Help | `/help` | Tutorials, guides and every reference |
 | About | `/about` | The product page: features, measured performance, competitive analysis, technology, licence (system details for admins: `/admin/health`) |
 
@@ -222,17 +221,17 @@ you are on is highlighted.
 
 | Menu | Column | Entries |
 |---|---|---|
-| **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *My data* (`/data/mine`: the tables you declared over files under an approved folder, with Add data, Refresh, Delete and the drift in words, [Declared tables](DATA_GUIDE.md#declared-tables-point-at-a-file-preview)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports) |
+| **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Export data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *My data* (`/data/mine`: the tables you declared over files under an approved folder, with Add data, Refresh, Delete and the drift in words, [Declared tables](DATA_GUIDE.md#declared-tables-point-at-a-file-preview)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports) |
 | | Watch | *Workspaces* (`/w`), *Monitors* (`/m`), *Alerts* (`/alerts`), *Approvals* (`/approvals`: [the one queue](#approvals), with the number waiting) |
 | **Domains** (named after its one domain when only one is active) | a column per menu a module brings (Markets, Companies, Economies ...) | each entry of a column runs its command; administrators also see *Admin → Engines* |
 | **Create** (BI: people with the `bi` power) | Business intelligence | *Catalogue* (`/bi/catalogue`), *My workspace* (`/bi/w/me`), *My runs*, *Workspaces* |
 | | Analyse | *Models*, *Datasets*, *Report designer* (`/bi/designer`), *Promotion (test to live)* (`/bi/environments`), *Notebook*, *Data prep* (`/bi/transform`) |
 | | Administer | *BI settings* (administrators with `bi-admin`, [README.md](bi/README.md)) |
-| | Create | *Build home* (`/build`: [the Build home](#the-build-home-everything-you-build-in-one-place)), *New screen* (`/build/new`), *New pack* (`/build/pack/designer`: schema files and/or JSON Lines in, a pack to download or deploy out; [Schema to pack](BUILD_GUIDE.md#8-the-pack-designer-create--new-pack)), *Tables & models* (`/build/tables`), *Examples* |
-| | Learn | *Tutorials*, *Schema to pack*, *Screen designer guide*, *Screen developer guide*, *Panel kinds*, *Screen language reference*, *Packs and screens guide* |
+| | Create | *Build home* (`/build`: [the Build home](#the-build-home-everything-you-build-in-one-place)), *New screen* (`/build/new`), *New pack* (`/build/pack/designer`: schema files and/or JSON Lines in, a pack to download or deploy out; [Schema to pack](BUILD_GUIDE.md#8-the-pack-designer-create--new-pack)), *New connector* (`/build/connector/designer`, administrators), *Tables & models* (`/build/tables`), *Examples* |
+| | Learn | *Tutorials*, *Pack designer guide*, *Screen designer guide*, *Screen developer guide*, *Panel kinds*, *Screen language reference*, *Packs and screens guide*, *Elements gallery* |
 | **Admin** (admins only) | People & access | *Users*, *Roles*, *API tokens*, *Who looked at what*, *Audit log* |
-| | Data | *Packs*, *Connectors*, *Data loads*, *Lakes*, *Record edits*, *Data out*, *Installed items* |
-| | Platform | *Configuration* ([the configuration editor](OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)), *Engines*, *Python workers*, *Cluster* (Drishti\*net: [OPERATIONS_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)), *AI*, *Collaboration*, *Embedded views*, *Health*, *Caches*, *Capacity* |
+| | Data | *Packs*, *Connectors*, *Data bindings*, *Data loads*, *Lakes*, *Record edits*, *Data out*, *Installed items* |
+| | Platform | *Configuration* ([the configuration editor](OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)), *White label*, *Modules*, *Engines*, *Python workers*, *Cluster* (Drishti\*net: [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)), *Collaboration*, *Embedded views*, *Health*, *Caches*, *Capacity* |
 | **Help** | Learn | *Help centre* (`/help`, also `F1`), *Knowledge* (`WHAT <GO>`), *Install and run*, *What's new*, *About* |
 
 **One sitemap.** Every way round the product is drawn from one file, `drishti-console/config/sitemap.yaml`: the menus above, the tabs
@@ -258,24 +257,24 @@ says what is missing. No pack can define a mnemonic named `BI`, `RUPAKA`, `FORM`
 what it can reach ([README.md](bi/README.md) section 14); **building one:** *Designer* in the BI rail, drag fields onto the canvas in BI Studio, with its Explorer, tabs and Problems and Query dock ([README.md](bi/README.md) sections 15 and 26, [the reports tutorial, Part A](bi/REPORTS.md#part-a--your-first-bi-report)); the YAML reference is [REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers). The BI rail also opens *Analyse*, *Transforms* (Python data prep step by step) and the *Python console*.
 
 **In a report:** a **parameter slicer** may switch *which* field or measure a visual draws (a field parameter: the chart breaks down
-by region, then by income group; it shows GDP, then population), and the choice is yours alone, as any slicer's ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 21](bi/REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters)).
+by region, then by income group; it shows GDP, then population), and the choice is yours alone, as any slicer's ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 3](bi/REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters)).
 A report may also have **statement pages**: paper, page by page, with a header and footer, page numbers and a period, downloaded as PDF or
 Excel made as you (your masks and row rules), and sent by a subscription as one statement per recipient; the reference is
-[REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 24](bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader), the walk-through [the reports tutorial, Part C](bi/REPORT_FILE_FORMAT_STATEMENTS.md#part-c--statements-and-field-parameters).
+[REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 4](bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader), the walk-through [the reports tutorial, Part C](bi/REPORT_FILE_FORMAT_STATEMENTS.md#part-c--statements-and-field-parameters).
 
 **On the right:** round tools, from left to right.
 
 | Tool | Looks like | What it does |
 |---|---|---|
 | Live | the round button right of the theme switcher | Your choice and this page's stream in one: green while live (glowing while ticks arrive, an amber ring while it reconnects, steady on a page without a stream), red with pause bars while paused or on a picked date. Hover to read both, for example *Live updates on — click to pause · Live, built 1.92 ms*. A click switches ([Business dates](#business-dates-live-or-a-day-in-the-past)) |
-| Alerts | a bell | Opens `/alerts`. A number on the bell counts alerts you have not seen ([Alerts](#alerts)), and BI runs that finished, failed or were started again (`BI RUNS <GO>` lists them: [LIVE_REPORTS_AND_BOARDS.md section 28](bi/LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
+| Alerts | a bell | Opens `/alerts`. A number on the bell counts alerts you have not seen ([Alerts](#alerts)), and BI runs that finished, failed or were started again (`BI RUNS <GO>` lists them: [LIVE_REPORTS_AND_BOARDS.md section 3](bi/LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
 | Packs | a box with a number | Appears when you may use more than one pack. The number is how many you have switched on; hover to read their names ([Domain packs](#domain-packs-choosing-what-you-see)) |
 | Theme | a palette | Twelve themes ([Themes](#themes)) |
 | You | a round avatar with your initial and name | A menu: your name, desk and roles, a clock in your time zone (`NY` by default), **My account**, **Settings**, and **Sign out** when sign-in is on (when it is off, the menu says *Sign-in is off on this server* and links to how to turn it on) |
 
 Worked example: find the audit log without typing an address.
 
-1. Click **Admin** in the top bar. A panel opens with two columns, *People & access* and *Operations* (each with a line saying what the entry does).
+1. Click **Admin** in the top bar. A panel opens with three columns, *People & access*, *Data* and *Platform* (each with a line saying what the entry does).
 2. Click **Audit log** (*Every sign-in and change, by whom*). The audit page opens and **Admin** stays
    highlighted.
 3. Press `Esc`, or click anywhere outside, to close a menu without choosing.
@@ -580,10 +579,9 @@ fields, drawn as nested groups, and the **Pivot** screen of a table keeps its ow
 *source* fields before the rows are grouped (see [Pivot](#pivot-slice-a-table-your-way)), which is the Excel
 pivot's report filter; the table's column filters do not reach into the tab.
 
-**Large tables.** Every table today holds the rows the server sent (100 for a pick list), and a filter works on those; a
-last line "*n* more rows" says when there are more. Nothing is paged by the server, so there is no server-side filter yet. When a
-table is paged by the server the same filters will go to it as the address's `f.` values, and the page raises the
-`drishti:column-filter` event for it to do so; until then, for all of a kind, filter in the query:
+**Large tables.** Every table holds the rows the server sent (100 for a pick list), and a filter works on those; a
+last line "*n* more rows" says when there are more. Nothing is paged by the server, so a column filter never reaches it (the page raises the
+`drishti:column-filter` event, and the address carries the filter as its `f.` values). For all of a kind, filter in the query:
 `ECON where GDP_USD_BN > 1000`.
 
 **On a phone.**
@@ -658,7 +656,7 @@ step through the points (each one is read out), `↑` `↓` to change series, `H
 **Export.** **PNG** and **SVG** save the picture in the theme's colours (no round trip to the server); **CSV**, **Excel** and **JSONL**
 (JSON Lines, a row a line) save the chart's data as drawn: X, then one column per series, *Others* as a row. `E` moves to the export buttons.
 **Defaults** puts back the chart the table opens with. Your settings are kept per table until you close the browser tab
-(saving them for next time is planned).
+(they are not saved beyond the tab).
 
 ![A donut of amounts by currency in the Terminal theme](img/table-chart/donut-terminal.png)
 
@@ -722,8 +720,8 @@ search over it never finds anything. Controls only choose; they never change dat
 send it to open the same view with the same choices, and a picture of the share (if you attach one) shows the filtered rows. The dialog says
 *with your controls and filters* beside the date when there are any.
 
-**Not yet.** Pivot and the CSV download of a panel read **every** row, not the ones the controls leave, and a scheduled export does not
-carry the choices (there is no scheduled delivery yet). Authors add controls in the workbench's
+**Limit.** Pivot and the CSV download of a panel read **every** row, not the ones the controls leave, and a scheduled export does not
+carry the choices. Authors add controls in the workbench's
 [Controls tab](RACHANA_REFERENCE.md#the-controls-tab); the Sutra's side of it is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#controls).
 
 ## Reading a view
@@ -845,12 +843,11 @@ browser only).
 | **Where next** | The keys on this page (F7 and F8), and one link per kind of panel on it, to the guide that explains how to read it | "The line panel: what it shows and how to read it" |
 
 A layer with nothing to say is not shown. If you see **What each number means** (a layer that explains the figures one
-by one: term, unit and sign), your pack has a glossary; it comes with the next stage of the feature, so older servers
-do not show it.
+by one: term, unit and sign), your pack has a glossary.
 
 ### AI
 
-AI is not in this release: no page, menu item or button of the console calls a model.
+AI is an optional add-on module, off by default. With it off, no page, menu item or button of the console calls a model.
 
 ### The keys
 
@@ -877,8 +874,7 @@ world-economy pack (`ECON ECON-USA`), in that pack's words:
 - No text? A pack without an `about` entry for the kind still shows the other layers; the pack's author can add one
   ([how](BUILD_GUIDE.md#72-about-text-and-glossary); how it works inside is
   [HOW_IT_FITS.md](RACHANA_REFERENCE.md#about-this-page-end-to-end)).
-- Hover hints on field labels and a help popover on each panel's `?` come with the glossary stage; today the panel `?`
-  still opens that panel kind's page in this guide.
+- Field labels carry hover hints from the pack's glossary, and a popover on each panel's `?` explains that panel kind and links to its page in this guide.
 - If the drawer says "could not be loaded", try again; the page itself is not affected. Error numbers are in
   [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#21-troubleshooting).
 
@@ -1010,7 +1006,7 @@ the design, not in your browser.
 
 ## Screens that respond: clicks, refresh, editing and your own page
 
-Newer screens (every pack screen is built from the same parts) can do more than show a document. What you meet:
+Screens (every pack screen is built from the same parts) can do more than show a document. What you meet:
 
 - **A click opens more.** On a table with clickable rows a click,
   or Enter or Space on a focused row, marks the row and opens what the screen says: a detail under the row or beside it. A panel waiting for a click says so (*Pick a row to see its detail*). A new click replaces what opened. A panel that would follow a value masked for you says **Hidden for you** and is not
@@ -1295,7 +1291,7 @@ its figures for a few seconds.
 
 Screen readers hear the full state, including the server's rolling p99 (`Live, p99 2 ms`). To see the same
 figures yourself, ask the server: `curl -s http://localhost:18480/api/v1/health/live`
-(CLUSTER_GUIDE.md).
+([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md)).
 
 To turn off the flash, untick *Flash changed values* in [your settings](#your-settings).
 
@@ -1416,8 +1412,8 @@ drishti:
 
 A person sees a record when any of their roles that opens the kind passes it; a role without a rule for the kind opens every record of it; an
 administrator sees all. `edit-systems` limits write-back to the listed source systems. Row rules restrict record views (live sets, search,
-FORM, Raw JSON); The rule is part of the viewer's audience, so two people with different
-rules never share a filled set. Full text: [ACCESS_MODEL.md](../architecture/KERNEL_AND_MODULES.md) section 10. The rest of the isolation (masks, the
+FORM, Raw JSON). The rule is part of the viewer's audience, so two people with different
+rules never share a filled set. Full text: [KERNEL_AND_MODULES.md section 19.10](../architecture/KERNEL_AND_MODULES.md#1910-row-rules). The rest of the isolation (masks, the
 node answering, the embedding app) is in [The engine: snapshot, deltas, scale, retention](#the-engine-snapshot-deltas-scale-retention).
 
 ### The declaration
@@ -1516,7 +1512,7 @@ One engine behind every blotter and every FORM result: Rachana's live tables, wi
 
 ### Writing back to the record's own source
 
-Edits go through the one write-back (APPROVALS_GUIDE.md): the lane, the approvals, the **outbox** (the change recorded as pending in the
+Edits go through the one write-back ([ADMIN_GUIDE.md section 28](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run), [Approvals](#approvals)): the lane, the approvals, the **outbox** (the change recorded as pending in the
 same transaction that applies it, sent once per record in order, resent after a failover with the **same change id**) and the audit. The
 connector says how; besides JDBC, **Kafka** writes:
 
@@ -1567,7 +1563,7 @@ safe (one line of at most 300 characters, a file path cut to its file name, a cr
 The console passes these on as the person (`/api/rdp/...`); the changes are the console's channel (`/api/channel?s=live:{table}`, a FORM's
 result `live:{table}~{filter}`, events `msg` and `gap`). The page is `/live/{name}`; the module's menu entry (`console/plugin.yaml`) links
 to the declaration's `/live/<id>` page. The component is the grid's live mode over the Data Protocol
-([ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/DESIGN.md) section 5.5), mounted by `js/drishti_records.js`.
+([DESIGN.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/DESIGN.md) section 5.5), mounted by `js/drishti_records.js`.
 
 ### Settings
 
@@ -1658,7 +1654,7 @@ bindings:
 turns amber and its changed cells flash. *CLI*:
 
 ```bash
-curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$B/live/stock/rows?limit=3" | jq '{total, live, rows: [.rows[].id]}'
+curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' "$B/rdp/tables/stock/query" -d '{"limit": 3}' | jq '{total, version}'
 echo '{"BIN_ITEM_ID":"B12-4417","ROW_VERSION":8,"QTY_ON_HAND":120}' | kcat -P -b $BROKER -t stock.v1 -k B12-4417
 ```
 
@@ -1668,9 +1664,9 @@ echo '{"BIN_ITEM_ID":"B12-4417","ROW_VERSION":8,"QTY_ON_HAND":120}' | kcat -P -b
 **Submit**. The answer says *waiting for 1 approver (four eyes)* and the change appears in **My changes (1)**. *CLI*:
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' $B/live/stock/edit -d '{
-  "entity": "B12-4417", "basedOn": 8, "reason": "counted again: ticket 4411",
-  "items": [{"field": "QTY_ON_HAND", "from": 120, "to": 118}]}'
+curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' $B/rdp/tables/stock/write -d '{
+  "id": "01JKAFKAEDIT0000000000002", "op": "update", "key": ["B12-4417"], "basedOn": 8,
+  "reason": "counted again: ticket 4411", "set": {"QTY_ON_HAND": 118}, "from": {"QTY_ON_HAND": 120}}'
 ```
 
 *YAML*: `save: {target: source, command: adjust-stock, reason: optional}` in the declaration and `source: one` in `config/edit/policy.yaml`.
@@ -1704,7 +1700,7 @@ The round **Live** button beside the box is a toggle, the same on a laptop and a
 You can still pick another date while paused. The choice is kept as you move between pages. A screen reader hears
 *Live updates on — click to pause* or *Live updates paused — click to resume*, which is also its tooltip.
 
-Step by step, with pictures (a past date, the same layout with that day's figures, a Saturday, back to Live): [tutorial 1, Part B](../tutorials/02-look-up-anything.md), step 14. It needs the sample history ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine), Step 5).
+Step by step, with pictures (a past date, the same layout with that day's figures, a Saturday, back to Live): [tutorial 2](../tutorials/02-look-up-anything.md), step 14. It needs the sample history ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine), Step 5).
 
 What the banners mean:
 
@@ -1732,7 +1728,7 @@ Compare lists every field that differs in one entity between two business dates.
 
 Click **Compare** (it appears in the title line when you have picked a date): *What changed in ECON-CAN* compares the picked date with the business day before. Each row shows the field's label and path, the value on each date and the
 change for numbers; choose any two dates at the top to compare further apart, or give the earlier side a *known at* time to see what was restated on the same date; filter to *changed*, *added* or *removed*; **CSV** downloads
-the comparison. Walk-through: [tutorial 1, Part B](../tutorials/02-look-up-anything.md), step 15.
+the comparison. Walk-through: [tutorial 2](../tutorials/02-look-up-anything.md), step 15.
 
 A figure that was revised between the two dates shows both values and its change; a record that was added or removed shows as *added* or *removed*.
 
@@ -1965,7 +1961,7 @@ without `where` opens a single match directly.
 
 ## Search with a form (`FORM <pack>`)
 
-Type `FORM <pack>` (or open **Forms** in the Views menu) to fill in boxes instead of writing a search: the form writes the search, shows it and runs it. A field with more than 300 values (the issuers of a large list) shows a box to find them as you type instead of one tick box each. The reference is [Query by form](#query-by-form) below; the walk-through is [tutorial 1, Part C](../tutorials/03-query-by-form.md).
+Type `FORM <pack>` (or open **Forms** in the Views menu) to fill in boxes instead of writing a search: the form writes the search, shows it and runs it. A field with more than 300 values (the issuers of a large list) shows a box to find them as you type instead of one tick box each. The reference is [Query by form](#query-by-form) below; the walk-through is [tutorial 3](../tutorials/03-query-by-form.md).
 
 ## Export, print and share
 
@@ -1979,12 +1975,13 @@ The buttons in a view's title line, and the **↓** in each panel header.
 | Comparison as CSV or JSON Lines | **CSV** on the Compare page; the same address ending `.jsonl` | One row per change |
 | View as PDF, PNG, Excel, CSV or JSON Lines | **Export** in the title line | The view as you see it, with the controls and filters you set |
 
-**JSON Lines** (`.jsonl`, [DATA_GUIDE.md](DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)) is one JSON object a line, keyed by the CSV's column names, numbers as
-numbers and no spreadsheet escaping: the form for scripts and other systems. It sits beside every CSV download; CSV, Excel, PDF and
-PNG all stay.
 | Document as JSON | **JSON** in the title line | The whole document, as your role may see it |
 | Print or PDF | **Print** | A clean light page without the top bar and buttons; choose *Save as PDF* in the print dialog |
 | Share | **Share** (`Alt+S`), or a panel's **send** icon | A [dialog](#share-a-view-with-a-note): send the view, or one panel, to people with a note; **Copy link** is in it |
+
+**JSON Lines** (`.jsonl`, [DATA_GUIDE.md](DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)) is one JSON object a line, keyed by the CSV's column names, numbers as
+numbers and no spreadsheet escaping: the form for scripts and other systems. It sits beside every CSV download; CSV, Excel, PDF and
+PNG all stay.
 
 Worked example (CSV): open `ECON ECON-CAN` and click **↓** on *Real GDP growth, % a year*. You get a file whose first
 lines are:
@@ -2083,14 +2080,14 @@ sends figures; open a row for *Open*, *Set an alert* and *Remove from the monito
 *Views → Monitors* in the top bar (`/m`) lists *Yours* and the *Starters* the packs offer. Opening a starter
 saves a copy to your account. (None of the shipped packs offers a starter, so start from a search.)
 
-Step by step (a search, **Watch as a monitor**, adding an entity, removing a row), with pictures: [tutorial 1, Part C](../tutorials/03-query-by-form.md) (save a search and a monitor).
+Step by step (a search, **Watch as a monitor**, adding an entity, removing a row), with pictures: [tutorial 3](../tutorials/03-query-by-form.md), step 5 (save a search and a monitor).
 
 The monitor is saved on the server under your account, so it follows you to any browser. All rows share
 one live connection.
 
 ## Scheduled reports
 
-A report is a search that runs on its own, on a schedule, and delivers its result as a CSV or JSON Lines file (**Format**); **Reports** in the Views menu lists them with your subscriptions. Export and subscriptions are in the same place. The reference is [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 0](bi/DISTRIBUTION_AND_ALERTS.md#11-the-reports-page-and-scheduled-searches); the walk-through is [the reports tutorial, Part E](bi/DISTRIBUTION_AND_ALERTS.md#part-e--scheduled-searches-and-subscriptions).
+A report is a search that runs on its own, on a schedule, and delivers its result as a CSV or JSON Lines file (**Format**); **Reports** in the Views menu lists them with your subscriptions. Export and subscriptions are in the same place. The reference is [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 1.1](bi/DISTRIBUTION_AND_ALERTS.md#11-the-reports-page-and-scheduled-searches); the walk-through is [the reports tutorial, Part E](bi/DISTRIBUTION_AND_ALERTS.md#part-e--scheduled-searches-and-subscriptions).
 
 ## Alerts
 
@@ -2122,7 +2119,7 @@ severity, its **stage** and what it said.
 **Snooze** keeps an alert quiet for 1 hour, 4 hours or a day: a breach while it is snoozed is held, and raised when the snooze ends if it
 still holds. *No longer* ends a snooze. Resolving by hand does not make a condition that still holds raise again: it raises again only
 after the number comes back and breaks again. An administrator also sees the **platform alerts** (the server's own health: memory, disk,
-sources down; [OPERATIONS_GUIDE.md section 13.6](OPERATIONS_GUIDE.md)) in the same list, and may **Assign** one to a colleague.
+sources down; [OPERATIONS_GUIDE.md section 13.5](OPERATIONS_GUIDE.md#135-platform-metrics-and-alert-rules)) in the same list, and may **Assign** one to a colleague.
 
 Worked example, a rule on one entity:
 
@@ -2168,7 +2165,7 @@ after a data load, or when it changes), and how to tell you: your **inbox** and 
 inside the limit (by the *hysteresis* you set, if any) and does not fire again within the *cooldown* (30 minutes by default). Your rules are on the **Alerts** page (also **Reports**, *My alerts*): *Look now*, *Pause*, *Resume*,
 *Edit and history* (what every look did, and what was sent where) and *Delete*; what they raised is under *Raised for you* and in the
 **Alerts** tab of your inbox. If a board's author has made a tile notify, you are told when it turns red, on your own number.
-Reference: [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 4](bi/DISTRIBUTION_AND_ALERTS.md#2-alerts-on-numbers); walk-through: [the reports tutorial, Part D](bi/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself).
+Reference: [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 2](bi/DISTRIBUTION_AND_ALERTS.md#2-alerts-on-numbers); walk-through: [the reports tutorial, Part D](bi/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself).
 
 ## Workspaces
 
@@ -2266,9 +2263,9 @@ On a phone the drawer is a sheet from the bottom edge.
   who may not see the field sees `•••`. If the page now shows newer data than the comment saw, the field's format is applied to the value the comment saw.
 - **Moderation.** Administrators see **Hide** (with a reason; readers see "Hidden by a moderator: <reason>") and **Lock**
   (no new comments). Hidden comments are kept in the record. The whole set of moderation and compliance tools is on one page, **Admin > Collaboration**
-  (see [USER_MANAGEMENT](ADMIN_GUIDE.md)).
+  (see [ADMIN_GUIDE.md](ADMIN_GUIDE.md)).
 
-Older notes on an entity appear as one-comment threads. Every comment, edit, retraction and hide is in
+Every comment, edit, retraction and hide is in
 the audit log, and every version of a comment is kept: retracting or hiding changes what readers see, never the record.
 Discussions are kept on the server for every node of a cluster, so everyone sees the same ones.
 
@@ -2370,7 +2367,7 @@ button from the accent instead (the accent buttons' gradient runs from `--d-fill
 `--d-*` values itself ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md#15-the-elements-one-by-one)) should keep the same rule.
 
 These are the console's themes. A BI report has a theme of its own (the shipped *Corporate* and *Print*, or one made in the
-theme designer), chosen by its author in BI Studio: [REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 5.2](bi/REPORT_FILE_FORMAT_STATEMENTS.md#23-themes).
+theme designer), chosen by its author in BI Studio: [REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 2.3](bi/REPORT_FILE_FORMAT_STATEMENTS.md#23-themes).
 
 ## Domain packs: choosing what you see
 
@@ -2403,8 +2400,7 @@ are switched on for everyone ([Admin → Packs](ADMIN_GUIDE.md#293-admin--packs-
 A **Sutra** is a layout: one YAML file (`<name>.v<N>.sutra.yaml`) that starts with `rachana: 1.2`, the version of
 the layout language, followed by the layout. It may say what it is for in `description:` and carry longer notes for
 reviewers in `notes:`; neither changes the screen. The **workbench** (*Create → New screen*, then the design's page) is
-where you change one; it replaces the old Sutra Studio page, whose addresses (`/studio`, `/studio?sutra=…`) still work and
-send you to the equivalent workbench screen. The [screen designer guide](RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) goes through it with a
+where you change one; the addresses `/studio` and `/studio?sutra=…` send you to the equivalent workbench screen. The [screen designer guide](RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) goes through it with a
 picture of every step; this is the short version.
 
 Designing is open to every signed-in user: the workbench, its preview against your files or a stored entity, **File → Open**
@@ -2426,14 +2422,13 @@ The workbench has:
 - the **Inspector**, **Problems** (by line, while you type), **Tests** (every sample against the design) and **Versions** (the design against its base or an earlier version, with restore);
 - **File** (open a `.yaml` or `.json` from your computer, or an example), **Save** or **Submit for review**, **Commands** (Ctrl+K), and Undo and Redo.
 
-The keys Studio had are still there: `Ctrl+S` saves (or says why not), `Ctrl+Enter` previews. `Ctrl+K` opens a command palette.
+`Ctrl+S` saves (or says why not), `Ctrl+Enter` previews, `Ctrl+K` opens a command palette.
 Plain `/studio` opens a scratch design on the showcase example; use **Create → New screen** for your own data.
 
 Worked example: add the population to an economy's strip.
 
 1. Choose *economy@1* under **Create → New screen → an existing Sutra** (or open `/studio?sutra=economy@1&kind=economy&id=ECON-CAN`) and add
-   `ECON-CAN` as a stored entity). The YAML tab shows the Sutra; the preview shows `ECON-CAN`. The entities you had kept as that Sutra's test entities in
-   Studio are already among the samples.
+   `ECON-CAN` as a stored entity). The YAML tab shows the Sutra; the preview shows `ECON-CAN`.
 2. Near the top, under `rachana:` and `sutra: economy`, change `version: 1` to `version: 2`.
 3. Under `strip:`, after the `Debt / GDP` line, add the line shown below this list
    (same indentation as the other strip lines).
@@ -2451,7 +2446,7 @@ The line to add in step 3:
 Bump the version whenever you change a Sutra that is already live. The saved file goes into the site
 Sutra folder (`./sutras/…/economy.v2.sutra.yaml`), and views use the highest version.
 
-**Auto-design** (instead of Studio's *Start from inference*) drafts a complete Sutra from the design's samples, with a reason for every choice; it is a new
+**Auto-design** drafts a complete Sutra from the design's samples, with a reason for every choice; it is a new
 revision, and Undo brings the old text back.
 
 The [screen designer guide](RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) (every pane, with pictures) and the
@@ -2722,7 +2717,7 @@ record's queue, and it is checked against the record as it is then.
 
 ```bash
 drishti.py approvals list                                   # waiting for you, due soon first
-drishti.py approvals list --box sent --group data            # --box inbox|sent|done|all, --group data|screens|access, --kind ...
+drishti.py approvals list --box sent --group data            # --box inbox|sent|done|all, --group data|screens|access (and any a module adds), --kind ...
 drishti.py approvals show sutra P-000042                     # what changes, its effect, the rules, the questions
 drishti.py approvals approve change chg-01M5V881D3K33Z45TWEND1RJAM --comment "checked against ticket 4411"
 drishti.py approvals reject bi it-0042 --comment "name the columns"
@@ -2731,8 +2726,8 @@ drishti.py approvals approve function asha:wret@1 --comment reviewed --param sco
 drishti.py approvals ask sutra P-000042 "Why the new title?"
 ```
 
-The kinds are `sutra`, `change`, `bi`, `compute` and `function`; the id is the item's id within its kind
-(`approvals list` shows it). `--param NAME=VALUE` carries what a kind needs besides: `scope` (a pivot function),
+The kinds are `sutra`, `change`, `bi`, `compute`, `function` and `module`, and any a module adds; the id is the item's id within its kind
+(`approvals list` shows it). `--param NAME=VALUE` carries what a kind needs besides: `scope` (a pivot function), `step` (a report run),
 `force` or `applyRenames` (a BI item). `approvals list` also names any area it could not read. Exit codes: `0`; `1` when the server said
 no; `2` for a usage error. The API is `/api/v1/approvals` ([API_REFERENCE.md](API_REFERENCE.md)).
 
@@ -2779,7 +2774,7 @@ full-screen at the terminal.
 
 ## Query by form
 
-Learn it by doing in [tutorial 1, Part C](../tutorials/03-query-by-form.md); this page is the reference.
+Learn it by doing in [tutorial 3](../tutorials/03-query-by-form.md); this page is the reference.
 
 If you would rather fill in boxes than write a search, type `FORM` and a pack on the command line. The page is a form for the pack's
 kinds: one input for each field people search by, each suited to what the field holds. When you press **Search** the form writes the search
@@ -2891,7 +2886,7 @@ inferred from its search columns and screen. Authors can shape a kind's form in 
 
 
 Calc is a Labs feature (off as shipped) and runs in your browser. Its guide (the panel and its keys, the `drishti` module, reading data, packages,
-roles, the security model, limits, troubleshooting, the snippet catalogue) is [The Notebook and Python, section 10](bi/CALC.md).
+roles, the security model, limits, troubleshooting, the snippet catalogue) is [Calc: Python on any view](bi/CALC.md).
 Code over a model that others can run is a [notebook](#the-notebook).
 
 ## The Notebook

@@ -171,7 +171,7 @@ The site-wide summary is in [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md
   connector with no `kinds` serves *every* kind until its first message.
 - Set by the connector and not to be overridden: `key.deserializer` and `value.deserializer`, `enable.auto.commit` (`false`),
   `client.id` (`drishti-<source-name>`; set `client.client.id` when broker quotas keyed by client id must not be shared between
-  servers). Fixed in the code: 10 s without a broker connection before health says so, 30 s to list a topic's partitions, 5 s for a
+  servers). Built-in limits: 10 s without a broker connection before health says so, 30 s to list a topic's partitions, 5 s for a
   cold read, supervisor backoff 1 s to 30 s.
 
 ## Data structure

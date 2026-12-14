@@ -77,7 +77,8 @@ class NativeLibrariesTest {
             String r = NativeLibraries.agree(Map.of("node-b", "native 0.3.26", "node-c", "java-fallback no bundled OpenBLAS for linux-aarch64"));
             assertThat(r).contains("node-c (java-fallback no bundled OpenBLAS for linux-aarch64)").contains("every member sums on Java");
             assertThat(Blas.clusterJava()).isEqualTo(r);
-            assertThat(Blas.forClusterSums()).isSameAs(com.ash.drishtiplatform.framework.compute.linalg.JavaBlas.INSTANCE);
+            assertThat(Blas.forClusterSums().isNative()).isFalse();
+            assertThat(Blas.forClusterSums().name()).isEqualTo("java");
             assertThat(NativeLibraries.agree(Map.of("node-d", "unknown (an older server: Java)"))).contains("node-d");
             assertThat(NativeLibraries.agree(Map.of("node-b", "native 0.3.26"))).isNull();   // every member native: the agreement lifts
             assertThat(Blas.clusterJava()).isNull();
@@ -102,7 +103,8 @@ class NativeLibrariesTest {
         assertThat(s.degraded()).isFalse();
         assertThat(n.describe().get("status")).isEqualTo("UP");                         // a notice, never DEGRADED
         assertThat(NativeLibraries.wire(s)).startsWith("java chosen by admin");           // the members count it as Java
-        assertThat(Blas.get()).isSameAs(com.ash.drishtiplatform.framework.compute.linalg.JavaBlas.INSTANCE);
+        assertThat(Blas.get().isNative()).isFalse();
+        assertThat(Blas.get().name()).isEqualTo("java");
         try {
             e.start();                                                                    // the self-test, then OpenBLAS
             assertThat(Blas.status().isNative()).isTrue();

@@ -236,6 +236,7 @@ each kind's latency. The pools and workers behind the Python one are under Admin
 ## Next steps
 
 - [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md): the connector file in full.
+- [CLI_REFERENCE.md › compute](../guides/CLI_REFERENCE.md#compute-reactive-connectors): every `compute` command and option; [DEVELOPER_GUIDE.md section 10.11](../guides/DEVELOPER_GUIDE.md#1011-connectors-that-compute-data-on-demand): writing an engine.
 - [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#4-reactive-connectors): the design.
 - [Tutorial 19 · Build a pack and a screen](19-build-a-pack-and-a-screen.md): the screens that show a computed kind.
 

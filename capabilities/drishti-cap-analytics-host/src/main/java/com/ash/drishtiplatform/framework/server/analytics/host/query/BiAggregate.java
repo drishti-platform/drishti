@@ -15,8 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
 import com.ash.drishtiplatform.api.analytics.preview.CellKey;
 import com.ash.drishtiplatform.api.analytics.preview.CellSet;
 import com.ash.drishtiplatform.api.analytics.preview.Dim;
@@ -24,11 +25,10 @@ import com.ash.drishtiplatform.engines.analytics.formula.FormulaFunction;
 import com.ash.drishtiplatform.engines.analytics.functions.SqlForm;
 import com.ash.drishtiplatform.engines.analytics.sql.GroupingSetsCompiler;
 import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.BiMeasures;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.mq.BiMeasures;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;

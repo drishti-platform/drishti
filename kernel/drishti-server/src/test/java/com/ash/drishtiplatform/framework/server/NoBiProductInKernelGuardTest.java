@@ -57,8 +57,8 @@ class NoBiProductInKernelGuardTest {
             "StatementService", "StatementController", "StatementLayout", "BiExporter", "AiNarrator", "BoardAlertSource", "PythonAlertReader", "ReportModelsImpl", "ReportEnvelopes");
 
     /** The BI item store and its wiring that stay in {@code …server.bi} (ratchet: only ever shorter). */
-    private static final Set<String> ITEM_STORE_CEILING = Set.of("BiService", "BiAccess", "BiFolder", "BiTitles", "BiProperties", "BiGovProperties", "BiConfiguration",
-            "BiQueryConfiguration", "BiMetrics", "BiMetricsConfiguration", "BiReaderView", "DatasetController", "BiItemHooks", "ProductPorts");
+    private static final Set<String> ITEM_STORE_CEILING = Set.of("ItemService", "ItemAccess", "ItemFolder", "ItemTitles", "ItemProperties", "ItemGovProperties", "BiConfiguration",
+            "BiQueryConfiguration", "BiMetrics", "BiMetricsConfiguration", "ItemReaderView", "DatasetController", "ItemHooks", "ProductPorts");
 
     private static Path repo() {
         return Path.of(TestRoots.repo());
@@ -105,10 +105,12 @@ class NoBiProductInKernelGuardTest {
         List<String> found = new ArrayList<>();
         for (String kind : List.of("main", "test")) {
             for (String p : PRODUCT_PACKAGES) {
-                for (String home : List.of("kernel/drishti-server/src", "capabilities/drishti-cap-analytics-items/src")) {
-                    Path d = repo().resolve(home).resolve(kind).resolve("java/com/ash/drishtiplatform/framework/server/bi").resolve(p);
-                    if (Files.exists(d)) {
-                        found.add(repo().relativize(d).toString());
+                for (String home : List.of("kernel/drishti-server/src", "capabilities/drishti-cap-analytics-items/src", "capabilities/drishti-cap-items/src")) {
+                    for (String pkg : List.of("items", "analytics/items")) {
+                        Path d = repo().resolve(home).resolve(kind).resolve("java/com/ash/drishtiplatform/framework/server").resolve(pkg).resolve(p);
+                        if (Files.exists(d)) {
+                            found.add(repo().relativize(d).toString());
+                        }
                     }
                 }
             }
@@ -129,18 +131,24 @@ class NoBiProductInKernelGuardTest {
     }
 
     @Test
-    void theBiPackageHoldsOnlyTheItemStoreOnTheCeilingList() throws IOException {
-        Path bi = repo().resolve("capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/bi");
+    void theBiPackagesHoldOnlyTheItemStoreOnTheCeilingList() throws IOException {
+        String base = "capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/";
         List<String> extra = new ArrayList<>();
-        try (Stream<Path> s = Files.list(bi)) {
-            for (Path f : s.filter(p -> p.toString().endsWith(".java")).toList()) {
-                String n = f.getFileName().toString();
-                if (!ITEM_STORE_CEILING.contains(n.substring(0, n.length() - ".java".length()))) {
-                    extra.add(n);
+        for (String dir : List.of(base + "items", base + "analytics/items")) {
+            Path bi = repo().resolve(dir);
+            if (!Files.isDirectory(bi)) {
+                continue;
+            }
+            try (Stream<Path> s = Files.list(bi)) {
+                for (Path f : s.filter(p -> p.toString().endsWith(".java")).toList()) {
+                    String n = f.getFileName().toString();
+                    if (!ITEM_STORE_CEILING.contains(n.substring(0, n.length() - ".java".length()))) {
+                        extra.add(n);
+                    }
                 }
             }
         }
-        assertThat(extra).as("a class in the BI package that is not the item store (the list only shrinks)").isEmpty();
+        assertThat(extra).as("a class in the BI packages that is not the item store (the list only shrinks)").isEmpty();
         assertThat(ITEM_STORE_CEILING.size()).as("ratchet: the item store ceiling").isLessThanOrEqualTo(14);
     }
 }

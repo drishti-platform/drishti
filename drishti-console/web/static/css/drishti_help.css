@@ -169,3 +169,8 @@
 .ab-compete { border: 1px solid var(--d-accent); border-radius: var(--d-radius-10); padding: var(--d-sp-16); }
 .ab-admin a, .ab-sec p a:not(.btn-pill) { display: inline-block; min-height: 44px; line-height: 44px; }
 .ab { overflow-wrap: anywhere; }
+
+/* a heading that is a link (an index of packs and pages): a finger-sized target on a phone */
+@media (max-width: 640px) {
+  .help-article h2 > a, .help-article h3 > a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+}

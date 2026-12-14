@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Proof 1 of i9e phase 0 (the resolution dump), before and after the file moves: the checkout's module resources, as the resolver answers them
  * ({@link ConfigResolution#repository}, the {@code resolve --json --root} document), are exactly the files each kind's readers read from
- * their folder, the site's and each module's, walked here the way each reader walks it (DataFeeds, KernelLenses/EditionConfiguration, HomeCatalogue, BiFolder's
+ * their folder, the site's and each module's, walked here the way each reader walks it (DataFeeds, KernelLenses/EditionConfiguration, HomeCatalogue, ItemFolder's
  * tables and BI kinds, the regulatory report definitions, the lake files, the engine files, the acceptance checks tools/doctor.py reads). The feed folder's notes ({@code *.md}) are the
  * one addition: they travel with their feed. After the moves the same {@code (kind, name)} set must come back with only the layer and the
  * path changed; {@link #DUMP} writes the dump when asked ({@code -Dresources.dump=<file>}) so the two can be compared.
@@ -110,7 +110,7 @@ class ModuleResourcesRepositoryTest {
         }
     }
 
-    /** BiFolder's table walk: the files of each domain folder under the tables root. */
+    /** ItemFolder's table walk: the files of each domain folder under the tables root. */
     private static Set<Path> domainFiles(Path root, Predicate<String> name) throws IOException {
         Set<Path> out = new TreeSet<>();
         try (Stream<Path> domains = Files.list(root)) {
@@ -121,7 +121,7 @@ class ModuleResourcesRepositoryTest {
         return out;
     }
 
-    /** BiFolder's kinds: each kind's folder, its own files and one domain folder's, by the kind's suffix. */
+    /** ItemFolder's kinds: each kind's folder, its own files and one domain folder's, by the kind's suffix. */
     private static Set<Path> bi(Path root) throws IOException {
         Set<Path> out = new TreeSet<>();
         for (Map.Entry<String, String> k : Map.of("reports", "report", "boards", "board", "notebooks", "notebook", "python", "python", "themes", "theme").entrySet()) {

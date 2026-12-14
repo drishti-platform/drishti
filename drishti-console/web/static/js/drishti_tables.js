@@ -51,7 +51,7 @@
     }
     var steps = [];
     if (!window.echarts) { steps.push(ELEMENTS ? ELEMENTS.staticUrl('vendor/echarts/echarts.min.js') : 'vendor/echarts/echarts.min.js'); }
-    var PART = 'elements/drishti-chart/drishti_chart-report.js';            // drishti-chart's report part: the dialog's chart
+    var PART = 'elements/drishti-chart-report/drishti_chart_report.js';     // drishti-chart-report: the dialog's chart
     if (!(window.Drishti.elements && window.Drishti.elements.chart_report)) { steps.push(ELEMENTS ? ELEMENTS.staticUrl(PART) : PART); }
     if (!window.Drishti.pivotEngine && !((window.drishtiModules || {}).pivotEngine)) { steps.push('js/drishti_pivot-engine.js'); }
     if (!window.Drishti.tableChartEngine) { steps.push('js/drishti_table-chart-engine.js'); }

@@ -42,7 +42,7 @@ news and events, and market data are the modules that ship with the framework; a
 application beside the framework), not a new product. An administrator adds and removes modules on a running single server and grants
 them to roles; each person decides which of the modules they may use are in their own Drishti (**My modules**, the module switcher in the top bar, the command word `MODULE`). A cluster
 installs a module as a file on every node and restarts the nodes one at a time. Each person lands on their role's **Home** after
-signing in: the key figures, the panels and the items that need them, from one template for eleven roles; they can pick a layout, pin, hide, reorder, snooze
+signing in: the key figures, the panels and the items that need them, from one template, a Home for each role; they can pick a layout, pin, hide, reorder, snooze
 or view as another role. The console has ten older themes and a Simple theme in a light and a dark form; on a phone the top bar is one slim row.
 
 ## Sample uses
@@ -82,20 +82,11 @@ PIVOT <GO>                                     →  any table or measure as a pi
 ## Compatibility
 
 This is **Drishti**, the domain-free framework (its version is the `revision` in `.mvn/maven.config`; `pom.xml` carries the pins). It is built from products that live in their own
-repositories under [github.com/drishti-platform](https://github.com/drishti-platform), and these are the versions that go together. The index repository's
-`COMPATIBILITY.md` (and `platform.yaml`) is the one home of the table for every release, with the applications; the history is in
-[RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md).
-
-| Product | Version |
-|---|---|
-| Rachana (the Sutra language, language level 1.7) | 1.8.0 |
-| Drishti Elements (JavaScript libraries) | 4.0.0 |
-| Drishti Lake | 0.9.6 |
-| Drishti Tools | 1.2.0 |
-| Drishti API (module API, engine API and kit, HTTP spec, Python SDK) | 0.10.0 |
-| Drishti AI (optional add-on: providers, guards, MCP client, tool packs) | 0.9.0 |
-| Drishti Platform Engines | 0.3.0 |
-| GenUI sample | 1.3.0 |
+repositories under [github.com/drishti-platform](https://github.com/drishti-platform): Rachana (the Sutra language), Drishti Elements (JavaScript libraries), Drishti Lake,
+Drishti Tools, Drishti API (module API, engine API and kit, HTTP spec, Python SDK), Drishti AI (optional add-on: providers, guards, MCP client, tool packs),
+Drishti Platform Engines and the GenUI sample. The index repository's
+[COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) (and `platform.yaml`) is the one home of the versions that go together,
+with the applications; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## What is in this repository
 

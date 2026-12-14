@@ -61,23 +61,10 @@
     <article class="ab-card"><i class="bi bi-calendar-check" aria-hidden="true"></i><h3>Reports, alerts and the inbox</h3><p>Scheduled reports and statements, page-exact in PDF and Excel, one per recipient with their own masks; rules that raise alerts; share and discuss a finding.</p></article>
     <article class="ab-card"><i class="bi bi-diagram-3" aria-hidden="true"></i><h3>{{ PRODUCT }}*net</h3><p>Several servers act as one: any of them answers any request with the caller's masks, and the console moves to another server when one stops, with no new sign-in.</p></article>
     <article class="ab-card"><i class="bi bi-window-stack" aria-hidden="true"></i><h3>{{ PRODUCT }} Elements</h3><p>Embed a view, report or panel in another page with one tag, under the person's own rights and masks.</p></article>
-    <article class="ab-card"><i class="bi bi-palette" aria-hidden="true"></i><h3>Ten themes</h3><p>Terminal, Parchment, Wall Street, Blue, Green, Crimson and Crimson dark, and the Terminal look in green, crimson or blue; every text colour checked at 4.5:1.</p></article>
+    <article class="ab-card"><i class="bi bi-palette" aria-hidden="true"></i><h3>Twelve themes</h3><p>Terminal, Parchment, Wall Street, Blue, Green, Crimson and Crimson dark, the Terminal look in green, crimson or blue, and Simple and Simple dark; every text colour checked at 4.5:1.</p></article>
   </div></section>
   <section class="ab-sec" id="performance"><h2>Measured performance</h2>
-  <div class="ab-stats">
-    <div class="ab-stat"><b>0.57 to 0.62 ms</b><span>warm view build on the server (gate: p99 under 50 ms)</span><code>docs/guides/CLUSTER_GUIDE.md</code></div>
-    <div class="ab-stat"><b>3.0 ms</b><span>warm view over HTTP, p99 (p50 1.7 ms)</span><code>docs/guides/CLUSTER_GUIDE.md</code></div>
-    <div class="ab-stat"><b>11.2 ms</b><span>live tick to frame built, p99 (p50 2.4 ms)</span><code>docs/guides/CLUSTER_GUIDE.md</code></div>
-    <div class="ab-stat"><b>134 ms</b><span>search over 1,000,000 trades (2,017 matches)</span><code>docs/admin/BENCHMARK.md</code></div>
-    <div class="ab-stat"><b>1.9 ms</b><span>a search on the first scale-benchmark store, median</span><code>docs/admin/BENCHMARK.md</code></div>
-    <div class="ab-stat"><b>179 requests/s</b><span>50 simultaneous users over 35.7 million trades (three systems, 30 days, loaded in random order while serving); no failures, heap 3.7 GB of 8 GB</span><code>docs/admin/BENCHMARK.md</code></div>
-    <div class="ab-stat"><b>0.21 s</b><span>a form search over those 35.7 million trades, p50; the console 182 pages/s</span><code>docs/admin/BENCHMARK.md</code></div>
-    <div class="ab-stat"><b>146 requests/s</b><span>50 simultaneous users over 8.2 million trades (three systems, seven days) in a Delta lake; no failures, heap 1.8 GB of an 8 GB cap</span><code>docs/guides/CLUSTER_GUIDE.md</code></div>
-    <div class="ab-stat"><b>18 ms</b><span>a single trade at that scale, p50 (p95 54 ms); a counterparty's grouped page 70 ms (p95 99 ms)</span><code>docs/guides/CLUSTER_GUIDE.md</code></div>
-    <div class="ab-stat"><b>3 ms</b><span>a table date's id map after a restart (memory-mapped from disk)</span><code>docs/admin/BENCHMARK.md</code></div>
-    <div class="ab-stat"><b>about 50 ms</b><span>three {{ PRODUCT }}*net servers list each other after the third starts (in-process test, 1 s gossip rounds); 13,542 signed calls through a key rotation, none refused</span><code>docs/guides/OPERATIONS_GUIDE.md</code></div>
-  </div>
-  <p class="text-muted-d">Recorded on a developer workstation; method and conditions are in <a href="{{ BASE }}/help/benchmark">Benchmark</a>.</p></section>
+  <p class="text-muted-d">Every measured figure, with its method and conditions, is in <a href="{{ BASE }}/help/benchmark">Benchmark</a>.</p></section>
   <section class="ab-sec" id="capabilities"><h2>Capabilities by area</h2>
   <div class="ab-areas">
     <section class="ab-area"><h3>Explore</h3><p>Command line and mnemonics; <code>FUNC</code>; query by form; search and pick lists; linked entities; any entity over time; a past business date.</p></section>
@@ -95,7 +82,7 @@
   <section class="ab-sec" id="stack"><h2>Technology stack</h2>
     <ul class="about-list">
       <li><b>Server:</b> one Spring Boot 3.5 application on Java 21 or newer with virtual threads; a Spring-free plugin SPI for sources; DuckDB for BI queries.</li>
-      <li><b>Console:</b> FastAPI and server-rendered pages; Bootstrap, Bootstrap Icons, ECharts, CodeMirror and Pyodide, all vendored; a sandboxed Python runner for BI.</li>
+      <li><b>Console:</b> FastAPI and server-rendered pages; Bootstrap, Bootstrap Icons, ECharts and CodeMirror, all vendored (Pyodide for Calc is installed on demand); a sandboxed Python runner for BI.</li>
       <li><b>Cluster:</b> {{ PRODUCT }}*net, membership by gossip over HTTP with calls signed by a cluster key, off by default.</li>
       <li><b>Security:</b> a strict content-security policy with no inline script or style, so it runs air-gapped; roles and masks enforced on the server.</li>
     </ul></section>

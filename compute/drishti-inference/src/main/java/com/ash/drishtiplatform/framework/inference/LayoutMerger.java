@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.inference;
 
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
+import com.ash.drishtiplatform.framework.rachana.SutraCopies;
 import com.ash.drishtiplatform.rachana.el.EvalContext;
 import com.ash.drishtiplatform.rachana.format.Formats;
 import com.ash.drishtiplatform.rachana.model.Column;
@@ -78,7 +79,7 @@ public final class LayoutMerger {
                 }
                 Map<String, Object> options = new LinkedHashMap<>(p.options());
                 options.put(Panel.WHEN, when);
-                out.add(new Panel(p.id(), p.kind(), p.title(), p.key(), p.code(), p.area(), p.infer(), p.columns(), p.body(), options, p.location(), p.parts(), p.wiring()));
+                out.add(SutraCopies.withOptions(p, options));
             }
         }
         return out;
@@ -129,7 +130,7 @@ public final class LayoutMerger {
         if (cols == p.columns() && body == p.body() && parts.equals(p.parts())) {
             return p;
         }
-        return new Panel(p.id(), p.kind(), p.title(), p.key(), p.code(), p.area(), p.infer(), cols, body, p.options(), p.location(), parts, p.wiring());
+        return SutraCopies.withColumns(p, cols, body, parts);
     }
 
     private Panel fillBody(Panel tabs, DataNode doc, Map<String, String> why) {
@@ -140,7 +141,7 @@ public final class LayoutMerger {
         DataNode first = rows(tabs.option("each").get(), doc).get(0);
         List<Column> cols = engine.columns().forObject(first, "@.");
         why.put(tabs.id(), "ColumnInference: " + cols.size() + " fields per element");
-        return new Panel(b.id(), b.kind(), b.title(), b.key(), b.code(), b.area(), b.infer(), cols, b.body(), b.options(), b.location());
+        return SutraCopies.withColumns(b, cols);
     }
 
     private static final java.util.regex.Pattern FIELD = java.util.regex.Pattern.compile("[$@](?:\\.[A-Za-z_][A-Za-z0-9_]*|\\[[^\\]]*\\])*");
@@ -170,10 +171,8 @@ public final class LayoutMerger {
             return p;
         }
         Panel body = p.body() == null ? null : labelled(p.body());
-        List<Column> cols = p.columns().stream().map(c -> c.label() != null ? c
-                : new Column(labelOf(c.bind()), c.bind(), c.fmt(), c.tone(), c.total(), c.link())).toList();
-        return new Panel(p.id(), p.kind(), p.title(), p.key(), p.code(), p.area(), p.infer(), cols, body, p.options(), p.location(),
-                p.parts().stream().map(LayoutMerger::labelled).toList(), p.wiring());
+        List<Column> cols = p.columns().stream().map(c -> c.label() != null ? c : SutraCopies.relabelled(c, labelOf(c.bind()))).toList();
+        return SutraCopies.withColumns(p, cols, body, p.parts().stream().map(LayoutMerger::labelled).toList());
     }
 
     private DataNode rows(String expr, DataNode doc) {

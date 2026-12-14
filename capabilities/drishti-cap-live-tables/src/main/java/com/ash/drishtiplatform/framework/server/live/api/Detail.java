@@ -18,6 +18,7 @@ package com.ash.drishtiplatform.framework.server.live.api;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.data.ColumnFilters;
+import com.ash.drishtiplatform.framework.server.data.ChartMarks;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -120,7 +121,7 @@ public final class Detail {
     }
 
     /** The answer of a request over the rows a module supplies. */
-    public static Map<String, Object> answer(String table, Request r, Scan scan) throws IOException {
+    public static Map<String, Object> answer(String table, Request r, Scan scan, ChartMarks chartMarks) throws IOException {
         List<String> cols = r.columns();
         int yi = r.y() == null ? -1 : 1;
         List<String> quick = List.of(r.x());
@@ -207,14 +208,12 @@ public final class Detail {
             out.put("points", pts);
             out.put("pointCount", pts.size());
             // the same marks as every chart ask (ChartAsk): thinned, how many rows in and points out, the method and the rule in words
-            out.put("marks", com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.of().series(new com.ash.drishtiplatform.engines.analytics.scale.ChartThinning.Thinned(
-                    used[0], pts.size(), "m4", com.ash.drishtiplatform.engines.analytics.scale.ChartThinning.rule("m4", used[0], pts.size())))
-                    .asOf(r.date()).count(used[0]).toMap());
+            out.put("marks", chartMarks.thinned(used[0], pts.size(), "m4", r.date()));
         } else {
             out.put("bins", r.buckets());
             out.put("edges", bins.edges());
             out.put("counts", bins.counts());
-            out.put("marks", com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.of().asOf(r.date()).count(used[0]).toMap());
+            out.put("marks", chartMarks.counted(r.date(), used[0]));
         }
         return out;
     }

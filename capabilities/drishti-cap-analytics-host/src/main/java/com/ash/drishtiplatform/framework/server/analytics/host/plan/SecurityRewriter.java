@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.plan;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
-import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.TableRules;
+import com.ash.drishtiplatform.framework.server.model.mq.SecuritySignature;
 import java.util.ArrayList;
 import java.util.List;
 

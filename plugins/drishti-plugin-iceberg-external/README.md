@@ -255,7 +255,7 @@ refers to CP-1?*) reads those columns.
 
 Merge-on-read deletes from Spark, Flink and Trino are applied by every read: **position deletes** of the file's partition at or after
 its data sequence number, **equality deletes** of its partition (or global ones) after it. *Known at* reads the snapshot that was
-current then, from the snapshot log, with that snapshot's schema; expired snapshots are no longer reachable.
+current then, from the snapshot log, with that snapshot's schema; expired snapshots cannot be read.
 
 ## Discovery: tables auto
 

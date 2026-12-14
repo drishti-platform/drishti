@@ -16,12 +16,12 @@
 package com.ash.drishtiplatform.framework.server.admin;
 
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
-import com.ash.drishtiplatform.framework.server.lifecycle.PackOverlay;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
 import com.ash.drishtiplatform.framework.server.connectors.ConnectorManager;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
+import com.ash.drishtiplatform.framework.server.lifecycle.PackOverlay;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -53,10 +53,10 @@ public final class ArtifactCatalog {
     private final PackAccess access;
     private final PackOverlay overlay;
     private final ConnectorManager connectors;
-    private final BiFolder folder;
+    private final ItemFolder folder;
     private final AuditLog audit;
 
-    public ArtifactCatalog(ArtifactPaths paths, PackRegistry packs, PackAccess access, PackOverlay overlay, ConnectorManager connectors, BiFolder folder, AuditLog audit) {
+    public ArtifactCatalog(ArtifactPaths paths, PackRegistry packs, PackAccess access, PackOverlay overlay, ConnectorManager connectors, ItemFolder folder, AuditLog audit) {
         this.paths = paths;
         this.packs = packs;
         this.access = access;
@@ -146,7 +146,7 @@ public final class ArtifactCatalog {
         Map<String, String> problemsByFile = new LinkedHashMap<>();
         folder.problems().forEach(p -> problemsByFile.put(p.file(), p.message() + (p.keptLastGood() ? " (the last good version is in use)" : "")));
         Set<String> seen = new HashSet<>();
-        for (BiStore.Item i : folder.allItems()) {
+        for (ItemStore.Item i : folder.allItems()) {
             String name = i.id().substring(i.id().lastIndexOf(':') + 1);
             String file = paths.biKey(i.kind(), name);
             seen.add(file);

@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.compute.vector;
 
 import com.ash.drishtiplatform.framework.compute.linalg.Blas;
-import com.ash.drishtiplatform.framework.compute.linalg.LinearAlgebra;
+import com.ash.drishtiplatform.math.spi.ArrayBlas;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -82,7 +82,7 @@ public final class MultiSums {
     }
 
     /**
-     * {@link #sums(Vectors, List, ParallelSums, LinearAlgebra, double)} with the binding the cluster agreed on ({@link Blas#forClusterSums})
+     * {@link #sums(Vectors, List, ParallelSums, ArrayBlas, double)} with the binding the cluster agreed on ({@link Blas#forClusterSums})
      * and the configured thresholds ({@link #configure}).
      */
     public static List<double[]> sums(Vectors store, List<OrdinalSet> sets, ParallelSums pool) {
@@ -95,7 +95,7 @@ public final class MultiSums {
      * @param la the linear algebra ({@link Blas#get()}); Java gives {@link ParallelSums#sum}'s bits exactly
      * @param minDensity the least share of a tile's (set, row) pairs that are members for the tile to be a {@code dgemm}
      */
-    public static List<double[]> sums(Vectors store, List<OrdinalSet> sets, ParallelSums pool, LinearAlgebra la, double minDensity) {
+    public static List<double[]> sums(Vectors store, List<OrdinalSet> sets, ParallelSums pool, ArrayBlas la, double minDensity) {
         int k = sets.size();
         double[][] out = new double[k][];
         int kind = kind(store);
@@ -145,11 +145,11 @@ public final class MultiSums {
         final int width;
         final int[] index;
         final ParallelSums pool;
-        final LinearAlgebra la;
+        final ArrayBlas la;
         final double minDensity;
         final int minGemmSets;
 
-        Pass(Vectors store, GroupedVectors grouped, List<OrdinalSet> all, List<Integer> large, ParallelSums pool, LinearAlgebra la, double minDensity) {
+        Pass(Vectors store, GroupedVectors grouped, List<OrdinalSet> all, List<Integer> large, ParallelSums pool, ArrayBlas la, double minDensity) {
             this.store = store;
             this.grouped = grouped;
             this.pool = pool;

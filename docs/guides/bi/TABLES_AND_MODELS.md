@@ -204,7 +204,7 @@ A live table's rows are worked out from each pushed entity through the table's o
 `update_seq`. An on-load build writes a new file and moves it in, so a query reading the previous file goes on.
 
 Materialised files are a cache: rebuilt at will, never the truth, never written into a lake's own tables. A model's `rollups:` keep partial
-states per date. The store's folder is a setting of the layer (planned: `drishti.tables.store-dir`, by default `<data>/tables`).
+states per date. The materialised files live in the layer's store folder, under `<data>/tables`.
 
 ### 7. Who sees what
 

@@ -2615,7 +2615,7 @@ The ordered migration list (the inventory of content kept on one node only, 2026
 (sections 5.5, 5.9 and 5.10); the rest move one at a time behind the same interface:
 
 1. **Designer drafts** (Designs): done, section 5.5. Versions, About, form and share live inside the record; ids are random 12-hex.
-2. **BI workspaces and items:** done, section 5.9. `BiStore`, the `drishti_bi_*` tables (workspace, member, item, version, revision, event,
+2. **BI workspaces and items:** done, section 5.9. `ItemStore`, the `drishti_bi_*` tables (workspace, member, item, version, revision, event,
    user_item, usage, setting).
 3. **BI runs:** done, section 5.9. The `drishti_bi_run*` rows, and results and snapshots under `<data>/bi-runs`.
 4. **Notes:** done (section 5.10.2). Notes live in comment threads.
@@ -2636,8 +2636,8 @@ the optional Delta/Iceberg history sink (section 3).
 ### 5.9 BI content and BI runs
 
 `drishti.bi.store` and `drishti.bi.runs.store` are `content` by default: BI workspaces, items and their history, and BI runs with their
-results, live in the content store, so every node of a cluster sees the same BI content and the same runs. `ContentBiStore` implements
-`BiStore` (now an interface; `JpaBiStore` is the old identity-database store), so `BiService` (workspace membership, item visibility,
+results, live in the content store, so every node of a cluster sees the same BI content and the same runs. `ContentItemStore` implements
+`ItemStore` (now an interface; `JpaItemStore` is the old identity-database store), so `ItemService` (workspace membership, item visibility,
 audiences, governance) is unchanged; `ContentRunRecords`, `ContentRunRecords.Shares`, `ContentRunRecords.Schedules` and `ContentRunStore`
 implement the runs' `RunRecords`, `RunShares`, `RunSchedules.Store` and `RunStore`, so run visibility, shares and the signature rule on
 results are unchanged.
@@ -2690,7 +2690,7 @@ A due schedule is taken by one node (`claim`: a compare-and-set on its `nextAt`)
 **One node back on the old stores.** `drishti.bi.store: jpa` and `drishti.bi.runs.store: local` put one node back on its identity database
 and `store.dir`; it then sees only its own BI content and runs (forwarding by node id still reaches the others' runs).
 
-**Tests.** `ContentBiStoreTest` (drishti-identity): two nodes on one filesystem root (a workspace and an item made on A are read, edited and
+**Tests.** `ContentItemStoreTest` (drishti-identity): two nodes on one filesystem root (a workspace and an item made on A are read, edited and
 published on B; marks, views and settings; delete), two saves of one item give one conflict, concurrent revisions never share a number, and
 marks, views and settings on two nodes. `ContentRunsTest` (drishti-server): a run submitted on
 A has its status and result read on B (never across signatures); a dead node's run adopted by exactly one of two nodes through the lease and

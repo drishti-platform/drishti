@@ -30,6 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
+from bi_stack import wait_ready  # the one readiness wait (bi_stack.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
@@ -145,7 +146,7 @@ class Stack:
                 env["DRISHTI_OFFLINE"] = "true"
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
                                                 stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        wait(SERVER + "/actuator/health/readiness", proc=self.procs["server"])
+        wait_ready(SERVER, proc=self.procs["server"])
         cenv = clean_env()
         self.procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url={SERVER}"], env=cenv,
                                                  stdout=open(self.tmp / "console.log", "ab"), stderr=subprocess.STDOUT)

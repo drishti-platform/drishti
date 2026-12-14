@@ -138,3 +138,10 @@ def test_the_drawer_is_a_full_screen_sheet_on_a_phone_and_keeps_focus_visible():
     css = (WEB / "static" / "css" / "drishti_adddata.css").read_text(encoding="utf-8")
     assert re.search(r"@media \(max-width: 640px\)\s*\{\s*\.ad \{ width: 100vw", css) and ":focus-visible" in css
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css)                                       # every colour is a token, so Simple and Simple dark both draw it
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -258,7 +258,7 @@ compiled, side-effect-free expression language (**Rachana-EL**) — not scriptin
 A real Sutra, abbreviated (`modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`, after its copyright comment):
 
 ```yaml
-rachana: 1.6
+rachana: 1.7
 sutra: quote
 version: 1
 description: "A quote and recent price history for a ticker, as the yfinance connector computed them."
@@ -1153,7 +1153,7 @@ on Java 21 (JNI through JavaCPP) and keeps room for the Java 25 paths of that de
 the same interfaces.
 
 **What runs today.** Linear algebra: OpenBLAS (bundled through bytedeco for Linux and Windows x86-64) behind `LinearAlgebra` in
-`drishti-compute` (`compute.linalg`: `JavaBlas`, `NativeBlas`, `GuardedBlas`, `Canary`) and the server's `server.nativelib`
+drishti-math's `ArrayBlas` seam (`math-core`, `math-native-openblas`: the Java kernels, `OpenBlasArrayBlas`, `GuardedArrayBlas`, the self-test and the breaker), with `drishti-compute`'s `compute.linalg.Blas` as the host side only (modes, status, Admin switch, cluster agreement) and the server's `server.nativelib`
 (`NativeLibraries`, `OpenBlasEngine`), with the Java kernels as the fallback, `drishti.native.blas.mode` (`auto` or `java`), Health
 DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6](../plans/HIGH_PERFORMANCE_NATIVE.md#6-blas)). The module
 `drishti-native` below is the design that gathers every native capability into one home.
@@ -1172,7 +1172,7 @@ DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6]
 
 | Capability | Interface | Native | Java | Parity |
 |---|---|---|---|---|
-| Linear algebra, level 1–3 | `LinearAlgebra` (`dgemm`, `dgemv`, `ddot`, `daxpy`) | OpenBLAS (bytedeco) | Drishti's kernels (`JavaBlas`, `MultiSums`) | the Java kernels keep a fixed summation order; sums within 1e-12 relative |
+| Linear algebra, level 1–3 | `ArrayBlas` of drishti-math (`dgemm`, `dgemv`, `ddot`, `daxpy`) | OpenBLAS (bytedeco, through `math-native-openblas`) | drishti-math's `JavaArrayBlas` (the reference loop orders), used by `MultiSums` | the Java kernels keep a fixed summation order; sums within 1e-12 relative |
 | Decompositions and solvers | `Lapack` (Cholesky, LU, QR, symmetric eigen, SVD, least squares, solve) | LAPACK from the same OpenBLAS jar (no new dependency) | Hipparchus | within 1e-10 relative on reconstruction; eigenvalues sorted and compared |
 | Statistics and optimisation | `Stats`, `Optimise`, `Interpolate`, `Distributions` | none needed | Hipparchus, the one maths library of the server; Rachana's statistical functions call it through `drishti-native` | |
 | Compression | `Codecs` (zstd, Snappy, LZ4, gzip) | zstd-jni, snappy-java, lz4-java | aircompressor (the same formats) | byte-identical after a round trip |
@@ -1753,9 +1753,9 @@ How BI reads the layer:
 
 | Part | How | Where |
 |---|---|---|
-| BI's folder | reads `drishti.tables.root`; a table is an item of kind `table`, a model of kind `model`; a file in BI's older dataset or model form is refused with the migration's command (`DRS-9196`); a pack carries `config/bi/tables/` and `models/` in the layer's form | `bi.BiFolder`, `bi.mq.ModelCatalog`, `bi.PackBi` |
+| BI's folder | reads `drishti.tables.root`; a table is an item of kind `table`, a model of kind `model`; a file in BI's older dataset or model form is refused with the migration's command (`DRS-9196`); a pack carries `config/bi/tables/` and `models/` in the layer's form | `bi.ItemFolder`, `bi.mq.ModelCatalog`, `bi.PackBi` |
 | A table in BI's compiler | the layer's reader (`TableYaml`) and checks, then the table in BI's terms: paths as columns, the grain as BI's `each`, `keep: { latest }` as one row per key, rules and masked columns as BI's security, a table over a table as a narrowing, `materialize: { live }` as live mode | `bi.layer.LayerTables` |
-| A model | read with `tables:` (aliases to tables and roles); `history:` samples the model's live facts | `bi.layer.ModelDefParser`, `Flattener.withHistory` |
+| A model | read with `tables:` (aliases to tables and roles); `history:` samples the model's live facts | `model.layer.ModelDefParser`, `Flattener.withHistory` |
 | One parser | Rachana's parser; its tree lowered to BI's compiler tree (`NodeLowering`); what BI composes written back as Rachana (`NodeText`); calculation-group items read without a parser of their own | `bi.dataset`, `bi.mq.ExpressionCheck`, `CalculationGroups` |
 | The pivot's measures and formulas | BI hands the engine its measures from Rachana's tree; the pivot's formulas are lowered from the same parser | `bi.pivot.BiMeasures`, `engines.analytics.formula.FormulaLowering` |
 | Pack-generated tables | the layer generates a pack's kinds as tables with the same columns, roles, meanings, references, grain, time mode and entitlements, and the lists it names as grain tables; regenerated, never migrated | `tables.catalog.PackTables` |
@@ -1806,7 +1806,7 @@ The binder resolves every name against the model's `describe` **as the caller** 
 **MQ-shaped** statement becomes exactly one MQ (`meta.query` shows it); a **composite** statement (CTEs, UNION, subqueries, result windows)
 becomes a plan whose leaves are secured semantic aggregates and whose inner nodes are relational operators over those answers, executed in the
 Java tier, so it can never see more than its leaves; a join or filter on a masked value is refused (`DRS-9161`). Inline expressions are read as
-Rachana (`bi.sql.SqlToRachana`); SQL keeps SQL's rule for `!=`. DSQL is allowed in `POST /api/v1/bi/sql`, `drishti.py bi sql`, the designer's
+Rachana (`analytics.host.sql.SqlToRachana`); SQL keeps SQL's rule for `!=`. DSQL is allowed in `POST /api/v1/bi/sql`, `drishti.py bi sql`, the designer's
 Query panel, Notebook SQL cells, tables whose source is a DSQL statement, and tests; never in measures, row rules or computed columns.
 
 ### 28.4 The expression language (DEL) and its checks
@@ -1979,7 +1979,7 @@ hold.
 ### 28.7 BI runs: every BI query as a bounded, visible job
 
 Every BI question (report visuals, board tiles, model queries, SQL, statements, subscription sends) enters one asynchronous pipeline,
-`RunService` (`com.ash.drishtiplatform.framework.server.bi.runs`):
+`RunService` (`com.ash.drishtiplatform.framework.server.analytics.items.runs`):
 
 ```
  submit ──► plan ──► admit ──► run ──► store ──► notify
@@ -2284,7 +2284,7 @@ Every path is under the data folder (no `%TEMP%`).
 
 How other web applications show Drishti screens without an iframe, and how the code that draws them is built. The how-to for host
 developers (the elements, tokens, the sign-in window, the render API, theming, versions) is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md);
-the screen contract both renderers draw is [VIEWMODEL.md](VIEWMODEL.md); the JavaScript component libraries are [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.0/docs/DESIGN.md).
+the screen contract both renderers draw is [VIEWMODEL.md](VIEWMODEL.md); the JavaScript component libraries are [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.1/docs/DESIGN.md).
 Decisions: [ADR-021](DECISIONS.md) (embedding, the token, served versions) and
 [ADR-022](DECISIONS.md) (one renderer in the browser).
 
@@ -2453,7 +2453,7 @@ against every renderer version before it ships, and a hostile ViewModel (markup 
 Drishti Elements is two things with one name: the **embedding elements** above, and the **component libraries** (drishti-core,
 -inputs, -grid, -chart, -data, -insight, -renderer, -risk) that the console, the renderer and outside applications all draw with. The
 libraries' design (their APIs, the grid and its pivot, the AG Grid-style adapter, the chart spec and maps, packaging and licensing, the
-guards) is [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.0/docs/DESIGN.md); using them in another application is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md) chapters 13 and 14.
+guards) is [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v4.0.1/docs/DESIGN.md); using them in another application is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md) chapters 13 and 14.
 The renderer is library 7, so "no bespoke UI" holds for embeds too: a fix in a component reaches the console, the renderer and every host
 at once.
 

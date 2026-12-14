@@ -234,11 +234,11 @@ public class IdentityConfiguration {
      * this node's identity database (docs/architecture/DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9).
      */
     @Bean
-    public com.ash.drishtiplatform.framework.identity.bi.BiStore biStore(IdentityRepositories.BiWorkspaces workspaces, IdentityRepositories.BiMembers members,
+    public com.ash.drishtiplatform.framework.identity.items.ItemStore biStore(IdentityRepositories.BiWorkspaces workspaces, IdentityRepositories.BiMembers members,
             IdentityRepositories.BiItems items, IdentityRepositories.BiVersions versions, IdentityRepositories.BiRevisions revisions,
             IdentityRepositories.BiEvents events, IdentityRepositories.BiUserItems marks, IdentityRepositories.BiUsages usage, IdentityRepositories.BiSettings settings,
             TransactionTemplate identityTransactions, com.ash.drishtiplatform.framework.identity.content.ContentStore content, org.springframework.core.env.Environment env) {
-        com.ash.drishtiplatform.framework.identity.bi.JpaBiStore jpa = new com.ash.drishtiplatform.framework.identity.bi.JpaBiStore(workspaces, members, items, versions, revisions, events, marks,
+        com.ash.drishtiplatform.framework.identity.items.JpaItemStore jpa = new com.ash.drishtiplatform.framework.identity.items.JpaItemStore(workspaces, members, items, versions, revisions, events, marks,
                 usage, settings, identityTransactions);
         String raw = env.getProperty("drishti.bi.store", "content").trim();
         if (raw.equals(System.getenv("DRISHTI_BI_STORE")) && !"jpa".equalsIgnoreCase(raw) && !"content".equalsIgnoreCase(raw)) {
@@ -252,7 +252,7 @@ public class IdentityConfiguration {
             throw new IllegalStateException("drishti.bi.store is '" + kind + "': use content (the default) or jpa");
         }
         String node = env.getProperty("drishti.net.node-id", "");
-        com.ash.drishtiplatform.framework.identity.bi.ContentBiStore store = new com.ash.drishtiplatform.framework.identity.bi.ContentBiStore(content,
+        com.ash.drishtiplatform.framework.identity.items.ContentItemStore store = new com.ash.drishtiplatform.framework.identity.items.ContentItemStore(content,
                 node.isBlank() ? com.ash.drishtiplatform.framework.identity.content.ContentStoreNodes.localName(env.getProperty("server.port", "")) : node,
                 org.springframework.boot.convert.DurationStyle.detectAndParse(env.getProperty("drishti.bi.store-list-ttl", "1s")).toMillis());
         return store;

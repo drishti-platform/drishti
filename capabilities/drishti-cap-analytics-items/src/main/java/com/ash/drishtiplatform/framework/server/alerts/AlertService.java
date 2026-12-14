@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.alerts;
 
-import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
@@ -25,8 +25,8 @@ import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Action;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Outcome;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.State;
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import com.ash.drishtiplatform.framework.server.dist.SubscriptionService.Person;
+import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -1146,7 +1146,7 @@ public final class AlertService implements AutoCloseable {
                         .put("note", note == null ? "" : clip(note));
                 case "snooze" -> {
                     Duration d = forText == null || forText.isBlank() || forText.strip().equals("0") ? Duration.ZERO
-                            : com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser.span(forText.strip());
+                            : com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser.span(forText.strip());
                     if (d == null || d.isNegative() || d.compareTo(Duration.ofDays(30)) > 0) {
                         throw new DrishtiException(ErrorCode.BAD_REQUEST, "snooze for a time such as 15m, 1h or 1d (at most 30d), or 0 to end it");
                     }

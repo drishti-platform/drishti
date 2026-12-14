@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
 import java.time.LocalDate;
 import java.time.temporal.IsoFields;
 import java.util.ArrayList;

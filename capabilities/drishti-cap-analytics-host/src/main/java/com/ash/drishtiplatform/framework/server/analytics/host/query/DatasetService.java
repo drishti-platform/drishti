@@ -15,32 +15,32 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
-import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelReader;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelItems;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
-import com.ash.drishtiplatform.tools.codec.Hashes;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.graph.ReferenceCatalog;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.User;
 import com.ash.drishtiplatform.framework.identity.UserService;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
-import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.model.PackModels;
 import com.ash.drishtiplatform.framework.server.loads.LoadRecord;
+import com.ash.drishtiplatform.framework.server.model.PackModels;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.model.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelItems;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelReader;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
+import com.ash.drishtiplatform.framework.server.security.UserAttributes;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -162,10 +162,10 @@ public final class DatasetService {
      * model query compiler and run as the reader. Set once at start-up by the model layer.
      */
     public interface ModelGateway {
-        Asked ask(Principal p, BiStore.Item item, ModelQuery q, boolean explain);
+        Asked ask(Principal p, ItemStore.Item item, ModelQuery q, boolean explain);
 
         /** The item's model's rows as the reader, for the pivot engine (see {@link DatasetService#detail}). */
-        QueryResult detail(Principal p, BiStore.Item item, ModelQuery q);
+        QueryResult detail(Principal p, ItemStore.Item item, ModelQuery q);
 
         /** As {@link #detail} for a model named by reference, through a consumer when one is given. */
         QueryResult detailModel(Principal p, String model, String consumer, ModelQuery q);
@@ -203,11 +203,11 @@ public final class DatasetService {
          * What the item's question would read, from metadata only (BI runs' planner, ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 4): the question as the model query {@link #ask} would
          * run, sized; empty when it cannot be sized without reading (BIR-06: a report visual is planned through this).
          */
-        default java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, BiStore.Item item, ModelQuery q) {
+        default java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, ItemStore.Item item, ModelQuery q) {
             return java.util.Optional.empty();
         }
 
-        /** As {@link #footprint(Principal, BiStore.Item, ModelQuery)} for a model named by reference, as {@link #askModel(Principal, String, String, Map, Map, ModelQuery, boolean)} asks it. */
+        /** As {@link #footprint(Principal, ItemStore.Item, ModelQuery)} for a model named by reference, as {@link #askModel(Principal, String, String, Map, Map, ModelQuery, boolean)} asks it. */
         default java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprintModel(Principal p, String model, String consumer, Map<String, String> define,
                 Map<String, Object> params, ModelQuery q) {
             return java.util.Optional.empty();
@@ -217,17 +217,17 @@ public final class DatasetService {
          * The reader's access profile on the item's model (ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 18.2b): their security signature (row part and mask part), the model view's hash
          * and whether the model reads answers asked as the reader. Empty when it cannot be told (a version-1 dataset, no model layer): keep answers personal.
          */
-        default java.util.Optional<AccessProfile> accessProfile(Principal p, BiStore.Item item) {
+        default java.util.Optional<AccessProfile> accessProfile(Principal p, ItemStore.Item item) {
             return java.util.Optional.empty();
         }
 
-        /** As {@link #accessProfile(Principal, BiStore.Item)} for a model named by reference, through a consumer (or none). */
+        /** As {@link #accessProfile(Principal, ItemStore.Item)} for a model named by reference, through a consumer (or none). */
         default java.util.Optional<AccessProfile> accessProfileModel(Principal p, String model, String consumer) {
             return java.util.Optional.empty();
         }
 
         /** The model's parameters by name (what-if and field parameters), as the caller (or the consumer's envelope) reads the model; empty when it has none. */
-        default Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> parameters(Principal p, String model, String consumer) {
+        default Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> parameters(Principal p, String model, String consumer) {
             return Map.of();
         }
 
@@ -275,30 +275,30 @@ public final class DatasetService {
     public static final String MODEL_REF = "model-ref";
 
     /** A stand-in item for a model reference, so a consumer bound to a model ({@code model:} on a report) asks it through the same calls as a dataset item. */
-    public static BiStore.Item modelRef(String model) {
+    public static ItemStore.Item modelRef(String model) {
         return modelRef(model, "");
     }
 
     /** As {@link #modelRef(String)} for a published consumer: a reader without read on the model asks within the consumer's envelope. */
-    public static BiStore.Item modelRef(String model, String consumer) {
-        return new BiStore.Item(model, "", MODEL_REF, model, consumer == null ? "" : consumer, "", List.of(), "", "published", 1, "none", "", List.of(), List.of(), List.of(), "",
+    public static ItemStore.Item modelRef(String model, String consumer) {
+        return new ItemStore.Item(model, "", MODEL_REF, model, consumer == null ? "" : consumer, "", List.of(), "", "published", 1, "none", "", List.of(), List.of(), List.of(), "",
                 null, null, null, "", null, "");
     }
 
     /** The consumer a model reference was taken through, or null. */
-    public static String consumerOf(BiStore.Item modelRef) {
+    public static String consumerOf(ItemStore.Item modelRef) {
         return modelRef == null || modelRef.description() == null || modelRef.description().isBlank() ? null : modelRef.description();
     }
 
     /** As {@link #modelRef(String, String)} with a report's own measures ({@code define}) and its perspective, carried in the reference's tags. */
-    public static BiStore.Item modelRef(String model, String consumer, Map<String, String> define, String perspective) {
-        BiStore.Item r = modelRef(model, consumer);
+    public static ItemStore.Item modelRef(String model, String consumer, Map<String, String> define, String perspective) {
+        ItemStore.Item r = modelRef(model, consumer);
         List<String> tags = new ArrayList<>();
         define.forEach((k, v) -> tags.add(DEFINE + k + "=" + v));
         if (perspective != null) {
             tags.add(PERSPECTIVE + perspective);
         }
-        return tags.isEmpty() ? r : new BiStore.Item(r.id(), r.workspace(), r.kind(), r.title(), r.description(), r.owner(), tags, r.body(), r.status(), r.publishedVersion(),
+        return tags.isEmpty() ? r : new ItemStore.Item(r.id(), r.workspace(), r.kind(), r.title(), r.description(), r.owner(), tags, r.body(), r.status(), r.publishedVersion(),
                 r.endorsement(), r.endorsedBy(), r.audienceRoles(), r.audienceUsers(), r.audiencePacks(), r.proposedBy(), r.proposedAt(), r.createdAt(), r.updatedAt(),
                 r.updatedBy(), r.publishedAt(), r.publishedBy());
     }
@@ -312,7 +312,7 @@ public final class DatasetService {
      * As {@code modelRef} with the reader's parameter values (what-if values and field parameters' choices) carried in the reference's tags, so every query
      * a visual asks through it is a model query with these {@code params}. The reference unchanged when there are none.
      */
-    public static BiStore.Item withParams(BiStore.Item modelRef, Map<String, Object> params) {
+    public static ItemStore.Item withParams(ItemStore.Item modelRef, Map<String, Object> params) {
         if (!isModelRef(modelRef) || params == null || params.isEmpty()) {
             return modelRef;
         }
@@ -324,14 +324,14 @@ public final class DatasetService {
                 throw new IllegalArgumentException("parameter " + k + " is not a plain value", e);
             }
         });
-        BiStore.Item r = modelRef;
-        return new BiStore.Item(r.id(), r.workspace(), r.kind(), r.title(), r.description(), r.owner(), tags, r.body(), r.status(), r.publishedVersion(),
+        ItemStore.Item r = modelRef;
+        return new ItemStore.Item(r.id(), r.workspace(), r.kind(), r.title(), r.description(), r.owner(), tags, r.body(), r.status(), r.publishedVersion(),
                 r.endorsement(), r.endorsedBy(), r.audienceRoles(), r.audienceUsers(), r.audiencePacks(), r.proposedBy(), r.proposedAt(), r.createdAt(), r.updatedAt(),
                 r.updatedBy(), r.publishedAt(), r.publishedBy());
     }
 
     /** The parameter values a model reference carries (name to value), in order; empty when none. */
-    public static Map<String, Object> paramsOf(BiStore.Item modelRef) {
+    public static Map<String, Object> paramsOf(ItemStore.Item modelRef) {
         Map<String, Object> out = new LinkedHashMap<>();
         if (modelRef != null) {
             modelRef.tags().stream().filter(t -> t.startsWith(PARAM)).forEach(t -> {
@@ -348,13 +348,13 @@ public final class DatasetService {
     }
 
     /** The model's parameters (what-if and field parameters) as the caller reads it, or through the consumer's envelope; empty without the model layer. */
-    public Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> modelParameters(Principal p, String model, String consumer) {
+    public Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> modelParameters(Principal p, String model, String consumer) {
         ModelGateway g = gateway;
         return g == null ? Map.of() : g.parameters(p, model, consumer);
     }
 
     /** The report's own measures a model reference carries (name to DEL), in order. */
-    public static Map<String, String> defineOf(BiStore.Item modelRef) {
+    public static Map<String, String> defineOf(ItemStore.Item modelRef) {
         Map<String, String> out = new LinkedHashMap<>();
         if (modelRef != null) {
             modelRef.tags().stream().filter(t -> t.startsWith(DEFINE)).forEach(t -> {
@@ -367,11 +367,11 @@ public final class DatasetService {
     }
 
     /** The perspective a model reference carries, or null. */
-    public static String perspectiveOf(BiStore.Item modelRef) {
+    public static String perspectiveOf(ItemStore.Item modelRef) {
         return modelRef == null ? null : modelRef.tags().stream().filter(t -> t.startsWith(PERSPECTIVE)).map(t -> t.substring(PERSPECTIVE.length())).findFirst().orElse(null);
     }
 
-    public static boolean isModelRef(BiStore.Item item) {
+    public static boolean isModelRef(ItemStore.Item item) {
         return item != null && MODEL_REF.equals(item.kind());
     }
 
@@ -487,7 +487,7 @@ public final class DatasetService {
      * Asks a dataset item a consumer's question as the caller, through the model query language (reports, exports, subscriptions, boards, embeds, alerts,
      * extracts, AI). Without the model layer wired (unit tests of one service) the engine is asked directly.
      */
-    public Asked asked(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
+    public Asked asked(Principal p, ItemStore.Item item, ModelQuery q, boolean explain) {
         if (isModelRef(item)) {
             Map<String, Object> params = paramsOf(item);
             return params.isEmpty() ? requireGateway().askModel(p, item.id(), consumerOf(item), defineOf(item), q, explain)
@@ -501,7 +501,7 @@ public final class DatasetService {
      * The model's rows for the pivot engine (a detail query run under {@link QueryService#aggregating}, so it runs as the engine's statement
      * over those rows): straight to the model's runner as the reader, never through the model query's answer shaping or its result cache.
      */
-    public QueryResult detail(Principal p, BiStore.Item item, ModelQuery q) {
+    public QueryResult detail(Principal p, ItemStore.Item item, ModelQuery q) {
         ModelGateway g = gateway;
         if (isModelRef(item)) {
             return requireGateway().detailModel(p, item.id(), consumerOf(item), q);
@@ -510,7 +510,7 @@ public final class DatasetService {
     }
 
     /** What {@link #asked} would read, from metadata only; empty when the model layer is not running or the question cannot be sized without reading. */
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, BiStore.Item item, ModelQuery q) {
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, ItemStore.Item item, ModelQuery q) {
         ModelGateway g = gateway;
         if (g == null) {
             return java.util.Optional.empty();
@@ -525,7 +525,7 @@ public final class DatasetService {
     public record AccessProfile(String signature, String view, boolean personal) {}
 
     /** The caller's access profile on what {@link #asked} would read; empty when it cannot be told (answers then stay personal). */
-    public java.util.Optional<AccessProfile> accessProfile(Principal p, BiStore.Item item) {
+    public java.util.Optional<AccessProfile> accessProfile(Principal p, ItemStore.Item item) {
         ModelGateway g = gateway;
         if (g == null) {
             return java.util.Optional.empty();
@@ -533,11 +533,11 @@ public final class DatasetService {
         return isModelRef(item) ? g.accessProfileModel(p, item.id(), consumerOf(item)) : g.accessProfile(p, item);
     }
 
-    public QueryResult ask(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
+    public QueryResult ask(Principal p, ItemStore.Item item, ModelQuery q, boolean explain) {
         return asked(p, item, q, explain).result();
     }
 
-    /** As {@link #ask(Principal, BiStore.Item, ModelQuery, boolean)} for a dataset the caller names (id, name or file name) and may read. */
+    /** As {@link #ask(Principal, ItemStore.Item, ModelQuery, boolean)} for a dataset the caller names (id, name or file name) and may read. */
     public QueryResult ask(Principal p, String id, ModelQuery q, boolean explain) {
         return ask(p, datasetItem(p, id), q, explain);
     }
@@ -545,7 +545,7 @@ public final class DatasetService {
     /** Every published dataset that parses, ready to query: what the scheduler and a data-load signal work over. */
     public List<LoadedDataset> published() {
         List<LoadedDataset> all = new ArrayList<>();
-        for (BiStore.Item i : bi.allDatasets()) {
+        for (ItemStore.Item i : bi.allDatasets()) {
             String body = bi.publishedBody(i);
             DatasetParser.Result res = parse(i.id(), body);
             if (res.ok()) {
@@ -608,15 +608,15 @@ public final class DatasetService {
         return p.result();
     }
 
-    private BiStore.Item datasetItem(Principal p, String id) {
-        BiStore.Item i = bi.readableItem(p, id);
+    private ItemStore.Item datasetItem(Principal p, String id) {
+        ItemStore.Item i = bi.readableItem(p, id);
         if (!"dataset".equals(i.kind()) && !"table".equals(i.kind())) {
             throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "'" + id + "' is not a dataset");
         }
         return i;
     }
 
-    private LoadedDataset loaded(Principal p, BiStore.Item item) {
+    private LoadedDataset loaded(Principal p, ItemStore.Item item) {
         String body = bi.bodyFor(p, item);
         DatasetParser.Result r = parse(item.id(), body);
         if (!r.ok()) {
@@ -663,11 +663,11 @@ public final class DatasetService {
     /** As above; with {@code drafts} the caller's own unpublished datasets follow, each marked by its status (a picker greys them out with the reason). */
     public List<Map<String, Object>> list(Principal p, boolean drafts) {
         List<Map<String, Object>> out = new ArrayList<>();
-        List<BiStore.Item> seen = new ArrayList<>(bi.datasetItems(p));
+        List<ItemStore.Item> seen = new ArrayList<>(bi.datasetItems(p));
         if (drafts) {
             seen.addAll(bi.draftDatasets(p));
         }
-        for (BiStore.Item i : seen) {
+        for (ItemStore.Item i : seen) {
             DatasetParser.Result r = withConnectors(parse(i.id(), bi.bodyFor(p, i)));
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", i.id());
@@ -697,7 +697,7 @@ public final class DatasetService {
     }
 
     /** The model of a dataset item the caller has been given (the dataset a report reads, reached through the report). */
-    public Map<String, Object> modelOf(Principal p, BiStore.Item item) {
+    public Map<String, Object> modelOf(Principal p, ItemStore.Item item) {
         String id = item.id();
         String body = bi.bodyFor(p, item);
         DatasetParser.Result r = withConnectors(parse(id, body));
@@ -873,24 +873,24 @@ public final class DatasetService {
     }
 
     /** The parsed dataset of an item, or DRS-9010 when it has errors. */
-    public Dataset parsedDataset(Principal p, BiStore.Item item) {
+    public Dataset parsedDataset(Principal p, ItemStore.Item item) {
         return loaded(p, item).dataset();
     }
 
     /** The state of a dataset's live tables (generation, last update, state, counters), starting them when they are not running: {@code state: none} without live tables. */
-    public Map<String, Object> liveTick(Principal p, BiStore.Item item) {
+    public Map<String, Object> liveTick(Principal p, ItemStore.Item item) {
         return queries.liveTick(isModelRef(item) ? requireGateway().loadedModel(p, item.id(), consumerOf(item)) : loaded(p, item));
     }
 
     /** A reader of the dataset's live state for a stream: the dataset is resolved once; each call reads the tables' counters (and starts a table that was closed as idle). */
-    public java.util.function.Supplier<Map<String, Object>> liveWatch(Principal p, BiStore.Item item) {
+    public java.util.function.Supplier<Map<String, Object>> liveWatch(Principal p, ItemStore.Item item) {
         LoadedDataset ds = isModelRef(item) ? requireGateway().loadedModel(p, item.id(), consumerOf(item)) : loaded(p, item);
         queries.liveTick(ds);
         return () -> queries.liveTick(ds);
     }
 
     /** Runs a query against a dataset item the caller reaches through something else (a report): the row rules and masks are still the caller's. */
-    public QueryResult queryItem(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
+    public QueryResult queryItem(Principal p, ItemStore.Item item, ModelQuery q, boolean explain) {
         String id = item.id();
         LoadedDataset ds = loaded(p, item);
         QueryResult r = queries.query(ds, q, caller(p, ds.dataset()), explain, framesOf(p, ds, q));
@@ -903,7 +903,7 @@ public final class DatasetService {
      * Runs a query against a dataset item as the caller with the dataset widened (a model query's local measures, the currency guard's counts): the item's
      * own layers, frames and security; {@code salt} keeps such answers apart in the result cache.
      */
-    public QueryResult queryWith(Principal p, BiStore.Item item, Dataset ds, String salt, ModelQuery q, boolean explain) {
+    public QueryResult queryWith(Principal p, ItemStore.Item item, Dataset ds, String salt, ModelQuery q, boolean explain) {
         LoadedDataset base = loaded(p, item);
         LoadedDataset wide = new LoadedDataset(base.id(), base.key(), ds, base.hash() + "|" + salt);
         QueryResult r = queries.query(wide, q, caller(p, ds), explain, framesOf(p, wide, q));
@@ -966,7 +966,7 @@ public final class DatasetService {
      * Asks a source of a composed or derived dataset a question as the reader: their row rules, masks and entitlements apply inside it (a source is reached through
      * the dataset that names it, as a report reaches its dataset). Not audited on its own: the query that needed it is.
      */
-    public QueryResult querySource(Principal p, BiStore.Item source, ModelQuery q) {
+    public QueryResult querySource(Principal p, ItemStore.Item source, ModelQuery q) {
         LoadedDataset ds = loaded(p, source);
         return queries.query(ds, q, caller(p, ds.dataset()), false, framesOf(p, ds, q));
     }
@@ -975,7 +975,7 @@ public final class DatasetService {
      * Runs a query against the text of a draft dataset (a reviewer's data preview): the draft's own layers, the caller's row rules and masks. Not audited
      * as a read of the stored dataset: the reviewer asks to see what would be published.
      */
-    public QueryResult queryDraft(Principal p, BiStore.Item item, String body, ModelQuery q) {
+    public QueryResult queryDraft(Principal p, ItemStore.Item item, String body, ModelQuery q) {
         DatasetParser.Result r = DatasetParser.parse(body);
         if (!r.ok()) {
             throw new DrishtiException(ErrorCode.DATASET_INVALID, "the draft of '" + item.title() + "' has errors: " + r.firstError());
@@ -1055,7 +1055,7 @@ public final class DatasetService {
 
     /** Clears a dataset's layers for the current business date and reads them again, in the background; the dataset's refresh state says how it went. */
     public Map<String, Object> refresh(Principal p, String id) {
-        BiStore.Item item = datasetItem(p, id);
+        ItemStore.Item item = datasetItem(p, id);
         String layerName = layerDatasetName(p, item);
         if (layerName != null) {
             return refreshLayerDataset(p, item, layerName);
@@ -1077,12 +1077,12 @@ public final class DatasetService {
     }
 
     /** The name of a {@code rachana: 2} dataset item (one of the model layer), or null for a version 1 dataset. */
-    private String layerDatasetName(Principal p, BiStore.Item item) {
+    private String layerDatasetName(Principal p, ItemStore.Item item) {
         String body = bi.bodyFor(p, item);
-        if (!com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.isTable(body)) {
+        if (!com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.isTable(body)) {
             return null;
         }
-        com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef d = com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.parse(body).dataset();
+        com.ash.drishtiplatform.framework.server.model.layer.DatasetDef d = com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.parse(body).dataset();
         if (d == null) {
             throw new DrishtiException(ErrorCode.LAYER_DATASET_INVALID, "'" + item.title() + "' has errors: Check it on its page before a refresh");
         }
@@ -1093,7 +1093,7 @@ public final class DatasetService {
      * A refresh of a dataset of the model layer: its kept Python Transform results are dropped (the next question runs the Transform again, as its reader),
      * and in every published model that reads it, and its implicit model, the tables that read it are cleared and rebuilt in the background.
      */
-    private Map<String, Object> refreshLayerDataset(Principal p, BiStore.Item item, String name) {
+    private Map<String, Object> refreshLayerDataset(Principal p, ItemStore.Item item, String name) {
         int dropped = frames == null ? 0 : frames.transforms().invalidateNamed(name);
         ModelGateway g = gateway;
         List<ModelReader> readers = g == null ? List.of() : g.readersOf(name);
@@ -1116,14 +1116,14 @@ public final class DatasetService {
 
     /** Runs a derived dataset's Transform now for the caller (see {@link DatasetController#runTransform}). */
     public Map<String, Object> runTransform(Principal p, String id) {
-        BiStore.Item item = datasetItem(p, id);
+        ItemStore.Item item = datasetItem(p, id);
         throw new DrishtiException(ErrorCode.QUERY_INVALID, "'" + item.title() + "': derived datasets were removed in 2.2; a Python dataset (source.python) runs its "
                 + "Transform when it is asked (write a derived dataset as tables and a model; docs/guides/bi/TABLES_AND_MODELS.md)");
     }
 
     /** The refresh state of a dataset the caller may read: its schedule, last run, status, next run, failures. */
     public Map<String, Object> refreshState(Principal p, String id) {
-        BiStore.Item item = datasetItem(p, id);
+        ItemStore.Item item = datasetItem(p, id);
         if (layerDatasetName(p, item) != null) {
             if (refresher == null) {
                 return Map.of("enabled", false, "scheduled", false);
@@ -1145,7 +1145,7 @@ public final class DatasetService {
     }
 
     public List<Map<String, Object>> layers(Principal p, String id) {
-        BiStore.Item item = datasetItem(p, id);
+        ItemStore.Item item = datasetItem(p, id);
         Dataset d = loaded(p, item).dataset();
         return withLive(Layers.key(id), d, queries.layers().inventory(Layers.key(id), d));
     }

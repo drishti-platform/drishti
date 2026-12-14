@@ -15,17 +15,17 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.DataNode;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
-import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.model.dataset.TableRules;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -259,7 +259,7 @@ public final class SqlCompiler {
         if (reader.enforceRows() && !ds.security().rows().isEmpty()) {
             for (Dataset.RowRule r : ds.security().rows()) {
                 if (reader.roles().contains(r.role())) {
-                    Node n = com.ash.drishtiplatform.framework.server.bi.expr.Expressions.node(r.where());
+                    Node n = com.ash.drishtiplatform.framework.server.model.expr.Expressions.node(r.where());
                     rules.add(n);
                     Node.walk(n, x -> {
                         if (x instanceof Node.Ref ref) {
@@ -329,7 +329,7 @@ public final class SqlCompiler {
             measureTables.remove(name);
             measureTables.putAll(leaves);
             for (String p : pure) {
-                derived.put(p, com.ash.drishtiplatform.framework.server.bi.expr.Expressions.node(ds.measures().get(p).expr()));
+                derived.put(p, com.ash.drishtiplatform.framework.server.model.expr.Expressions.node(ds.measures().get(p).expr()));
             }
         }
     }
@@ -356,7 +356,7 @@ public final class SqlCompiler {
         }
         Set<String> refs = new LinkedHashSet<>();
         boolean[] own = {false};
-        Node.walk(com.ash.drishtiplatform.framework.server.bi.expr.Expressions.node(m.expr()), n -> {
+        Node.walk(com.ash.drishtiplatform.framework.server.model.expr.Expressions.node(m.expr()), n -> {
             if (n instanceof Node.MeasureRef r) {
                 refs.add(r.name());
             } else if (n instanceof Node.Ref) {
@@ -480,7 +480,7 @@ public final class SqlCompiler {
             } else if (x instanceof Node.MeasureRef m && trail.add(m.name())) {
                 Dataset.Measure meas = ds.measures().get(m.name());
                 if (meas != null && meas.expr() != null) {
-                    collect(com.ash.drishtiplatform.framework.server.bi.expr.Expressions.node(meas.expr()), out, trail);
+                    collect(com.ash.drishtiplatform.framework.server.model.expr.Expressions.node(meas.expr()), out, trail);
                 }
             }
         });
@@ -1178,7 +1178,7 @@ public final class SqlCompiler {
             return false;
         }
         boolean[] hit = {false};
-        Node.walk(com.ash.drishtiplatform.framework.server.bi.expr.Expressions.node(m.expr()), n -> {
+        Node.walk(com.ash.drishtiplatform.framework.server.model.expr.Expressions.node(m.expr()), n -> {
             if (n instanceof Node.Call c && Node.isWindow(c.function())) {
                 hit[0] = true;
             } else if (n instanceof Node.MeasureRef r && usesWindow(r.name(), seen)) {

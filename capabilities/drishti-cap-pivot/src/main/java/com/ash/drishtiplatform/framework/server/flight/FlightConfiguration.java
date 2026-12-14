@@ -22,17 +22,17 @@ import com.ash.drishtiplatform.framework.flight.FlightSqlCatalog;
 import com.ash.drishtiplatform.framework.identity.ApiTokenStore;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.UserService;
-import com.ash.drishtiplatform.lake.memory.MemoryLake;
 import com.ash.drishtiplatform.framework.server.admission.AdmissionGate;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.data.DataViewController;
 import com.ash.drishtiplatform.framework.server.engines.BasicEngine;
 import com.ash.drishtiplatform.framework.server.engines.EngineSwitches;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.net.NetService;
 import com.ash.drishtiplatform.framework.server.pivot.PivotController;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
+import com.ash.drishtiplatform.lake.memory.MemoryLake;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -117,7 +117,7 @@ public class FlightConfiguration {
     @Bean
     public ServerFlightBackend flightBackend(FlightSettings settings, FlightNodes nodes, ApiTokenStore tokens, UserService users,
             ObjectProvider<AuditLog> audit, ObjectProvider<AdmissionGate> gate, ObjectProvider<DataViewController> data,
-            ObjectProvider<ModelCatalog> catalog, ObjectProvider<MqService> mq, ObjectProvider<BiService> bi, ObjectProvider<PivotController> pivot,
+            ObjectProvider<ModelCatalog> catalog, ObjectProvider<MqService> mq, ObjectProvider<ItemService> bi, ObjectProvider<PivotController> pivot,
             ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService> sql,
             ObjectProvider<MemoryLake> memory, ObjectProvider<FlightForm> measures,
             ObjectProvider<com.ash.drishtiplatform.framework.server.embed.EmbedTokenService> embed) {
@@ -141,7 +141,7 @@ public class FlightConfiguration {
 
     @Bean(destroyMethod = "close")
     public FlightService flightService(FlightSettings settings, ServerFlightBackend backend, ObjectProvider<ModelCatalog> catalog,
-            ObjectProvider<BiService> bi, ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService> sql) {
+            ObjectProvider<ItemService> bi, ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService> sql) {
         // Flight SQL on the same port: read-only DSQL over the BI models, answered as a model read (INTEGRATION_GUIDE.md, Flight SQL)
         FlightSqlCatalog models = catalog.getIfAvailable() != null && bi.getIfAvailable() != null && sql.getIfAvailable() != null
                 ? new ServerFlightSqlCatalog(catalog.getObject(), bi.getObject()) : null;

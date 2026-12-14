@@ -75,6 +75,16 @@ def plugin_dirs(into: Path) -> str | None:
     return str(into)
 
 
+def installed() -> bool:
+    """Whether the console of this test run loads the rupaka console part (its pages answer): the folder it is installed from is one of the consoles' ``plugins.dirs``
+    (``conftest.py`` names it there when ``APP_TEST_RUPAKA`` is set). A checkout merely found beside the framework (:func:`plugin_root`) lets a test read the product's files, not
+    open its pages."""
+    for d in os.environ.get("DRISHTI_CONSOLE__PLUGINS__DIRS", "").split(os.pathsep):
+        if d and (Path(d) / "rupaka" / "plugin.yaml").is_file():
+            return True
+    return False
+
+
 requires_rupaka = pytest.mark.skipif(plugin_root() is None, reason="the rupaka console part is not found (set APP_TEST_RUPAKA to the rupaka checkout)")
 
 

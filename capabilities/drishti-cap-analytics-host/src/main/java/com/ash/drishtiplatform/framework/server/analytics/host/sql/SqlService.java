@@ -17,18 +17,18 @@ package com.ash.drishtiplatform.framework.server.analytics.host.sql;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
-import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelFields;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.Explain;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.LogicalPlan;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanNode;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.Planner;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelFields;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.model.mq.MqException;
+import com.ash.drishtiplatform.framework.server.model.mq.MqParser;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -157,12 +157,12 @@ public final class SqlService {
      * against it.
      */
     static String typeOf(MqBound b, ModelQuery q, SqlBinder.Out o) {
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset flat = b.view().flat();
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset flat = b.view().flat();
         if (!o.measure()) {
             try {
-                com.ash.drishtiplatform.framework.server.bi.dataset.Resolver r = new com.ash.drishtiplatform.framework.server.bi.dataset.Resolver(flat);
-                com.ash.drishtiplatform.framework.server.bi.dataset.Resolver.ColRef ref = r.resolve(List.of(o.source().split("\\.", -1)), null);
-                return ref.part() != null ? com.ash.drishtiplatform.framework.server.bi.dataset.Resolver.partType(ref.part()) : r.column(ref.table(), ref.column()).type();
+                com.ash.drishtiplatform.framework.server.model.dataset.Resolver r = new com.ash.drishtiplatform.framework.server.model.dataset.Resolver(flat);
+                com.ash.drishtiplatform.framework.server.model.dataset.Resolver.ColRef ref = r.resolve(List.of(o.source().split("\\.", -1)), null);
+                return ref.part() != null ? com.ash.drishtiplatform.framework.server.model.dataset.Resolver.partType(ref.part()) : r.column(ref.table(), ref.column()).type();
             } catch (RuntimeException e) {
                 return "string";
             }
@@ -229,7 +229,7 @@ public final class SqlService {
      * columns are listed in the result's meta.
      */
     @SuppressWarnings("unchecked")
-    public com.ash.drishtiplatform.framework.server.bi.mq.QueryResult answer(MqBound b, String model, String sql, java.time.LocalDate date) {
+    public com.ash.drishtiplatform.framework.server.model.mq.QueryResult answer(MqBound b, String model, String sql, java.time.LocalDate date) {
         Compiled c;
         try {
             c = compile(b, model, sql);
@@ -248,7 +248,7 @@ public final class SqlService {
         }
         Map<String, Object> meta = (Map<String, Object>) a.body().get("meta");
         List<String> warnings = new ArrayList<>((List<String>) meta.getOrDefault("warnings", List.of()));
-        return new com.ash.drishtiplatform.framework.server.bi.mq.QueryResult(a.columns(), a.rows(), new com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta("sql", null, a.rows(), 0,
+        return new com.ash.drishtiplatform.framework.server.model.mq.QueryResult(a.columns(), a.rows(), new com.ash.drishtiplatform.framework.server.model.mq.QueryMeta("sql", null, a.rows(), 0,
                 Boolean.TRUE.equals(meta.get("cached")), List.of(), List.of(), masked, warnings, null, 0));
     }
 

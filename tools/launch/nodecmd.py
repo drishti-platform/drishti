@@ -21,8 +21,8 @@ docker stop: ``drishti.node.drain.on-stop``); these commands are for an operator
     drishti.py node status                     the node's readiness and drain (JSON)
     drishti.py node wait-ready [--wait S]      wait until /actuator/health/readiness answers UP (exit 0) or the wait ends (exit 3)
 
-The server: --server, else DRISHTI_SERVER, else the settings files' (console.backend.url, a profile's server.port), else
-http://localhost:18480; under the production profile there is no default and the command stops. The token: DRISHTI_DRAIN_TOKEN, else the file DRISHTI_DRAIN_TOKEN_FILE names, else DRISHTI_TOKEN (an
+The server: --server, else --port (this machine), else DRISHTI_SERVER, else DRISHTI_PORT (this machine), else the settings files'
+(console.backend.url, a profile's server.port), else http://localhost:18480; under the production profile there is no default and the command stops. The token: DRISHTI_DRAIN_TOKEN, else the file DRISHTI_DRAIN_TOKEN_FILE names, else DRISHTI_TOKEN (an
 administrator's personal API token with the node:drain scope; none is needed with sign-in off); never printed."""
 from __future__ import annotations
 
@@ -47,13 +47,22 @@ def say(text: str) -> None:
 
 
 def server(a, env=None) -> str:
+    """The server's URL: --server, --port (this machine), DRISHTI_SERVER, DRISHTI_PORT (this machine), then the settings files'
+    (console.backend.url, a profile's server.port), then http://localhost:18480 (never under the production profile)."""
     env = os.environ if env is None else env
     keys = javacmd.settings()[1]
-    url = getattr(a, "server", None) or env.get("DRISHTI_SERVER") or settingsfile.server_url(keys, "localhost")
+    local = lambda port: f"http://localhost:{port}"          # noqa: E731
+    url = getattr(a, "server", None) or ""
+    if not url and getattr(a, "port", None):
+        url = local(procs.pick_port(a.port, None, None, 0, env, keys, "--port"))
+    url = url or (env.get("DRISHTI_SERVER") or "").strip()
+    if not url and (env.get("DRISHTI_PORT") or "").strip():
+        url = local(procs.pick_port(None, "DRISHTI_PORT", None, 0, env, keys, "the server's port"))
+    url = url or settingsfile.server_url(keys, "localhost")
     if not url:
         if settingsfile.profile_of(keys) == "production":      # R1: under production there is no default server
             raise procs.LaunchError(settingsfile.NO_DEFAULT_TARGET.format(who="drishti.py node"), 2)
-        url = f"http://localhost:{env.get('DRISHTI_PORT') or procs.DEFAULT_SERVER_PORT}"
+        url = local(procs.DEFAULT_SERVER_PORT)
     return url.rstrip("/")
 
 
@@ -147,6 +156,7 @@ def register(groups) -> None:
     n = groups.add_parser("node", help="node drain|undrain|status|wait-ready: one server's drain before a stop and its readiness (CLUSTER_GUIDE.md 4.6)",
                           description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     n.add_argument("cmd", choices=("drain", "undrain", "status", "wait-ready"))
-    n.add_argument("--server", metavar="URL", help="the server (default DRISHTI_SERVER, else the settings files'; else http://localhost:18480, never under the production profile)")
+    n.add_argument("--server", metavar="URL", help="the server (default DRISHTI_SERVER, else DRISHTI_PORT on this machine, else the settings files'; else http://localhost:18480, never under the production profile)")
+    n.add_argument("--port", type=int, metavar="PORT", help="the server on this machine at this port (beats DRISHTI_SERVER, DRISHTI_PORT and the settings files; --server beats it)")
     n.add_argument("--wait", type=int, metavar="SECONDS", help="drain: how long to wait for safeToStop (default DRISHTI_DRAIN_WAIT, else 90); wait-ready: default 600")
     n.set_defaults(func=lambda a, extra: main(a))

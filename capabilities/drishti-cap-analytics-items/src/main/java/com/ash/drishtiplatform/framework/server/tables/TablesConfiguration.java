@@ -18,11 +18,12 @@ package com.ash.drishtiplatform.framework.server.tables;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.engine.ViewPipeline;
-import com.ash.drishtiplatform.rachana.wire.TableRows;
 import com.ash.drishtiplatform.framework.server.data.DataViewService;
 import com.ash.drishtiplatform.framework.server.edition.EditionCommands;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
+import com.ash.drishtiplatform.framework.server.sources.DeclaredScans;
 import com.ash.drishtiplatform.framework.tables.read.TableReads;
+import com.ash.drishtiplatform.rachana.wire.TableRows;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,7 +43,7 @@ public class TablesConfiguration {
 
     @Bean
     public TablesService tablesService(Environment env, DataViewService data, com.ash.drishtiplatform.framework.engine.source.SourceRouter router,
-            EditionCommands edition, SecurityProperties security, com.ash.drishtiplatform.framework.identity.bi.BiStore store,
+            EditionCommands edition, SecurityProperties security, com.ash.drishtiplatform.framework.identity.items.ItemStore store,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.tables.catalog.PersonalTables> personal,
             org.springframework.beans.factory.ObjectProvider<DeclaredScans> scans) {
         var dir = com.ash.drishtiplatform.framework.packs.PackPaths.resourceDirs(env).get("tables");     // the one resolution's folders
@@ -62,7 +63,7 @@ public class TablesConfiguration {
     /** The editors of tables, models and Python-driven tables (docs/architecture/THIN_CONSOLE_DESIGN.md sections 8.7.1 to 8.7.4): their API is {@link EditorController}. */
     @Bean
     public EditorService tablesEditorService(TablesService tables, DataViewService data, com.ash.drishtiplatform.framework.server.security.Entitlements entitlements,
-            com.ash.drishtiplatform.framework.server.bi.BiAccess access, com.ash.drishtiplatform.framework.server.bi.BiService bi, com.ash.drishtiplatform.framework.identity.PreferenceStore preferences,
+            com.ash.drishtiplatform.framework.server.items.ItemAccess access, com.ash.drishtiplatform.framework.server.items.ItemService bi, com.ash.drishtiplatform.framework.identity.PreferenceStore preferences,
             com.ash.drishtiplatform.framework.server.security.RoleCatalog roles, SecurityProperties security) {
         EditorService editors = new EditorService(tables, data, entitlements, access, bi, preferences, roles, security.enabled());
         return editors;

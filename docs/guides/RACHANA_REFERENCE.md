@@ -84,11 +84,12 @@ of Rachana it is written in. Values are plain YAML; strings may hold Rachana-EL 
 second dialect to learn, and any YAML tool (syntax highlighting, linters, JSON Schema completion, `yq`, code review diffs) works on a
 Sutra as it is.
 
-**Language level.** Drishti runs Rachana language level **1.2**, the one level of Rachana 1.x, and every Sutra, fragment and block
-Drishti ships declares `rachana: 1.2` (`rachana: 1` is 1.2 too); tables, models, measures and pivot formulas are read at 1.2 too. At 1.2 arithmetic on exact
-numbers is exact (decimals, 34 digits, half to even), so `0.1 + 0.2` is `0.3`; a value that is already a binary double keeps double
-arithmetic. A Sutra written for a retired level (`rachana: 1.0` or `1.1`) is refused (`DRS-2009`), with words that name Rachana 0.12's
-`rachana upgrade`, the tool that moves it to 1.2 with the same meaning; move a Sutra and its own fragments together.
+**Language level.** Drishti reads Rachana language levels **1.2 to 1.7**. A Sutra declares the level that brought the keys it uses (each key's level is in
+[Rachana, key reference](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/docs/RACHANA_KEYS.md)); `rachana: 1` is 1.2. A key written below its level is `DRS-2008`. Tables, models, measures
+and pivot formulas are read at 1.2. At 1.2 arithmetic on exact numbers is exact (decimals, 34 digits, half to even), so `0.1 + 0.2` is `0.3`; a value that is
+already a binary double keeps double arithmetic. The levels `rachana: 1.0` and `1.1` are refused (`DRS-2009`, *retired language level*), with words that name
+Rachana 0.12's `rachana upgrade`, the tool that moves a Sutra to 1.2 with the same meaning (move a Sutra and its own fragments together); a level above 1.7
+is refused with the newest level this server reads.
 
 ```yaml
 rachana: 1.2
@@ -135,7 +136,7 @@ What the server does with a file, in order (`SutraRegistry`, `SutraParser`, `Sut
 2. The file is read as YAML, keeping the line and column of every node. Bad YAML: `DRS-2001`. YAML that would be read in a way you
    may not mean is `DRS-2033`: a key written twice in one mapping (YAML keeps only the last), a second document after `---` (it would
    be ignored), or a tag (`!panel`, `!!binary`; the core tags such as `!!str` are allowed). A leading `---` is fine.
-3. `rachana:` must be present and be a language version this server reads (today: `1`). Otherwise `DRS-2009`.
+3. `rachana:` must be present and be a language level this server reads (`1`, or `1.2` to `1.7`). Otherwise `DRS-2009`.
 4. Every `{ use: <block>@<version>, with: {…} }` among the panels is replaced by the block's panels (`DRS-2048` when it cannot be).
 5. The rest is checked against the grammar below. Every problem is collected (not just the first) with its location: `DRS-2010` to
    `DRS-2039`. Parsing is strict: an unknown key is an error (`DRS-2011`), never silently ignored, so a typo such as `pannels:` cannot
@@ -156,7 +157,7 @@ Rules that follow from this:
 - `#` comments are kept in the file (the workbench and `GET /api/v1/sutras/{name}/{version}/source` return the text exactly as
   written) but mean nothing to the engine. Use `notes` for anything a reviewer should read.
 - Keep other YAML files out of Sutra directories; they are reported as `DRS-2004`.
-- A Sutra from before Drishti 1.11 (`*.sutra.md`, a Markdown document with one fenced `sutra` block) converts in one step; the
+- A Markdown Sutra (`*.sutra.md`, a document with one fenced `sutra` block) is not read; `md_to_yaml.py` converts it in one step: the
   block becomes the file, `rachana: 1.2` is added, and the prose becomes `notes`:
 
   Run these from the Drishti folder (the repository root, or the install folder of a release).
@@ -186,7 +187,7 @@ generated from the parser's own tables, it never disagrees with the parser.
 curl -s -H "$AUTH" $DRISHTI/rachana/schema | python3 -c "
 import json, sys
 s = json.load(sys.stdin)
-print(s['title']); print(s['required']); print(sorted(s['properties'])); print(sorted(s['x-rachana-functions']))"
+print(s['title']); print(s['required'])"
 ```
 
 You should see:
@@ -194,8 +195,6 @@ You should see:
 ```text
 Rachana Sutra, language 1
 ['rachana', 'sutra', 'version', 'match']
-['controls', 'description', 'domain', 'keys', 'match', 'notes', 'panels', 'rachana', 'strip', 'sutra', 'title', 'version']
-['abs', 'coalesce', 'contains', 'days', 'first', 'flatten', 'fmt', 'group', 'last', 'link', 'lower', 'matches', 'matchesCase', 'max', 'min', 'nonblank', 'oneOf', 'size', 'startsWith', 'sum', 'today', 'upper', 'within']
 ```
 
 The workbench's YAML tab uses it for completion and live checking. Any editor that reads JSON Schema can too; for example, with the
@@ -289,7 +288,7 @@ What each part does when the view is built:
 
 | Key | Required | Type | Default | Meaning |
 |---|---|---|---|---|
-| `rachana` | yes | integer | | The Rachana language version: `1`. Missing or another number is `DRS-2009`. Write it first. |
+| `rachana` | yes | number | | The Rachana language level: `1` (= 1.2) or `1.2` to `1.7`. Missing, retired (`1.0`, `1.1`) or above 1.7 is `DRS-2009`. Write it first. |
 | `sutra` | yes | text | | Name: lower-case kebab matching `[a-z][a-z0-9-]{1,63}` (2–64 characters, starting with a letter), e.g. `economy-growth`. |
 | `version` | yes | integer ≥ 1 | | `name@version` is unique across all directories (`DRS-2028`). `version: "3"` (quoted) is text and is refused (`DRS-2020`). |
 | `description` | | text | | One paragraph for people: what the layout shows and for which entities. Not used to build the view. |
@@ -367,7 +366,7 @@ expanded.
 - Mistakes are `DRS-2048`: `no block growth@3 (blocks: growth, sectors)`,
   `block 'growth' has no parameter 'colour'`, `block 'nested' uses another block`, `name it growth.v1.block.yaml`.
 
-**Fragments (Sutra Next phase 1).** A fragment is a block of the shared library, `<name>.v<N>.fragment.yaml` with
+**Fragments.** A fragment is a block of the shared library, `<name>.v<N>.fragment.yaml` with
 `fragment: <name>` (the Drishti UI kit, `config/ui-kit/fragments`, loaded whatever packs are enabled; a pack's own are namespaced,
 `use: <pack>/<fragment>@1`), used exactly like a block (`{ use: series-line@1,
 with: {...} }`). It carries a complete `doc:` docstring, checked strictly (`DRS-2055`: a fragment without one is not loaded), and may
@@ -381,7 +380,7 @@ Rachana ships typed fragment libraries: **core** (figures, records, tables, basi
 their fragments qualified, with the major:
 
 ```yaml
-rachana: 1.6
+rachana: 1.7
 sutra: record-card-example
 version: 1
 libraries: [core@1]
@@ -648,7 +647,7 @@ new kind: [Panels: the twenty-two kinds, and developing a new one](#panels-the-t
 | [`graph`](#graph) | `nodes` | `edges`, `label`, `group`, `layout` | nodes and edges, nodes open their entity | no |
 | [`timeline`](#timeline) | `rows` | `date`, `label`, `detail`, `status`, `tone` | dated events with toned status | no |
 | [`pivot`](#pivot) | `rows`, `by`, `across` | `value`, `agg`, `fmt`, `tone`, `heat`, `totals`, `expand` | aggregate table with totals and heat | no |
-| [`metric`](#metric) | `value` | `label`, `fmt`, `tone`, `delta`, `deltaFmt`, `deltaTone`, `unit`, `caption` | a big-number KPI tile with its change | no |
+| [`metric`](#metric) | `value` | `label`, `fmt`, `tone`, `delta`, `deltaFmt`, `deltaTone`, `unit`, `caption`, `goodWhen`, `spark`, `valueIcon` | a big-number KPI tile with its change | no |
 | [`map`](#map) | | `highlight`, `region`, `link`, `shade`, `fmt`, `unit` | the world with a country highlighted, shaded and clickable; or one country's regions | no |
 
 Which option values are expressions, field names or plain values, kind by kind: [Rachana, Panel kinds](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/docs/PANEL_KINDS.md#expressions-field-names-and-plain-values).
@@ -661,7 +660,7 @@ on (and `timeline`), a field name may also be a dotted path (`COUNTERPARTY.NAME`
 looked up in UPPER_SNAKE: the defaults `date`, `open`, `close`, `label`, `value` read a production document's `DATE`, `OPEN`,
 `CLOSE`, `LABEL`, `VALUE`. A graph's nodes and edges read `id`, `kind`, `from`, `to` and `label` in either case (`ID`, `FROM`).
 
-Accepted but currently without effect (they parse, and do nothing yet): `fields` on `kv` (use `columns`), `link` on `table` (use
+Accepted and without effect (they parse and do nothing): `fields` on `kv` (use `columns`), `link` on `table` (use
 `link: true` on a column), `footer` on `line`, and `label` on `gauge` (carried in the view data, not drawn by the console).
 
 When a panel's data does not fit (its `rows` is not a list, a chart's source is unavailable), the panel shows *No data available* (or
@@ -2062,8 +2061,8 @@ panels:
 - **Live.** A stream opened with the values (`../stream?ctl.years=2023`) builds every frame with them, so a tick keeps the filter; the
   console moves its subscription when a control changes.
 - **Remembering.** `remember: user` stores the choice in the browser (`localStorage`, per signed-in user and Sutra) and applies it when
-  the address has no value for the control. The server has no per-user store for view preferences yet, so it is per browser, not per
-  account.
+  the address has no value for the control. It is per browser, not per account: the server keeps no per-user store for
+  these choices.
 - **Masks.** Options are read from the record **as the caller may see it**: a masked value is never an option, so a dropdown cannot show
   a reader without `raw` a value they may not see, and a `where` or a search over a masked field never matches (a search cannot probe it).
   A lookup of a kind the reader may not open lists nothing.
@@ -2289,19 +2288,41 @@ shows the problem and the rest of the view renders.
 | List | `[a, b, c]`, `[]` | a list written in the expression, a trailing comma allowed; at most 1,000 values |
 | Membership | `x in list`, `x not in list` | strict: an empty list holds nothing ([Lists, membership and the parent](#lists-membership-and-the-parent)) |
 | Text | `'single'` or `"double"` quotes | `\` makes the next character literal (`'it\'s'`; so `'\d'` is the letter `d`); there are no `\n` escapes |
-| Number | `42`, `0.5`, `.5`, `1e6`, `2.5E-3` | a whole number is an integer (`1 + 1` prints `2`) |
-| Literals | `true`, `false`, `null` | there are no object literals |
+| Number | `42`, `0.5`, `.5`, `1e6`, `2.5E-3`, `1_000_000` | a whole number is an integer (`1 + 1` prints `2`); an underscore stands only between two digits |
+| Literals | `true`, `false`, `null`, and a record `{k: v}` | a record's keys are names or quoted texts ([Syntax of language level 1.1](#syntax-of-language-level-11)) |
 | Grouping | `( … )` | |
 
-Anything else (`&`, `|` alone, `;`, a lone `#`) is a compile error: `unexpected character '&'`. `**` and `//` are refused with
-their Rachana form: `'**' is not Rachana: write power(x, y)`, `'//' is not Rachana: write floor(x / y)`.
+Anything else (`&`, `|` alone, `;`, a lone `#`) is a compile error: `unexpected character '&'`. `//` is refused with its Rachana
+form: `'//' is not Rachana: write floor(x / y)`. The words `and`, `or` and `not` are read as `&&`, `||` and `!`
+([Syntax of language level 1.1](#syntax-of-language-level-11)).
 
 A field name with a hyphen is the classic trap: `$.day-count` **compiles**, as `$.day` minus a field `count`, and shows `NaN`. Write
 `$['day-count']`.
 
+### Syntax of language level 1.1
+
+A Sutra at language level 1.2 or above (the level every Sutra here declares) reads, besides the grammar above, the syntax of level 1.1,
+spelled as Python spells it. A host at level 1.0 reads none of it ([Rachana SPEC 4.17](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/spec/1/SPEC.md#417-level-11-the-syntax-batch)).
+
+| Construct | Meaning | Example → result |
+|---|---|---|
+| `a ** b`, `a ^ b` | power, right-associative, tighter than a sign on its left (`-2 ** 2` is `-4`); a sign before a power spelled `^` without parentheses does not compile | `2 ** 10` → `1024` |
+| `a ?? b` | `a` unless it is empty, else `b`; `''` and `0` are values | `$.MISSING ?? 'n/a'` → `n/a` |
+| `a if c else b` | the conditional in Python's order (`c ? a : b` and `if(c, a, b)` stay) | `'big' if 5 > 3 else 'small'` → `big` |
+| `x \|> f(a)` | the pipe: `f(x, a)`; lowest precedence | `1 + 2 \|> round(0)` → `3` |
+| `and`, `or`, `not` | `&&`, `\|\|`, `!` | `$.A > 1 and not $.B` |
+| record `{k: v, ...r}`, list spread `[...a, b]` | an object, keys in written order; a later key replaces an earlier one; a key written twice does not compile | `{...$.r, b: 9}` |
+| slice `t[a:b]`, `t[a:b:c]` | Python's: end-exclusive, parts optional, negative ends from the end | `[10, 20, 30, 40][1:3]` → `[20, 30]` |
+| `range(stop)`, `range(start, stop, step?)` | whole numbers, end-exclusive, at most 10,000 | `range(10, 0, -3)` → `[10, 7, 4, 1]` |
+| `lambda x: body` | a function as an argument of `map`, `sort` (a key), `reduce` (two names) or `group` (the key), or a `let` value called as `f(…)` | `map($.SECTORS, lambda s: s.SHARE / 10)` |
+| `/* … */` | a comment, white space | `1 /* one */ + 2` → `3` |
+
+Precedence at this level, lowest first: `|>`, `?:` and `if else`, `??`, `||` and `or`, `&&` and `and`, `not`, `==` `!=`, ordering and
+`in`, `+` `-`, `*` `/` `%`, unary `!` `-`, `**` `^`, postfix.
+
 ### Operators and precedence
 
-From lowest to highest binding; operators on one line bind equally and group left to right, except the conditional, which groups right to
+The table is the grammar of level 1.0; the additions of level 1.1 are above. From lowest to highest binding; operators on one line bind equally and group left to right, except the conditional, which groups right to
 left (`a ? b : c ? d : e` is `a ? b : (c ? d : e)`).
 
 | Level | Operators | Result |
@@ -2412,7 +2433,7 @@ same text mean something else. BI's tables, models, measures, filters and row ru
 | Code | Refuses | Example |
 |---|---|---|
 | `DRS-9127` | a type or a scope the expression may not have: booleans only for conditions (`&&`, `\|\|`, `!`, `?:`), no implicit casts (a text with `+`, a date compared with `'9 Oct'`), a chained comparison (`0 < x <= 10`: write `0 < x && x <= 10`), an aggregate in a row, a bare column in a measure ("wrap it: sum(rows.AMOUNT)"), a path of the source in a measure, `ctl.x`, `@panel`, `$src`, `#index` (a screen's, not data), an old spelling (`startsWith`), nesting of `calc`, `share_of`, `parent_of`, `as_of` deeper than three | `trades.STATUS + 1` |
-| `DRS-9129` | what is not yet in a table or a model: the rest of tier 1 (`concat`, `let`, `median` …) comes in the next release | `concat(rows.DESK, 'x')` |
+| `DRS-9129` | what is not yet in a table or a model: the rest of tier 1 (`concat`, `let`, `median` …) is not available | `concat(rows.DESK, 'x')` |
 | `DRS-9152` | a name the table or model does not have, with "did you mean" | `sum(rows.AMOUNT_X)` |
 | `DRS-9161` | a filter, `in`, sort or grouping on a field masked for the reader: a hidden value must not be inferred from what a filter keeps | `rows.DESK == 'DESK-FX'` when DESK is masked |
 
@@ -2479,11 +2500,11 @@ Against `ECON-ABW` (the world-economy sample: `GROWTH` 6.81078, `GDP_USD_BN` 4.1
 ### Functions
 
 The set is closed (`Functions.java` holds the one table; the families `LogicFunctions`, `MathFunctions`, `TextFunctions`,
-`DateFunctions` and `ListFunctions` fill it); a name outside it is a compile error (`unknown function 'round'; known: abs, ceiling,
-clamp, …`, in alphabetical order), and so is a wrong number of arguments (`size takes 1 argument(s), got 2`, `link takes 1-3
+`DateFunctions` and `ListFunctions` fill it); a name outside it is a compile error (`unknown function 'ceil'; known: abs, accrued,
+acos, …`, in alphabetical order), and so is a wrong number of arguments (`size takes 1 argument(s), got 2`, `link takes 1-3
 argument(s), got 4`). The schema lists them with their argument counts (`x-rachana-functions`; an old spelling carries
 `oldSpellingOf`, and the editor checks it but never offers it). The whole catalogue, with each
-function's Excel and SAS equivalents and what is still to come, is [FUNCTION_CATALOGUE.md](../architecture/FUNCTION_CATALOGUE.md);
+function's Excel and SAS equivalents and its status (built, or the tier it belongs to), is [FUNCTION_CATALOGUE.md](../architecture/FUNCTION_CATALOGUE.md);
 the list generated from the registries, every function once with where it runs, is [FUNCTIONS.md](FUNCTIONS.md) (Help → Functions).
 
 **Aggregates come from the pivot engine.** Rachana's own functions are scalars (one value from values). Every aggregate is the pivot
@@ -2495,10 +2516,8 @@ and `avg_once`, the grouping behind `group`, and `measure` and `cell`. Each is w
 field of each element (`sum($.SECTORS, 'SHARE')`, a dotted path), or for two inputs over two lists of one length
 (`wavg($.ITEMS[*].PRICE, $.ITEMS[*].QUANTITY)`) or two fields (`wavg($.ITEMS, 'PRICE', 'QUANTITY')`); a number is the function's parameter
 (`percentile($.SECTORS[*].SHARE, 0.95)`). Text that reads as a number counts; anything else that is not a number is skipped; a masked
-value makes the result masked; `sum` and `count` of nothing are `0`, every other aggregate of nothing is empty. `sum`, `min`, `max` and
-`group` keep the names and the results they always had: a test evaluates every one of them in every shipped Sutra on every test case of
-its pack, before and after, and finds the same figures (a total of fractional numbers is now compensated, so it can differ from the old
-plain sum in the last binary digit, never in a figure shown). Where the engine is not on the class path (a tool that loads Rachana
+value makes the result masked; `sum` and `count` of nothing are `0`, every other aggregate of nothing is empty. A total of fractional numbers is compensated (a sum of 0.1 ten times is `1`), so it is exact to the last binary digit.
+Where the engine is not on the class path (a tool that loads Rachana
 alone), an aggregate still compiles, so a Sutra loads, and is refused with the reason when evaluated (`DRS-2102 sum: an aggregate …
 comes only from the pivot engine (engine-analytics), which is not on the class path here`).
 
@@ -2761,8 +2780,8 @@ Common reasons:
 
 | Message | Cause | Fix |
 |---|---|---|
-| `unexpected character '&' at 9` | `&` or `\|` alone, `and`/`or` written as symbols of another language | use `&&`, `\|\|` |
-| `unexpected '[' at 18` | a list written in the expression (`one_of($.CURRENCY, ['AUD', 'NZD'])`) | there are no list literals: compare (`$.CURRENCY == 'AUD' \|\| $.CURRENCY == 'NZD'`), or read a list from the document or a control |
+| `unexpected character '&' at 9` | `&` or `\|` alone | use `&&`, `\|\|` (or `and`, `or`) |
+| `expected ']' to close the list but found 'NZD' at 26` | two list items with no comma (`one_of($.CURRENCY, ['AUD' 'NZD'])`) | `['AUD', 'NZD']` |
 | `unexpected '=' at 10` | `=` written for a comparison (`$.CURRENCY = 'AUD'`) | `==`; a lone `=` only names a value inside `let(...)` |
 | `reduce does not add up a list: use sum(...) …` | `reduce($.SECTORS, 0, @acc + @.SHARE)` | `sum($.SECTORS, 'SHARE')`; to join text, `reduce($.EVENTS, '', concat(@acc, @.EVENT_TYPE))` |
 | `yearfrac: unknown day-count basis 'ACT/365' (known: …)` | a basis, interval or calendar spelt otherwise | the names in [Functions](#functions): `'ACT/365F'` |
@@ -2770,7 +2789,7 @@ Common reasons:
 | `expected ')' but the expression ends at 20` | a bracket or parenthesis not closed | close it |
 | `expected a field name but the expression ends at 7` | a path ending in a dot (`$.LEGS.`) | finish the path |
 | `the expression ends early: a value is missing at 7` | an operator with nothing after it (`$.QUANTITY >`) | finish the expression |
-| `unknown function 'round'; known: abs, ceiling, …` | a function that does not exist (the known ones are listed alphabetically) | `round_up`, `round_down` or `mround`, or `fmt(x, 'amount0')` to show a rounded figure |
+| `unknown function 'ceil'; known: abs, accrued, acos, …` | a function that does not exist (the known ones are listed alphabetically) | `round_up`, `round_down` or `mround`, or `fmt(x, 'amount0')` to show a rounded figure |
 | `fmt takes 2 argument(s), got 1 at 0` | `fmt($.QUANTITY)` | `fmt($.QUANTITY, 'amount0')` |
 | `unexpected 'b' at 4` | two values with no operator between them (`'a' 'b'`) | join with `+` |
 | `unclosed '${' at 4` | a template part not closed | add `}` |
@@ -2788,19 +2807,19 @@ family (`DRS-2040` to `DRS-2047`), shared blocks (`DRS-2048`), docstrings (`DRS-
 | Code | Message (exact form) | Cause | Fix |
 |---|---|---|---|
 | `DRS-2001` | `YAML syntax: <parser message>` | the file is not valid YAML (bad indentation, a `:` or `#` in an unquoted value, a tab) | fix the YAML; quote values with `: `, ` #`, or a leading `#`, `@`, `*`, `&` |
-| `DRS-2004` | `Markdown Sutras are no longer read (Sutras are YAML): convert it with python3 tools/rachana/md_to_yaml.py <file> --delete`, or `a Sutra file is named <name>.v<N>.sutra.yaml; rename <file>` | a `.sutra.md` file, or a plain `.yaml`/`.yml` file, in a Sutra directory | convert it with `python3 tools/rachana/md_to_yaml.py <file-or-folder> --delete`, or rename it to `<name>.v<N>.sutra.yaml` (or move a YAML file that is not a Sutra out of the directory) |
-| `DRS-2009` | `missing 'rachana: 1' (the Rachana language version) at the top`, `'rachana: 2' is not a language version this server reads (it reads 1)` | no `rachana:` key, or a version this server does not know | put `rachana: 1.2` first in the file |
+| `DRS-2004` | `Markdown Sutras are not read (Sutras are YAML): convert it with python3 tools/rachana/md_to_yaml.py <file> --delete`, or `a Sutra file is named <name>.v<N>.sutra.yaml; rename <file>` | a `.sutra.md` file, or a plain `.yaml`/`.yml` file, in a Sutra directory | convert it with `python3 tools/rachana/md_to_yaml.py <file-or-folder> --delete`, or rename it to `<name>.v<N>.sutra.yaml` (or move a YAML file that is not a Sutra out of the directory) |
+| `DRS-2009` | `missing 'rachana: 1' (the Rachana language version) at the top`, `'rachana: 2' is not a language version this server reads (it reads 1)`, `'rachana: 1.0' is a retired language level: use rachana 0.12 upgrade to move this Sutra to 1.2`, `'rachana: 1.8' is a language level this host does not read; the newest it reads is 1.7` | no `rachana:` key, a retired level or a level this server does not read | put `rachana: 1.2` first in the file |
 | `DRS-2010` | `missing 'sutra'`, `missing 'version'`, `missing 'kind'`, `missing 'id'`, `missing 'bind'`, `missing 'match' mapping with at least 'kind'`, `missing 'id' in title: the expression for the large identifier, such as $.ECONOMY_ID`, `a panel inside a tab needs an 'id'` | a required key is absent | add it |
 | `DRS-2011` | `unknown key 'pannels' in top level` (also `in match`, `in title`, `in strip item`, `in column`) | a misspelt or unsupported key | fix the spelling; panel options are reported as `DRS-2023` instead |
 | `DRS-2012` | `'panels' must be a list`, `'keys' must be a mapping of F-key to action`, `a column must be a mapping (label, bind, fmt, tone, total, link)`, `'kind' must be text`, `action for F7 must be text`, `'notes' is plain text`, `'kind' in match is an entity kind written as text (such as trade), not '42'`, `'priority' in match must be a whole number (higher is tried first), not 'high'` | a value of the wrong shape | write the shape shown in the message |
 | `DRS-2020` | `name 'Economy_Growth' must be lower-case kebab, 2-64 characters`, `version must be a positive integer up to 2147483647, not '0'` | bad name or version (also a version too large for any number, which is not reported as YAML syntax) | `economy-growth`; `version: 3` unquoted |
-| `DRS-2021` | `unknown panel kind 'chart'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map` | a kind that does not exist | use one of the 22 kinds |
+| `DRS-2021` | `unknown panel kind 'ladderr'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map, grid, tree, chart, live, treemap, bullet, form` | a kind that does not exist | use one of the 22 kinds of this guide (the specification names seven more that the console draws no panel for: [PANEL_KINDS](../products/rachana/v1.8.0/docs/PANEL_KINDS.md)) |
 | `DRS-2022` | `'table' panel 'flows' needs option 'rows'` | a required option is missing | add it (see each kind's table) |
 | `DRS-2023` | `option 'limit' is not valid for 'ladder' panels`, `only 'tabs' panels take a 'body'`, `only 'tabs' panels take 'panels'`, `a 'surface' panel cannot sit inside a tab; use one of kv, status, table, ladder, hbar, markdown, metric, line, area, timeline`, `a panel inside a tab cannot hold tabs of its own`, `a panel inside a tab cannot have Pivot; put the table in a panel of its own`, `option 'pivot' applies only to panels that show a table (table, ladder), not 'kv'` | an option the kind does not accept | remove it, or change the kind |
 | `DRS-2024` | `duplicate panel id 'legs'`, `two panels of this tab are called 'terms'` | two panels with one id | rename one |
 | `DRS-2025` | `'F13' is not a function key (F1-F12)`, `function key F2 is used twice` | a bad or repeated key | use `F1`–`F12` once each, across panels and `keys` |
 | `DRS-2026` | `the strip holds at most 8 figures, found 9` | more than 8 strip items | move figures into a `kv` panel |
-| `DRS-2027` | `area must be 'main' or 'right'` | `area: left`, `area: side` | `main` or `right` |
+| `DRS-2027` | `area 'left' is not 'main' or 'right': name areas in layout.areas first` | `area: left`, `area: side` | `main` or `right`, or name the areas in `layout.areas` |
 | `DRS-2028` | `economy-x@2 is already defined in /…/economy-x.v2.sutra.yaml` | two files define one `name@version` | raise the version, or remove the duplicate |
 | `DRS-2029` | `option 'agg' of 'pivot' panels must be one of sum, count, avg, min, max, not 'median'`, `option 'heat' of 'pivot' panels must be true or false, not 'yes'`, `option 'bins' of 'histogram' panels must be a whole number from 1 to 200, not '0'`, `each histogram marker must be a mapping with a 'value' expression …`, `option 'layout' of 'graph' panels must be one of tree, force, not 'circle'`, `option 'colors' of 'waterfall' panels must be one of gain-loss, theme, not 'rainbow'`, `option 'rows' of 'table' panels is an expression written as text (such as $.cashflows), not '5'`, `option 'limit' of 'table' panels must be a whole number of rows, 1 or more, not 'many'`, `option 'search' of 'table' panels must be true or false, not 'maybe'`, `option 'fields' of 'status' panels must be a list of { label, bind, fmt, tone }, not '5'`, `option 'series' of 'area' panels must be a list of { label, value, tone }, not '5'`, `option 'text' of 'markdown' panels is text (a template with ${expression} parts), not '[1, 2]'` | an option value the kind does not allow, or of the wrong type | use one of the values listed, or the type named |
 | `DRS-2030` | `span must be a whole number from 1 to 12 (columns of the 12-column grid), not '13'`, `height must be a whole number from 1 to 24 (grid rows), not '30'`, `'span' sizes a whole panel: a tabs body takes the size of its panel` | a size outside the grid, not a whole number, or on a `tabs` body or a panel inside a tab | a whole number in range, on the panel itself |
@@ -2929,7 +2948,7 @@ Sutras are written and previewed in the **Build workbench** (Create → New scre
 [Screen designer guide](#screen-designer-and-the-build-workbench) (the YAML tab is the editor, with completion from the
 [schema](#completion-and-checking-in-your-editor) and a check as you type; the Design, Summary, Problems, Tests and Versions tabs read
 the same Sutra back; saving and proposing are [section 3.22](#322-saving-and-proposing)). The `/studio` page
-exists; its addresses redirect into the workbench ([where things went](#319-studio-users-where-things-went)). The HTTP
+exists; its addresses redirect into the workbench ([the Studio addresses](#319-studio-addresses-and-their-workbench-equivalents)). The HTTP
 facts that remain, for scripts:
 
 - `GET /api/v1/studio/inferred/{kind}/{id}?name=...` (or `POST /api/v1/studio/inferred` with sample JSON) returns a new YAML Sutra
@@ -3006,7 +3025,7 @@ Each kind below says what is special to it. These hold for all of them. Empty pa
 
 | Mistake | What you see | Fix |
 |---|---|---|
-| `kind: chart`, `kind: bar` | `DRS-2021 unknown panel kind 'chart'; expected one of kv, table, …` | use one of the twenty-two |
+| `kind: bar`, `kind: pie` | `DRS-2021 unknown panel kind 'bar'; expected one of kv, table, …` | use one of the twenty-two: `hbar` for bars and a donut |
 | a scatter without `y`, a metric without `value` | `DRS-2022 'scatter' panel 'rr' needs option 'y'` | add it |
 | `rows:` on a `graph` or on a `metric` | `DRS-2023 option 'rows' is not valid for 'graph' panels` | a graph takes `nodes` and `edges`; a metric takes `value` |
 | `limit:` on a `ladder`, `search:` on a chart | `DRS-2023 option 'limit' is not valid for 'ladder' panels` | remove it, or use a `table` |
@@ -3026,15 +3045,13 @@ Every code is listed with its message in the [reference](#problem-codes); the wo
 
 This guide takes you from "Drishti has no panel for this" to a new panel kind that is parsed, validated, bound, drawn,
 editable in the workbench, exported, checked by the guard tests and documented. It uses a real kind as the worked
-example: **`metric`**, the 21st kind (a big-number KPI tile with a change, a unit and a caption). Every snippet below
-is the code that is in the repository today, with its path, not a sketch: open the file beside the guide and follow
-along. The commit that added the kind is a useful companion (`git show 7b59cdfd`, then `git show cab01094` for the
-merge).
+example: **`metric`** (a big-number KPI tile with a change, a unit and a caption). Every snippet below
+is the code of the repository, with its path, not a sketch: open the file beside the guide and follow along.
 
 Who it is for: a developer who changes Drishti itself. If you only *use* kinds in a Sutra, read the
 [catalogue above](#choosing-a-kind) and the [Rachana reference](#panels); if you design screens, read
 [Screen designer and the Build workbench](#screen-designer-and-the-build-workbench). The general repository rules (file size, header, vendored front end) are in
-[BUILD_GUIDE.md](DEVELOPER_GUIDE.md#3-project-rules).
+[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#3-project-rules).
 
 > **Why this is long.** A panel kind is not one class. It is a word in the grammar, a record in the view model, a
 > macro, a style, a row in the workbench's palette, a rule in the auto-designer, a CSV shape, an example, a
@@ -3120,8 +3137,7 @@ view model is **exactly** that shape and its **emptiness** is the same rule.
 | **Reuse** a record | the console can draw it with the same macro branch shape, and "empty" means the same | `table` and `ladder` both use `PanelData.Table`; `kv` and `status` both use `Fields` |
 | **Add** a record | the kind has parts the existing record cannot carry, or it needs its own emptiness | `PanelData.Gauge`, `Surface`, `Waterfall`, ... and `Metric` |
 
-`metric` first looked like a one-cell `Fields` (the old recipe in DEVELOPER_GUIDE did exactly that). It could not stay
-one, for two reasons that are the tests you apply to your own kind:
+`metric` is not a one-cell `Fields`, for two reasons that are the tests you apply to your own kind:
 
 1. **Does the record carry everything the kind shows?** A tile has a unit, a caption and an optional change next to the
    figure. `Fields` is a list of labelled cells and has nowhere to put them.
@@ -3192,7 +3208,7 @@ Rachana's `PanelKind`:
      * One large formatted, toned figure (a KPI tile), with an optional small change beside it ({@code delta}, with its own
      * format and tone), a {@code unit} and a {@code caption} under it.
      */
-    METRIC(Set.of("value"), Set.of("label", "fmt", "tone", "delta", "deltaFmt", "deltaTone", "unit", "caption")),
+    METRIC(Set.of("value"), Ordered.set("label", "fmt", "tone", "delta", "deltaFmt", "deltaTone", "unit", "caption", "goodWhen", "spark", "valueIcon")),
 ```
 
 The two sets are the **required** and the **optional** options. The parser rejects a kind it does not know
@@ -3206,7 +3222,7 @@ hang on this one line:
 - `accepts()` also lets `where` through on every kind that has `rows` except `kv`, and `on-select` on `table`, `ladder` and
   `hbar` (the controls of [Controls](#controls)); a kind with `rows` gets `where` for free.
 - A kind can sit **inside a tab** (`tabs` with `panels:`) only when it is in `TAB_PARTS` in `SutraBuilder.java`
-  (today `kv`, `status`, `table`, `ladder`, `hbar`, `markdown`, `metric`); any other kind there is `DRS-2023`. Add yours only if
+  (`kv`, `status`, `table`, `ladder`, `hbar`, `markdown`, `metric`, `line`, `area`, `timeline`); any other kind there is `DRS-2023`. Add yours only if
   the console draws it in a tab body.
 
 Also update the class Javadoc ("The twenty-two panel kinds of the grammar"): it is one of the counts in
@@ -3242,7 +3258,7 @@ literal text.
 
 ##### 5.4 `RachanaSchema`: the editor schema is *not* automatic
 
-This is the step the old recipe got wrong. `RachanaSchema` builds the JSON Schema from `PanelKind`, so the new kind and
+This step is not automatic. `RachanaSchema` builds the JSON Schema from `PanelKind`, so the new kind and
 its option **names** appear on their own. But each option's **type, choices and description** come from
 `kindOption(kind, option)`; an option it does not know gets only the generic `option of metric panels`, which is what
 the inspector would then show.
@@ -3463,8 +3479,7 @@ Rules for a macro branch:
 @media (max-width: 640px) { .metric-v { font-size: var(--d-fs-display-7); } }
 ```
 
-**A figure must never break inside.** The first version used `overflow-wrap: anywhere`, and a six-digit figure in a
-narrow workbench tile wrapped digit by digit. Now the tile is a size container (`container-type: inline-size`) and the
+**A figure must never break inside.** The tile is a size container (`container-type: inline-size`) and the
 figure keeps to one line (`white-space: nowrap`) while its size follows the tile's width (`16cqi`) between a readable
 minimum and the full size. `tabular-nums` keeps digits aligned when a live value ticks.
 
@@ -3473,9 +3488,7 @@ Colours are **theme variables only** (`--d-ink`, `--d-muted`, `--d-pos`, ...): t
 Tones are already defined (`.t-pos`, `.t-neg`, ...). Give a layout that survives a narrow column: `min-width: 0` and
 wrapping, `overflow-wrap`, and a phone rule at 640 px, the breakpoint `drishti_layout.css` uses.
 
-> A real limitation worth knowing: in the workbench's four-across layout (`span: 3` beside the side panes) a six-digit
-> figure can wrap digit by digit because `overflow-wrap: anywhere` breaks it. The screenshots draw the tile at a tile's
-> width for that reason. If you design a tile for narrow columns, prefer `fmt: compact` for large numbers.
+For a tile in a narrow column (`span: 3` beside the side panes), prefer `fmt: compact` for large numbers.
 
 ##### 9.3 Where the checks for 9.1 and 9.2 live
 
@@ -3552,7 +3565,7 @@ new HTML and the panel's id and kind.
 
 #### 11. CSV export
 
-The ↓ in a panel's heading opens its menu: **CSV** downloads `/export/{kind}/{id}/{panel}.csv`, **JSON Lines** the same rows as `.jsonl`. Three places, and the old recipe named one:
+The ↓ in a panel's heading opens its menu: **CSV** downloads `/export/{kind}/{id}/{panel}.csv`, **JSON Lines** the same rows as `.jsonl`. Three places:
 
 1. `drishti-console/core/export.py`, `EXPORTABLE`: the set of kinds that can download:
 
@@ -3635,7 +3648,7 @@ one of them, and `roles(kind)` (what the drop menu offers) is derived from this 
             "volume", "date", "detail", "status", "tone", "by", "across", "nodes", "edges", "source", "each", "max", "total", "sum", "delta", "highlight", "region");
 ```
 
-`metric` already had `value`; it needed `delta` added. A new option name is not bindable until it is here. **No guard
+`metric` takes `value` and `delta` from it. A new option name is not bindable until it is here. **No guard
 fails if you forget**: the symptom is a field dropped on the tile offering no `delta` role. Add a test beside the
 `Bind` operation tests.
 
@@ -3643,7 +3656,7 @@ fails if you forget**: the symptom is a field dropped on the tile offering no `d
 
 Rachana's `PanelChooser` answers "which panels suit this field,
 best first" for the field-drop menu (`S` on a field) and for the runner-up *alternatives* shown next to an auto-designed
-panel. For a lone measure it now offers `metric` (and `gauge` when the field is a fraction or has a limit):
+panel. For a lone measure it offers `metric` (and `gauge` when the field is a fraction or has a limit):
 
 ```java
                 boolean gaugeFirst = limit != null || isFraction(f);
@@ -3653,8 +3666,8 @@ panel. For a lone measure it now offers `metric` (and `gauge` when the field is 
 
 Each choice has a score (ordering), a **reason** (the user reads it: write one for every choice) and the filled-in
 options. Scores are comparable across kinds only through this class: adding a kind with a high score changes the first
-choice for existing fields, which is why `AutoDesignerTest.suggestReturnsTheExpectedFirstChoicePerRole` changed
-(`$.gdp` gave `gauge`, now `metric`). Decide deliberately, and change the test with a comment.
+choice for existing fields, which is why `AutoDesignerTest.suggestReturnsTheExpectedFirstChoicePerRole` pins the first choice per role
+(`$.gdp` gives `metric`). Decide deliberately, and change the test with a comment.
 
 ![The suggestion menu for a measure](img/panels/metric-suggest.jpg)
 
@@ -3712,8 +3725,7 @@ A kind is not done until each of these holds; each has a test or a screenshot yo
      - { id: headline, kind: metric, title: "21 · metric: GDP (USD bn)", area: right, value: $.gdp, fmt: signed0, tone: sign,
          label: Mark to market, unit: USD, delta: $.pnl1d, deltaFmt: signed0, caption: "change over the last day" }
    ```
-2. **An example of its own** when the kind needs its own data to be shown well: `metric.sutra.yaml`, `metric.json` and
-   `metric.md` (what it shows, kinds used, how to open, what to look for, what to copy), indexed in the examples README.
+2. **An example of its own** when the kind needs its own data to be shown well: `metric.sutra.yaml` and `metric.json`, described in the examples README (what it shows, kinds used, how to open, what to look for, what to copy).
    The example must give the auto-designer something to chew on: `AutoDesignerTest`'s example-wide test requires every
    example to produce at least one alternative, so the JSON needs a list as well as scalars (`metric.json` has `books`).
 3. **The canned view** `drishti-console/tests/fixtures/view_sutra_all-panels-showcase.json` (the fake backend's showcase) is
@@ -3768,7 +3780,7 @@ placeholder), `landing.html` (the statistic and the tooltip that lists the kinds
 
 | Where | What |
 |---|---|
-| []() | a `### <kind>` section: meaning, when to use and not, key options (linked, not copied), behaviour, a YAML example **cut from an example file**, a screenshot. The heading must be exactly the kind (`### metric`): the `?` icon in every panel, the inspector's *About metric* and F1 open `/help/rachana-reference#metric`. `test_panel_kinds.py` asserts all 21 anchors, that the YAML is a verbatim excerpt of an example and that the pictures exist. |
+| [Panel kinds](#panel-kinds) | a `### <kind>` section: meaning, when to use and not, key options (linked, not copied), behaviour, a YAML example **cut from an example file**, a screenshot. The heading must be exactly the kind (`### metric`): the `?` icon in every panel, the inspector's *About metric* and F1 open `/help/rachana-reference#metric`. `test_panel_kinds.py` asserts all 22 anchors, that the YAML is a verbatim excerpt of an example and that the pictures exist. |
 | [Panels](#panels) | the kind's full option table: the one place every option is listed |
 | `drishti-console/config/help.yaml` | the help centre's entries and counts (shared file: one owner at a time) |
 | `CHANGELOG.md` | one bullet under *Unreleased* |
@@ -3802,7 +3814,7 @@ Always write the Sutra with `rachana: 1.2` first (`DRS-2009` otherwise) and a lo
 | the suggest/first-choice contract | `AutoDesignerTest` (`suggestReturnsTheExpectedFirstChoicePerRole`, `everyExampleDrawsATitleAStripAndPanelsWithReasonsAndAlternatives`) | a new scalar choice changes a first choice; an example gives no alternatives |
 | operations over every kind | `OpApplierTest` (uses `PanelKind.values()`) | an op cannot add or bind a kind |
 | every picture exists and is used | `drishti-console/tests/test_guide_images.py` | the guide shows a missing picture; an unused picture; a picture the script cannot make |
-| the catalogue has all 21 anchors | `drishti-console/tests/test_panel_kinds.py` | a heading is missing, renamed, or not the first of its slug |
+| the catalogue has all 22 anchors | `drishti-console/tests/test_panel_kinds.py` | a heading is missing, renamed, or not the first of its slug |
 | contrast | `drishti-console/tests/test_contrast.py` | a theme's tokens fall below the ratios |
 | pack Sutras against mangled documents | `ImperfectDataTest` | a pack's panels error on a mangled document |
 | file size, headers, no CDN | `tools/license_headers.py --fix`; the 2,000-line cap | a new file lacks the header; a Java file is too long |
@@ -3835,8 +3847,7 @@ python3 -m pytest drishti-console/tests/test_metric.py drishti-console/tests/tes
 
 #### 16. What goes wrong, and which test says so
 
-The list below is what happened when `metric` was added by following the earlier recipe literally (the recipe has since
-been replaced by this guide). Each line is a trap and where it shows.
+Each line is a trap met when a kind is added, and where it shows.
 
 | Trap | What you see | Where it is caught |
 |---|---|---|
@@ -3878,7 +3889,7 @@ The design and the Drishti implementation of fragments, events, children, source
 - **Honest UI.** Every screen says where its data came from, how fresh it is, what was masked and what was inferred
   (`data-provenance`). A paused feed says it is paused; a stale value says it is stale; a refused write says why.
 - **Testable.** A Sutra is a pure function from a record (and the viewer) to a view model. Every new capability keeps that: events,
-  children and refresh are inputs; the view model is compared in tests, as the ir-curve migration proves.
+  children and refresh are inputs; the view model is compared in tests.
 
 ### 3. Fragments: the library
 
@@ -3886,7 +3897,7 @@ A **fragment** is `<name>.v<N>.fragment.yaml` with `fragment: <name>`; it is use
 **Drishti UI kit**'s `fragments/` folder (`config/ui-kit/fragments`, [section 3a](#3a-the-drishti-ui-kit)): platform UI vocabulary,
 not domain content, which the server and the CLI `sutra lint|test` ALWAYS load whatever packs are enabled, so every Sutra may use
 it. A pack may add its own fragments in its Sutra folders, namespaced by the pack (`<pack>/<fragment>@1`); kit fragments are
-unqualified (`series-line@1`). Later the content store (DATA_ARCHITECTURE.md) holds workspace fragments the same way (phase 7).
+unqualified (`series-line@1`).
 
 ```yaml
 # config/ui-kit/fragments/series-line.v1.fragment.yaml
@@ -3910,13 +3921,13 @@ panels:
 ```
 
 **Versioning.** `name@N` pins a version; `use: name` takes the newest. A change that would alter a screen is a new file
-(`series-line.v2.fragment.yaml`); Sutras move one at a time. Since the doc's `since:` and the file's version travel together, a
-browser can show "v1".
+(`series-line.v2.fragment.yaml`); Sutras move one at a time. The version is in the file name and in the doc, so a browser can show "v1".
 
 **The library** (`config/ui-kit/fragments`, all `@1`):
 
 | Fragment | Panel kind | What it shows |
 |---|---|---|
+| `row-picker` | table | a table of records whose rows, clicked, fire an event with `{ id, ref }` (both typed `id`): the master of a master-detail screen (section 7) |
 | `series-line` | line | one series from a list of rows: x along the bottom, y up the side |
 | `curve-table` | table | a curve's pillars: tenor, instrument, quote, zero rate, discount factor |
 | `curve-overview` | composite | `series-line` then `curve-table` over the same rows (section 5) |
@@ -3932,8 +3943,7 @@ browser can show "v1".
 | `region-map` | map | the record's country on a world map, every country shaded by one figure |
 | `source-footer` | composite | data source and licence, how the view was built, linked entities |
 
-Phase 2 added `row-picker` (table): a table of records whose rows, clicked, fire an event with `{ id, ref }` (both typed `id`), the
-master of a master-detail screen (section 7).
+Every fragment's parameters, defaults and examples are in [UI_KIT_FRAGMENTS.md](UI_KIT_FRAGMENTS.md).
 
 Every pack Sutra is built from the Drishti UI kit and its pack's own fragments where one draws the panel exactly, and carries a `doc:`.
 The world-economy pack's economics Sutras show it: every screen ends with `source-footer`; lines and paths use `series-line`, bars `ranked-bars`,
@@ -3975,8 +3985,8 @@ config/ui-kit/                       drishti.ui-kit.dir (DRISHTI_UI_KIT_DIR), de
 | **Icons, images, logos** | files under `assets/` | `GET /api/v1/ui-kit/assets/{path}`, content-hash URLs |
 | **Brand** | `name`, `tagline`, `logos: {full, mark, icon}`, `icons: {...}`, `themes:` | `GET /api/v1/ui-kit` `brand` (with `urls`: each logo and icon's versioned URL, and `overridden`) |
 
-**Pack-namespaced fragments.** A pack may still ship fragments (and the older blocks) in its Sutra folders. Each is namespaced by
-its pack's name (`<pack>/<fragment>@1`) and also answers to its plain name (`<fragment>@1`), so today's pack Sutras keep working.
+**Pack-namespaced fragments.** A pack may ship fragments (and blocks) in its Sutra folders. Each is namespaced by
+its pack's name (`<pack>/<fragment>@1`) and also answers to its plain name (`<fragment>@1`), so a pack Sutra may use either.
 On a clash with a kit fragment's name the kit wins: the plain name is the kit's, the pack's answers only qualified, and the load
 warns (`DRS-2048`, a warning: in the server log and on the CLI's error output). A composite may pin a qualified inner fragment
 (`use: <pack>/<fragment>@1`). Between packs, a later (more specific) pack folder still wins a plain name.
@@ -3993,13 +4003,13 @@ and a 304 for a matching `If-None-Match`; the URL the listing gives carries the 
 (`immutable`), any other URL for five minutes. A path with `..`, a hidden name, a backslash or a link out of the folder is a 404; an
 SVG is served with a sandboxing Content-Security-Policy. `GET /api/v1/sutras/library` stays as the fragments-only alias.
 
-**Gen UI streaming (later).** A Gen UI answer (AI_GUIDE.md) will stream screens as fragment uses (`{ use: key-figure@1,
+**Gen UI streaming.** A Gen UI answer ([GENUI_GUIDE.md](GENUI_GUIDE.md)) composes screens as fragment uses (`{ use: key-figure@1,
 with: {...} }`) checked by the same lint and masks, decorated with the kit's brand and assets by URL; the kit is what the model is
-told it may use (the docstrings), and `streaming: false` in the summary says it is not yet on.
+told it may use (the docstrings), and `streaming: false` in the summary says the kit is not streamed.
 
 ### 4. The doc: docstring
 
-Every fragment and every Sutra carries a `doc:` block, like a Python docstring. The component browser (phase 8) and an AI agent
+Every fragment and every Sutra carries a `doc:` block, like a Python docstring. The component browser and an AI agent
 read it through `GET /api/v1/ui-kit` (or its fragments-only alias `GET /api/v1/sutras/library`); nothing else is needed to use a fragment correctly.
 
 ```yaml
@@ -4012,8 +4022,8 @@ doc:
     fmt:  { type: format, default: price2, meaning: "The named format of the y values (price2, pct4, rate5)" }
     key:  { type: key, default: '', meaning: "The function key that brings the panel forward; none when empty" }
   uses: [series-line@1, curve-table@1]              # composites only: the inner fragments, pinned (section 5)
-  emits: []                                         # events it fires (phase 2), each { name, payload, when }
-  expects: []                                       # what it reads from a parent (phase 3), each { name, type, meaning }
+  emits: []                                         # events it fires, each { name, on, payload }
+  expects: []                                       # what it reads from a parent, each { name, type, meaning }
   examples:                                         # at least one; each a working use of this fragment
     - { use: series-line@1, with: { id: curve, title: "Zero rates (%)", rows: $.POINTS, x: TENOR, y: ZERO_RATE } }
   since: "2.7.0"                                    # the release it arrived in
@@ -4023,7 +4033,7 @@ doc:
   or F-key), `area`, `id`, `number`, `boolean`, `kind` (an entity kind).
 - **A Sutra's doc** has the same keys; `params:` describes its `controls:` (may be `{}`), and `examples:` are URLs or commands that
   open it (`/v/ir-curve/CRV-USD-OIS`, `CRV CRV-AUD-OIS`). Required: `summary`, `description`, `examples`, `since`.
-- From phase 2, `emits:` and `expects:` are filled where a fragment fires or reads events:
+- `emits:` and `expects:` are filled where a fragment fires or reads events:
 
 ```yaml
   emits:
@@ -4034,7 +4044,7 @@ doc:
 
 ### 5. Composite fragments
 
-A fragment's `panels:` may `use:` other library fragments (built in phase 1; blocks still may not use blocks).
+A fragment's `panels:` may `use:` other library fragments (blocks may not use blocks).
 
 ```yaml
 # config/ui-kit/fragments/curve-overview.v1.fragment.yaml
@@ -4058,13 +4068,13 @@ panels:
 - **Depth and cycles.** At most three fragments deep (a Sutra's use of A, A's of B, B's of C); a fourth level or a cycle
   (`a > b > a`) is `DRS-2048`, found when the library loads, not only when a Sutra uses it.
 - **Doc.** `doc.uses` lists exactly the inner fragments with versions (`DRS-2055` otherwise); the component browser expands them.
-- **Where used** (phase 8) indexes both levels: `series-line@1` is used by `curve-overview@1` and, through it, by `ir-curve@1`.
+- **Where used** indexes both levels: `series-line@1` is used by `curve-overview@1` and, through it, by `ir-curve@1`.
 - The view model is flat: the panels of a composite are ordinary panels of the screen (masks, keys and ids apply as if written in
   place, and two composites on one screen must be given distinct ids).
 
 ### 6. Sources over several packs
 
-Today a panel reads the matched record (`$`) and, through links, entities of other kinds. Phase 2 lets a panel name its own source:
+A panel reads the matched record (`$`) and, through links, entities of other kinds. It may also name its own source:
 any kind of any enabled pack, looked up by an expression over the screen's record, the viewer's controls or a parent's event.
 
 ```yaml
@@ -4083,8 +4093,8 @@ panels:
   kind; a source the viewer may not open (`kinds` of their role) leaves the panel out with "not available to your role".
 - `data-provenance` lists every source of the screen with its freshness.
 
-**Implementation (phase 2).** `source:` written as a mapping is the new form; written as text (`source: "link($.CURVE, 'ir-curve')"`) it
-is today's option, unchanged (the panel reads that linked entity as `$`).
+**The `source:` keys.** `source:` written as a mapping names a kind; written as text (`source: "link($.CURVE, 'ir-curve')"`) it
+reads a linked entity (the panel reads that entity as `$`).
 
 | Key | Meaning |
 |---|---|
@@ -4095,8 +4105,8 @@ is today's option, unchanged (the panel reads that linked entity as `$`).
 | `limit` | 1 to 200 (default 20), for `where` and `search` |
 | `as-of` | an expression for the business date read (`YYYY-MM-DD`); the screen's date when absent |
 | `params` | (with `id`) a computed kind's typed parameters, `name: expression` (a number or true/false is its own literal): the server evaluates them as the viewer and reads the kind with the id `ID~name=value`; the reactive connector checks them and the panel shows *computing*, *stale*, *failed* or *refused* in place ([REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md#reading-a-computed-kind)); `DRS-2012` for a bad shape, `DRS-2057` with `where` or `search` |
-| `pack` | the pack serving the kind: documentation and lint today (a kind is served by one connector; routing is by kind) |
-| `model` | a BI model source: refused (`DRS-2057`), not built yet |
+| `pack` | the pack serving the kind: it documents the source and lint checks it (a kind is served by one connector; routing is by kind) |
+| `model` | a BI model source: refused (`DRS-2057`) |
 
 - **As the viewer.** A kind the viewer's roles may not open is never fetched: the panel says "no access to <kind>". The documents
   are masked by the viewer's field masks before the panel binds them (`$src`), so a masked field reads `•••` in every cell, and a
@@ -4137,8 +4147,7 @@ panels:
       - { label: DF at pillar, bind: "lookup($.POINTS, 'TENOR', @points.select.tenor).DF", fmt: df4 }
 ```
 
-- **Triggers** (`on:`): `row-click`, `point-click` (charts), `bar-click`, `select` (a control), `submit` (forms), `load` (fires once
-  the panel has data), `tick` (a live update). Today's `on-select: { by, field, filter }` (hbar filtering a table) becomes a sugar
+- **Triggers** (`on:`): `row-click` (a table or ladder), `bar-click` (an hbar), `point-click` (the marks of line, area, scatter, waterfall, timeline, candlestick, metric, gauge, kv, status, treemap, pivot and surface panels), `submit` and `cancel` (a form). `select`, `load` and `tick` are not accepted (`DRS-2057`). `on-select: { by, field, filter }` (an hbar filtering a table) is a sugar
   for `emits: [{ name: select, on: bar-click }]` plus `filter: "@by-asset.select.ASSET"` on the target; both read the same.
 - **Payloads** are expressions over the clicked row (`@.FIELD`) or the record, evaluated **server-side, as the viewer**; a masked
   field in a payload is the mask (`•••`) and can never be used to look anything up (section 15).
@@ -4147,11 +4156,10 @@ panels:
   reproduces the screen.
 - A fragment declares what it can emit in `doc.emits`; a Sutra may only wire events a fragment declares (lint).
 
-**Implementation (phase 2).**
+**Details.**
 
 - **Grammar.** `emits: [{ name, on, payload }]` on a panel: `name` lower-case kebab (by convention `select`, `open`, `drill`,
-  `filter`, `change`), `on` one of `row-click` (a table or ladder) and `bar-click` (an hbar); `point-click`, `select`, `submit`,
-  `load` and `tick` are refused as later phases (`DRS-2057`). Each payload field is an expression over the clicked row
+  `filter`, `change`), `on` one of the triggers above for that kind of panel; `select`, `load` and `tick` are refused (`DRS-2057`). Each payload field is an expression over the clicked row
   (`economy: "@.ECONOMY_ID"`) or `{ bind, type }` with `type` one of `id`, `text`, `number`, `date`, `bool` (`any` when unwritten).
 - **Reading.** Rachana-EL reads `@<panel>.<event>.<field>` (panel ids may be kebab: `@by-asset.select.ASSET`) and, in a child,
   `@parent.<event>.<field>`; an event not fired reads as nothing. `$src` is the panel's source record (section 6).
@@ -4221,7 +4229,7 @@ panels:
   under the parent, replaced on each selection), `tabs` (each child a tab of the pane). Section 13 places these within the grid.
 - A fragment whose panels read `@parent` declares it in `doc.expects`; lint refuses using it where no parent provides the event.
 
-**Implementation (phase 3).**
+**Details.**
 
 - **Grammar.** `children:` written as a list of groups `{ place, show, source, waits, panels }` (written as text it stays a tree
   table's `children: "@.KIDS"`). `place` defaults to `detail-below`, `show` to `on-select`; `expand-row` only under a table or ladder
@@ -4285,7 +4293,7 @@ panels:
 - **The designer.** Describe's `refresh 30s` writes `refresh: 30` and the page acts on it; Customize has **Refresh** in its side panel
   ("Refresh <part> every <interval>"), which writes `refresh:` on that part (off removes it).
 
-- **Freshness per panel source (2.7.x).** A panel with its own `source:` (a mapping, section 6, or a linked entity written as text)
+- **Freshness per panel source.** A panel with its own `source:` (a mapping, section 6, or a linked entity written as text)
   carries the provenance of what it read, apart from the page's: `provenance: {source, kind, fetchedAt, updatedAt, staleAfter, stale}`
   on the panel in the view model (`ViewModel.PanelProvenance`; the connector that answered, the one the document names or else the
   kind's first route, with that connector's last update and `stale-after`), on the panel's `data-prov` and in the panels endpoint's
@@ -4295,7 +4303,6 @@ panels:
   goes by the page's provenance. A source read as a list (`where:`, `search:`) has no single document: its `fetchedAt` is
   left out and the kind's connector answers for the rest. `PanelProvenanceTest`, `test_refresh.py`, `test_refresh_browser.py`.
 
-Still to come: a server-side `every` scheduler pushing over the live channel to many viewers at once (today each page asks).
 
 ### 10. Forms and data entry
 
@@ -4339,7 +4346,7 @@ panels:
   last keystroke and shows the answer (messages, defaults worked out, hints); it keeps the last answer on screen while the next one is in
   flight and holds no rule itself. If the server does not answer, the fields stay editable, the page says *not checked: the server did not
   answer* and Save still sends, because the server checks every draft again at save with the same business date. A rule reading a lookup's
-  carried value is checked with the value the page carried until the write (phase 6) re-reads the record.
+  carried value is checked with the value the page carried until the write re-reads the record.
 - **Modes**: `edit: beside` (a click on a row opens a form beside the table), `edit: cells` (a field edits the column whose `bind` names
   its record field), `new: drawer` (steps, Next checks the step, the hints of the step, Save as draft from any step, checked up to it).
 - **Masks and roles decide editability.** The view model carries the form as the viewer may use it: a masked field is marked, left out of
@@ -4363,72 +4370,59 @@ panels:
   `default:` starts a new record with a value or an expression (`=amount * 0.001`) worked out as people type, and by the server
   when a new record leaves the field empty. A module's Describe vocabulary can write an amount as `money` in the record's currency field.
 
-Still to come: `submit` emitting an event (the write itself is section 11).
 
 ### 11. Actions that write (write-back)
 
-An action writes through a connector's `writes:` template, exactly as APPROVALS_GUIDE.md designs it: a change request, an edit lane with
+A screen writes through a panel's `form:` with `save:` (section 10, [Forms (form: on a panel)](#forms-form-on-a-panel)). **Submit** sends the draft as a change request,
+exactly as [ADMIN_GUIDE.md section 28](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run) describes it: a change request, an edit lane with
 one owner, the edit log, approvals, off by default, permitted by role.
 
 ```yaml
 panels:
-  - id: limit
-    kind: kv
-    columns: [ { label: Limit, bind: $.LIMIT, fmt: amount0, edit: { action: set-limit } } ]
-actions:
-  set-limit:
-    label: Change limit
-    write: { connector: credit-store, template: update-limit }       # the connector's writes: entry
-    with: { id: $.LIMIT_ID, limit: "@form.limit", reason: "@form.reason" }
-    roles: [credit-officer]
-    approval: four-eyes                                                # none | four-eyes (APPROVALS_GUIDE.md › The design and its reasons, section 9)
-    confirm: "Change the limit of ${$.COUNTERPARTY} to ${fmt(@form.limit, 'amount0')}?"
+  - id: limits
+    kind: table
+    rows: $.LIMITS
+    columns: [ { label: Limit, bind: "@.LIMIT", fmt: amount0 } ]
+    form:
+      key: limit_id
+      edit: beside
+      fields:
+        - { id: limit_id, bind: LIMIT_ID, readonly: true, reason: "set by the source" }
+        - { id: limit, bind: LIMIT, type: number, min: 0, required: true, editable-by: [credit-officer] }
+      save: { target: source, command: update-limit, approval: two, reason: required }   # the connector's writes: command
 ```
 
-- **Off by default**: a Sutra's actions will do nothing until write-back is switched on (a planned setting, APPROVALS_GUIDE.md) and the connector's `writes:` are on, and the
-  viewer holds a role named in `roles:`. Otherwise the edit control is not drawn (honest UI: a read-only screen looks read-only).
-- **Lane owner and edit log**: every action becomes a change request in the edit log, ordered in its lane, performed by the lane's
-  owner (APPROVALS_GUIDE.md › The design and its reasons, sections 6 to 8); the screen shows "pending", "approved", "written" or "refused, because ...".
+- **Off by default**: a form with `save:` writes nothing until write-back is switched on (`edit.enabled`, [ADMIN_GUIDE.md section 28.1](ADMIN_GUIDE.md#281-switching-write-back-on)) and, for a
+  `target: source` save, the connector's `writes:` are on, and the viewer holds a role the field's `editable-by` names. Otherwise Submit is not drawn
+  (honest UI: a read-only screen looks read-only).
+- **Lane owner and edit log**: every submit becomes a change request in the edit log, ordered in its lane, performed by the lane's
+  owner (ADMIN_GUIDE.md section 28.2); the screen says where the request stands, and why when it is refused.
 - **Pushed back live**: when the write lands, the updated record is published on the live stream; every viewer of that record sees
-  the new value (with their own masks) and a short "changed by A. Sinha just now" mark.
+  the new value (with their own masks) and a short "changed by A. Sinha just now" mark (the name only for who may see the edit history).
 - A write can only carry values the viewer could see and type; masked fields are never sent (section 15).
 
 ### 12. Dynamic screens
 
-A **dynamic screen** is a Sutra written at runtime (by a person in the editor, or by an AI agent from the docstrings) rather than read
-from a pack: the same YAML, checked by the same parser and lint, rendered as the viewer, and saved to the person's workspace in the
-content store (DATA_ARCHITECTURE.md) when they keep it.
+A **dynamic screen** is a Sutra written at runtime rather than read from a pack: by a person in the Build workbench or the Sutra designer
+([Screen designer and the Build workbench](#screen-designer-and-the-build-workbench)), or by an AI agent from the fragments' docstrings ([GENUI_GUIDE.md](GENUI_GUIDE.md)).
+It is the same YAML, checked by the same parser and lint, and rendered as the viewer.
 
-```yaml
-rachana: 1.3
-sutra: my-usd-rates
-version: 1
-match: { kind: screen }                     # a screen of its own, not bound to one record
-doc: { summary: "USD curves side by side", description: "...", examples: ["/s/my-usd-rates"], since: "2.7.0" }
-panels:
-  - use: series-line@1
-    with: { id: ois, title: USD OIS, rows: $src.POINTS, x: TENOR, y: ZERO_RATE }
-    source: { kind: ir-curve, id: "'CRV-USD-OIS'" }
-  - use: series-line@1
-    with: { id: govt, title: USD govt, rows: $src.POINTS, x: TENOR, y: ZERO_RATE }
-    source: { kind: ir-curve, id: "'CRV-USD-GOVT'" }
-```
-
-- `POST /api/v1/screens/render` renders a Sutra text (not saved) as the viewer; `POST /api/v1/screens` saves it to the workspace;
-  `/s/<name>` opens it. A saved screen keeps its fragment versions pinned.
-- The same limits as a pack Sutra: size, expression depth, number of sources and panels (`drishti.screens.max-*`), and nothing a
-  dynamic screen can do that a pack Sutra cannot (no new kinds, no writes without the action rules).
+- A person keeps one as a **design** on the server (workbench section 3.1). The server draws it with `?design=<id>`, for its owner only, and `POST /api/v1/builder/preview`
+  renders a Sutra text without saving it. A design goes live only through *Submit for review* (workbench section 3.22).
+- A fragment use pins its version (`series-line@1`), so a saved design keeps drawing as it did.
+- The limits are those of a pack Sutra (size, expression depth), and a dynamic screen can do nothing a pack Sutra cannot (no new kinds, no writes
+  beyond a form's `save:` and its rules).
 
 ### 13. Layout: placing panels
 
 Placement is optional and in grid units: the `layout:` keys, the grid, areas, split, tabs, sections, the responsive rules and what is checked are in [Rachana, Writing Sutras, 9. Layout: placing panels](https://github.com/drishti-platform/drishti-rachana/blob/v1.8.0/docs/WRITING_SUTRAS.md#9-layout-placing-panels). What is Drishti's:
 
-**Implementation.** `layout:` is read by `LayoutReader` into `ScreenLayout` (rachana) and checked against the panels (`DRS-2059`);
+**Details.** `layout:` is read by `LayoutReader` into `ScreenLayout` (rachana) and checked against the panels (`DRS-2059`);
 the view model carries it (`ViewModel.layout`: the layout's keys and each top-level panel's `place`: area, order, section,
 collapsible; `ScreenGrid`), and the console draws it (`core/screen_grid.py`, `terminal/_grid.html`, `static/js/drishti_screen-grid.js`,
 `drishti_screen-grid.css`, every theme). Notes on the Drishti build:
 
-- Height stays `height` (grid rows). `rows: <n>` was not taken: `rows` is the rows a table reads, and a number there stays an error.
+- Height is `height` (grid rows); `rows` is the rows a table reads, and a number there is an error.
 - `tabs:` lists **areas** whose panels show as tabs (one tab a panel, two or more), rather than a tabs panel with `show: on-select`
   (which still works as a panel kind).
 - **Sections** (`layout.sections: [{ id, title, collapsed }]`, `section:` on a panel) arrange the flow grid; a screen with areas uses
@@ -4439,8 +4433,7 @@ collapsible; `ScreenGrid`), and the console draws it (`core/screen_grid.py`, `te
   shared Sutra. *Reset layout* deletes it. A screen with `layout:` does not offer layout mode (Alt+L); the grid replaces it.
 - **Responsive**: below 1000 px the Sutra's `tablet:` picture, else the areas one a row; below 640 px one column in the `phone:`
   order (areas or panel ids; the rest as the picture reads), 16 px gutters, no sideways scroll; an area shown as tabs stays together.
-- **Children within the grid** (`into:`) and per-breakpoint panel overrides are not built yet; children open where `place:` says,
-  inside the parent's area.
+- **Children** open where `place:` says, inside the parent's area.
 - The picture's template is set by script (the console's CSP allows no style attributes); without script the areas stack in order.
 
 #### Phone: what goes to a phone
@@ -4454,44 +4447,43 @@ The tiers `must`, `glance`, `more` and `desk`, the `phone:` block, the compact o
 
 ### 14. Lint: what is checked
 
-| Check | Code | Severity | Phase |
-|---|---|---|---|
-| A fragment's `doc:`: summary (one line, ≤ 120), description, every declared parameter with type, default (equal to the declared one) and meaning, nothing undeclared, `emits`, `expects`, at least one example that uses this fragment with declared parameters, `since` | `DRS-2055` | error: the fragment is not loaded | 1 (built) |
-| `phone:`: a tier (`must`, `glance`, `more`, `desk`), compact options that fit the panel's kind, `phone.order` naming only must and glance panels that exist | `DRS-2059` | error | built |
-| A composite's `doc.uses` equals the inner fragments it uses | `DRS-2055` | error | 1 (built) |
-| A Sutra's `doc:`: summary, description, examples, since | `DRS-2055` | warning (`sutra lint --docs` counts Sutras without one and prints an incomplete one) | 1 (built) |
-| An older block (`.block.yaml`) without a complete doc | `DRS-2055` | warning | 1 (built) |
-| `sutra lint config/packs` (the packs root): each pack's fragments load under its own namespace, so `<pack>/<fragment>@1` resolves as on the server; `<pack>/tests` is skipped and each pack's `history:` is checked | — | — | 3 (built) |
-| Every fragment and example expands into panels the Sutra parser accepts | `DRS-2048` and the panel codes | error (tests: `SutraFragmentsTest`) | 1 (built) |
-| An inner use without a version, deeper than 3, a cycle | `DRS-2048` | error | 1 (built) |
-| An event read (`@panel.event.field`) of a panel, event or field the screen does not have; a panel reading its own event; a cycle; `$src` without a source; a source id reading a `number`, `date` or `bool` field; a trigger not built; a source that names none or several of id, where, search | `DRS-2057` | error | 2 (built) |
-| A fragment whose panels emit without `doc.emits` entries (`{ name, on, payload }`), or read `@parent` without `doc.expects` | `DRS-2055` | error: the fragment is not loaded | 2, 3 (built) |
-| A child reading `@parent` where no parent provides it or an event it does not emit; children deeper than 3; `expand-row` under a panel without rows | `DRS-2056` | error | 3 (built) |
-| A form: an unknown key, a type, a `step` or `key` naming nothing, a rule reading a field the form does not have, a pattern that does not compile (5, built); a write action naming a missing connector template (6) | `DRS-2058` | error | 5 (built), 6 |
-| Layout: unknown areas, overlaps (non-rectangular areas), rows of different widths, column widths not summing to 12, a split of areas not side by side, tabs or sticky or phone naming nothing, tabs over fewer than two panels, sections with areas, a bad `order` or `section` | `DRS-2059` | error | 7 (built, 2.8) |
+| Check | Code | Severity |
+|---|---|---|
+| A fragment's `doc:`: summary (one line, ≤ 120), description, every declared parameter with type, default (equal to the declared one) and meaning, nothing undeclared, `emits`, `expects`, at least one example that uses this fragment with declared parameters, `since` | `DRS-2055` | error: the fragment is not loaded |
+| `phone:`: a tier (`must`, `glance`, `more`, `desk`), compact options that fit the panel's kind, `phone.order` naming only must and glance panels that exist | `DRS-2059` | error |
+| A composite's `doc.uses` equals the inner fragments it uses | `DRS-2055` | error |
+| A Sutra's `doc:`: summary, description, examples, since | `DRS-2055` | warning (`sutra lint --docs` counts Sutras without one and prints an incomplete one) |
+| An older block (`.block.yaml`) without a complete doc | `DRS-2055` | warning |
+| `sutra lint config/packs` (the packs root): each pack's fragments load under its own namespace, so `<pack>/<fragment>@1` resolves as on the server; `<pack>/tests` is skipped and each pack's `history:` is checked | — | — |
+| Every fragment and example expands into panels the Sutra parser accepts | `DRS-2048` and the panel codes | error (tests: `SutraFragmentsTest`) |
+| An inner use without a version, deeper than 3, a cycle | `DRS-2048` | error |
+| An event read (`@panel.event.field`) of a panel, event or field the screen does not have; a panel reading its own event; a cycle; `$src` without a source; a source id reading a `number`, `date` or `bool` field; a trigger that is not accepted; a source that names none or several of id, where, search | `DRS-2057` | error |
+| A fragment whose panels emit without `doc.emits` entries (`{ name, on, payload }`), or read `@parent` without `doc.expects` | `DRS-2055` | error: the fragment is not loaded |
+| A child reading `@parent` where no parent provides it or an event it does not emit; children deeper than 3; `expand-row` under a panel without rows | `DRS-2056` | error |
+| A form: an unknown key, a type, a `step` or `key` naming nothing, a rule reading a field the form does not have, a pattern that does not compile | `DRS-2058` | error |
+| Layout: unknown areas, overlaps (non-rectangular areas), rows of different widths, column widths not summing to 12, a split of areas not side by side, tabs or sticky or phone naming nothing, tabs over fewer than two panels, sections with areas, a bad `order` or `section` | `DRS-2059` | error |
 
 The server reports errors per file (the problems the catalogue and Studio show), `sutra lint` prints errors and the help warnings, `sutra lint --docs` adds the
-docstring warnings; neither fails on a docstring warning yet (it will, under `--strict`, once every pack Sutra carries one).
+docstring warnings; neither fails on a docstring warning; `--strict` fails the run on the help warnings (`DRS-2045` to `DRS-2047`).
 
 ### 15. Security: masks and roles through events, children and writes
 
 - **Everything is bound as the viewer.** A panel, a source, a child and a dynamic screen are rendered by the server with the viewer's
   roles and masks; the browser never receives an unmasked value to hide.
-- **Events carry what the viewer saw** (phase 2). A payload evaluated over a masked field is `•••` in everything drawn
+- **Events carry what the viewer saw.** A payload evaluated over a masked field is `•••` in everything drawn
   (titles, cells, `where` filters: a masked value never selects a record). The browser holds an opaque token per selection
   (`IdTokens`) that no one else can resolve and that names no value, so a client cannot forge a payload it was not shown.
 - **A followed masked id shows nothing (decided).** A panel whose `source:` (its `id`, `where`, `search` or `as-of`) reads an
   event value the reader was shown masked is not looked up at all: it shows no data and says, in words, **Hidden for you** (*It
   follows a value that is masked for you, so it shows nothing; pick a row whose value you can see.*), never an empty panel or "No
-  data available". The stored value kept with the selection is never used to follow a masked one (this replaces the UI Board's
-  rule of following a masked id for the same person, decision 14.1 #10). Where a source's id is itself masked at the source, the
+  data available". The stored value kept with the selection is never used to follow a masked one. Where a source's id is itself masked at the source, the
   panel says "Not available to your role". `SutraNextEventsTest` (the master-detail screen: the detail panels of a reader with
   `COUNTERPARTY` masked) and `test_wire_masks.py` (the words in the console) prove it.
 - **Sources and children check `kinds`.** A source of a kind the viewer may not open leaves the panel out and says so; links to it are
-  not drawn (as today's links panel).
+  not drawn (as in the links panel).
 - **Forms and writes** never prefill or send masked values; an action is drawn only for a role it names, re-checked on the server when
-  submitted, and performed by the lane owner (APPROVALS_GUIDE.md) with the edit log recording who asked and who approved.
-- **Live pushes** are masked per subscriber, as the live stream is today.
+  submitted, and performed by the lane owner (ADMIN_GUIDE.md section 28) with the edit log recording who asked and who approved.
+- **Live pushes** are masked per subscriber, as the live stream is.
 - **Dynamic screens** have no more power than a pack Sutra; an AI agent composing one acts as the person asking.
 
 ## Screen designer and the Build workbench
@@ -4885,11 +4877,11 @@ The ladder highlights the row its `highlight` expression is true for. Exercise: 
 
 Sample contents are never logged.
 
-### 3.19 Studio users: where things went
+### 3.19 Studio addresses and their workbench equivalents
 
-**Sutra Studio no longer has a page of its own.** Everything it did is in the workbench, and every address you may have bookmarked still works: it sends you (a redirect) to the equivalent workbench screen, starting a design for you when it needs one.
+**Designing a screen happens in the workbench.** The Sutra Studio addresses below redirect to the equivalent workbench screen, starting a design when one is needed.
 
-| An older address | You land on |
+| Address | You land on |
 |---|---|
 | `/studio` | A new unnamed **scratch design** (forgotten after a day) on the all-panels showcase, on its **YAML** tab. The showcase is the one named by `ui.studio_example`. |
 | `/studio?example=tree-table` | A new design that is a **copy** of that example (its Sutra, its JSON as a sample, its notes), on the YAML tab. |
@@ -4897,11 +4889,11 @@ Sample contents are never logged.
 | `/studio?kind=economy&id=ECON-ABW` | A new design for that kind with a starter Sutra and that **stored entity** as its sample. |
 | `/studio?design=ID&sample=NAME` | That design (if it is yours), with that sample selected. |
 | `/studio?build=1` (with any of the above) | The same, on the **Design** tab instead of the YAML. |
-| `/studio/reviews`, `/studio/reviews/P-000042` | **Views → Approvals** (`/approvals`). The review pages moved there, unchanged. |
+| `/studio/reviews`, `/studio/reviews/P-000042` | **Views → Approvals** (`/approvals`). The review pages are there. |
 
 ![Create menu: where Studio's entries went](img/designer/25-build-menu.jpg)
 
-What Studio had, and where it is now:
+Each part of Studio and its place in the workbench:
 
 | In Studio | In the workbench |
 |---|---|
@@ -4918,7 +4910,7 @@ What Studio had, and where it is now:
 
 ![File menu: Open a Sutra or sample documents, or an example as a new design](img/designer/21-file-menu.jpg)
 
-The JSON addresses Studio's own scripts used (`/studio/preview`, `/studio/summary`, `/studio/schema`, `/studio/save` and others) are unchanged, so existing notebooks and tests that call them keep working.
+The JSON addresses of Studio's own scripts (`/studio/preview`, `/studio/summary`, `/studio/schema`, `/studio/save` and others) are served as they are, so notebooks and tests may call them.
 
 ### 3.20 The command palette
 
@@ -5065,7 +5057,7 @@ java -jar drishti-server-<version>-exec.jar sutra design --each samples-by-kind 
 
 If you edit Sutras in an IDE and keep them in git, bind the design to a file so the workbench and the IDE work on the same text. This is **off by default**: set `drishti.builder.file-binding: true` on a development server (and `drishti.rachana.studio-save`; you need the author right).
 
-**The dev workflow, and why it cannot bypass review.** Binding works in your own **development folder** (`drishti.builder.dev-dir`, one subfolder per user, outside the Sutra directories the server loads). *Save to file* writes there and **never makes anything live**: the server does not read that folder as Sutras. Going live is always the normal road: *Ship → Propose*, an approver, a new version. So the loop is: edit in the workbench or the IDE, *Save to file* / sync to keep the two in step, check against your samples, and when it is right *Propose* it with its evidence. Copy the approved file into your pack folder in git as you do today; the design is `live(vN)` after approval.
+**The dev workflow, and why it cannot bypass review.** Binding works in your own **development folder** (`drishti.builder.dev-dir`, one subfolder per user, outside the Sutra directories the server loads). *Save to file* writes there and **never makes anything live**: the server does not read that folder as Sutras. Going live is always the normal road: *Ship → Propose*, an approver, a new version. So the loop is: edit in the workbench or the IDE, *Save to file* / sync to keep the two in step, check against your samples, and when it is right *Propose* it with its evidence. Copy the approved file into your pack folder in git, as for any Sutra; the design is `live(vN)` after approval.
 
 *Ship → Bind to a file…* asks for a path **in your development folder** (the dialog shows its name, never a server path), for example `market/my-view.v1.sutra.yaml`.
 
@@ -5206,8 +5198,7 @@ table, so that *Stop* puts it back; so are the ids of the parts you added, which
 A key figure added and set (*Which number? GDP_USD_BN*, *Label* GDP) is written
 `- { use: key-figure@1, with: { id: figure, value: $.GDP_USD_BN, label: GDP } }`. Your page is a design in **the Build home, My drafts** (first called *My page · economy*); which design is
 *my version of this page* is a flag of its own kept by the server for you (`/api/v1/me/pages`: `{economy: <design id>}`), so renaming
-the design keeps it your page. The server draws it with `?design=<id>` (only for you, only for its kind). Pages kept by name before
-this (2.7 previews) become flags the first time you open Drishti.
+the design keeps it your page. The server draws it with `?design=<id>` (only for you, only for its kind).
 
 ![When I click a row, show a linked record](img/designer/customize-linked.jpg)
 
@@ -5481,11 +5472,11 @@ out by the same packing rules as inference (charts side by side, tables full wid
 refine rather than face an empty page. Auto-design can be re-run at any time; it never overwrites panels the author
 has touched.
 
-**Implementation (step 3).** `AutoDesigner` in `drishti-engine` (`com.ash.drishtiplatform.framework.engine.design`) drafts the Sutra; nothing in
-it is a second rule set. Inference's pieces were made reusable and both paths call them: `LayoutPacker` (best candidate
+**Where it lives.** `AutoDesigner` in `drishti-engine` (`com.ash.drishtiplatform.framework.engine.design`) drafts the Sutra; nothing in
+it is a second rule set. Inference and auto-design share their pieces: `LayoutPacker` (best candidate
 per path, density limits, function keys, provenance, links on the right), `PanelRecipes` (the options each kind gets) and
 `ColumnInference.fromFields` / `fieldColumn` (columns and formats from a field's name and kind). Runtime inference calls
-the same code on one document, and its output is unchanged (its tests were not touched).
+the same code on one document.
 
 | Role (shape) | First choice, with its options filled | Runner-up kinds kept as alternatives |
 |---|---|---|
@@ -5548,8 +5539,7 @@ per-design calls under `/builder/designs/{id}` (full list: [API_REFERENCE.md](AP
 | `/builder/designs/{id}/...` | the persisted design: `ops`, `undo`, `redo`, `autodesign`, `check`, `shape`, `samples`, `versions`, `propose`, `rebase`, `share`, `export` (a pack fragment), `bind` / `sync` / `save-file` (development servers), and `about` and `form` |
 | `POST /builder/designs/import` | a pack fragment or folder (zip) into a new design |
 
-The first plan had `POST /builder/samples`, `/samples/from-store` and `/pack`: they were not built as such. Samples are added to a design
-(`POST /builder/designs/{id}/samples`, and stored entities as `refs` through the same call), and the pack scaffold is the design's `export`.
+Samples are added to a design (`POST /builder/designs/{id}/samples`, and stored entities as `refs` through the same call), and the pack scaffold is the design's `export`.
 
 Operations are small JSON objects: `{"op":"addPanel","kind":"line","at":{"area":"main","after":"terms"}}`,
 `{"op":"setOption","panel":"pnl","option":"y","value":"pnl"}` (a `null` value removes the option), `{"op":"bind","panel":"pnl","path":"$.pnlHistory"}`,
@@ -5580,8 +5570,7 @@ no new framework.
 
 ## The Build workbench: the design
 
-Status: agreed architecture; steps 4 to 8 are built; replaces steps 4–7 of the build plan of SCREEN_BUILDER.md (that design and its plan were deleted: in git at tag v2.9.5; steps 1–3 are built and stay:
-the shape API, the shape extractor, auto-design and suggest). Owner: the Build menu, the builder APIs, the Rachana editor.
+Owner: the Build menu, the builder APIs, the Rachana editor. The shape API, the shape extractor, auto-design and suggest are described above.
 
 ### The core object: a Design
 
@@ -5632,18 +5621,18 @@ Design { id, name, owner, kind, base: "economy-growth@7" | null,
 ```
 
 - **Data** (left): the samples (add files, a folder, store references, examples; switch the previewed one), the shape
-  tree with roles (today's extractor), and the palette of the 22 panel kinds.
+  tree with roles, and the palette of the 22 panel kinds.
 - **Design** (centre): the visual canvas, drawn by the same renderer users see, with handles to select, move and resize
   on the grid; fields dropped from the shape become panels or columns (suggestions from `/builder/suggest`).
-- **YAML**: the Sutra text (today's Studio editor). Typing is an operation like any other, so undo and the revision
-  history cover it. **Summary**: today's Studio summary.
+- **YAML**: the Sutra text (Studio's editor). Typing is an operation like any other, so undo and the revision
+  history cover it. **Summary**: the Sutra read back as a page.
 - **Inspector / Problems / Tests** (right): every option of the selection; every problem with a jump to its line or
   panel; the panel × sample matrix, re-run as you type.
 - **Try on the spot**: the status bar switches the previewed sample, and *Preview with a file…* previews any JSON file
   immediately without adding it to the Design.
 
-Studio, the extractor and the designer stop being pages: they are the YAML tab, the Data pane and the Design tab of one
-page. Studio's keys (Ctrl+S, Ctrl+Enter), its File menu and its tabs stay inside the YAML view.
+Studio's editor, the shape extractor and the designer are the YAML tab, the Data pane and the Design tab of one
+page. Studio's keys (Ctrl+S, Ctrl+Enter), its File menu and its tabs are inside the YAML view.
 
 ### One "New" flow
 
@@ -5654,17 +5643,17 @@ page. Studio's keys (Ctrl+S, Ctrl+Enter), its File menu and its tabs stay inside
    ids); an example; or an existing Sutra (from the registry or a `.yaml` file).
 2. **Start from**: auto-design (the default when there are samples), an existing Sutra, or an empty Sutra for the kind.
 
-"Start from inference" stops being a separate button: with one sample, auto-design *is* inference, which makes the
-"one inference" rule visible.
+There is no separate *Start from inference* button: with one sample, auto-design *is* inference, which keeps one
+inference for the whole product.
 
 #### Examples stay, and open as your own copy
 
 The twelve examples in `docs/guides/examples/` (including the big all-panels showcase: all 22 panel kinds with its data)
-are kept and remain the reference set. In the workbench every example opens as a **new Design that is a copy**: its
+are the reference set. In the workbench every example opens as a **new Design that is a copy**: its
 Sutra, its JSON as samples and its README as notes, ready to view, tweak, check and even propose; the files in
 `docs/guides/examples/` are never changed by the workbench. The all-panels showcase is what a scratch Design opens on
-when nothing else is asked for (the setting that makes Studio open on it today, `ui.studio_example`, moves with it).
-The examples test (every kind covered, nested pivot and tree table present) stays and also checks that each example
+when nothing else is asked for (the setting `ui.studio_example` names it).
+The examples test checks that every kind is covered, that a nested pivot and a tree table are present, and that each example
 opens as a Design and previews with no panel errors.
 
 ### Menu and addresses
@@ -5677,7 +5666,7 @@ Views ▾ Watch
   Approvals (/approvals)  [count waiting]: proposed Sutras with everything else that waits for four eyes
 ```
 
-Old addresses keep working (302, query kept, covered by tests): `/studio` → a scratch Design's YAML tab;
+The Studio and review addresses redirect (302, query kept): `/studio` → a scratch Design's YAML tab;
 `/studio?example=x`, `?sutra=n@v`, `?kind=&id=` → the same, started from that example, Sutra or entity;
 `/build/reviews[/{id}]` → `/approvals?kind=sutra` (`/approvals/sutra/{id}`, 301); `/build/shape` → `/build/new#files`.
 
@@ -5687,19 +5676,19 @@ Old addresses keep working (302, query kept, covered by tests): `/studio` → a 
 plus `edit` (`{yaml, ops}` → `{yaml, problems}`) and `check` (`{yaml, samples}` → matrix). One project resource composes
 them, with no logic of its own: `/api/v1/builder/designs` (list, create, read, update, delete), `/{id}/samples`
 (upload, from store, remove), `/{id}/ops` (`{baseRev, ops}` → `{rev, yaml, problems, preview}`, 409 when stale),
-`/{id}/preview?sample=`, `/{id}/check`, `/{id}/suggest`, `/{id}/autodesign`, `/{id}/propose`, `/{id}/export`.
-`/api/v1/studio/*` stays for one release as thin aliases.
+`/{id}/preview?sample=`, `/{id}/check`, `/{id}/autodesign`, `/{id}/propose`, `/{id}/export`.
+`/api/v1/studio/*` are thin aliases of the builder calls.
 
 - **One checker.** `SampleChecker` in the engine answers "does this Sutra work on these samples": Studio's test,
   auto-design's pruning and the matrix all delegate to it.
 - **Operations** live in a `design.ops` package in `drishti-rachana`: a sealed `Op` interface with one small class per
   operation (`AddPanel`, `Move`, `SetOption`, `Bind`, `Remove`, `SetTitle`, `SetStrip`, `SetKeys`, `SetMatch`, `Text`)
   and an `OpApplier`; `SutraLayoutEditor` keeps placement and comment preservation and is reused, not grown.
-  **Implementation (step 5):** `Op` (sealed) with `AddPanel` (`kind`, `id?`, `at {area, before|after, span, height}`, `options`), `Move` (through
-  `SutraLayoutEditor`, which now can leave the version line alone), `SetOption` (null removes), `Bind` (roles are the options the kind
+  **The operations:** `Op` (sealed) with `AddPanel` (`kind`, `id?`, `at {area, before|after, span, height}`, `options`), `Move` (through
+  `SutraLayoutEditor`, which can leave the version line alone), `SetOption` (null removes), `Bind` (roles are the options the kind
   accepts that hold a path, plus `column`, `field`, `series` which append; no role: the kind's next unfilled one), `Remove`, `SetTitle`,
   `SetStrip`, `SetKeys`, `SetMatch`, `Text`; `Ops` reads and writes their JSON (`{"op":"addPanel",...}`) and names the operation and
-  field that is wrong. The line helpers the editors share moved to `SutraText`. `OpApplier` applies a list, re-parses after each
+  field that is wrong. The editors share their line helpers in `SutraText`. `OpApplier` applies a list, re-parses after each
   operation and skips one that fails or would make an invalid Sutra, with an `OpProblem {op, name, code, message, line}`. Values are written
   as one-line flow YAML (plain when that reads back the same, else quoted), so a panel written as a flow mapping stays one. Panels
   inside a `tabs` body and a `panels:` written as one flow list cannot be edited (`DRS-5024`).
@@ -5712,7 +5701,7 @@ them, with no logic of its own: `/api/v1/builder/designs` (list, create, read, u
   `source` is one is `noAccess` too), and a render failure is an `error` column. Auto-design's pruning reads its counts from the
   matrix; the console's `POST /studio/test` asks `/builder/check` for one sample and reshapes the answer.
 - **Persistence.** A `DesignStore` interface with a file store (`data/designs/<user>/<id>/`, files readable by the
-  server only) and a JPA store, like the preference store. The console keeps no sample sets in memory any more.
+  server only) and a JPA store, like the preference store.
   Settings: 50 designs per user, 50 samples and 25 MiB per design, 250 MiB per user (binary megabytes, 1,048,576 bytes; the messages say MiB); an upload over the limit is answered `413` after the body is read, never a closed connection; scratch designs expire after a day,
   named ones after 90 days untouched (with a warning at 75). Only writes extend a Design's life; reads (opening, previewing, exporting) do not. Sample contents are never logged; deleting a Design
   deletes its samples at once.
@@ -5720,11 +5709,10 @@ them, with no logic of its own: `/api/v1/builder/designs` (list, create, read, u
   panels whose inputs did not change.
 
 **Console.** Routes in `drishti-console/routes/build_routes.py` (pages and a thin proxy). JavaScript in `static/js/build/` as plain
-modules, each under about 400 lines: `editor.js` (from Studio's), `preview.js`, `drishti_canvas.js`, the panel keys (now drishti-core's `drishti_keys.js`; taken out
-of `drishti_layout.js` and shared with layout mode), `drishti_inspector.js`, `samples.js`, `drishti_problems.js`, `drishti_tests.js`, `drishti_ops.js`,
+modules, each under about 400 lines: `editor.js` (from Studio's), `preview.js`, `drishti_canvas.js`, the panel keys (drishti-core's `drishti_keys.js`, shared with layout mode), `drishti_inspector.js`, `samples.js`, `drishti_problems.js`, `drishti_tests.js`, `drishti_ops.js`,
 `drishti_palette.js`, `drishti_workbench.js`. Vendored only.
 
-**Implementation (step 6).** The page is `templates/build/design.html` plus `static/css/drishti_build-workbench.css`; the scripts in `static/js/build/`
+**The page.** It is `templates/build/design.html` plus `static/css/drishti_build-workbench.css`; the scripts in `static/js/build/`
 are `drishti_ops.js` (the store: state, the event bus and the one way to change a design, `send(ops)`: serialised, with `baseRev`, a 409
 reloads the design and says so), `drishti_yamlmodel.js` (reads the Sutra with Studio's forgiving reader, joining multi-line flow maps, for
 the inspector), `drishti_drag.js` (one pointer-driven drag for palette kinds, shape fields and panel headings; no HTML5 drag-and-drop),
@@ -5738,18 +5726,17 @@ The console adds `POST /build/designs/{id}/ops|undo|redo|check|suggest|preview-f
 `setOption span|height` (a `move` with only a size sends the panel to the end of its column); a palette drop supplies the kind's required
 options from the shape (the server refuses a panel without them) and the inspector marks them to check; a dropped field binds when it
 lands inside a panel and asks for suggestions when it lands on a panel's rim, between panels or on empty space; the suggestions call the
-Design's shape then `/builder/suggest` (a design-level `/{id}/suggest` on the server was not needed). Browser tests run against the real
+Design's shape then `/builder/suggest`. Browser tests run against the real
 server jar (`drishti-console/tests/wb_live.py`; skipped when the jar or a JDK 21 or newer is missing).
 
-**Implementation (step 8).** *Propose with evidence:* `POST /builder/designs/{id}/propose {note}` (the workbench's *Submit for review*; the console's
-`/save` route is gone) re-runs the check and calls `SutraGovernance.propose(text, note, who, evidence)`; `Proposal` has an `evidence` field
+**Propose, fragments, CLI, binding, sharing.** *Propose with evidence:* `POST /builder/designs/{id}/propose {note}` (the workbench's *Submit for review*) re-runs the check and calls `SutraGovernance.propose(text, note, who, evidence)`; `Proposal` has an `evidence` field
 (design id, name, owner, revision, base, notes, `sampleNames`, `syntheticSamples`, the matrix; never sample contents), shown on
 the proposal's item in the Approvals queue (`/approvals/sutra/{id}`) as the panel by sample table. `SutraGovernance` tells `ProposalListener`s after every decision, and `DesignShip`
 keeps the Design's status in step: `proposed(P-n)` when proposed, `live(vN)` on approval, `draft` on rejection or withdrawal, each only
 if the Design is still at the proposed revision (any later edit already made it `draft`). With governance off the Sutra is saved and the
 Design is `live(vN)` at once. *Pack fragments:* `PackFragment` builds and reads the zip (`GET /{id}/export`, `POST /import` with a zip or
 the console's folder as JSON; zip entries are read in memory with count and size limits, nothing touches the disk); the layout is
-`pack.yaml` stub, `sutras/<domain>/`, `tests/<sutra>/cases.jsonl` (`*.json` before) + `expect.yaml` (`noErrors`, `nonEmpty` from the matrix), `samples/<kind>/`,
+`pack.yaml` stub, `sutras/<domain>/`, `tests/<sutra>/cases.jsonl` + `expect.yaml` (`noErrors`, `nonEmpty` from the matrix), `samples/<kind>/`,
 README. *CLI:* `com.ash.drishtiplatform.framework.server.cli` (`DrishtiApplication.main` hands `sutra ...` to `CliLauncher`, a non-web Spring context with
 temporary identity, governance and design folders); `SutraCliTest` runs `sutra test` over every shipped pack's `tests/` folder and the ten
 examples; the format is in `docs/guides/BUILD_GUIDE.md#24-testing-expectyaml-sutra-lint-sutra-test-and-pack-check`. *File binding:* `drishti.builder.file-binding` (default false) in `drishti.builder.dev-dir/<user>/` (never a directory the registry loads,
@@ -5759,17 +5746,17 @@ so saving cannot make anything live; `DesignBinding`); the Design keeps
 file with an unsynced Design is `409 DRS-5007`; `POST /{id}/sync` (polled by the workbench every 3 s and on focus) turns an outside edit into
 a `text` step. *Sharing:* `POST|DELETE /{id}/share`; the token is `base64url(owner).secret`, only its SHA-256 is stored, and
 `GET /shared/{id}?token=` answers Sutra, operations and sample names (a bad or revoked token is the same `404 DRS-5006`); the console page
-`/build/d/{id}?share=token` previews against the viewer's own JSON or a stored entity under the viewer's rights. Decisions: file binding on
-development servers first and read-only links without sample contents, as the product owner chose.
+`/build/d/{id}?share=token` previews against the viewer's own JSON or a stored entity under the viewer's rights. Binding is for
+development servers, and read-only links carry no sample contents.
 
 **Permissions** (product owner's rule). Creating, editing, checking, previewing pasted or referenced samples, and
 exporting your own Design are open to every signed-in user. Saving to the registry or to a bound file needs the author
 right and Studio saving switched on; proposing needs the author right; approving needs the approve right; loading a
 pack is for administrators. Previews of stored entities and `source:` links keep the kind rights and field masks.
 
-**Not built:** a client-side renderer or a canvas model of its own; real-time co-editing (revisions are enough); a
+**Not part of the workbench:** a client-side renderer or a canvas model of its own; real-time co-editing (revisions are enough); a
 visual expression builder (autocomplete and the server's parser instead); git in the browser (file binding instead);
-publishing packs from the workbench (`tools/packreg` stays); per-Design access lists in the first version.
+publishing packs from the workbench (`tools/packreg` stays); per-Design access lists.
 
 ## Inference: the screens Drishti draws with no Sutra
 
@@ -5850,7 +5837,7 @@ To try it without a data source:
 
 1. Open **Create → New screen** in the console.
 2. Save the document above as `WH-ROTTERDAM-2.json` and drop it on the page (it becomes a sample), and keep
-   *auto-design* as the start ([SCREEN_DESIGNER §1](#31-start-bring-data)).
+   *auto-design* as the start ([Screen designer and the Build workbench, 3.1](#31-start-bring-data)).
 
 You should see the workbench open on a new Sutra (the inferred layout, written out, with the reason for each panel) and
 the **Design** tab render it. Open the **YAML** tab, edit anything and press **Ctrl+Enter** to preview again.
@@ -6040,7 +6027,7 @@ cache is cleared by any Sutra reload and from Admin → Caches. A Sutra avoids t
 
 The usual way to write a Sutra for a new kind is to start from inference and correct it.
 
-1. **Get the draft.** In the workbench, bring the entity and start from *auto-design* ([SCREEN_DESIGNER §7](#37-auto-design-and-its-alternatives)), or fetch the draft:
+1. **Get the draft.** In the workbench, bring the entity and start from *auto-design* ([Screen designer and the Build workbench, 3.7](#37-auto-design-and-its-alternatives)), or fetch the draft:
 
    ```bash
    curl -s "http://localhost:18480/api/v1/studio/inferred/climate-scenario/NGFS-DELAYED?name=scenario-mine" > scenario-mine.v1.sutra.yaml
@@ -6119,7 +6106,7 @@ kyc kv - ColumnInference: 5 fields from $.KYC
 ```
 
 **In the workbench.** Bring an entity and start from *auto-design* to load the inferred layout as a Sutra you can edit
-([SCREEN_DESIGNER](#screen-designer-and-the-build-workbench)); the Design tab marks each panel's reason.
+([Screen designer and the Build workbench](#screen-designer-and-the-build-workbench)); the Design tab marks each panel's reason.
 
 ### Sutra and inference together
 
@@ -6296,20 +6283,17 @@ the bundled hints, so check the path when your change seems to have no effect.
 
 ## Chart any table: the design
 
-Status: **console wiring built and built (2026-10-21):** the engine (C1), the dialog with the `dom`, `records`, `search`, `history` and
-`bi` adapters, the Chart button and the keys (C3, C6, and C7 without its BI-runs path), exports, themes, the browser test and the
-docs; see [section 5.24](#524-the-console-wiring-c3-c6-c7). **Not built yet (server lane):** `for=chart` on the records
-endpoint (C2), saved charts (C4, C5), the `chart` panel kind and Promote (C8), Open in BI (C9), Chart all N through BI runs; their release is not decided.
-Feature decided by the product owner, beside BI runs
-([ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#287-bi-runs-every-bi-query-as-a-bounded-visible-job)) and the two Drishti\*net transport items ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)). Written
-2026-10-20 from the agreed feature, checked against the console and server code on `develop`. Builds on the pivot engine
+Every table can be charted from a **Chart** button in its heading, or by the key **K**: a popup holds the chart and its settings. This part
+is the design of that popup and what it is built on; [section 5.20](#520-the-console-wiring) lists the files. Charts are not
+saved on the server, and a chart is not promoted to a Sutra panel or opened in BI: those items are listed in
+[UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md). It builds on the pivot engine
 (engine-analytics on the server; `drishti_pivot-engine.js`, its browser client, and drishti-grid (Drishti Elements), its grid; [PIVOT.md](bi/PIVOT.md)),
 the chart panels (`drishti_charts.js`, [Panels: the twenty-two kinds, and developing a new one](#panels-the-twenty-two-kinds-and-developing-a-new-one)), the BI visuals ([REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers) section 5.3) and
 history queries ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)).
 
 ### 5.1 The ask
 
-The product owner, 2026-10-20: **every table can be charted.**
+**Every table can be charted.**
 
 * **Where:** a **Chart** icon in every table's heading and a key (**K**). It opens a wide popup (full screen on a phone) with the chart on top
   and its settings beside it; closing returns to the table.
@@ -6321,12 +6305,11 @@ The product owner, 2026-10-20: **every table can be charted.**
 * **Sort and Top N:** by X or by value; Top N with *Others*; a pie has about 12 slices at most.
 * **Smart defaults:** it opens already drawn (X = the first date column, else the first text column; Y = the first numeric column).
 * **What it charts:** what the table holds, with the same filters, business date and masks. A masked column cannot be charted.
-* **Big tables:** when the table shows fewer rows than exist, it offers **Chart all N**, aggregated on the server (the pivot's server
-  path for searches; BI runs when heavy).
-* **Themes and accessibility:** all ten themes (tokens only, `test_contrast`); operable by keyboard; a text summary for screen readers
+* **Big tables:** when the table shows fewer rows than exist and the source has a server path, it offers **Chart all N**, aggregated on the server (the pivot's server
+  path).
+* **Themes and accessibility:** all twelve themes (tokens only, `test_contrast`); operable by keyboard; a text summary for screen readers
   and **View as table**.
-* **Actions:** export PNG, SVG, and the chart's data as CSV or Excel; **Save** as the user's own arrangement for that table; for authors,
-  **Promote to Sutra** (a chart panel, through review) and **Open in BI** (a report visual).
+* **Actions:** export PNG, SVG, and the chart's data as CSV, Excel or JSONL; **Defaults** returns to the opening settings.
 * **Reuse:** the pivot engine's aggregation and ECharts; **one** shared component, `drishti_table-chart.js`, used by every kind of table.
 
 ### 5.2 What exists already
@@ -6335,7 +6318,7 @@ The product owner, 2026-10-20: **every table can be charted.**
 |---|---|---|
 | The table enhancer | `web/static/js/drishti_tables.js` | Every table that is not `data-plain` (table and ladder panels, search results, pick lists, admin lists) gets sort, column filters (`drishti_colfilter.js`), paging and keys. It builds the heading strip, so the Chart icon goes there **once** for all of them. Its keys are bound on the focused table and use only arrows, PgUp/PgDn, Home/End and Enter: **K is free**. |
 | Sutra table cells | `web/templates/_macros/panels.html` (`table`, `drill`, `pivot_table`) | Cells are **display text** (`cell_text(c)`, e.g. `1.5m`, `−30,205,543`); a column is only flagged `numeric`. Raw values are not in the page. A table cut at its `limit` says `d.more` in its footer. |
-| Panel records | `GET /api/pivot/records/{kind}/{id}/{panel}` → `ViewController.records` → `PivotBinder.records` | Every row of a panel up to `drishti.pivot.max-records` (50,000) as **raw values**, with the view's business date and masks (a masked field reads `•••`), `total` and `truncated`. **Today only for panels whose Sutra says `pivot:`**, and only the pivot's fields. |
+| Panel records | `GET /api/pivot/records/{kind}/{id}/{panel}` → `ViewController.records` → `PivotBinder.records` | Every row of a panel up to `drishti.pivot.max-records` (50,000) as **raw values**, with the view's business date and masks (a masked field reads `•••`), `total` and `truncated`. Only for panels whose Sutra says `pivot:`, and only the pivot's fields. |
 | The pivot engine | engine-analytics (Java, [PIVOT.md](bi/PIVOT.md)); in the browser `web/static/js/drishti_pivot-engine.js` (`window.Drishti.pivotEngine`, also `module.exports` for node tests) | Every figure is computed on the server: `POST /api/pivot/query` over a source (a Export data kind, a panel's rows `panel/<kind>/<panel>/<id>`) and `POST /api/pivot/inline` over rows the page already holds (a chart of the shown rows). `drishti_pivot-engine.js` only asks and lays the answer out as a cube (`query`, `inline`, `fromAnswer`), and holds `keyText` and `format` by the Sutra's format names; it never adds up a figure. |
 | The pivot grid | `drishti-grid` (Drishti Elements) | The one renderer of pivot rows: the Pivot screen and a Sutra's nested `pivot` panel draw with it; + and − on groups, subtotals, the grand total, conditional formats. |
 | Saved pivot views | `/api/pivot/views` (`/api/v1/pivot/views`) | Per-user pivot views (bi/PIVOT.md), shareable with roles; a cell is addressable as `pivot://owner/name@v/Measure[DIM=V]`. |
@@ -6366,18 +6349,18 @@ The product owner, 2026-10-20: **every table can be charted.**
 
 ### 5.4 Where it appears
 
-| Table | Renderer | Icon placed by | Raw rows from | Chart all N | Save identity | Promote | Open in BI |
-|---|---|---|---|---|---|---|---|
-| Sutra `table`, `ladder` (and a drill's current level) | `panels.html` + `drishti_tables.js` | `drishti_tables.js` heading strip | `/api/pivot/records/…?for=chart` (C3) | records beyond `limit`, up to 50,000 | `panel:<sutra>/<panel>` | **yes** (authors) | no (section 5.12.4) |
-| A Sutra `pivot` table (`by: [a, b]`) | `panels.html` `pivot_table`, `drishti_tree-rows.js` | `drishti_tables.js` | its rows as shown (already aggregated) | no | `panel:<sutra>/<panel>` | yes | no |
-| The pivot screen | `drishti_pivot.js` | not offered: it charts a selection itself (`G`) | | | | | |
-| Search results and pick lists | `terminal/search.html` + `drishti_tables.js` | `drishti_tables.js` | the page's rows (search answer) | `/api/pivot/search/{kind}` when the pack says `pivot:` | `search:<kind>` | no | when a BI dataset serves the kind |
-| History | `terminal/history.html` + `drishti_history-page.js` (`data-plain`) | `drishti_history-page.js` (beside **Export**) | `/export/history/{kind}/{id}.json?{range}` | the whole range (≤ 366 days, in the browser) | `history:<kind>/<shape>` | no | no |
-| BI table, matrix, "rows behind", a chart visual shown as a table | `drishti_bi-grids.js`, `drishti_bi-matrix.js`, `drishti_bi-report.js` | the visual's action bar (`mk('bi-chart', 'bar-chart', …)`) | the visual's answer | **BI runs** | `bi:<report>/<page>/<visual>` | no | **yes** (authors) |
-| Other tables (admin lists, a chart panel's Data table) | `drishti_tables.js` | `drishti_tables.js` | the cells' text (`drishti_colfilter.js` value parser) | no | none (not saved) | no | no |
+| Table | Renderer | Icon placed by | Raw rows from | Chart all N |
+|---|---|---|---|---|
+| Sutra `table`, `ladder` (and a drill's current level) whose Sutra says `pivot:` | `panels.html` + `drishti_tables.js` | `drishti_tables.js` heading strip | `/api/pivot/records/{kind}/{id}/{panel}`: the panel's `pivot:` fields | records beyond `limit`, up to 50,000 |
+| Any other Sutra `table` or `ladder` | `panels.html` + `drishti_tables.js` | `drishti_tables.js` heading strip | the cells' text (`dom`, *figures as displayed*) | no |
+| The pivot screen | `drishti_pivot.js` | not offered: it charts a selection itself (`G`) | | |
+| Search results and pick lists | `terminal/search.html` + `drishti_tables.js` | `drishti_tables.js` | the shown rows' raw values (`data-chart-rows`) | `/api/pivot/search/{kind}` when the pack says `pivot:` |
+| History | `terminal/history.html` + `drishti_history-page.js` (`data-plain`) | `drishti_history-page.js` (beside **Export**) | `/export/history/{kind}/{id}.json?{range}` | the whole range (≤ 366 days, in the browser) |
+| BI table, matrix, "rows behind", a chart visual shown as a table | `drishti_bi-grids.js`, `drishti_bi-matrix.js`, `drishti_bi-report.js` | the visual's action bar | the visual's answer | no |
+| Other tables (admin lists, a chart panel's Data table) | `drishti_tables.js` | `drishti_tables.js` | the cells' text (`drishti_colfilter.js` value parser) | no |
 
 A table with `data-no-chart` (a Sutra's `chart: false`, a form laid out as a table, `data-plain` tables other than history) has no icon.
-A table with no chartable column (section 5.15) shows the icon disabled with the reason as its title.
+A table with nothing chartable (section 5.15) opens the dialog with the reason.
 
 ### 5.5 UI sketches
 
@@ -6399,7 +6382,7 @@ A table with no chartable column (section 5.15) shows the icon disabled with the
 │  Showing 25 of 1,340 rows (the table's filters: STATUS = Live)            │ Sort  [X ▾] [asc ▾]           │ │
 │  [Chart all 1,340 rows]                                                   │ Top   [ 0 ] ☐ Others          │ │
 │                                                                           │ ☐ Labels  ☐ 100%              │ │
-│ [View as table]  [PNG] [SVG] [CSV] [Excel]   [Save] [Reset]   [Promote to Sutra…]  [Open in BI…]           │ │
+│ [View as table]  [PNG] [SVG] [CSV] [Excel] [JSONL]   [Defaults]                                              │ │
 └────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -6407,7 +6390,7 @@ A table with no chartable column (section 5.15) shows the icon disabled with the
 * The caption under the chart is the text summary (section 5.14), visible and read by screen readers.
 * The line under the chart says what is charted (*Showing 25 of 1,340 rows*, the table's filters in words, the business date, any masked
   column left out). **Chart all N** is there only when more rows exist and a server path exists (section 5.11).
-* Buttons a user may not use are absent, not disabled (Promote for a non-author; Save in an embedded view).
+* Buttons a user may not use are absent, not disabled (exports in an embedded view).
 
 #### 5.5.2 Phone (full screen)
 
@@ -6442,8 +6425,7 @@ A table with no chartable column (section 5.15) shows the icon disabled with the
 | Opening | the chart already drawn with the defaults (section 5.7), focus on the chart's type group; announced *"Chart of AMOUNT by PAY_DATE. Settings on the right."* |
 | Chart all N, records or history | *Reading 1,340 rows…* in the status line, then the chart redrawn; the line says *All 1,340 rows* |
 | Chart all N, search | *Aggregating every match on 2026-10-20…*; the server's partial or masked notes shown as the pivot shows them |
-| Chart all N, BI, longer than the inline wait | the run card of BI_RUNS 6.2 inside the popup (*Running: about 2 min, we'll notify you*, Cancel); the popup may be closed, and the run opens the chart from the Runs tab |
-| Closing (✕, Escape, the browser's Back on a phone) | the dialog closes and the focus returns to the Chart icon; unsaved settings are kept for the tab's life (per identity, in memory) |
+| Closing (✕, Escape, the browser's Back on a phone) | the dialog closes and the focus returns to the Chart icon; settings are kept for the tab's life (per identity, in memory) |
 
 ### 5.6 Chart types and settings
 
@@ -6482,8 +6464,8 @@ Computed by the pure function `defaults(columns, rows)` in `drishti_table-chart-
 4. **Type** = line for a date X, bar for a text X, scatter for numeric X and Y.
 5. **Aggregation** = sum, or avg for percentage, price and rate formats.
 6. **Split** = none. **Sort** and **Top N** as section 5.6.
-7. A **saved arrangement** for the table's identity (section 5.9) wins over the defaults when every field it names is still offered;
-   otherwise it is set aside with a note (*Your saved chart names PV, which this table no longer has; using the defaults*) and kept.
+7. The **settings kept for the table's identity** during the tab's life (section 5.9) win over the defaults when every field they name is still offered;
+   otherwise they are set aside and the defaults are used.
 
 ### 5.8 The component and its API
 
@@ -6505,7 +6487,6 @@ does not have it), so a page with tables pays nothing until a chart is opened. B
 window.Drishti.tableChart.open(source, {
   root: document,                // or the ShadowRoot of a <drishti-view>; the dialog goes there (as drishti_pivot.js's `layer`)
   opener: buttonElement,         // focus returns here on close
-  save: true,                    // false in an embedded view: no Save, Reset, Promote
   exports: true,                 // false: no PNG, SVG, CSV, Excel
   fetch: (url, init) => fetch(url, init),   // an embed's own fetch, as drishti_pivot.js's options
   url: (path) => path
@@ -6518,7 +6499,7 @@ Every adapter implements the same small interface; `drishti_table-chart.js` neve
 
 ```js
 {
-  identity: 'panel:economy/gdp',      // the saved arrangement's key (section 5.9); null: not saved
+  identity: 'panel:economy/gdp',      // the settings' key (section 5.9); null: not kept
   title: 'GDP by year',                              // the table's title
   context: { kind: 'economy', id: 'ECON-ABW', asOf: '2026-10-20', knownAt: null },
   filters: 'STATUS = Live',                        // the table's own filters in words (drishti_colfilter.js, the search's where), or ''
@@ -6532,33 +6513,29 @@ Every adapter implements the same small interface; `drishti_table-chart.js` neve
   shown: 25,                                       // rows the table shows after its filters
   total: 1340,                                     // rows that exist (null: unknown; equal to shown: nothing more)
   approximate: false,                              // true for the dom adapter: figures as displayed (rounded)
-  can: { save: true, promote: true, openInBi: false, all: true },   // computed from the server's answers, never guessed
 
   rows(): Promise<{ fields, rows }>,               // the rows the table holds, raw, in the pivot engine's {fields, rows} shape
-  all(arrangement, signal): Promise<Answer>|null,  // chart all N (section 5.11); null when there is no server path
-  promote(settings): Promise<Proposal>|null,       // section 5.12.3
-  openInBi(settings): Promise<{ href }>|null       // section 5.12.4
+  all(arrangement, signal): Promise<Answer>|null   // chart all N (section 5.11); null when there is no server path
 }
 ```
 
-`Answer` is one of `{ records: {fields, rows, total, truncated} }` (the browser aggregates), `{ cube }` (the server aggregated: the pivot
-cube shape of `drishti_pivot-engine.js`, laid out from a `/api/pivot/query` answer) or `{ run }` (a BI run still running; the component shows the run card
-and listens on `/api/v1/bi/runs/events`).
+`Answer` is one of `{ records: {fields, rows, total, truncated} }` (the browser aggregates) or `{ cube }` (the server aggregated: the pivot
+cube shape of `drishti_pivot-engine.js`, laid out from a `/api/pivot/query` answer).
 
 #### 5.8.4 The adapters
 
 | Adapter | `rows()` | `all()` | Built by |
 |---|---|---|---|
-| `records` (Sutra table, ladder, drill level) | the rows the table holds after its column filters: `GET /api/pivot/records/{kind}/{id}/{panel}?for=chart`, cut to the table's `limit` and filtered by the same `drishti_colfilter.js` predicates the table applies (`CF.matches`) | the same records uncut (up to `max-records`), filters applied | `drishti_tables.js`, from the panel's `data-panel`, the view's `data-kind`/`data-id` and the table's filter state |
-| `search` (search results, pick lists) | the current page's rows from the search answer (`data-search-rows` JSON written by `search.html`, raw values of the kind's search columns) | `POST /api/pivot/search/{kind}` with `{q, rows: [x], columns: [split], values, filters}` | `drishti_tables.js`, from `search.html`'s `data-pivot-search` / `data-pivot-q`, or a new `data-chart-search` for kinds without `pivot:` |
+| `records` (a Sutra table, ladder or drill level whose Sutra says `pivot:`) | the panel's records (`GET /api/pivot/records/{kind}/{id}/{panel}`), cut to the rows the table shows | every record, up to `drishti.pivot.max-records` (50,000) | `drishti_tables.js`, from the panel's `data-panel`, the view's `data-kind`/`data-id` and the table's filter state |
+| `search` (search results, pick lists) | the shown rows' raw values (`data-chart-rows` written by `search.html`) | `POST /api/pivot/search/{kind}` with `{q, rows: [x], columns: [split], values, filters}`, when the kind's pack says `pivot:` | `drishti_tables.js` |
 | `history` | the days on the page, from the `.json` export | the whole range from the `.json` export (`max-days` ≤ 366) | `drishti_history-page.js` |
-| `bi` | the visual's last answer (`columns` with `type` and `masked`, `rows`) | a BI run (section 5.11.3) | `drishti_bi-report.js`, in the visual's action bar |
+| `bi` | the visual's last answer (`columns` with `type` and `masked`, `rows`) | none | `drishti_bi-report.js`, in the visual's action bar |
 | `dom` | the cells' text through `drishti_colfilter.js`'s classifier and `drishti_tables.js`'s value parser (`1.5m` → 1,500,000) | none | `drishti_tables.js` for any other table |
 
 #### 5.8.5 What the component does with them
 
 ```
-open(source) ──► rows() ──► classify + defaults (or the saved settings) ──► toArrangement(settings)
+open(source) ──► rows() ──► classify + defaults (or the kept settings) ──► toArrangement(settings)
                                                                               │
              cube = pivot-engine.cube(records, arrangement)  ◄────────────────┘   (or the server's cube from all())
                                                                               │
@@ -6575,9 +6552,9 @@ day cube). Scatter without aggregation skips the cube and reads the points direc
 
 `drishti-grid` draws the nested-pivot panels' grid and the Pivot screen's; the chart's option builder needs time axes, two value axes, combo,
 stacking, pie and scatter. Both use `drishti_charts.js`'s `tokens`, `palette`, `compact`, `axis` and `tooltip`, which `drishti_charts.js` exports on
-`window.Drishti.charts` (C1 adds them to its public object).
+`window.Drishti.charts`.
 
-### 5.9 The settings model and saved arrangements
+### 5.9 The settings model
 
 #### 5.9.1 The settings document
 
@@ -6600,31 +6577,14 @@ stacking, pie and scatter. Both use `drishti_charts.js`'s `tokens`, `palette`, `
 ```
 
 `normalise(settings, columns)` (pure) drops unknown keys, clamps numbers, removes series whose field is no longer offered or is masked,
-keeps at most 6 series, and returns `{settings, problems}`; a saved document with problems is not applied (section 5.7, rule 7). `scope`
-(`shown` or `all`) is saved so a chart saved over all rows reopens over all rows (with the cost said again for BI).
+keeps at most 6 series, and returns `{settings, problems}`; settings with problems are not applied (section 5.7, rule 7). `scope`
+(`shown` or `all`) is part of the settings.
 
-#### 5.9.2 Where a saved arrangement is kept
+#### 5.9.2 Where the settings are kept
 
-**The pivot's mechanism, a namespace of its own.** A new `SavedChartController` (`/api/v1/me/charts`) keeps one document per user and
-table identity in the `PreferenceStore`, namespace **`charts`**, as `SavedPivotController` keeps `pivots`:
-
-| Identity | Key | Checked on read (`current`) |
-|---|---|---|
-| `panel:<sutra>/<panel>` | `panel/<sutra>/<panel>` | the Sutra's latest version still has the panel and every field; the user may open its kind |
-| `search:<kind>` | `search/<kind>` | the user may open the kind; every field is a search column (or a `pivot:` field for `scope: all`) |
-| `history:<kind>/<shape>` | `history/<kind>/<shape>` | the user may open the kind; the fields are the history block's |
-| `bi:<report>/<page>/<visual>` | `bi/<report>/<page>/<visual>` | the user may read the report; every field is in the visual's answer |
-
-Why not the `pivots` namespace itself: `GET /api/v1/me/pivots` lists every key of the namespace and checks each as a pivot arrangement
-(`PivotSpec.arrangement(...).problems()`), and promotion reads the panel's key; chart documents there would be dropped as invalid pivots
-or, worse, promoted as one. What is reused is everything around it: `PreferenceStore`, the `current()` pattern, the console's 10-second
-per-user cache (`core/pivots.py` → a sibling `core/table_charts.py`), the user stamp on save, reset and promote (`core/user_stamps.py`),
-and replication: **`charts` is added to `StateSync.NAMESPACES`**, so a saved chart follows the user to another node after a failover
-(Drishti\*net N7).
-
-The console's routes mirror `routes/pivot_routes.py`: `GET/PUT/DELETE /api/chart/saved/{identity}` (identity URL-encoded,
-`panel/…`, `search/…`, `history/…`, `bi/…`), only the keys of section 5.9.1 passed on. An embedded view (`save: false`) neither reads nor
-writes them. Tables of the `dom` adapter are not saved (no stable identity); their settings live for the tab only.
+The dialog keeps the settings of a table, by the table's identity (`panel:<sutra>/<panel>`, `search:<kind>`, `history:<kind>/<shape>`,
+`bi:<report>/<page>/<visual>`), in the page's memory for the life of the tab; **Defaults** forgets them. Tables of the `dom` adapter have no
+stable identity, so their settings live for the dialog only. The server keeps nothing.
 
 ### 5.10 What it charts: rows, filters, masks
 
@@ -6644,14 +6604,14 @@ writes them. Tables of the `dom` adapter are not saved (no stable identity); the
 
 ### 5.11 Big tables: chart all N
 
-**Chart all N** is offered when `total > shown` and the adapter's `all()` is not null. The decision on the server path, per table type:
+**Chart all N** is offered when `total > shown` and the adapter's `all()` is not null. The server path, per table type:
 
 | Table | Server path | Why this one |
 |---|---|---|
-| Sutra table, ladder | **`POST /api/pivot/query`** on the panel's source `panel/<kind>/<panel>/<id>` (Chart all N: the pivot engine aggregates every row on the server) | A panel's rows are one document's, already computed for the view; the engine reads every row up to `drishti.pivot.max-records` (50,000) with the view's date and masks, refused in words over it. The shown rows are charted from the cells, as any table. |
-| Search results, pick lists | **`POST /api/pivot/search/{kind}`** (the cube) | The search pivot already aggregates every match of the business date on the server, masked, from columns, with its budget (`drishti.pivot.budget`, 20 s) and limits, across Drishti\*net shards through the search's scatter. A search is a terminal question, not a BI question, so it does not belong in BI runs. It answers the pivot's cube, which the component consumes as is. Offered only for kinds whose pack says `pivot:` (the pack owner's consent to server aggregation over the day) and only over its `pivot:` fields; otherwise **Chart all** is absent and the status line says *Charting every match needs the pack's `pivot:`*. |
-| BI table, matrix | **BI runs** (`POST /api/v1/bi/runs`, source `mq`) | BI_RUNS decides that every BI query goes through one bounded pipeline; a chart over every row of a BI table can be an ad-hoc heavy question (182 dates of trades). The run gives the estimate, the confirmation above the threshold, the inline wait, fairness, reuse by fingerprint and masks per runner. |
+| Sutra table, ladder whose Sutra says `pivot:` | **`POST /api/pivot/query`** on the panel's source `panel/<kind>/<panel>/<id>` (the pivot engine aggregates every row on the server) | A panel's rows are one document's, already computed for the view; the engine reads every row up to `drishti.pivot.max-records` (50,000) with the view's date and masks, refused in words over it. The shown rows are charted from the cells, as any table. |
+| Search results, pick lists | **`POST /api/pivot/search/{kind}`** (the cube) | The search pivot aggregates every match of the business date on the server, masked, from columns, with its budget (`drishti.pivot.budget`, 20 s) and limits, across Drishti\*net shards through the search's scatter. It answers the pivot's cube, which the component consumes as is. Offered only for kinds whose pack says `pivot:` (the pack owner's consent to server aggregation over the day) and only over its `pivot:` fields; otherwise **Chart all** is absent. |
 | History | **`GET /export/history/{kind}/{id}.json?{range}`** (the rows; the browser aggregates) | A range is at most `max-days` (366) rows: small, already served whole, masked. |
+| BI table, matrix; any other table | none | The shown rows are always chartable. |
 
 #### 5.11.1 Records (Sutra tables)
 
@@ -6665,21 +6625,7 @@ top: {<x>: {n, by}, <split>: {n: 11, by}}}`. Top N and *Others* are the engine's
 makes the rest one *Others* member whose every figure is computed from its own rows (an average included), so nothing is merged in the
 browser. A date X charted over every match goes by day.
 
-#### 5.11.3 BI runs
-
-The component builds an MQ from the visual's own question (the model, the page's slicers, filters, parameters and as-of from
-`stateFor(spec)`, the visual's filters), replacing its `select` by `{ by: [x, split], measures: [...] }`: a Y that is a **measure** is
-computed by the engine at the chart's grain (its aggregation menu reads *the measure's own*, since re-aggregating a ratio is wrong); a Y
-that is a **field** gets the chosen aggregation as a local measure. It submits `{source: {type: "mq", mq}, options: {interaction: false,
-supersedes: "<report>/<page>/<visual>/chart", title: "Chart of … from <visual>"}}`:
-
-* done within the inline wait: drawn at once;
-* `409 DRS-9082` (confirm above the threshold): the popup shows the estimate and **Run it** / **Not now**;
-* longer: the run card; the run appears in the Runs tab with its title; opening its result opens the report with the chart popup on it
-  (`?run=…&chart=1`);
-* a time series too long for `chart-rows` (500) is asked by period as BI does (*by week*), and the X bucket shows it.
-
-### 5.12 Actions: export, save, promote, open in BI
+### 5.12 Actions: export
 
 #### 5.12.1 Export
 
@@ -6687,79 +6633,11 @@ supersedes: "<report>/<page>/<visual>/chart", title: "Chart of … from <visual>
 |---|---|---|
 | **PNG** | ECharts `getDataURL({type: 'png', pixelRatio: 2, backgroundColor: --d-surface})` from a short-lived canvas-renderer instance of the same option (the dialog draws with SVG, as the pivot does) | `<table>-chart-<date>.png` |
 | **SVG** | `getDataURL({type: 'svg'})` of the SVG instance; the theme's colours are written in, so the file stands alone | `<table>-chart-<date>.svg` |
-| **CSV**, **Excel** | `POST /export/grid.csv` / `/export/grid.xlsx` with `{name, header, rows}`: X, then one column per drawn series (split values become columns), *Others* as a row; formula-safe; numbers as numbers | the existing `filename(name, date)` |
+| **CSV**, **Excel**, **JSONL** | `POST /export/grid.csv` / `/export/grid.xlsx` with `{name, header, rows}`: X, then one column per drawn series (split values become columns), *Others* as a row; formula-safe; numbers as numbers | the existing `filename(name, date)` |
 
 Downloads are a `Blob` and a temporary link for PNG and SVG (no server round trip), and a form post for CSV and Excel, as the pivot screen's export
 does. Exports are of the chart's **aggregated data as drawn** (masked values left out, Top N applied). `exports: false` (an embedded view)
 hides them.
-
-#### 5.12.2 Save, Reset
-
-**Save** keeps the settings for the table's identity (section 5.9); **Reset** deletes them and redraws the defaults. Both write the user
-stamp, so every console worker and every node sees them at once. Announced: *Chart saved: it opens like this next time*.
-
-#### 5.12.3 Promote to Sutra (authors, Sutra tables only)
-
-Offered when the console's `promote` power for pivots is true (an author, with Studio saving on: `core/pivots.py` `promote`) and the table
-is a Sutra panel. Like pivot promotion it proposes the Sutra's **next version** through review (`SutraGovernance`), with the changes in
-words and the diff (`core/sutra_diff.py`), or, with review off, publishes it.
-
-**The mapping: always a new panel kind `chart`.** The existing kinds cannot hold the settings (`line` and `hbar` draw one series, `area`
-has no split, none has grouped or stacked bars, a combo, a second axis or Top N). Mapping to them would lose settings silently, so the
-promotion writes one new kind that takes the settings model as its options:
-
-```yaml
-  - id: cashflows-chart                    # <table id>-chart, -chart-2 … when taken
-    kind: chart
-    title: "Cash flows by month"
-    span: 12                               # the table's span
-    rows: $.CASH_FLOWS                     # the table's own rows expression, so the chart reads what the table reads
-    filter: "STATUS == 'Live'"             # the column filters at the time of promotion, as an expression (asked in the dialog)
-    type: combo
-    x: { field: PAY_DATE, bucket: month }
-    series:
-      - { field: AMOUNT, agg: sum, axis: left,  type: bar }
-      - { field: PV,     agg: sum, axis: right, type: line, label: "PV (USD)" }
-    sort: { by: x }
-```
-
-Fields are the table's column binds (the promotion resolves each chart field to the column's `bind`). The server's `ChartBinder`
-aggregates with the engine's `PivotCube` (the search pivot's), so a panel's numbers equal the popup's; `drishti_charts.js` draws `kind: chart`
-with the engine's option builder (`drishti_table-chart-engine.js` loaded by `panels.html` for that kind). The panel kind gets its schema entry,
-problem codes, `RACHANA_REFERENCE.md` entry, a **Data** table and CSV like every chart panel. `SutraChartEditor` (beside
-`SutraPivotEditor`) inserts the panel after the table and keeps the table.
-
-Endpoints: `GET/POST /api/chart/saved/panel/{sutra}/{panel}/promotion` (console) → `/api/v1/me/charts/panel/{sutra}/{panel}/promotion`
-(server), the same shapes as the pivot's (`fromVersion`, `version`, `review`, `changes`, `diff`; the POST answers a proposal with its
-`href: /approvals/sutra/<id>`).
-
-#### 5.12.4 Open in BI
-
-Offered to users with BI author powers when the table maps to a BI model:
-
-| Table | Opens |
-|---|---|
-| BI table or matrix | a draft of the report (as the designer's *Edit*) with a **new visual** after the table, selected in the designer: `/bi/design/<draft>?visual=<id>` |
-| Search results of a kind a BI dataset serves (the pack's dataset whose table carries the kind) | a new draft report on that dataset, one page, the visual, the search's `where` as page filters when each term maps to a field; otherwise not offered |
-| Sutra tables, history, `dom` tables | not offered: their rows are a document's nested fields or one entity over time, not a model's table |
-
-The mapping to BI visual types (bi/TABLES_AND_MODELS.md › Reports: the YAML, the visuals and how they behave, section 5.3):
-
-| Chart | BI visual | Wells and format |
-|---|---|---|
-| line | `line` | `axis` = X (a date with its bucket: `PAY_DATE.month`), `values` = the series, `legend` = split |
-| bar, grouped | `column` | as line |
-| bar, stacked / 100% | `column` | `format: { stacked: true }` / `percent: true` |
-| bar with long text labels | `bar` | as line |
-| area | `area` | as line |
-| pie / donut | `pie` / `donut` | `axis` = X, `values` = the one series |
-| scatter | `scatter` | `details` = X, `x` and `y` measures, `size` |
-| combo | `combo` | `axis` = X; series on the **left** as `values` (columns), on the **right** as `secondary` (lines) |
-
-BI's `combo` draws every `values` measure as columns on the first axis and every `secondary` as lines on the second. A chart whose combo
-puts a line on the left or a bar on the right cannot be mapped as is: the dialog says *In BI, bars use the left axis and lines the right:
-PV moves to the right axis*, and goes on only when confirmed. Top N becomes the visual's `top` filter; Others has no BI equivalent and is
-dropped with a note. A field Y with an aggregation becomes a local measure (`sum(AMOUNT)`); a measure Y stays the measure.
 
 ### 5.13 Keys
 
@@ -6769,7 +6647,7 @@ dropped with a note. A field Y with an aggregation becomes a local measure (`sum
 |---|---|---|
 | A focused table enhanced by `drishti_tables.js` (panels, search results, pick lists, admin lists) | **K** (either case) | the table's keydown handles arrows, PgUp/PgDn, Home/End and Enter only; Alt+Shift+X is the root's; Z is `drishti_zoom.js` on the panel |
 | The history page | **Shift+K** | `drishti_history-page.js` binds lowercase `k` to *previous day* (with `j`); `K` (Shift) is unbound; the key line and the `?` card list it |
-| A BI report, focus inside a table or matrix visual | **K** | `drishti_bi-report-board.js` binds K (either case) at document level to **kiosk** when the report has pages. The visual's handler runs first (bubbling), opens the chart and calls `preventDefault()`; the kiosk handler gains `if (e.defaultPrevented) return;`. K elsewhere on the report still toggles kiosk |
+| A BI report, focus inside a table or matrix visual | **K** | `drishti_bi-report-board.js` binds K (either case) at document level to **kiosk** when the report has pages. The visual's handler runs first (bubbling), opens the chart and calls `preventDefault()`; the kiosk handler returns when `e.defaultPrevented`. K elsewhere on the report still toggles kiosk |
 | The pivot screen | none | it charts a selection itself (`G`); R, C, V, F are its zone keys |
 | While typing in a field | none | ignored, as every key handler here does |
 
@@ -6784,7 +6662,6 @@ dropped with a note. A field Y with an aggregation becomes a local measure (`sum
 | ↑ ↓ on the chart | moves between series at the same X |
 | T | View as table / back to the chart |
 | A | Chart all N (when offered; the cost said first) |
-| S | Save (when offered) |
 | E | the export menu |
 | ? | the popup's key card |
 
@@ -6795,7 +6672,7 @@ dropped with a note. A field Y with an aggregation becomes a local measure (`sum
   `muted`; negative bars in a single-series bar chart may use `neg` (`tone: sign`, as `hbar`). More than 8 series reuse the palette with a
   dash pattern (lines) or a decal (bars, ECharts `aria.decal`), so colour is never the only difference. A theme change redraws the chart
   (the same listener `drishti_charts.js` uses).
-* **Contrast (`test_contrast.py`):** a new test asserts, in all ten themes, that every palette token and `faint` reach 3:1 against
+* **Contrast (`test_table_chart.py`):** a test asserts, in all twelve themes, that every palette token and `faint` reach 3:1 against
   `surface` (non-text graphics), that axis label tokens reach 4.5:1, and that adjacent palette entries differ by at least a minimum
   ΔE so two neighbouring series are told apart.
 * **Keyboard:** every setting is a native control; the chart is focusable with point navigation (section 5.13); nothing needs a pointer.
@@ -6827,177 +6704,34 @@ dropped with a note. A field Y with an aggregation becomes a local measure (`sum
 | **Identifiers** (trade ids, linked columns) | never a default Y; as X they are categories (and a point opens the entity on Enter, as `drishti_charts.js` opens a linked point). |
 | **A live table that ticks** | the chart is a snapshot when opened; *Updated rows: Refresh* appears when the table changes underneath (a live patch event on the panel); no auto-redraw while a person is reading. |
 | **The table changes while the popup is open** (filters changed in another pane) | the popup keeps its rows until **Refresh**. |
-| **A saved chart naming a removed or masked column** | not applied; the defaults are used with a note; the saved document is kept until saved again or reset. |
 | **A server path that fails** | the pivot's problem text (`{code, detail}`) in the status line, the shown-rows chart kept. |
 
 ### 5.16 Endpoints
 
-All but the last two are reuses or small extensions; nothing new aggregates.
+The dialog uses endpoints that exist for other features; nothing new aggregates.
 
-| Method | Path (console → server) | New or changed | Notes |
-|---|---|---|---|
-| `GET` | `/api/pivot/records/{kind}/{id}/{panel}?for=chart` → `/api/v1/views/{kind}/{id}/panels/{panel}/records?for=chart` | **changed** | `for=chart` gives every **column** of a table, ladder or drill level (not only the `pivot:` fields), for any table panel, with each field's `fmt`, `type`, `masked`, `id`/`kind`. `PivotBinder.records` gets the fields from `p.columns()` (each column's `bind`, label and format) when the panel has no `pivot:` or `for=chart`. Refused with a planned code (*not a table*) for other kinds; `drishti.pivot.enabled: false` will not switch charts off (a planned charts switch will). |
-| `POST` | `/api/pivot/search/{kind}` | reused | as is; the chart sends one or two values per series (section 5.11.2) |
-| `GET` | `/export/history/{kind}/{id}.json` | reused | as is |
-| `POST` | `/api/v1/bi/runs` | reused | BI_RUNS 14.2, `source.type: mq` |
-| `POST` | `/export/grid.csv`, `/export/grid.xlsx` | reused | as is |
-| `GET/PUT/DELETE` | `/api/chart/saved/{scope}/{…}` → `/api/v1/me/charts/{scope}/{…}` | **new** | section 5.9.2; `GET /api/v1/me/charts` lists the user's valid ones (for `drishti.py`) |
-| `GET/POST` | `/api/chart/saved/panel/{sutra}/{panel}/promotion` → `/api/v1/me/charts/panel/{sutra}/{panel}/promotion` | **new** | section 5.12.3 |
-| `POST` | `/api/chart/open-in-bi` → `/api/v1/bi/drafts/from-chart` | **new** | `{source: "bi"|"search", report?, page?, visual?, kind?, q?, settings}` → `201 {draft, visual, href, notes}` |
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/pivot/records/{kind}/{id}/{panel}` → `/api/v1/views/{kind}/{id}/panels/{panel}/records` | the raw records of a panel whose Sutra says `pivot:`, with the view's date and masks |
+| `POST` | `/api/pivot/query` | the pivot engine over a source (a panel's rows for **Chart all N**) |
+| `POST` | `/api/pivot/search/{kind}` | the search pivot, one or two values per series (section 5.11.2) |
+| `GET` | `/export/history/{kind}/{id}.json` | the history rows |
+| `POST` | `/export/grid.csv`, `/export/grid.xlsx` | the chart's data as CSV or Excel |
 
-Error codes (planned, none in `ErrorCode` yet; numbers to be taken at C2): not a table; a chart field is masked or unknown; open in BI:
-no dataset serves the kind; promotion: the panel is not a table.
+### 5.17 Limits
 
-### 5.17 Settings
+The limits are constants of `drishti_table-chart-engine.js`: `max-points` 500 (points on a time axis before auto-bucketing), `category-max` 30
+(text X values before the default Top 20 and *Others*), `split-max` 12 (series a split may make: 11 and *Others*), `pie-slices` 12,
+`scatter-points` 5000 and `series-max` 6. Rows are bounded by `drishti.pivot.max-records` (50,000), the search pivot's limits and its budget.
 
-Server, `application.yaml` (planned with C2; not built, nothing reads these yet; the console's limits are constants in
-`drishti_table-chart-engine.js` today):
+### 5.18 Scope
 
-```yaml
-drishti:
-  charts:
-    enabled: true                 # false hides every Chart icon (the console reads it from /api/v1/settings)
-    max-points: 500               # points on a time axis before auto-bucketing
-    category-max: 30              # text X values before the default Top 20 + Others
-    split-max: 12                 # series a Split may make (11 and Others)
-    pie-slices: 12
-    scatter-points: 5000
-    series-max: 6
-```
+1. **Chart all N on searches without `pivot:`** is not offered: the pack owner's opt-in stays, and the rows on screen are always chartable.
+2. **Open in BI** is not offered for Sutra tables.
+3. **Live tables:** the chart is a snapshot, with *Refresh*.
+4. **`dom` tables** (admin lists) have no saved settings.
 
-Rows are bounded by the existing `drishti.pivot.max-records` (50,000), the search pivot's limits and BI runs' admission; no second cap.
-
-### 5.18 Build steps C1..C10
-
-One console builder and one server builder (two at most, as the release's other items need theirs); targeted tests between steps.
-
-| Step | Lane | What | Done when |
-|---|---|---|---|
-| **C1** | console | `drishti_table-chart-engine.js`: classify, defaults, normalise, `toArrangement`, `series` (Top N, Others, buckets, sort, percent, abs), the summary, the export grid, the option builder; `drishti_charts.js` exports `tokens`, `palette`, `compact`, `axis`, `tooltip` | unit tests of section 5.19.1 pass under node |
-| **C2** | server | `for=chart` on the records endpoint (`PivotBinder` fields from columns, `type`/`masked` per field), planned `drishti.charts.*` properties (none was built yet), error codes | `ViewApiTest`/`PivotApiTest` cases: a non-pivot table's records; masked field flagged; a non-table refused |
-| **C3** | console | `drishti_table-chart.js` (the dialog, settings, ECharts, keys, live region, View as table, PNG/SVG/CSV/Excel) and `drishti_table-chart.css`; the `dom` and `records` adapters; the icon and K in `drishti_tables.js` (lazy load) | a Sutra table charts its shown rows and all rows; keys work; phone layout |
-| **C4** | server | `SavedChartController` (`/api/v1/me/charts`, namespace `charts`), `charts` in `StateSync.NAMESPACES` | save, read back, invalidated by a Sutra change, replicated to a peer (`NetStateSyncTest`) |
-| **C5** | console | `routes/chart_routes.py` (saved, promotion, open in BI), `core/table_charts.py` (cache, user stamps); Save / Reset in the dialog | `test_table_chart.py` route cases |
-| **C6** | console | the `search` adapter (`search.html` writes the page's raw rows as `data-search-rows`; chart all via the search pivot) and the `history` adapter (`drishti_history-page.js`, Shift+K, the key line and card) | search and history charts in the browser test |
-| **C7** | console | the `bi` adapter: the icon in `drishti_bi-report.js`'s action bar for table, matrix and rows-behind, K with `preventDefault` and the kiosk guard in `drishti_bi-report-board.js`, chart all through BI runs (the run card inside the popup) | BI table charts inline and as a run |
-| **C8** | server | the `chart` panel kind: schema, `ChartBinder` over `PivotCube`, problem codes; `SutraChartEditor` and the promotion endpoints | a promoted Sutra draws the same numbers as the popup (`ChartPanelTest`) |
-| **C9** | both | Open in BI: `/api/v1/bi/drafts/from-chart` (BI table → draft with a visual; search kind → a new draft on its dataset), the mapping of 12.4 with its notes | the designer opens with the visual selected; the combo axis note shown |
-| **C10** | console | the browser test across table types and ten themes, the mask test, `test_contrast` additions, docs (section 5.20), help card, tutorial section | section 5.19 green; docs tests green |
-
-### 5.19 Tests
-
-#### 5.19.1 Unit (node, `test_table_chart_engine.py`, the engine's answer stood in; the figures themselves in `PivotApiTest` and `RowsProviderTest`)
-
-* **Classify:** ISO dates, date-times, numbers, numbers as text, mixed columns at 89% and 91%, all blank, masked.
-* **Defaults:** date + number → line by date; text + number → bar; two numbers → scatter; no number → count; ids never Y; masked never
-  chosen; a saved document with a removed field → defaults with the note.
-* **Figures** (the engine's cube, stood in): sum, avg, count, min, max per X with repeated X; blanks; split into series; the
-  numbers equal the server's `PivotCube` for the same rows (the existing `test_client_engine_writes_numeric_keys_as_the_server_does`
-  pattern, extended to aggregates).
-* **Top N and Others** (the engine's, stood in): the largest N by the sorted series, ties in X order; *Others* one member with its own
-  figures (an average from its own rows); Others off leaves the rest out and says so; a pie capped at 12 (11 and Others); a split at 12.
-* **Buckets:** day to week, month, quarter, year; auto at 500 points; gaps `connect` and `break` against a Monday–Friday calendar.
-* **Pie refusal:** negative values refused with the message; `abs` accepted; zeros left out.
-* **Normalise:** unknown keys dropped, 7 series cut to 6, bad enums replaced, `v` checked.
-* **Summary text:** a bar, a time line with trend, a single row, an empty chart.
-* **Option builder:** two axes when a series is on the right; stacked and 100%; combo types; no literal colour in the option (every
-  colour is one of the tokens passed in).
-
-#### 5.19.2 Server
-
-* `PivotApiTest` / `ViewApiTest`: `for=chart` on a table without `pivot:`; columns, formats, `masked`; a drill level; truncation at
-  `max-records`.
-* `SavedChartApiTest`: per user and identity; `current()` drops a document whose field is gone; another user cannot read it; replicated
-  by `StateSync` to a second node.
-* `ChartPanelTest`: the `chart` kind's numbers equal `PivotCube` and the popup's for the same rows; masks; problem codes.
-* `ChartPromotionTest`: the diff, review on and off, the panel inserted after the table with a unique id.
-* `OpenInBiTest`: BI table → draft visual of the right type and wells for every row of the 12.4 table; search kind without a dataset →
-  the planned *no dataset* code.
-
-#### 5.19.3 Browser (`test_table_chart_browser.py`, one test process, 10K trades at most)
-
-For each table type: a Sutra table, a ladder, a drill level, search results, a pick list, the history page (document and market
-shapes), a BI table, a BI matrix and a BI chart shown as a table:
-
-1. the icon is in the heading; K (Shift+K on history) opens the popup with the defaults drawn (the SVG has the expected number of
-   bars or points);
-2. changing type, X, a second series on the right axis, Split and Top N redraws; the summary updates;
-3. **Chart all N** where offered: a Sutra table with `limit: 25` over 1,340 rows draws 1,340 rows' totals; a search with `pivot:` sends
-   one `/api/pivot/search` request; a BI table submits one run (inline with the small lake; a run card with a forced `inline-wait: 0`);
-4. Save, reload, the chart reopens as saved; Reset forgets it; a second console worker shows it at once;
-5. PNG, SVG, CSV and Excel download, and the CSV equals the drawn data;
-6. Esc closes and the focus is back on the icon; a zoomed panel stays zoomed;
-7. **phone** (390 × 844): full screen, the sheets open and close, no horizontal scroll;
-8. **ten themes:** the popup in every theme passes the contrast checks and has no literal colour (the computed fill of each series is a
-   token value);
-9. keyboard only: open, change every setting, navigate points, export, close, without a pointer;
-10. on a BI report with pages, K on a table visual opens the chart and K elsewhere still toggles kiosk.
-
-#### 5.19.4 Masks (`test_table_chart_masks_browser.py` and server cases)
-
-A user whose role masks `GDP_USD_BN` and a row-level rule on one region:
-
-* `GDP_USD_BN` is greyed in every picker and cannot be chosen by key or by a crafted saved document (the server's `current()` and the console's
-  `normalise` both refuse it);
-* a chart over a partly masked column leaves the masked rows out and says how many; totals, percentages and *Others* exclude them;
-* Chart all N through records, the search pivot and BI runs never returns the masked values (asserted on the wire, not only on screen);
-* the CSV and Excel exports carry nothing the screen does not;
-* a chart saved by a user who may see `GDP_USD_BN` and opened by one who may not: not applied, defaults used.
-
-### 5.20 Docs to update when it is built
-
-| Doc | What |
-|---|---|
-| [USER_GUIDE.md](USER_GUIDE.md) | a new section *Chart any table* (the icon and K, types, X, series, split, sort and Top N, chart all N, masks, save, export, keys, phone), linked from the table and Pivot sections and the history section |
-| [PIVOT.md](bi/PIVOT.md) | charting a BI table, chart all N as a run, Open in BI and the combo axis rule, K beside kiosk |
-| [Panels: the twenty-two kinds, and developing a new one](#panels-the-twenty-two-kinds-and-developing-a-new-one) | the Chart icon on tables (*How a panel behaves*), `chart: false` on a table, and the new `chart` panel kind with its options, states and CSV |
-| this document, [BUILD_GUIDE.md](BUILD_GUIDE.md#11-what-a-sutra-is-and-when-one-applies) | the `chart` kind's options; promotion from the popup |
-| `config/help.yaml` | the context help card `table-chart: user-guide#chart-any-table`, and the popup's `?` links it |
-| [Tutorial 1, Part E](../tutorials/05-an-entity-over-time.md) and the tables tutorial | a section *Chart it* with UI, keys and the resulting YAML of a promoted chart panel, with screenshots (desktop and phone) |
-| [CONFIGURATION.md](../admin/CONFIGURATION.md) | the planned `drishti.charts.*` (with C2; none was built yet) |
-| [API_REFERENCE.md](API_REFERENCE.md) | `for=chart`, `/api/v1/me/charts`, `bi/drafts/from-chart` |
-| [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) N7 | `charts` among the replicated namespaces |
-| this document | implementation notes; status to *built* |
-| CHANGELOG, RELEASE_NOTES | the release's entries |
-
-### 5.21 What the real code changed
-
-Reading the code on `develop` changed the agreed outline in these places:
-
-1. **Tables do not carry raw values.** `panels.html` renders display text (`1.5m`) with only a `numeric` flag per column, so "chart what the
-   table holds" cannot read the DOM without drawing rounded numbers. The design reads raw rows from the server (the records endpoint for
-   panels, the search answer, the BI answer, the history JSON) and keeps DOM parsing only for tables with no raw source, labelled
-   *approximate*.
-2. **The records endpoint is pivot-only.** `PivotBinder.records` throws for a panel without `pivot:` and returns only the pivot's fields.
-   Charting *any* table needs `for=chart` with the table's columns (C2); this is the one server change on the read path.
-3. **The search pivot is opt-in per pack.** `SearchPivotController` serves only kinds whose pack says `pivot:` and only their fields, a
-   pack owner's consent to day-wide aggregation. Chart all N on a search follows that consent rather than bypassing it; the shown page is
-   always chartable.
-4. **K is taken in two places.** `drishti_history-page.js` uses lowercase `k` for *previous day* (so history gets **Shift+K**), and
-   `drishti_bi-report-board.js` uses K for kiosk at document level (so the BI table's handler takes K first with `preventDefault` and the kiosk
-   handler learns to respect it).
-5. **No Sutra chart kind can hold the settings.** `line`, `area`, `hbar` and `scatter` draw one series or fixed bands; Promote therefore
-   adds one new `chart` kind instead of a lossy mapping.
-6. **BI's combo is set: columns left, lines right.** The per-series axis of the popup cannot always map; Open in BI says what moves.
-7. **The pivot's saved-arrangement namespace cannot be shared.** `SavedPivotController` lists and validates every key of `pivots` as a
-   pivot arrangement and promotes from it; charts get the same mechanism under `charts`, and `StateSync.NAMESPACES` must list it or a
-   saved chart would not follow the user across nodes.
-8. **The chart's option builder is its own** (time axes, two value axes, combo, stacking, pie and scatter); the Pivot screen draws its
-   charts from the engine's answer.
-9. **A BI measure must not be re-aggregated.** A BI table's measure column (a ratio, an average) summed again by X would be wrong; the BI
-   path asks the engine for the measure at the chart's grain, and only fields get an aggregation menu.
-
-### 5.22 Decisions on the open questions (product owner, 2026-10-20)
-
-1. **Chart all N on searches without `pivot:`:** not offered. The pack owner's opt-in stays; the rows on screen are always chartable.
-2. **Open in BI for Sutra tables:** not offered.
-3. **Live tables:** a snapshot with *Refresh*.
-4. **Saved charts for `dom` tables** (admin lists): not saved.
-5. **Saved charts per table:** one per table; named charts may come later.
-
-### 5.23 C1: `drishti_table-chart-engine.js`
-
-Coding the engine settled these points:
+### 5.19 `drishti_table-chart-engine.js`: engine behaviour
 
 * **Count of rows needs a column.** A value must name a field the engine is sent, so *Rows* cannot be
   `{field: null, agg: count}` beside other values. `prepare` adds a derived `·rows` column (1 per kept row) and counts it, so a count is
@@ -7009,12 +6743,11 @@ Coding the engine settled these points:
   `sum` for every other type.
 * **The summary's numbers use `drishti_pivot-engine.js` `format(v, 'compact')`** (`−300k`, `4.1m`), not the section 5.14 example's `−0.3m`.
 * **Bad enums are fixes, not problems.** `normalise` returns `{settings, problems, fixes}`: only a removed or masked field (or another
-  `v`) is a problem that sets a saved document aside; a bad `type` or `agg` is replaced and listed in `fixes`.
+  `v`) is a problem that sets the settings aside; a bad `type` or `agg` is replaced and listed in `fixes`.
 
-### 5.24 The console wiring (C3, C6, C7)
+### 5.20 The console wiring
 
-Built in the console; the server steps (C2, C4, C5, C8, C9) are still to come, and the dialog leaves
-their buttons out (section 5.5.1: absent, not disabled) until they are.
+The wiring is in the console. The dialog has no Save, Promote or Open in BI button (section 5.5.1: absent, not disabled).
 
 | File | What | Lines |
 |---|---|---|
@@ -7027,12 +6760,12 @@ their buttons out (section 5.5.1: absent, not disabled) until they are.
 | `drishti_bi-report.js`, `drishti_bi-report-board.js` | a **Chart** button (`data-act="chart"`) on table and matrix visuals and on any visual shown as a table or as its rows; `K` on the focused visual with `preventDefault`, and the kiosk's `K` stands aside when `defaultPrevented` | |
 | `drishti_charts.js` | exports `tokens`, `palette`, `compact` and `axis` on `window.Drishti.charts` | |
 
-What building it settled:
+What the wiring does:
 
 * **Fields are named as the table heads them.** The engine's summary, legend and axis names use a column's *name*; the search's
   paths (`amount`) and a records answer's field names (`gdp`) would read as code, so the search and records adapters name each field
   by its label (made unique) and keep the path for the search pivot (`asPivot`). Records rows are positional, so only names change.
-* **Records only where the server already gives them.** Without C2 the records endpoint answers only for panels whose Sutra says
+* **Records only where the server gives them.** The records endpoint answers only for panels whose Sutra says
   `pivot:`, and only the pivot's fields: those tables (the panel holds a `[data-pivot-panel]` host) chart their raw records, cut to
   the rows the table shows, and **Chart all N** charts every record. While the reader has a filter on, the cells are charted instead
   (the filters are on the cells), with *figures as displayed*. Every other table uses the `dom` adapter.
@@ -7045,15 +6778,15 @@ What building it settled:
   axis it collided with a right axis's labels.
 * **Keys inside the dialog stop there** (`stopPropagation`): the history page's `Esc` (back to today's view), the zoom's `Z` and the
   kiosk's `K` never see them. `Esc` is the dialog's own cancel.
-* **Settings are kept per table identity for the tab's life** (in memory); **Defaults** forgets them. Saving (C4, C5) adds Save and Reset.
+* **Settings are kept per table identity for the tab's life** (in memory); **Defaults** forgets them. The server keeps no chart settings.
 * **Nothing to chart is said in the dialog, not on the button.** Knowing that every column is hidden or an identifier needs the rows,
   which the button does not read until it is pressed (the scripts load lazily); the dialog then says *Nothing to chart: …* and why.
-* **Embedded views** (`<drishti-view>`) have no chart button yet: the lazy loading reads the console's own `/static` paths.
-* **Not wired yet:** a Sutra `pivot` table with `by: [a, b]` (a tree table, `data-plain`, drawn by `drishti_tree-rows.js`) and the pivot screen's
-  own grid (which keeps its own chart menu) have no chart button.
+* **Embedded views** (`<drishti-view>`) have no chart button: the lazy loading reads the console's own `/static` paths.
+* **No chart button:** a Sutra `pivot` table with `by: [a, b]` (a tree table, `data-plain`, drawn by `drishti_tree-rows.js`) and the pivot screen's
+  own grid (which keeps its own chart menu).
 
 Tests: `tests/test_table_chart.py` (the raw rows of search and history pages, masks kept, the button and keys on those pages, the help
-address, the lazy loading, the BI K beside kiosk, the palette's contrast in all ten themes) and `tests/test_table_chart_browser.py`
+address, the lazy loading, the BI K beside kiosk, the palette's contrast in all twelve themes) and `tests/test_table_chart_browser.py`
 (Chromium against a stand-in server with synthetic data, `tests/table_chart_backend.py`: the button and K on a view's table, the type
 switcher, X, split, a second series on the right axis, Top N with Others, a masked column greyed and refused even when forced, a search
 charting raw values and Chart all through the pivot engine, a table that offers Pivot charted through the engine, Shift+K on history, View as
@@ -7062,8 +6795,7 @@ tokens only). Pictures: `tests/table_chart_shots.py` makes `docs/guides/img/tabl
 
 ## About this page: the design of context help
 
-Status: built (steps 1 to 9; each step's implementation note under Build plan says where the build differs from this design, and
-the build is right where they differ). Owner: the
+Owner: the
 view pipeline, the pack format, the console's help centre and view page, the Build workbench.
 
 ### Goals
@@ -7082,9 +6814,9 @@ view pipeline, the pack format, the console's help centre and view page, the Bui
 #### Page level: the drawer
 
 `?` (anywhere on a view where focus is not in a text field) or `F1` on a view opens the drawer on the right. `F1` pressed
-again inside the drawer, or the *Full guide* link, goes to the screen guide exactly as today.
+again inside the drawer, or the *Full guide* link, goes to the screen guide.
 
-The drawer is shared with Discussion ([ARCHITECTURE.md §31](../architecture/ARCHITECTURE.md#31-collaboration-write-back-and-approvals), step 6): it has two tabs, *About* and *Discussion*. `?` and `F1`
+The drawer is shared with Discussion ([ARCHITECTURE.md §31](../architecture/ARCHITECTURE.md#31-collaboration-write-back-and-approvals)): it has two tabs, *About* and *Discussion*. `?` and `F1`
 always open (or switch to) *About*; `Alt+N` opens *Discussion*. `F1` again is the guide only when *About* is the tab showing.
 
 ```
@@ -7129,8 +6861,7 @@ missing in this document." · "1 field hidden for your role: *Debt / GDP*." · "
 The existing `a.pnl-help` link (`_macros/panels.html`) becomes a button that opens a small popover (not the drawer)
 with: the panel's description, the glossary entries for the fields this panel shows, why it is empty / inferred /
 denied if so, and two links: *About this page* (opens the drawer scrolled to the panel) and *The <kind> panel*
-(`/help/rachana-reference#<kind>`, today's target, so the existing link check keeps passing). With JavaScript off it stays
-today's link.
+(`/help/rachana-reference#<kind>`). With JavaScript off it stays a plain link.
 
 #### Field level
 
@@ -7144,21 +6875,21 @@ does not grow.
 
 | Key | Where | Does |
 |---|---|---|
-| `?` | view, workspace pane, workbench preview | toggle the drawer (no global `?` binding exists today; `drishti_command.js` listens for `/`, so `Shift+/` does not clash) |
-| `F1` | view | open the drawer; in the drawer, go to the screen guide (today's behaviour) |
+| `?` | view, workspace pane, workbench preview | toggle the drawer (there is no global `?` binding; `drishti_command.js` listens for `/`, so `Shift+/` does not clash) |
+| `F1` | view | open the drawer; in the drawer, go to the screen guide |
 | `F1` | every other screen | unchanged: `/help/context/{screen}` |
 | `Esc` | drawer, popover | close and return focus to the opener |
 | `Alt+?` | view | focus the *Ask* box when it is on |
 
-**Decision 1: `F1` on views.** A Sutra may bind `F1` (`RachanaSchema.KEYS` accepts F1–F12) and `drishti_view.js` would then fight
-`drishti_app.js` for it. No shipped Sutra binds `F1`. Recommendation: `F1` on a view opens the drawer; a Sutra that binds `F1`
+**`F1` on views.** A Sutra may bind `F1` (`RachanaSchema.KEYS` accepts F1–F12) and `drishti_view.js` would then fight
+`drishti_app.js` for it. No shipped Sutra binds `F1`. `F1` on a view opens the drawer; a Sutra that binds `F1`
 gets a load warning `DRS-2045` and its binding wins on that view (the drawer stays on `?`).
 
 #### Phone, themes, accessibility
 
 - At `max-width: 640px` the drawer is a bottom sheet (full width, 85vh, drag handle, swipe down closes) like the `.raw`
   drawer's full-width rule (`drishti_terminal.css`). Field tooltips become tap-to-open popovers; the panel `?` stays.
-- Colours only from `drishti_tokens.css` (`--d-*`), so all seven themes work; `tests/test_contrast.py` gains the drawer tokens.
+- Colours only from `drishti_tokens.css` (`--d-*`), so every theme works; `test_contrast.py` covers the drawer tokens.
 - The drawer is `role="dialog" aria-modal="false" aria-labelledby` (the page stays usable beside it, like `#rawDrawer`);
   focus moves to its heading on open and back to the opener on close; sections are real headings; tooltips use
   `aria-describedby`; the live region announces "About this page updated" when a live frame changes layer 3. The modal
@@ -7267,21 +6998,19 @@ New code lives in three places: `com.ash.drishtiplatform.framework.rachana.about
 | Method and path | Answers | Notes |
 |---|---|---|
 | `GET /api/v1/views/{kind}/{id}/explain[?panel=&generation=&locale=]` | PageContext | same business-date header/parameter as the view (`X-Drishti-As-Of` and `asOf`) |
-| `POST /api/v1/studio/explain` | PageContext | body as `/studio/preview` (`yaml`, `kind`, `id` or `document`); `data.source` is `"studio sample JSON"` |
-| `GET /api/v1/builder/designs/{id}/explain?sample=` | PageContext | the workbench preview of a Design's sample |
-| `POST /api/v1/builder/about/preview` | `{about, glossary, problems}` | authors: about.yaml text + a document → rendered layers 1–2 and problems; saves nothing |
-| `GET /api/v1/packs/{pack}/about` | the pack's about catalog (parsed, unrendered) | author right only; used by lint in the workbench |
+| `GET /api/v1/builder/designs/{id}/about?sample=` | `{rev, about, kind, card, panels, problems, lint, coverage}` | the workbench's About tab: the design's About text and its card over the previewed sample ([API_REFERENCE.md](API_REFERENCE.md#designs-your-work-kept-on-the-server)) |
+| `POST /api/v1/builder/designs/{id}/about/preview` | the same answer for the text in the editor | authors: about.yaml text + the sample → rendered layers 1–2 and problems; saves nothing |
 | `POST /api/v1/views/{kind}/{id}/ask` | `{answer, sources[]}` | optional LLM layer, see below |
 
 **Auth and masks.** Exactly the view's: `Entitlements.requireOpen(principal, kind)` (403 `DRS-5002`), the redactor
 before anything reads the document, `mayOpen` for sourced panels, `restrict` on keys and links. A pack the caller is
 not assigned is `DRS-5002` as for the view. `edit` and `calc` appear only for callers with those rights.
 
-**Problem codes** (registry: `drishti-api/java/drishti-api/.../ErrorCode.java`; highest used 4005, 2033, 5025):
+**Problem codes** (registry: `drishti-api/java/drishti-api/.../ErrorCode.java`):
 
 | Code | HTTP | Meaning |
 |---|---|---|
-| `DRS-1001`, `1003`, `1004`, `5002`, `4003` | as today | reused: entity missing, source failed or slow, forbidden, bad business date |
+| `DRS-1001`, `1003`, `1004`, `5002`, `4003` | as for the view | reused: entity missing, source failed or slow, forbidden, bad business date |
 | `DRS-4006` | 404 | `?panel=` names no panel of this view |
 | `DRS-4007` | 404 | *Ask* is switched off (globally or for this pack) |
 | `DRS-4008` | 502 / 504 | *Ask*: the model endpoint failed or timed out |
@@ -7359,30 +7088,25 @@ the rows of the group") → nothing (the field shows no underline).
 
 **Inheritance.** Through `extends` only, using the pack lineage already computed by `PackLineage` (child first, then
 parents right to left), the same order as `semantics`. A child may override any entry by key; it cannot delete one
-(write `{ term: …, means: … }` to replace). There is no kind inheritance because there is none in packs today.
+(write `{ term: …, means: … }` to replace). Kinds are not inherited: packs have no kind inheritance.
 
 **Where shared vocabulary lives.** In the lowest pack that owns the concept (a base pack for a shared term, `market_data` for
-`fixing`). **Decision 2:** a cross-domain vocabulary file in the server (like `inference/semantics.yaml`) for generic
-words (`currency`, `asOf`, `status`). Recommendation: yes, `compute/drishti-rachana/src/main/resources/about/vocabulary.yaml`,
-lowest priority, small (≤ 40 entries), so inferred views of unknown kinds still explain common fields.
+`fixing`). A cross-domain vocabulary file in the server (like `inference/semantics.yaml`) holds the generic
+words (`currency`, `asOf`, `status`): `compute/drishti-rachana/src/main/resources/about/vocabulary.yaml`,
+lowest priority and small, so inferred views of unknown kinds still explain common fields.
 
 **Evaluation.** `about` templates are rendered with `EvalContext.of(seen, formats)` where `seen` is the document after
 the caller's redactor, with the pack's named formats (`Formats.load`). Errors in one expression render that `${}` as
 `—` and are counted (`drishti.explain.template-errors`), never shown as a stack trace. Each rendered text is capped at
 `drishti.about.max-rendered` (1,000) characters. EL limits (`ElLimits`) apply.
 
-**Decision 3: Sutra-level about.** Rachana says `description` is plain text and never evaluated
-(this document). Recommendation: keep that promise; parameterised text lives only
-in `about.yaml`; the Sutra `description` is shown as written (230 shipped Sutras already have one, so layer 1 is
-non-empty from step 2 on).
+**Sutra-level about.** A Sutra's `description` is plain text and never evaluated; parameterised text lives only
+in `about.yaml`; the Sutra `description` is shown as written.
 
-**i18n.** No i18n exists today (no bundles, no `Accept-Language` handling; strings are English). The format is ready:
-`config/about.<lang>.yaml` (BCP 47 language, for example `about.fr.yaml`) overlays `about.yaml` key by key; missing keys
-fall back to English. The locale is `?locale=`, else the user preference `locale` (new, in `core/settings.py`
+**i18n.** The text is English. `config/about.<lang>.yaml` (BCP 47 language, for example `about.fr.yaml`) overlays `about.yaml` key by key; missing keys
+fall back to English. The locale is `?locale=`, else the user preference `locale` (in `core/settings.py`
 DEFAULTS), else `Accept-Language`, else `en`; the answer says which was used. Numbers in templates use the pack formats
-(not localised in v1). The drawer's own words were to come from one console file, `drishti-console/config/about.yaml`
-(`labels.en.*`, not built: see step 5), so they could be translated the same way. **Decision 4:** ship English only with the overlay mechanism in
-step 5. Recommendation: yes; no translation work until a customer asks.
+(not localised). The drawer's own words are English.
 
 **Generated packs.** The shipped packs are generated (`tools/packgen/*/make*.py`, "edit the generator, not this
 file"). `about.yaml` is written by the same generators from a hand-maintained source in each generator folder
@@ -7403,7 +7127,7 @@ restricted ViewModel) plus authored text that does not depend on the caller.
 | No-access panel names and contents | only what the page already shows: panel title and the kind it names (`PanelView.denied` = "no access to curve"); no id, no badge, no glossary for its fields | test with `mayOpen` false |
 | Match trace reveals data | candidates show their `where` text (Sutra source, not data) and `true`/`false`/`error`; a `where` over a masked field is `false` as in matching; no values | test with a `where` on a masked field |
 | Links in *Where next* | from `ViewModel.keys` after `Entitlements.restrict` (denied → `action: denied`) | reuse the restrict test |
-| Authored text injects HTML or script | all text is plain; the console escapes it (Jinja autoescape; `textContent` in JS); no markdown in about text in v1 | console test with `<script>` in an about entry |
+| Authored text injects HTML or script | all text is plain; the console escapes it (Jinja autoescape; `textContent` in JS); no markdown in about text | console test with `<script>` in an about entry |
 | Explain becomes a probe (many calls to infer a masked value) | it adds nothing over the view; same rate limits and audit as `GET /views` | — |
 
 ### Console design
@@ -7419,8 +7143,7 @@ restricted ViewModel) plus authored text that does not depend on the caller.
   `a.pnl-help` (progressive enhancement: the link still works) and field hints to elements whose `data-path` /
   `data-gloss` is in the answer's glossary (the partial carries a `<script type="application/json" id="aboutIndex">`
   with `{key → {term, short, unit}}`; JSON in a non-executing script tag is allowed by the CSP and
-  `test_assets_policy.py`'s rule targets executable inline scripts; **Decision 5**: if the CSP check rejects it, use a
-  `data-index` attribute instead); re-fetches on `drishti:frame` when the generation changed. `drishti_app.js` keeps F1 for every
+  `test_assets_policy.py`'s rule targets executable inline scripts); re-fetches on `drishti:frame` when the generation changed. `drishti_app.js` keeps F1 for every
   other screen; on views it yields when `drishti_about.js` handled the key (`e.defaultPrevented`).
 - **CSS.** `web/static/css/drishti_about.css` (drawer, bottom sheet, popover, tooltip, underline) using `--d-*` tokens only.
 - **help.yaml.** `contextual:` stays the screen → guide map and is still what `F1` inside the drawer and *Full guide*
@@ -7433,19 +7156,18 @@ restricted ViewModel) plus authored text that does not depend on the caller.
 
 ### Build workbench integration
 
-- The workbench preview (`div.studio-preview.wb-frame[data-preview]`, `build/design.html`) gets the same `?` and field
-  hints, fed by `GET /builder/designs/{id}/explain?sample=` through a new console proxy route
+- The workbench preview (`div.studio-preview.wb-frame[data-preview]`, `build/design.html`) has the same `?` and field
+  hints, fed by `GET /builder/designs/{id}/about?sample=` through the console proxy route
   `GET /build/designs/{id}/about?sample=` in `routes/build_routes.py`.
 - A new right-pane tab **About** (beside Inspector, Problems, Tests) shows the About card for the previewed sample and
   live-previews edits to the pack's about text: the author edits `about.yaml` text in a small CodeMirror (the vendored
-  one, `drishti_yamltab.js`'s setup) and `POST /builder/about/preview` re-renders on idle (debounced like `drishti_tests.js`). Module:
+  one, `drishti_yamltab.js`'s setup) and `POST /builder/designs/{id}/about/preview` re-renders on idle (debounced like `drishti_tests.js`). Module:
   `static/js/build/drishti_about.js` (under 300 lines).
 - **Coverage in the Problems pane:** "6 of 9 fields shown have no glossary entry" as `DRS-2047` warnings, each jumping
   to the panel.
-- **Where the text is saved.** A Design holds a Sutra, not a pack. **Decision 6:** keep about text in a Design (a new
-  `about` part, counted in quotas like `notes`, exported by `PackFragment` as `config/about.yaml`), or only edit pack
-  files. Recommendation: in the Design, exported with the fragment; proposals carry it as evidence but approval does not
-  make it live (packs are loaded by administrators), until a later step adds governed about text.
+- **Where the text is saved.** A Design holds a Sutra, not a pack. The about text is a part of the Design (counted in quotas like `notes`,
+  exported by `PackFragment` as `config/about.yaml`); proposals carry it as evidence but approval does not
+  make it live (packs are loaded by administrators).
 - *Edit in the Build workbench* (layer 5) links to `/build/new?sutra=<name>@<version>` (existing entry point).
 
 ### Lint, tests and coverage
@@ -7456,21 +7178,19 @@ restricted ViewModel) plus authored text that does not depend on the caller.
 - **Lint warnings** (in `sutra lint <pack-dir>`, `SutraCli`, and the workbench Problems pane): `DRS-2045` a Sutra binds
   `F1`; `DRS-2046` `panels.<id>` matches no panel; `DRS-2047` a field shown by a Sutra of the pack (rendered over the
   pack's `samples/`) has no glossary entry. Warnings do not change the exit code unless `--strict`.
-- **Coverage in pack tests.** `expect.yaml` gains one key, `help: { coverage: 0.9, about: true }`: the share of shown
+- **Coverage in pack tests.** `expect.yaml` takes one key, `help: { coverage: 0.9, about: true }`: the share of shown
   fields with an entry across the test samples, and that `about` renders without an error. `ExpectFile` accepts the key;
   `sutra test` reports `help coverage 7/9 (78%)` per Sutra, and JUnit XML gets a test case per Sutra.
 - **Guard tests in the build:**
-  - `AboutPacksTest` (drishti-server, like `DomainPacksTest`): every shipped pack's about files load with no problem; every
-    template renders over every sample with no `—`; every `guide:` anchor exists (`test_help_links.py` style, Java side
-    reads the docs headings).
+  - `SutraCliHelpTest`: the help coverage report and the recorded floor of a pack.
   - `ExplainControllerTest`: shape, problem codes, auth, business date, the generation guard.
   - `ExplainMaskTest` (table above).
   - `MatchTraceTest`: candidates in priority order; `match()` unchanged (the same results over every shipped Sutra).
   - Console: `test_about.py` (partial renders each layer and hides empty ones from fixtures `view_*.json` +
     `explain_*.json`), `test_assets_policy.py` (unchanged rules apply to the new files), `test_contrast.py` (new tokens),
     `test_fkeys.py` (F1 on a view, `?` ignored in inputs), an `about_browser.py` (keyboard open, focus return, phone sheet).
-  - A coverage floor for shipped packs: `AboutPacksTest` fails if a QUICKSTART pack's coverage drops below its recorded
-    figure (ratchet file `modules/<module>/packs/<p>/tests/help-coverage.txt`).
+  - A coverage floor: `sutra test` fails when a pack's coverage drops below the figure recorded in
+    `<pack>/tests/help-coverage.txt`.
 
 ### Optional: Ask about this page (last)
 
@@ -7481,7 +7201,7 @@ drishti:
   explain:
     ask:
       enabled: false
-      model: local/local-model   # a provider/model of the AI layer: config/ai/local.yaml (docs/guides/AI_GUIDE.md)
+      model: local/local-model   # a provider/model of the AI layer: config/ai/local.yaml (ADMIN_GUIDE.md section 27)
       packs: []              # packs where it is on; empty = none
       values: labels-only    # labels-only | shown   (whether rendered values go into the prompt)
       max-question-chars: 500
@@ -7512,7 +7232,7 @@ drishti:
   unavailable; the page explanation above is complete." Over limits → `DRS-4009`. Empty or refusal → shown as is.
   Air-gapped installs: `enabled: false` means no network call is ever attempted; layers 1–5 never depend on it.
 - **Privacy.** Questions and answers are not stored; the audit log records user, ref, question length, model,
-  latency and outcome (never the text). **Decision 7:** default for `values`. Recommendation: `labels-only`, so turning
+  latency and outcome (never the text). The default for `values` is `labels-only`, so turning
   Ask on does not send business data off the server unless an administrator also chooses `shown`.
 
 ### Performance budget
@@ -7543,7 +7263,7 @@ caller, and writes down what that run decided. Press `?` on the economy view and
 | 6 | **Why a panel is empty.** A panel with nothing to draw is named with the reason | engine | `EmptinessReason`: `missing`, `null`, `empty list`, `masked`, `no values` or `no data`, with the document path it looked at |
 | 7 | **Provenance and health.** Source, generation, business date, fetch and update times, freshness, and one word of health | engine | `ViewModel.Provenance`, the `SourceRouter` freshness, `Health` (the connector plugin's own `health()`: a state, reasons and `checkedAt`) |
 | 8 | **The pack's words.** The `about.yaml` entry for the kind is found and its template rendered over the document **after** your redaction | rachana | `AboutCatalog.forKind("economy")`, `AboutText.render` (`Template.renderLenient`: a failing `${...}` reads `—` and counts in `drishti.explain.template-errors`) |
-| 9 | **The glossary.** The entries for exactly the fields on the page: the "What each number means" layer and the hover hints. A field's entry is the kind's `glossary` by path, else a pack `vocabulary` entry by name, else a derived kind's own formula, else the core vocabulary | rachana, engine | `GlossaryResolver`, `GlossaryBuilder` (step 4 of [About this page: the design of context help](#about-this-page-the-design-of-context-help)); the answer's `glossary` block |
+| 9 | **The glossary.** The entries for exactly the fields on the page: the "What each number means" layer and the hover hints. A field's entry is the kind's `glossary` by path, else a pack `vocabulary` entry by name, else a derived kind's own formula, else the core vocabulary | rachana, engine | `GlossaryResolver`, `GlossaryBuilder` (see Pack schema additions above); the answer's `glossary` block |
 | 10 | The answer is a `PageContext`, cached 60 s per (user, entity, business date, generation, locale, about revision) | engine | `PageContext`, `drishti.explain.*` |
 | 11 | The console turns it into the drawer, one `<details>` per layer, and moves focus to its heading | console | `_about.html`, `drishti_about.js`, `drishti_about.css` |
 
@@ -7577,7 +7297,7 @@ you may open. Blocks that would be empty are left out: this page has no `noData`
 block because nothing on it is empty, hidden or denied. (`layout.inferred` is true because the pipeline's inference
 completes the Sutra, as `layout` in 3.6 says: "Sutra economy v1 + inference".)
 
-**The pack's words (steps 8 and 9), and `extends`.** The `about` and `glossary` blocks above are the `world-economy` pack's: writing
+**The pack's words, and `extends`.** The `about` and `glossary` blocks above are the `world-economy` pack's: writing
 them is one file in the lowest pack that owns the kind (`config/about.yaml`, shown shortened in the design above), and it reaches the packs
 that extend it through `extends`.
 
@@ -7586,14 +7306,14 @@ document, so it cannot go stale. A table's columns are keyed by their path (`GRO
 the ones that are plain field names and mean the same everywhere are vocabulary entries, found by the field's last name.
 
 `AboutCatalog` is built from every loaded pack's file, most specific pack first, using the lineage `PackLineage`
-computes for `extends` (child first, parents right to left: the order `semantics.yaml` already uses). A child pack may
+computes for `extends` (child first, parents right to left: the order `semantics.yaml` uses). A child pack may
 replace any entry by its key; it cannot delete one. `AboutParser` is strict (`DRS-2040` to `DRS-2044`: unknown key, a
 kind outside the lineage, a template that does not compile, a `use:` naming no vocabulary entry, text over the cap); a
 broken entry is left out and listed with the Sutra problems (`GET /api/v1/sutras/problems`, keyed `<pack>/<file>`), and
 never fails the view. **Redaction comes first.** The template is rendered over the document your redactor produced, so
 for a viewer whose role may not see `GROWTH` (if it were named in `drishti.security.redact`) the sentence above would read
 "…real GDP grew •••, inflation was …", and the glossary never sees a value at all. That is the one rule of the whole feature: *the explanation is derived from your view, never from
-the stored document.* The text that ships today is the economy page (`modules/external_data/packs/world-economy/config/about.yaml`, kind `economy`):
+the stored document.* The shipped text for the economy page (`modules/external_data/packs/world-economy/config/about.yaml`, kind `economy`):
 
 ```
 Afghanistan (Middle East, North Africa, Afghanistan & Pakistan) had a GDP of 18 billion USD in 2024; real GDP grew 1.87%, inflation was -6.60% and unemployment 13.35%. Figures are published World Bank, IMF and CIA data.
@@ -7610,7 +7330,7 @@ generation, `drishti_about.js` asks again, passing the generation it shows; the 
 
 **Unchanged for any other kind:** `ExplainController`, `ExplainService`, `PageContext`, the drawer and its keys. Nothing in the code names a kind: the words are in the pack's `about.yaml`.
 
-Where each part is changed is section 7; the design, the open decisions and the build plan are in
+Where each part lives is in the table "Who computes each part" above; the design is in
 [About this page: the design of context help](#about-this-page-the-design-of-context-help); how to write the text is in the
 [pack developer guide](BUILD_GUIDE.md#72-about-text-and-glossary).
 
@@ -7640,4 +7360,4 @@ Not converted, and named when met: DAX's `VAR`/`RETURN`, `RANKX`, `SWITCH`, `FIL
 
 ## Inline panels on the core fragments
 
-The shipped Sutras draw their tables, record cards and tabs with the core fragments `core/data-table`, `core/record-card` and `core/tabbed-views`; a panel keeps its own id by passing `id:` on the use (a parameter marked `panel-id`). 116 of the 143 inline table, key-value and tabs panels of the packs are converted by `tools/packgen/common/corefrag.py` (run by every generator through `sutradoc.enrich`); the 27 left inline carry a key the fragments have no parameter for (`pivot`, `phone`) or are charts, maps, graphs and the other panel kinds that have no fragment. The conversion draws exactly what the inline panels drew: `H2PanelEquivalence` in `drishti-modules-it` reads each old Sutra's page and the converted one and compares them for the full and the masked role.
+The shipped Sutras draw their tables, record cards and tabs with the core fragments `core/data-table`, `core/record-card` and `core/tabbed-views`; a panel keeps its own id by passing `id:` on the use (a parameter marked `panel-id`). The inline table, key-value and tabs panels of the packs are converted by `tools/packgen/common/corefrag.py` (run by every generator through `sutradoc.enrich`); those left inline carry a key the fragments have no parameter for (`pivot`, `phone`) or are charts, maps, graphs and the other panel kinds that have no fragment. The conversion draws exactly what the inline panels drew: `H2PanelEquivalence` in `drishti-modules-it` reads each old Sutra's page and the converted one and compares them for the full and the masked role.

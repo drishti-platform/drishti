@@ -177,7 +177,7 @@ def test_the_banner_is_one_elements_component_and_nothing_here_draws_a_view():
     bundle = (root / "static/elements/drishti-insight/drishti_insight.js").read_text(encoding="utf-8")
     assert "class GeneratedBanner" in bundle and "Generated; not reviewed" in bundle and "Show Sutra" in bundle
     js = (root / "static/js/drishti_genui-board.js").read_text(encoding="utf-8")
-    assert "GeneratedBanner" in js and "views.paint" in js and "CodeEditor" in js and "records.mount" in js and "innerHTML" not in js
+    assert "GeneratedBanner" in js and "views_core.paint" in js and "CodeEditor" in js and "records.mount" in js and "innerHTML" not in js
     for t in ("board.html", "boards.html"):
         text = (root / "templates/genui" / t).read_text(encoding="utf-8")
         assert "<script>" not in text and "onclick=" not in text and "style=" not in text          # strict CSP: no inline script or style

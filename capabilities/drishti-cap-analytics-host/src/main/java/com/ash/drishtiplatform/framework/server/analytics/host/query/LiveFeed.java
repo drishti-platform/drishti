@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.analytics.host.query;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.Subscription;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

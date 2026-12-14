@@ -135,11 +135,14 @@ def test_stale_drishti_variables_are_reported_ignored_and_the_file_wins(tmp_path
 
 
 def test_the_python_resolver_has_the_java_order(tmp_path):
-    """explicit option > settings file > environment > this checkout, for every root (LaunchRoots)."""
+    """command line > environment > settings file > this checkout, for every root."""
     env = {"DRISHTI_HOME": str(tmp_path / "orig"), "DRISHTI_DATA_DIR": str(tmp_path / "env-data"),
            "DRISHTI_MODULES_HOME": str(tmp_path / "env-modules")}
     keys = {"drishti.home": str(ROOT), "drishti.data.dir": str(tmp_path / "file-data"), "drishti.modules.home": str(tmp_path / "file-modules")}
     r = javacmd.launch_roots(None, None, env, keys)
+    assert r["home"][0] == ROOT.resolve() and "ignored" in r["home"][1]                  # a DRISHTI_HOME naming another folder is warned and not used
+    assert r["data"][0] == (tmp_path / "env-data").resolve() and r["modules"][0] == (tmp_path / "env-modules").resolve()   # the environment beats the file
+    r = javacmd.launch_roots(None, None, {}, keys)
     assert r["home"] == (ROOT.resolve(), "drishti.home in the settings file")
     assert r["data"][0] == (tmp_path / "file-data").resolve() and r["modules"][0] == (tmp_path / "file-modules").resolve()
     r = javacmd.launch_roots(None, tmp_path / "opt", env, keys)
@@ -149,7 +152,10 @@ def test_the_python_resolver_has_the_java_order(tmp_path):
     assert javacmd.launch_roots(None, None, {}, {})["data"] == (ROOT.resolve() / "data", "<home>/data")
     environ = dict(env)
     sf.apply_roots(keys, environ)
-    assert environ["DRISHTI_DATA_DIR"] == keys["drishti.data.dir"] and environ["DRISHTI_HOME"] == keys["drishti.home"]
+    assert environ["DRISHTI_DATA_DIR"] == env["DRISHTI_DATA_DIR"] and environ["DRISHTI_HOME"] == env["DRISHTI_HOME"]   # kept: the environment beats the file
+    empty: dict = {}
+    sf.apply_roots(keys, empty)
+    assert empty["DRISHTI_DATA_DIR"] == keys["drishti.data.dir"] and empty["DRISHTI_HOME"] == keys["drishti.home"]   # the file fills the gap
     sf.REPLACED.clear()
 
 

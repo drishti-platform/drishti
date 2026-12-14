@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.data.TableScope;
 import com.ash.drishtiplatform.framework.common.sources.SourceRoots;
-import com.ash.drishtiplatform.framework.server.tables.DeclaredScans;
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.io.IOException;
 import java.nio.file.Files;

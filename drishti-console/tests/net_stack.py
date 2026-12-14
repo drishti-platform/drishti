@@ -37,7 +37,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from bi_stack import FORBIDDEN, listening, wait
+from bi_stack import FORBIDDEN, listening, wait, wait_ready
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port, worker_ports
 
@@ -124,7 +124,7 @@ class NetStack:
             args.append("--drishti.sources.plugins.demo.enabled=false")       # the demo's trades (and their ticks) are on b only
         cmd = java_cmd(java, args, tmp=work / "jtmp", cwd=work, env=env)                     # its native libraries unpack in its own folder, not /tmp
         self.procs[name] = subprocess.Popen(cmd, cwd=work, env=env, stdout=open(self.tmp / f"server-{name}.log", "ab"), stderr=subprocess.STDOUT)
-        wait(url(name) + "/actuator/health/readiness", proc=self.procs[name])
+        wait_ready(url(name), proc=self.procs[name])
 
     def start_console(self, urls: str | None = None) -> None:
         cenv = clean_env(DRISHTI_AUTH_ENABLED="false", DRISHTI_SERVERS=urls or url("a"), DRISHTI_SERVER=url("a"),

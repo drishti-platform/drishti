@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.plan;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorCapabilities;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;

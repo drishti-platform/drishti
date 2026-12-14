@@ -27,6 +27,7 @@ from core import elements_pin, shell_model, themes
 pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it
 
 REPO = Path(__file__).resolve().parents[2]
+# IGNORE pattern: the folders this walk skips (a tool's environment folder among them), not an environment of ours
 SKIP_DIRS = {".git", "node_modules", "target", "vendor", "render", "docs", "__pycache__", "fixtures", "shadow", "data", "lib", ".venv"}
 SUFFIXES = {".py", ".js", ".java", ".html", ".yaml", ".yml"}
 SELF = Path(__file__).resolve()
@@ -73,6 +74,7 @@ def test_only_elements_writes_the_theme():
     are Elements; tests that drive a page into a theme are not hosts.)"""
     write = re.compile(r"""setAttribute\(\s*['"]data-theme['"]|dataset\.theme\s*=[^=]""")
     rendered = re.compile(r"""\bdata-theme\s*=\s*["'{]""")                                   # a template that renders the attribute
+    # IGNORE pattern: the folders this walk skips (a tool's environment folder among them), not an environment of ours
     skip = {".git", "node_modules", "__pycache__", "vendor", "render", "elements", "tests", "snapshots", "fixtures", ".venv", "build", "docs", "data"}
     found = []
     for path in (REPO / "drishti-console").rglob("*"):
@@ -82,3 +84,10 @@ def test_only_elements_writes_the_theme():
             if write.search(line) or (path.suffix == ".html" and rendered.search(line)):
                 found.append(f"{path.relative_to(REPO)}:{n}")
     assert not found, "the theme is Elements' (Drishti.theme.set, drishti-theme-boot.js): " + ", ".join(found)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

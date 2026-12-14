@@ -239,7 +239,7 @@ rm config/connectors/news-store.yaml       # the pack's own connector reads data
 # and remove the drishti.lake.memory block from application.local.yaml
 ```
 
-Restart. `NEWS Apple` reads the disk lake; Admin → Lakes no longer shows *Held in memory only*.
+Restart. `NEWS Apple` reads the disk lake; Admin → Lakes does not show *Held in memory only* for it.
 
 **You should see** `NEWS Apple` open from the disk lake and no *Held in memory only* section on Admin → Lakes.
 

@@ -130,7 +130,7 @@ def test_alt_k_opens_the_global_search_and_shows_the_answer_grouped(page):
 
 
 def test_enter_opens_the_selected_result(page, console):
-    page.locator("[data-find-open]").first.click()
+    page.locator("[data-find-open]:visible").first.click()
     page.wait_for_function("() => window.Drishti.find.isOpen()")
     page.keyboard.type("pick lists")
     page.wait_for_function("() => document.querySelector('[data-find] [role=listbox]').getAttribute('data-searched') === 'pick lists'")

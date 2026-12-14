@@ -83,8 +83,8 @@ class CapabilityDependencyGuardTest {
     }
 
     /**
-     * The module of a package (dotted, relative to the server package: {@code bi.mq}): a module lists whole top-level packages ({@code bi}) or sub-packages of
-     * one ({@code bi.mq}, the model capability's share of it); the longest listed prefix wins.
+     * The module of a package (dotted, relative to the server package: {@code model.mq}): a module lists whole top-level packages ({@code items}) or sub-packages of
+     * one ({@code model.mq}, the model capability's share of it); the longest listed prefix wins.
      */
     static String moduleOf(Spec spec, String pkg) {
         String best = null;
@@ -176,7 +176,7 @@ class CapabilityDependencyGuardTest {
     void everyPackageOfTheServerIsInAModule() throws IOException {
         Spec spec = spec();
         Set<String> dirs = new HashSet<>(ServerSources.packageDirs());
-        // a first-level folder is covered by its own name or by every sub-package a module lists (analytics holds only analytics.host; bi.mq and its kin are the model's)
+        // a first-level folder is covered by its own name or by every sub-package a module lists (analytics holds only analytics.host; model.mq and its kin are the model's)
         dirs.removeIf(d -> spec.packageToModule().keySet().stream().anyMatch(k -> k.equals(d) || k.startsWith(d + ".")));
         assertThat(dirs).as("a package directory with no capability module (add it to capability-modules.yaml)").isEmpty();
     }

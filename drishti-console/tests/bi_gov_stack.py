@@ -35,7 +35,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2] / "tools"))      # lane_profile (conftest does it for a test run; the documentation pictures run alone)
 import lane_profile  # noqa: E402 - the lane's one fixture
 from lane_profile import TRADE_CONNECTOR, VALUATION_CONNECTOR, write_lake  # noqa: E402
-from bi_stack import FORBIDDEN, listening, wait
+from bi_stack import FORBIDDEN, listening, wait, wait_ready
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
 
@@ -189,7 +189,7 @@ class Stack:
                    DRISHTI_BI_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
                                                  f"--drishti.bi.query.store-dir={self.tmp / 'store'}"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        wait(SERVER + "/actuator/health/readiness", proc=self.procs["server"])
+        wait_ready(SERVER, proc=self.procs["server"])
         self.ids = seed(self.tmp / "migrate")
         cenv = clean_env(DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",
                     DRISHTI_SESSION_RECHECK_SECONDS="1")

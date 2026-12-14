@@ -15,16 +15,16 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBindings;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqCompiler;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqValidator;
-import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
-import com.ash.drishtiplatform.framework.server.bi.layer.ResolvedDataset;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.LogicalPlan;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanNode;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.Planner;
+import com.ash.drishtiplatform.framework.server.model.layer.ResolvedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBindings;
+import com.ash.drishtiplatform.framework.server.model.mq.MqCompiler;
+import com.ash.drishtiplatform.framework.server.model.mq.MqValidator;
+import com.ash.drishtiplatform.framework.server.model.mq.SecuritySignature;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -94,7 +94,7 @@ public final class MqPlans {
             q.define().forEach((name, text) -> {
                 String canonical;
                 try {
-                    canonical = com.ash.drishtiplatform.framework.server.bi.dataset.NodeText.print(com.ash.drishtiplatform.framework.server.bi.expr.Expressions.node(text));   // spacing and quotes do not matter
+                    canonical = com.ash.drishtiplatform.framework.server.model.dataset.NodeText.print(com.ash.drishtiplatform.framework.server.model.expr.Expressions.node(text));   // spacing and quotes do not matter
                 } catch (RuntimeException e) {
                     canonical = text;
                 }

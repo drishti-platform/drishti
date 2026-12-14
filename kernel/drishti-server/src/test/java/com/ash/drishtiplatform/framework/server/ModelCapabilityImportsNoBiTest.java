@@ -32,21 +32,19 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The model capability ({@code capabilities/drishti-cap-model}, i10 W4) imports no BI: of the packages under {@code …server.bi} it names only the ones it
- * owns ({@code mq, layer, dataset, model, expr}), whether by {@code import} or by full name in the code. What it needs of BI (the item store, the report
- * grammar, where a bound question runs, the engine's plan check) comes through its ports ({@code ModelItems}, {@code ReportModels}, {@code ModelRuntime},
- * {@code QueryPlanCheck}); BI implements them. A source scanner, like {@code CapabilityDependencyGuardTest}: it needs no build output.
+ * The model capability ({@code capabilities/drishti-cap-model}, i10 W4) imports no BI: of the packages under {@code …server} it owns {@code server.model} (mq, layer, dataset,
+ * expr) and names neither the item store ({@code server.items}) nor the analytics host and items ({@code server.analytics}), whether by {@code import} or by full name in the code.
+ * What it needs of them (the item store, the report grammar, where a bound question runs, the engine's plan check) comes through its ports ({@code ModelItems},
+ * {@code ReportModels}, {@code ModelRuntime}, {@code QueryPlanCheck}); the item store and analytics implement them. A source scanner, like {@code CapabilityDependencyGuardTest}: it needs no build output.
  */
 @Tag("kernel")
 class ModelCapabilityImportsNoBiTest {
 
-    private static final Set<String> OWNED = Set.of("mq", "layer", "dataset", "model", "expr");
-    private static final Pattern BI = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server\\.bi\\.([a-z]\\w*)\\.");
-    /** A name straight under {@code bi} (a class of the BI package itself: {@code bi.BiService}). */
-    private static final Pattern BI_ROOT = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server\\.bi\\.([A-Z]\\w*)");
+    /** The packages the model capability may not name: the item store ({@code server.items}) and the analytics host and items ({@code server.analytics}). */
+    private static final Pattern FORBIDDEN = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server\\.(items|analytics)\\b");
 
     @Test
-    void theModelCapabilityNamesNoBiPackageItDoesNotOwn() throws IOException {
+    void theModelCapabilityNamesNeitherTheItemStoreNorTheAnalyticsPackages() throws IOException {
         Path root = Path.of(TestRoots.repo(), "capabilities", "drishti-cap-model", "src", "main", "java");
         List<String> problems = new ArrayList<>();
         int files = 0;
@@ -56,15 +54,9 @@ class ModelCapabilityImportsNoBiTest {
                 int n = 0;
                 for (String l : Files.readAllLines(f, StandardCharsets.UTF_8)) {
                     n++;
-                    Matcher m = BI.matcher(l);
+                    Matcher m = FORBIDDEN.matcher(l);
                     while (m.find()) {
-                        if (!OWNED.contains(m.group(1))) {
-                            problems.add(root.relativize(f) + ":" + n + " names bi." + m.group(1));
-                        }
-                    }
-                    Matcher r = BI_ROOT.matcher(l);
-                    while (r.find()) {
-                        problems.add(root.relativize(f) + ":" + n + " names bi." + r.group(1));
+                        problems.add(root.relativize(f) + ":" + n + " names server." + m.group(1));
                     }
                 }
             }
@@ -77,7 +69,7 @@ class ModelCapabilityImportsNoBiTest {
     void theModelCapabilityNamesNoOtherServerPackageThanItsModulesOffer() throws IOException {
         Path root = Path.of(TestRoots.repo(), "capabilities", "drishti-cap-model", "src", "main", "java");
         Pattern any = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server\\.([a-z]\\w*)\\.");
-        Set<String> allowed = Set.of("bi", "security", "data");                      // entitlements and lake-access (capability-modules.yaml: model depends on them)
+        Set<String> allowed = Set.of("model", "security", "data");                      // entitlements and lake-access (capability-modules.yaml: model depends on them)
         List<String> problems = new ArrayList<>();
         try (Stream<Path> s = Files.walk(root)) {
             for (Path f : s.filter(p -> p.toString().endsWith(".java")).sorted().toList()) {

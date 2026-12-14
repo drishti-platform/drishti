@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.record;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.FormulaProbe;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryPlanCheck;
+import com.ash.drishtiplatform.framework.server.model.mq.FormulaProbe;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryPlanCheck;
 import com.ash.drishtiplatform.rachana.el.FunctionProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;

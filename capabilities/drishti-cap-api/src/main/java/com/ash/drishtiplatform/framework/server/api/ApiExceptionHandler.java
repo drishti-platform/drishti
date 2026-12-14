@@ -17,9 +17,9 @@ package com.ash.drishtiplatform.framework.server.api;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.rachana.SutraRegistry;
 import com.ash.drishtiplatform.rachana.SutraException;
 import com.ash.drishtiplatform.rachana.SutraProblem;
-import com.ash.drishtiplatform.framework.rachana.SutraRegistry;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,7 +59,7 @@ public class ApiExceptionHandler {
         if (e instanceof com.ash.drishtiplatform.framework.server.collab.RateLimitedException x) {
             return rateLimited(x).getBody();
         }
-        if (e instanceof com.ash.drishtiplatform.framework.server.bi.mq.MqException x) {
+        if (e instanceof com.ash.drishtiplatform.framework.server.model.mq.MqException x) {
             return modelQuery(x);
         }
         if (e instanceof com.ash.drishtiplatform.framework.server.analytics.host.runs.RunProblem x) {
@@ -129,10 +129,10 @@ public class ApiExceptionHandler {
      * A model query refused (docs/architecture/ARCHITECTURE.md §28 › The model layer: the specification of wave W1, section 5.7): the first problem's code, {@code path} and {@code fix}, and every problem of the
      * step that failed. A masked field ({@code DRS-9161}) also names {@code DRS-9021}, the engine's code for the same refusal.
      */
-    @ExceptionHandler(com.ash.drishtiplatform.framework.server.bi.mq.MqException.class)
-    ProblemDetail modelQuery(com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
+    @ExceptionHandler(com.ash.drishtiplatform.framework.server.model.mq.MqException.class)
+    ProblemDetail modelQuery(com.ash.drishtiplatform.framework.server.model.mq.MqException e) {
         ProblemDetail p = drishti(e);
-        com.ash.drishtiplatform.framework.server.bi.mq.MqException.Problem first = e.problems().get(0);
+        com.ash.drishtiplatform.framework.server.model.mq.MqException.Problem first = e.problems().get(0);
         p.setProperty("path", first.path());
         p.setProperty("fix", first.fix());
         p.setProperty("problems", e.problems());

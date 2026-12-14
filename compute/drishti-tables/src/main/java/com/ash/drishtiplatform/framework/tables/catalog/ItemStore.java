@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * Where stored definitions live (Q16): the server's item store ({@code drishti_bi_item}, no schema change) with the kinds {@code table} and
- * {@code model}, governed as BI's items are (workspaces, review, versions). The server implements it over its {@code BiStore}; the
+ * {@code model}, governed as BI's items are (workspaces, review, versions). The server implements it over its {@code identity.items.ItemStore}; the
  * command line and the tests read files only ({@link #NONE}). Writing goes through the item store's own governance, never through this
  * interface.
  */

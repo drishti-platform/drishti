@@ -66,6 +66,32 @@ def check_options(a) -> None:
         raise LaunchError("--node-dir, --node-data, --seed and --advertise belong to a cluster node: give --node <name> too", 2)
 
 
+#: the environment variable of each cluster-node input, below its option (command line > environment > default); a node's inputs have no
+#: settings-file key: one settings file serves every node, and these differ per node
+NODE_ENV = {"advertise": "DRISHTI_ADVERTISE_HOST", "seed": "DRISHTI_NET_SEED", "node_dir": "DRISHTI_NET_DIR", "node_data": "DRISHTI_NODE_DATA"}
+
+
+def node_inputs(a, env: dict):
+    """``a`` with the cluster-node inputs resolved once, each the option, else its environment variable (:data:`NODE_ENV`; ``seed`` a comma
+    list), else unset; a copy, so the caller's options stay as typed. Only for a node (--node): the variables are the server's own names
+    too (DRISHTI_NET_DIR), and a plain server ignores them. A wrong address names its source. The launcher's own use of DRISHTI_ADVERTISE_HOST
+    (it sets it for the server it starts) is the same value, so reading it back never changes the answer."""
+    import copy
+    a = copy.copy(a)
+    if not a.node:
+        return a
+    for key, name in NODE_ENV.items():
+        given = getattr(a, key, None)
+        if key == "seed":
+            given = given or ([env[name].strip()] if (env.get(name) or "").strip() else None)
+        else:
+            given = given or (env.get(name) or "").strip() or None
+        setattr(a, key, given)
+    if a.advertise and procs.loopback_or_wildcard(a.advertise):
+        raise LaunchError(f"the advertised address {a.advertise} (--advertise or {NODE_ENV['advertise']}) is a loopback or wildcard address: members advertise an address other machines can call", 2)
+    return a
+
+
 def node_files(a, data: Path, port: int, env: dict) -> tuple:
     """A cluster node's Drishti*net folder (node.yaml, peers/ with the seeds) and the address it advertises; (folder, host)."""
     net = Path(a.node_dir or data / "nodes" / a.node / "net").resolve()
@@ -206,6 +232,7 @@ def start(a, env: dict | None = None) -> int:
     check_options(a)
     if a.env_file:
         procs.load_env_file(a.env_file, env)
+    a = node_inputs(a, env)                                   # --advertise/--seed/--node-dir/--node-data, else their environment variables
     if a.distribution:
         env["DRISHTI_DISTRIBUTION"] = a.distribution         # the server reads it as drishti.distribution
     require_settings(a)
@@ -225,8 +252,8 @@ def start(a, env: dict | None = None) -> int:
     # the launch roots, absolute (docs/admin/CONFIGURATION.md, "Launch roots"): the server takes no root from its working folder
     env["DRISHTI_HOME"] = str(home)
     env["DRISHTI_MODULES_HOME"] = javacmd.modules_value(roots)      # a list of folders passes whole
-    # the port: --port, else server.port of the settings files (a profile's), else DRISHTI_PORT, else 18480 (the server's own order)
-    port = int(a.port or (keys.get("server.port") or "").strip() or env.get("DRISHTI_PORT") or procs.DEFAULT_SERVER_PORT)
+    # the port: --port > DRISHTI_PORT > server.port of the settings files (a profile's) > 18480
+    port = procs.pick_port(a.port, "DRISHTI_PORT", "server.port", procs.DEFAULT_SERVER_PORT, env, keys, "the server's port")
     stem = f"server-{a.node}" if a.node else "server"
     label = a.node or "server"
     pid_file, log, tmp = data / "run" / f"{stem}.pid", data / "logs" / f"{stem}.log", data / "tmp" / stem
@@ -283,6 +310,9 @@ def start(a, env: dict | None = None) -> int:
     env.setdefault("MALLOC_ARENA_MAX", "2")                        # glibc: two malloc arenas, not one per busy thread
     workdir = Path(a.workdir).resolve() if a.workdir else home
     flags = jvm_flags(data, heap, stem, label, workdir, env) + [f"-Ddrishti.data.dir={server_data}"]
+    modules_given = (keys.get("drishti.modules.home") or "").strip()
+    if modules_given and javacmd.modules_value(roots) != modules_given:   # the environment's modules beat the settings file's: the JVM reads that file as system properties, so say it with -D
+        flags.append(f"-Ddrishti.modules.home={javacmd.modules_value(roots)}")
     if settings:
         flags.append(f"-Ddrishti.settings.file={settings}")
     flags += list(a.java_opt or [])

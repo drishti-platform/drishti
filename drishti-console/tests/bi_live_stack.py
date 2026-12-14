@@ -31,7 +31,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from bi_stack import FORBIDDEN, listening, wait
+from bi_stack import FORBIDDEN, listening, wait, wait_ready
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
 
@@ -138,7 +138,7 @@ class LiveStack:
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
                                                  "--drishti.sources.plugins.demo.settings.tick-ms=200", f"--drishti.bi.query.store-dir={self.tmp / 'store'}", *self.extra], tmp=self.tmp / "jvm-tmp", cwd=work, env=env),
                                                 cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        wait(SERVER + "/actuator/health/readiness", proc=self.procs["server"])
+        wait_ready(SERVER, proc=self.procs["server"])
         seed()
         self._start_console()
         return self

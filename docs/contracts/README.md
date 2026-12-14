@@ -165,7 +165,7 @@ Every table in the risk lake joins to the masters and to each other through thes
 - **Every input row carries `BUSINESS_DATE`.** A table holds many business dates; the engines read one date at a time (the request's
   as-of, else the newest date present).
 - **A business date is replaced as a whole.** Writing a date again (a rerun, a restatement) replaces every row of that date in that
-  table, never a part of it (`lake build` replaces a day: [CLI_REFERENCE.md section 4.4](../guides/CLI_REFERENCE.md#74-re-running-a-day-replaces-that-day-only)).
+  table, never a part of it (`lake build` replaces a day: [CLI_REFERENCE.md section 7.4](../guides/CLI_REFERENCE.md#74-re-running-a-day---mode-overwrite-dates-replaces-that-day-only)).
   The previous version stays readable through Delta time travel ("as known at").
 - **As-of on the screen and in the API:** `asOf=YYYY-MM-DD` selects the business date; a date later than the newest present reads the
   newest. "As known at" (`knownAt=`) reads a table version as it stood at that time, for audit.

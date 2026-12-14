@@ -94,3 +94,38 @@ items:
     release: 2.9.11.k
     treatment: under-construction
     contracts: ["docs/guides/OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor"]
+
+  - id: super-scale-lake
+    what: engine
+    about: "The super-scale lake design (tables by year, range maps, a loader fleet, slices owned across servers) for 500 GB of JSON a day kept seven years: a design in ARCHITECTURE.md, not built; one server and the S3 pipeline of CLUSTER_GUIDE.md section 13 are what runs"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/architecture/ARCHITECTURE.md#3212-super-scale-design-not-built"]
+
+  - id: lakehouse-catalog-readers
+    what: engine
+    about: "Reading a lakehouse beyond storage paths: Delta by Unity Catalog name (catalog.schema.table, credential vending, grants), Delta Sharing, and plain tables without the id/doc shape read directly; today a Delta table is read by storage path, or as Iceberg through the catalog's REST endpoint, or through a Drishti-shaped copy"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/DATA_LAKE_GUIDE.md#102-not-supported"]
+
+  - id: sutra-write-actions
+    what: decision
+    about: "A Sutra's own write actions (an action naming a connector's writes: template, a role list and an approval): a panel's form: with save: is how a screen writes, and the connector's writes: template is reached through its save.command"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/RACHANA_REFERENCE.md#11-actions-that-write-write-back"]
+
+  - id: table-chart-server-items
+    what: decision
+    about: "Charting any table: saved chart settings on the server, promotion of a chart to a Sutra chart panel, Open in BI, Chart all N through BI runs and the records endpoint for every table (for=chart); the chart dialog keeps its settings for the tab"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/RACHANA_REFERENCE.md#chart-any-table-the-design"]
+
+  - id: public-sector-further-sources
+    what: engine
+    about: "Further public-sector feeds: the IMF (internal only), UN SDG and population data, ECB and Bank of England statistics, the BIS, BLS, BEA and Census, Eurostat, US Treasury Fiscal Data, USAspending, FDIC and FFIEC, OSFI returns, the CFPB; each would join as a feed of an existing pack or a new pack of the module"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/guides/WORLD_DATA_GUIDE.md#2010-later-sources"]

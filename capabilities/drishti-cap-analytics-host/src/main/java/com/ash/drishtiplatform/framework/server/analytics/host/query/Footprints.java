@@ -16,14 +16,14 @@
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
-import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.DataVersionVector;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimate;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimator;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryCaller;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

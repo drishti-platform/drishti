@@ -12,7 +12,7 @@
   written permission of the copyright holder.
 
   See the LICENSE file in the root of this repository for the full terms.
-# Windows deployment walkthrough: Drishti i10a
+# Windows deployment walkthrough: the Drishti framework
 
 One path, numbered, from a Windows PC with Java and Python to the Drishti framework running in your browser, single node and cluster, with the checks that
 prove it. Every command is PowerShell. **No `.exe` is placed on the machine**: only Java (the Temurin ZIP, unpacked) and Python (`py`) are used, and every Drishti command is
@@ -24,13 +24,12 @@ prove it. Every command is PowerShell. **No `.exe` is placed on the machine**: o
 | Application | Walkthrough |
 |---|---|
 | Drishti Rūpaka (the `rupaka` module on its own) | [WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti-rupaka/blob/main/docs/WINDOWS_DEPLOYMENT.md) |
-| Each domain application (listed in the row `i10a` of [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md)) | `docs/WINDOWS_DEPLOYMENT.md` in its repository |
+| Each domain application (listed in the row of your release in [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md)) | `docs/WINDOWS_DEPLOYMENT.md` in its repository |
 | The GenUI sample | [WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti-genui-sample/blob/main/docs/WINDOWS_DEPLOYMENT.md) |
 
-**What is released when.** The framework is `v2.9.11.i_10a`; with it come Drishti API, Drishti AI and Rūpaka 0.9.0, Rachana 1.7.0, Elements 3.8.1 and the tools, the domain
-applications and the GenUI sample 1.2.2; the exact tag of each repository is the row `i10a` of
-[COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md). A step that needs a tag says **After the release is tagged**:
-before that, the same step works on the `i10/develop` branches (a build of unreleased source), and the tag changes nothing else in the step.
+**What is released when.** Each release is a set of repositories at tags; the row of your release in
+[COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) names the tag of each one. Where a step needs a tag it says **From a release**;
+**From unreleased source** is the same step on a branch, and the tag changes nothing else in the step. In the commands, `<release>` is the release name (for example the one in the file names on the release page).
 
 **Conventions.** `C:\drishti-platform` is the platform folder (one folder per repository), `C:\drishti-platform\drishti` the install folder (`<drishti>`),
 `C:\drishti-wheels` the unpacked wheel pack, `C:\jdk-21` Java. Change a path everywhere or nowhere. Open **one PowerShell window** and use it for the whole walkthrough: the
@@ -70,24 +69,24 @@ setx MAVEN_OPTS "-Djavax.net.ssl.trustStoreType=Windows-ROOT"
 
 ## 3. Get the release
 
-**After the release is tagged**, two files come from the release page of
-<https://github.com/drishti-platform/drishti-platform/releases> (the newest release, `i10a`): the source bundle and the Windows wheel pack, with their checksum file.
+**From a release**, two files come from the release page of
+<https://github.com/drishti-platform/drishti-platform/releases> (the release you choose, normally the newest): the source bundle and the Windows wheel pack, with their checksum file.
 
 | File | What it holds |
 |---|---|
-| `drishti-platform-i10a-source.zip` | every repository at its tag, `build_all.py`, `platform.yaml`, `COMPATIBILITY.md`, `SHA-256SUMS`; the pinned Lake wheel is in `drishti\lib\wheels` |
-| `drishti-platform-i10a-wheels-windows-x64-py313.zip` | every Python library the console and the server's Python work need, as wheels, for Python 3.13 |
+| `drishti-platform-<release>-source.zip` | every repository at its tag, `build_all.py`, `platform.yaml`, `COMPATIBILITY.md`, `SHA-256SUMS`; the pinned Lake wheel is in `drishti\lib\wheels` |
+| `drishti-platform-<release>-wheels-windows-x64-py313.zip` | every Python library the console and the server's Python work need, as wheels, for Python 3.13 |
 
 ```powershell
 cd "$env:USERPROFILE\Downloads"
-Get-FileHash -Algorithm SHA256 drishti-platform-i10a-source.zip, drishti-platform-i10a-wheels-windows-x64-py313.zip | Format-Table Hash, Path
+Get-FileHash -Algorithm SHA256 drishti-platform-<release>-source.zip, drishti-platform-<release>-wheels-windows-x64-py313.zip | Format-Table Hash, Path
 ```
 
 *You should see* each hash equal to its line in the release's checksum list. Then unpack (the folder names below are the ones the rest of this walkthrough uses):
 
 ```powershell
-Expand-Archive "$env:USERPROFILE\Downloads\drishti-platform-i10a-source.zip" -DestinationPath C:\drishti-platform
-Expand-Archive "$env:USERPROFILE\Downloads\drishti-platform-i10a-wheels-windows-x64-py313.zip" -DestinationPath C:\drishti-wheels
+Expand-Archive "$env:USERPROFILE\Downloads\drishti-platform-<release>-source.zip" -DestinationPath C:\drishti-platform
+Expand-Archive "$env:USERPROFILE\Downloads\drishti-platform-<release>-wheels-windows-x64-py313.zip" -DestinationPath C:\drishti-wheels
 dir C:\drishti-platform
 dir C:\drishti-wheels | Select-Object -First 5
 ```
@@ -96,9 +95,9 @@ dir C:\drishti-wheels | Select-Object -First 5
 `drishti-platform-engines` beside `build_all.py`, `pom.xml`, `platform.yaml` and `COMPATIBILITY.md`; in `C:\drishti-wheels` many `.whl` files and a `README.txt` directly (not in a sub-folder: if the
 zip made one, move its contents up). Leaving a zip zipped is the commonest reason step 6 fails.
 
-**Before the release is tagged**, take the unreleased source instead: the release owner makes the source bundle from `i10/develop` (`py -3.13 make_bundle.py`, in the index repository), or, on a machine that already has `git`:
+**From unreleased source**, take a branch instead: the release owner makes the source bundle from it (`py -3.13 make_bundle.py --release <release>`, in the index repository), or, on a machine that already has `git`:
 `git clone https://github.com/drishti-platform/drishti-platform.git C:\drishti-platform\drishti-platform`, then `cd C:\drishti-platform\drishti-platform` and
-`py -3.13 clone_all.py --develop --branch i10/develop` (it clones the other repositories beside it, in `C:\drishti-platform`; the Lake wheel is then built by you with `uv`, [QUICKSTART_DEVELOPERS.md section 2](QUICKSTART_DEVELOPERS.md#2-build)).
+`py -3.13 clone_all.py --develop --branch <branch>` (it clones the other repositories beside it, in `C:\drishti-platform`; the Lake wheel is then built by you with `uv`, [QUICKSTART_DEVELOPERS.md section 2](QUICKSTART_DEVELOPERS.md#2-build)).
 Installing git is itself a program to place: on the QA machine use the bundle.
 
 ## 4. Build the products and the server
@@ -193,17 +192,17 @@ py -3.13 tools\drishti.py --settings $S status
 *You should see* `server: up on http://<host>:18480`, `console: up on http://<host>:17480` and, from `status`, `server … running 18480 UP` and `console … running 17480 UP`. `--demo` is a QA profile with
 development secrets: not for production. The Windows firewall may ask once whether Java may accept connections: allow **private networks**.
 
-### If the risk pages show 404 after a fresh install
+### If pages show 404 after a fresh install
 
-The shipped i10a takes today's date as the business date, and the demo lake ends on 2026-11-20, so a risk page or call for today finds no data and answers 404. Stop the stack, set the business date in this window, and start again:
+The server takes today's date as the business date, and the demo lake ends on an earlier business date (`py -3.13 tools\drishti.py --settings $S lake status --lake demo` shows it), so a page or call for today finds no data and answers 404. Stop the stack, set the business date in this window, and start again:
 
 ```powershell
 py -3.13 tools\drishti.py --settings $S stop all
-$env:DRISHTI_BUSINESS_TODAY = "2026-11-20"
+$env:DRISHTI_BUSINESS_TODAY = "<the lake's newest business date, yyyy-MM-dd>"
 py -3.13 tools\drishti.py --settings $S start all --demo
 ```
 
-*You should see* the risk pages and calls answer for 2026-11-20. The setting lasts for this PowerShell window: set it again in a new window before `start`.
+*You should see* the pages and calls answer for that date. The setting lasts for this PowerShell window: set it again in a new window before `start`.
 
 ## 10. Open the console and run the acceptance check
 
@@ -271,7 +270,7 @@ start, and run step 10 again. Your settings file and your data folder stay.
 | `start` says the console's Python lacks libraries | the same: run step 6 with the Python that `drishti.python` names |
 | port 18480 or 17480 in use | something else holds it: `status`, then `stop all`; or name other ports: `start all --demo --server-port 18580 --console-port 17580` |
 | `404` on a page after an upgrade | an older `.dmod` is still in `modules\`: step 13 |
-| a risk page answers `404` on a fresh install | the lake ends before today: the note after step 9 (`DRISHTI_BUSINESS_TODAY`) |
+| a page answers `404` on a fresh install | the lake ends before today: the note after step 9 (`DRISHTI_BUSINESS_TODAY`) |
 | the console shows no data | the demo lake is not built (step 8) or the server was started without `--demo` |
 | a server will not start and names a `.dmod` as stamped for another build | `modules\` holds packages of another jar: build again (step 4) |
 

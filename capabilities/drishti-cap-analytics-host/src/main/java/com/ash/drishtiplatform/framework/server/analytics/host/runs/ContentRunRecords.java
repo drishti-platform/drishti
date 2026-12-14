@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.identity.bi.BiDocs;
 import com.ash.drishtiplatform.framework.identity.content.ContentStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemDocs;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -41,14 +41,14 @@ public final class ContentRunRecords implements RunRecords {
     private static final Logger LOG = LoggerFactory.getLogger(ContentRunRecords.class);
     static final String ROWS = "bi/runs/rows/";
 
-    private final BiDocs docs;
+    private final ItemDocs docs;
 
     public ContentRunRecords(ContentStore store, long listTtlMs) {
-        this.docs = new BiDocs(store, listTtlMs);
+        this.docs = new ItemDocs(store, listTtlMs);
     }
 
     static String key(String id) {
-        return ROWS + BiDocs.seg(id) + ".json";
+        return ROWS + ItemDocs.seg(id) + ".json";
     }
 
     /** Changes a row as one compare-and-set, again while another writer gets in between; {@code change} returns null to leave it. */
@@ -56,13 +56,13 @@ public final class ContentRunRecords implements RunRecords {
         ContentStore store = docs.store();
         for (int attempt = 0; ; attempt++) {
             Optional<ContentStore.Item> it = store.get(key(id));
-            Run now = it.map(i -> BiDocs.parse(i.bytes(), Run.class)).orElse(null);
+            Run now = it.map(i -> ItemDocs.parse(i.bytes(), Run.class)).orElse(null);
             Run next = change.apply(now);
             if (next == null) {
                 return false;
             }
             try {
-                store.put(key(id), BiDocs.bytes(next), it.map(ContentStore.Item::version).orElse(null));
+                store.put(key(id), ItemDocs.bytes(next), it.map(ContentStore.Item::version).orElse(null));
                 docs.changed(key(id));
                 return true;
             } catch (DrishtiException e) {
@@ -139,7 +139,7 @@ public final class ContentRunRecords implements RunRecords {
         if (it.isEmpty()) {
             return false;
         }
-        Run r = BiDocs.parse(it.get().bytes(), Run.class);
+        Run r = ItemDocs.parse(it.get().bytes(), Run.class);
         if (!from.equals(r.node()) || !LEASED.contains(r.state()) || r.leaseUntil() == null || !r.leaseUntil().isBefore(now)) {
             return false;
         }
@@ -150,7 +150,7 @@ public final class ContentRunRecords implements RunRecords {
         b.reason = reason;
         b.leaseUntil = null;
         try {
-            store.put(key(id), BiDocs.bytes(b.build()), it.get().version());      // the lease: exactly one node's write lands
+            store.put(key(id), ItemDocs.bytes(b.build()), it.get().version());      // the lease: exactly one node's write lands
             docs.changed(key(id));
             return true;
         } catch (DrishtiException e) {
@@ -164,19 +164,19 @@ public final class ContentRunRecords implements RunRecords {
     /** Run shares in the content store: {@code bi/runs/shares/<run>/<recipient>.json}. */
     public static final class Shares implements RunShares {
         static final String ROOT = "bi/runs/shares/";
-        private final BiDocs docs;
+        private final ItemDocs docs;
 
         public Shares(ContentStore store) {
-            this.docs = new BiDocs(store, 0);
+            this.docs = new ItemDocs(store, 0);
         }
 
         static String key(String runId, String recipient) {
-            return ROOT + BiDocs.seg(runId) + "/" + BiDocs.seg(recipient) + ".json";
+            return ROOT + ItemDocs.seg(runId) + "/" + ItemDocs.seg(recipient) + ".json";
         }
 
         @Override
         public void save(Share s) {
-            docs.store().putLatest(key(s.runId(), s.recipient()), BiDocs.bytes(s));
+            docs.store().putLatest(key(s.runId(), s.recipient()), ItemDocs.bytes(s));
         }
 
         @Override
@@ -191,12 +191,12 @@ public final class ContentRunRecords implements RunRecords {
 
         @Override
         public List<Share> of(String runId) {
-            return docs.all(ROOT + BiDocs.seg(runId) + "/", Share.class).stream().sorted(Comparator.comparing(Share::recipient)).toList();
+            return docs.all(ROOT + ItemDocs.seg(runId) + "/", Share.class).stream().sorted(Comparator.comparing(Share::recipient)).toList();
         }
 
         @Override
         public List<Share> to(String recipient, int limit) {
-            String tail = "/" + BiDocs.seg(recipient) + ".json";
+            String tail = "/" + ItemDocs.seg(recipient) + ".json";
             List<Share> out = new ArrayList<>();
             for (String k : docs.keys(ROOT)) {
                 if (k.endsWith(tail)) {
@@ -210,19 +210,19 @@ public final class ContentRunRecords implements RunRecords {
     /** Run schedules in the content store: {@code bi/runs/schedules/<id>.json}; a due schedule is taken by one node (compare-and-set). */
     public static final class Schedules implements RunSchedules.Store {
         static final String ROOT = "bi/runs/schedules/";
-        private final BiDocs docs;
+        private final ItemDocs docs;
 
         public Schedules(ContentStore store) {
-            this.docs = new BiDocs(store, 0);
+            this.docs = new ItemDocs(store, 0);
         }
 
         static String key(String id) {
-            return ROOT + BiDocs.seg(id) + ".json";
+            return ROOT + ItemDocs.seg(id) + ".json";
         }
 
         @Override
         public void save(RunSchedules.Schedule s) {
-            docs.store().putLatest(key(s.id()), BiDocs.bytes(s));
+            docs.store().putLatest(key(s.id()), ItemDocs.bytes(s));
         }
 
         @Override
@@ -247,12 +247,12 @@ public final class ContentRunRecords implements RunRecords {
             if (it.isEmpty()) {
                 return false;
             }
-            RunSchedules.Schedule now = BiDocs.parse(it.get().bytes(), RunSchedules.Schedule.class);
+            RunSchedules.Schedule now = ItemDocs.parse(it.get().bytes(), RunSchedules.Schedule.class);
             if (!java.util.Objects.equals(now.nextAt(), due.nextAt()) || !now.enabled()) {
                 return false;
             }
             try {
-                store.put(key(due.id()), BiDocs.bytes(next), it.get().version());
+                store.put(key(due.id()), ItemDocs.bytes(next), it.get().version());
                 return true;
             } catch (DrishtiException e) {
                 if (e.errorCode() == ErrorCode.CONTENT_CONFLICT) {

@@ -99,10 +99,10 @@ changed. A pack that is not installed is left out of its role and user; a user n
 `DRISHTI_SEED_DEMO_USERS=false` turns the demo users off under the demo profile; `true` turns it on without it. Never in production (P4).
 How to make the same users by hand: [ADMIN_GUIDE.md, The demo user](../guides/ADMIN_GUIDE.md#27-the-demo-users).
 
-### 1.4 Not yet in this section
+### 1.4 What this section does not cover
 
-The licence and edition rules above are the start check only; a production acceptance run (`doctor --acceptance` with a token file),
-asymmetric token signing and TLS between hosts are later sections of the standard.
+The licence and edition rules above are the start check only. The production acceptance run is `doctor --acceptance` with a token file
+([CLI_REFERENCE.md](../guides/CLI_REFERENCE.md)); the other sections of the standard are listed at the top of this page.
 
 ## 2. Site configuration
 

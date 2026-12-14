@@ -169,12 +169,14 @@ def test_the_bi_map_has_level_and_drill_in_the_format_pane_and_the_scripts_load_
     assert props["drill"]["x-hook"] == "format-drill" and props["drill"]["type"] == "boolean" and props["drill"]["x-types"] == ["map"]
     pane = (RA.asset("drishti_bi-format-pane.js")).read_text(encoding="utf-8")
     assert "prop['x-hook'] ? prop['x-hook']" in pane and "hook: hook" in pane, "the pane gives each control (a Form field's hook: data-<hook>) the data attribute its x-hook names"
-    for page in ("bi/report.html", "bi/design.html"):           # a board is a report page since 2.4.0 (no bi/board.html); BI's maps are drishti-chart's (its geo and report parts)
+    for page in ("bi/report.html", "bi/design.html"):           # a board is a report page since 2.4.0 (no bi/board.html); BI's maps are drishti-maps' and its charts drishti-chart-report's (Elements 4 libraries)
         text = (RA.overlay("templates") / page).read_text(encoding="utf-8")
-        assert "drishti_geomap.js" not in text and text.index("drishti_chart-geohelper.js") < text.index("drishti_chart-report.js") < text.index("drishti_bi-visuals.js"), page
-    for page in ("terminal/view.html", "build/design.html", "build/shared.html"):               # the Sutra panels' maps: the same geo part, before the panel charts
+        assert "drishti_geomap.js" not in text and text.index("drishti_maps.js") < text.index("drishti_chart_report.js") < text.index("drishti_bi-visuals.js"), page
+    base = (CONSOLE / "web" / "templates" / "base.html").read_text(encoding="utf-8")
+    assert base.index("drishti-maps/drishti_maps.js") < base.index("{% block scripts %}"), "every page has the maps library (its geo helper) before the page's own scripts"
+    for page in ("terminal/view.html", "build/design.html", "build/shared.html"):               # the Sutra panels' maps: the geo helper the base page loads, before the panel charts
         text = (CONSOLE / "web" / "templates" / page).read_text(encoding="utf-8")
-        assert "drishti_geomap.js" not in text and text.index("drishti_chart-geohelper.js") < text.index("drishti_charts.js"), page
+        assert "drishti_geomap.js" not in text and "geohelper" not in text and "drishti_charts.js" in text, page
 
 
 # --- test tags (tools/test_tags.py) ---

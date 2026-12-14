@@ -116,7 +116,7 @@ drishti:
         "[genui]": {roles: [analyst], per-user-per-minute: 6}
 ```
 
-To pick a model other than the AI layer's default, set `drishti.genui.ask.model`. In the console, Admin -> AI lists the provider and its health;
+To pick a model other than the AI layer's default, set `drishti.genui.ask.model`. `GET /api/v1/admin/ai` lists the provider and its health;
 `POST /api/v1/admin/ai/test` (administrator, scope `ai:admin`) makes one real call through the policy. With no usable provider file there is no
 model, and Ask is simply absent from the command line.
 
@@ -239,8 +239,7 @@ export RACHANA_GENUI_DRISHTI_TOKEN=drk_...   # from the operator's secret store
 curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H "Authorization: Bearer $RACHANA_GENUI_DRISHTI_TOKEN" -d '{"query":"limits"}'
 ```
 
-A token without `genui:use` can search the catalogue, describe the tables and check a Sutra, but it does not see boards at all (every board route answers `404`) and cannot store, replace or delete them. One token is one person: a host that serves several people waits for the sign-in flow, because every user of such a host would act as the token's owner. A sign-in flow for agents that replaces the
-fixed token is planned for a later release.
+A token without `genui:use` can search the catalogue, describe the tables and check a Sutra, but it does not see boards at all (every board route answers `404`) and cannot store, replace or delete them. One token is one person: a host that serves several people waits for the sign-in flow, because every user of such a host would act as the token's owner. An agent acts with the token it is given.
 
 **What a token reads, and what the scope adds.** A token never exceeds the person it belongs to: whatever it reads, it reads as that person, through
 the same rights and masks. Every personal API token reads (`GET`, `HEAD`) without a scope, so a token without `genui:use` may read the fragment

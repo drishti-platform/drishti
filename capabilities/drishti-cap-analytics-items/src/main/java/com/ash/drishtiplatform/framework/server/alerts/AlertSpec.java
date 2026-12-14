@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.server.alerts;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQueryJson;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -223,9 +223,9 @@ public record AlertSpec(String name, String owner, String title, String severity
             throw invalid("source.query names the model '" + full.path("model").asText() + "' but source.model is '" + model + "': leave it out of the query");
         }
         full.put("model", model);
-        com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery parsed;
+        com.ash.drishtiplatform.framework.server.model.mq.ModelQuery parsed;
         try {
-            parsed = com.ash.drishtiplatform.framework.server.bi.mq.MqParser.parse(full);
+            parsed = com.ash.drishtiplatform.framework.server.model.mq.MqParser.parse(full);
         } catch (DrishtiException e) {
             throw invalid("source.query: " + e.getMessage());
         }

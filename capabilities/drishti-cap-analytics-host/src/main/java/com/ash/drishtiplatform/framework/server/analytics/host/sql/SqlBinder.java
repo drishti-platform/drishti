@@ -16,9 +16,9 @@
 package com.ash.drishtiplatform.framework.server.analytics.host.sql;
 
 import com.ash.drishtiplatform.framework.common.Branding;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
 import com.ash.drishtiplatform.rachana.el.check.Fields;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;

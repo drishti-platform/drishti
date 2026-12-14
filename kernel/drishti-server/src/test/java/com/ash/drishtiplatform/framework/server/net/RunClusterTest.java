@@ -87,7 +87,7 @@ class RunClusterTest {
         Path root = com.ash.drishtiplatform.framework.server.TestRun.root().resolve(Path.of("net-it", "runs-" + System.nanoTime()));
         int[] p = NetNodes.PORTS;
         bi(root.resolve("bi"), root.resolve("lake"));
-        com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(root.resolve("bi"), "RunClusterTest");
+        com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(root.resolve("bi"), "RunClusterTest");
         Files.writeString(root.resolve("runs.yaml"), "enabled: true\nlease:\n  renew: 500ms\n  ttl: 2s\n");
         NetNodes.folder(root.resolve("a/net"), p[0], List.of(), List.of(), List.of());
         NetNodes.folder(root.resolve("b/net"), p[1], List.of(), List.of(), List.of(p[0]));

@@ -780,7 +780,7 @@ The development loop that works best:
 |---|---|
 | A Sutra under `config/packs/*/sutras/` or a site Sutra directory | Nothing: `drishti.rachana.hot-reload` reloads it; an invalid edit keeps the last good version |
 | A connector file in `config/connectors/` | Nothing: the folder is watched and only that connector restarts |
-| A BI file under `config/bi/` | Nothing: the folder is watched (`drishti.bi.watch`, `BiFolder`); a changed file becomes the next version, one that does not parse keeps its last good version and is listed as a problem |
+| A BI file under `config/bi/` | Nothing: the folder is watched (`drishti.bi.watch`, `ItemFolder`); a changed file becomes the next version, one that does not parse keeps its last good version and is listed as a problem |
 | Java code | Rebuild with `python3 tools/drishti.py build all` (`build modules` when only a module changed; `build jar` only when no module did), restart the server |
 | `pack.yaml` or anything in a pack folder | Nothing, usually: the packs folder is watched (`drishti.packs.watch`, `PackReloader`) and the running packs are reconciled with it; a change that cannot be applied live keeps the last version running, is refused with the reason in the log and on Admin → Packs, and is tried again by itself |
 | The demo lakes | `drishti.py lake demo` again: a running server is told (or notices a rebuilt Delta date by itself), so no restart |
@@ -1146,7 +1146,7 @@ plan. Nothing is computed in the browser.
 | Step | Where | What happens |
 |---|---|---|
 | 1 | `web/static/js/drishti_bi-consume.js` (a report, a board, Analyse) | A visual becomes one model query; the browser posts it to the console's `/bi/api/mq` (or `/bi/api/models/{id}/query`), which passes it to the server as the signed-in user. |
-| 2 | `bi.mqhost.MqController` (`POST /api/v1/bi/mq`), `bi.sql.SqlController` (`POST /api/v1/bi/sql`) | Read on the model is checked (`BiAccess`), then `bi.mq.MqParser` (or `analytics.host.sql.DsqlParser` for SQL) reads the question. |
+| 2 | `analytics.items.mqhost.MqController` (`POST /api/v1/bi/mq`), `analytics.items.sql.SqlController` (`POST /api/v1/bi/sql`) | Read on the model is checked (`ItemAccess`), then `bi.mq.MqParser` (or `analytics.host.sql.DsqlParser` for SQL) reads the question. |
 | 3 | `analytics.host.mq.MqService`, `bi.mq.MqValidator`, `bi.mq.MqCompiler` | Validates the question against the model (names, types, additivity, the currency guard, `DRS-91xx` problems with the field to fix), and compiles it to the engine's `QueryRequest`s: relative windows from the as-of date and the calendar, `top` as its own grouped request, totals per level for measures that do not add up. |
 | 4 | `analytics.host.plan.Planner`, `SecurityRewriter`, `Guards`, `Optimiser`, `TierPlanner` | The logical plan: each measure aggregated at its own grain, facts met on shared fields, the reader's row rules and masks applied **before** any aggregation or join, guards (a join that would repeat rows is refused), then each node placed on a tier: the source (a SQL store that can aggregate), the console backend (Python nodes) or the Java tier. |
 | 5 | `analytics.host.plan.ResultCache`, `analytics.host.query.QueryService` | The answer cache, keyed by plan hash, security signature and the model data's **generation** (any load, refresh or live batch moves it, so a stale answer is never served). Then admission (server and per-user concurrency) and the smallest layer that can answer. |
@@ -1164,7 +1164,7 @@ plan. Nothing is computed in the browser.
 | 2 | `analytics.host.query.LiveTables` | For a dataset whose time mode is `live`, one in-memory table per live table, started on first use: it reads the kind once and subscribes to its entities through the connectors that push (a stream, the demo source); nothing in it is per reader. |
 | 3 | `analytics.host.query.GenerationBus` | Every change of the data a model reads is published once, in order: a live batch with its change set, a data load or refresh for a business date (`backdated` when the date is past), a history sample. |
 | 4 | `analytics.host.mq.StandingQueries`, `StandingQueryRegistry`, `Maintainer` | Only the subscriptions on the model whose data moved are evaluated, grouped by (plan hash, security signature): one evaluation per group however many viewers share it, each delivered to its own throttled, latest-wins mailbox. A group is kept current by difference (sums and counts), by re-asking the touched groups, or on a tick when past the model's maintenance budget. |
-| 5 | `bi.mqhost.MqController` `GET /api/v1/bi/mq/stream` → the console's channel | Server-sent `answer` events (at most one per throttle; the latest state wins) and `status` events. A visual's chip says **Live** while changes flow, **Listening** while it follows data that has not changed (a daily lake), and why a subscription was refused. |
+| 5 | `analytics.items.mqhost.MqController` `GET /api/v1/bi/mq/stream` → the console's channel | Server-sent `answer` events (at most one per throttle; the latest state wins) and `status` events. A visual's chip says **Live** while changes flow, **Listening** while it follows data that has not changed (a daily lake), and why a subscription was refused. |
 
 ## 5. Recipes
 

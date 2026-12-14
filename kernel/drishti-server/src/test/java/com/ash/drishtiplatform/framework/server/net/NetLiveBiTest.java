@@ -75,7 +75,7 @@ class NetLiveBiTest {
         Path root = com.ash.drishtiplatform.framework.server.TestRun.root().resolve(Path.of("net-it", "livebi-" + System.nanoTime()));
         int[] p = NetNodes.PORTS;
         bi(root.resolve("bi"), root.resolve("lake"));
-        com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(root.resolve("bi"), "NetLiveBiTest");
+        com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(root.resolve("bi"), "NetLiveBiTest");
         NetNodes.folder(root.resolve("a/net"), p[0], List.of(), List.of(), List.of());
         NetNodes.folder(root.resolve("b/net"), p[1], List.of(), List.of(), List.of(p[0]));
         cluster = new NetNodes(root);

@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.api.SqlTarget;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;

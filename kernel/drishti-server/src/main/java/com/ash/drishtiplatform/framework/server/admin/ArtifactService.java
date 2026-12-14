@@ -15,16 +15,16 @@
  */
 package com.ash.drishtiplatform.framework.server.admin;
 
-import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
+import com.ash.drishtiplatform.framework.server.connectors.ConnectorManager;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
 import com.ash.drishtiplatform.framework.server.lifecycle.PackOverlay;
 import com.ash.drishtiplatform.framework.server.lifecycle.PackReloader;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
-import com.ash.drishtiplatform.framework.server.connectors.ConnectorManager;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -65,7 +65,7 @@ public final class ArtifactService {
     private final PackReloader reloader;
     private final PackOverlay overlay;
     private final ConnectorManager connectors;
-    private final BiFolder folder;
+    private final ItemFolder folder;
     private final AuditLog audit;
     private final Path hiddenFile;
     private final Duration keep;
@@ -75,7 +75,7 @@ public final class ArtifactService {
 
     @SuppressWarnings("java:S107")
     public ArtifactService(ArtifactPaths paths, ArtifactArchive archive, ArtifactImpact impact, PackRegistry packs, PackAccess access, PackReloader reloader,
-            PackOverlay overlay, ConnectorManager connectors, BiFolder folder, AuditLog audit, Path hiddenFile, Duration keep, String configuredPacks, int biUploadMax) {
+            PackOverlay overlay, ConnectorManager connectors, ItemFolder folder, AuditLog audit, Path hiddenFile, Duration keep, String configuredPacks, int biUploadMax) {
         this.biUploadMax = biUploadMax;
         this.paths = paths;
         this.archive = archive;

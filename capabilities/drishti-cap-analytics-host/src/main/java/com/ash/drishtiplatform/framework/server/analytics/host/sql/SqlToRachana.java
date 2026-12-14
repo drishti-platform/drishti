@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.analytics.host.sql;
 
 import com.ash.drishtiplatform.framework.common.Branding;
-import com.ash.drishtiplatform.framework.server.bi.dataset.NodeText;
+import com.ash.drishtiplatform.framework.server.model.dataset.NodeText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

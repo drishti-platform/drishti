@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.tables;
 
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.tables.catalog.ItemStore;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,20 +28,20 @@ import java.util.Optional;
  */
 public final class BiItemTableStore implements ItemStore {
 
-    private final BiStore store;
+    private final com.ash.drishtiplatform.framework.identity.items.ItemStore store;
 
-    public BiItemTableStore(BiStore store) {
+    public BiItemTableStore(com.ash.drishtiplatform.framework.identity.items.ItemStore store) {
         this.store = store;
     }
 
     @Override
     public List<StoredItem> list() {
         List<StoredItem> out = new ArrayList<>();
-        for (BiStore.Item i : store.published()) {
+        for (com.ash.drishtiplatform.framework.identity.items.ItemStore.Item i : store.published()) {
             if (!StoredItem.TABLE.equals(i.kind()) && !StoredItem.MODEL.equals(i.kind())) {
                 continue;
             }
-            Optional<BiStore.Version> v = store.version(i.id(), i.publishedVersion());
+            Optional<com.ash.drishtiplatform.framework.identity.items.ItemStore.Version> v = store.version(i.id(), i.publishedVersion());
             v.filter(x -> layerForm(x.body())).ifPresent(x -> out.add(new StoredItem(i.id(), i.kind(), i.workspace(), x.version(), x.body())));
         }
         return out;

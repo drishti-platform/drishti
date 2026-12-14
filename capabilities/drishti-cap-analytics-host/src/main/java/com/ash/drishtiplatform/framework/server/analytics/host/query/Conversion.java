@@ -17,10 +17,10 @@ package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -93,7 +93,7 @@ final class Conversion {
                 if (def == null || def.expr() == null) {
                     throw new DrishtiException(ErrorCode.QUERY_INVALID, "convert(): no measure '" + m.name() + "' with an expression");
                 }
-                yield converted(e, com.ash.drishtiplatform.framework.server.bi.expr.Expressions.node(def.expr()), to, at);
+                yield converted(e, com.ash.drishtiplatform.framework.server.model.expr.Expressions.node(def.expr()), to, at);
             }
             case Node.Call c -> new Node.Call(c.function(), c.args().stream().map(a -> converted(e, a, to, at)).toList());
             case Node.Bin b -> new Node.Bin(b.op(), converted(e, b.left(), to, at), converted(e, b.right(), to, at));

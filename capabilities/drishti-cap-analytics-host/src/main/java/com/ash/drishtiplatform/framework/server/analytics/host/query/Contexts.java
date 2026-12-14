@@ -16,16 +16,16 @@
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.engines.analytics.context.FilterContext;
-import com.ash.drishtiplatform.engines.analytics.context.FilterContext.Kind;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
-import com.ash.drishtiplatform.framework.server.bi.dataset.NodeText;
+import com.ash.drishtiplatform.engines.analytics.context.FilterContext.Kind;
+import com.ash.drishtiplatform.engines.analytics.context.FilterContext;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.NodeText;
+import com.ash.drishtiplatform.framework.server.model.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -346,7 +346,7 @@ final class Contexts {
         }
         Node n;
         try {
-            n = com.ash.drishtiplatform.framework.server.bi.expr.Expressions.node(m.expr());
+            n = com.ash.drishtiplatform.framework.server.model.expr.Expressions.node(m.expr());
         } catch (RuntimeException e) {
             return false;
         }

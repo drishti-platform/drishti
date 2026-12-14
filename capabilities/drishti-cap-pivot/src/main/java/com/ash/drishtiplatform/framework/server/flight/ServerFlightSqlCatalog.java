@@ -15,14 +15,14 @@
  */
 package com.ash.drishtiplatform.framework.server.flight;
 
-import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.api.error.DrishtiException;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.framework.flight.FlightBackend;
 import com.ash.drishtiplatform.framework.flight.FlightSqlCatalog;
-import com.ash.drishtiplatform.framework.server.bi.BiAccess;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.items.ItemAccess;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -42,9 +42,9 @@ import org.apache.arrow.vector.types.pojo.Schema;
 final class ServerFlightSqlCatalog implements FlightSqlCatalog {
 
     private final ModelCatalog catalog;
-    private final BiService bi;
+    private final ItemService bi;
 
-    ServerFlightSqlCatalog(ModelCatalog catalog, BiService bi) {
+    ServerFlightSqlCatalog(ModelCatalog catalog, ItemService bi) {
         this.catalog = catalog;
         this.bi = bi;
     }
@@ -67,7 +67,7 @@ final class ServerFlightSqlCatalog implements FlightSqlCatalog {
             return null;
         }
         Principal p = ServerFlightBackend.principal(c);
-        return bi.has(p, BiAccess.BI) ? p : null;
+        return bi.has(p, ItemAccess.BI) ? p : null;
     }
 
     @Override

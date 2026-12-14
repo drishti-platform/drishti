@@ -15,16 +15,16 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.KindInputs;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
-import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
+import com.ash.drishtiplatform.framework.server.model.layer.DatasetDef;
+import com.ash.drishtiplatform.framework.server.model.mq.KindInputs;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.model.mq.MqException;
+import com.ash.drishtiplatform.framework.server.model.mq.MqParser;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -149,7 +149,7 @@ public final class TransformInputs {
                     + gen.columns().keySet() + ")", java.util.Map.of("columns", new ArrayList<>(gen.columns().keySet()))));
         }
         DatasetDef def = kindDataset(catalog, in);
-        String ref = com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels.QUERY_PREFIX + def.name();
+        String ref = com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.QUERY_PREFIX + def.name();
         boolean other = !java.util.Objects.equals(def.source().connector(), generated(catalog, in).source().connector()) || def.source().each() != null;
         MqBound b = other ? catalog.bindDataset(reader, def) : catalog.bind(reader, ref);
         String alias = b.view().def().datasets().keySet().iterator().next();

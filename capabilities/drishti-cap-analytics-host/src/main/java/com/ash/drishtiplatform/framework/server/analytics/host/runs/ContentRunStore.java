@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.identity.bi.BiDocs;
 import com.ash.drishtiplatform.framework.identity.content.ContentStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemDocs;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -82,14 +82,14 @@ public final class ContentRunStore extends RunStore {
         doc.put("created", Instant.now().toString());
         doc.put("rows", rows);
         doc.put("answer", body);
-        byte[] bytes = BiDocs.bytes(doc);
+        byte[] bytes = ItemDocs.bytes(doc);
         if (bytes.length > settings.maxResultBytes()) {
             throw new DrishtiException(ErrorCode.RUN_TOO_LARGE, "the result is " + bytes.length + " bytes, over store.max-result-bytes ("
                     + settings.maxResultBytes() + "): aggregate it, or add a limit");
         }
         try {
             store.putLatest(folder(key) + "answer.json", bytes);
-            store.putLatest(folder(key) + "meta.json", BiDocs.bytes(new Meta(owner == null ? "" : owner, bytes.length, Instant.now())));
+            store.putLatest(folder(key) + "meta.json", ItemDocs.bytes(new Meta(owner == null ? "" : owner, bytes.length, Instant.now())));
         } catch (DrishtiException e) {
             if (e.errorCode() == ErrorCode.CONTENT_CONFLICT) {
                 throw e;
@@ -114,13 +114,13 @@ public final class ContentRunStore extends RunStore {
         if (it.isEmpty()) {
             return Optional.empty();
         }
-        Map<String, Object> doc = BiDocs.parse(it.get().bytes(), Map.class);
+        Map<String, Object> doc = ItemDocs.parse(it.get().bytes(), Map.class);
         if (!String.valueOf(doc.get("signature")).equals(signature)) {
             return Optional.empty();
         }
         try {                                                                       // counts as its last open for retention
             Meta m = meta(key).orElse(new Meta(String.valueOf(doc.getOrDefault("owner", "")), it.get().bytes().length, null));
-            store.putLatest(folder(key) + "meta.json", BiDocs.bytes(new Meta(m.owner(), m.bytes(), Instant.now())));
+            store.putLatest(folder(key) + "meta.json", ItemDocs.bytes(new Meta(m.owner(), m.bytes(), Instant.now())));
         } catch (RuntimeException ignored) {
             // retention counts from the write
         }
@@ -128,7 +128,7 @@ public final class ContentRunStore extends RunStore {
     }
 
     private Optional<Meta> meta(String key) {
-        return store.get(folder(key) + "meta.json").map(i -> BiDocs.parse(i.bytes(), Meta.class));
+        return store.get(folder(key) + "meta.json").map(i -> ItemDocs.parse(i.bytes(), Meta.class));
     }
 
     @Override
@@ -147,7 +147,7 @@ public final class ContentRunStore extends RunStore {
         if (name == null || !name.matches("[a-z0-9][a-z0-9._-]{0,127}") || name.contains("..")) {
             throw new IllegalArgumentException("not a snapshot name: " + name);
         }
-        return SNAPSHOTS + BiDocs.seg(name) + "/";
+        return SNAPSHOTS + ItemDocs.seg(name) + "/";
     }
 
     @Override
@@ -167,7 +167,7 @@ public final class ContentRunStore extends RunStore {
             out.put("version", next);
             out.put("created", Instant.now().toString());
             try {
-                store.put(snapshotDir(name) + BiDocs.num(next) + ".json", BiDocs.bytes(out), null);
+                store.put(snapshotDir(name) + ItemDocs.num(next) + ".json", ItemDocs.bytes(out), null);
                 break;
             } catch (DrishtiException e) {
                 if (e.errorCode() != ErrorCode.CONTENT_CONFLICT) {
@@ -177,7 +177,7 @@ public final class ContentRunStore extends RunStore {
         }
         List<Integer> now = snapshotVersions(name);
         for (int i = 0; i < now.size() - Math.max(1, keep); i++) {
-            store.deleteLatest(snapshotDir(name) + BiDocs.num(now.get(i)) + ".json");
+            store.deleteLatest(snapshotDir(name) + ItemDocs.num(now.get(i)) + ".json");
         }
         return next;
     }
@@ -190,12 +190,12 @@ public final class ContentRunStore extends RunStore {
             return Optional.empty();
         }
         int v = version == null || version.isBlank() || "latest".equals(version) ? versions.get(versions.size() - 1) : Integer.parseInt(version);
-        return store.get(snapshotDir(name) + BiDocs.num(v) + ".json").map(i -> (Map<String, Object>) BiDocs.parse(i.bytes(), Map.class));
+        return store.get(snapshotDir(name) + ItemDocs.num(v) + ".json").map(i -> (Map<String, Object>) ItemDocs.parse(i.bytes(), Map.class));
     }
 
     @Override
     public void rewriteSnapshot(String name, int version, Map<String, Object> doc) {
-        store.putLatest(snapshotDir(name) + BiDocs.num(version) + ".json", BiDocs.bytes(doc));
+        store.putLatest(snapshotDir(name) + ItemDocs.num(version) + ".json", ItemDocs.bytes(doc));
     }
 
     @Override
@@ -224,7 +224,7 @@ public final class ContentRunStore extends RunStore {
         for (String k : store.list(RESULTS)) {
             if (k.endsWith("/meta.json")) {
                 String key = k.substring(RESULTS.length(), k.length() - "/meta.json".length());
-                store.get(k).ifPresent(i -> out.add(new Entry(key, BiDocs.parse(i.bytes(), Meta.class))));
+                store.get(k).ifPresent(i -> out.add(new Entry(key, ItemDocs.parse(i.bytes(), Meta.class))));
             }
         }
         return out;

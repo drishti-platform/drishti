@@ -1753,9 +1753,9 @@ How BI reads the layer:
 
 | Part | How | Where |
 |---|---|---|
-| BI's folder | reads `drishti.tables.root`; a table is an item of kind `table`, a model of kind `model`; a file in BI's older dataset or model form is refused with the migration's command (`DRS-9196`); a pack carries `config/bi/tables/` and `models/` in the layer's form | `bi.BiFolder`, `bi.mq.ModelCatalog`, `bi.PackBi` |
+| BI's folder | reads `drishti.tables.root`; a table is an item of kind `table`, a model of kind `model`; a file in BI's older dataset or model form is refused with the migration's command (`DRS-9196`); a pack carries `config/bi/tables/` and `models/` in the layer's form | `bi.ItemFolder`, `bi.mq.ModelCatalog`, `bi.PackBi` |
 | A table in BI's compiler | the layer's reader (`TableYaml`) and checks, then the table in BI's terms: paths as columns, the grain as BI's `each`, `keep: { latest }` as one row per key, rules and masked columns as BI's security, a table over a table as a narrowing, `materialize: { live }` as live mode | `bi.layer.LayerTables` |
-| A model | read with `tables:` (aliases to tables and roles); `history:` samples the model's live facts | `bi.layer.ModelDefParser`, `Flattener.withHistory` |
+| A model | read with `tables:` (aliases to tables and roles); `history:` samples the model's live facts | `model.layer.ModelDefParser`, `Flattener.withHistory` |
 | One parser | Rachana's parser; its tree lowered to BI's compiler tree (`NodeLowering`); what BI composes written back as Rachana (`NodeText`); calculation-group items read without a parser of their own | `bi.dataset`, `bi.mq.ExpressionCheck`, `CalculationGroups` |
 | The pivot's measures and formulas | BI hands the engine its measures from Rachana's tree; the pivot's formulas are lowered from the same parser | `bi.pivot.BiMeasures`, `engines.analytics.formula.FormulaLowering` |
 | Pack-generated tables | the layer generates a pack's kinds as tables with the same columns, roles, meanings, references, grain, time mode and entitlements, and the lists it names as grain tables; regenerated, never migrated | `tables.catalog.PackTables` |
@@ -1806,7 +1806,7 @@ The binder resolves every name against the model's `describe` **as the caller** 
 **MQ-shaped** statement becomes exactly one MQ (`meta.query` shows it); a **composite** statement (CTEs, UNION, subqueries, result windows)
 becomes a plan whose leaves are secured semantic aggregates and whose inner nodes are relational operators over those answers, executed in the
 Java tier, so it can never see more than its leaves; a join or filter on a masked value is refused (`DRS-9161`). Inline expressions are read as
-Rachana (`bi.sql.SqlToRachana`); SQL keeps SQL's rule for `!=`. DSQL is allowed in `POST /api/v1/bi/sql`, `drishti.py bi sql`, the designer's
+Rachana (`analytics.host.sql.SqlToRachana`); SQL keeps SQL's rule for `!=`. DSQL is allowed in `POST /api/v1/bi/sql`, `drishti.py bi sql`, the designer's
 Query panel, Notebook SQL cells, tables whose source is a DSQL statement, and tests; never in measures, row rules or computed columns.
 
 ### 28.4 The expression language (DEL) and its checks
@@ -1979,7 +1979,7 @@ hold.
 ### 28.7 BI runs: every BI query as a bounded, visible job
 
 Every BI question (report visuals, board tiles, model queries, SQL, statements, subscription sends) enters one asynchronous pipeline,
-`RunService` (`com.ash.drishtiplatform.framework.server.bi.runs`):
+`RunService` (`com.ash.drishtiplatform.framework.server.analytics.items.runs`):
 
 ```
  submit ──► plan ──► admit ──► run ──► store ──► notify

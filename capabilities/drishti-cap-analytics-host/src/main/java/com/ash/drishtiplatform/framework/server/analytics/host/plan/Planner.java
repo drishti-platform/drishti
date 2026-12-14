@@ -15,14 +15,14 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.plan;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.SqlCompiler;
-import com.ash.drishtiplatform.framework.server.bi.expr.Expressions;
-import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.model.expr.Expressions;
+import com.ash.drishtiplatform.framework.server.model.mq.SecuritySignature;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;

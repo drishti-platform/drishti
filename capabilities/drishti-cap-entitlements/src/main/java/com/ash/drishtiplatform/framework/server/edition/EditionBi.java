@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.edition;
 
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.packs.edition.Edition;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -53,7 +53,7 @@ public final class EditionBi {
     }
 
     /** True when the edition (or the person's lens) offers the item, and no engine it is built on is off everywhere. */
-    public boolean shown(BiStore.Item i) {
+    public boolean shown(ItemStore.Item i) {
         if (i == null) {
             return true;
         }

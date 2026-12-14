@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;

@@ -143,7 +143,7 @@ code change. The administrator's view of the same mechanism (the two uses, the s
 | **Home** | `home.sections` switches the product's sections off; the Home the lens opens; the registry's cards and chips, each shown while its function is on |
 | **Help and Knowledge** | sections and Knowledge pages follow the lens (Knowledge pages tagged by pack in `help.yaml`), pack guides follow its packs, unlisted slugs refused (`help.unlisted-slugs: refuse`) |
 | **Admin** | tabs, menu items and routes follow `admin.pages`; a hidden one answers 404 |
-| **BI** | reduced to the lens's datasets and models (`EditionBi`, applied in `BiService`): a report or board follows its dataset or model, in the catalogue and by id |
+| **BI** | reduced to the lens's datasets and models (`EditionBi`, applied in `ItemService`): a report or board follows its dataset or model, in the catalogue and by id |
 | **Branding** | the console takes the server's product and tagline from its about answer (the console's own `ui.product` still wins); `ui.logo`, `ui.favicon`, `ui.apple_touch_icon`; a generated `/manifest.webmanifest`; `{product}` in Help titles and summaries |
 | **Static files** | a module's scripts and styles are served to a person in a lens only when that lens uses the module (the World lens gets no file of a module it does not use) |
 

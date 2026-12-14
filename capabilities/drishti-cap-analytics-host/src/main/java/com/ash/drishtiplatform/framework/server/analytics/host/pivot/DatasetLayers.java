@@ -16,10 +16,10 @@
 package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;

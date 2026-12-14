@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.api;
 
 import com.ash.drishtiplatform.framework.module.runtime.Contributions;
-import com.ash.drishtiplatform.framework.server.bi.ProductPorts;
+import com.ash.drishtiplatform.framework.server.analytics.items.ProductPorts;
 import com.ash.drishtiplatform.framework.server.modules.host.ModuleSpi;
 import java.util.Map;
 import org.springframework.context.annotation.Bean;

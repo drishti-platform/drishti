@@ -17,15 +17,15 @@ package com.ash.drishtiplatform.framework.server.tables;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.engine.ViewerContext;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
 import com.ash.drishtiplatform.framework.identity.RoleDefinition;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.BiAccess;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.server.data.DataViewService;
+import com.ash.drishtiplatform.framework.server.items.ItemAccess;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import com.ash.drishtiplatform.framework.tables.Problem;
 import com.ash.drishtiplatform.framework.tables.TableCodes;
@@ -65,7 +65,7 @@ import java.util.function.Predicate;
  * objects a person may open, each definition's YAML and document, the checks as typed (the layer's own, with every problem at its line), the
  * Text toggle's statement, a live preview read on the server as the person may see the source (rows, totals by the pivot engine, checks,
  * the cost of a join across connectors), a model's measures with the engine's "adds up?", the Access matrix, impact, history, and saving
- * and proposing through BI's item store (four eyes: {@link BiService#propose}). Nothing here is kept per person except the person's own
+ * and proposing through BI's item store (four eyes: {@link ItemService#propose}). Nothing here is kept per person except the person's own
  * preferences in the preference store; every answer is worked out for the request that asks.
  */
 public final class EditorService {
@@ -85,12 +85,12 @@ public final class EditorService {
     private final TablesService tables;
     private final DataViewService data;
     private final Entitlements entitlements;
-    private final BiAccess access;
-    private final BiService bi;
+    private final ItemAccess access;
+    private final ItemService bi;
     private final PreferenceStore preferences;
     private final RoleCatalog roles;
     private final boolean securityOn;
-    private volatile PythonTableRuns python = com.ash.drishtiplatform.framework.server.bi.ProductPorts.facade(PythonTableRuns.class, new PythonTableRuns() {
+    private volatile PythonTableRuns python = com.ash.drishtiplatform.framework.server.analytics.items.ProductPorts.facade(PythonTableRuns.class, new PythonTableRuns() {
         @Override public java.util.Optional<String> unavailable() { return java.util.Optional.of("the Python runtime needs the rupaka module, which is off on this site"); }
         @Override public List<String> packages() { return List.of(); }
         @Override public byte[] arrow(List<String> columns, List<List<Object>> rows) { throw off(); }
@@ -99,7 +99,7 @@ public final class EditorService {
         private DrishtiException off() { return new DrishtiException(ErrorCode.PYTHON_BUSY, "a sample run of a Python table needs the rupaka module, which is off on this site"); }
     });
 
-    public EditorService(TablesService tables, DataViewService data, Entitlements entitlements, BiAccess access, BiService bi, PreferenceStore preferences,
+    public EditorService(TablesService tables, DataViewService data, Entitlements entitlements, ItemAccess access, ItemService bi, PreferenceStore preferences,
             RoleCatalog roles, boolean securityOn) {
         this.tables = tables;
         this.data = data;
@@ -113,7 +113,7 @@ public final class EditorService {
     }
 
     /** What publishing a table or a model of the layer checks: the layer's checks in the catalogue; an error refuses it, in words. */
-    void publishCheck(Principal p, BiStore.Item i) {
+    void publishCheck(Principal p, ItemStore.Item i) {
         EditorYaml.Read read = EditorYaml.read(i.body());
         Object name = read.ok() ? read.doc().get(i.kind()) : null;
         Map<String, Object> c = check(p, i.kind(), i.body(), null, name == null ? null : String.valueOf(name));
@@ -134,14 +134,14 @@ public final class EditorService {
 
     /** Opening the editors needs BI (or an administrator). */
     void requireRead(Principal p) {
-        if (securityOn && !entitlements.isAdmin(p) && !access.has(p, BiAccess.BI)) {
+        if (securityOn && !entitlements.isAdmin(p) && !access.has(p, ItemAccess.BI)) {
             throw new DrishtiException(ErrorCode.BI_FORBIDDEN, "the table and model editors need the bi power (or an administrator)");
         }
     }
 
     /** Editing: administrators and BI authors (docs/architecture/ARCHITECTURE.md V9: the power to edit BI datasets). */
     boolean mayEdit(Principal p) {
-        return !securityOn || entitlements.isAdmin(p) || access.has(p, BiAccess.AUTHOR);
+        return !securityOn || entitlements.isAdmin(p) || access.has(p, ItemAccess.AUTHOR);
     }
 
     void requireEdit(Principal p) {
@@ -229,7 +229,7 @@ public final class EditorService {
             modelList.add(o);
             listed.add("model:" + m.name());
         }
-        for (BiStore.Item i : stored(p)) {
+        for (ItemStore.Item i : stored(p)) {
             if ("table".equals(i.kind())) {
                 TableDef t = TableYaml.read(i.body()).table();
                 if (t == null) {
@@ -280,7 +280,7 @@ public final class EditorService {
         return o;
     }
 
-    private void item(Map<String, Object> o, BiStore.Item i, Principal p) {
+    private void item(Map<String, Object> o, ItemStore.Item i, Principal p) {
         o.put("origin", "item");
         o.put("item", i.id());
         o.put("status", i.status());
@@ -290,16 +290,16 @@ public final class EditorService {
     }
 
     /** The person's stored tables and models: the published ones and their own drafts, in the layer's form. */
-    List<BiStore.Item> stored(Principal p) {
-        Map<String, BiStore.Item> out = new LinkedHashMap<>();
+    List<ItemStore.Item> stored(Principal p) {
+        Map<String, ItemStore.Item> out = new LinkedHashMap<>();
         for (String kind : List.of("table", "model")) {
-            for (BiStore.Item i : bi.publishedOfKind(kind)) {
+            for (ItemStore.Item i : bi.publishedOfKind(kind)) {
                 // a file of the tables folder is BI's item too (BI reads config/tables): it is the catalogue's already, listed once
                 if (BiItemTableStore.layerForm(i.body()) && !i.id().startsWith("file:")) {
                     out.put(i.id(), i);
                 }
             }
-            for (BiStore.Item i : bi.draftsOfKind(p, kind)) {
+            for (ItemStore.Item i : bi.draftsOfKind(p, kind)) {
                 if (BiItemTableStore.layerForm(i.body())) {
                     out.put(i.id(), i);
                 }
@@ -488,7 +488,7 @@ public final class EditorService {
         Map<String, ModelDef> ms = new LinkedHashMap<>();
         c.tables().forEach(t -> ts.put(t.name(), t));
         c.models().forEach(m -> ms.put(m.name(), m));
-        for (BiStore.Item i : stored(p)) {
+        for (ItemStore.Item i : stored(p)) {
             if ("table".equals(i.kind())) {
                 TableDef t = TableYaml.read(i.body()).table();
                 if (t != null) {
@@ -536,7 +536,7 @@ public final class EditorService {
     @SuppressWarnings("unchecked")
     public Map<String, Object> samplePython(Principal p, String yaml, String source, String date, int timeout, int memory, Map<String, Object> inputsOver) {
         requireRead(p);
-        if (securityOn && !access.has(p, BiAccess.AUTHOR) && !entitlements.isAdmin(p)) {
+        if (securityOn && !access.has(p, ItemAccess.AUTHOR) && !entitlements.isAdmin(p)) {
             throw new DrishtiException(ErrorCode.BI_FORBIDDEN, "a sample run runs Python: it needs the bi-author power");
         }
         TableYaml.Result r = TableYaml.read(yaml);
@@ -1001,7 +1001,7 @@ public final class EditorService {
             }
             row.put("rows", rows.isEmpty() ? "all" : String.join("; ", rows));
             row.put("columns", role.raw() || masked.isEmpty() ? "all" : masked.size() + " masked (" + String.join(", ", masked) + ")");
-            row.put("edit", role.admin() || role.bi().contains(BiAccess.AUTHOR));
+            row.put("edit", role.admin() || role.bi().contains(ItemAccess.AUTHOR));
             out.add(row);
         }
         return Map.of("roles", out, "masked", masked);
@@ -1025,7 +1025,7 @@ public final class EditorService {
             }
         }
         for (String k : List.of("report", "board", "notebook")) {
-            for (BiStore.Item i : bi.publishedOfKind(k)) {
+            for (ItemStore.Item i : bi.publishedOfKind(k)) {
                 String b = i.body() == null ? "" : i.body();
                 if (b.contains("table:" + name) || b.matches("(?s).*\\b(model|table|source):\\s*['\"]?" + java.util.regex.Pattern.quote(name) + "\\b.*")) {
                     out.add(Map.of("kind", i.kind(), "name", i.title(), "how", "binds it (" + i.id() + ")"));
@@ -1118,12 +1118,12 @@ public final class EditorService {
             return null;
         }
         String ref = String.valueOf(from.get("python"));
-        for (BiStore.Item i : bi.draftsOfKind(p, "python")) {
+        for (ItemStore.Item i : bi.draftsOfKind(p, "python")) {
             if (PythonDrafts.named(i.body(), ref)) {
                 return PythonDrafts.read(i.id(), i.body());
             }
         }
-        for (BiStore.Item i : bi.publishedOfKind("python")) {
+        for (ItemStore.Item i : bi.publishedOfKind("python")) {
             if (PythonDrafts.named(i.body(), ref)) {
                 return PythonDrafts.read(i.id(), i.body());
             }

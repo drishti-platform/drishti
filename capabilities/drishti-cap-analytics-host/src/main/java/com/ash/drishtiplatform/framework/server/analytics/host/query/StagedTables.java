@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -52,7 +52,7 @@ public interface StagedTables {
     record Answer(QueryResult result, Map<String, String> columns, LocalDate date) {}
 
     /** Writes an answer as a parquet file named by the table's columns ({@code id} the row number, {@code businessDate} the answer's date), cast to their types. */
-    static long write(Connection c, java.nio.file.Path file, com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Table t, Answer a) throws SQLException {
+    static long write(Connection c, java.nio.file.Path file, com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Table t, Answer a) throws SQLException {
         String stage = "bi_staged_" + Counter.NEXT.incrementAndGet();
         QueryResult r = a.result();
         StringBuilder ddl = new StringBuilder("CREATE TEMP TABLE ").append(Dialect.quote(stage)).append(" (");
@@ -85,7 +85,7 @@ public interface StagedTables {
             select.add("CAST(row_number() OVER () AS VARCHAR) AS \"id\"");
             select.add((a.date() == null ? "CAST(NULL AS DATE)" : "DATE '" + a.date() + "'") + " AS \"businessDate\"");
             List<String> names = r.columns().stream().map(ArrowIpcWriter.Column::name).toList();
-            for (com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Column col : t.physical()) {
+            for (com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Column col : t.physical()) {
                 String from = a.columns().get(col.name());
                 int at = from == null ? -1 : names.indexOf(from);
                 String type = TableRelations.sqlType(col.type(), Dialect.DUCKDB);

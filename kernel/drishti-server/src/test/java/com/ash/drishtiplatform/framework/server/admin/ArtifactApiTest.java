@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.admin;
 
-import com.ash.drishtiplatform.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
@@ -26,10 +25,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ash.drishtiplatform.lake.tck.TestRoots;
+
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.EmbedAppStore;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -109,7 +110,7 @@ class ArtifactApiTest {
     @Autowired MockMvc mvc;
     @Autowired PreferenceStore prefs;
     @Autowired AuditLog audit;
-    @Autowired BiFolder folder;
+    @Autowired ItemFolder folder;
     @Autowired EmbedAppStore embeds;
     @Autowired com.ash.drishtiplatform.framework.server.connectors.ConnectorManager connectors;
     @Autowired ArtifactService artifacts;

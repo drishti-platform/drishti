@@ -17,20 +17,20 @@ package com.ash.drishtiplatform.framework.server.flight;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowIpc;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
 import com.ash.drishtiplatform.framework.flight.FlightBackend;
 import com.ash.drishtiplatform.framework.flight.FlightRefusal;
 import com.ash.drishtiplatform.framework.flight.FlightRequest;
 import com.ash.drishtiplatform.framework.flight.TableBatches;
-import com.ash.drishtiplatform.framework.server.bi.BiAccess;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
+import com.ash.drishtiplatform.framework.server.items.ItemAccess;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.pivot.PivotController;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
@@ -87,11 +87,11 @@ final class AnswerFlightForms {
     static final class Model extends Computed {
         private final ModelCatalog catalog;
         private final MqService mq;
-        private final BiService bi;
+        private final ItemService bi;
 
         private final com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService sql;
 
-        Model(ModelCatalog catalog, MqService mq, BiService bi, com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService sql) {
+        Model(ModelCatalog catalog, MqService mq, ItemService bi, com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService sql) {
             this.catalog = catalog;
             this.mq = mq;
             this.bi = bi;
@@ -108,7 +108,7 @@ final class AnswerFlightForms {
                 throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, com.ash.drishtiplatform.framework.common.Branding.sqlName()
                         + " is switched off on this server (drishti.bi.sql.enabled)");
             }
-            com.ash.drishtiplatform.framework.server.bi.mq.QueryResult res = sql.answer(catalog.bind(p, model), model, text, null);
+            com.ash.drishtiplatform.framework.server.model.mq.QueryResult res = sql.answer(catalog.bind(p, model), model, text, null);
             return new Answer(FlightTables.of(res.columns(), res.rows()), FlightTables.meta("drishti.model", model, "drishti.masked",
                     res.meta() == null ? "" : String.join(",", res.meta().masked())), model);
         }
@@ -127,7 +127,7 @@ final class AnswerFlightForms {
         Answer answer(Principal p, FlightRequest r) {
             JsonNode q = r.request();
             try {
-                bi.requirePower(p, BiAccess.BI);
+                bi.requirePower(p, ItemAccess.BI);
                 if (q.isObject() && q.path("sql").isTextual()) {
                     if (!q.path("model").isTextual()) {
                         throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "a statement names its model: {\"model\": …, \"sql\": …}");
@@ -167,7 +167,7 @@ final class AnswerFlightForms {
         @Override
         public List<FlightRequest> catalogue(Principal p) {
             List<FlightRequest> out = new ArrayList<>();
-            if (!bi.has(p, BiAccess.BI)) {
+            if (!bi.has(p, ItemAccess.BI)) {
                 return out;
             }
             for (Map<String, Object> m : catalog.list(p)) {

@@ -15,8 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.data;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.ArrowTestReader;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ArrowTestReader;
 
 import java.util.List;
 import org.junit.jupiter.api.Tag;

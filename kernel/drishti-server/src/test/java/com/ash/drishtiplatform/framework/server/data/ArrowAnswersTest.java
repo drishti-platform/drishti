@@ -15,9 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.data;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.ArrowTestReader;
-import com.ash.drishtiplatform.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ArrowTestReader;
+import com.ash.drishtiplatform.lake.tck.TestRoots;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

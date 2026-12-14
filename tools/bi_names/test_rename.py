@@ -138,7 +138,7 @@ def test_collision_is_written_with_the_full_name(repo, capsys):
 def test_escaped_dots_keep_their_escaping(repo):
     r, t = repo
     base = "m/src/main/java/" + P.replace(".", "/")
-    esc = P.replace(".", "\\\\.")                                      # a Java string holding a regex: com\\.ash\\.
+    esc = P.replace(".", "\\\\.")                                      # a Java string holding the package as an escaped regex
     w(r, f"{base}/server/Rx.java", f'package {P}.server;\nclass Rx {{ String a = "{esc}\\\\.server\\\\.bi\\\\.mq\\\\."; String b = "{P.replace(".", chr(92) + ".")}.server.bi.mq"; }}\n')
     subprocess.run(["git", "-C", r, "add", "-A"], check=True)
     assert run(r, t, "--write") == 0

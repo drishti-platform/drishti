@@ -55,7 +55,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class SupervisedPythonClient implements PythonFunctionClient, AutoCloseable {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final String MODULE = "drishti_compute.pivot_fn";
+    private static final String MODULE = "drishti_engine_python.pivot_fn";
 
     private final Workers workers;
     private final String sdk;

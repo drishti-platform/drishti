@@ -33,14 +33,14 @@ java:
 python:
   - name: compute-sdk
     title: "Compute worker SDK"
-    summary: "Writing a Python compute engine: Engine, Request, Inputs, Progress, Result and the Arrow tables it reads and writes."
-    paths: [compute/drishti-compute/src/main/python]
-    modules: [drishti_compute, drishti_compute.engine, drishti_compute.arrow]
+    summary: "Writing a Python compute engine: Engine, Request, Inputs, Progress, Result and the pyarrow tables it reads and writes."
+    paths: ["${DRISHTI_ENGINES_HOME}/python/worker/src"]
+    modules: [drishti_engine_python, drishti_engine_python.contract]
   - name: bi-python
     title: "BI Python items"
     summary: "The functions a BI Python item defines: a Transform's run, a measure's compute and compute_groups, a column's derive, a visual's render; run on the server's compute pool."
-    paths: [compute/drishti-compute/src/main/python]
-    modules: [drishti_compute.items]
+    paths: ["${DRISHTI_ENGINES_HOME}/python/worker/src"]
+    modules: [drishti_engine_python.items]
   - name: cli
     title: "drishti.py and its client library"
     summary: "The command line's reusable parts (the server API client, the Java launcher, the parser) and drishti_client, the small library for scripts."

@@ -72,7 +72,7 @@ connectors:
       - { kind: path-strip, as: values, ids: "{inputs.book.MEMBERS}", limit: 5000 }
     engine:
       type: python
-      entry: drishti_compute.samples.paths:PathSumEngine
+      entry: drishti_engine_python.samples.paths:PathSumEngine
       pool: sample
       version: "1.0"
       split: values                 # cut the strips over every worker of the pool (on this node and on its Drishti*net peers)

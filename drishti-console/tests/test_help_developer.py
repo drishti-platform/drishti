@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Help -> Developer (IMPLEMENTATION_PLAN row 2g): the API references a build wrote, served from their folder and nothing else, and the
-contract of BI Python items held to the runner (drishti_compute.items, on the server's compute pool)."""
+contract of BI Python items held to the runner (drishti_engine_python.items, in the python engine's worker package)."""
 import json
 
 import pytest
@@ -22,8 +22,9 @@ import sys
 
 from conftest import CONSOLE
 
-sys.path.insert(0, str(CONSOLE.parent / "compute/drishti-compute" / "src" / "main" / "python"))
-from drishti_compute import items  # noqa: E402  (the BI Python items' contract, on the server's compute pool)
+import engines_home  # noqa: E402
+engines_home.put_on_path()
+from drishti_engine_python import items  # noqa: E402  (the BI Python items' contract, in the python engine's worker package)
 
 
 @pytest.fixture()
@@ -35,12 +36,12 @@ def refs(client, tmp_path):
         (root / "python").mkdir()
         (root / "java" / "drishti-api" / "index.html").write_text(f"<html>Javadoc {ver}</html>")
         (root / "java" / "drishti-api" / "script.js").write_text("var x = 1;")
-        (root / "python" / "drishti_compute.html").write_text(f"<html>pdoc {ver}</html>")
+        (root / "python" / "drishti_engine_python.html").write_text(f"<html>pdoc {ver}</html>")
         (root / "index.html").write_text(f"<html>reference {ver}</html>")
         (root / "manifest.json").write_text(json.dumps({
             "version": ver, "built": "2026-10-31T00:00:00Z",
             "java": [{"module": "drishti-api", "title": "Plugin and connector SPI", "summary": "s", "href": "java/drishti-api/index.html"}],
-            "python": [{"name": "compute-sdk", "title": "Compute worker SDK", "summary": "s", "modules": ["drishti_compute"], "href": "python/drishti_compute.html"}]}))
+            "python": [{"name": "compute-sdk", "title": "Compute worker SDK", "summary": "s", "modules": ["drishti_engine_python"], "href": "python/drishti_engine_python.html"}]}))
     (tmp_path / "building-2.11.0").mkdir()                      # a build in progress is not a version
     (tmp_path / "secret.txt").write_text("no")
     old = client.app.state.api_docs_dir
@@ -53,7 +54,7 @@ def test_the_developer_page_links_the_newest_reference_and_the_other_apis(client
     page = client.get("/help/developer")
     assert page.status_code == 200 and 'class="help-article"' in page.text
     assert 'href="/help/reference/2.10.0/java/drishti-api/index.html" data-api-java="drishti-api"' in page.text      # newest first, by number
-    assert 'href="/help/reference/2.10.0/python/drishti_compute.html" data-api-python="compute-sdk"' in page.text
+    assert 'href="/help/reference/2.10.0/python/drishti_engine_python.html" data-api-python="compute-sdk"' in page.text
     assert 'href="/help/reference/2.9.6/index.html"' in page.text                                                   # the other version built
     assert "/api/docs/ui" in page.text and "drishti-render.d.ts" in page.text and "data-api-missing" not in page.text
 

@@ -120,7 +120,7 @@ coalesce: { quiet: 250ms, max-wait: 2s }
 limits: { timeout: 30s, wait: 25ms }
 ```
 
-Its Python twin `path-sum-python` says `engine: { type: python, entry: drishti_compute.samples.paths:PathSumEngine, pool: sample, split:
+Its Python twin `path-sum-python` says `engine: { type: python, entry: drishti_engine_python.samples.paths:PathSumEngine, pool: sample, split:
 values, chunk-rows: 20, reduce: { sum: [ROWS, SUM], tables: { total: [PNL] }, then: { WORST: "min:total.PNL", BEST: "max:total.PNL" } } }`.
 
 ## Troubleshooting
@@ -213,7 +213,7 @@ stopped when every reader has gone (the page closed).
 
 ## Engines
 
-**Python** (`engine.type: python`): an `Engine` of the worker SDK ([NOTEBOOK_AND_PYTHON.md](../../../guides/bi/NOTEBOOK_AND_PYTHON.md)) in a
+**Python** (`engine.type: python`): an `Engine` of the worker package ([NOTEBOOK_AND_PYTHON.md](../../../guides/bi/NOTEBOOK_AND_PYTHON.md)) in a
 compute pool. Inputs arrive as Arrow tables (`inputs.table("values")`): each top-level field a column, a list of numbers of one length a
 fixed-size vector (a P&L path). Its `Result(rows=…, tables=…)` comes back as `RESULTS` and `TABLES`. With `split`, the input is cut into
 chunks spread over every worker of the pool and of the other Drishti*net nodes that serve it, and `reduce` adds the chunks' answers up;

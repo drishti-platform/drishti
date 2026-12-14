@@ -2416,7 +2416,7 @@ runs and why not; every run is audited (`python-run`). Size the pool's `workers.
 compute:
   pools:
     sample:
-      engines: [drishti_compute.samples.vectors:VectorEngine]
+      engines: [drishti_engine_python.samples.vectors:VectorEngine]
       environment: { python: "3.12", lock: locks/python.lock, index: site-pypi }   # or: system
       workers: { min: 4, max: 32 }
       memory: 4GB

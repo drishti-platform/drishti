@@ -21,7 +21,7 @@ OVERVIEW = {
     "enabled": True, "node": "drishti-main", "origin": "config/compute/compute.yaml", "python": "python3", "root": "/srv/drishti/data/compute",
     "build": "manual", "me": "admin1",
     "pools": [{"name": "risk", "node": "drishti-main", "mode": "fork", "environment": "locks/risk.lock",
-               "engines": ["drishti_compute.samples.vectors:VectorEngine"], "workersMin": 2, "workersMax": 32, "busy": 3, "idle": 5, "starting": 0,
+               "engines": ["drishti_engine_python.samples.vectors:VectorEngine"], "workersMin": 2, "workersMax": 32, "busy": 3, "idle": 5, "starting": 0,
                "queued": 4, "queues": {"interactive": 1, "event": 0, "batch": 3}, "batchSlots": 8, "served": 12345, "crashed": 1, "recycled": 7,
                "failures": {"timeout": 2}, "queueMs": {"p50": 0, "p95": 12}, "runMs": {"p50": 8, "p95": 41},
                "workers": [{"id": "drishti-main/risk#3", "state": "busy", "request": "req-abc", "user": "asha", "class": "interactive",

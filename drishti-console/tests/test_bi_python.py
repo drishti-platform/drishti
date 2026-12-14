@@ -15,7 +15,7 @@
 """Python items in the console (docs/guides/bi/README.md › Python in BI): every run is the server's (its compute pool python, bi/NOTEBOOK_AND_PYTHON.md section 19).
 The console's routes pass the page's calls to the server as the signed-in person and pass the answer back: a python visual's run, the check, the status;
 the server's traceback reaches the page only when the server gave one (for authors). The report page carries no browser runtime; CSRF holds. What the
-code computes and what the sandbox refuses is tested where it runs: compute/drishti-compute/src/test/python/test_items.py."""
+code computes and what the sandbox refuses is tested where it runs: the sandbox tests of the worker package (drishti-platform-engines python/worker/tests/test_items.py)"""
 import pytest
 import rupaka_assets as RA  # noqa: E402
 from fastapi.testclient import TestClient

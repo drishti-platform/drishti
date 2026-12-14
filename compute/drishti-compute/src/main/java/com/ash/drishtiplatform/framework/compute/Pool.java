@@ -50,13 +50,18 @@ final class Pool implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(Pool.class);
     private static final ObjectMapper JSON = new ObjectMapper();
-    /** The codes the worker answers with ({@code drishti_compute.worker}). */
-    static final String E_REFUSED = "DRC-4002";
-    static final String E_LIMIT = "DRC-2072";
-    static final String E_CRASHED = "DRC-7001";
-    static final String E_FAILED = "DRC-9000";
+    /** The codes the worker answers with ({@code drishti_engine_python.worker}); this class is the one place they become the pool's own. */
+    static final String E_REFUSED = "PYT-4002";
+    static final String E_LIMIT = "PYT-2072";
+    static final String E_CRASHED = "ENG-7001";
+    static final String E_FAILED = "ENG-9000";
+    static final String E_CANCELLED = "ENG-5010";
+    /** What the worker says when its child died (the supervisor's own ENG-7001, a worker process that ended, says something else). */
+    private static final String CHILD_CRASHED = "the computation crashed";
     /** The exit code a warm worker's memory watchdog uses ({@code guard.EXIT_MEMORY}). */
     static final int EXIT_MEMORY = 86;
+    /** The exit code of a worker that stopped before its first request (no pyarrow, no strict sandbox, an engine that does not load); its own words go to the log. */
+    static final int EXIT_START = 3;
 
     /** One request in this pool. */
     final class Job implements FairQueue.Item, ComputeHandle {
@@ -330,6 +335,9 @@ final class Pool implements AutoCloseable {
     private ComputeException refused(Job job, EngineException e) {
         String code = e.code() == null ? "" : e.code();
         String id = job.id();
+        if (code.equals(E_CRASHED) && e.getMessage() != null && e.getMessage().startsWith(CHILD_CRASHED)) {
+            return new ComputeException(ComputeException.Code.CRASHED, e.getMessage(), id, null);   // the worker's child died
+        }
         switch (code) {
             case E_REFUSED:
                 return new ComputeException(ComputeException.Code.ENGINE, e.getMessage(), id, null);
@@ -337,9 +345,7 @@ final class Pool implements AutoCloseable {
                 return new ComputeException(ComputeException.Code.LIMIT, e.getMessage(), id, null);
             case E_FAILED:
                 return new ComputeException(ComputeException.Code.FAILED, "the computation failed (request " + id + "; the details are in the server's log)", id, null);
-            case E_CRASHED:
-                return new ComputeException(ComputeException.Code.CRASHED, e.getMessage(), id, null);
-            case "ENG-5010", "DRC-5010":
+            case E_CANCELLED:
                 return new ComputeException(ComputeException.Code.CANCELLED, "the computation was cancelled", id, null);
             case "ENG-5011", "ENG-5001":
                 return new ComputeException(ComputeException.Code.TIMEOUT, "the computation passed its time budget and was stopped", id, null);
@@ -361,6 +367,11 @@ final class Pool implements AutoCloseable {
                 startFailures.incrementAndGet();
                 return new ComputeException(ComputeException.Code.REFUSED, "the worker of pool " + settings.name() + " could not start: " + e.getMessage()
                         + "; set drishti.python (or DRISHTI_PYTHON) to a Python 3.10+ interpreter", id, null);
+            }
+            if (st.lastExit() == EXIT_START) {
+                startFailures.incrementAndGet();
+                return new ComputeException(ComputeException.Code.REFUSED, "the worker of pool " + settings.name() + " could not start (exit code " + EXIT_START
+                        + "): the interpreter needs pyarrow for the worker package, or the sandbox or an engine could not be set up; the worker's own words are in the server's log", id, null);
             }
             return new ComputeException(ComputeException.Code.CRASHED, "the worker crashed (exit code " + st.lastExit() + ")", id, null);
         }

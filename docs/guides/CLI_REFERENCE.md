@@ -3727,7 +3727,7 @@ never the usual ones): `--list` shows the pictures, `--guide NAME` and `--only F
 The Java and Python API references are built from the code and served by the console at **Help → Developer** (`/help/developer`),
 beside the server's REST API (OpenAPI) and the renderer's TypeScript API. `tools/api_docs.yaml` lists what is documented: the Java modules
 `drishti-api` (the plugin and connector SPI), `drishti-compute` (the shard machinery) and `drishti-server` (`ShardedMeasure`), each naming
-its packages in its `pom.xml` (`drishti.apidocs.packages`), and the Python surfaces (the compute worker SDK, BI Python items, `drishti.py`
+its packages in its `pom.xml` (`drishti.apidocs.packages`), and the Python surfaces (the compute worker package, BI Python items, `drishti.py`
 and its client library, the pack and test-data generator helpers).
 
 ```bash

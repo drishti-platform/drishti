@@ -199,8 +199,21 @@ public final class ComputeService implements AutoCloseable {
         return new Requires(p.locked(), List.of(), List.of()).items(configDir);
     }
 
-    /** Why the pool cannot run now (not approved, not built), or empty when it can. */
+    /** The package the worker started before {@code drishti_engine_python}: an engine entry in it switches its pool off, in words. */
+    private static final String RETIRED_PACKAGE = "drishti_compute.";
+
+    /** Why the pool's engines cannot be loaded (an entry of the retired package, with its replacement), or empty. */
+    private static Optional<String> retired(PoolSettings p) {
+        return p.engines().stream().filter(e -> e.startsWith(RETIRED_PACKAGE)).findFirst()
+                .map(e -> "engine " + e + " is retired; use drishti_engine_python." + e.substring(RETIRED_PACKAGE.length()));
+    }
+
+    /** Why the pool cannot run now (retired engine, not approved, not built), or empty when it can. */
     public Optional<String> ready(PoolSettings p) {
+        Optional<String> gone = retired(p);
+        if (gone.isPresent()) {
+            return gone;
+        }
         if (p.systemEnvironment()) {
             return Optional.empty();
         }
@@ -265,6 +278,10 @@ public final class ComputeService implements AutoCloseable {
      */
     private Worker workerSet(PoolSettings p) {
         List<String> args = new ArrayList<>(List.of("--engines", String.join(",", p.engines())));
+        Optional<String> gone = retired(p);
+        if (gone.isPresent()) {
+            throw new ComputeException(ComputeException.Code.REFUSED, "compute pool " + p.name() + ": " + gone.get());
+        }
         if (!p.systemEnvironment()) {
             Optional<String> why = ready(p);
             if (why.isPresent()) {
@@ -290,7 +307,7 @@ public final class ComputeService implements AutoCloseable {
             name = name.substring(0, 33) + "-" + Integer.toHexString(p.name().hashCode() & 0xfffff);
         }
         String sdkRel = settings.root().toAbsolutePath().normalize().relativize(sdk.toAbsolutePath().normalize()).toString().replace('\\', '/');
-        WorkerSpec spec = new WorkerSpec(name, WorkerSpec.Kind.PYTHON, "drishti_compute.worker", args, List.of(sdkRel), p.workersMin(), p.workersMax(),
+        WorkerSpec spec = new WorkerSpec(name, WorkerSpec.Kind.PYTHON, "drishti_engine_python.worker", args, List.of(sdkRel), p.workersMin(), p.workersMax(),
                 mode == PoolSettings.Mode.FORK ? "fork" : "warm", p.isolation(), p.memory(), p.cpuSeconds(), p.recycleAfter(), p.idleStop(),
                 p.startTimeout(), Math.max(0.01, Math.min(1.0, p.batchShare())));
         try {

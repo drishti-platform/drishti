@@ -35,7 +35,7 @@ compute:
     sample:                          # the sample engine (echo, sum, sum-vectors): Admin -> Compute -> Test runs it
       type: python  # the worker type: python
       # the engines the pool serves, module:Class each
-      engines: [drishti_compute.samples.vectors:VectorEngine, drishti_compute.samples.paths:PathSumEngine]
+      engines: [drishti_engine_python.samples.vectors:VectorEngine, drishti_engine_python.samples.paths:PathSumEngine]
       environment: system            # the site's interpreter and the SDK; or { python: "3.12", lock: locks/risk.lock, index: shipped }
       workers:
         min: 0                       # kept warm
@@ -50,7 +50,7 @@ compute:
       timeout-batch: 10m  # a batch request's budget
     python:                          # code people write: Python items, Python-driven tables and models, Notebook cells (bi/NOTEBOOK_AND_PYTHON.md section 19)
       type: python
-      engines: [drishti_compute.items:ItemsEngine]
+      engines: [drishti_engine_python.items:ItemsEngine]
       environment: system            # the site's interpreter, checked against locks/python.lock before any run; or { python: "3.13", lock: locks/python.lock, index: <name> }
       isolation: strict              # no network (a namespace with no interface) and files held by the kernel (Landlock): Linux only; elsewhere no run
       workers:

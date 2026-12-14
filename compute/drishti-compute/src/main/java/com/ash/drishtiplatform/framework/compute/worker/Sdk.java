@@ -29,38 +29,40 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The worker SDK ({@code drishti_compute}, pure Python) shipped inside this jar and extracted to {@code <data dir>/compute/sdk/<hash>/},
- * once per content: the same SDK is reused, a new one gets a new folder, and the folder is made read-only. Workers find it on their
+ * The worker package ({@code drishti_engine_python}, pure Python) carried by the python engine's {@code worker} jar on the class path (its
+ * resources are listed in {@code engine-python-worker/index.txt}) and extracted to {@code <data dir>/compute/sdk/<hash>/}, once per content: the same SDK is reused, a new one gets a new folder, and the folder is made read-only. Workers find it on their
  * module path. Nothing is written to the machine's temporary folder.
  */
 public final class Sdk {
 
-    /** The SDK's files, relative to the resource folder {@code drishti-compute-sdk/} (a test checks the list against the sources). */
-    public static final List<String> FILES = List.of(
-            "drishti_compute/__init__.py",
-            "drishti_compute/arrow.py",
-            "drishti_compute/engine.py",
-            "drishti_compute/guard.py",
-            "drishti_compute/worker.py",
-            "drishti_compute/pivot_fn.py",
-            "drishti_compute/items.py",
-            "drishti_compute/samples/__init__.py",
-            "drishti_compute/samples/vectors.py",
-            "drishti_compute/samples/paths.py");
+    /** The index of the package's files: one per line, relative to the resource folder (the engines repository's python/worker/src/index.txt). */
+    public static final String INDEX = "index.txt";
 
-    private static final String RESOURCES = "drishti-compute-sdk/";
+    private static final String RESOURCES = "engine-python-worker/";
 
     private Sdk() {}
+
+    /** The package's files, read from the index on the class path. */
+    public static List<String> files() {
+        try (InputStream in = Sdk.class.getClassLoader().getResourceAsStream(RESOURCES + INDEX)) {
+            if (in == null) {
+                throw new IllegalStateException("the worker package's index " + INDEX + " is missing from the engines-python worker jar");
+            }
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(String::strip).filter(l -> !l.isEmpty()).toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     /** Extracts the SDK under {@code sdkRoot} (if not there yet) and returns the folder to put on the module path. */
     public static Path install(Path sdkRoot) {
         Map<String, byte[]> files = new LinkedHashMap<>();
         MessageDigest md;
         md = Hashes.digest("SHA-256");
-        for (String f : FILES) {
+        for (String f : files()) {
             try (InputStream in = Sdk.class.getClassLoader().getResourceAsStream(RESOURCES + f)) {
                 if (in == null) {
-                    throw new IllegalStateException("the compute SDK file " + f + " is missing from the drishti-compute jar");
+                    throw new IllegalStateException("the worker package file " + f + " is missing from the engines-python worker jar");
                 }
                 byte[] b = in.readAllBytes();
                 md.update(f.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -72,7 +74,7 @@ public final class Sdk {
         }
         String hash = HexFormat.of().formatHex(md.digest(), 0, 8);
         Path dir = sdkRoot.resolve(hash);
-        if (Files.isDirectory(dir.resolve("drishti_compute"))) {
+        if (Files.isDirectory(dir.resolve("drishti_engine_python"))) {
             return dir;
         }
         try {
@@ -94,7 +96,7 @@ public final class Sdk {
             ReadOnly.apply(dir);
             return dir;
         } catch (IOException e) {
-            throw new UncheckedIOException("could not extract the compute SDK under " + sdkRoot, e);
+            throw new UncheckedIOException("could not extract the worker package under " + sdkRoot, e);
         }
     }
 }

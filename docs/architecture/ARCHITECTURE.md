@@ -1383,7 +1383,7 @@ function that is non-deterministic, too slow per million rows or whose state out
 New) shows the code, sample rows (pasted or a seeded, masked draw), the states after each part and merge, the check on every edit, the
 measured cost and its projection on a real table.
 
-**Python's sandbox** (`drishti_compute.pivot_fn`, the compute SDK's audit-hook guard and Arrow codec): warm workers, `python -I`, an
+**Python's sandbox** (`drishti_engine_python.pivot_fn`, the host supervisor's audit-hook guard and the worker package's pyarrow table files): warm workers, `python -I`, an
 empty environment, one call at a time, a worker serving one function version only; no network, no file reads outside the installation
 and no writes at all, no processes; the pool's package allow-list; per-call time and per-worker memory limits; only the declared columns
 of rows already ruled and masked; a state within its declared size, validated before it is merged or cached. Batches travel as Arrow IPC
@@ -2126,7 +2126,7 @@ BI reads only the table layer's form (`rachana: 3`) and Rachana. A file in the o
 
 Drishti runs computation that is not Java, and code people write, **out of the server's process**, in worker processes the server
 supervises: the module `drishti-compute` (supervisor, pools, transport, limits, scheduling, fan-out, environments, approvals) and the
-pure-Python worker SDK `drishti_compute`. Nothing in the module knows about BI: an engine is a Python class a pool loads. How to use
+pure-Python worker package `drishti_engine_python` (pyarrow required). Nothing in the module knows about BI: an engine is a Python class a pool loads. How to use
 Python, and the administrator's part, is [NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md); the operator's guide to the pools is
 [OPERATIONS_GUIDE.md › Compute workers](../guides/OPERATIONS_GUIDE.md#15-compute-workers); every setting is in
 [CONFIGURATION.md](../admin/CONFIGURATION.md#compute-workers-configcomputecomputeyaml).
@@ -2167,7 +2167,7 @@ checked against its **output contract** (the columns and types the dataset or ta
 checks its keys and never-empty columns). Dates reach Python as ISO text, so a text column the contract declares `date` or `timestamp` is
 read as one on the pool before the check; a value that does not read leaves the column as text and the check refuses it.
 
-**The engine.** The pool loads `drishti_compute.items:ItemsEngine` (`compute/drishti-compute/src/main/python/drishti_compute/items.py`) with
+**The engine.** The pool loads `drishti_engine_python.items:ItemsEngine` (`python/worker/src/drishti_engine_python/items.py` in drishti-platform-engines) with
 kinds `run` (an item: manifest, source, parameters, input files, limits), `check` (the source parsed, its entry and imports checked;
 nothing runs) and `about` (the interpreter's versions, for the pin check). A failure of the author's code is an **answer** (`ok: false`,
 its kind and the author's own traceback), never a crash of the worker. The plan's Python nodes (`PyAggregate`, `PyColumn`) are placed on

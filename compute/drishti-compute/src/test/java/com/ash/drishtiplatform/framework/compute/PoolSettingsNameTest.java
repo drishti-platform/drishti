@@ -18,14 +18,31 @@ package com.ash.drishtiplatform.framework.compute;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** A module pool is named from the module id (the "m-" prefix, then the module id: letters, digits and _), so the name accepts the underscore. */
 @Tag("kernel")
 class PoolSettingsNameTest {
+
+    @TempDir
+    Path dir;
+
+    @Test
+    void anEngineOfTheRetiredPackageSwitchesItsPoolOffInWordsAndTheServiceStarts() {
+        String yaml = "compute:\n  enabled: true\n  pools:\n    old:\n      engines: [drishti_compute.samples.vectors:VectorEngine]\n      workers: { min: 0, max: 1 }\n";
+        ComputeSettings s = TestCompute.settings(dir, yaml);
+        try (ComputeService c = TestCompute.service(s, dir)) {
+            assertThat(c.ready(s.pool("old"))).contains("engine drishti_compute.samples.vectors:VectorEngine is retired; use drishti_engine_python.samples.vectors:VectorEngine");
+            assertThatThrownBy(() -> c.run(ComputeRequest.on("old", "sum", "asha").engine("drishti_compute.samples.vectors:VectorEngine").build()))
+                    .isInstanceOf(ComputeException.class)
+                    .hasMessage("compute pool old: engine drishti_compute.samples.vectors:VectorEngine is retired; use drishti_engine_python.samples.vectors:VectorEngine");
+        }
+    }
 
     @Test
     void aPoolNamedFromAModuleIdWithAnUnderscoreIsAccepted() {

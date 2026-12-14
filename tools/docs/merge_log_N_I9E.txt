@@ -143,3 +143,7 @@ docs/lenses/mockups/var-matured/README.md | What both show | removed from the fr
 docs/lenses/mockups/var-matured/README.md | The two options | removed from the framework's documents with the domain applications (i9e)
 docs/strategy/BI_AND_POWER_BI.md | 8. What is planned | removed from the framework's documents with the domain applications (i9e)
 docs/tutorials/21-run-it-in-production.md | ```$ python3 tools/drishti.py doctor --server http://localhost:18480 | duplicate: carried into docs/DEPLOYMENT_AND_QA_GUIDE.md (the doctor listing) with the machine paths of its output replaced by placeholders (the no-fixed-folders rule)
+# i11: merged sources whose blocks the later releases rewrote in the merged document (the audit compares the old text with the guide's text today)
+compute/drishti-compute/README.md | ```from drishti_compute import ComputeError, Engine, Result | rewritten in i11 (M6): the package is drishti_engine_python and the table is a pyarrow.Table (docs/guides/DEVELOPER_GUIDE.md)
+compute/drishti-compute/README.md | ```./mvnw clean test -pl :drishti-compute -am -Ddrishti.compute.test.python=<python 3.10+>   # Java: pools, warm mode, fan-out, environments, approvals | rewritten in i11 (M6): the worker package's own tests moved to drishti-platform-engines (docs/guides/DEVELOPER_GUIDE.md)
+docs/tutorials/21-run-it-in-production.md | ```#!/usr/bin/env bash | rewritten in i11 (A1 S5): the backup list names config/rupaka, not config/bi (docs/DEPLOYMENT_AND_QA_GUIDE.md)

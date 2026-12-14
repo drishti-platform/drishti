@@ -434,6 +434,7 @@
       "owner" : "Ashutosh Sinha",
       "product" : "Drishti",
       "product_native" : "दृष्टि",
+      "product_short" : "Drishti",
       "tagline" : "Any data. Any domain. One grammar."
     },
     "domains" : { },
@@ -540,7 +541,8 @@
           "default_density" : "comfortable",
           "default_mode" : "dark",
           "default_theme" : "terminal",
-          "product_native" : "दृष्टि"
+          "product_native" : "दृष्टि",
+          "product_short" : "Drishti"
         }
       },
       "pinned" : {

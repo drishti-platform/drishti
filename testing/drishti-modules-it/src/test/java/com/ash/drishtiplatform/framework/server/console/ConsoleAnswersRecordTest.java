@@ -85,6 +85,34 @@ class ConsoleAnswersRecordTest {
         rec.assertCurrent();
     }
 
+    /**
+     * A distribution's {@code brand.product_short} (the name the console's top bar shows beside the logo when the full name does not fit) reaches the
+     * console: in the brand, and in the settings layer under the site's own, never pinned (so the command line, the environment and the site's file,
+     * in that order, still win; the console half of the order is {@code test_product_short.py}).
+     */
+    @Test
+    void aDistributionsShortNameReachesTheConsoleAndIsNotPinned() throws Exception {
+        Path dir = REPO.resolve("config/distributions");
+        Map<String, List<String>> mapping = EditionEnvironmentPostProcessor.featureMapping(dir, "console");
+        Map<String, String> expected = Map.of("all", "Drishti", "kernel", "Drishti", "finance", "Finance", "public-sector", "Public sector");
+        for (var e : expected.entrySet()) {
+            Distribution d = Distributions.read(dir.resolve("drishti." + e.getKey() + ".yaml"), dir.resolve(Distributions.KERNEL),
+                    com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(REPO), REPO.resolve("config/packs"));
+            Map<String, Object> dist = ConsoleDistribution.of(d, name -> null, List.of(), mapping);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> brand = (Map<String, Object>) dist.get("brand");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> settings = (Map<String, Object>) dist.get("settings");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> ui = (Map<String, Object>) ((Map<String, Object>) settings.get("layer")).get("ui");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> pinned = (Map<String, Object>) ((Map<String, Object>) settings.get("pinned")).get("ui");
+            assertThat(brand).as(e.getKey() + " brand").containsEntry("product_short", e.getValue());
+            assertThat(ui).as(e.getKey() + " layer").containsEntry("product_short", e.getValue());
+            assertThat(pinned).as(e.getKey() + " pinned").doesNotContainKey("product_short");
+        }
+    }
+
     /** The product's engine catalogue and each module's (a module jar part's resource), every engine running. */
     static List<Map<String, Object>> engines(boolean kernelOnly) throws Exception {
         List<Map<String, Object>> out = new ArrayList<>();

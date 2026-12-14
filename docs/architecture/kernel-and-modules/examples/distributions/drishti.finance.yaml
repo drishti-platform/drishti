@@ -23,6 +23,7 @@ kernel: ">=2.9.11 <2.10"                  # product versions of the kernel it wa
 
 brand:
   product: Drishti Finance
+  product_short: Finance
   product_native: दृष्टि
   tagline: "Risk, markets and the economy. One grammar."
   owner: Ashutosh Sinha

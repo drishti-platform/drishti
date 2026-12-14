@@ -8,6 +8,7 @@
       "owner" : "Ashutosh Sinha",
       "product" : "Drishti Kernel",
       "product_native" : "दृष्टि",
+      "product_short" : "Drishti",
       "tagline" : "The kernel, with no module"
     },
     "domains" : { },
@@ -226,7 +227,8 @@
           "default_mode" : "light",
           "default_theme" : "light",
           "help_title" : "Drishti Kernel Help",
-          "product_native" : "दृष्टि"
+          "product_native" : "दृष्टि",
+          "product_short" : "Drishti"
         }
       },
       "pinned" : {

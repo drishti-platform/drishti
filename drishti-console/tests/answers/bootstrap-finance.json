@@ -434,6 +434,7 @@
       "owner" : "Ashutosh Sinha",
       "product" : "Drishti Finance",
       "product_native" : "दृष्टि",
+      "product_short" : "Finance",
       "tagline" : "Companies, funds, markets and economies. One grammar."
     },
     "domains" : {
@@ -577,7 +578,8 @@
           "default_mode" : "light",
           "default_theme" : "light",
           "help_title" : "Drishti Finance Help",
-          "product_native" : "दृष्टि"
+          "product_native" : "दृष्टि",
+          "product_short" : "Finance"
         }
       },
       "pinned" : {

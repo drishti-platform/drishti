@@ -434,6 +434,7 @@
       "owner" : "Ashutosh Sinha",
       "product" : "Drishti Public Sector",
       "product_native" : "दृष्टि",
+      "product_short" : "Public sector",
       "tagline" : "Economies, governments and their statistics. One grammar."
     },
     "domains" : {
@@ -613,7 +614,8 @@
           "default_mode" : "light",
           "default_theme" : "light",
           "help_title" : "Drishti Public Sector Help",
-          "product_native" : "दृष्टि"
+          "product_native" : "दृष्टि",
+          "product_short" : "Public sector"
         }
       },
       "pinned" : {

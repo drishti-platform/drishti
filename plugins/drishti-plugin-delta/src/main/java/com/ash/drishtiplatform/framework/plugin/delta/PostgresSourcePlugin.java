@@ -15,6 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.plugin.delta;
 
+import com.ash.drishtiplatform.api.SqlTarget;
+import com.ash.drishtiplatform.lake.postgres.PgPushdown;
+import com.ash.drishtiplatform.lake.read.TableSnapshot;
+import java.util.Optional;
+
 /**
  * A PostgreSQL lake read as a connector ({@code plugin: postgres}, {@code lake: <name>} of a lake file whose format is {@code postgres}): the Delta
  * connector's code over Drishti Lake's {@code postgres} store. Dates, id maps, columns, vectors, searches, time travel and the caches are the ones
@@ -23,8 +28,48 @@ package com.ash.drishtiplatform.framework.plugin.delta;
  */
 public final class PostgresSourcePlugin extends DeltaSourcePlugin {
 
+    private final SqlTarget target = new LakeSql();
+
     @Override
     protected String format() {
         return "postgres";
+    }
+
+    /**
+     * Aggregate pushdown: a {@code direct} table of the analytic engine is compiled to one SELECT that PostgreSQL runs over the table version's
+     * live rows ({@link PgPushdown}: the segments the log lists, the newest copy of an id, text in byte order), not read row by row into the engine.
+     */
+    @Override
+    public Optional<SqlTarget> sqlTarget() {
+        return Optional.of(target);
+    }
+
+    private PgPushdown pushdown(String kind) {
+        Optional<TableSnapshot> l = readableLayout(kind, null);
+        return l.flatMap(PgPushdown::of).orElse(null);
+    }
+
+    private final class LakeSql implements SqlTarget {
+        @Override
+        public String dialect() {
+            return "postgresql";
+        }
+
+        @Override
+        public Relation relation(String kind) {
+            PgPushdown p = pushdown(kind);
+            return p == null ? null : new Relation(p.from(), null, p.dateColumn(), p.idColumn(), p::columnOf);
+        }
+
+        @Override
+        public <T> T with(Work<T> work) throws Exception {
+            for (String kind : manifest().kinds()) {
+                PgPushdown p = pushdown(kind);
+                if (p != null) {
+                    return p.with(work::run);
+                }
+            }
+            throw new java.sql.SQLException(manifest().name() + " holds no table yet: nothing to query");
+        }
     }
 }

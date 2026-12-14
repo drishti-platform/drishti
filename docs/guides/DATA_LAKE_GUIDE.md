@@ -392,6 +392,13 @@ under `<data>/tmp/loaders` (`drishti-build-*`, `drishti-children-*`; made on dem
 memory-backed or on a small disk. Size `<data>/tmp` for the largest batch in flight; the server's and the console's own temporary folders are in
 [OPERATIONS_GUIDE.md, Temporary folders](OPERATIONS_GUIDE.md#142-temporary-folders).
 
+**Aggregate pushdown.** A `direct` table of a BI dataset over a `postgres` connector is not read into the engine: the engine compiles one
+SELECT and PostgreSQL runs it over the version's live rows (the segments the log lists, the newest copy of each id, the id and every text
+column in `COLLATE "C"`, so comparisons, groupings and orderings are by bytes as in every lake reader). Values are bound parameters; a
+value with a 0x00 byte (which PostgreSQL cannot hold) matches no stored text, as when the engine reads the rows itself. The answers equal
+those of the same table read into the engine (`on-load`), by the parity test over sums, counts, averages, maxima, distinct counts,
+group-bys and set, text, null and range filters.
+
 ### 3.1 The data inbox
 
 Drop a file and a `.ready` marker in a folder; the server loads it into the lake by itself, moves it to an outbox with a report, and

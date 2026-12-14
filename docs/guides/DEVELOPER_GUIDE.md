@@ -2399,7 +2399,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | `feed` | yes, recent history | no | yes | no | — | — |
 | `derived` | yes, wherever its members have it | no | yes | no | — | computations cached per date |
 
-**For BI datasets** the `delta`, `postgres`, `duckdb` and `file` connectors implement `scan` over their promoted columns, and `duckdb` exposes a `sqlTarget` for `direct` tables
+**For BI datasets** the `delta`, `postgres`, `duckdb` and `file` connectors implement `scan` over their promoted columns, and `duckdb` and `postgres` expose a `sqlTarget` for `direct` tables
 ([Bulk reads for BI](#bulk-reads-for-bi-scan-and-sqltarget)); every other connector is read record by record, with a warning that a large table will be slow.
 
 **Rules of thumb.**
@@ -2695,7 +2695,7 @@ default Optional<SqlTarget> sqlTarget()                                      // 
   documents instead. They do not push filters into their own storage: the filters are applied to the column set after it is read.
 * **`sqlTarget()`**: for SQL stores. A `SqlTarget` gives the `dialect()` (`duckdb`, `postgresql`), a `relation(kind)` (the table expression, the kind column, the business-date column, the id column, and a function from a document path to its quoted column or
   null) and `with(work)`, which runs work on a connection borrowed from **your** pool. The engine compiles one SELECT over the relation, values bound as parameters, and runs it there (`mode: direct` tables). The DuckDB connector (the `entities` table of its
-  file) and the PostgreSQL connector (table mode) provide it; Delta and files do not (their pushdown is the scan above). A connector wrapper (`ConnectorInstance`, the named connector) forwards both methods.
+  file) and the `postgres` connector (a PostgreSQL lake: its relation is the version's live rows, a table expression over the segments the log lists, less the rows an older load shadowed, text compared by bytes) provide it; Delta, Iceberg and files do not (their pushdown is the scan above). A connector wrapper (`ConnectorInstance`, the named connector) forwards both methods.
 
 Test it as the engine does: [`ColumnScansTest`](../../kernel/drishti-common/src/test/java/com/ash/drishtiplatform/framework/common/support/ColumnScansTest.java) is a stub source and the range, filter, batch and refusal cases; the engine's tests read a small generated lake through a stub connector.
 

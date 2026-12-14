@@ -447,9 +447,16 @@ def build_parser(h) -> argparse.ArgumentParser:
     # settings ---------------------------------------------------------------------------------------------
     st = group("settings", "Settings files")
     rn = add(st, "rename", h.cmd_settings_rename, "settings rename FILE [--write]: print a settings file with the old BI names (drishti.bi.*, bi.*, DRISHTI_BI_*) of the analytics, item, model and console settings renamed; --write replaces the file (the old one is kept as FILE.before-rename). Exit 1 when a line needs a hand edit (a nested bi: block, the retired bi.enabled)",
-             epilog="examples:\n  drishti.py settings rename ~/drishti-envs/base.ini\n  drishti.py settings rename ~/drishti-envs/base.ini --write\nGuide: docs/guides/CLI_REFERENCE.md")
+             epilog="examples:\n  drishti.py settings rename <settings-file>\n  drishti.py settings rename <settings-file> --write\nGuide: docs/guides/CLI_REFERENCE.md")
     rn.add_argument("file", help="the settings file (ini, properties, env file)")
     rn.add_argument("--write", action="store_true", help="replace the file with the renamed text")
+    # gate -------------------------------------------------------------------------------------------------
+    gt = group("gate", "The drill's gate in a lane: the checks that block a merge")
+    gs = add(gt, "static", h.cmd_gate_static, "gate static [--only static|checks|docs]: run the static part of what `tools/drill.sh --gate` runs, in this checkout, no drill environment: the generated-content checks (licence headers, CONFIGURATION.md, contracts, API docs, every packgen make.py --check), every test marked static, and the console's docs and help tests. Run it before a merge; exit 1 names what failed",
+             epilog="examples:\n  drishti.py gate static\n  drishti.py gate static --only checks\nNeeds the built server jar (build jar) and the sibling checkouts beside this folder (drishti-rachana, drishti-api, drishti-ai, drishti-engines, drishti-tools). Guide: docs/guides/CLI_REFERENCE.md")
+    gs.add_argument("--only", choices=("static", "checks", "docs"), help="one job of the gate: static (generated content), checks (tests marked static), docs (docs and help tests)")
+    gs.add_argument("--logs", help="the folder for each part's log (default $TMPDIR/drishti-gate-static)")
+    gs.add_argument("--workers", type=int, default=6, help="parts at once (default 6)")
     # docs -------------------------------------------------------------------------------------------------
     dc = group("docs", "Documentation tooling")
     ss = add(dc, "shots", h.cmd_docs_shots, "docs shots: regenerate the guides' screenshots (Playwright, scratch ports; tools/docs/screenshots.py)")

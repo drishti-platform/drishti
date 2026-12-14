@@ -504,7 +504,7 @@ public final class ModelCatalog {
 
     /**
      * The newest published text of a model item whose version is in {@code range}, or null: what a reference pinned to an earlier major reads after a new major
-     * is published (docs/architecture/ARCHITECTURE.md §28 › The model layer: the specification of wave W1, section 2.8; the item's history keeps {@code drishti.bi.versions-keep} versions). A retired one is left.
+     * is published (docs/architecture/ARCHITECTURE.md §28 › The model layer: the specification of wave W1, section 2.8; the item's history keeps {@code drishti.items.versions-keep} versions). A retired one is left.
      */
     private String inEarlierVersion(ItemStore.Item i, Semver.Range range) {
         if (i.publishedVersion() <= 0 || range.low() == null) {

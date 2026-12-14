@@ -19,7 +19,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * The analytic engine's settings, {@code drishti.bi.query.*} (docs/admin/CONFIGURATION.md): limits per query and per server, the result cache,
+ * The analytic engine's settings, {@code drishti.analytics.query.*} (docs/admin/CONFIGURATION.md): limits per query and per server, the result cache,
  * the layers and the embedded DuckDB. Every bound has a default here and can be changed without a build.
  *
  * @param storeDir where the columns and rollup layers are written (the BI store): default {@code <data dir>/bi-store}
@@ -46,7 +46,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param storeMaxGb the most disk the layers take (50 GB): beyond it, the least recently built dates go, never a table's newest (2.9.7)
  * @param storeMaxDates the most business dates a table keeps in its layer (260, a year): the oldest beyond go (2.9.7)
  */
-@ConfigurationProperties("drishti.bi.query")
+@ConfigurationProperties("drishti.analytics.query")
 public record QueryProperties(String storeDir, Duration timeout, Integer maxRows, Long maxBytes, Integer maxConcurrent, Integer maxConcurrentPerUser,
         Integer jsonMaxRows, Integer cacheEntries, Long cacheMaxBytes, Duration cacheTtl, String memoryLimit, Integer threads, Integer scanBatchRows,
         Integer recordReadMax, Duration recordReadBudget, Duration latestTtl, Boolean eagerRebuild, Duration liveTtl, Duration admission, Integer inferSample, Double inferMinMatch,

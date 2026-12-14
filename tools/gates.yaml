@@ -11,6 +11,8 @@ generators:
   - name: docs-generate
     run: python3 tools/drishti.py docs generate --check
     needs: jar
+  - name: bi-retired-settings
+    run: python3 tools/bi_names/gen_retired.py --check
   - name: packgen-funds
     run: python3 tools/packgen/funds/make.py --check
     needs: wheel

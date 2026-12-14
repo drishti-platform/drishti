@@ -109,23 +109,19 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     /** The caller's BI powers, personal workspace and whether they may create shared workspaces. */
     public Map<String, Object> me(Principal p) {
         Map<String, Object> m = new LinkedHashMap<>();
-        boolean on = props.enabled();
-        m.put("enabled", on);
-        m.put("powers", on ? access.powers(p) : Set.of());
+        m.put("enabled", true);                      // wire: the console reads it; Rupaka is on or off with its module, not with a setting here
+        m.put("powers", access.powers(p));
         m.put("user", p.user());
         m.put("roles", p.roles());
         m.put("personalWorkspace", personalId(p.user()));
         m.put("workspaceCreation", creationPolicy());
-        m.put("mayCreateWorkspace", on && mayCreateWorkspace(p));
+        m.put("mayCreateWorkspace", mayCreateWorkspace(p));
         m.put("kinds", KINDS);
         m.put("roles", ItemAccess.ROLES);
         return m;
     }
 
     private void open(Principal p) {
-        if (!props.enabled()) {
-            throw new DrishtiException(ErrorCode.BI_OFF, "business intelligence is switched off on this server (drishti.bi.enabled)");
-        }
         access.require(p, ItemAccess.BI);
     }
 
@@ -573,7 +569,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         return readable(p, id);
     }
 
-    /** The caller must hold the BI power (BI itself is on, they hold {@code bi}, and the higher one when asked); DRS-9002 otherwise. */
+    /** The caller must hold the BI power (they hold {@code bi}, and the higher one when asked); DRS-9002 otherwise. */
     @Override
     public void requirePower(Principal p, String power) {
         open(p);
@@ -1498,7 +1494,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     private String checkedBody(Object v) {
         String s = v == null ? "" : String.valueOf(v);
         if (s.getBytes(StandardCharsets.UTF_8).length > props.maxBodyBytes()) {
-            throw new DrishtiException(ErrorCode.BI_INVALID, "the body is larger than " + props.maxBodyBytes() + " bytes (drishti.bi.max-body-bytes)");
+            throw new DrishtiException(ErrorCode.BI_INVALID, "the body is larger than " + props.maxBodyBytes() + " bytes (drishti.items.max-body-bytes)");
         }
         if (!s.isBlank()) {
             try {

@@ -326,7 +326,7 @@ allowlist:   # stored and wire names that STAY (decisions 3 and 4). `bi-renames.
     - { name: "browser-storage keys drishti.bi.lastWorkspace, drishti.bi.designer.hideFilters, drishti.bi.catalogue.tab.*, drishti.bi.studio.{tabs,rail,dock}", why: "stored in the user's browser" }
     - { name: "CLI words (drishti.py bi ...)", why: "wire (decision 4)" }
     - { name: "console call ids bi.datasets, bi.model, bi.query, bi.search, bi.go, bi.tabs", why: "wire (not settings)" }
-  check_skip_paths: [checksums/, CHANGELOG.md, RELEASE_NOTES.md, tools/bi_names/, docs/archive/, tools/dev/asset_prefix_map.yaml, tests/DECISIONS.tsv, tests/FRAMEWORK_REMOVALS.txt]
+  check_skip_paths: [checksums/, CHANGELOG.md, RELEASE_NOTES.md, tools/bi_names/, docs/archive/, tools/dev/asset_prefix_map.yaml, tests/DECISIONS.tsv, tests/FRAMEWORK_REMOVALS.txt, kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/module/RetiredSettings.java, kernel/drishti-packs/src/main/resources/com/ash/drishtiplatform/framework/packs/module/retired-settings.tsv, kernel/drishti-packs/src/test/java/com/ash/drishtiplatform/framework/packs/module/RetiredSettingsTest.java, drishti-console/core/retired_names.py, drishti-console/tests/test_retired_settings.py]   # the last five ARE the refusal of the old key names
 persisted_class_names:   # class names found inside stored data (JSON type hints, run records)
   found: []
   searched: "JsonTypeInfo / Id.CLASS / default typing / Class.forName / ObjectInputStream / getClass().getName() in cap-model, cap-analytics-items, cap-analytics-host, kernel-identity; old fqcns in non-Java files of the four repositories (only CHANGELOG.md, ARCHITECTURE.md and Rupaka's kernel-internals.txt, a package list)"

@@ -124,7 +124,7 @@ public class SqlController {
 
     private void enabled() {
         if (!sql.properties().enabled()) {
-            throw new DrishtiException(ErrorCode.BI_OFF, Branding.sqlName() + " is switched off on this server (drishti.bi.sql.enabled)");
+            throw new DrishtiException(ErrorCode.BI_OFF, Branding.sqlName() + " is switched off on this server (drishti.analytics.sql.enabled)");
         }
     }
 

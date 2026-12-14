@@ -215,7 +215,7 @@ workspace (but cannot read anyone's personal workspace).
 ![An item](../img/bi/07-item.jpg)
 
 An **item** has a kind, a title, a description, an owner, tags, an audience, a **YAML body** (a mapping, at most
-`drishti.bi.max-body-bytes`, 256 KiB; nothing runs it) and a lifecycle: `draft` → (optional `proposed`) → `published` as version N.
+`drishti.items.max-body-bytes`, 256 KiB; nothing runs it) and a lifecycle: `draft` → (optional `proposed`) → `published` as version N.
 
 - Editing a **published** item makes a new draft; readers keep the published version until you publish again, and the page shows "draft
   changes not published".
@@ -234,11 +234,11 @@ An **item** has a kind, a title, a description, an owner, tags, an audience, a *
 - **Duplicate...** makes a draft copy of any item in a workspace you choose. **Delete** (on the item page and in the workspace list) first
   says what depends on it: the reports that read a model, the boards that show a report (the count is of what you may read). **Move**
   changes workspace (you need contributor in the target).
-- **Versions** are kept (`drishti.bi.versions-keep`, 50): *View* shows a version's body; *Restore as draft* makes an old version the draft
+- **Versions** are kept (`drishti.items.versions-keep`, 50): *View* shows a version's body; *Restore as draft* makes an old version the draft
   again. **History** (section 17.1) adds a saved state for every save, a side-by-side diff and restore.
 - **Endorsement.** The owner or a member may **promote** a published item; only a `bi-steward` may **certify** it (section 17.4).
 - **Favourites and views.** The star is yours alone. Opening an item counts one view for today; the card shows the views of the last
-  `drishti.bi.usage-days` (30).
+  `drishti.items.usage-days` (30).
 
 ![Proposed for review](../img/bi/08-review.jpg)
 
@@ -255,11 +255,11 @@ every query, for each reader (section 5.5); the catalogue decides only whether y
 
 #### 4.6 Shipped content, the samples and BI settings
 
-**Shipped content.** Files in the BI folder (`drishti.bi.dir`, default `./config/bi`) appear as published, read-only items of the workspace
+**Shipped content.** Files in the BI folder (`drishti.items.dir`, default `./config/bi`) appear as published, read-only items of the workspace
 *Shipped content*: `reports/<id>.report.yaml` (boards are reports), `python/<id>.python.yaml`, `themes/<id>.theme.yaml`,
 `notebooks/<id>.notebook.yaml`, and the table layer's tables and models in `config/tables/` ([BI_GUIDE.md](TABLES_AND_MODELS.md)). The
 keys `title`, `description`, `owner`, `tags`, `endorsement` (`none`, `promoted`, `certified`) and `audience` (`roles`, `users`, `packs`)
-describe the catalogue entry; the file is the body. The folder is read again **live, with no restart** (`drishti.bi.watch`: `auto` file
+describe the catalogue entry; the file is the body. The folder is read again **live, with no restart** (`drishti.items.watch`: `auto` file
 events with a polling safety net every `folder-refresh`, 5 s; `poll`; or `off`): **add** a file and it appears; **change** it and the next
 read is the next version (counted since the server started); **delete** it and it is gone (`404 DRS-9001`). A file that does not parse
 **keeps its last good version** and is listed as a problem in *Admin, BI settings* and on *Health*. Shipped items cannot be edited here:
@@ -286,7 +286,7 @@ from business users* or *from everyone*).
 ![Admin, BI settings](../img/bi/10-settings.jpg)
 
 - *Who creates shared workspaces*: `authors` (`bi-author`, the default), `stewards` or `admins`. Kept in the identity database; overrides
-  `drishti.bi.workspace-creation`.
+  `drishti.items.workspace-creation`.
 - *The BI folder*: how it is watched (`WATCHING`, `POLLING`, `OFF`), how many shipped items it holds, and any file with a problem.
 - *Roles and their powers*: tick `bi`, `bi-author`, `bi-steward`, `bi-admin` per role and **Save**. Roles from configuration or a pack are
   read-only here; roles defined in Admin, Roles are editable, by an administrator. A change reaches everyone who holds the role at once.
@@ -526,14 +526,13 @@ Notebook's SQL and Python cells are in [BI_GUIDE.md](NOTEBOOK_AND_PYTHON.md).
 
 ### 9. Settings, limits and problem codes
 
-**Settings** (all in [CONFIGURATION.md](../../admin/CONFIGURATION.md)): `drishti.bi.*` (`enabled`, `dir`, `watch`, `folder-refresh`,
-`workspace-creation`, `max-body-bytes`, `versions-keep`, `usage-days`, `recent`, `list-limit`) and the console's `bi.enabled`
-(`DRISHTI_BI_ENABLED`); `drishti.bi.query.*` (the engine's limits), `drishti.bi.report.*` (rows per visual, totals, distributions),
-`drishti.bi.refresh.*`, `drishti.bi.live.*` with the console's `bi.live.*` and `bi.board.rotate_seconds`, `drishti.bi.mq.*` (standing queries),
-`drishti.bi.exec.*` and `config/runs/runs.yaml` (background runs), `drishti.bi.governance.*`, `drishti.bi.ai`, `drishti.distribution.*`,
+**Settings** (all in [CONFIGURATION.md](../../admin/CONFIGURATION.md)): `drishti.items.*` (`dir`, `watch`, `folder-refresh`,
+`workspace-creation`, `max-body-bytes`, `versions-keep`, `usage-days`, `recent`, `list-limit`); `drishti.analytics.query.*` (the engine's limits), `drishti.bi.report.*` (rows per visual, totals, distributions),
+`drishti.analytics.refresh.*`, `drishti.analytics.live.*` with the console's `rupaka.live.*` and `rupaka.board.rotate_seconds`, `drishti.model.mq.*` (standing queries),
+`drishti.analytics.exec.*` and `config/runs/runs.yaml` (background runs), `drishti.items.governance.*`, `drishti.bi.ai`, `drishti.distribution.*`,
 `drishti.alerts.*` and `drishti.notify.*`.
 
-**The menu is missing**: you hold no BI power (ask an administrator to grant `bi` on one of your roles), the console's `bi.enabled` is off, or the
+**The menu is missing**: you hold no BI power (ask an administrator to grant `bi` on one of your roles), the Rupaka module is off, or the
 server could not be asked (the menu then hides rather than failing the page). *Publish* is not offered: the workspace requires review, or you are
 not a member with `bi-author`.
 
@@ -544,7 +543,7 @@ not a member with `bi-author`.
 | `DRS-9003` | 422 | a name, kind, body (not YAML, too large), tag, audience or endorsement that is not valid |
 | `DRS-9004` | 409 | the state forbids it: name taken, nothing new to publish, already proposed, personal workspace, last admin, workspace not empty, shipped content is read-only, a model still read |
 | `DRS-9005` | 403 | four eyes: you proposed it, so you may not decide it |
-| `DRS-9006` | 403 | BI is switched off on this server (`drishti.bi.enabled`) |
+| `DRS-9006` | 403 | a part of BI is switched off on this server (Drishti SQL: `drishti.analytics.sql.enabled`; BI runs: `config/runs/runs.yaml`) |
 | `DRS-9007` | 409 | stale save: someone saved the item since you opened it |
 | `DRS-9020` to `9027` | 4xx/5xx | a question refused (a field, measure, operator, value or date it cannot take, or no join), masked (`9021`), too many rows or bytes, too slow, too many at once, a source down, the engine failed |
 | `DRS-9030` to `9038` | 422 | a report, theme, field parameter or statement (section 9.14) |
@@ -1195,7 +1194,7 @@ condition: {type: threshold, op: above, value: 10000}
 - [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 23](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles): every tile option, alerts on tiles and notifications, the API. [BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 7.1](TABLES_AND_MODELS.md#17-live-tables) is the live-table reference.
 - [DEMO_CONNECTOR.md](../../../docs/connectors/types/demo/README.md) says exactly what ticks and how.
 - [The Notebook tutorial](NOTEBOOK_AND_PYTHON.md): Python in a measure, a visual and a notebook.
-- [BI_GUIDE.md](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments): every rule, setting (`drishti.governance.four-eyes`, `drishti.bi.governance.refuse-breaking`) and error code of this tutorial.
+- [BI_GUIDE.md](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments): every rule, setting (`drishti.governance.four-eyes`, `drishti.items.governance.refuse-breaking`) and error code of this tutorial.
 - [BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads): models, their contract and their versions.
 - [ADMIN_GUIDE.md](../../guides/ADMIN_GUIDE.md): roles and users in depth; tutorial 21 summarises them.
 
@@ -1227,7 +1226,7 @@ condition: {type: threshold, op: above, value: 10000}
 | `DRS-9061` on Subscribe | an email address was typed in To; use user names and `role:NAME` |
 | `skipped · no email address on file` | the recipient's account has no email; add it in Admin, Users |
 | `skipped` for a recipient who may not open the report | give them the role the report's audience asks for; the history names the reason |
-| Refresh stays `waiting for the scheduler` | its time has not come, or the scheduler is off on this server (`drishti.bi.refresh.enabled`) |
+| Refresh stays `waiting for the scheduler` | its time has not come, or the scheduler is off on this server (`drishti.analytics.refresh.enabled`) |
 | **Set a schedule** is not offered | the dataset already has a schedule, or you may not edit its draft (a shipped dataset is read-only) |
 | the alert says `masked for you` | the number is masked for your role; an alert never judges what you may not see |
 | a test finds `0` as a role | the model's row rules give that role no rows; add a rule for it (Security tab) or leave it out on purpose |

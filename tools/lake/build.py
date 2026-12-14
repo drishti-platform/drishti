@@ -809,8 +809,8 @@ def signal(a, p, summary, status: str = "ready", source: str = "lake build") -> 
 
 
 def bi_store() -> pathlib.Path:
-    """The server's BI store: DRISHTI_BI_STORE, else <data>/bi-store (DRISHTI_DATA_DIR, else the repository's data folder)."""
-    return pathlib.Path(os.environ.get("DRISHTI_BI_STORE") or (data_dir() / "bi-store"))
+    """The server's BI store: DRISHTI_ITEMS_STORE, else <data>/bi-store (DRISHTI_DATA_DIR, else the repository's data folder)."""
+    return pathlib.Path(os.environ.get("DRISHTI_ITEMS_STORE") or (data_dir() / "bi-store"))
 
 
 def served_lake(lake) -> bool:

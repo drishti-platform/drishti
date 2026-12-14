@@ -20,7 +20,7 @@ import java.util.Locale;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * The logical plan's settings, {@code drishti.bi.plan.*} (docs/admin/CONFIGURATION.md).
+ * The logical plan's settings, {@code drishti.analytics.plan.*} (docs/admin/CONFIGURATION.md).
  *
  * @param cacheEntries answers the result cache keeps (L1 of section 6.1); 0 turns it off
  * @param cacheTtl how long an answer for the current state (not an as-of date) is served before it is asked again, even when no generation moved
@@ -28,7 +28,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param guards {@code refuse}: a sum across currencies ({@code DRS-9158}) and a balance added across dates ({@code DRS-9159}) are refused (wave A);
  *     {@code warn}: answered with a warning, as in wave W1
  */
-@ConfigurationProperties("drishti.bi.plan")
+@ConfigurationProperties("drishti.analytics.plan")
 public record PlanProperties(Integer cacheEntries, Duration cacheTtl, Duration cacheIdle, String guards) {
 
     public PlanProperties {
@@ -37,7 +37,7 @@ public record PlanProperties(Integer cacheEntries, Duration cacheTtl, Duration c
         cacheIdle = cacheIdle == null || cacheIdle.isNegative() || cacheIdle.isZero() ? Duration.ofHours(1) : cacheIdle;
         guards = guards == null || guards.isBlank() ? "refuse" : guards.strip().toLowerCase(Locale.ROOT);
         if (!"refuse".equals(guards) && !"warn".equals(guards)) {
-            throw new IllegalArgumentException("drishti.bi.plan.guards is refuse or warn, not '" + guards + "'");
+            throw new IllegalArgumentException("drishti.analytics.plan.guards is refuse or warn, not '" + guards + "'");
         }
     }
 

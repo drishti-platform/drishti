@@ -41,7 +41,7 @@ class BiParityRecorder {
     @TempDir Path store;
 
     @Test
-    @EnabledIfSystemProperty(named = "drishti.bi.parity.record", matches = "true")
+    @EnabledIfSystemProperty(named = "drishti.analytics.parity.record", matches = "true")
     void recordTheFiguresOfTheCodeItRunsOn() throws Exception {
         TestLake lake = new TestLake(true);
         QueryProperties props = QueryProperties.defaults(store.toString());

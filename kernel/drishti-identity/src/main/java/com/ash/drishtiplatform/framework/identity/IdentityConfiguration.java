@@ -229,7 +229,7 @@ public class IdentityConfiguration {
     }
 
     /**
-     * Business intelligence (Rupaka): workspaces, items, versions and marks. {@code drishti.bi.store: content} (the default) keeps them in the content
+     * Business intelligence (Rupaka): workspaces, items, versions and marks. {@code drishti.items.store: content} (the default) keeps them in the content
      * store, which every node of a cluster reaches; {@code jpa} keeps them in
      * this node's identity database (docs/architecture/DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9).
      */
@@ -240,21 +240,21 @@ public class IdentityConfiguration {
             TransactionTemplate identityTransactions, com.ash.drishtiplatform.framework.identity.content.ContentStore content, org.springframework.core.env.Environment env) {
         com.ash.drishtiplatform.framework.identity.items.JpaItemStore jpa = new com.ash.drishtiplatform.framework.identity.items.JpaItemStore(workspaces, members, items, versions, revisions, events, marks,
                 usage, settings, identityTransactions);
-        String raw = env.getProperty("drishti.bi.store", "content").trim();
-        if (raw.equals(System.getenv("DRISHTI_BI_STORE")) && !"jpa".equalsIgnoreCase(raw) && !"content".equalsIgnoreCase(raw)) {
-            raw = "content";        // DRISHTI_BI_STORE is the BI store folder (drishti.bi.query.store-dir); relaxed binding also offers it here
+        String raw = env.getProperty("drishti.items.store", "content").trim();
+        if (raw.equals(System.getenv("DRISHTI_ITEMS_STORE")) && !"jpa".equalsIgnoreCase(raw) && !"content".equalsIgnoreCase(raw)) {
+            raw = "content";        // DRISHTI_ITEMS_STORE is the BI store folder (drishti.analytics.query.store-dir); relaxed binding also offers it here
         }
         String kind = raw.toLowerCase(java.util.Locale.ROOT);
         if ("jpa".equals(kind)) {
             return jpa;
         }
         if (!"content".equals(kind)) {
-            throw new IllegalStateException("drishti.bi.store is '" + kind + "': use content (the default) or jpa");
+            throw new IllegalStateException("drishti.items.store is '" + kind + "': use content (the default) or jpa");
         }
         String node = env.getProperty("drishti.net.node-id", "");
         com.ash.drishtiplatform.framework.identity.items.ContentItemStore store = new com.ash.drishtiplatform.framework.identity.items.ContentItemStore(content,
                 node.isBlank() ? com.ash.drishtiplatform.framework.identity.content.ContentStoreNodes.localName(env.getProperty("server.port", "")) : node,
-                org.springframework.boot.convert.DurationStyle.detectAndParse(env.getProperty("drishti.bi.store-list-ttl", "1s")).toMillis());
+                org.springframework.boot.convert.DurationStyle.detectAndParse(env.getProperty("drishti.items.store-list-ttl", "1s")).toMillis());
         return store;
     }
 

@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.framework.server.disk.DiskBudget;
 import java.nio.file.Path;
 import org.springframework.beans.factory.ObjectProvider;
 
-/** The BI store (its layers) in the disk budget: capped by {@code drishti.bi.query.store-max-gb}, freed by its retention. */
+/** The BI store (its layers) in the disk budget: capped by {@code drishti.analytics.query.store-max-gb}, freed by its retention. */
 public final class BiStoreFolder implements DiskBudget.Folder {
     private final ObjectProvider<QueryService> bi;
 

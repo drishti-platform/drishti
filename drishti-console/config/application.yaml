@@ -254,18 +254,17 @@ static:                      # the console's own static files (/static/...), ser
   compress_min_bytes: 1024   # smaller files are sent as they are
   brotli_quality: 5          # 0 to 11; each file is compressed once per version and kept in cache_dir
   cache_dir: ""              # where the compressed copies are kept (empty: the system temp folder, drishti-console-static)
-bi:                          # Rupaka: the BI shell and catalogue (phase 1)
-  enabled: ${DRISHTI_BI_ENABLED:true}   # false: no BI top-bar menu, no /bi pages (the server's drishti.bi.enabled is separate)
+rupaka:                      # Rupaka: the console's limits of its live visuals, boards, Notebook and Transform editor (Rupaka is on or off with its module)
   # Rupaka phase 5 (streaming BI): live visuals and boards
   live:
-    min_interval_ms: ${DRISHTI_BI_LIVE_MIN_INTERVAL_MS:250}   # a report redraws its live visuals at most this often (a burst of ticks becomes one redraw); 100 to 5000
-    stale_seconds: ${DRISHTI_BI_LIVE_STALE_SECONDS:30}        # no tick or status from the server for this long: the report says "Stale"; 5 to 600
+    min_interval_ms: ${DRISHTI_RUPAKA_LIVE_MIN_INTERVAL_MS:250}   # a report redraws its live visuals at most this often (a burst of ticks becomes one redraw); 100 to 5000
+    stale_seconds: ${DRISHTI_RUPAKA_LIVE_STALE_SECONDS:30}        # no tick or status from the server for this long: the report says "Stale"; 5 to 600
   board:
-    rotate_seconds: ${DRISHTI_BI_BOARD_ROTATE_SECONDS:30}     # a board in kiosk mode turns to its next page after this long, unless the board sets rotate:; 3 to 3600
+    rotate_seconds: ${DRISHTI_RUPAKA_BOARD_ROTATE_SECONDS:30}     # a board in kiosk mode turns to its next page after this long, unless the board sets rotate:; 3 to 3600
   # The Notebook (docs/guides/USER_GUIDE.md › The Notebook). Every Python run (python visuals and measures, Notebook cells, the Transform editor's steps) is the
   # server's, on its compute pool python (config/compute/compute.yaml; docs/guides/bi/README.md section 19): the console runs no Python of anyone's.
   notebook:
-    max_rows: ${DRISHTI_BI_NOTEBOOK_MAX_ROWS:10000}            # most rows of an extract (the reader's rows, cut here); 10 to 100000
+    max_rows: ${DRISHTI_RUPAKA_NOTEBOOK_MAX_ROWS:10000}            # most rows of an extract (the reader's rows, cut here); 10 to 100000
     max_fields: 60                                              # most columns of an extract
     sql_max_rows: 5000                                          # most rows a SQL cell returns
     sql_max_chars: 20000                                        # longest SQL text
@@ -276,7 +275,7 @@ bi:                          # Rupaka: the BI shell and catalogue (phase 1)
     max_extracts: 6                                             # most further extracts in a notebook (extract("name") in a cell), besides the first
   # (docs/guides/bi/README.md › Python in BI: measures, visuals and data prep written in Python, section 17): the Transform editor at /bi/transform, built step by step with a preview and profile after each step.
   transform:
-    preview_rows: ${DRISHTI_BI_TRANSFORM_PREVIEW_ROWS:1000}     # rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000
+    preview_rows: ${DRISHTI_RUPAKA_TRANSFORM_PREVIEW_ROWS:1000}     # rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000
     timeout_seconds: 20                                         # the step-by-step run's time limit (also capped by drishti.bi.report.python-max-seconds)
     memory_mb: 512                                              # its memory (also capped by drishti.bi.report.python-max-memory-mb)
     snippets_file: ""                                           # more data-prep snippets (a list under snippets:), read after config/prep-snippets.yaml

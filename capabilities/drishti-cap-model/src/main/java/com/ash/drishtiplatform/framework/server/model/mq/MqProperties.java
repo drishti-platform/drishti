@@ -19,7 +19,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * The model layer and its query language, {@code drishti.bi.mq.*} (docs/admin/CONFIGURATION.md). Every bound has a default.
+ * The model layer and its query language, {@code drishti.model.mq.*} (docs/admin/CONFIGURATION.md). Every bound has a default.
  *
  * @param maxDays the longest date window one query may read ({@code time.window}, a relative window), in days
  * @param groupedLimit the rows a grouped query answers when it gives no {@code limit}
@@ -35,7 +35,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *     are recomputed on the tick and say {@code tick}
  * @param tick how often a standing query in tick mode (windows, time intelligence, Python, or over the maintenance budget) is recomputed
  */
-@ConfigurationProperties("drishti.bi.mq")
+@ConfigurationProperties("drishti.model.mq")
 public record MqProperties(Integer maxDays, Integer groupedLimit, Integer rowsLimit, Integer maxLimit, Integer maxSubscriptions, Integer maxSubscriptionsPerUser,
         Duration minThrottle, Duration poll, Duration idleClose, Boolean packLive, Duration maintenanceBudget, Duration tick) {
 

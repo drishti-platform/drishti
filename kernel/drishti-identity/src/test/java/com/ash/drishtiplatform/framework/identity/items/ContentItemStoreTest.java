@@ -195,8 +195,8 @@ class ContentItemStoreTest {
         p.put("drishti.data.dir", dir.resolve("data").toString());
         p.put("drishti.store.root", dir.resolve("fstore").toString());
         p.put("drishti.builder.designs.dir", dir.resolve("designs").toString());
-        p.put("drishti.bi.store", kind);
-        p.put("drishti.bi.store-list-ttl", "0s");
+        p.put("drishti.items.store", kind);
+        p.put("drishti.items.store-list-ttl", "0s");
         c.getEnvironment().getPropertySources().addFirst(new MapPropertySource("test", p));
         c.registerBean(RoleNames.class, () -> RoleNames.of(Set.of("admin", "trader")));
         c.register(IdentityConfiguration.class);

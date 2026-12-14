@@ -48,7 +48,7 @@ import java.util.Optional;
  * the items reads item documents only. An item save is a compare-and-set against the version the request read ({@code 409 DRS-5057} when
  * another node saved it meanwhile); a new sequence number (revision, event) is taken by a create that must not exist yet, so two nodes never
  * take the same one. The listings (all items, a workspace's items, the published ones, all workspaces) come from a snapshot at most
- * {@code drishti.bi.store-list-ttl} old; a single item or workspace is always read from the store.
+ * {@code drishti.items.store-list-ttl} old; a single item or workspace is always read from the store.
  */
 public final class ContentItemStore implements ItemStore {
 

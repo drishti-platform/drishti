@@ -19,7 +19,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Settings of Python Transforms and of composed datasets, {@code drishti.bi.transform.*} (docs/admin/CONFIGURATION.md): how long a Transform's result
+ * Settings of Python Transforms and of composed datasets, {@code drishti.analytics.transform.*} (docs/admin/CONFIGURATION.md): how long a Transform's result
  * is kept for a reader and the size limits on what goes in and comes out. The Transform itself runs on the server's compute pool {@code python}
  * ({@code PythonRuns}; the pool's workers, sandbox and time budget are config/compute/compute.yaml's).
  *
@@ -34,7 +34,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param queueWait how long a run waits for a place before {@code DRS-9074}
  * @param composeSourceMaxRows most rows one source of a composed dataset may answer (past it the query is refused with {@code DRS-9022})
  */
-@ConfigurationProperties("drishti.bi.transform")
+@ConfigurationProperties("drishti.analytics.transform")
 public record TransformProperties(Boolean enabled, Duration cacheTtl, Integer cacheEntries, Integer maxInputRows, Integer maxRows, Long maxBytes, Duration timeout,
         Integer maxConcurrent, Duration queueWait, Integer composeSourceMaxRows) {
 

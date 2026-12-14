@@ -52,7 +52,6 @@ def two(backend, monkeypatch):
     monkeypatch.setattr(server_answers, "bootstrap", gated)
     app = _app(backend, monkeypatch)
     _people(app, monkeypatch)
-    app.state.bi_on = True
 
     async def suggest(q, ident=None, limit=None):
         out = [{"type": "entity", "mnemonic": "ECON", "kind": "economy", "id": "CAN", "title": "CAN", "subtitle": "Canada, an economy",

@@ -51,7 +51,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 /**
- * BI runs wiring (docs/architecture/ARCHITECTURE.md §28): reads {@code config/runs/runs.yaml} (the file named by {@code drishti.bi.runs.file}) once at start,
+ * BI runs wiring (docs/architecture/ARCHITECTURE.md §28): reads {@code config/runs/runs.yaml} (the file named by {@code drishti.analytics.runs.file}) once at start,
  * keeps run rows in the identity database, results under the data folder, and recovers this node's unfinished runs before requests are served.
  */
 @Configuration
@@ -61,7 +61,7 @@ public class RunsConfiguration {
 
     @Bean
     RunsProperties runsProperties(Environment env) {
-        Path file = Path.of(env.getProperty("drishti.bi.runs.file", com.ash.drishtiplatform.api.pluginkit.Roots.config("runs/runs.yaml")));
+        Path file = Path.of(env.getProperty("drishti.analytics.runs.file", com.ash.drishtiplatform.api.pluginkit.Roots.config("runs/runs.yaml")));
         Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()));
         RunsProperties p = RunsProperties.load(file, data, env::resolvePlaceholders);
         LOG.info("BI runs: {} (settings {}, results in {})", p.enabled() ? "on" : "off", p.origin(), p.store().dir());
@@ -69,17 +69,17 @@ public class RunsConfiguration {
     }
 
     /**
-     * Where run rows, shares, schedules and results are kept: the content store ({@code drishti.bi.runs.store: content}, the default; every node of a
+     * Where run rows, shares, schedules and results are kept: the content store ({@code drishti.analytics.runs.store: content}, the default; every node of a
      * cluster reads the same runs, and the lease is a compare-and-set there), or {@code local}: the identity database and {@code store.dir} of this
      * node (docs/architecture/DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9). Null when local.
      */
     static com.ash.drishtiplatform.framework.identity.content.ContentStore content(Environment env, ObjectProvider<com.ash.drishtiplatform.framework.identity.content.ContentStore> store) {
-        String kind = env.getProperty("drishti.bi.runs.store", "content").trim().toLowerCase(java.util.Locale.ROOT);
+        String kind = env.getProperty("drishti.analytics.runs.store", "content").trim().toLowerCase(java.util.Locale.ROOT);
         if ("local".equals(kind)) {
             return null;
         }
         if (!"content".equals(kind)) {
-            throw new IllegalStateException("drishti.bi.runs.store is '" + kind + "': use content (the default) or local");
+            throw new IllegalStateException("drishti.analytics.runs.store is '" + kind + "': use content (the default) or local");
         }
         return store.getIfAvailable();
     }
@@ -95,7 +95,7 @@ public class RunsConfiguration {
         RunStore results;
         if (content != null) {
             records = new ContentRunRecords(content, org.springframework.boot.convert.DurationStyle.detectAndParse(
-                    env.getProperty("drishti.bi.store-list-ttl", "1s")).toMillis());
+                    env.getProperty("drishti.items.store-list-ttl", "1s")).toMillis());
             results = new ContentRunStore(props, content);
         } else {
             records = ds == null ? new RunRecords.Memory() : new RunRecords.Jdbc(ds);

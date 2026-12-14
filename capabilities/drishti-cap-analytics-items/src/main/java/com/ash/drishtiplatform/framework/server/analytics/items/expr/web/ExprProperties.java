@@ -18,11 +18,11 @@ package com.ash.drishtiplatform.framework.server.analytics.items.expr.web;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * The expression language, {@code drishti.bi.expr.*} (docs/admin/CONFIGURATION.md).
+ * The expression language, {@code drishti.analytics.expr.*} (docs/admin/CONFIGURATION.md).
  *
  * @param parseCache how many parsed expressions are kept (the L0 parse cache; 0 turns it off)
  */
-@ConfigurationProperties("drishti.bi.expr")
+@ConfigurationProperties("drishti.analytics.expr")
 public record ExprProperties(Integer parseCache) {
 
     public ExprProperties {

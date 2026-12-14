@@ -14,7 +14,7 @@
 
 """The Notebook (``/bi/notebook``; docs/guides/USER_GUIDE.md › The Notebook) and the console's routes behind it: the one place for code over data.
 
-A person opens a model (or one report visual's data) as a **masked extract**: the rows the server lets *them* see, cut to ``bi.notebook.max_rows``.
+A person opens a model (or one report visual's data) as a **masked extract**: the rows the server lets *them* see, cut to ``rupaka.notebook.max_rows``.
 **SQL cells** are Drishti SQL, run by the server over the model as that person; **Python cells** run on the server's compute pool (``POST
 /api/v1/bi/python/cell``: the server reads the extracts as that person and runs the cell in its strict sandbox). The console runs no code of the person's and
 no SQL: it builds the extract, profiles it (no author code), keeps the notebook body and writes promotion drafts. Slicing is the Pivot's
@@ -69,7 +69,7 @@ async def _python(request: Request) -> dict:
 
 async def extract_for(request: Request, spec: dict, max_rows: int | None = None) -> Extract:
     """The extract ``spec`` names, built by the server for the signed-in person: ``{model|dataset, fields, filters?, dates?}`` or ``{report, page, visual, state}``.
-    ``max_rows`` cuts it instead of ``bi.notebook.max_rows``."""
+    ``max_rows`` cuts it instead of ``rupaka.notebook.max_rows``."""
     limits, backend, me = _limits(request), request.app.state.backend, ident(request)
     try:
         import pyarrow  # noqa: F401
@@ -161,7 +161,7 @@ async def python(request: Request):
     limits = _limits(request)
     source = str(body.get("source", ""))
     if not source.strip() or len(source) > limits.cell_max_chars:
-        return _fail(NotebookError("DRS-9072", 413, f"a cell holds 1 to {limits.cell_max_chars:,} characters (bi.notebook.cell_max_chars)"))
+        return _fail(NotebookError("DRS-9072", 413, f"a cell holds 1 to {limits.cell_max_chars:,} characters (rupaka.notebook.cell_max_chars)"))
     try:
         extras = check_extracts(body.get("extracts") or [], limits)
     except NotebookError as e:

@@ -182,7 +182,7 @@ class Stack:
         import lane_profile
         lane_profile.fixture_content(work / "config", report=False)                  # publishing checks a report can be drawn: the model it names must exist (the lane fixture's)
         env = clean_env(DRISHTI_PACKS=",".join(PACKS), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
-                   DRISHTI_BI_DIR=str(work / "config" / "bi"))
+                   DRISHTI_ITEMS_DIR=str(work / "config" / "bi"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work,
                                                 env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
         wait_ready(SERVER, proc=self.procs["server"])

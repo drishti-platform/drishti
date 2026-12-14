@@ -231,6 +231,35 @@ def _shared(named: str) -> dict[str, Any]:
 DEV_BACKEND_URL = "http://127.0.0.1:18480"
 
 
+def _flat(d: dict[str, Any], prefix: str = "") -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            out.update(_flat(v, f"{prefix}{k}."))
+        else:
+            out[f"{prefix}{k}"] = v
+    return out
+
+
+def _refuse_retired(over: dict[str, Any], argv: list[str], settings_path) -> None:
+    """A site that still sets a console setting the BI names cleanup renamed (core/retired_names.py) is refused at start, naming the new one; the
+    product's own application.yaml is not looked at (it is not in ``over``)."""
+    from core import retired_names as r
+
+    lines = []
+    flat = _flat(over)
+    on_line = {a[2:].split("=", 1)[0] for a in argv if a.startswith("--") and "=" in a}
+    for old, new in {**r.KEYS, **{k: "the Rupaka module's own switch (Admin, Modules)" for k in r.NO_SUCCESSOR if "." in k}}.items():
+        if old in flat or old in on_line:
+            where = "on the command line" if old in on_line else "a settings file or the environment"
+            lines.append(f"  {old} (set {where}) is retired: use {new}")
+    for old, new in {**r.ENV, **{k: v for k, v in r.NO_SUCCESSOR.items() if "." not in k}}.items():
+        if str(os.environ.get(old) or "").strip():
+            lines.append(f"  {old} (set in the environment) is retired: use {r.ENV.get(old, new)}")
+    if lines:
+        raise SystemExit("the console cannot start: settings names that were retired are still set; rename each one:\n" + "\n".join(lines))
+
+
 def load_settings(config_dir: Path, argv: list[str] | None = None) -> Settings:
     if not Path(config_dir).is_dir():   # a file named instead of its folder read no file at all, and every setting fell to its default
         raise ValueError(f"load_settings takes the console's config folder, not {config_dir}")
@@ -260,6 +289,7 @@ def load_settings(config_dir: Path, argv: list[str] | None = None) -> Settings:
             k, v = arg[2:].split("=", 1)
             _set(over, k, _coerce(v))
             _set(launch, k, _coerce(v))
+    _refuse_retired(over, argv or [], settings_path)
     data = _merge(copy.deepcopy(base), copy.deepcopy(over))
     named = data.get("backend") or {}
     if not str(named.get("url") or "").strip() and not str(named.get("urls") or "").strip():

@@ -352,7 +352,7 @@ public final class DatasetSources implements StagedTables {
     private Answer fromSql(String table, DatasetDef d) {
         ModelCatalog.SqlViews views = catalog.sqlViews();
         if (views == null) {
-            throw new MqException(MqException.Problem.of("DRS-9108", "source.sql", Branding.sqlName() + " is not available on this server (drishti.bi.sql.enabled)"));
+            throw new MqException(MqException.Problem.of("DRS-9108", "source.sql", Branding.sqlName() + " is not available on this server (drishti.analytics.sql.enabled)"));
         }
         MqBound inner = inner(table, d.source().model());
         java.time.LocalDate date = outer.from() != null && (outer.to() == null || outer.from().equals(outer.to())) ? outer.from() : null;

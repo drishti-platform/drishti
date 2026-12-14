@@ -323,7 +323,7 @@ def docs_folder(root: pathlib.Path) -> pathlib.Path:
 
 @pytest.mark.parametrize("engine", ["deltalake", "java"])
 def test_drishti_writes_and_delta_rs_and_the_java_reader_read(tmp_path, engine, java_reader, monkeypatch):
-    monkeypatch.setenv("DRISHTI_BI_STORE", str(tmp_path / "bi"))
+    monkeypatch.setenv("DRISHTI_ITEMS_STORE", str(tmp_path / "bi"))
     src = docs_folder(tmp_path)
     lake = tmp_path / "lake"
     a = build.build_parser().parse_args([])

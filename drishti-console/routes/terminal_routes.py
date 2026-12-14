@@ -78,9 +78,8 @@ BI_WORDS = ("BI", "RUPAKA")   # reserved command words: the BI page, RUPAKA bein
 async def rupaka(request: Request, rest: str):
     """``BI <GO>`` (or RUPAKA) the BI home; ``BI WORKSPACE`` my workspace; ``BI RUNS`` my runs; ``BI CATALOGUE`` the catalogue; ``BI <report-or-board>`` a published report
     by id or title (one match opens it, several open the catalogue searched for what was typed). Any case."""
-    if not request.app.state.bi_on or not (getattr(request.state, "bi_me", None) or {}).get("enabled"):
-        why = ("Rupaka (business intelligence) is not available to you: it needs the bi power on one of your roles, and BI switched on."
-               if request.app.state.bi_on else "Rupaka (business intelligence) is switched off in this console (bi.enabled).")
+    if not (getattr(request.state, "bi_me", None) or {}).get("enabled"):
+        why = "Rupaka (business intelligence) is not available to you: it needs the bi power on one of your roles, and BI switched on."
         return RedirectResponse(f"/t?error={quote(why)}", status_code=303)
     word = rest.upper()
     if not rest:                                                      # BI's own home is the one Build home

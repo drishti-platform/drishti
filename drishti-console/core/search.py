@@ -130,7 +130,7 @@ def _rupaka_on() -> bool:
 
 async def _bi_open(request: Request) -> bool:
     me = _ident(request)
-    return bool(me is not None and request.app.state.bi_on and (await request.app.state.bi_me.get(request.app.state.backend, me)).get("enabled"))
+    return bool(me is not None and (await request.app.state.bi_me.get(request.app.state.backend, me)).get("enabled"))
 
 
 async def catalogue(request: Request, want: str, limit: int = 8) -> list:
@@ -294,7 +294,7 @@ async def screens(request: Request, q: str) -> list:
 
     me = _ident(request)
     bi_me = {}
-    if me is not None and request.app.state.bi_on:
+    if me is not None:
         try:
             bi_me = await request.app.state.bi_me.get(request.app.state.backend, me)
         except BackendError:

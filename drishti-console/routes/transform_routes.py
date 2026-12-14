@@ -16,7 +16,7 @@
 
 A person builds a Python Transform step by step without typing YAML: inputs (a pack kind read through a connector, or a model query), then steps picked
 from the snippets library or written by hand. After every change the page asks ``POST /bi/transform/steps``: the console asks the server for each input
-**as that person** (their kind entitlements, row rules and masks; cut to ``bi.transform.preview_rows``) and runs ``run`` on its compute pool (``POST
+**as that person** (their kind entitlements, row rules and masks; cut to ``rupaka.transform.preview_rows``) and runs ``run`` on its compute pool (``POST
 /api/v1/bi/python/steps``) once with the frame after each step described (rows, columns, first rows, a profile) and answers it. Saving writes two drafts in the person's
 workspace (the Python item and the Python dataset that runs it); nothing is published. Running steps needs ``bi-author``, as any Python of a person's own."""
 from __future__ import annotations
@@ -39,18 +39,18 @@ CONSOLE = Path(__file__).resolve().parent.parent
 
 
 class EditorSettings:
-    """``bi.transform.*``: the rows each input starts from, the step run's limits, the snippets library."""
+    """``rupaka.transform.*``: the rows each input starts from, the step run's limits, the snippets library."""
 
     def __init__(self, settings):
         def num(key, default, lo, hi):
             try:
-                return max(lo, min(hi, int(settings.get("bi.transform." + key, default))))
+                return max(lo, min(hi, int(settings.get("rupaka.transform." + key, default))))
             except (TypeError, ValueError):
                 return default
         self.preview_rows = num("preview_rows", 1000, 10, 50_000)
         self.timeout = num("timeout_seconds", 20, 1, 120)
         self.memory = num("memory_mb", 512, 64, 4096)
-        extra = str(settings.get("bi.transform.snippets_file", "") or "")
+        extra = str(settings.get("rupaka.transform.snippets_file", "") or "")
         files = [CONSOLE / "config" / "prep-snippets.yaml"] + ([Path(extra) if Path(extra).is_absolute() else CONSOLE / extra] if extra else [])
         self.snippets = SnippetLibrary(files)
 

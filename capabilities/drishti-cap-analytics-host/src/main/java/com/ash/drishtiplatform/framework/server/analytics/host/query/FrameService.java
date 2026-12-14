@@ -92,7 +92,7 @@ public final class FrameService implements DatasetRefresher.FramedHooks {
             List<byte[]> frames = new ArrayList<>();
             for (QueryResult r : inputs.values()) {
                 if (r.rows() > props.maxInputRows()) {
-                    throw new DrishtiException(ErrorCode.PYTHON_LIMIT, "an input of '" + dataset + "' has more than " + props.maxInputRows() + " rows (drishti.bi.transform.max-input-rows)");
+                    throw new DrishtiException(ErrorCode.PYTHON_LIMIT, "an input of '" + dataset + "' has more than " + props.maxInputRows() + " rows (drishti.analytics.transform.max-input-rows)");
                 }
                 List<ArrowIpcWriter.Column> cols = new ArrayList<>();
                 for (ArrowIpcWriter.Column c : r.columns()) {

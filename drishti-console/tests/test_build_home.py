@@ -79,7 +79,6 @@ def _app(backend, monkeypatch, people: dict | None = None):
 
     monkeypatch.setattr(backend, "settings", settings, raising=False)
     monkeypatch.setattr(backend, "patch_settings", patch_settings, raising=False)
-    app.state.bi_on = True
 
     monkeypatch.setattr(backend, "admin", admin)
     monkeypatch.setattr(backend, "_send", send)

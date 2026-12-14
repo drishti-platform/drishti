@@ -495,7 +495,7 @@ public final class MqValidator {
         }
         if (t.from() != null && ChronoUnit.DAYS.between(t.from(), t.to()) + 1 > props.maxDays()) {
             out.add(MqException.Problem.of("DRS-9157", "time.window", "the window is " + (ChronoUnit.DAYS.between(t.from(), t.to()) + 1) + " days, over the "
-                    + props.maxDays() + " one query may read (drishti.bi.mq.max-days)"));
+                    + props.maxDays() + " one query may read (drishti.model.mq.max-days)"));
         }
         if (t.live() && ds.tables().values().stream().noneMatch(Dataset.Table::isLive)) {
             out.add(new MqException.Problem("DRS-9157", "time.live", "the model has no live dataset: ask it as of a date", Map.of("remove", "time.live")));

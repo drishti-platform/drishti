@@ -15,8 +15,8 @@
 -->
 # config/bi: where Drishti Rūpaka (business intelligence) files live
 
-This folder is the one home of BI content shipped with a site. It is read by the server and the console from `drishti.bi.dir`
-(environment variable `DRISHTI_BI_DIR`, default `./config/bi`). BI files are never placed inside a pack: a pack
+This folder is the one home of BI content shipped with a site. It is read by the server and the console from `drishti.items.dir`
+(environment variable `DRISHTI_ITEMS_DIR`, default `./config/bi`). BI files are never placed inside a pack: a pack
 describes data (Sutras, links, vocabulary); BI content may combine kinds from many packs and is deployed on its own.
 
 Disabling, uninstalling (to an archive that can be restored) and uploading files here is **Admin → Artifacts**; see [docs/guides/OPERATIONS_GUIDE.md](../../docs/guides/OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely).
@@ -39,9 +39,9 @@ Tables and models are not kept here. They live in the table layer's folder (`dri
 Every file is a **published, read-only item of the catalogue** (workspace "Shipped content", id `file:<kind>:<name>`). The keys `title`, `description`, `owner`, `tags`, `endorsement` (none, promoted,
 certified), `audience` (`roles`, `users`, `packs`) and `sample` describe the catalogue entry; the whole file is its body. The samples are marked `sample: true`, so *Admin, Packs, Hide samples* hides them from business users, as it hides sample packs.
 
-The folder is **watched live** (`drishti.bi.watch`: auto, poll, off): add a file and it appears, change it and it becomes the next version, delete it and it goes; a file that
+The folder is **watched live** (`drishti.items.watch`: auto, poll, off): add a file and it appears, change it and it becomes the next version, delete it and it goes; a file that
 does not parse keeps its last good version and shows as a problem in Admin, BI settings and on Health. No restart. The folders may be empty: nothing here is required for the rest of Drishti to run.
-The layers a table builds are written to the BI store (`drishti.bi.query.store-dir`, `./data/bi-store`), never into this folder.
+The layers a table builds are written to the BI store (`drishti.analytics.query.store-dir`, `./data/bi-store`), never into this folder.
 
 Where to read more, in the order a newcomer wants it:
 

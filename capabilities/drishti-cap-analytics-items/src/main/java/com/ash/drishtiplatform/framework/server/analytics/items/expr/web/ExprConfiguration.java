@@ -21,7 +21,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Applies {@code drishti.bi.expr.*} to the expression reader at start-up. */
+/** Applies {@code drishti.analytics.expr.*} to the expression reader at start-up. */
 @Configuration
 @EnableConfigurationProperties(ExprProperties.class)
 public class ExprConfiguration {

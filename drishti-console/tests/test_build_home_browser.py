@@ -85,7 +85,6 @@ def site():
 
     app = create_app(load_settings(CONSOLE / "config"))
     app.state.backend = Stand()
-    app.state.bi_on = True
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="warning", timeout_graceful_shutdown=2))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()

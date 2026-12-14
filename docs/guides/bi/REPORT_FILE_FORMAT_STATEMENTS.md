@@ -378,7 +378,7 @@ tests:
 
 **As a chosen role.** Check offers **Run the tests as** *yourself* or a role you hold (a `bi-steward` may choose any): the figure a test finds
 is the figure a reader with that role's rules and masks sees. A role you do not hold, a figure masked for the role, or an answer of several
-rows without `row` is `error`, never a figure. `drishti.bi.governance.refuse-failing-tests` (on) turns the publish gate off; a test that cannot
+rows without `row` is `error`, never a figure. `drishti.items.governance.refuse-failing-tests` (on) turns the publish gate off; a test that cannot
 run counts as failing at publish. Exports and subscriptions do not run tests.
 
 ```text

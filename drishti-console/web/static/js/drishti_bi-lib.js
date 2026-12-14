@@ -135,7 +135,7 @@
     el.classList.toggle('bi-bad', !!bad);
   };
 
-  // ---- a queue: the server lets one person run three queries at once (drishti.bi.query.max-concurrent-per-user), so a page asks three at a time ---------------
+  // ---- a queue: the server lets one person run three queries at once (drishti.analytics.query.max-concurrent-per-user), so a page asks three at a time ---------------
   const queue = [];
   let running = 0;
   B.MAX_PARALLEL = 3;

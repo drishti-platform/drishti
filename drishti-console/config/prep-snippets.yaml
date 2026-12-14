@@ -21,7 +21,7 @@
 # is correct out of the box.
 #
 # Parameter kinds: column, columns, input, text, number, bool, choice (options), values (a list of text), mapping (text to text), operator (options).
-# More snippets: a file of the same shape named by bi.transform.snippets_file (a list under `snippets:`, added after these).
+# More snippets: a file of the same shape named by rupaka.transform.snippets_file (a list under `snippets:`, added after these).
 snippets:
 
   # ---- columns ----------------------------------------------------------------------------------------------------------

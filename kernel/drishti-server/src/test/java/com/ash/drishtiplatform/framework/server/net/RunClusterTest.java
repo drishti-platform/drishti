@@ -98,17 +98,17 @@ class RunClusterTest {
             cluster.connector(n, "run-lake", "plugin: file", "kinds:", "  - trade", "settings:", "  root: " + NetNodes.yaml(root.resolve("lake")), "  id-field: TRADE_ID",
                     "  rescan-seconds: \"3600\"");
         }
-        List<String> common = List.of("--drishti.bi.dir=" + root.resolve("bi"), "--drishti.tables.root=" + root.resolve("bi").resolve("tables"), "--drishti.sources.plugins.file.enabled=false",
-                "--drishti.sources.plugins.demo.enabled=false", "--drishti.bi.runs.file=" + root.resolve("runs.yaml"),
+        List<String> common = List.of("--drishti.items.dir=" + root.resolve("bi"), "--drishti.tables.root=" + root.resolve("bi").resolve("tables"), "--drishti.sources.plugins.file.enabled=false",
+                "--drishti.sources.plugins.demo.enabled=false", "--drishti.analytics.runs.file=" + root.resolve("runs.yaml"),
                 // one identity database for both: the run rows are shared, so a node that dies has its runs adopted (13.3)
                 "--drishti.identity.database-url=jdbc:sqlite:" + identity.resolve("identity.db"),
                 "--drishti.identity.users-file=" + identity.resolve("users.json"),
                 "--drishti.store.root=" + root.resolve("fstore"),                 // one content store for both: BI content and runs (DATA_ARCHITECTURE.md 9)
                 "--drishti.security.enabled=true", "--drishti.security.secret=" + TOKEN_SECRET, "--drishti.security.registered-users-only=false");
         List<String> a = new ArrayList<>(common);
-        a.add("--drishti.bi.query.store-dir=" + root.resolve("a/bi-store"));
+        a.add("--drishti.analytics.query.store-dir=" + root.resolve("a/bi-store"));
         List<String> b = new ArrayList<>(common);
-        b.add("--drishti.bi.query.store-dir=" + root.resolve("b/bi-store"));
+        b.add("--drishti.analytics.query.store-dir=" + root.resolve("b/bi-store"));
         cluster.start("a", p[0], a.toArray(String[]::new));
         cluster.start("b", p[1], b.toArray(String[]::new));
         assertThat(NetNodes.await(15_000, () -> List.of("a", "b").stream().allMatch(n -> cluster.node(n).bean(RunCluster.class).peers().size() == 1)))

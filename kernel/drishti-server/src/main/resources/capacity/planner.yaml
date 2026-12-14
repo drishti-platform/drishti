@@ -169,9 +169,9 @@ coefficients:
   - {name: "SearchBytesPerRow", value: 200, unit: "bytes", status: "estimate",
      source: "Heap of the type-ahead index a trade row of the kept day."}
   - {name: "BiQueryCacheMB", value: 64, unit: "MB", status: "formula",
-     source: "CLUSTER_GUIDE.md 3.3: drishti.bi.query.cache-max-bytes, 64 MB."}
+     source: "CLUSTER_GUIDE.md 3.3: drishti.analytics.query.cache-max-bytes, 64 MB."}
   - {name: "BiPlanAnswersMB", value: 50, unit: "MB", status: "estimate",
-     source: "CLUSTER_GUIDE.md 3.3: plan answers, 2,000 entries (drishti.bi.plan.cache-entries), about 25 KB each."}
+     source: "CLUSTER_GUIDE.md 3.3: plan answers, 2,000 entries (drishti.analytics.plan.cache-entries), about 25 KB each."}
   - {name: "HistoryCacheMB", value: 256, unit: "MB", status: "formula",
      source: "CLUSTER_GUIDE.md 3.4, CONFIGURATION.md: drishti.history.cache-mb, 256 MB."}
   - {name: "VarAnswersMB", value: 32, unit: "MB", status: "estimate",

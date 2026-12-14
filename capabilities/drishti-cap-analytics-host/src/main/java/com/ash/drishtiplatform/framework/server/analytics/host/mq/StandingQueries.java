@@ -221,11 +221,11 @@ public final class StandingQueries implements AutoCloseable {
                     Map.of("remove", "time.as-of")));
         }
         if (subs.size() >= props.maxSubscriptions()) {
-            throw new MqException(MqException.Problem.of("DRS-9181", "", "the server holds " + props.maxSubscriptions() + " standing queries already (drishti.bi.mq.max-subscriptions)"));
+            throw new MqException(MqException.Problem.of("DRS-9181", "", "the server holds " + props.maxSubscriptions() + " standing queries already (drishti.model.mq.max-subscriptions)"));
         }
         long mine = subs.values().stream().filter(s -> s.owner.user().equals(p.user())).count();
         if (mine >= props.maxSubscriptionsPerUser()) {
-            throw new MqException(MqException.Problem.of("DRS-9182", "", "you hold " + mine + " standing queries already (drishti.bi.mq.max-subscriptions-per-user): close one"));
+            throw new MqException(MqException.Problem.of("DRS-9182", "", "you hold " + mine + " standing queries already (drishti.model.mq.max-subscriptions-per-user): close one"));
         }
         Duration t = throttle == null || throttle.compareTo(props.minThrottle()) < 0 ? props.minThrottle() : throttle;
         Sub s = new Sub(id, p, q, deliver, t, clock.instant());
@@ -529,7 +529,7 @@ public final class StandingQueries implements AutoCloseable {
         return Map.of("upsert", upsert, "delete", delete);
     }
 
-    /** Drops subscriptions no stream has read for {@code drishti.bi.mq.idle-close}. */
+    /** Drops subscriptions no stream has read for {@code drishti.model.mq.idle-close}. */
     public void sweep() {
         Instant cut = clock.instant().minus(props.idleClose());
         for (Sub s : List.copyOf(subs.values())) {

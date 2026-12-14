@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.items;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Publishing and governance, {@code drishti.bi.governance.*} (docs/admin/CONFIGURATION.md, docs/guides/bi/README.md): how many saved states an item
+ * Publishing and governance, {@code drishti.items.governance.*} (docs/admin/CONFIGURATION.md, docs/guides/bi/README.md): how many saved states an item
  * keeps, what a reviewer is shown, what a publish may break, what happens to certification, bundles, and the notifications.
  *
  * @param revisionsKeep saved states (revisions) kept per item; the oldest go first, but a revision that is a published version stays
@@ -33,7 +33,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param packWorkspace the shared workspace that holds the BI content of deployed packs (made if absent)
  * @param tellPeople tell reviewers and authors in the inbox (the bell) when a review is asked for, decided, or a certification is revoked
  */
-@ConfigurationProperties("drishti.bi.governance")
+@ConfigurationProperties("drishti.items.governance")
 public record ItemGovProperties(Integer revisionsKeep, Integer previewRows, Boolean refuseBreaking, Boolean refuseFailingTests, Boolean revokeCertification, Integer bundleMaxBytes, Boolean tellPeople, String importsDir, Integer importsKeep, String packWorkspace) {
 
     public ItemGovProperties {

@@ -15,7 +15,7 @@
 """The data-prep snippets library of the Transform editor (docs/guides/bi/README.md › Python in BI: measures, visuals and data prep written in Python, section 17; docs/architecture/ARCHITECTURE.md §28 section 11.1, item P2).
 
 A snippet is one step of a Transform: a few lines of pandas over ``df`` (the frame so far) with parameters a person fills in a form. The library is
-``config/prep-snippets.yaml`` (and the file ``bi.transform.snippets_file`` names, if any). :meth:`SnippetLibrary.render` writes each value into the code as a
+``config/prep-snippets.yaml`` (and the file ``rupaka.transform.snippets_file`` names, if any). :meth:`SnippetLibrary.render` writes each value into the code as a
 Python literal (``repr``), so a value is always data: a column called ``x"]; import os`` is a column of that odd name, never code. An ``input`` parameter
 must be one of the Transform's own input names (written as that name) and an ``operator`` one of its options. Nothing here runs code: the rendered step
 runs where every step runs, on the server's compute pool (``POST /api/v1/bi/python/steps``); the snippets' own examples are run by

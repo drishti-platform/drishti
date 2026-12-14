@@ -124,7 +124,7 @@ public final class CliLauncher {
         {"drishti.tmp-dir", "tmp"}, {"DRISHTI_CACHE_ROOT", "data/cache"}, {"drishti.store.file", "store.yaml"},
         {"drishti.store.root", "data/fstore"}, {"drishti.index.dir", "data/index"}, {"drishti.collab.dir", "data/collab"},
         {"drishti.admin.uninstalled-dir", "data/uninstalled"}, {"drishti.reports.folder", "data/reports"},
-        {"drishti.bi.query.store-dir", "data/bi-store"}, {"drishti.identity.users-file", "data/identity/users.json"},
+        {"drishti.analytics.query.store-dir", "data/bi-store"}, {"drishti.identity.users-file", "data/identity/users.json"},
         {"drishti.identity.audit-file", "data/identity/audit.jsonl"}, {"drishti.ui-kit.site-dir", "data/ui-kit"},
         {"drishti.governance.dir", "data/governance"}, {"drishti.builder.designs.dir", "data/designs"},
         {"drishti.builder.dev-dir", "data/dev-sutras"}, {"drishti.loads.dir", "data/loads"},

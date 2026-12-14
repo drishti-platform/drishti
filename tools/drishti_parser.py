@@ -444,6 +444,12 @@ def build_parser(h) -> argparse.ArgumentParser:
         if name == "proposals":
             p.add_argument("--status", help="pending, approved, rejected or withdrawn")
 
+    # settings ---------------------------------------------------------------------------------------------
+    st = group("settings", "Settings files")
+    rn = add(st, "rename", h.cmd_settings_rename, "settings rename FILE [--write]: print a settings file with the old BI names (drishti.bi.*, bi.*, DRISHTI_BI_*) of the analytics, item, model and console settings renamed; --write replaces the file (the old one is kept as FILE.before-rename). Exit 1 when a line needs a hand edit (a nested bi: block, the retired bi.enabled)",
+             epilog="examples:\n  drishti.py settings rename ~/drishti-envs/base.ini\n  drishti.py settings rename ~/drishti-envs/base.ini --write\nGuide: docs/guides/CLI_REFERENCE.md")
+    rn.add_argument("file", help="the settings file (ini, properties, env file)")
+    rn.add_argument("--write", action="store_true", help="replace the file with the renamed text")
     # docs -------------------------------------------------------------------------------------------------
     dc = group("docs", "Documentation tooling")
     ss = add(dc, "shots", h.cmd_docs_shots, "docs shots: regenerate the guides' screenshots (Playwright, scratch ports; tools/docs/screenshots.py)")

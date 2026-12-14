@@ -231,14 +231,14 @@ public final class Admission {
     private DrishtiException busy(Waiter w) {
         String why;
         if (running >= slots) {
-            why = "the server is running " + slots + " queries already (drishti.bi.query.max-concurrent)";
+            why = "the server is running " + slots + " queries already (drishti.analytics.query.max-concurrent)";
         } else if (byClass.getOrDefault(w.cls, 0) >= classCap(w.cls)) {
-            why = "background work holds its share of the server already (" + classCap(w.cls) + " of " + slots + " places, drishti.bi.exec."
+            why = "background work holds its share of the server already (" + classCap(w.cls) + " of " + slots + " places, drishti.analytics.exec."
                     + (w.cls == QueryContext.WorkClass.STANDING ? "standing" : "background") + "-share)";
         } else if (w.cls == QueryContext.WorkClass.INTERACTIVE && byUser.getOrDefault(w.user, 0) >= perUser) {
-            why = "you already have " + perUser + " queries running (drishti.bi.query.max-concurrent-per-user)";
+            why = "you already have " + perUser + " queries running (drishti.analytics.query.max-concurrent-per-user)";
         } else {
-            why = "the model has " + perModel + " queries running already, its share of the server (drishti.bi.exec.per-model-share)";
+            why = "the model has " + perModel + " queries running already, its share of the server (drishti.analytics.exec.per-model-share)";
         }
         return new DrishtiException(ErrorCode.QUERY_BUSY, why + "; try again");
     }

@@ -86,7 +86,7 @@ public final class FragmentPools {
 
     /**
      * Runs one source fragment of {@code connector} within its pool and breaker. Background work (BI runs, refresh: docs/architecture/ARCHITECTURE.md §28
-     * section 10.3) takes at most {@code drishti.bi.exec.fragments-share} of the pool, so an interactive build of one date always finds a place,
+     * section 10.3) takes at most {@code drishti.analytics.exec.fragments-share} of the pool, so an interactive build of one date always finds a place,
      * and it waits for its share as long as background work may run. Every wait is interruptible: a cancelled run leaves at once.
      */
     public <T> T run(String connector, Supplier<T> fragment) {
@@ -103,7 +103,7 @@ public final class FragmentPools {
         if (!got) {
             p.refused.incrementAndGet();
             throw new DrishtiException(ErrorCode.QUERY_BUSY, "connector '" + connector + "' is running background fragments already"
-                    + " (drishti.bi.exec.fragments-share): the run was cancelled or waited too long");
+                    + " (drishti.analytics.exec.fragments-share): the run was cancelled or waited too long");
         }
         try {
             return runIn(connector, fragment);
@@ -125,7 +125,7 @@ public final class FragmentPools {
             p.refused.incrementAndGet();
             leaveTrial(p);
             throw new DrishtiException(ErrorCode.QUERY_BUSY, "connector '" + connector + "' is running " + props.fragmentsOf(connector)
-                    + " fragments already (drishti.bi.exec.max-fragments): try again");
+                    + " fragments already (drishti.analytics.exec.max-fragments): try again");
         }
         long t0 = System.nanoTime();
         try {
@@ -159,7 +159,7 @@ public final class FragmentPools {
                 if (open.compareTo(props.breakerOpen()) < 0) {
                     p.refused.incrementAndGet();
                     throw new DrishtiException(ErrorCode.QUERY_SOURCE, "connector '" + p.connector + "' is failing (" + p.lastError + "): its circuit breaker is open for "
-                            + Math.max(1, props.breakerOpen().minus(open).toSeconds()) + " s more (drishti.bi.exec.breaker-open)");
+                            + Math.max(1, props.breakerOpen().minus(open).toSeconds()) + " s more (drishti.analytics.exec.breaker-open)");
                 }
                 p.state = State.HALF_OPEN;
                 p.trial = false;

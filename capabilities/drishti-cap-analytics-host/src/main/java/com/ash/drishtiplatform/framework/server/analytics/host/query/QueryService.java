@@ -227,7 +227,7 @@ public final class QueryService implements AutoCloseable {
         return liveTables;
     }
 
-    /** Whether a dataset has a live table the engine keeps in memory (live tables are snapshots when {@code drishti.bi.live.enabled} is false). */
+    /** Whether a dataset has a live table the engine keeps in memory (live tables are snapshots when {@code drishti.analytics.live.enabled} is false). */
     public boolean keepsLive(Dataset d) {
         return liveTables.properties().enabled() && d.tables().values().stream().anyMatch(Dataset.Table::isLive);
     }
@@ -435,7 +435,7 @@ public final class QueryService implements AutoCloseable {
 
     /**
      * The planner's estimate of the rows a query reads (the layers' row counts of the dates it reads, the live tables' rows), refused above the budget
-     * ({@code options.budget.rows}, else {@code drishti.bi.exec.max-estimated-rows}) with the estimate and the fix ({@code DRS-9029}).
+     * ({@code options.budget.rows}, else {@code drishti.analytics.exec.max-estimated-rows}) with the estimate and the fix ({@code DRS-9029}).
      */
     void estimate(Dataset d, SqlCompiler.Plan plan, Map<String, Layers.Layer> cols, Map<String, LiveTable> inMemory) {
         long rows = 0;
@@ -478,7 +478,7 @@ public final class QueryService implements AutoCloseable {
     private static void refuse(Dataset d, SqlCompiler.Plan plan, long rows, long budget, QueryContext.Ctx ctx) {
         String rollups = d.rollups().stream().filter(r -> plan.tables().contains(r.table())).map(r -> r.name() + " " + r.by()).toList().toString();
         throw new DrishtiException(ErrorCode.QUERY_COST, "the query would read about " + rows + " rows, over its budget of " + budget
-                + (ctx.budgetRows() != null ? " (options.budget.rows)" : " (drishti.bi.exec.max-estimated-rows)") + ": add a date filter or a narrower window"
+                + (ctx.budgetRows() != null ? " (options.budget.rows)" : " (drishti.analytics.exec.max-estimated-rows)") + ": add a date filter or a narrower window"
                 + ("[]".equals(rollups) ? "" : ", or ask only the fields of a rollup " + rollups));
     }
 
@@ -601,7 +601,7 @@ public final class QueryService implements AutoCloseable {
             }
             if (table.isHistory()) {
                 if (!liveTables.properties().enabled()) {
-                    throw new DrishtiException(ErrorCode.QUERY_INVALID, "table '" + t + "' is the history of the live table " + table.of() + ", and live tables are off (drishti.bi.live.enabled)");
+                    throw new DrishtiException(ErrorCode.QUERY_INVALID, "table '" + t + "' is the history of the live table " + table.of() + ", and live tables are off (drishti.analytics.live.enabled)");
                 }
                 LiveTable lt = liveTables.ensure(ds.key(), d, d.tables().get(table.of()), sampler(ds));
                 histories.put(t, lt.history().orElseThrow(() -> new DrishtiException(ErrorCode.QUERY_INVALID, "the history of " + table.of() + " is not running")));
@@ -791,7 +791,7 @@ public final class QueryService implements AutoCloseable {
     private QueryResult finish(LoadedDataset ds, ModelQuery q, SqlCompiler.Compiled c, AnalyticEngine.Answer a, String layer, String rollup, List<String> dates,
             List<String> warnings, boolean explain) {
         if (q.limit() == null && a.rows() > props.maxRows()) {
-            throw new DrishtiException(ErrorCode.QUERY_ROWS, "the answer has more than " + props.maxRows() + " rows (drishti.bi.query.max-rows): group by less, filter, or set a limit");
+            throw new DrishtiException(ErrorCode.QUERY_ROWS, "the answer has more than " + props.maxRows() + " rows (drishti.analytics.query.max-rows): group by less, filter, or set a limit");
         }
         byLayer.computeIfAbsent(layer, k -> new AtomicLong()).incrementAndGet();
         List<String> masked = c.columns().stream().filter(SqlCompiler.Out::masked).map(SqlCompiler.Out::name).toList();
@@ -1055,8 +1055,8 @@ public final class QueryService implements AutoCloseable {
      */
     /**
      * {@link #refresh} as background work (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 10.1): in the {@code BACKGROUND} class and through admission, under
-     * its cap ({@code drishti.bi.exec.background-share}), so a scheduled or after-load refresh never holds the places interactive questions need.
-     * It waits for a place as long as background work may run ({@code drishti.bi.exec.background}).
+     * its cap ({@code drishti.analytics.exec.background-share}), so a scheduled or after-load refresh never holds the places interactive questions need.
+     * It waits for a place as long as background work may run ({@code drishti.analytics.exec.background}).
      */
     public Refreshed refreshInBackground(LoadedDataset ds, java.util.Collection<String> only, LocalDate date) {
         QueryContext.Ctx ctx = new QueryContext.Ctx(QueryContext.WorkClass.BACKGROUND, null, null);

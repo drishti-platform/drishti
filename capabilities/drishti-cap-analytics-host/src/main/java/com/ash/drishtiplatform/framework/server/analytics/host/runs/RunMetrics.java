@@ -56,7 +56,7 @@ public interface RunMetrics {
         return o instanceof Number n ? n.doubleValue() : 0;
     }
 
-    /** Micrometer counters and timers: {@code drishti.bi.runs.*}. */
+    /** Micrometer counters and timers: {@code drishti.analytics.runs.*}. */
     static RunMetrics of(MeterRegistry m) {
         if (m == null) {
             return NONE;

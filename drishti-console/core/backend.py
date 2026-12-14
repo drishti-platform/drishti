@@ -859,7 +859,7 @@ class BackendClient:
     # -- Rupaka phase 1: the BI shell and catalogue (docs/architecture/ARCHITECTURE.md §28) ---------------------------------------------
     async def bi(self, method: str, path: str, ident, body: dict | None = None, wait: float | None = None, **params):
         """``/api/v1/bi/...`` as the signed-in user: the server decides what they may see and do, every time. ``wait`` (seconds) replaces
-        the console's own wait for a call that may run longer (a query: the server lets one run ``drishti.bi.query.timeout``, 30 s)."""
+        the console's own wait for a call that may run longer (a query: the server lets one run ``drishti.analytics.query.timeout``, 30 s)."""
         kw: dict = {}
         if wait:
             kw["timeout"] = wait

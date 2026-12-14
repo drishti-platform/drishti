@@ -15,7 +15,7 @@
 """The Notebook (docs/guides/USER_GUIDE.md › The Notebook): the masked extract, the SQL cell and the notebook body.
 
 An **extract** is the rows of a model (or one report visual) that *the person asking* may see: the server masks columns and filters rows for the reader
-and the console only ever holds what it was given, cut to ``bi.notebook.max_rows``. Nothing here widens access: an extract is rebuilt for the reader on
+and the console only ever holds what it was given, cut to ``rupaka.notebook.max_rows``. Nothing here widens access: an extract is rebuilt for the reader on
 every call and is never kept between calls. A SQL cell is Drishti SQL run by the server over the model; the console runs no SQL and no code of the
 reader's (a Python cell runs on the server's compute pool)."""
 from __future__ import annotations
@@ -42,7 +42,7 @@ class NotebookError(Exception):
 
 @dataclass
 class Limits:
-    """The Notebook's limits, all from the console's ``bi.notebook`` settings."""
+    """The Notebook's limits, all from the console's ``rupaka.notebook`` settings."""
     max_rows: int = 10_000
     max_fields: int = 60
     sql_max_rows: int = 5_000
@@ -57,7 +57,7 @@ class Limits:
     def from_settings(cls, settings) -> "Limits":
         def g(key, default, lo, hi):
             try:
-                return max(lo, min(hi, type(default)(settings.get("bi.notebook." + key, default))))
+                return max(lo, min(hi, type(default)(settings.get("rupaka.notebook." + key, default))))
             except (TypeError, ValueError):
                 return default
         return cls(max_rows=g("max_rows", 10_000, 10, 100_000), max_fields=g("max_fields", 60, 1, 500), sql_max_rows=g("sql_max_rows", 5_000, 1, 100_000),
@@ -158,7 +158,7 @@ def check_fields(fields, limits: Limits) -> list[str]:
     if not isinstance(fields, list) or not fields or not all(isinstance(f, str) and re.fullmatch(r"[A-Za-z0-9_.\- ]{1,128}", f) for f in fields):
         raise NotebookError("DRS-9070", 422, "send fields: a list of the dataset's columns, such as [\"trade.desk\", \"trade.mtm\"]")
     if len(fields) > limits.max_fields:
-        raise NotebookError("DRS-9072", 413, f"{len(fields)} fields asked; the limit is {limits.max_fields} (bi.notebook.max_fields)")
+        raise NotebookError("DRS-9072", 413, f"{len(fields)} fields asked; the limit is {limits.max_fields} (rupaka.notebook.max_fields)")
     return fields
 
 
@@ -177,7 +177,7 @@ def dsql_request(sql: str, model: str, limits: Limits) -> dict:
     if not sql:
         raise NotebookError("DRS-9070", 422, "write one SELECT over the model's tables (its aliases), with MEASURE('name') for a measure")
     if len(sql) > limits.sql_max_chars:
-        raise NotebookError("DRS-9072", 413, f"the SQL is {len(sql):,} characters; the limit is {limits.sql_max_chars:,} (bi.notebook.sql_max_chars)")
+        raise NotebookError("DRS-9072", 413, f"the SQL is {len(sql):,} characters; the limit is {limits.sql_max_chars:,} (rupaka.notebook.sql_max_chars)")
     return {"sql": sql, "model": model, "limit": limits.sql_max_rows + 1}
 
 
@@ -207,7 +207,7 @@ def parse_notebook(text: str, limits: Limits) -> dict:
         raise NotebookError("DRS-9070", 422, f"unknown notebook key(s): {', '.join(extra)}")
     cells = doc.get("cells") or []
     if not isinstance(cells, list) or len(cells) > limits.max_cells:
-        raise NotebookError("DRS-9072", 413, f"a notebook holds a list of up to {limits.max_cells} cells (bi.notebook.max_cells)")
+        raise NotebookError("DRS-9072", 413, f"a notebook holds a list of up to {limits.max_cells} cells (rupaka.notebook.max_cells)")
     kept, notes = [], []
     for i, c in enumerate(cells):
         if isinstance(c, dict) and c.get("type") in CUT_CELLS:
@@ -231,7 +231,7 @@ def parse_notebook(text: str, limits: Limits) -> dict:
 def check_extracts(specs, limits: Limits) -> list[dict]:
     """The extra extracts of a notebook: ``[{name, dataset, fields}]``, each a masked extract of a dataset that a cell reads as ``extract("<name>")``."""
     if not isinstance(specs, list) or len(specs) > limits.max_extracts:
-        raise NotebookError("DRS-9072", 413, f"a notebook holds a list of up to {limits.max_extracts} extracts (bi.notebook.max_extracts)")
+        raise NotebookError("DRS-9072", 413, f"a notebook holds a list of up to {limits.max_extracts} extracts (rupaka.notebook.max_extracts)")
     seen = set()
     for i, s in enumerate(specs):
         if not isinstance(s, dict) or not isinstance(s.get("dataset"), str) or not s["dataset"].strip():

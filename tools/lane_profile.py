@@ -374,7 +374,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         # Studio saving and development file binding, their folders inside the server's own
         "DRISHTI_STUDIO_SAVE": "true", "DRISHTI_BUILDER_FILE_BINDING": "true", "DRISHTI_SUTRAS": str(work / "sutras"),
         "DRISHTI_BUILDER_DEV_DIR": str(work / "dev-sutras"),
-        "DRISHTI_BI_DIR": str(work / "config" / "bi"), "DRISHTI_OVERRIDES_DIR": str(work / "overrides"),
+        "DRISHTI_ITEMS_DIR": str(work / "config" / "bi"), "DRISHTI_OVERRIDES_DIR": str(work / "overrides"),
         # the page walk's and the snapshots' set-up (the pristine phase): the data inbox on over an empty folder of the server's own (Admin ->
         # Data loads -> Inbox and Upload are its pages; nothing is dropped there), the Markets lens beside the four default ones
         "DRISHTI_DATALOAD_ENABLED": "true", "DRISHTI_DATALOAD_DIR": str(work / "dataload"),
@@ -398,7 +398,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
 
 def args(work: Path) -> list[str]:
     """The server's command-line settings."""
-    return ["--drishti.security.registered-users-only=false", "--drishti.bi.refresh.tick=2s", f"--drishti.bi.query.store-dir={work / 'data' / 'bi-store'}"]
+    return ["--drishti.security.registered-users-only=false", "--drishti.analytics.refresh.tick=2s", f"--drishti.analytics.query.store-dir={work / 'data' / 'bi-store'}"]
 
 
 #: the module of the application whose lane servers the ``var-all`` profile starts, named by ``DRISHTI_LANE_MODULE`` (an application's own drill sets it:

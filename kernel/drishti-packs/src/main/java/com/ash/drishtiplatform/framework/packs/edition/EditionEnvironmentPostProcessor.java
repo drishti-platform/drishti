@@ -62,7 +62,9 @@ public final class EditionEnvironmentPostProcessor implements EnvironmentPostPro
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication app) {
         Distribution dist = Distributions.of(env);                         // the distribution file: the one way (KERNEL_AND_MODULES.md)
-        RetiredNames.refuse(retiredKeys(env));                             // the old product keys stop the start, as the console refuses them
+        List<String> retired = new ArrayList<>(retiredKeys(env));          // the old product keys stop the start, as the console refuses them
+        retired.addAll(com.ash.drishtiplatform.framework.packs.module.RetiredSettings.in(env));   // and the BI names the capabilities no longer read
+        RetiredNames.refuse(retired);
         Map<String, Object> props = new LinkedHashMap<>(distributionProps(env, dist));
         // the product's name and notices: the distribution file is their one home, above every setting a site made (the old keys are not read)
         Map<String, Object> brand = new LinkedHashMap<>();

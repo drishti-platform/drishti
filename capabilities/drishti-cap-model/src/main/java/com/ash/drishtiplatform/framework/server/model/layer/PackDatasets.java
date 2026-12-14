@@ -37,7 +37,7 @@ import java.util.function.Supplier;
  * columns (else the paths of the pack's samples) under camel-case names; a column whose name the link graph knows ({@code desk}, {@code counterpartyId}) is a
  * dimension that {@code references} its kind; numbers are amounts, dates dates; a column named in the pack's vocabulary ({@code config/about.yaml}) carries
  * that meaning, and a {@code trade currency} unit becomes {@code unit: { currency: currency }}. The grain is one row per entity id per business date; the time
- * mode is {@code live} where the kind's connector pushes (and {@code drishti.bi.mq.pack-live} allows it), else {@code snapshot}; the version is the pack's;
+ * mode is {@code live} where the kind's connector pushes (and {@code drishti.model.mq.pack-live} allows it), else {@code snapshot}; the version is the pack's;
  * the owner is {@code pack:<pack>} and the endorsement {@code certified}. A pack may refine it with an optional {@code bi:} block in {@code pack.yaml}
  * ({@code datasets.<kind>.grain.keys}, {@code exclude}, {@code time}, {@code skip}). Read-only: an edit is {@code DRS-9107}; {@code extends} narrows one.
  * Thread-safe: one generation at a time per registry version, a lock (never {@code synchronized}) around the rebuild.

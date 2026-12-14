@@ -108,7 +108,7 @@ def test_marking_read_and_the_count_go_to_the_server():
 def test_the_bell_opens_the_inbox_and_alt_i_is_bound():
     c, _ = _app()
     html = c.get("/t").text
-    assert 'class="tool bell" href="/inbox"' in html and "data-bell-count" in html
+    assert re.search(r'<a class="tool bell"[^>]*\bhref="/inbox"', html) and "data-bell-count" in html   # the top bar's own attributes (data-tbar-prio) may sit between
     js = (JS / "drishti_alerts.js").read_text()
     assert "notice: onNotice" in js and "/api/inbox/count" in js and "id: 'inbox.open', keys: ['Alt+I']" in js     # Alt+I: the one keymap's
     assert "'notice'" in (JS / "drishti_live-hub.js").read_text()                        # the live connection passes notices on, beside alerts

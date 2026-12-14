@@ -55,7 +55,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class JdbcSourcePlugin implements SourcePlugin {
 
-    /** The environment as PgConnect reads it: the site's opt-in for {@code tls.insecure-trust-all} is DRISHTI_ALLOW_INSECURE_TLS, as for every connector. */
+    /** The environment as PostgresDatabase reads it: the site's opt-in for {@code tls.insecure-trust-all} is DRISHTI_ALLOW_INSECURE_TLS, as for every connector. */
     private static final java.util.function.Function<String, String> ENV = name ->
             com.ash.drishtiplatform.lake.LakeOptions.ALLOW_INSECURE_TLS.equals(name) ? System.getenv("DRISHTI_ALLOW_INSECURE_TLS") : System.getenv(name);
 
@@ -74,7 +74,7 @@ public final class JdbcSourcePlugin implements SourcePlugin {
     private volatile String lastError;
     private SourceContext context;
     private String url;
-    private com.ash.drishtiplatform.lake.postgres.PgConnect postgres;   // the PostgreSQL way in (Drishti Lake's PgConnect: url, user, password, tls.*)
+    private com.ash.drishtiplatform.lake.postgres.connect.PostgresDatabase postgres;   // the PostgreSQL way in (Drishti Lake's PostgresDatabase: url, user, password, tls.*)
     private String user;
     private String password;
     private String sourceName;
@@ -198,14 +198,14 @@ public final class JdbcSourcePlugin implements SourcePlugin {
         java.util.Properties props = new java.util.Properties();
         props.setProperty("user", user);
         props.setProperty("password", password);
-        if (JdbcPool.isPostgres(url)) {                      // the one way into PostgreSQL: Drishti Lake's PgConnect (the url, the login, tls.*)
+        if (JdbcPool.isPostgres(url)) {                      // the one way into PostgreSQL: Drishti Lake's PostgresDatabase (the url, the login, tls.*)
             Map<String, String> given = new LinkedHashMap<>();
             ctx.settings().forEach((k, v) -> {
                 if (k.equals("url") || k.equals("user") || k.equals("password") || k.startsWith("tls.")) {
                     given.put(k, v);
                 }
             });
-            this.postgres = com.ash.drishtiplatform.lake.postgres.PgConnect.of(com.ash.drishtiplatform.lake.postgres.PgConnect.connectorSettings(given, ENV), ENV);
+            this.postgres = com.ash.drishtiplatform.lake.postgres.connect.PostgresDatabase.of(given, ENV);
         }
         // pool-size (default 20, or the site's drishti.db.pool.size) and the other pool-* keys; connections open on first use,
         // because the database may still be starting

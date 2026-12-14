@@ -2954,7 +2954,7 @@ Other shapes the shipped connectors show, for a library that wants something oth
   gives the client the context, protocols and ciphers, and honours `tls.verify-hostname: false`, which the JDK client would
   otherwise ignore.
 - **A driver that loads its socket factory by class name** (PostgreSQL's `sslfactory`): register the `TlsMaterial` under a
-  generated id and pass the id as the driver's factory argument (`PgSslFactory` in Drishti Lake's `lake-postgres`, reached through `PgConnect`, the one way into PostgreSQL for the jdbc and postgres plugins); unregister on close.
+  generated id and pass the id as the driver's factory argument (`PgSslFactory` in Drishti Lake's `lake-postgres`, the jdbc connector reaches it through `PostgresDatabase` of `lake.postgres.connect`; the postgres plugin hands its pushdown to the engine as `lake.read.SqlRelation`, which Drishti Lake gives for a PostgreSQL version); unregister on close.
 - **A client that takes its own policy object** (Aerospike's `TlsPolicy`, MongoDB's `SslSettings`, Lettuce's `SslOptions`, the AWS
   SDK's `TlsTrustManagersProvider`): copy `sslContext()`, `trustManagers()`/`keyManagers()`, the protocols and the cipher suites
   from the material; see `AerospikeTls`, `MongoTls`, `RedisTls` and `S3SourcePlugin.tlsMaterial`.

@@ -114,18 +114,21 @@ def test_every_pack_page_is_in_the_index_and_every_kind_in_its_pack_page_with_a_
         assert "[Index](README.md) \u203a [" in text and "Previous: " in text and "Next: " in text, k.name
 
 
-def test_the_navigation_guard_names_an_unlinked_kind(tmp_path):
+def test_the_navigation_guard_names_an_unlinked_kind(monkeypatch):
+    """The page is altered in memory, never on disk: the gate's other jobs read the same files at the same time (the docs link check)."""
     done, _ = byd.kinds(ROOT)
     k = done[0]
     page = k.docs / byd.FOLDER / byd.pack_page_name(k.pack)
-    saved = page.read_text(encoding="utf-8")
-    try:
-        page.write_text(saved.replace(f"({k.name}.md", "(gone.md"), encoding="utf-8")
-        r = run("--check")
-        assert r.returncode == 1 and f"{k.name}.md: not linked from" in r.stdout
-    finally:
-        page.write_text(saved, encoding="utf-8")
+    real = Path.read_text
+
+    def read_text(self, *a, **kw):
+        text = real(self, *a, **kw)
+        return text.replace(f"({k.name}.md", "(gone.md") if self == page else text
+
     assert run("--check").returncode == 0
+    monkeypatch.setattr(Path, "read_text", read_text)
+    r = run("--check")
+    assert r.returncode == 1 and f"{k.name}.md: not linked from" in r.stdout
 
 
 def test_the_slug_is_a_github_anchor():

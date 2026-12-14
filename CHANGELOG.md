@@ -17,6 +17,11 @@
 
 ## Unreleased (i11)
 
+- **`drishti.py gate static`: the drill's static gate in a lane.** It runs, in any checkout and with no drill environment, what `tools/drill.sh --gate` runs
+  in gate-static, gate-checks and gate-docs (generated content current, every test marked static, the docs and help console tests); the drill takes its
+  generated-content list from the same module (`tools/drillkit/gate_static.py`). Fixed with it, the reds the batch found: the postgres connector had no type README
+  (`docs/connectors/types/postgres/`), the top-bar test slept 8 times over 100 ms (it waits on `Drishti.settled`) and shared base port 17947 (now 17952/17953),
+  `test_product_short.py` started the console and is no longer marked static, `tools/engines_home.py` and `settings rename` were missing from or wrote a home folder in the CLI reference, and `test_byd` no longer rewrites a docs page on disk while the docs link check reads it.
 - **The documents' links and paths follow the renames.** Twelve links and four paths that went nowhere (settings anchors renamed from `bi.*` to `analytics.*` and `rupaka.*`, the loader rules that moved to the data lake guide, files that moved to the Rupaka, Lake and engines repositories) are fixed at their source; `CONFIGURATION.md` and the two stale PDFs are regenerated. `test_docs_rot.py` finds the sibling checkouts (drishti-api, drishti-ai, drishti-engines, drishti-rupaka) beside the framework, and `docs generate --check` also needs drishti-tools beside it.
 
 - **Drishti Math access (M3).** Engines read host vectors as Drishti Math views through `engine-math` (`MathViews`, engine API 0.1.5, host provided: the engine host depends on it; the one copy is handed to every engine parent-first), and the engine API

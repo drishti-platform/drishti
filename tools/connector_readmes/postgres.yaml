@@ -13,14 +13,14 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The hand-written text of config/connectors.examples/postgres/README.md; tools/connector_readmes.py writes the README from this and the folder's files (`{{files}}` is their table). Edit here, not there.
-summary: The domain data domains read from a PostgreSQL lake (one schema of Drishti Lake tables) through the postgres connector, written by the Lake loader.
+summary: The framework's data domains (trading, reference, market) read from a PostgreSQL lake (one schema of Drishti Lake tables) through the postgres connector, written by the Lake loader.
 doc: plugins/drishti-plugin-delta/README.md
 body: '# PostgreSQL connector templates
 
 
-  Ready-made connector files for the `postgres` plugin: one file per domain data domain (`trading`, `reference`, `market`,
+  Ready-made connector files for the `postgres` plugin: one file per domain data domain (`trading`, `reference`, `market`),
 
-  `credit`, `collateral`), all reading one PostgreSQL schema, a Drishti Lake, that `python tools/drishti.py data load --store postgres` fills.
+  all reading one PostgreSQL schema, a Drishti Lake, that `python tools/drishti.py data load --store postgres` fills.
 
 
   ## What it reads
@@ -72,10 +72,6 @@ body: '# PostgreSQL connector templates
   | `reference` | `counterparty`, `counterparty-group`, `issuer`, `agreement`, `ccp`, `legal-entity`, `book`, `desk`, `trader`, `calendar`, `csa`, `clearing-account` |
 
   | `market` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
-
-  | `credit` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` |
-
-  | `collateral` | `collateral-balance`, `margin-call`, `simm` |
 
 
   ## Examples

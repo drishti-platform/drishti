@@ -25,13 +25,6 @@ database:
   # tls: {enabled: true, ca-file: /etc/drishti/tls/ca.pem}      # verified TLS: the shared tls.* keys (plugins/drishti-plugin-jdbc/README.md, Security)
   # pool: {size: 16, timeout-seconds: 60}
 tables:
-  collateral.collateral-balance: null
-  collateral.margin-call: null
-  collateral.simm: null
-  credit.netting-set: null
-  credit.credit-limit: null
-  credit.cva: null
-  credit.sa-ccr: null
   market.ir-curve: null
   market.repo-curve: null
   market.fx-spot: null
@@ -64,31 +57,6 @@ tables:
   reference.calendar: null
   reference.csa: null
   reference.clearing-account: null
-  risk.stress-scenario: null
-  risk.stress-result: null
-  risk.frtb-sensitivity: null
-  risk.pnl-explain: null
-  risk.trade-valuation:
-    promote: [VALUATION_ID, TRADE_ID, SOURCE_SYSTEM, PRODUCT_TYPE, PRODUCT_GROUP, PORTFOLIO, DESK, COUNTERPARTY, NETTING_SET, TRADER_ID, BUY_SELL_CODE,
-      TRADE_STATUS, CURRENCY, NOTIONAL, MTM, MTM_CURRENCY, PNL_1D, DV01, TRADE_DATE, MATURITY_DATE, VALUATION_DATE]
-  risk.pnl-vector:
-    promote: [VALUE_TYPE, GRAIN, TRADE_ID, POSITION_ID, CURRENCY, SOURCE_SYSTEM, SECURITY_ID, INSTRUMENT, LEGAL_ENTITY, DIVISION, DESK, TT_BOOK,
-      LIMIT_LETTER, PORTFOLIO, STRATEGY, PRODUCT_GROUP, PRODUCT_TYPE, COUNTERPARTY, DIRECTION, QUANTITY, PV, TAGS, TRADE_STATUS, MATURITY_DATE,
-      STATUS, REPORTING_CCY, SCENARIO_SET_ID, BATCH_ID, RUN_KIND, COMPUTED_AT, TRADE_IDS, TRADE_CURRENCY]
-    vectors: [PNL]
-  risk.scenario-pv:
-    promote: [VALUE_TYPE, GRAIN, TRADE_ID, POSITION_ID, CURRENCY, SOURCE_SYSTEM, SECURITY_ID, INSTRUMENT, LEGAL_ENTITY, DIVISION, DESK, TT_BOOK,
-      LIMIT_LETTER, PORTFOLIO, STRATEGY, PRODUCT_GROUP, PRODUCT_TYPE, COUNTERPARTY, DIRECTION, QUANTITY, BASE_PV, VALUATION_DATE, BASE_VALUATION_DATE,
-      TAGS, TRADE_STATUS, MATURITY_DATE, STATUS, SCENARIO_SET_ID, BATCH_ID, RUN_KIND, COMPUTED_AT, TRADE_IDS]
-    vectors: [SCENARIO_PV]
-  risk.fx-scenario:
-    promote: [CURRENCY, RATE, SCENARIO_SET_ID]
-  risk.scenario-set: null
-  risk.var-limit:
-    promote: [LIMIT_ID, HIERARCHY, NODE_ID, LIMIT_VAR, CURRENCY]
-  risk.pnl-history:
-    promote: [HIERARCHY, NODE_ID, LEVEL, CURRENCY, FIRST_DAY, LAST_DAY, DAY_COUNT]
-    vectors: [PNL]
   trading.trade:
     promote: [TRADE_ID, SOURCE_SYSTEM, PRODUCT_TYPE, PRODUCT_SUB_TYPE, PRODUCT_GROUP, TRADE_STATUS, TRADE_VERSION, BUY_SELL_CODE, CURRENCY, QUANTITY,
       TRADE_DATE, MATURITY_DATE, COUNTERPARTY, LEGAL_ENTITY, PORTFOLIO, TRADER_ID]

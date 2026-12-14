@@ -127,7 +127,7 @@ def test_the_brand_is_never_clipped_and_nothing_overlaps(browser, site, width): 
         _assert_fits(m, width)
         product = app.state.settings.get("ui.product")
         short = pg.locator(".tbar-short").text_content().strip()
-        assert product and short and short == product.split()[0] and short != "", (product, short)
+        assert product and short and short == app.state.settings.get("ui.product_short"), (product, short)   # the distribution's own
         assert m["shown"]["text"] in (product, short)
         assert pg.locator(".tbar-brand").get_attribute("title") == product      # the full name is always one hover or screen-reader read away
         if m["shown"]["text"] == short and short != product:    # the short name only after the icons gave way (or in a narrow window)

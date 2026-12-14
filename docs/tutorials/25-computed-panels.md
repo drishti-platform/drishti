@@ -73,7 +73,7 @@ Admin → Compute lists the pool, its workers and both sample engines:
 pools:
   sample:
     type: python
-    engines: [drishti_compute.samples.vectors:VectorEngine, drishti_compute.samples.paths:PathSumEngine]
+    engines: [drishti_engine_python.samples.vectors:VectorEngine, drishti_engine_python.samples.paths:PathSumEngine]
     environment: system
     workers: { min: 0, max: ${DRISHTI_COMPUTE_SAMPLE_WORKERS:4} }
 ```
@@ -102,7 +102,7 @@ reads:                                         # read as the person asking, in t
   - { kind: path-strip, as: values, ids: "{inputs.book.MEMBERS}", limit: 5000 }
 engine:
   type: python
-  entry: drishti_compute.samples.paths:PathSumEngine
+  entry: drishti_engine_python.samples.paths:PathSumEngine
   pool: sample
   split: values                                # the strips are cut over every worker of the pool
   chunk-rows: 20

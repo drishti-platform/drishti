@@ -28,7 +28,7 @@ If you only want to run Drishti, read [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#
 [IDE_GUIDE.md](IDE_GUIDE.md). For the design and its reasons, read [ARCHITECTURE.md](../architecture/ARCHITECTURE.md), the BI model
 architecture [ARCHITECTURE.md section 28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer) and the [decision records](../architecture/DECISIONS.md).
 
-The API references are at **Help → Developer**, generated from the code: the Javadoc of the [plugin and connector SPI](/help/reference/latest/java/drishti-api/index.html) and the [shard machinery](/help/reference/latest/java/drishti-compute/index.html) with [`ShardedMeasure`](/help/reference/latest/java/drishti-server/com/ash/drishtiplatform/framework/server/shard/ShardedMeasure.html), and the Python references of the [compute worker SDK](/help/reference/latest/python/drishti_compute/engine.html), [BI Python items](/help/reference/latest/python/core/python_items.html), [`drishti.py`](/help/reference/latest/python/drishti.html) and [`drishti_client`](/help/reference/latest/python/drishti_client.html), the pack generator helpers ([`readme`](/help/reference/latest/python/readme.html), [`packsamples`](/help/reference/latest/python/packsamples.html), [`upper`](/help/reference/latest/python/upper.html), [`walks`](/help/reference/latest/python/walks.html)) and the test-data helpers ([`samplegen`](/help/reference/latest/python/samplegen/dates.html)). What you add to these surfaces is documented as you write it: the drill fails on a public Java member without a comment, a broken `{@link}`, or a public Python function without a docstring and type hints (`python3 tools/api_docs.py check`; [Tools](CLI_REFERENCE.md#api-references)).
+The API references are at **Help → Developer**, generated from the code: the Javadoc of the [plugin and connector SPI](/help/reference/latest/java/drishti-api/index.html) and the [shard machinery](/help/reference/latest/java/drishti-compute/index.html) with [`ShardedMeasure`](/help/reference/latest/java/drishti-server/com/ash/drishtiplatform/framework/server/shard/ShardedMeasure.html), and the Python references of the [compute worker package](/help/reference/latest/python/drishti_engine_python/contract.html), [BI Python items](/help/reference/latest/python/core/python_items.html), [`drishti.py`](/help/reference/latest/python/drishti.html) and [`drishti_client`](/help/reference/latest/python/drishti_client.html), the pack generator helpers ([`readme`](/help/reference/latest/python/readme.html), [`packsamples`](/help/reference/latest/python/packsamples.html), [`upper`](/help/reference/latest/python/upper.html), [`walks`](/help/reference/latest/python/walks.html)) and the test-data helpers ([`samplegen`](/help/reference/latest/python/samplegen/dates.html)). What you add to these surfaces is documented as you write it: the drill fails on a public Java member without a comment, a broken `{@link}`, or a public Python function without a docstring and type hints (`python3 tools/api_docs.py check`; [Tools](CLI_REFERENCE.md#api-references)).
 
 ## Contents
 
@@ -3563,11 +3563,11 @@ list|show|on|off` does the same from a terminal. A module's engines arrive
 exactly this way: the catalogue in its jar, its settings files in its jar's `engines/`; its switch is a ledger entry and `config/engines/<id>.yaml` holds its settings ([SWITCHES.md](../architecture/SWITCHES.md)).
 When the module unloads, its engines leave the registry.
 
-**(b) A Python compute.** The worker SDK (`drishti_compute`, pure Python, in `drishti-compute`) runs Python engines out of process in
+**(b) A Python compute.** The worker package (`drishti_engine_python`, pure Python, pyarrow required, in drishti-platform-engines; the framework and the engine host start the same package) runs Python engines out of process in
 the kernel's compute pools. What is supported:
 
 - An engine is a class of the SDK: `class LaneCost(Engine)` with `kinds = ("lane-cost",)` and `compute(self, req, inputs, progress)`
-  returning `Result(rows=…)` (or raising `ComputeError("…")`, shown in those words); inputs arrive as Arrow tables
+  returning `Result(rows=…)` (or raising `ComputeError("…")`, shown in those words); inputs arrive as pyarrow tables
   (`inputs.table("shipments")`). The contract and the protocol: [drishti-compute's README](#drishti-compute-compute-workers).
 - It runs in a **pool** of `config/compute/compute.yaml` (`compute.enabled: true`): the pool's `engines:` lists `module:Class`, and its
   `python-path:` adds the folder your package lives in; workers, memory, timeouts and the sandbox:
@@ -3819,7 +3819,7 @@ read: [HOW_IT_FITS.md section 8](../../HOW_IT_FITS.md#8-the-files-and-how-they-r
 
 ## drishti-compute: compute workers
 
-The supervisor of out-of-process Python workers for computed connectors, with the worker SDK they run, the locked environments they run
+The supervisor of out-of-process Python workers for computed connectors, with the worker package they run, the locked environments they run
 in and the approval that gates them. The workers are generic: nothing in them knows any domain. The worker processes are started by the node's one supervisor (`Worker` of the engine API, `com.ash.drishtiplatform.api.engine`); this module is the pools, the queue and the requests. Design:
 [README.md](bi/README.md); operating it: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-workers). Beside them, the compute that stays in the server's JVM next to the data: the in-memory **vector store**
 (package `vector`), which needs no worker.
@@ -3837,12 +3837,11 @@ in and the approval that gates them. The workers are generic: nothing in them kn
 | `…compute.vector` | `GroupedVectors`, `PermutedVectors` and `MappedMatrix` (vectors of one width by ordinal over mapped memory, grouped and permuted), `OrdinalSet` (exact union, difference and intersection of row ordinals), `SetSums`, `MultiSums` and `ParallelSums` (sums on a bounded pool, slices added in a fixed order), `RowSpill` |
 | `…compute.approval` | `Approvals` (request, approve, reject, revoke; four eyes; audit), `ApprovalStore` (memory, or the Drishti database's `drishti_compute_request` and `drishti_compute_approval`) |
 | `…compute.reactive` | the built-in connector plugin `reactive` ([REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)): `ReactiveSourcePlugin`, `ReactiveConnector` (authorise, parameters, pin, key with the view signature, cache, single flight, admission, inputs read as the viewer, engine, validate, stamp, audit), `ReactiveSpec` and `ParamSpec` (the connector file's computation), `PythonRunner` (a pool, with fan-out and `Reduce`) and `JavaRunner` (a `ComputeEngine` in the server), `Triggers`, `Coalescer`, `SeenEvents`, `Watermark`, `ResultCache`, `Sandboxes`, `RequestEvents` (a request's events to its owner only), `ReactiveHub` and `ReactiveHost` (what the server provides); `samples.VectorSumEngine` (the Java twin of the sample `sum-vectors`) |
-| `src/main/python/drishti_compute` | the worker SDK, pure Python (standard library only): `engine` (the contract: `Engine`, `Request`, `Inputs`, `Progress`, `Result`, `ComputeError`, `register_cache`), `arrow` (the Arrow stream format in pure Python, zero-copy reads), `guard` (the audit-hook sandbox and limits, and the strict sandbox: a network namespace for the worker and a Landlock rule per request), `worker` (the loop the supervisor starts), `items` (the pool `python`'s engine: code people write, Python items, Python-driven tables, Notebook cells, in the strict sandbox: [bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), `samples.vectors` (echo, sum, sum of vectors), `samples.paths` (`PathSumEngine`: the sample reactive connector's sum of P&L paths, the shape of its Java twin) |
+| `drishti_engine_python` (drishti-platform-engines `python/worker/src`, listed in `index.txt`; the framework reads it from the `worker` classifier jar of `engines-python`) | the worker package, pure Python (pyarrow required): `contract` (`Engine`, `Request`, `Inputs`, `Progress`, `Result`, `ComputeError`, `register_cache`), `frames` (table files through pyarrow), `worker` (the loop the supervisor starts; the sandbox and limits are the supervisor's `guard`), `items` (the pool `python`'s engine: code people write, Python items, Python-driven tables, Notebook cells, in the strict sandbox: [bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), `pivot_fn` (the pivot functions' worker), `samples.vectors` (echo, sum, sum of vectors), `samples.paths` (`PathSumEngine`: the sample reactive connector's sum of P&L paths, the shape of its Java twin) |
 
 ### The worker protocol
 
-The supervisor starts `python -s -B -m drishti_compute.worker --engines <module:Class,...> --mode fork|warm --memory <bytes>
---cpu-seconds <n> --worker <id> --isolate standard|strict` with an empty environment (no credentials) and the SDK on `PYTHONPATH`. With
+The supervisor starts `python -I -B boot.py drishti_engine_python.worker --engines <module:Class,...> [--path DIR]... [--threads N] [--host-site]` with an empty environment (no credentials), the mode, the isolation and the limits in its environment, and the package on its code path. With
 `--isolate strict` (a pool's `isolation: strict`; Linux, fork mode) the worker leaves the network at start and each request's child is held by
 Landlock to its scratch folder and the Python installation; where that cannot be had, the worker says why and does not start. One JSON object per line:
 
@@ -3859,16 +3858,16 @@ Landlock to its scratch folder and the Python installation; where that cannot be
 ### An engine
 
 ```python
-from drishti_compute import ComputeError, Engine, Result
+from drishti_engine_python import ComputeError, Engine, Result
 
 class SumEngine(Engine):
     kinds = ("sum",)
 
     def compute(self, req, inputs, progress):
-        t = inputs.table("values")              # the SDK's table; inputs.arrow("values") gives a pyarrow.Table when pyarrow is installed
-        if t.rows == 0:
+        t = inputs.table("values")              # a pyarrow.Table, memory-mapped
+        if t.num_rows == 0:
             raise ComputeError("nothing to sum")    # shown to the person in these words
-        x = t.column("X").data                  # a zero-copy memoryview of float64
+        x = t.column("X").to_pylist()
         progress.fraction(1, 1)
         return Result(rows=[{"sum": sum(x)}])
 ```
@@ -3879,12 +3878,12 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```bash
 ./mvnw clean test -pl :drishti-compute -am -Ddrishti.compute.test.python=<python 3.10+>   # Java: pools, warm mode, fan-out, environments, approvals
-<python> -m pytest compute/drishti-compute/src/test/python                                       # the SDK: codec (and pyarrow agreement), sample engine, worker protocol
+# the worker package's own tests are in drishti-platform-engines: <python> -m pytest python/worker/tests
 ./mvnw test -pl :drishti-compute -Dcompute.excluded.groups=none -Dgroups=load -Dtest=ComputeLoadTest -Ddrishti.compute.load.workers=32
 ```
 
-Tests that need a worker look for Python in `-Ddrishti.compute.test.python`, `DRISHTI_PYTHON`, then `python3` on the PATH;
-without one they skip. `EnvironmentTest` also needs `pip` in that interpreter. Fork-mode tests skip on Windows.
+Tests that need a worker look for Python in `-Ddrishti.compute.test.python`, `DRISHTI_PYTHON`, then `python3` on the PATH, and the
+interpreter needs pyarrow (a named interpreter without it fails the run in words); without any they skip. `EnvironmentTest` also needs `pip` in that interpreter. Fork-mode tests skip on Windows.
 
 ### Static asset names and the one namespace
 

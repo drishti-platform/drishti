@@ -1647,7 +1647,7 @@ name loads a site's own file. A console started with its own `--distribution` ke
 a Drishti Public Sector console and a Drishti Finance console ([DEPLOYMENT_AND_QA_GUIDE.md 7.7](../DEPLOYMENT_AND_QA_GUIDE.md#77-starting-a-white-labelled-instance)).
 
 **Your own brand.** Copy a shipped file to a new `drishti.acme.yaml` beside it in config/distributions, change `distribution: drishti.acme` and its
-`brand:` (`product`, `tagline`, `headline`, `headline_second` and `headline_second_accent` (the landing page's second line, blank for none), `owner`, `copyright`, `notice`, `logo`, `favicon`, `about`, `support`), `theme:` (`tokens`: one of the
+`brand:` (`product`, `product_short` (the short name the top bar shows when the full name does not fit; blank: the product's first word), `tagline`, `headline`, `headline_second` and `headline_second_accent` (the landing page's second line, blank for none), `owner`, `copyright`, `notice`, `logo`, `favicon`, `about`, `support`), `theme:` (`tokens`: one of the
 console's themes, `mode`, `density`), `modules:` (module ids: each module's own manifest under `modules/<id>/`), `lenses:`, `menus:`, `home:` and
 `docs: { title }`; start with `--distribution acme`. A distribution names modules; it never contains code, connectors or credentials,
 and it cannot widen the licence. Its `commands: words:` map switches single command words on or off, and `commands: plugin-words: "off"` switches off every word an application plugin adds to a console beside it unless the map names it (`X: "on"`); `drishti.finance` uses the second, so a Finance server shows no word it does not own, whatever a console installs.

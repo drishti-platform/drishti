@@ -54,8 +54,8 @@
 </div>
 <div class="tbp-scrim" data-phone-scrim hidden></div>
  <div class="tbar-row1">
-  <a class="tbar-brand" href="{{ BASE }}/{% if SH.user.signed_in and SH.path != "/" %}?from={{ (request.url.path ~ ("?" ~ request.url.query if request.url.query else "")) | urlencode }}{% endif %}" aria-label="{{ SH.brand.product }} home">{{ brand_mark("brand-mark") }}
-    <span class="tbar-name"><span>{{ SH.brand.product }}</span></span></a>
+  <a class="tbar-brand" href="{{ BASE }}/{% if SH.user.signed_in and SH.path != "/" %}?from={{ (request.url.path ~ ("?" ~ request.url.query if request.url.query else "")) | urlencode }}{% endif %}" aria-label="{{ SH.brand.product }} home" title="{{ SH.brand.product }}">{{ brand_mark("brand-mark") }}
+    <span class="tbar-name"><span class="tbar-full">{{ SH.brand.product }}</span><span class="tbar-short" aria-hidden="true">{{ SH.brand.product_short }}</span></span></a>
 
   {% if SH.user.signed_in %}<div class="tbar-modsw" data-module-switcher data-current="{{ SH.switcher.current }}" data-lenses="{{ SH.switcher.lenses | tojson | forceescape }}"></div>{# the module switcher: drishti-modules, mounted by drishti_module-switcher.js; the person's modules are fetched when it opens #}{% endif %}
 
@@ -125,9 +125,13 @@
   {% endfor %}
   </nav>
 
-  <div class="tbar-tools">
+  <div class="tbar-tools" data-tbar-tools>{# priority 1 gives way first (drishti_topbar-fit.js moves it into the More menu), the highest number last; the person's own menu never does #}
+    <div class="dropdown tbar-more" data-tbar-more hidden>
+      <button class="tool tbar-more-btn" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-haspopup="true" aria-controls="tbarMorePanel" title="More tools" aria-label="More tools"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+      <div class="dropdown-menu dropdown-menu-end tbar-more-panel" id="tbarMorePanel" data-tbar-panel></div>
+    </div>
     {% if SH.servers.list %}
-    <div class="dropdown">
+    <div class="dropdown" data-tbar-prio="1">
       <button class="tool srv-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Server: {{ SH.servers.current.name }} ({{ SH.servers.current.url }})">
         <span class="srv-dot" data-srv-color="{{ SH.servers.current.color or 'var(--d-link)' }}" aria-hidden="true"></span><span class="srv-name">{{ SH.servers.current.name }}</span></button>
       <div class="dropdown-menu dropdown-menu-end">
@@ -139,11 +143,11 @@
       </div>
     </div>
     {% endif %}
-    {% if SH.user.signed_in %}<a class="tool approvals" href="{{ BASE }}/approvals" title="Approvals waiting for you" aria-label="Approvals waiting for you" data-approvals-tool><i class="bi bi-patch-check" aria-hidden="true"></i><span class="bell-count" data-approvals-top hidden>0</span></a>{% endif %}
-    <a class="tool bell" href="{{ BASE }}/inbox" title="Inbox and alerts (Alt+I)" aria-label="Inbox and alerts" aria-keyshortcuts="Alt+I" data-bell><i class="bi bi-bell" aria-hidden="true"></i><span class="bell-count" data-bell-count hidden>0</span></a>
+    {% if SH.user.signed_in %}<a class="tool approvals" data-tbar-prio="3" href="{{ BASE }}/approvals" title="Approvals waiting for you" aria-label="Approvals waiting for you" data-approvals-tool><i class="bi bi-patch-check" aria-hidden="true"></i><span class="bell-count" data-approvals-top hidden>0</span></a>{% endif %}
+    <a class="tool bell" data-tbar-prio="5" href="{{ BASE }}/inbox" title="Inbox and alerts (Alt+I)" aria-label="Inbox and alerts" aria-keyshortcuts="Alt+I" data-bell><i class="bi bi-bell" aria-hidden="true"></i><span class="bell-count" data-bell-count hidden>0</span></a>
     {% if SH.packs | length > 1 %}
     {% set on = SH.packs | selectattr('active') | map(attribute='name') | list %}
-    <div class="dropdown">
+    <div class="dropdown" data-tbar-prio="2">
       <button class="tool" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
               title="Packs shown: {{ on | join(', ') }}" aria-label="Packs shown">
         <i class="bi bi-box-seam" aria-hidden="true"></i><span class="tool-count">{{ on | length }}</span></button>
@@ -160,9 +164,9 @@
       </form>
     </div>
     {% endif %}
-    {% include "_theme_menu.html" %}
+    <div class="tbar-slot" data-tbar-prio="4">{% include "_theme_menu.html" %}</div>
     {# Live: left of the person's initials; a toggle (green live, red paused at the current business date) #}
-    {% set stream = ("live" if live else "static") if live is defined else "none" %}{% set stream_text = (("Live" if live else "Static") ~ ((", built " ~ built_ms ~ " ms") if built_ms else "")) if live is defined else "" %}<button type="button" class="asof-live{% if live_on %} on{% endif %}" data-asof-live data-live-status data-live-state="{{ stream }}" data-tip="{{ live_tip }}" aria-pressed="{{ 'true' if live_on else 'false' }}"
+    {% set stream = ("live" if live else "static") if live is defined else "none" %}{% set stream_text = (("Live" if live else "Static") ~ ((", built " ~ built_ms ~ " ms") if built_ms else "")) if live is defined else "" %}<button type="button" class="asof-live{% if live_on %} on{% endif %}" data-tbar-prio="6" data-asof-live data-live-status data-live-state="{{ stream }}" data-tip="{{ live_tip }}" aria-pressed="{{ 'true' if live_on else 'false' }}"
             aria-label="{{ live_tip }}" title="{{ live_tip }}{% if stream_text %} · {{ stream_text }}{% endif %}"
             data-live-href="{{ BASE }}/asof?d=live&amp;next={{ request.url.path | urlencode }}" data-pause-href="{{ BASE }}/asof?d={{ bd.current or '' }}&amp;next={{ request.url.path | urlencode }}"><span class="ring" aria-hidden="true"><span class="dot"></span></span><span class="visually-hidden" data-live-text>{{ stream_text }}</span></button>
     <div class="dropdown">

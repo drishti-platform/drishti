@@ -24,12 +24,16 @@
 .tbar-find { display: flex; align-items: center; gap: var(--d-sp-9_6); flex: 1 1 auto; min-width: min-content; }   /* never narrower than its command line, search button and business date: they would run over the menus */
 
 /* brand: mark, name and tagline on two lines */
-.tbar-brand { gap: var(--d-sp-8_8); flex: 0 1 auto; min-width: 72px; margin-right: var(--d-sp-3_2); }   /* the bar gives way at the brand's name first (it ends in an ellipsis), then the command line */
+.tbar-brand { gap: var(--d-sp-8_8); flex: 0 0 auto; min-width: 0; margin-right: var(--d-sp-3_2); --tbar-fluid: calc(.4rem + 1vw); }   /* the name is never cut: the tool icons give way first (drishti_topbar-fit.js), then the brand shows its short name */
 .tbar-brand .brand-mark { flex: none; }
 .tbar-brand .brand-mark { width: 44px; height: 27px; color: var(--d-accent); }
 .tbar-name { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
-.tbar-name > span, .tbar-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tbar-name > span { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: var(--d-fs-22_4); }
+.tbar-name > span { white-space: nowrap; }
+.tbar-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbar-name > span { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: clamp(var(--d-fs-16), var(--tbar-fluid), var(--d-fs-22_4)); }   /* scales with the window between two steps of the type scale */
+.tbar-name .tbar-short { display: none; }
+.tbar-brand-short .tbar-name .tbar-full { display: none; }
+.tbar-brand-short .tbar-name .tbar-short { display: block; }
 .tbar-name small { font-size: var(--d-fs-12_8); font-weight: 500; letter-spacing: .01em; line-height: 1.2; margin-top: var(--d-sp-2_4); white-space: nowrap;
   color: var(--d-muted); -webkit-text-fill-color: var(--d-muted); }   /* two lines: "Any data. Any domain." / "One grammar." */
 @media (max-width: 900px) { .tbar-name small { display: none; } }
@@ -175,3 +179,11 @@
 .tbar .asof .di-msg { position: absolute; top: 100%; left: 0; z-index: 50; white-space: nowrap; background: var(--d-surface); border: 1px solid var(--d-bad); border-radius: var(--d-radius-4); padding: var(--d-sp-2) var(--d-sp-6); }
 @media (pointer: coarse) { .tbar .asof .di-control { min-height: 44px; } }
 .tbar-modsw { flex: 0 0 auto; }
+
+/* the More menu of the tool icons (drishti_topbar-fit.js): what no longer fits beside the brand; a menu moved in keeps its own panel in place, inside this one */
+.tbar-more[hidden] { display: none; }
+.tbar-more-panel { padding: var(--d-sp-6_4); min-width: 220px; }
+.tbar-more-panel.show { display: flex; flex-direction: column; align-items: stretch; gap: var(--d-sp-4); }
+.tbar-more-panel .tool, .tbar-more-panel .theme-btn, .tbar-more-panel .asof-live { width: 100%; justify-content: flex-start; }
+.tbar-more-panel .dropdown-menu { position: static; width: 100%; box-shadow: none; margin-top: var(--d-sp-4); }
+@media (max-width: 900px) { .tbar-name .tbar-full { display: none; } .tbar-name .tbar-short { display: block; } }   /* a narrow window: the logo and the short name from the start */

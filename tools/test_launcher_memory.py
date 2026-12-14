@@ -102,14 +102,18 @@ class LauncherMemory(unittest.TestCase):
         import storeload
         javacmd._VERSIONS.setdefault("java", 21)            # no java is run: the command line is only built
         for store in sorted(storeload.STORES):
-            if store in ("delta", "iceberg"):
-                continue                                    # Python only, no JVM (iceberg: load_rows starts the one loader, below)
+            if store in ("delta", "iceberg", "postgres", "aerospike"):
+                continue                                    # Python first (load_rows.py starts the one Lake loader through javacmd, below)
             with self.subTest(store):
                 _, steps = storeload.plan(store, [], 10, 1, [], data=ROOT / "data", env={}, cwd=ROOT, java="java", jar="drishti-server-exec.jar")
                 javas = [s for s in steps if s[0] == "java"]
                 self.assertEqual(len(javas), 1)               # the one demo tar, one loader run
                 for s in javas:
                     self.assertIn("-Djdk.nio.maxCachedBufferSize=262144", s)
+        for store in ("iceberg", "postgres", "aerospike"):
+            with self.subTest(store + " via load_rows"):
+                _, steps = storeload.plan(store, [], 10, 1, [], data=ROOT / "data", env={}, cwd=ROOT, java="java", jar="drishti-server-exec.jar")
+                self.assertTrue(steps[1][1].endswith("load_rows.py"), steps[1])
 
     def test_the_iceberg_loader_starts_through_javacmd_too(self):
         text = (ROOT / "tools/lake/loaderows.py").read_text(encoding="utf-8")        # data load --store iceberg: load_rows.py -> loaderows.load

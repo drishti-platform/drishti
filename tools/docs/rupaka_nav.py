@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-"""Writes the navigation strip of the twelve BI pages (docs/guides/bi): one list of pages here, one generated block in each page.
+"""Writes the navigation strip of the twelve BI pages (docs/guides/rupaka): one list of pages here, one generated block in each page.
 
 A page's strip is the line `Business intelligence: [Index](README.md) . [Pivot](PIVOT.md) ...` with its own entry in bold, between
 `<!-- nav:begin -->` and `<!-- nav:end -->`. A page that holds two parts (TABLES_AND_MODELS: the tables, then the models for reports) has
@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BI = ROOT / "docs" / "guides" / "bi"
+BI = ROOT / "docs" / "guides" / "rupaka"
 
 #: (file, anchor or "", title): the order of the index table; the title is the entry's text.
 PAGES = [

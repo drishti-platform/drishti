@@ -27,12 +27,13 @@ import subprocess
 import sys
 
 WORD = re.compile(r"(?<![A-Za-z0-9])bi(?![A-Za-z0-9])")
-#: the path segments that keep the word: table domain `bi` (data: tables/bi/..., a test case's tables folder), the Calc module users import, vendored code, history
-KEEP = (re.compile(r"(^|/)tables/bi(/|$)"), re.compile(r"(^|/)folders/[^/]+/bi(/|$)"), re.compile(r"(^|/)drishti_bi\.py$"),
+#: the whole paths that keep the word: the Calc module users import, vendored code, history. (The table domain folder `bi` (data: tables/bi/..., a test case's
+#: tables folder) keeps its own segment only: see new_path.)
+KEEP = (re.compile(r"(^|/)drishti_bi\.py$"),
         re.compile(r"(^|/)vendor/"), re.compile(r"^tools/bi_names/"), re.compile(r"^docs/archive/"), re.compile(r"^checksums/"),
         re.compile(r"(^|/)(CHANGELOG|RELEASE_NOTES)\.md$"))
 #: texts that are history or the refusal itself: never rewritten
-TEXT_SKIP = KEEP[3:]
+TEXT_SKIP = KEEP[1:]
 TEXT_EXT = (".md", ".py", ".java", ".yaml", ".yml", ".json", ".txt", ".html", ".js", ".css", ".sh", ".ps1", ".xml", ".tsv", ".ini", ".toml", ".cfg",
             ".properties", ".sutra", ".ipynb", ".csv", ".gradle", ".svg", ".cmd", ".tpl", ".jsonl")
 

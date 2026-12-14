@@ -97,6 +97,7 @@ public class NativeLibraries {
         this.prober = child ? new BlasProbeRunner(jobs, settings.cacheDir(), entry, Duration.ofSeconds(60),
                 List.of(settings.cacheDir().toString(), String.valueOf(settings.maxCallBytes()), String.valueOf(settings.maxNativeBytes()))) : null;
         this.probeKey = child ? com.ash.drishtiplatform.framework.compute.linalg.BlasProbe.key(settings) : null;
+        Blas.scheduleCanary(canary);                                   // drishti-math reads the interval when its provider loads: before the first bind
         Blas.Status s;
         try {
             s = prober == null ? Blas.bind(settings) : bindAfterProbe(settings);
@@ -116,7 +117,6 @@ public class NativeLibraries {
                 d.announce();
             }
         });
-        Blas.scheduleCanary(canary);
         com.ash.drishtiplatform.framework.compute.vector.MultiSums.configure(env.getProperty("drishti.native.blas.gemm-min-sets", Integer.class, 32),
                 env.getProperty("drishti.native.blas.gemm-min-density", Double.class, 0.25));
         MeterRegistry r = registry.getIfAvailable();

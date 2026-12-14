@@ -19,8 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.ash.drishtiplatform.framework.compute.linalg.Blas;
-import com.ash.drishtiplatform.framework.compute.linalg.JavaBlas;
-import com.ash.drishtiplatform.framework.compute.linalg.LinearAlgebra;
+import com.ash.drishtiplatform.math.spi.DrishtiMath;
+import com.ash.drishtiplatform.math.spi.ArrayBlas;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -88,7 +88,7 @@ class MultiSumsTest {
     private static void sameBits(Vectors store, List<OrdinalSet> sets) {
         for (int threads : new int[] {1, 4}) {
             try (ParallelSums pool = new ParallelSums(threads, 64)) {
-                List<double[]> got = MultiSums.sums(store, sets, pool, JavaBlas.INSTANCE, MultiSums.DEFAULT_MIN_DENSITY);
+                List<double[]> got = MultiSums.sums(store, sets, pool, DrishtiMath.javaArrayBlas(), MultiSums.DEFAULT_MIN_DENSITY);
                 for (int i = 0; i < sets.size(); i++) {
                     assertThat(got.get(i)).as("set " + i + ", " + threads + " threads").containsExactly(pool.sum(store, sets.get(i)));
                 }
@@ -154,7 +154,7 @@ class MultiSumsTest {
 
     @Test
     void openBlasTilesAreWithinTheParityBound() {
-        LinearAlgebra nb = Blas.nativeOrNull();
+        ArrayBlas nb = Blas.nativeOrNull();
         assumeTrue(nb != null, "the bundled OpenBLAS does not load here");
         Random r = new Random(4);
         VectorStore s = heap(rows(r, N));
@@ -162,7 +162,7 @@ class MultiSumsTest {
         try (ParallelSums pool = new ParallelSums(4, 64)) {
             for (double density : new double[] {0.0, MultiSums.DEFAULT_MIN_DENSITY}) {
                 java.util.concurrent.atomic.AtomicInteger gemms = new java.util.concurrent.atomic.AtomicInteger();
-                LinearAlgebra counted = new LinearAlgebra() {
+                ArrayBlas counted = new ArrayBlas() {
                     public String name() {
                         return nb.name();
                     }
@@ -218,7 +218,7 @@ class MultiSumsTest {
         List<OrdinalSet> sets = sets(r, N);
         try (ParallelSums pool = new ParallelSums(4, 64)) {
             Blas.clusterOnJava("member node-c runs BLAS on Java");
-            assertThat(Blas.forClusterSums()).isSameAs(JavaBlas.INSTANCE);
+            assertThat(Blas.forClusterSums()).isSameAs(DrishtiMath.javaArrayBlas());
             List<double[]> got = MultiSums.sums(s, sets, pool);
             for (int i = 0; i < sets.size(); i++) {
                 assertThat(got.get(i)).containsExactly(pool.sum(s, sets.get(i)));

@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.benchmarks;
 
 import com.ash.drishtiplatform.framework.compute.linalg.Blas;
-import com.ash.drishtiplatform.framework.compute.linalg.JavaBlas;
-import com.ash.drishtiplatform.framework.compute.linalg.LinearAlgebra;
+import com.ash.drishtiplatform.math.spi.ArrayBlas;
+import com.ash.drishtiplatform.math.spi.DrishtiMath;
 import com.ash.drishtiplatform.framework.compute.vector.MappedMatrix;
 import com.ash.drishtiplatform.framework.compute.vector.MultiSums;
 import com.ash.drishtiplatform.framework.compute.vector.OrdinalSet;
@@ -62,7 +62,7 @@ public final class ManyScopeBenchmark {
         if (!Files.exists(f) || Files.size(f) != 4L * p * S) {
             write(f, p);
         }
-        LinearAlgebra nb = Blas.get().isNative() ? Blas.get() : null;
+        ArrayBlas nb = Blas.get().isNative() ? Blas.get() : null;
         System.out.println("positions " + p + " x " + S + " scenarios (float32, mapped), threads " + threads + ", " + Blas.status().line());
         System.out.printf("%-6s %5s %12s %12s %12s %9s %9s %14s%n", "shape", "K", "one-by-one", "multi-java", "multi-blas", "java x", "blas x",
                 "max rel diff");
@@ -77,7 +77,7 @@ public final class ManyScopeBenchmark {
                         }
                     });
                     List<double[]>[] jv = new List[1];
-                    double t1 = best(repeats, () -> jv[0] = MultiSums.sums(m, sets, pool, JavaBlas.INSTANCE, MultiSums.DEFAULT_MIN_DENSITY));
+                    double t1 = best(repeats, () -> jv[0] = MultiSums.sums(m, sets, pool, DrishtiMath.javaArrayBlas(), MultiSums.DEFAULT_MIN_DENSITY));
                     for (int i = 0; i < k; i++) {
                         if (!java.util.Arrays.equals(base[i], jv[0].get(i))) {
                             throw new IllegalStateException("MultiSums on Java differs from one-by-one at set " + i);

@@ -46,8 +46,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
 # Each pytest-xdist worker collects every test file first, so the first file's setdefault of the ports wins on every worker:
 # without an offset two workers would start (or reuse) one server on the same ports. gw0 keeps the ports, gw1 adds 100, …
-SERVER_PORT = worker_port(int(os.environ.get("DRISHTI_BI_REPORT_SERVER_PORT", 18990)))     # an own stack's ports (OwnReportStack)
-CONSOLE_PORT = worker_port(int(os.environ.get("DRISHTI_BI_REPORT_CONSOLE_PORT", 17990)))
+SERVER_PORT = worker_port(int(os.environ.get("DRISHTI_RUPAKA_REPORT_SERVER_PORT", 18990)))     # an own stack's ports (OwnReportStack)
+CONSOLE_PORT = worker_port(int(os.environ.get("DRISHTI_RUPAKA_REPORT_CONSOLE_PORT", 17990)))
 #: the server and console the tests talk to: set by the stack's start (the lane's common server, or an own stack's ports)
 SERVER = f"http://127.0.0.1:{SERVER_PORT}"
 CONSOLE_URL = f"http://127.0.0.1:{CONSOLE_PORT}"
@@ -196,7 +196,7 @@ class OwnReportStack:
         shutil.copytree(ROOT / "config" / "bi" / "themes", config / "bi" / "themes")          # the shipped themes (2.4.0): Corporate and Print
         self.prepare(work)
         env = clean_env(DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_PACKS=PACKS_ENV,
-                   DRISHTI_BI_DIR=str(config / "bi"), DRISHTI_DATA_DIR=str(work / "data"),
+                   DRISHTI_ITEMS_DIR=str(config / "bi"), DRISHTI_DATA_DIR=str(work / "data"),
                    # Python (a Python item's check, its tests, Python measures) runs on the server's compute pool, in the interpreter running this test
                    DRISHTI_COMPUTE_ENABLED="true", DRISHTI_PYTHON=os.environ.get("DRISHTI_PYTHON") or sys.executable, DRISHTI_COMPUTE_FILE=str(ROOT / "config" / "compute" / "compute.yaml"))
         lake = self.tmp / "lake"
@@ -205,7 +205,7 @@ class OwnReportStack:
         (config / "connectors" / "test-valuations.yaml").write_text(CONNECTOR.format(root=lake / "risk"))
         (config / "connectors" / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
-                                                 f"--drishti.bi.query.store-dir={self.tmp / 'store'}", *self.server_args], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
+                                                 f"--drishti.analytics.query.store-dir={self.tmp / 'store'}", *self.server_args], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
         wait_ready(SERVER, proc=self.procs["server"])           # the modules loaded: their engines and lakes are in
         seed(PACKS)
         cenv = clean_env(DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",

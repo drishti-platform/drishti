@@ -61,7 +61,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/model-acceptance", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/mq-accept-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/mq-accept-overlay/added.yaml",
-        "drishti.bi.dir=${drishti.test.dir}/mq-accept-folder", "drishti.tables.root=${drishti.test.dir}/mq-accept-folder/tables", "drishti.bi.folder-refresh=1s", "drishti.bi.query.store-dir=${drishti.test.dir}/mq-accept-store/${random.uuid}",
+        "drishti.items.dir=${drishti.test.dir}/mq-accept-folder", "drishti.tables.root=${drishti.test.dir}/mq-accept-folder/tables", "drishti.items.folder-refresh=1s", "drishti.analytics.query.store-dir=${drishti.test.dir}/mq-accept-store/${random.uuid}",
         "drishti.packs.samples=developers", "drishti.sources.plugins.file.enabled=false",
         // every column the model reads, its key tradeId too, is promoted: the table is scanned as columns from this lake (a column left out made the
         // table read documents one by one, which went through every connector of the kind and read the finance pack's sample trades instead)

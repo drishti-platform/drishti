@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 #
 # BI runs (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job, section 15): every BI question as a bounded, visible job. The server reads this file at start
-# (drishti.bi.runs.file in application.yaml); every key has its default, so a missing key or file means the value shown here.
+# (drishti.analytics.runs.file in application.yaml); every key has its default, so a missing key or file means the value shown here.
 # Ready-made variants are in config/runs.examples/.
 enabled: true                      # false: every question runs synchronously, with no Runs tab
 inline:

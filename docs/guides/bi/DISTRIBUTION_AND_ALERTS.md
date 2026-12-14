@@ -187,7 +187,7 @@ that attaches a file says in the body what it holds, with a link to open it in D
 * **A written summary** at the top of each email (*Open the email with a short written summary*, `narrative: true`): offered only when AI is on.
   Each recipient's email opens with two or three sentences that word **their own** figures, written as that recipient under the feature
   `subscription-narrative`, from their render with every masked column left out (at most
-  `drishti.distribution.subscriptions.narrative-rows`, 15, rows of each table), and **only under `drishti.bi.ai.values: aggregates`**. Otherwise
+  `drishti.distribution.subscriptions.narrative-rows`, 15, rows of each table), and **only under `drishti.rupaka.ai.values: aggregates`**. Otherwise
   the mail goes without it and the delivery says `summary: skipped: <why>`. It is labelled as written by an AI model and stored nowhere but in the
   email; saving `narrative: true` while the AI layer is off is refused (`422 DRS-9061`).
 
@@ -932,7 +932,7 @@ Four small things make what leaves Drishti more useful; none changes how you wor
 
 ![The Excel export of the Overview page, opened in LibreOffice: the data sheet with its native chart](../../tutorials/img/t11/18-excel-chart.jpg)
 
-**A written summary.** On the Subscribe form (step 31) tick *Open the email with a short written summary*. It needs the AI layer ([tutorial 10](../../tutorials/10-ai-assistant.md)) and **`drishti.bi.ai.values: aggregates`**; each recipient's email then opens with two or three sentences that word *their own* figures, never a masked one. With anything else the mail goes without it and the run's history says why.
+**A written summary.** On the Subscribe form (step 31) tick *Open the email with a short written summary*. It needs the AI layer ([tutorial 10](../../tutorials/10-ai-assistant.md)) and **`drishti.rupaka.ai.values: aggregates`**; each recipient's email then opens with two or three sentences that word *their own* figures, never a masked one. With anything else the mail goes without it and the run's history says why.
 
 **A webhook and a text.** An administrator defines webhooks and one text gateway (`drishti.notify.*`, [CONFIGURATION.md](../../admin/CONFIGURATION.md#drishtinotify--webhooks-and-text-messages-for-alerts-and-subscriptions)); the form then offers them by name, plus a field for your own mobile number:
 

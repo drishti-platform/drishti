@@ -470,7 +470,7 @@ from its own setting or from one anchor, the install folder:
 | modules added | `drishti.modules.added` (`DRISHTI_MODULES_ADDED`) | `<data>/modules/added`; read after the list; the one modules folder the server may write |
 | module switches, access | `drishti.modules.dir`, `drishti.access.dir` | `<site>/modules`, `<site>/access` (the release's shipped `<config>/modules` are read first) |
 | lakes, connectors | `lake.lakes.dir`, `drishti.sources.connectors-dir` (`DRISHTI_CONNECTORS_DIR`) | `<site>/lakes`, `<site>/connectors` |
-| engine switches, AI and MCP providers, BI files | `drishti.engines.dir` (`DRISHTI_ENGINES_DIR`), `drishti.ai.dir`, `drishti.mcp.dir`, `drishti.bi.dir` | `<site>/engines` (the jar's file first), `<site>/ai`, `<site>/mcp`, `<site>/bi` (the release's `<config>/bi` read first) |
+| engine switches, AI and MCP providers, BI files | `drishti.engines.dir` (`DRISHTI_ENGINES_DIR`), `drishti.ai.dir`, `drishti.mcp.dir`, `drishti.items.dir` | `<site>/engines` (the jar's file first), `<site>/ai`, `<site>/mcp`, `<site>/bi` (the release's `<config>/bi` read first) |
 | server and console local settings | (none: follows the site folder) | `<site>/application.local.yaml`, `<site>/console/application.local.yaml`; with no site folder named, `<home>/application.local.yaml` and `drishti-console/config/application.local.yaml` |
 | inbox | `drishti.dataload.dir` | `<data>/dataload` |
 | extra pack folders | `drishti.packs.extra-dirs` | none; each named one must exist |
@@ -517,7 +517,7 @@ Everything the product owner puts in files lives in one of two places, both unde
 |---|---|---|
 | `config/connectors/` | `drishti.sources.connectors-dir` (`DRISHTI_CONNECTORS_DIR`) | One file per connector ([../guides/DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)). |
 | `config/packs/` | `drishti.packs.dir` (`DRISHTI_PACKS_DIR`) | The domain packs. |
-| `config/bi/` | `drishti.bi.dir` (`DRISHTI_BI_DIR`) | Rupaka (BI) files: `reports/`, `boards/`, `themes/`, `notebooks/`, `python/` (`config/bi/README.md`); shipped files are read-only items of the catalogue ([README.md](../guides/bi/README.md)). |
+| `config/bi/` | `drishti.items.dir` (`DRISHTI_ITEMS_DIR`) | Rupaka (BI) files: `reports/`, `boards/`, `themes/`, `notebooks/`, `python/` (`config/bi/README.md`); shipped files are read-only items of the catalogue ([README.md](../guides/bi/README.md)). |
 | `data/` | `drishti.data.dir` (`DRISHTI_DATA_DIR`) | Everything written at run time. |
 
 `drishti.data.dir` is the umbrella for every runtime path. Each of these defaults to a folder under it, and each keeps its own
@@ -735,14 +735,14 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_STORE_FILE` | `drishti.store.file` | `<config>/store/store.yaml` | The content store's settings file ([The content store](#the-content-store-configstorestoreyaml)); a missing file means the filesystem store under the data folder. |
 | `DRISHTI_EDIT_FILE` | `drishti.edit.file` | `<config>/edit/edit.yaml` | Write-back's settings file ([Write-back](#write-back-configedit)); its siblings `lanes.yaml`, `policy.yaml`, `retention.yaml` are read from the same folder; a missing file means write-back off. |
 | `DRISHTI_STORE_ROOT` | `drishti.store.root` | empty | The filesystem content store's root, over the file's `filesystem.root` (empty: the file's, else `<data folder>/fstore`). |
-| `DRISHTI_BI_STORE` | `drishti.bi.store` | `content` | Where BI workspaces, items, versions, revisions, events, marks, views and settings live: `content` (the content store, every node of a cluster) or `jpa` (this node's identity database only). See DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9. |
-| `DRISHTI_BI_RUNS_STORE` | `drishti.bi.runs.store` | `content` | Where BI runs, their shares, schedules, results and snapshots live: `content` (every node reads them; leases are compare-and-sets in the store) or `local` (this node's identity database and `store.dir`). |
-| `DRISHTI_BI_STORE_LIST_TTL` | `drishti.bi.store-list-ttl` | `1s` | How old the per-node snapshot behind BI and run listings may be (a single item or run is always read fresh; this node's writes drop it at once). |
+| `DRISHTI_ITEMS_STORE` | `drishti.items.store` | `content` | Where BI workspaces, items, versions, revisions, events, marks, views and settings live: `content` (the content store, every node of a cluster) or `jpa` (this node's identity database only). See DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9. |
+| `DRISHTI_ANALYTICS_RUNS_STORE` | `drishti.analytics.runs.store` | `content` | Where BI runs, their shares, schedules, results and snapshots live: `content` (every node reads them; leases are compare-and-sets in the store) or `local` (this node's identity database and `store.dir`). |
+| `DRISHTI_ITEMS_STORE_LIST_TTL` | `drishti.items.store-list-ttl` | `1s` | How old the per-node snapshot behind BI and run listings may be (a single item or run is always read fresh; this node's writes drop it at once). |
 | `DRISHTI_INDEX_DIR` | `drishti.index.dir` | empty | The multi-day type-ahead index's segment files, one folder per connector; empty means `<data dir>/index` (`<data>/index`). See [`drishti.index`](#drishtiindex--the-multi-day-type-ahead-index). |
-| `DRISHTI_BI_DIR` | `drishti.bi.dir` | `<config>/bi` | Where Rupaka (BI) files live: `reports/`, `boards/`, `themes/`, `notebooks/`, `python/`. Never inside a pack. |
-| `DRISHTI_BI_NODE` | `drishti.bi.exec.node` | empty | This Java node's name when several Java nodes serve the site (`drishti.bi.exec.nodes` lists them); empty: one node. |
-| `DRISHTI_BI_RUNS_FILE` | `drishti.bi.runs.file` | `<config>/runs/runs.yaml` | The BI runs settings file ([BI runs](#bi-runs-configrunsrunsyaml)); a missing file means the defaults. |
-| `DRISHTI_BI_STORE` | `drishti.bi.query.store-dir` | `<data>/bi-store` | The BI store: the typed Parquet layers (columns, rollups, live snapshots) the dataset query engine writes and reads, and DuckDB's spill folder. Rebuildable from the connectors; never commit it. |
+| `DRISHTI_ITEMS_DIR` | `drishti.items.dir` | `<config>/bi` | Where Rupaka (BI) files live: `reports/`, `boards/`, `themes/`, `notebooks/`, `python/`. Never inside a pack. |
+| `DRISHTI_ANALYTICS_NODE` | `drishti.analytics.exec.node` | empty | This Java node's name when several Java nodes serve the site (`drishti.analytics.exec.nodes` lists them); empty: one node. |
+| `DRISHTI_ANALYTICS_RUNS_FILE` | `drishti.analytics.runs.file` | `<config>/runs/runs.yaml` | The BI runs settings file ([BI runs](#bi-runs-configrunsrunsyaml)); a missing file means the defaults. |
+| `DRISHTI_ITEMS_STORE` | `drishti.analytics.query.store-dir` | `<data>/bi-store` | The BI store: the typed Parquet layers (columns, rollups, live snapshots) the dataset query engine writes and reads, and DuckDB's spill folder. Rebuildable from the connectors; never commit it. |
 | `DRISHTI_PACKS_DIR` | `drishti.packs.dir` | `<config>/packs` | The packs directory. If it does not exist and the old `<home>/packs` does, that one is used with a warning (one release). |
 | `DRISHTI_PACKS_EXTRA_DIRS` | `drishti.packs.extra-dirs` | empty | Further pack folders, comma-separated, looked in after the packs directory (the shipped packs win a name): `examples/packs` makes the retired example packs loadable by name ([BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#311-the-packs-that-ship)). |
 | `DRISHTI_PACKS_OVERLAY` | `drishti.packs.overlay` | `<data>/packs/added.yaml` | The file of packs an administrator loaded from Admin → Packs; imported at start (`spring.config.import`) and named again by `drishti.packs.overlay`. Written by the server, not by hand. |
@@ -798,16 +798,15 @@ From `drishti-console/config/application.yaml`, resolved from environment variab
 | `DRISHTI_OIDC_REDIRECT_URI` | `auth.oidc.redirect_uri` | empty | The redirect URI; empty: `<console>/auth/oidc/callback`. |
 | `DRISHTI_LIVE_MAX_SUBSCRIPTIONS` | `live.max_subscriptions` | `32` | Live subscriptions one browser may hold. |
 | `DRISHTI_LABS_CALC` | `labs.calc` | `false` | Labs: offer Calc. |
-| `DRISHTI_BI_ENABLED` | `bi.enabled` | `true` | Rupaka phase 1: the BI top-bar menu, the `/bi` pages and the `RUPAKA` keyword. The server has its own switch, `drishti.bi.enabled`. |
-| `DRISHTI_BI_LIVE_MIN_INTERVAL_MS` | `bi.live.min_interval_ms` | `250` | Rupaka phase 5: a report or board redraws its live visuals at most this often, never two rounds at once; a burst of ticks is one redraw (100 to 5000). |
-| `DRISHTI_BI_LIVE_STALE_SECONDS` | `bi.live.stale_seconds` | `30` | A live report or board that has heard nothing from the server (not even its 5-second status) for this long says **Stale** (5 to 600). |
-| `DRISHTI_BI_BOARD_ROTATE_SECONDS` | `bi.board.rotate_seconds` | `30` | A board in kiosk mode turns to its next page after this long, unless the board sets `rotate:` (3 to 3600). |
-| `DRISHTI_BI_NOTEBOOK_MAX_ROWS` | `bi.notebook.max_rows` | `10000` | The Notebook ([USER_GUIDE.md › The Notebook](../guides/USER_GUIDE.md#the-notebook)): the most rows of an extract (the reader's rows, cut here; 10 to 100000). |
-| (no variable) | `bi.notebook.max_fields`, `sql_max_rows`, `sql_max_chars` | `60`, `5000`, `20000` | Most columns of an extract; most rows a SQL cell returns (run by the server); the longest SQL text. |
-| (no variable) | `bi.notebook.max_extracts` | `6` | Most further extracts in one notebook, besides the first (`extract("name")` in a Python cell; `DRS-9072`). |
-| (no variable) | `bi.notebook.cell_timeout_seconds`, `cell_memory_mb`, `cell_max_chars`, `max_cells` | `20`, `512`, `65536`, `60` | A Python cell's time and memory on the server's compute pool; the longest cell; the most cells in a notebook. |
-| `DRISHTI_BI_TRANSFORM_PREVIEW_ROWS` | `bi.transform.preview_rows` | `1000` | The Transform editor ([NOTEBOOK_AND_PYTHON.md › Python in BI: measures, visuals and data prep written in Python, section 17](../guides/bi/NOTEBOOK_AND_PYTHON.md#5-data-prep-the-transform-editor)): rows of each input its step-by-step run starts from, asked of the server as the person (10 to 50000; the server's `drishti.bi.transform.max-input-rows` also caps it). |
-| (no variable) | `bi.transform.timeout_seconds`, `memory_mb`, `snippets_file` | `20`, `512`, empty | The step run's time and memory (also capped by `drishti.bi.report.python-max-seconds`, `python-max-memory-mb`); a file of more data-prep snippets read after `drishti-console/config/prep-snippets.yaml`. |
+| `DRISHTI_RUPAKA_LIVE_MIN_INTERVAL_MS` | `rupaka.live.min_interval_ms` | `250` | Rupaka phase 5: a report or board redraws its live visuals at most this often, never two rounds at once; a burst of ticks is one redraw (100 to 5000). |
+| `DRISHTI_RUPAKA_LIVE_STALE_SECONDS` | `rupaka.live.stale_seconds` | `30` | A live report or board that has heard nothing from the server (not even its 5-second status) for this long says **Stale** (5 to 600). |
+| `DRISHTI_RUPAKA_BOARD_ROTATE_SECONDS` | `rupaka.board.rotate_seconds` | `30` | A board in kiosk mode turns to its next page after this long, unless the board sets `rotate:` (3 to 3600). |
+| `DRISHTI_RUPAKA_NOTEBOOK_MAX_ROWS` | `rupaka.notebook.max_rows` | `10000` | The Notebook ([USER_GUIDE.md › The Notebook](../guides/USER_GUIDE.md#the-notebook)): the most rows of an extract (the reader's rows, cut here; 10 to 100000). |
+| (no variable) | `rupaka.notebook.max_fields`, `sql_max_rows`, `sql_max_chars` | `60`, `5000`, `20000` | Most columns of an extract; most rows a SQL cell returns (run by the server); the longest SQL text. |
+| (no variable) | `rupaka.notebook.max_extracts` | `6` | Most further extracts in one notebook, besides the first (`extract("name")` in a Python cell; `DRS-9072`). |
+| (no variable) | `rupaka.notebook.cell_timeout_seconds`, `cell_memory_mb`, `cell_max_chars`, `max_cells` | `20`, `512`, `65536`, `60` | A Python cell's time and memory on the server's compute pool; the longest cell; the most cells in a notebook. |
+| `DRISHTI_RUPAKA_TRANSFORM_PREVIEW_ROWS` | `rupaka.transform.preview_rows` | `1000` | The Transform editor ([NOTEBOOK_AND_PYTHON.md › Python in BI: measures, visuals and data prep written in Python, section 17](../guides/bi/NOTEBOOK_AND_PYTHON.md#5-data-prep-the-transform-editor)): rows of each input its step-by-step run starts from, asked of the server as the person (10 to 50000; the server's `drishti.analytics.transform.max-input-rows` also caps it). |
+| (no variable) | `rupaka.transform.timeout_seconds`, `memory_mb`, `snippets_file` | `20`, `512`, empty | The step run's time and memory (also capped by `drishti.rupaka.report.python-max-seconds`, `python-max-memory-mb`); a file of more data-prep snippets read after `drishti-console/config/prep-snippets.yaml`. |
 | `DRISHTI_LAYOUTS_ENABLED` | `layouts.enabled` | `true` | Offer layout mode. |
 | `DRISHTI_LAKE_ROOTS` | `lakes.roots` | empty | Admin → Data loads → Lakes ([CLI_REFERENCE.md](../guides/CLI_REFERENCE.md#7-lake-a-large-json-export-into-a-delta-lake)): the lake roots this console may write, comma-separated (relative paths resolve from `drishti-console/`); empty: `<data dir>/delta`, the server's own root. The page offers no other folder. |
 | `DRISHTI_DATA_DIR` | `lakes.data_dir` | `../data` | Admin → Lakes → Maintain ([OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling)): the data folder whose `lakes/lake-maintenance.yaml` (the file `lake maintain` reads by default) and `lakes/maintenance-history.jsonl` the page uses (relative paths resolve from `drishti-console/`). |
@@ -1813,15 +1812,14 @@ decides who may use it (roles with `calc`), keeps each user's snippets, and serv
 Which views offer Calc is a pack's choice (`python: { enabled: true }` in `pack.yaml`), not configuration; see
 [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#76-calc-python-snippets).
 
-### `drishti.bi` — Rupaka (business intelligence), phase 1: the shell and the catalogue
+### `drishti.items` — the item store: workspaces, items, versions and the catalogue
 
 Workspaces, items, versions and the catalogue ([README.md](../guides/bi/README.md)). Content lives in the identity database; the BI folder holds
 shipped, read-only files. The BI powers are granted on roles, see below.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `enabled` | `true` | The BI endpoints answer. Off: `403 DRS-9006`, and the console (which asks the server) hides the BI menu. |
-| `dir` | `<config>/bi` (`DRISHTI_BI_DIR`) | The BI folder: `reports/<id>.report.yaml`, `boards/<id>.board.yaml`, `notebooks/<id>.notebook.yaml`, `python/`. Shipped files appear as published, read-only items of the workspace *Shipped content*. Not inside a pack. See `config/bi/README.md` and [ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer), "Where BI files live". |
+| `dir` | `<config>/bi` (`DRISHTI_ITEMS_DIR`) | The BI folder: `reports/<id>.report.yaml`, `boards/<id>.board.yaml`, `notebooks/<id>.notebook.yaml`, `python/`. Shipped files appear as published, read-only items of the workspace *Shipped content*. Not inside a pack. See `config/bi/README.md` and [ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer), "Where BI files live". |
 | `watch` | `auto` | How the BI folder is watched, live, with no restart: `auto` (file events with a polling safety net), `poll`, or `off` (the folder is read on the first request after `folder-refresh`). A file added appears, a file changed becomes the next version, a file deleted goes; a bad file keeps its last good version and is listed in Admin, BI settings and on Health. |
 | `folder-refresh` | `5s` | The polling interval of the watcher (with `watch: off`, how long one read is reused). |
 | `workspace-creation` | `authors` | Who creates shared workspaces: `authors` (`bi-author`), `stewards` (`bi-steward`) or `admins` (`bi-admin` only). An administrator can change it at run time in Admin, BI settings (kept in the identity database; it then overrides this). |
@@ -1836,20 +1834,20 @@ shipped, read-only files. The BI powers are granted on roles, see below.
 `[bi, bi-author]`, `admin` holds all four. A role defined in Admin, Roles gets its powers from Admin, BI settings. Review before publish reuses
 `drishti.governance.four-eyes` and the `approve` power.
 
-**Console.** `bi.enabled` (`DRISHTI_BI_ENABLED`, default `true`) switches the BI menu, the `/bi` pages and the `RUPAKA` keyword on or off in the console.
+**Switching Rupaka off.** There is no setting for it: Rupaka is on or off with its module (Admin, Modules). `drishti.bi.enabled`, the console's `bi.enabled` and `DRISHTI_BI_ENABLED` are retired and refused at start.
 
 **Console, compressed static files.** The console serves `/static/...` compressed (the 1.1 MB `echarts.min.js` travels as 370 KB gzipped): `static.compress` (default `true`), `static.compress_min_bytes` (`1024`; smaller files are sent as they are),
 `static.brotli_quality` (`5`; Brotli is used when the `brotli` package is installed and the browser accepts it, else gzip) and `static.cache_dir` (empty: the system temp folder, `drishti-console-static`). Each file is compressed once per version
 (path, size and modification time) and served from the cache; range requests, images and fonts go as they are.
 
-### `drishti.bi.query` — the dataset query engine (phase 2)
+### `drishti.analytics.query` — the dataset query engine (phase 2)
 
 The embedded DuckDB that answers dataset queries ([MODELS_AND_DATASETS_FOR_REPORTS.md](../guides/bi/TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads), [TABLES_AND_MODELS.md](../guides/bi/TABLES_AND_MODELS.md) section 13) and the layers it keeps. It starts its connection on the first query. Every limit
 answers with its own code (the codes are in [API_REFERENCE.md](../guides/API_REFERENCE.md#4-datasets-and-the-query-engine-apiv1bi)). Defaults are what a laptop can carry.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `store-dir` | `<data>/bi-store` (`DRISHTI_BI_STORE`) | The BI store: `columns/<dataset>/<table>/date=<d>/part-<id>.parquet` (the file its `meta.json` names), `rollups/...`, `live/...`, `duckdb-tmp/`. Anything in it can be rebuilt from the connectors. |
+| `store-dir` | `<data>/bi-store` (`DRISHTI_ITEMS_STORE`) | The BI store: `columns/<dataset>/<table>/date=<d>/part-<id>.parquet` (the file its `meta.json` names), `rollups/...`, `live/...`, `duckdb-tmp/`. Anything in it can be rebuilt from the connectors. |
 | `store-max-gb` | `50` | The most disk the layers take: beyond it the least recently built dates go (a table's newest date is always kept); a removed date is built again when a page asks for it. Checked at start and every ten minutes. |
 | `store-max-dates` | `260` | The most business dates each table (and rollup) keeps in its layer; the oldest beyond go. `0`: no limit by dates. |
 | `timeout` | `30s` | Longest a query may run; it is then cancelled (`504 DRS-9024`). |
@@ -1869,13 +1867,13 @@ answers with its own code (the codes are in [API_REFERENCE.md](../guides/API_REF
 | `record-read-budget` | `60s` | How long that document read may take. |
 | `latest-ttl` | `30s` | How long "the latest business date" of a table is trusted before the source is asked again (only when the newest date held is older than the current business date). |
 | `eager-rebuild` | `true` | On a data-load signal, read the date again in the background (`false`: on the next query that needs it). |
-| `live-ttl` | `5s` | How long a `live` table's snapshot is served before the connector is read again. Used only when `drishti.bi.live.enabled` is `false` (live tables are then the phase 2 snapshot); otherwise a live table is kept in memory and updated as the source pushes ([`drishti.bi.live`](#drishtibilive--streaming-bi-phase-5)). |
+| `live-ttl` | `5s` | How long a `live` table's snapshot is served before the connector is read again. Used only when `drishti.analytics.live.enabled` is `false` (live tables are then the phase 2 snapshot); otherwise a live table is kept in memory and updated as the source pushes ([`drishti.analytics.live`](#drishtibilive--streaming-bi-phase-5)). |
 | `infer-sample` | `5000` | Values of a column the relationship finder looks at, and documents it reads for a table whose connector promotes no columns. |
 | `infer-min-match` | `0.8` | The share of a column's distinct values found among another table's ids for a relationship to be proposed. |
 
-### `drishti.bi.report` — reports (phase 3)
+### `drishti.rupaka.report` — reports (phase 3)
 
-How many rows each kind of visual asks the engine for ([REPORT_FILE_FORMAT_STATEMENTS.md](../guides/bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers) section 11). The engine's own limits (`drishti.bi.query.*`, above) still apply on top; a visual's own `limit:` replaces the default of its kind.
+How many rows each kind of visual asks the engine for ([REPORT_FILE_FORMAT_STATEMENTS.md](../guides/bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers) section 11). The engine's own limits (`drishti.analytics.query.*`, above) still apply on top; a visual's own `limit:` replaces the default of its kind.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -1893,9 +1891,9 @@ How many rows each kind of visual asks the engine for ([REPORT_FILE_FORMAT_STATE
 | `python-max-memory-mb` | `1024` | The largest `memory` a Python manifest may ask for, in megabytes. |
 | `painter` | `old` | Who draws the visuals of a Rūpaka **report page**: `old` (the painter of Rūpaka 0.9.0, the default) or `sutra` (the Elements views painter, a preview). The Studio canvas preview and the standalone Sutra host always use the Sutra painter. **Exit condition (i11):** the Sutra painter becomes the report page's painter, and this key and the page's old painter go, when it matches the page in selection (the dimming of the other marks, a table row), phone size and live redraw. |
 
-### `drishti.bi.transform` — Python Transforms and composed datasets
+### `drishti.analytics.transform` — Python Transforms and composed datasets
 
-A **Python dataset** (or a Python-driven table) is made by a Python Transform, run on the server's compute pool `python` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime): `compute.pools.python` in `config/compute/compute.yaml`, its strict sandbox and pinned libraries); the server reads the inputs as the reader, hands them over as Arrow files and reads the frame back as Parquet, checked against the declared columns and types ([NOTEBOOK_AND_PYTHON.md › Python in BI, section 13](../guides/bi/NOTEBOOK_AND_PYTHON.md#4-transforms-a-table-in-a-table-out)). The result is kept per reader and version of the inputs. The package allow-list, `timeout` and `memory` limits are the Python items' own (`drishti.bi.report.python-*`). `compose-source-max-rows` also limits a **composed** dataset's sources.
+A **Python dataset** (or a Python-driven table) is made by a Python Transform, run on the server's compute pool `python` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime): `compute.pools.python` in `config/compute/compute.yaml`, its strict sandbox and pinned libraries); the server reads the inputs as the reader, hands them over as Arrow files and reads the frame back as Parquet, checked against the declared columns and types ([NOTEBOOK_AND_PYTHON.md › Python in BI, section 13](../guides/bi/NOTEBOOK_AND_PYTHON.md#4-transforms-a-table-in-a-table-out)). The result is kept per reader and version of the inputs. The package allow-list, `timeout` and `memory` limits are the Python items' own (`drishti.rupaka.report.python-*`). `compose-source-max-rows` also limits a **composed** dataset's sources.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -1910,7 +1908,7 @@ A **Python dataset** (or a Python-driven table) is made by a Python Transform, r
 | `queue-wait` | `5s` | How long a run waits for a place before `DRS-9074`. |
 | `compose-source-max-rows` | `50000` | Most rows one source of a composed dataset may answer (`DRS-9022`): group it by less or filter it in `from`. |
 
-### `drishti.bi.refresh` — scheduled dataset refresh
+### `drishti.analytics.refresh` — scheduled dataset refresh
 
 A dataset's `refresh:` schedule rebuilds its columns and rollup layers ([MODELS_AND_DATASETS_FOR_REPORTS.md › Datasets: the YAML, the expression language and the security rules, section 7.2](../guides/bi/TABLES_AND_MODELS.md#16-layers-rollups-and-refresh)); a failed run is retried with the shared retry policy, area `bi` (`drishti.retry.bi.*`, falling back to `drishti.retry.*`: see Retries above).
 Times are in `drishti.business-date.zone`, business days by `drishti.business-date.calendar`.
@@ -1921,9 +1919,9 @@ Times are in `drishti.business-date.zone`, business days by `drishti.business-da
 | `tick` | `30s` | How often the scheduler looks for a refresh that is due or a retry whose wait is over (a schedule runs within one tick of its time). |
 | `max-attempts` | `4` | Tries for one scheduled refresh (the first included) before it is left `failed` until its next scheduled time (1 to 20). |
 | `load-delay` | `2s` | For `after-load`: how long after the data-load signal the refresh starts. |
-| `history` | `25` | Past runs of each job kept and shown under **Recent refreshes** (0 to 500). The state and the history are written to `<drishti.bi.query.store-dir>/refresh/state.json`, so they survive a restart; a run in progress when the server stopped shows as `interrupted`, and a time that passed while it was down is run once at start-up. |
+| `history` | `25` | Past runs of each job kept and shown under **Recent refreshes** (0 to 500). The state and the history are written to `<drishti.analytics.query.store-dir>/refresh/state.json`, so they survive a restart; a run in progress when the server stopped shows as `interrupted`, and a time that passed while it was down is run once at start-up. |
 
-### `drishti.bi.ai` — BI with AI (stage 2)
+### `drishti.rupaka.ai` — BI with AI (stage 2)
 
 The BI hooks on the AI layer ([GOVERNANCE_AND_AI.md section 29](../guides/bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)). They also need `drishti.ai.enabled` (off by default) and a provider ([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#271-model-providers));
 the policy's feature names are `bi-draft`, `bi-ask`, `bi-explain`, the authoring helpers `bi-suggest`, `bi-explain-checks` and `bi-helper`, and a subscription's narrative summary `subscription-narrative` (`drishti.ai.policy.features`, above).
@@ -1941,14 +1939,14 @@ the policy's feature names are `bi-draft`, `bi-ask`, `bi-explain`, the authoring
 | `suggestions` | `6` | Most visuals the designer copilot proposes at once |
 | `helper-items` | `8` | Most items the dataset helper proposes per kind (relationships, measures, column descriptions) |
 
-### `drishti.bi.live` — streaming BI (phase 5)
+### `drishti.analytics.live` — streaming BI (phase 5)
 
 Live tables kept in memory by the engine and the streams that tell browsers they changed ([MODELS_AND_DATASETS_FOR_REPORTS.md](../guides/bi/TABLES_AND_MODELS.md#17-live-tables), [LIVE_REPORTS_AND_BOARDS.md](../guides/bi/LIVE_REPORTS_AND_BOARDS.md#11-a-live-report), [LIVE_REPORTS_AND_BOARDS.md › Reports: the YAML, the visuals and how they behave, section 23](../guides/bi/LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles),
-[README.md](../guides/bi/README.md) section 18). A table starts on first use and closes when nobody has used it for `idle-close`. The console's own settings are `bi.live.min_interval_ms`, `bi.live.stale_seconds`, `bi.board.rotate_seconds` (Python runs on the server's compute pool: [NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md#3-python-measures-and-visuals) section 9).
+[README.md](../guides/bi/README.md) section 18). A table starts on first use and closes when nobody has used it for `idle-close`. The console's own settings are `rupaka.live.min_interval_ms`, `rupaka.live.stale_seconds`, `rupaka.board.rotate_seconds` (Python runs on the server's compute pool: [NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md#3-python-measures-and-visuals) section 9).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `enabled` | `true` | `false`: a `mode: live` table is the phase 2 snapshot of the connector's current state (`drishti.bi.query.live-ttl`); nothing is kept in memory or streamed. |
+| `enabled` | `true` | `false`: a `mode: live` table is the phase 2 snapshot of the connector's current state (`drishti.analytics.query.live-ttl`); nothing is kept in memory or streamed. |
 | `max-rows` | `50000` | Most rows one live table holds, whatever the dataset's own `live: { rows }` asks; the rows changed longest ago are evicted past it. |
 | `batch` | `100ms` | How often the changes that arrived are applied to a table (changes of one entity inside the interval are merged; one transaction with the retention). |
 | `frame` | `250ms` | The shortest time between two `tick` events to one browser. The latest state is sent: a slow browser skips ticks, never queues them. |
@@ -1962,18 +1960,18 @@ Live tables kept in memory by the engine and the streams that tell browsers they
 | `incremental-aggregates` | `true` | The rollups a dataset declares over a live table are kept by group as rows change (sums and counts by difference; a lost minimum or maximum is read again for its group alone), and a query a rollup can answer reads them ([MODELS_AND_DATASETS_FOR_REPORTS.md › Datasets: the YAML, the expression language and the security rules, section 7.1](../guides/bi/TABLES_AND_MODELS.md#17-live-tables)). `false`: every measure of a live table is computed over its rows on each query. |
 
 <a id="drishtibimq--the-model-layer-and-the-model-query-language-22-wave-w1"></a>
-### `drishti.bi.mq` — the model layer and the model query language
+### `drishti.model.mq` — the model layer and the model query language
 
 Data models, pack-generated datasets and the model query language (`mq: 1`) of [ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#281-the-table-layer-and-models-in-rachana): the bounds of one query and of
 standing queries (`POST /api/v1/bi/mq`, `/mq/subscribe`, [API_REFERENCE.md](../guides/API_REFERENCE.md#5-models-and-the-model-query-language-apiv1bi)). A standing query's
-default throttle is `drishti.bi.live.frame`; its stream's heartbeat is `drishti.bi.live.status`.
+default throttle is `drishti.analytics.live.frame`; its stream's heartbeat is `drishti.analytics.live.status`.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `max-days` | `400` | The longest date window one model query may read (`time.window`), in days; longer is `422 DRS-9157`. |
 | `grouped-limit` | `500` | The rows a grouped query answers when it gives no `limit`. |
 | `rows-limit` | `10000` | The rows a `shape: rows` extract answers when it gives no `limit`. |
-| `max-limit` | `100000` | The most rows any model query may ask for (a larger `limit` is cut to it; the engine's own `drishti.bi.query.max-rows` still applies). |
+| `max-limit` | `100000` | The most rows any model query may ask for (a larger `limit` is cut to it; the engine's own `drishti.analytics.query.max-rows` still applies). |
 | `max-subscriptions` | `500` | Standing queries open at once on the server (`429 DRS-9181`). |
 | `max-subscriptions-per-user` | `20` | Standing queries open at once for one person (`429 DRS-9182`). |
 | `min-throttle` | `100ms` | The shortest throttle a subscription may ask for (a shorter one is raised to it). |
@@ -1988,7 +1986,7 @@ signature (one evaluation per group, `subscribers` in the subscribe answer); a g
 own columns, the reader's rules worked out per changed row), by asking the touched groups again (`min`, `max`, `distinct`, rules the engine works out), by
 asking the whole question again (contexts, fields of other tables, loads and refreshes), or on the tick. A group no subscriber reads stays 30 s.
 
-### `drishti.bi.exec` — execution, connectors and scale
+### `drishti.analytics.exec` — execution, connectors and scale
 
 How the query engine shares the server ([ARCHITECTURE.md §28 §6.3 to §6.7](../architecture/ARCHITECTURE.md#287-bi-runs-every-bi-query-as-a-bounded-visible-job)): work classes and
 slots, per-person and per-model shares, memory and cost budgets, per-connector fragment pools and circuit breakers, and the Java nodes of a site that runs
@@ -1996,16 +1994,16 @@ more than one ([OPERATIONS_GUIDE.md, Scale](../guides/OPERATIONS_GUIDE.md#148-ca
 
 | Key | Default | Meaning |
 |---|---|---|
-| `per-model-share` | `0.5` | The share of the server's slots (`drishti.bi.query.max-concurrent`) one model may hold at once: a hot model cannot take the server. Queries wait in **work classes**: **interactive** (a person's question) before **standing** (standing-query maintenance) before **background**; a person's share is `drishti.bi.query.max-concurrent-per-user` (standing and background work do not count against it). A query waits `drishti.bi.query.admission`, then `429 DRS-9025` with `Retry-After`. A query that needs more memory than the engine's `drishti.bi.query.memory-limit`, even spilling, is `413 DRS-9028`. |
+| `per-model-share` | `0.5` | The share of the server's slots (`drishti.analytics.query.max-concurrent`) one model may hold at once: a hot model cannot take the server. Queries wait in **work classes**: **interactive** (a person's question) before **standing** (standing-query maintenance) before **background**; a person's share is `drishti.analytics.query.max-concurrent-per-user` (standing and background work do not count against it). A query waits `drishti.analytics.query.admission`, then `429 DRS-9025` with `Retry-After`. A query that needs more memory than the engine's `drishti.analytics.query.memory-limit`, even spilling, is `413 DRS-9028`. |
 | `queue` | `2s` | How long a source fragment waits for its connector's pool (`max-fragments`) before `429 DRS-9025`. |
-| `interactive` | `30s` | Longest an interactive query runs before it is cancelled (`504 DRS-9024`; a shorter `options.budget.millis` or `drishti.bi.query.timeout` wins). |
+| `interactive` | `30s` | Longest an interactive query runs before it is cancelled (`504 DRS-9024`; a shorter `options.budget.millis` or `drishti.analytics.query.timeout` wins). |
 | `background` | `300s` | Longest background work runs (refresh, precompute, standing-query maintenance). |
 | `max-estimated-rows` | `200000000` | The planner's estimate of rows a query reads (from the layers' row counts) past which it is refused before it runs (`413 DRS-9029`, with the estimate and the fix: a date filter, a rollup's fields); a query's `options.budget.rows` may set its own. |
 | `max-fragments` | `8` | Source fragments (layer builds, direct queries) one connector runs at once; `connectors.<name>.max-fragments` overrides it per connector. Past it a fragment waits `queue`, then `DRS-9025`. |
 | `breaker-failures` | `5` | Consecutive failures of a connector that open its circuit breaker: while open every fragment for it is refused at once (`502 DRS-9026`, the connector named). |
 | `breaker-open` | `30s` | How long an open breaker refuses; then one fragment may try (half open): its success closes the breaker. |
 | `connectors.<name>.max-fragments` | (`max-fragments`) | Per connector (its manifest name): the fragments it runs at once. |
-| `node` (`DRISHTI_BI_NODE`) | empty | This Java node's name when several Java nodes serve the site; empty: one node. |
+| `node` (`DRISHTI_ANALYTICS_NODE`) | empty | This Java node's name when several Java nodes serve the site; empty: one node. |
 | `nodes.<name>` | (none) | Every Java node of the site, name to base URL (`nodes.java-1: http://10.0.0.5:18480`). Each model's shard (its live tables and standing queries) is owned by one node, chosen by consistent hashing over the names; another node forwards subscriptions to the owner (`503 DRS-9184` while the owner cannot be reached) and takes over a lost node's shards. *Implementation:* the directory, forwarding and failover are proven with two nodes in one process; the HTTP transport between Java nodes is not built yet, so run one Java node. |
 | `background-share` | `0.25` | (BI runs) The most of the slots **background** work (BI runs, dataset refresh) holds at once: with 8 slots, 2. Refresh enters admission as background work. A waiting background run is never refused for busy; it waits its turn. |
 | `standing-share` | `0.25` | The most of the slots standing-query maintenance holds at once. With both shares at 0.25, at least half the slots are always free for interactive questions ([ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job, section 10](../architecture/ARCHITECTURE.md#287-bi-runs-every-bi-query-as-a-bounded-visible-job)). |
@@ -2014,7 +2012,7 @@ more than one ([OPERATIONS_GUIDE.md, Scale](../guides/OPERATIONS_GUIDE.md#148-ca
 ### BI runs: `config/runs/runs.yaml`
 
 Every BI question can run as a bounded, visible job ([ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#287-bi-runs-every-bi-query-as-a-bounded-visible-job), API in [API_REFERENCE.md](../guides/API_REFERENCE.md#9-bi-runs-apiv1biruns)).
-Its settings have their own file; `application.yaml` holds only the pointer `drishti.bi.runs.file` (`DRISHTI_BI_RUNS_FILE`, default
+Its settings have their own file; `application.yaml` holds only the pointer `drishti.analytics.runs.file` (`DRISHTI_ANALYTICS_RUNS_FILE`, default
 `<config>/runs/runs.yaml`). Every key has its default, so a missing file or key means the default. Ready-made variants are in
 `config/runs.examples/` (`laptop.yaml`, `cluster.yaml`, `off.yaml`). Read at start; a change needs a restart.
 
@@ -2029,7 +2027,7 @@ Its settings have their own file; `application.yaml` holds only the pointer `dri
 | `queue.per-user` | `5` | A person's background runs queued or running (`429 DRS-9081`). |
 | `queue.max` | `200` | All queued runs on this node (`DRS-9081`). |
 | `workers` | `2` | Background runs executing at once on this node (fair share: the next is the oldest of the person with the fewest running). |
-| `run.max-duration` | `4h` | A background run's own time budget (the engine's `drishti.bi.query.timeout` and `drishti.bi.exec.background` still apply). |
+| `run.max-duration` | `4h` | A background run's own time budget (the engine's `drishti.analytics.query.timeout` and `drishti.analytics.exec.background` still apply). |
 | `engine.*` | `2GB`, `2`, `20GB`, `5000000000`, `0` | The run engine: `memory-limit`, `threads`, `max-spill`, `max-read-rows` (a background run's row budget), `prefer-external-above-seconds`. |
 | `store.dir` | `${drishti.data.dir}/bi-runs` | Where results are kept (`results/<xx>/<key>/answer.json`), under the data folder. On AWS a shared EFS folder at the same path on every node. |
 | `store.max-bytes`, `max-bytes-per-user` | `20GB`, `2GB` | The budget of unpromoted results (the sweeper removes the least recently opened first). Over `max-bytes-per-user`, that person's least recently opened results go first and nobody else's (each result's `owner.txt` names whose it is). |
@@ -2044,19 +2042,19 @@ Its settings have their own file; `application.yaml` holds only the pointer `dri
 | `notify.on` | `[done, failed]` | Which ends of a visible run put a `bi-run` notice on the bell. |
 | `suggest.min-runs`, `window`, `min-seconds` | `5`, `7d`, `60` | Repeated heavy questions become rollup suggestions: a model, grain and filters' shape asked as an ad-hoc heavy run at least `min-runs` times in `window`, with a median of at least `min-seconds`, is listed in Admin → BI → Runs with its rollup drafted. Accepting adds it to the model's draft; the decisions are kept in `<store.dir>/suggestions.json`. |
 
-### `drishti.bi.plan` — the logical plan, the result cache and the guards
+### `drishti.analytics.plan` — the logical plan, the result cache and the guards
 
 Every question becomes one logical plan ([ARCHITECTURE.md §28 §3.6 and §4](../architecture/ARCHITECTURE.md#285-the-query-engine-and-the-plan)); answers are cached by plan hash,
 security signature and data generation (the L1 cache of §6.1: readers with identical effective security share an entry).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `cache-entries` | `2000` | Answers the result cache keeps; `0` turns it off (the engine's own cache, `drishti.bi.query.cache-*`, still applies). |
+| `cache-entries` | `2000` | Answers the result cache keeps; `0` turns it off (the engine's own cache, `drishti.analytics.query.cache-*`, still applies). |
 | `cache-ttl` | `15m` | How long an answer for the current state is served before it is asked again, even when no data generation moved (a `direct` table's source can change unseen). An as-of answer has no time to live. |
 | `cache-idle` | `1h` | An answer nobody asked for this long is dropped. |
 | `guards` | `refuse` | `refuse`: a sum across currencies (`DRS-9158`) and a balance added across dates (`DRS-9159`) are refused; `warn`: answered with a warning. |
 
-### `drishti.bi.sql` — Drishti SQL
+### `drishti.analytics.sql` — Drishti SQL
 
 Read-only SQL over models ([API_REFERENCE.md › Drishti SQL](../guides/API_REFERENCE.md#8-drishti-sql-apiv1bisql)): `POST /api/v1/bi/sql`, SQL view datasets, models' SQL tests.
 
@@ -2068,7 +2066,7 @@ Read-only SQL over models ([API_REFERENCE.md › Drishti SQL](../guides/API_REFE
 | `composite-timeout` | `30s` | Longest the outer query of a composite statement may run. |
 | `max-rows` | `100000` | Most rows a composite statement answers (`DRS-9022` past it). An MQ-shaped statement keeps the model query's limits. |
 
-### `drishti.bi.expr` — the expression language
+### `drishti.analytics.expr` — the expression language
 
 Rachana, BI's expression language ([RACHANA_REFERENCE.md › Rachana-EL expressions](../guides/RACHANA_REFERENCE.md#rachana-el-expressions)): the parse cache. A text in another syntax is refused where it is read.
 
@@ -2109,7 +2107,7 @@ Under `drishti.distribution.subscriptions`:
 | `max-attempts` | `4` | Tries for one delivery, with the shared retry policy between them |
 | `email-rows` | `25` | Most rows per table in an email whose body holds the report (`html` format) |
 | `load-delay` | `5s` | After a data load, wait this long before an `after-load` subscription runs, so the BI layers rebuild |
-| `narrative-rows` | `15` | Most rows per table the model is shown when it writes a subscription's narrative summary (`narrative: true`; only in `drishti.bi.ai.values: aggregates`, and only from the recipient's own unmasked columns) |
+| `narrative-rows` | `15` | Most rows per table the model is shown when it writes a subscription's narrative summary (`narrative: true`; only in `drishti.rupaka.ai.values: aggregates`, and only from the recipient's own unmasked columns) |
 
 Under `drishti.distribution.statements` (statement pages: [REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 24](../guides/bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader)):
 
@@ -2190,7 +2188,7 @@ drishti:
       header: { Authorization: "Bearer ${SMS_TOKEN}" }
 ```
 
-### `drishti.bi.governance` — publishing and governance (phase 4)
+### `drishti.items.governance` — publishing and governance (phase 4)
 
 Saved states, review, certification, impact analysis and bundles ([GOVERNANCE_AND_AI.md](../guides/bi/GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments)).
 
@@ -2853,20 +2851,20 @@ compose files in `deploy/` show these variables in use; see [OPERATIONS_GUIDE.md
 
 ## Every setting
 
-Every key of every kind: 1,982 settings in 19 areas, and 354 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
+Every key of every kind: 1,941 settings in 19 areas, and 351 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
 
-Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 11, **admin** 1,585, **expert** 386. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
+Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 11, **admin** 1,547, **expert** 383. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
 
 | Area | Settings |
 |---|---|
-| [The server: `application.yaml`](#the-server-applicationyaml) | 639 |
+| [The server: `application.yaml`](#the-server-applicationyaml) | 638 |
 | [Compute engines: `config/engines/*.yaml`](#compute-engines-configenginesyaml) | 126 |
 | [Modules: `config/modules/*.yaml`](#modules-configmodulesyaml) | 5 |
-| [The console: `application.yaml`](#the-console-applicationyaml) | 146 |
+| [The console: `application.yaml`](#the-console-applicationyaml) | 145 |
 | [The console's other files](#the-consoles-other-files) | 111 |
 | [Connectors: every plugin's settings](#connectors-every-plugins-settings) | 534 |
 | [Packs: `pack.yaml`](#packs-packyaml) | 137 |
-| [Lenses: `config/lenses/`](#lenses-configlenses) | 35 |
+| [Lenses: `config/lenses/`](#lenses-configlenses) | 34 |
 | [Profiles: `config/profiles/*.ini`](#profiles-configprofilesini) | 24 |
 | [The content store: `config/store/store.yaml`](#the-content-store-configstorestoreyaml) | 14 |
 | [BI runs: `config/runs/runs.yaml`](#bi-runs-configrunsrunsyaml) | 48 |
@@ -2877,8 +2875,8 @@ Every setting has a **tier** (the last column; Admin → Configuration shows the
 | [Data feeds: `config/feeds/<feed>.yaml`](#data-feeds-configfeedsfeedyaml) | 24 |
 | [The data inbox's routing rules: `config/dataload.yaml`](#the-data-inboxs-routing-rules-configdataloadyaml) | 2 |
 | [The UI kit: `config/ui-kit/brand.yaml`](#the-ui-kit-configui-kitbrandyaml) | 19 |
-| [AI providers and MCP servers: `config/ai/`, `config/mcp/`](#ai-providers-and-mcp-servers-configai-configmcp) | 38 |
-| [Environment variable index](#environment-variable-index) | 354 |
+| [AI providers and MCP servers: `config/ai/`, `config/mcp/`](#ai-providers-and-mcp-servers-configai-configmcp) | 0 |
+| [Environment variable index](#environment-variable-index) | 351 |
 
 Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.governance.*` and `drishti.ui-kit.*`, the console's `views.refresh_min_seconds`) are rows of the server and console tables below; the Sutra grammar itself is [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md).
 
@@ -3560,126 +3558,95 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.calc.columns-budget` | duration | `20s` |  | server | how long a columns read may wait (the first read of a day loads its columns) | restart |  | admin |
 | `drishti.calc.max-snippet-chars` | integer | `50000` |  | server | a saved snippet's code (each user keeps at most 50 snippets) | restart |  | admin |
 
-#### `drishti.bi`
+#### `drishti.items`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.bi.enabled` | boolean | `true` |  | server | Rupaka phase 1 (shell and catalogue): false answers DRS-9006 and the console hides the BI menu | restart |  | admin |
-| `drishti.bi.dir` | string | `<site>/bi` | `DRISHTI_BI_DIR` | server | Rupaka files: reports/, boards/, themes/, notebooks/, python/ (config/bi/README.md); never inside a pack | restart |  | admin |
-| `drishti.bi.watch` | string | `auto` |  | server | watch the BI folder: auto (file events + polling), poll, off. Files added, changed or deleted are picked up live; a bad file keeps its last good version | restart |  | admin |
-| `drishti.bi.folder-refresh` | duration | `5s` |  | server | the polling interval (with watch: off, how long a read is reused) | restart |  | admin |
-| `drishti.bi.workspace-creation` | string | `authors` |  | server | who creates shared workspaces: authors (bi-author), stewards (bi-steward), admins (bi-admin); Admin, BI settings changes it at run time | restart |  | admin |
-| `drishti.bi.max-body-bytes` | integer | `262144` |  | server | largest YAML body of one item | restart |  | expert |
-| `drishti.bi.versions-keep` | integer | `50` |  | server | published versions kept per item | restart |  | admin |
-| `drishti.bi.usage-days` | integer | `30` |  | server | days of views counted as usage | restart |  | admin |
-| `drishti.bi.recent` | integer | `12` |  | server | rows under Recent, Certified and Shared on Home | restart |  | admin |
-| `drishti.bi.list-limit` | integer | `200` |  | server | most rows one catalogue or workspace page returns | restart |  | admin |
+| `drishti.items.dir` | string | `<site>/bi` | `DRISHTI_ITEMS_DIR` | server | Rupaka files: reports/, boards/, themes/, notebooks/, python/ (config/bi/README.md); never inside a pack | restart |  | admin |
+| `drishti.items.watch` | string | `auto` |  | server | watch the BI folder: auto (file events + polling), poll, off. Files added, changed or deleted are picked up live; a bad file keeps its last good version | restart |  | admin |
+| `drishti.items.folder-refresh` | duration | `5s` |  | server | the polling interval (with watch: off, how long a read is reused) | restart |  | admin |
+| `drishti.items.workspace-creation` | string | `authors` |  | server | who creates shared workspaces: authors (bi-author), stewards (bi-steward), admins (bi-admin); Admin, BI settings changes it at run time | restart |  | admin |
+| `drishti.items.max-body-bytes` | integer | `262144` |  | server | largest YAML body of one item | restart |  | expert |
+| `drishti.items.versions-keep` | integer | `50` |  | server | published versions kept per item | restart |  | admin |
+| `drishti.items.usage-days` | integer | `30` |  | server | days of views counted as usage | restart |  | admin |
+| `drishti.items.recent` | integer | `12` |  | server | rows under Recent, Certified and Shared on Home | restart |  | admin |
+| `drishti.items.list-limit` | integer | `200` |  | server | most rows one catalogue or workspace page returns | restart |  | admin |
 
-#### `drishti.bi.ai`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.bi.ai.model` | string | `""` |  | server | provider/model; blank = drishti.ai.default-model | restart |  | admin |
-| `drishti.bi.ai.values` | string | `labels-only` |  | server | labels-only: the model sees names, types, descriptions, never a value \| aggregates: it may also word the reader's own masked aggregates | restart |  | admin |
-| `drishti.bi.ai.max-question-chars` | integer | `600` |  | server | longest question or description sent to the model | restart |  | admin |
-| `drishti.bi.ai.max-tokens` | integer | `2000` |  | server | longest answer asked of the model | restart |  | admin |
-| `drishti.bi.ai.timeout-seconds` | integer | `30` |  | server | the longest one model call may take | restart |  | expert |
-| `drishti.bi.ai.ask-rows` | integer | `200` |  | server | most rows an answer holds (and the model sees, in aggregates mode) | restart |  | admin |
-| `drishti.bi.ai.explain-dimensions` | integer | `3` |  | server | explain this number: dimensions broken down | restart |  | admin |
-| `drishti.bi.ai.explain-members` | integer | `5` |  | server | members listed per dimension | restart |  | admin |
-| `drishti.bi.ai.suggestions` | integer | `6` |  | server | designer copilot: most visuals proposed at once | restart |  | admin |
-| `drishti.bi.ai.helper-items` | integer | `8` |  | server | dataset helper: most items proposed per kind (relationships, measures, column descriptions) | restart |  | admin |
-
-#### `drishti.bi.query`
+#### `drishti.analytics`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.bi.query.store-dir` | string | `<data>/bi-store` | `DRISHTI_BI_STORE` | server | the BI store: typed Parquet layers (columns, rollups) written here; never under the repository | restart |  | admin |
-| `drishti.bi.query.store-max-gb` | integer | `50` |  | server | the most disk the layers take; beyond it the least recently built dates go (never a table's newest) | restart |  | admin |
-| `drishti.bi.query.store-max-dates` | integer | `260` |  | server | the most business dates a table keeps in its layer (the oldest beyond go); checked at start and every 10 min | restart |  | admin |
-| `drishti.bi.query.timeout` | duration | `30s` |  | server | longest a query may run (DRS-9024) | restart |  | expert |
-| `drishti.bi.query.max-rows` | integer | `100000` |  | server | most rows a query returns (DRS-9022) | restart |  | expert |
-| `drishti.bi.query.max-bytes` | integer | `67108864` |  | server | most bytes of an Arrow answer (DRS-9023) | restart |  | expert |
-| `drishti.bi.query.max-concurrent` | integer | `8` |  | server | queries running at once on the server (DRS-9025) | restart |  | expert |
-| `drishti.bi.query.max-concurrent-per-user` | integer | `3` |  | server | queries running at once for one user (DRS-9025) | restart |  | expert |
-| `drishti.bi.query.admission` | duration | `2s` |  | server | how long a query waits for a free slot before it is refused | restart |  | expert |
-| `drishti.bi.query.json-max-rows` | integer | `5000` |  | server | most rows of an answer in JSON (larger results are asked for as Arrow) | restart |  | expert |
-| `drishti.bi.query.cache-entries` | integer | `200` |  | server | results kept; 0 switches the result cache off | restart |  | expert |
-| `drishti.bi.query.cache-max-bytes` | integer | `67108864` |  | server | the cache's budget | restart |  | expert |
-| `drishti.bi.query.cache-ttl` | duration | `15m` |  | server | longest a cached result is served | restart |  | expert |
-| `drishti.bi.query.memory-limit` | size | `768MB` |  | server | DuckDB's memory limit | restart |  | expert |
-| `drishti.bi.query.threads` | integer | `2` |  | server | DuckDB's worker threads | restart |  | expert |
-| `drishti.bi.query.scan-batch-rows` | integer | `65536` |  | server | rows in one batch when a layer is built from a connector | restart |  | expert |
-| `drishti.bi.query.record-read-max` | integer | `50000` |  | server | most documents read one by one when a connector cannot scan columns (the slow path) | restart |  | admin |
-| `drishti.bi.query.record-read-budget` | duration | `60s` |  | server | how long that read may take | restart |  | admin |
-| `drishti.bi.query.latest-ttl` | duration | `30s` |  | server | how long "the latest business date" of a table is trusted | restart |  | admin |
-| `drishti.bi.query.eager-rebuild` | boolean | `true` |  | server | on a data-load signal, rebuild the date in the background (false: on the next query) | restart |  | admin |
-| `drishti.bi.query.live-ttl` | duration | `5s` |  | server | how long a live table's snapshot is served | restart |  | admin |
-| `drishti.bi.query.infer-sample` | integer | `5000` |  | server | values of a column the relationship finder looks at | restart |  | admin |
-| `drishti.bi.query.infer-min-match` | number | `0.8` |  | server | the share of values found among the other table's ids for a relationship to be proposed | restart |  | admin |
+| `drishti.analytics.query.store-dir` | string | `<data>/bi-store` | `DRISHTI_ITEMS_STORE` | server | the BI store: typed Parquet layers (columns, rollups) written here; never under the repository | restart |  | admin |
+| `drishti.analytics.query.store-max-gb` | integer | `50` |  | server | the most disk the layers take; beyond it the least recently built dates go (never a table's newest) | restart |  | admin |
+| `drishti.analytics.query.store-max-dates` | integer | `260` |  | server | the most business dates a table keeps in its layer (the oldest beyond go); checked at start and every 10 min | restart |  | admin |
+| `drishti.analytics.query.timeout` | duration | `30s` |  | server | longest a query may run (DRS-9024) | restart |  | expert |
+| `drishti.analytics.query.max-rows` | integer | `100000` |  | server | most rows a query returns (DRS-9022) | restart |  | expert |
+| `drishti.analytics.query.max-bytes` | integer | `67108864` |  | server | most bytes of an Arrow answer (DRS-9023) | restart |  | expert |
+| `drishti.analytics.query.max-concurrent` | integer | `8` |  | server | queries running at once on the server (DRS-9025) | restart |  | expert |
+| `drishti.analytics.query.max-concurrent-per-user` | integer | `3` |  | server | queries running at once for one user (DRS-9025) | restart |  | expert |
+| `drishti.analytics.query.admission` | duration | `2s` |  | server | how long a query waits for a free slot before it is refused | restart |  | expert |
+| `drishti.analytics.query.json-max-rows` | integer | `5000` |  | server | most rows of an answer in JSON (larger results are asked for as Arrow) | restart |  | expert |
+| `drishti.analytics.query.cache-entries` | integer | `200` |  | server | results kept; 0 switches the result cache off | restart |  | expert |
+| `drishti.analytics.query.cache-max-bytes` | integer | `67108864` |  | server | the cache's budget | restart |  | expert |
+| `drishti.analytics.query.cache-ttl` | duration | `15m` |  | server | longest a cached result is served | restart |  | expert |
+| `drishti.analytics.query.memory-limit` | size | `768MB` |  | server | DuckDB's memory limit | restart |  | expert |
+| `drishti.analytics.query.threads` | integer | `2` |  | server | DuckDB's worker threads | restart |  | expert |
+| `drishti.analytics.query.scan-batch-rows` | integer | `65536` |  | server | rows in one batch when a layer is built from a connector | restart |  | expert |
+| `drishti.analytics.query.record-read-max` | integer | `50000` |  | server | most documents read one by one when a connector cannot scan columns (the slow path) | restart |  | admin |
+| `drishti.analytics.query.record-read-budget` | duration | `60s` |  | server | how long that read may take | restart |  | admin |
+| `drishti.analytics.query.latest-ttl` | duration | `30s` |  | server | how long "the latest business date" of a table is trusted | restart |  | admin |
+| `drishti.analytics.query.eager-rebuild` | boolean | `true` |  | server | on a data-load signal, rebuild the date in the background (false: on the next query) | restart |  | admin |
+| `drishti.analytics.query.live-ttl` | duration | `5s` |  | server | how long a live table's snapshot is served | restart |  | admin |
+| `drishti.analytics.query.infer-sample` | integer | `5000` |  | server | values of a column the relationship finder looks at | restart |  | admin |
+| `drishti.analytics.query.infer-min-match` | number | `0.8` |  | server | the share of values found among the other table's ids for a relationship to be proposed | restart |  | admin |
+| `drishti.analytics.transform.enabled` | boolean | `true` |  | server | false: every Python run (Transforms, Python measures and visuals, Notebook cells) answers DRS-9074; the code runs on the compute pool python (config/compute/compute.yaml) | restart |  | admin |
+| `drishti.analytics.transform.cache-ttl` | duration | `30m` |  | server | a Transform's result is kept for the reader it was made for this long (and until the inputs change) | restart |  | expert |
+| `drishti.analytics.transform.cache-entries` | integer | `20` |  | server | results kept per derived dataset; the oldest go first | restart |  | expert |
+| `drishti.analytics.transform.max-input-rows` | integer | `50000` |  | server | most rows of one input frame handed to a Transform | restart |  | admin |
+| `drishti.analytics.transform.max-rows` | integer | `100000` |  | server | most rows a Transform may return (DRS-9072) | restart |  | expert |
+| `drishti.analytics.transform.max-bytes` | integer | `33554432` |  | server | largest result file (DRS-9072) | restart |  | expert |
+| `drishti.analytics.transform.timeout` | duration | `60s` |  | server | longest a run may take (the item's own timeout may be shorter) | restart |  | expert |
+| `drishti.analytics.transform.max-concurrent` | integer | `2` |  | server | Transforms running at once | restart |  | expert |
+| `drishti.analytics.transform.queue-wait` | duration | `5s` |  | server | how long a run waits for a place before DRS-9074 | restart |  | expert |
+| `drishti.analytics.transform.compose-source-max-rows` | integer | `50000` |  | server | most rows one source of a composed dataset may answer (DRS-9022) | restart |  | expert |
+| `drishti.analytics.exec.per-model-share` | number | `0.5` |  | server | the share of drishti.analytics.query.max-concurrent one model may hold at once (work classes: interactive, standing, background) | restart |  | admin |
+| `drishti.analytics.exec.queue` | duration | `2s` |  | server | how long a source fragment waits for its connector's pool before DRS-9025 | restart |  | expert |
+| `drishti.analytics.exec.interactive` | duration | `30s` |  | server | longest an interactive query runs (DRS-9024) | restart |  | admin |
+| `drishti.analytics.exec.background` | duration | `300s` |  | server | longest background work runs (refresh, precompute, standing-query maintenance) | restart |  | admin |
+| `drishti.analytics.exec.max-estimated-rows` | integer | `200000000` |  | server | the planner's estimate of rows read past which a query is refused (DRS-9029) unless options.budget allows more | restart |  | admin |
+| `drishti.analytics.exec.max-fragments` | integer | `8` |  | server | source fragments one connector runs at once (per connector: connectors.&lt;name&gt;.max-fragments) | restart |  | admin |
+| `drishti.analytics.exec.breaker-failures` | integer | `5` |  | server | consecutive failures that open a connector's circuit breaker (DRS-9026 at once while open) | restart |  | admin |
+| `drishti.analytics.exec.breaker-open` | duration | `30s` |  | server | how long an open breaker refuses before one fragment may try again | restart |  | admin |
+| `drishti.analytics.exec.node` | string | empty | `DRISHTI_ANALYTICS_NODE` | server | this Java node's name when several serve the site (blank: one node) | restart |  | admin |
+| `drishti.analytics.exec.background-share` | number | `0.25` |  | server | BI runs: the most of the slots background work (runs, dataset refresh) holds at once (docs/architecture/ARCHITECTURE.md §28 10.1) | restart |  | admin |
+| `drishti.analytics.exec.standing-share` | number | `0.25` |  | server | the most of the slots standing-query maintenance holds at once; interactive work keeps the rest | restart |  | admin |
+| `drishti.analytics.exec.fragments-share` | number | `0.5` |  | server | the most of a connector's max-fragments the layer builds of background runs hold at once | restart |  | admin |
+| `drishti.analytics.runs.file` | string | `<config>/runs/runs.yaml` | `DRISHTI_ANALYTICS_RUNS_FILE` | server | BI runs (docs/architecture/ARCHITECTURE.md §28); ready-made in config/runs.examples/ | restart |  | admin |
+| `drishti.analytics.plan.cache-entries` | integer | `2000` |  | server | answers cached by plan hash, security signature and data generation (0: off) | restart |  | expert |
+| `drishti.analytics.plan.cache-ttl` | duration | `15m` |  | server | an answer for the current state is asked again after this; as-of answers have no ttl | restart |  | expert |
+| `drishti.analytics.plan.cache-idle` | duration | `1h` |  | server | an answer nobody asked for this long is dropped | restart |  | expert |
+| `drishti.analytics.plan.guards` | string | `refuse` |  | server | refuse (the default) or warn: sums across currencies (DRS-9158), balances added across dates (DRS-9159) | restart |  | admin |
+| `drishti.analytics.sql.enabled` | boolean | `true` |  | server | false: /bi/sql answers DRS-9006 and SQL view datasets cannot be read | restart |  | admin |
+| `drishti.analytics.sql.max-leaves` | integer | `8` |  | server | model queries one composite statement may ask | restart |  | admin |
+| `drishti.analytics.sql.composite-memory` | size | `256MB` |  | server | memory of the in-memory engine a composite statement's outer query runs in | restart |  | expert |
+| `drishti.analytics.sql.composite-timeout` | duration | `30s` |  | server | longest the outer query of a composite statement may run | restart |  | expert |
+| `drishti.analytics.sql.max-rows` | integer | `100000` |  | server | most rows a composite statement answers | restart |  | expert |
+| `drishti.analytics.expr.parse-cache` | integer | `10000` |  | server | parsed expressions kept (0: off) | restart |  | expert |
 
-#### `drishti.bi.transform`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.bi.transform.enabled` | boolean | `true` |  | server | false: every Python run (Transforms, Python measures and visuals, Notebook cells) answers DRS-9074; the code runs on the compute pool python (config/compute/compute.yaml) | restart |  | admin |
-| `drishti.bi.transform.cache-ttl` | duration | `30m` |  | server | a Transform's result is kept for the reader it was made for this long (and until the inputs change) | restart |  | expert |
-| `drishti.bi.transform.cache-entries` | integer | `20` |  | server | results kept per derived dataset; the oldest go first | restart |  | expert |
-| `drishti.bi.transform.max-input-rows` | integer | `50000` |  | server | most rows of one input frame handed to a Transform | restart |  | admin |
-| `drishti.bi.transform.max-rows` | integer | `100000` |  | server | most rows a Transform may return (DRS-9072) | restart |  | expert |
-| `drishti.bi.transform.max-bytes` | integer | `33554432` |  | server | largest result file (DRS-9072) | restart |  | expert |
-| `drishti.bi.transform.timeout` | duration | `60s` |  | server | longest a run may take (the item's own timeout may be shorter) | restart |  | expert |
-| `drishti.bi.transform.max-concurrent` | integer | `2` |  | server | Transforms running at once | restart |  | expert |
-| `drishti.bi.transform.queue-wait` | duration | `5s` |  | server | how long a run waits for a place before DRS-9074 | restart |  | expert |
-| `drishti.bi.transform.compose-source-max-rows` | integer | `50000` |  | server | most rows one source of a composed dataset may answer (DRS-9022) | restart |  | expert |
-
-#### `drishti.bi.exec`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.bi.exec.per-model-share` | number | `0.5` |  | server | the share of drishti.bi.query.max-concurrent one model may hold at once (work classes: interactive, standing, background) | restart |  | admin |
-| `drishti.bi.exec.queue` | duration | `2s` |  | server | how long a source fragment waits for its connector's pool before DRS-9025 | restart |  | expert |
-| `drishti.bi.exec.interactive` | duration | `30s` |  | server | longest an interactive query runs (DRS-9024) | restart |  | admin |
-| `drishti.bi.exec.background` | duration | `300s` |  | server | longest background work runs (refresh, precompute, standing-query maintenance) | restart |  | admin |
-| `drishti.bi.exec.max-estimated-rows` | integer | `200000000` |  | server | the planner's estimate of rows read past which a query is refused (DRS-9029) unless options.budget allows more | restart |  | admin |
-| `drishti.bi.exec.max-fragments` | integer | `8` |  | server | source fragments one connector runs at once (per connector: connectors.&lt;name&gt;.max-fragments) | restart |  | admin |
-| `drishti.bi.exec.breaker-failures` | integer | `5` |  | server | consecutive failures that open a connector's circuit breaker (DRS-9026 at once while open) | restart |  | admin |
-| `drishti.bi.exec.breaker-open` | duration | `30s` |  | server | how long an open breaker refuses before one fragment may try again | restart |  | admin |
-| `drishti.bi.exec.node` | string | empty | `DRISHTI_BI_NODE` | server | this Java node's name when several serve the site (blank: one node) | restart |  | admin |
-| `drishti.bi.exec.background-share` | number | `0.25` |  | server | BI runs: the most of the slots background work (runs, dataset refresh) holds at once (docs/architecture/ARCHITECTURE.md §28 10.1) | restart |  | admin |
-| `drishti.bi.exec.standing-share` | number | `0.25` |  | server | the most of the slots standing-query maintenance holds at once; interactive work keeps the rest | restart |  | admin |
-| `drishti.bi.exec.fragments-share` | number | `0.5` |  | server | the most of a connector's max-fragments the layer builds of background runs hold at once | restart |  | admin |
-
-#### `drishti.bi.runs`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.bi.runs.file` | string | `<config>/runs/runs.yaml` | `DRISHTI_BI_RUNS_FILE` | server | BI runs (docs/architecture/ARCHITECTURE.md §28); ready-made in config/runs.examples/ | restart |  | admin |
-
-#### `drishti.bi.plan`
+#### `drishti.rupaka`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.bi.plan.cache-entries` | integer | `2000` |  | server | answers cached by plan hash, security signature and data generation (0: off) | restart |  | expert |
-| `drishti.bi.plan.cache-ttl` | duration | `15m` |  | server | an answer for the current state is asked again after this; as-of answers have no ttl | restart |  | expert |
-| `drishti.bi.plan.cache-idle` | duration | `1h` |  | server | an answer nobody asked for this long is dropped | restart |  | expert |
-| `drishti.bi.plan.guards` | string | `refuse` |  | server | refuse (the default) or warn: sums across currencies (DRS-9158), balances added across dates (DRS-9159) | restart |  | admin |
-
-#### `drishti.bi.sql`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.bi.sql.enabled` | boolean | `true` |  | server | false: /bi/sql answers DRS-9006 and SQL view datasets cannot be read | restart |  | admin |
-| `drishti.bi.sql.max-leaves` | integer | `8` |  | server | model queries one composite statement may ask | restart |  | admin |
-| `drishti.bi.sql.composite-memory` | size | `256MB` |  | server | memory of the in-memory engine a composite statement's outer query runs in | restart |  | expert |
-| `drishti.bi.sql.composite-timeout` | duration | `30s` |  | server | longest the outer query of a composite statement may run | restart |  | expert |
-| `drishti.bi.sql.max-rows` | integer | `100000` |  | server | most rows a composite statement answers | restart |  | expert |
-
-#### `drishti.bi.expr`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.bi.expr.parse-cache` | integer | `10000` |  | server | parsed expressions kept (0: off) | restart |  | expert |
+| `drishti.rupaka.ai.model` | string | `""` |  | server | provider/model; blank = drishti.ai.default-model | restart |  | admin |
+| `drishti.rupaka.ai.values` | string | `labels-only` |  | server | labels-only: the model sees names, types, descriptions, never a value \| aggregates: it may also word the reader's own masked aggregates | restart |  | admin |
+| `drishti.rupaka.ai.max-question-chars` | integer | `600` |  | server | longest question or description sent to the model | restart |  | admin |
+| `drishti.rupaka.ai.max-tokens` | integer | `2000` |  | server | longest answer asked of the model | restart |  | admin |
+| `drishti.rupaka.ai.timeout-seconds` | integer | `30` |  | server | the longest one model call may take | restart |  | expert |
+| `drishti.rupaka.ai.ask-rows` | integer | `200` |  | server | most rows an answer holds (and the model sees, in aggregates mode) | restart |  | admin |
+| `drishti.rupaka.ai.explain-dimensions` | integer | `3` |  | server | explain this number: dimensions broken down | restart |  | admin |
+| `drishti.rupaka.ai.explain-members` | integer | `5` |  | server | members listed per dimension | restart |  | admin |
+| `drishti.rupaka.ai.suggestions` | integer | `6` |  | server | designer copilot: most visuals proposed at once | restart |  | admin |
+| `drishti.rupaka.ai.helper-items` | integer | `8` |  | server | dataset helper: most items proposed per kind (relationships, measures, column descriptions) | restart |  | admin |
 
 #### `drishti.layouts`
 
@@ -4455,47 +4422,26 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 | `static.brotli_quality` | integer | `5` |  | console | 0 to 11; each file is compressed once per version and kept in cache\_dir | restart |  | admin |
 | `static.cache_dir` | string | `""` |  | console | where the compressed copies are kept (empty: the system temp folder, drishti-console-static) | restart |  | expert |
 
-#### `bi`
+#### `rupaka`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `bi.enabled` | boolean | `true` | `DRISHTI_BI_ENABLED` | console | false: no BI top-bar menu, no /bi pages (the server's drishti.bi.enabled is separate) | restart |  | admin |
-
-#### `bi.live`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `bi.live.min_interval_ms` | integer | `250` | `DRISHTI_BI_LIVE_MIN_INTERVAL_MS` | console | a report redraws its live visuals at most this often (a burst of ticks becomes one redraw); 100 to 5000 | restart |  | expert |
-| `bi.live.stale_seconds` | integer | `30` | `DRISHTI_BI_LIVE_STALE_SECONDS` | console | no tick or status from the server for this long: the report says "Stale"; 5 to 600 | restart |  | admin |
-
-#### `bi.board`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `bi.board.rotate_seconds` | integer | `30` | `DRISHTI_BI_BOARD_ROTATE_SECONDS` | console | a board in kiosk mode turns to its next page after this long, unless the board sets rotate:; 3 to 3600 | restart |  | admin |
-
-#### `bi.notebook`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `bi.notebook.max_rows` | integer | `10000` | `DRISHTI_BI_NOTEBOOK_MAX_ROWS` | console | most rows of an extract (the reader's rows, cut here); 10 to 100000 | restart |  | admin |
-| `bi.notebook.max_fields` | integer | `60` |  | console | most columns of an extract | restart |  | admin |
-| `bi.notebook.sql_max_rows` | integer | `5000` |  | console | most rows a SQL cell returns | restart |  | admin |
-| `bi.notebook.sql_max_chars` | integer | `20000` |  | console | longest SQL text | restart |  | admin |
-| `bi.notebook.cell_timeout_seconds` | integer | `20` |  | console | a Python cell's time limit on the server's compute pool (also capped by drishti.bi.report.python-max-seconds) | restart |  | expert |
-| `bi.notebook.cell_memory_mb` | integer | `512` |  | console | a Python cell's memory on the pool (also capped by drishti.bi.report.python-max-memory-mb) | restart |  | expert |
-| `bi.notebook.cell_max_chars` | integer | `65536` |  | console | longest Python cell | restart |  | admin |
-| `bi.notebook.max_cells` | integer | `60` |  | console | most cells in a notebook | restart |  | admin |
-| `bi.notebook.max_extracts` | integer | `6` |  | console | most further extracts in a notebook (extract("name") in a cell), besides the first | restart |  | admin |
-
-#### `bi.transform`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `bi.transform.preview_rows` | integer | `1000` | `DRISHTI_BI_TRANSFORM_PREVIEW_ROWS` | console | rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000 | restart |  | admin |
-| `bi.transform.timeout_seconds` | integer | `20` |  | console | the step-by-step run's time limit (also capped by drishti.bi.report.python-max-seconds) | restart |  | expert |
-| `bi.transform.memory_mb` | integer | `512` |  | console | its memory (also capped by drishti.bi.report.python-max-memory-mb) | restart |  | expert |
-| `bi.transform.snippets_file` | string | `""` |  | console | more data-prep snippets (a list under snippets:), read after config/prep-snippets.yaml | restart |  | admin |
+| `rupaka.live.min_interval_ms` | integer | `250` | `DRISHTI_RUPAKA_LIVE_MIN_INTERVAL_MS` | console | a report redraws its live visuals at most this often (a burst of ticks becomes one redraw); 100 to 5000 | restart |  | expert |
+| `rupaka.live.stale_seconds` | integer | `30` | `DRISHTI_RUPAKA_LIVE_STALE_SECONDS` | console | no tick or status from the server for this long: the report says "Stale"; 5 to 600 | restart |  | admin |
+| `rupaka.board.rotate_seconds` | integer | `30` | `DRISHTI_RUPAKA_BOARD_ROTATE_SECONDS` | console | a board in kiosk mode turns to its next page after this long, unless the board sets rotate:; 3 to 3600 | restart |  | admin |
+| `rupaka.notebook.max_rows` | integer | `10000` | `DRISHTI_RUPAKA_NOTEBOOK_MAX_ROWS` | console | most rows of an extract (the reader's rows, cut here); 10 to 100000 | restart |  | admin |
+| `rupaka.notebook.max_fields` | integer | `60` |  | console | most columns of an extract | restart |  | admin |
+| `rupaka.notebook.sql_max_rows` | integer | `5000` |  | console | most rows a SQL cell returns | restart |  | admin |
+| `rupaka.notebook.sql_max_chars` | integer | `20000` |  | console | longest SQL text | restart |  | admin |
+| `rupaka.notebook.cell_timeout_seconds` | integer | `20` |  | console | a Python cell's time limit on the server's compute pool (also capped by drishti.rupaka.report.python-max-seconds) | restart |  | expert |
+| `rupaka.notebook.cell_memory_mb` | integer | `512` |  | console | a Python cell's memory on the pool (also capped by drishti.rupaka.report.python-max-memory-mb) | restart |  | expert |
+| `rupaka.notebook.cell_max_chars` | integer | `65536` |  | console | longest Python cell | restart |  | admin |
+| `rupaka.notebook.max_cells` | integer | `60` |  | console | most cells in a notebook | restart |  | admin |
+| `rupaka.notebook.max_extracts` | integer | `6` |  | console | most further extracts in a notebook (extract("name") in a cell), besides the first | restart |  | admin |
+| `rupaka.transform.preview_rows` | integer | `1000` | `DRISHTI_RUPAKA_TRANSFORM_PREVIEW_ROWS` | console | rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000 | restart |  | admin |
+| `rupaka.transform.timeout_seconds` | integer | `20` |  | console | the step-by-step run's time limit (also capped by drishti.rupaka.report.python-max-seconds) | restart |  | expert |
+| `rupaka.transform.memory_mb` | integer | `512` |  | console | its memory (also capped by drishti.rupaka.report.python-max-memory-mb) | restart |  | expert |
+| `rupaka.transform.snippets_file` | string | `""` |  | console | more data-prep snippets (a list under snippets:), read after config/prep-snippets.yaml | restart |  | admin |
 
 ### The console's other files
 
@@ -4623,7 +4569,7 @@ The console's content files under `drishti-console/config/`: menus, the help cen
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `snippets` | list | `shipped` |  | console | The snippets offered in the Transform editor (bi.transform.snippets\_file adds more) | restart |  | admin |
+| `snippets` | list | `shipped` |  | console | The snippets offered in the Transform editor (rupaka.transform.snippets\_file adds more) | restart |  | admin |
 | `snippets[].id` | string | none |  | console | The snippet's id | restart |  | admin |
 | `snippets[].title` | string | none |  | console | Its name in the list | restart |  | admin |
 | `snippets[].group` | string | none |  | console | The group it is listed under | restart |  | admin |
@@ -5467,7 +5413,6 @@ A lens file (`config/lenses/<module>/<lens>.yaml`): a workspace a person opens, 
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `bi` | on or off | none |  | server and console | The feature bi a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.bi.enabled on the server and bi.enabled in the console | restart |  | admin |
 | `calc` | on or off | none |  | server and console | The feature calc a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.calc.enabled on the server and labs.calc in the console. Labs: Calc, Python in the browser, a scratch pad; off as shipped | restart |  | admin |
 | `layouts` | on or off | none |  | server and console | The feature layouts a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.layouts.enabled on the server and layouts.enabled in the console | restart |  | admin |
 | `pivot` | on or off | none |  | server and console | The feature pivot a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.engines.pivot.enabled on the server | restart |  | admin |
@@ -5477,7 +5422,7 @@ A lens file (`config/lenses/<module>/<lens>.yaml`): a workspace a person opens, 
 | `ai` | on or off | none |  | server and console | The feature ai a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.ai.enabled on the server. the one AI switch; the console of this release shows no AI page | restart |  | admin |
 | `mcp` | on or off | none |  | server and console | The feature mcp a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.mcp.enabled on the server | restart |  | admin |
 | `embed` | on or off | none |  | server and console | The feature embed a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.embed.enabled on the server and embed.enabled in the console | restart |  | admin |
-| `python` | on or off | none |  | server and console | The feature python a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.bi.transform.enabled on the server | restart |  | admin |
+| `python` | on or off | none |  | server and console | The feature python a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.analytics.transform.enabled on the server | restart |  | admin |
 | `designer` | on or off | none |  | server and console | The feature designer a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets ui.designer in the console | restart |  | admin |
 | `facts` | on or off | none |  | server and console | The feature facts a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets ui.facts.enabled in the console | restart |  | admin |
 | `build` | on or off | none |  | server and console | The feature build a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets features.build in the console. Build: new screens, new packs, designs, reviews, changes | restart |  | admin |
@@ -5556,11 +5501,11 @@ Where user content is kept so every node of a cluster reaches it ([DATA_ARCHITEC
 
 ### BI runs: `config/runs/runs.yaml`
 
-Every BI question as a bounded, visible job ([ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#287-bi-runs-every-bi-query-as-a-bounded-visible-job)); `drishti.bi.runs.file` names the file. Ready-made variants: `config/runs.examples/`.
+Every BI question as a bounded, visible job ([ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#287-bi-runs-every-bi-query-as-a-bounded-visible-job)); `drishti.analytics.runs.file` names the file. Ready-made variants: `config/runs.examples/`.
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `enabled` | boolean | `true` |  | server | Project Drishti · Any data. Any domain. One grammar. Copyright (c) 2026 Ashutosh Sinha &lt;ajsinha@gmail.com&gt;. All rights reserved. PROPRIETARY AND CONFIDENTIAL. This file is the confidential and proprietary property of Ashutosh Sinha. Unauthorised copying, use, modification, distribution or disclosure of this file, via any medium, is strictly prohibited except with the express prior written permission of the copyright holder. See the LICENSE file in the root of this repository for the full terms. BI runs (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job, section 15): every BI question as a bounded, visible job. The server reads this file at start (drishti.bi.runs.file in application.yaml); every key has its default, so a missing key or file means the value shown here. Ready-made variants are in config/runs.examples/. false: every question runs synchronously, with no Runs tab | restart |  | admin |
+| `enabled` | boolean | `true` |  | server | Project Drishti · Any data. Any domain. One grammar. Copyright (c) 2026 Ashutosh Sinha &lt;ajsinha@gmail.com&gt;. All rights reserved. PROPRIETARY AND CONFIDENTIAL. This file is the confidential and proprietary property of Ashutosh Sinha. Unauthorised copying, use, modification, distribution or disclosure of this file, via any medium, is strictly prohibited except with the express prior written permission of the copyright holder. See the LICENSE file in the root of this repository for the full terms. BI runs (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job, section 15): every BI question as a bounded, visible job. The server reads this file at start (drishti.analytics.runs.file in application.yaml); every key has its default, so a missing key or file means the value shown here. Ready-made variants are in config/runs.examples/. false: every question runs synchronously, with no Runs tab | restart |  | admin |
 | `workers` | integer | `2` |  | server | runs executing at once on this node | restart |  | expert |
 | `engines` | map | `{}` |  | server | external engines (groundwork for a later release): athena: {...}, trino: {...}, spark: {...} | restart |  | admin |
 | `workspace-visibility` | string | `owner-and-shared` |  | server | owner-and-shared \| members (members see others' run rows, never results) | restart |  | admin |
@@ -5924,61 +5869,12 @@ The site's brand for pages built with the Drishti UI kit (`drishti.ui-kit.dir`).
 
 One YAML per provider in `config/ai/` and per MCP server in `config/mcp/`, for the server (`drishti.ai.dir`, `drishti.mcp.dir`) and the console (`ai.dir`, `mcp.dir`); the folders are looked at every few seconds, so a changed file needs no restart. Every key a shipped example (`*.yaml.example`) uses ([ADMIN_GUIDE.md › Model providers](../guides/ADMIN_GUIDE.md#271-model-providers), [ADMIN_GUIDE.md › The MCP client](../guides/ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy)).
 
-#### A provider file: `config/ai/<name>.yaml`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `type` | string | `anthropic` |  | server and console | Copy to config/ai/anthropic.yaml. The Anthropic Messages API. | live |  | admin |
-| `base-url` | string | `https://llm.example.bank/v1` |  | server and console | the service's OpenAI-compatible root (chat goes to &lt;base-url&gt;/chat/completions) | live |  | admin |
-| `api-key` | string | none | `ASK_LLM_API_KEY` | server and console | the key is read from the environment only; a literal key is refused and never printed (secret) | live |  | admin |
-| `anthropic-version` | string | `"2023-06-01"` |  | server and console | the anthropic-version header sent with every call | live |  | admin |
-| `timeout` | duration | `60s` |  | server and console | an endpoint that does not answer in this time is reported as a timeout | live |  | expert |
-| `default-model` | string | `ask` |  | server and console | what Ask uses when it names none | live |  | admin |
-| `models` | list | empty |  | server and console | live-models: true # list what the server serves (GET /models); on by default for the keyless presets the server's own models are not in the catalogue | live |  | admin |
-| `models[].name` | string | `ask` |  | server and console | the logical name (bank/ask); streaming is off, the whole answer comes back | live |  | admin |
-| `models[].id` | string | `claude-sonnet-4-5` |  | server and console | the provider's model id | live |  | admin |
-| `models[].max-tokens` | integer | `400` |  | server and console | the longest answer asked of the model unless a feature asks less | live |  | admin |
-| `models[].capabilities` | list | `[chat, tool-calls]` |  | server and console | Ask needs tool-calls: it asks the model to call Drishti's tools | live |  | admin |
-| `enabled` | boolean | `false` |  | server and console | false: the file is read but the provider stays off | live |  | admin |
-| `retries` | integer | `1` |  | server and console | extra tries for HTTP 429, 5xx and network failures | live |  | admin |
-| `live-models` | boolean | `false` |  | server and console | false: use only the models listed here | live |  | admin |
-| `models[].cost-per-1k-input` | number | `0.0` |  | server and console | prices in your unit; the daily cost cap counts with them (0 = free, never capped) | live |  | admin |
-| `models[].cost-per-1k-output` | number | `0.0006` |  | server and console | price per 1,000 output tokens | live |  | admin |
-| `api-style` | string | `v1` |  | server and console | v1: /openai/v1/...; deployments: /openai/deployments/&lt;name&gt;/...?api-version= | live |  | admin |
-| `auth` | string | `api_key` |  | server and console | api-version: 2024-10-21 # for api-style: deployments api\_key \| bearer \| entra | live |  | admin |
-| `deployments.<model>` | string | `my-gpt4o-deployment` |  | server and console | model id: deployment name; each is also a model of this provider | live |  | admin |
-| `region` | string | `us-east-1` |  | server and console | also AWS\_REGION / AWS\_DEFAULT\_REGION | live |  | admin |
-| `models[].kind` | string | `embedding` |  | server and console | chat (the default) or embedding | live |  | admin |
-| `mock.latency-ms` | integer | `0` |  | server and console | reply: "a fixed answer" # omit to echo the last user message simulated delay | live |  | expert |
-| `mock.dimensions` | integer | `8` |  | server and console | fail: "simulated outage" # every call fails with this message fail-every: 5 # every 5th call fails embedding vector size | live |  | admin |
-| `mock.rules` | list | empty |  | server and console | the first rule whose regex is found in the last user message applies | live |  | admin |
-| `completions-path` | string | `/v1/chat/completions` |  | server and console | Azure: /openai/deployments/&lt;name&gt;/chat/completions?api-version=... | live |  | admin |
-| `models[].temperature` | number | `0.2` |  | server and console | the sampling temperature features get unless they ask otherwise | live |  | admin |
-
-#### An MCP server file: `config/mcp/<name>.yaml`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `transport` | string | `mock` |  | server and console | Copy to config/mcp/mock.yaml: an in-process MCP server with scripted tools, resources and prompts. No network. | live |  | admin |
-| `mock.tools` | list | empty |  | server and console | the scripted tools | live |  | admin |
-| `mock.tools[].name` | string | `add` |  | server and console | the tool's name | live |  | admin |
-| `mock.tools[].description` | string | `Adds two numbers` |  | server and console | what the tool says it does | live |  | admin |
-| `mock.tools[].reply` | string | `"sum of ${a} and ${b}"` |  | server and console | ${arg} is replaced by the call's argument; omit to echo the arguments | live |  | admin |
-| `mock.tools[].error` | boolean | `true` |  | server and console | the result is flagged as an error | live |  | admin |
-| `mock.resources` | list | empty |  | server and console | the scripted resources, {uri, text} each | live |  | admin |
-| `mock.prompts` | list | empty |  | server and console | the scripted prompts, {name, description} each | live |  | admin |
-| `url` | string | `http://localhost:3002/mcp` |  | server and console | SAJHA's server.port; behind TLS use https:// (and tls.\* below) | live |  | admin |
-| `timeout` | duration | `30s` |  | server and console | the longest one call may take | live |  | expert |
-| `headers.<header>` | string | none | `SAJHA_API_KEY` | server and console | a SAJHA API key (Admin &gt; API keys); or Authorization: Bearer ${SAJHA\_TOKEN} | live |  | admin |
-| `allowed-tools` | list | empty |  | server and console | empty = every tool the key can see (SAJHA lists ~500); list the few Drishti may use | live |  | admin |
-
 ### Environment variable index
 
 Every environment variable a source names (`${NAME:default}`) or the code reads, and what it sets. Any server key can also be set by Spring's relaxed name (`DRISHTI_HISTORY_MAXDAYS` is `drishti.history.max-days`) and any console key by `DRISHTI_CONSOLE__SECTION__KEY` ([Two kinds of environment variable](#two-kinds-of-environment-variable)).
 
 | Variable | Sets | Default | Read by | Meaning |
 |---|---|---|---|---|
-| `ASK_LLM_API_KEY` | `api-key` (AI) | none | AI | the key is read from the environment only; a literal key is refused and never printed |
 | `DRISHTI_ABOUT_DIR` | pack generators | none | tools | Where the pack generators write the About files |
 | `DRISHTI_ABOUT_PREFETCH` | `ui.about_prefetch` | `true` | console | About this page: fetch the page's explanation once the page is idle, so labels with a glossary entry are underlined before the drawer opens. Costs the server one explain (a re-run of the view, cached for drishti.explain.cache-ttl) per page view; set false on a busy installation and the labels are underlined when the drawer is first opened. |
 | `DRISHTI_ACCESS_DIR` | `drishti.access.dir` | `<site>/access` | server | licence.yaml (none: the development licence, every module), lenses.yaml, roles.yaml, assignments.yaml; none is needed |
@@ -5994,6 +5890,8 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_ALERTS_ENABLED` | `drishti.metrics.alerts.enabled` | `true` | server | evaluate the platform alert rules (Admin -&gt; Health; the alert engine lists them: Alerts, GET /api/v1/admin/alerts) |
 | `DRISHTI_ALERTS_FILE` | `drishti.metrics.alerts.file` | `<config>/alerts/platform-alerts.yaml` | server | the rules: metric, threshold, how long, severity (a missing file: no rules, and Health says so) |
 | `DRISHTI_ALLOW_INSECURE_TLS` | tls.insecure-trust-all | none | server | Must be true for a connector to run with tls.insecure-trust-all: true (development only) |
+| `DRISHTI_ANALYTICS_NODE` | `drishti.analytics.exec.node` | empty | server | this Java node's name when several serve the site (blank: one node) |
+| `DRISHTI_ANALYTICS_RUNS_FILE` | `drishti.analytics.runs.file` | `<config>/runs/runs.yaml` | server | BI runs (docs/architecture/ARCHITECTURE.md §28); ready-made in config/runs.examples/ |
 | `DRISHTI_API_DOCS` | `springdoc.api-docs.enabled`, `springdoc.swagger-ui.enabled` | `true` | server | set explicitly, so a start does not warn that they are on by default |
 | `DRISHTI_API_DOCS_DIR` | `help.api_docs_dir` | `web/apidocs` | console | Help -&gt; Developer (IMPLEMENTATION\_PLAN row 2g): the Java and Python API references tools/api\_docs.py build writes here, one folder per version (generated at build time, never committed); relative to the console folder. Missing: the page says how to build them. |
 | `DRISHTI_API_HOME` | the drishti-api checkout | `the drishti-api folder next to this repository` | tools | The checkout of drishti-api (the engine API and the Python client) that the tools and the document guards read (tools/api\_home.py) |
@@ -6011,16 +5909,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_BACKEND_DISCOVER` | `backend.discover` | `true` | console | pull the cluster's member list from the server in use, and keep it (&lt;console data dir&gt;/net/servers.json) |
 | `DRISHTI_BENCH_SCHEMA` | the data schema of the pivot benchmark | `workplan` | tools | The schema tools/bench/pivot\_bench.py generates and queries: a name (tools/bench/schemas/, else DRISHTI\_APP\_HOME's tools/bench/schemas/) or a file; the --schema option wins |
 | `DRISHTI_BINDINGS_FILE` | `drishti.bindings.file` | empty | server | where config/bindings.yaml is; empty: bindings.yaml beside the connectors' folder |
-| `DRISHTI_BI_BOARD_ROTATE_SECONDS` | `bi.board.rotate_seconds` | `30` | console | a board in kiosk mode turns to its next page after this long, unless the board sets rotate:; 3 to 3600 |
-| `DRISHTI_BI_DIR` | `drishti.bi.dir` | `<site>/bi` | server | Rupaka files: reports/, boards/, themes/, notebooks/, python/ (config/bi/README.md); never inside a pack |
-| `DRISHTI_BI_ENABLED` | `bi.enabled` | `true` | console | false: no BI top-bar menu, no /bi pages (the server's drishti.bi.enabled is separate) |
-| `DRISHTI_BI_LIVE_MIN_INTERVAL_MS` | `bi.live.min_interval_ms` | `250` | console | a report redraws its live visuals at most this often (a burst of ticks becomes one redraw); 100 to 5000 |
-| `DRISHTI_BI_LIVE_STALE_SECONDS` | `bi.live.stale_seconds` | `30` | console | no tick or status from the server for this long: the report says "Stale"; 5 to 600 |
-| `DRISHTI_BI_NODE` | `drishti.bi.exec.node` | empty | server | this Java node's name when several serve the site (blank: one node) |
-| `DRISHTI_BI_NOTEBOOK_MAX_ROWS` | `bi.notebook.max_rows` | `10000` | console | most rows of an extract (the reader's rows, cut here); 10 to 100000 |
-| `DRISHTI_BI_RUNS_FILE` | `drishti.bi.runs.file` | `<config>/runs/runs.yaml` | server | BI runs (docs/architecture/ARCHITECTURE.md §28); ready-made in config/runs.examples/ |
-| `DRISHTI_BI_STORE` | `drishti.bi.query.store-dir` | `<data>/bi-store` | server | the BI store: typed Parquet layers (columns, rollups) written here; never under the repository |
-| `DRISHTI_BI_TRANSFORM_PREVIEW_ROWS` | `bi.transform.preview_rows` | `1000` | console | rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000 |
 | `DRISHTI_BROWSER_TEST_TIMEOUT_S` | the per-test time limit of a browser test | `120` | tools | Seconds one browser test body may run before it fails with a stack dump (tools/testlimits.py); a slower test carries @pytest.mark.slow\_test with a reason; 0 = off; no effect on Windows |
 | `DRISHTI_BUSINESS_TODAY` | `drishti.business-date.today` | empty | server | a fixed today (yyyy-MM-dd) for data that ends on a known date (a frozen demo, the test lake); blank: the newest date the data holds, never later than the clock's today |
 | `DRISHTI_CACHE_ROOT` | trading-stream cache root | `<data>/cache` | packs | Disk cache root (one folder per connector) |
@@ -6139,6 +6027,8 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_IDENTITY_DB_USER` | `drishti.identity.database-user` | empty | server | the identity database's user (PostgreSQL) |
 | `DRISHTI_IDENTITY_SCHEMA_VERIFY_ONLY` | `drishti.identity.schema-verify-only` | `false` | server | true: the start only compares the identity database with this release's schema file and changes nothing; any difference refuses the start, naming each with the statements for the database administrator. false: the start applies the file and adds missing columns. Production: true, and false is refused. |
 | `DRISHTI_INDEX_DIR` | `drishti.index.dir` | empty | server | Where the connectors' multi-day type-ahead index keeps closed days as block-compressed segment files (one subfolder per connector). Blank: &lt;data dir&gt;/index. Size is capped per connector by its index.max-disk; a day that rolls out of the window, is evicted by the cap or is rebuilt gives its disk back at once. |
+| `DRISHTI_ITEMS_DIR` | `drishti.items.dir` | `<site>/bi` | server | Rupaka files: reports/, boards/, themes/, notebooks/, python/ (config/bi/README.md); never inside a pack |
+| `DRISHTI_ITEMS_STORE` | `drishti.analytics.query.store-dir` | `<data>/bi-store` | server | the BI store: typed Parquet layers (columns, rollups) written here; never under the repository |
 | `DRISHTI_JAVA` | the Java the SDK harness runs | `(none)` | tools | The java executable the SDK harness starts its server with (tools/sdk\_harness.py); unset: the one lookup of the tools (JAVA\_HOME, the PATH) |
 | `DRISHTI_JAVA_HOME` | the JDK every tool runs | `(none)` | tools | The JDK folder every Drishti tool and launcher runs Java from, before JAVA\_HOME and the PATH (--java, --java-home and the settings key drishti.java.home come first: drishti.java.home is the JDK the Python tools run Java from (lake demo, lake build --engine java, start); the server in the IDE uses the project's JDK); older than 21 is refused (tools/javacmd.py find\_java) |
 | `DRISHTI_JDBC_ENABLED` | `drishti.sources.plugins.jdbc.enabled` | `false` | server | run the jdbc source as itself (one instance) |
@@ -6246,6 +6136,11 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_RESOLVED_CACHE` | the resolver answers' cache folder | `<data>/tmp/resolved` | tools | Where tools/resolved.py keeps the Java resolver's answers, by a key of their inputs; the console and tools tests and the drill set it to their own temporary folder, so a test run or a drill writes nothing under data/ |
 | `DRISHTI_REST_ENABLED` | `drishti.sources.plugins.rest.enabled` | `false` | server | run the rest source as itself (one instance) |
 | `DRISHTI_REST_URL` | `drishti.sources.plugins.rest.settings.base-url` | `http://localhost:9000/api` | server | the REST service's base URL |
+| `DRISHTI_RUPAKA_BOARD_ROTATE_SECONDS` | `rupaka.board.rotate_seconds` | `30` | console | a board in kiosk mode turns to its next page after this long, unless the board sets rotate:; 3 to 3600 |
+| `DRISHTI_RUPAKA_LIVE_MIN_INTERVAL_MS` | `rupaka.live.min_interval_ms` | `250` | console | a report redraws its live visuals at most this often (a burst of ticks becomes one redraw); 100 to 5000 |
+| `DRISHTI_RUPAKA_LIVE_STALE_SECONDS` | `rupaka.live.stale_seconds` | `30` | console | no tick or status from the server for this long: the report says "Stale"; 5 to 600 |
+| `DRISHTI_RUPAKA_NOTEBOOK_MAX_ROWS` | `rupaka.notebook.max_rows` | `10000` | console | most rows of an extract (the reader's rows, cut here); 10 to 100000 |
+| `DRISHTI_RUPAKA_TRANSFORM_PREVIEW_ROWS` | `rupaka.transform.preview_rows` | `1000` | console | rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000 |
 | `DRISHTI_S3_ENABLED` | `drishti.sources.plugins.s3.enabled` | `false` | server | run the s3 source as itself |
 | `DRISHTI_SECURE_COOKIE` | `auth.secure_cookie` | `true` | console | mark cookies Secure (false only for plain-HTTP development with sign-in on) |
 | `DRISHTI_SECURITY_ENABLED` | `drishti.security.enabled` | `false` | server | Off for local development. Production: enabled: true and DRISHTI\_TOKEN\_SECRET (&gt;= 32 bytes, shared with the console). |
@@ -6330,7 +6225,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `LAKE_LAKES_DIR` | lake.lakes.dir | `<config>/lakes` | server | The lake folder: one config/lakes/&lt;lake&gt;.yaml per lake, read by the server, the loader, the data inbox and the tools (docs/guides/DATA\_LAKE\_GUIDE.md) |
 | `LAKE_LAKES_FILES` | lake.lakes.files | `(none)` | server | Further lake files or folders, comma separated, read after the lake folder (lake.lakes.dir) in the order given: a module's own lake file is named here (Drishti Lake 0.9.4). A lake defined in two files is refused naming both paths; a lake defined by a listed file is the truth and read-only to the product (the data inbox and lakes add-entry leave it alone) |
 | `LAKE_PARQUET_ROW_GROUP_MB` | lake writer | none | tools | Row-group size of the Java lake writer, in MB |
-| `SAJHA_API_KEY` | `headers.<header>` (AI) | none | AI | a SAJHA API key (Admin &gt; API keys); or Authorization: Bearer ${SAJHA\_TOKEN} |
 | `SPRING_PROFILES_ACTIVE` | spring.profiles.active | none | server | A profile of your own (application-&lt;profile&gt;.yaml); the stores are chosen by connector files, not by a profile |
 
 <!-- generated: settings end -->

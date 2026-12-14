@@ -70,8 +70,8 @@ class S3Suite:
         cls.ep.bucket(BUCKET)
         cls.writes = s3sim.probe(cls.ep, BUCKET)
         print(cls.writes.report())
-        cls._env = {k: os.environ.get(k) for k in ("DRISHTI_BI_STORE", "DRISHTI_DELTA_ROOT")}
-        os.environ["DRISHTI_BI_STORE"] = str(cls.root / "bi-store")         # never the repository's data/
+        cls._env = {k: os.environ.get(k) for k in ("DRISHTI_ITEMS_STORE", "DRISHTI_DELTA_ROOT")}
+        os.environ["DRISHTI_ITEMS_STORE"] = str(cls.root / "bi-store")         # never the repository's data/
         os.environ["DRISHTI_DELTA_ROOT"] = str(cls.root / "served")
 
     @classmethod

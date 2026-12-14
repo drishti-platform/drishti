@@ -1081,6 +1081,11 @@ def cmd_docs_shots(a, extra) -> int:
     return subprocess.run(cmd, cwd=ROOT).returncode
 
 
+def cmd_settings_rename(a, extra) -> int:
+    """settings rename <file> [--write]: a settings file with the old BI names renamed (tools/bi_names/settings_rename.py)."""
+    return load_module("settings_rename", "bi_names/settings_rename.py").run(a.file, a.write)
+
+
 def cmd_docs_generate(a, extra) -> int:
     """docs generate [--check]: every documentation generator in order (tools/docs/generate.py)."""
     return load_module("docs_generate", "docs/generate.py").run(a.check, a.only)

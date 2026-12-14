@@ -47,7 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
  * profiles, and what its step-by-step run starts from. {@code POST /api/v1/bi/python/input} with {@code {input, limit?, asOf?}}, where {@code input} is either
  * form a Python dataset's {@code source.inputs} takes (a model query, or a pack kind read through a connector); answers the rows as Arrow
  * ({@code ?format=arrow}, with {@code X-Bi-Rows}, {@code X-Bi-Masked}, {@code X-Bi-Model}) or JSON. The rows are cut to {@code limit} (default 1,000) and never
- * more than {@code drishti.bi.transform.max-input-rows}; they are the caller's: the kind's entitlements, their row rules and masks apply, as in a run.
+ * more than {@code drishti.analytics.transform.max-input-rows}; they are the caller's: the kind's entitlements, their row rules and masks apply, as in a run.
  */
 @RestController
 @RequestMapping("/api/v1/bi/python")

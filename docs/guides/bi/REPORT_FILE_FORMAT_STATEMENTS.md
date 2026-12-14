@@ -167,7 +167,7 @@ with its fourth measure as the size.
 ![A funnel](../img/bi-visuals/report-funnel.png) ![A bubble chart](../img/bi-visuals/report-bubble.png)
 
 **Histogram.** `wells: { axis: [economies.NAME], values: [GDP per capita (USD)] }, format: { bins: 12 }`: the engine is asked for the measure of every member
-of `axis` (up to `drishti.bi.report.distribution-rows`, 20,000), as the reader, and the **server** bins it into equal-width bands (2 to 100);
+of `axis` (up to `drishti.rupaka.report.distribution-rows`, 20,000), as the reader, and the **server** bins it into equal-width bands (2 to 100);
 the answer is `bin`, `count`, `from`, `to`, so the screen, an export and a subscription show the same bars. **Box plot.**
 `wells: { axis: [economies.REGION_NAME], details: [economies.NAME], values: [GDP per capita (USD)] }`: quartiles by linear interpolation, whiskers at the lowest and highest
 value within 1.5 interquartile ranges, the members beyond them as outliers (at most 25 listed).
@@ -241,7 +241,7 @@ Every total and subtotal of a matrix, and the total row of a table with `format:
 ([BI_GUIDE.md section 22](PIVOT.md#22-bi-on-the-pivot-engine)) over the model's rows as the reader may see them, each level from the rows
 of its own group, in one statement; the page adds nothing up. A measure that reads beyond its group's rows (time intelligence, running,
 context, Python) has no total. The answer carries them as `totals` (one entry per level: `by`, the measures, the rows); a level the engine
-refuses, or a measure masked for the reader, stays `–` with its reason in the cell's title. The cap is `drishti.bi.report.totals-max-rows`
+refuses, or a measure masked for the reader, stays `–` with its reason in the cell's title. The cap is `drishti.rupaka.report.totals-max-rows`
 (2,000 rows a level).
 
 ![A matrix with true totals](../img/bi-visuals/report-matrix.png)
@@ -352,7 +352,7 @@ drill-down path. It runs it **as the person looking**. A finished answer is shar
 | fields | the `axis`, `legend` (and `rows`, `columns`, `details`) wells in order; a table's `columns` that are not measures |
 | measures | the `values`, `secondary`, `target`, `x`, `y`, `size` wells |
 | order | a date axis in date order; else the first measure, largest first; a table, matrix, heatmap or slicer has the engine's order (never on a masked column); `sort` overrides |
-| rows | `limit`, else the chart, table or slicer default (`drishti.bi.report.chart-rows`, 500; `table-rows`, 1,000; `slicer-values`, 1,000) |
+| rows | `limit`, else the chart, table or slicer default (`drishti.rupaka.report.chart-rows`, 500; `table-rows`, 1,000; `slicer-values`, 1,000) |
 | dates | section 7 |
 | selections | a selected mark on another visual filters this one; with highlight on, a chart asks twice (the whole and the highlighted part); `interacts: false` and slicers are not touched |
 | drill-down | the first axis field moves down the hierarchy one level per value clicked, and those values become filters (past the last level: `DRS-9035`) |
@@ -378,7 +378,7 @@ tests:
 
 **As a chosen role.** Check offers **Run the tests as** *yourself* or a role you hold (a `bi-steward` may choose any): the figure a test finds
 is the figure a reader with that role's rules and masks sees. A role you do not hold, a figure masked for the role, or an answer of several
-rows without `row` is `error`, never a figure. `drishti.bi.governance.refuse-failing-tests` (on) turns the publish gate off; a test that cannot
+rows without `row` is `error`, never a figure. `drishti.items.governance.refuse-failing-tests` (on) turns the publish gate off; a test that cannot
 run counts as failing at publish. Exports and subscriptions do not run tests.
 
 ```text

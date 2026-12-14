@@ -526,7 +526,7 @@ class DemoLake:
 
     # ---- the server's BI store ---------------------------------------------------------------------------------------------------------
     def bi_store(self) -> pathlib.Path:
-        return pathlib.Path(os.environ.get("DRISHTI_BI_STORE") or (self.data / "bi-store"))
+        return pathlib.Path(os.environ.get("DRISHTI_ITEMS_STORE") or (self.data / "bi-store"))
 
     def write_stamp(self, stamp: pathlib.Path) -> None:
         stamp.parent.mkdir(parents=True, exist_ok=True)

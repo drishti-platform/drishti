@@ -38,8 +38,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
 # Each pytest-xdist worker collects every test file first, so the first file's setdefault of the ports wins on every worker:
 # without an offset two workers would start (or reuse) one server on the same ports. gw0 keeps the ports, gw1 adds 100, …
-SERVER_PORT = worker_port(int(os.environ.get("DRISHTI_BI_SERVER_PORT", 18983)))
-CONSOLE_PORT = worker_port(int(os.environ.get("DRISHTI_BI_CONSOLE_PORT", 17983)))
+SERVER_PORT = worker_port(int(os.environ.get("DRISHTI_RUPAKA_SERVER_PORT", 18983)))
+CONSOLE_PORT = worker_port(int(os.environ.get("DRISHTI_RUPAKA_CONSOLE_PORT", 17983)))
 SERVER = f"http://127.0.0.1:{SERVER_PORT}"
 CONSOLE_URL = f"http://127.0.0.1:{CONSOLE_PORT}"
 SECRET = "bi-scratch-secret-0123456789abcdef0123"
@@ -182,7 +182,7 @@ class Stack:
         import lane_profile
         lane_profile.fixture_content(work / "config", report=False)                  # publishing checks a report can be drawn: the model it names must exist (the lane fixture's)
         env = clean_env(DRISHTI_PACKS=",".join(PACKS), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
-                   DRISHTI_BI_DIR=str(work / "config" / "bi"))
+                   DRISHTI_ITEMS_DIR=str(work / "config" / "bi"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work,
                                                 env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
         wait_ready(SERVER, proc=self.procs["server"])

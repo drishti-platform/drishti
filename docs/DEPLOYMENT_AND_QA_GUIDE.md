@@ -2056,7 +2056,7 @@ $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin
 {'version': '2.5.0', 'uptimeSeconds': 7, 'java': '21.0.12.1', 'heapUsedMb': 866, 'heapMaxMb': 2048, 'threads': 64, 'cpus': 24}
 ```
 
-You should see `heapMaxMb` at `2048`. How big? Give the server a heap of **8 GB or more** when it serves a big lake or many live streams ([OPERATIONS_GUIDE.md section 11](guides/OPERATIONS_GUIDE.md#7-data-stores-lakes-and-feeds)); leave the machine memory for the BI engine (`drishti.bi.query.memory-limit`, 768 MB by default, and its threads), and watch **Heap high** in monitoring: `sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"}) > 0.9` for ten minutes means raise it or lower a cache.
+You should see `heapMaxMb` at `2048`. How big? Give the server a heap of **8 GB or more** when it serves a big lake or many live streams ([OPERATIONS_GUIDE.md section 11](guides/OPERATIONS_GUIDE.md#7-data-stores-lakes-and-feeds)); leave the machine memory for the BI engine (`drishti.analytics.query.memory-limit`, 768 MB by default, and its threads), and watch **Heap high** in monitoring: `sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"}) > 0.9` for ten minutes means raise it or lower a cache.
 Every cache has a bound you can set; **Admin → Caches** lists them with their statistics and a purge button. Its first row is the
 **memory budget**: the Delta connectors share caches sized from the heap (half of it in all) unless a connector sets its own, and the row
 shows each shared cache against its cap. The same list and purge from the terminal: `drishti.py server caches [purge NAME|all]`.

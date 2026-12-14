@@ -43,8 +43,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
 # Each pytest-xdist worker collects every test file first, so the first file's setdefault of the ports wins on every worker:
 # without an offset two workers would start (or reuse) one server on the same ports. gw0 keeps the ports, gw1 adds 100, …
-SERVER_PORT = worker_port(int(os.environ.get("DRISHTI_BI_GOV_SERVER_PORT", 18992)))
-CONSOLE_PORT = worker_port(int(os.environ.get("DRISHTI_BI_GOV_CONSOLE_PORT", 17992)))
+SERVER_PORT = worker_port(int(os.environ.get("DRISHTI_RUPAKA_GOV_SERVER_PORT", 18992)))
+CONSOLE_PORT = worker_port(int(os.environ.get("DRISHTI_RUPAKA_GOV_CONSOLE_PORT", 17992)))
 SERVER = f"http://127.0.0.1:{SERVER_PORT}"
 CONSOLE_URL = f"http://127.0.0.1:{CONSOLE_PORT}"
 SECRET = "bi-gov-scratch-secret-0123456789abcdef01"
@@ -186,9 +186,9 @@ class Stack:
         (work / "config" / "connectors" / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"))
         (work / "config" / "connectors" / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=lake / "risk"))          # the valuations the model reads
         env = clean_env(DRISHTI_PACKS=",".join(PACKS), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
-                   DRISHTI_BI_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
+                   DRISHTI_ITEMS_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
-                                                 f"--drishti.bi.query.store-dir={self.tmp / 'store'}"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
+                                                 f"--drishti.analytics.query.store-dir={self.tmp / 'store'}"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
         wait_ready(SERVER, proc=self.procs["server"])
         self.ids = seed(self.tmp / "migrate")
         cenv = clean_env(DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",

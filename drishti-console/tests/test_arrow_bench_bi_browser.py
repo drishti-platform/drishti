@@ -94,7 +94,7 @@ def stack(tmp_path_factory):
     orig = bi_report_stack.write_lake
     bi_report_stack.write_lake = lambda root: realistic_lake(root)
     s = BenchStack(tmp_path_factory.mktemp("arrowbench"))
-    s.server_args = ["--drishti.bi.query.json-max-rows=100000"]
+    s.server_args = ["--drishti.analytics.query.json-max-rows=100000"]
     try:
         s.start()
     except FileNotFoundError as e:

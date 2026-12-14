@@ -20,8 +20,8 @@ import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Execution, connectors and scale, {@code drishti.bi.exec.*} (wave B, docs/architecture/ARCHITECTURE.md §28 sections 6.3, 6.5, 6.6 and 6.7;
- * docs/admin/CONFIGURATION.md). The server's slots and a person's share are {@code drishti.bi.query.max-concurrent} and {@code max-concurrent-per-user}.
+ * Execution, connectors and scale, {@code drishti.analytics.exec.*} (wave B, docs/architecture/ARCHITECTURE.md §28 sections 6.3, 6.5, 6.6 and 6.7;
+ * docs/admin/CONFIGURATION.md). The server's slots and a person's share are {@code drishti.analytics.query.max-concurrent} and {@code max-concurrent-per-user}.
  *
  * @param perModelShare the share of the slots one model may hold at once, 0 to 1
  * @param queue how long a source fragment waits for its connector's pool before {@code DRS-9025}
@@ -38,7 +38,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param standingShare the most of the slots standing-query maintenance holds at once (0.25)
  * @param fragmentsShare the most of a connector's {@code max-fragments} the layer builds of background runs hold (0.5)
  */
-@ConfigurationProperties("drishti.bi.exec")
+@ConfigurationProperties("drishti.analytics.exec")
 public record ExecProperties(Double perModelShare, Duration queue, Duration interactive, Duration background, Long maxEstimatedRows, Integer maxFragments,
         Integer breakerFailures, Duration breakerOpen, Map<String, Map<String, Object>> connectors, String node, Map<String, String> nodes,
         Double backgroundShare, Double standingShare, Double fragmentsShare) {

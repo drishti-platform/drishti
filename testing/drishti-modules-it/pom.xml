@@ -114,7 +114,7 @@
             <drishti.governance.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/governance</drishti.governance.dir>
             <DRISHTI_CACHE_ROOT>${project.build.directory}/test-run/fork${surefire.forkNumber}/cache</DRISHTI_CACHE_ROOT>
             <drishti.sources.connectors-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/connectors</drishti.sources.connectors-dir>
-            <drishti.bi.governance.imports-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/bi-imports</drishti.bi.governance.imports-dir>
+            <drishti.items.governance.imports-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/bi-imports</drishti.items.governance.imports-dir>
           <!-- G14: the server jar of this reactor and the packages it is started on -->
             <!-- the helpers of drishti-server's test jar find their resources (sutra-next-data, bi/samples) under the module root: drishti-server's -->
             <lake.module.root>${project.basedir}/../../kernel/drishti-server</lake.module.root>

@@ -55,11 +55,11 @@ def setUpModule():
     server's lake (DRISHTI_DELTA_ROOT is set per test), except where a test says otherwise."""
     global _STORE
     _STORE = tempfile.TemporaryDirectory()
-    os.environ["DRISHTI_BI_STORE"] = _STORE.name
+    os.environ["DRISHTI_ITEMS_STORE"] = _STORE.name
 
 
 def tearDownModule():
-    os.environ.pop("DRISHTI_BI_STORE", None)
+    os.environ.pop("DRISHTI_ITEMS_STORE", None)
     os.environ.pop("DRISHTI_DELTA_ROOT", None)
     _STORE.cleanup()
 
@@ -394,7 +394,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(sorted(b["businessDate"] for _, b, _ in got), DATES)
         self.assertTrue(all(p == "/api/v1/packs/synth-book/loads" and t == "Bearer drk_secret" for p, _, t in got))
         self.assertNotIn("drk_secret", json.dumps(s))
-        stamp = Path(os.environ["DRISHTI_BI_STORE"]) / "lake-rebuilt.json"
+        stamp = Path(os.environ["DRISHTI_ITEMS_STORE"]) / "lake-rebuilt.json"
         stamp.unlink(missing_ok=True)
         self.assertNotIn("stamp", s)                            # the server was told: no stamp
         code, s = build.run(self.base(signal="http://127.0.0.1:9", pack_name="synth-book"), quiet)
@@ -403,7 +403,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(json.loads(stamp.read_text())["dates"], DATES)
 
     def test_without_a_signal_the_stamp_is_left_unless_asked_not_to(self):
-        stamp = Path(os.environ["DRISHTI_BI_STORE"]) / "lake-rebuilt.json"
+        stamp = Path(os.environ["DRISHTI_ITEMS_STORE"]) / "lake-rebuilt.json"
         stamp.unlink(missing_ok=True)
         code, s = build.run(self.base(no_stamp=True), quiet)
         self.assertEqual(code, 0, s.get("error"))

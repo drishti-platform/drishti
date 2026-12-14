@@ -195,7 +195,7 @@ public final class MqService {
 
     /**
      * Validates, compiles and runs a query as the bound reader, without writing the answer. {@code engineLimit}: a query without a {@code limit} keeps the
-     * engine's rule (refused over {@code drishti.bi.query.max-rows}, {@code DRS-9022}) instead of the language's default cut; the consumers that predate the
+     * engine's rule (refused over {@code drishti.analytics.query.max-rows}, {@code DRS-9022}) instead of the language's default cut; the consumers that predate the
      * language (a report visual, an extract, an alert) ask that way, so their answers are what they were.
      */
     /** A query validated, compiled and planned as the bound reader, before it runs: what a standing query's maintainer needs (wave B). */

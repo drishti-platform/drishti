@@ -99,7 +99,7 @@ console or in your browser**: SQL is the server's, Python the server's compute p
 #### 2.1 At a glance
 
 ```
- model ──(your identity)──▶ server: masks columns, applies your row rules ──▶ extract (at most bi.notebook.max_rows rows)
+ model ──(your identity)──▶ server: masks columns, applies your row rules ──▶ extract (at most rupaka.notebook.max_rows rows)
                                                                                     │
                     ┌──────────────────────────────────────┬────────────────────────┤
                   SQL cell                              Python cell              Profile
@@ -118,12 +118,12 @@ on the server applies the next time you run a cell.
 4. Press **Open the extract**.
 
 The line under the form tells you what you got: `60 rows, 8 columns.` and, when something is masked for you, `Masked for you: MTM.` The
-rows are the table's *own* rows (not grouped), cut to `bi.notebook.max_rows` (10,000); a cut says so (`60 rows of 4,000 (cut to the row
+rows are the table's *own* rows (not grouped), cut to `rupaka.notebook.max_rows` (10,000); a cut says so (`60 rows of 4,000 (cut to the row
 limit)`). Columns are named for the table's column (`DESK`, not `trade.DESK`); two columns of the same name keep their table
 (`trade_DESK`). The console's route can also open one report visual's data as the extract (`{report, page, visual, state}`).
 
 **More extracts.** *More extracts: join several models* (under the form) adds further extracts to the notebook, each a name, a model and
-fields, built for you by the server exactly as the first is (your row rules, your masks; at most `bi.notebook.max_extracts`, 6, besides
+fields, built for you by the server exactly as the first is (your row rules, your masks; at most `rupaka.notebook.max_extracts`, 6, besides
 the first). A Python cell reads one as `extract("name")`.
 
 ![The notebook's extracts: the first extract opened, and the second, exposure, under More extracts](../../tutorials/img/t14/13-analyse-extracts.jpg)
@@ -153,8 +153,8 @@ columns when there are any:
 ![A SQL cell: the statement above, Run (Drishti SQL, run by the server over the model), and three currencies with their Sum of MTM: EUR -75000, GBP 425000, USD -575000](../img/bi-languages/analyse-dsql-cell.jpg)
 
 The console sends the cell to `POST /bi/notebook/sql` (`{extract, sql}`), which asks the server's `POST /api/v1/bi/sql` with the model and
-the cell's row limit (`bi.notebook.sql_max_rows`, one more to say when it was cut); it never reads the SQL itself. One `SELECT` per cell;
-text over `bi.notebook.sql_max_chars` (20,000) is `DRS-9072`. *Run all* runs the cells in order. The same SQL runs from the terminal with
+the cell's row limit (`rupaka.notebook.sql_max_rows`, one more to say when it was cut); it never reads the SQL itself. One `SELECT` per cell;
+text over `rupaka.notebook.sql_max_chars` (20,000) is `DRS-9072`. *Run all* runs the cells in order. The same SQL runs from the terminal with
 `drishti.py bi sql` ([section 6](#6-on-the-command-line)).
 
 #### 2.4 Python cells
@@ -171,7 +171,7 @@ result = {"title": {"text": "Notional by desk"}, "xAxis": {"type": "category", "
 
 **Run** sends the cell to the server (`POST /bi/notebook/python`), which reads the extract and the other extracts **as you** and runs the
 cell on the compute pool `python` in its strict sandbox: no network, files held to its own folder, the cell's time and memory limits
-(`bi.notebook.cell_timeout_seconds`, `cell_memory_mb`), the pinned libraries only. The line above the output says where it ran, how long
+(`rupaka.notebook.cell_timeout_seconds`, `cell_memory_mb`), the pinned libraries only. The line above the output says where it ran, how long
 it took, how many rows it read and what was masked; what the cell printed shows first, then its `result`; a failure shows the error and,
 as an author, your own code's traceback. Where the server cannot run Python safely (compute off, a Windows server), *Run* is off and says
 why; you can still write, save and promote cells. Whoever opens the notebook later runs them over their own rows.
@@ -253,7 +253,7 @@ over the extract built for you. A cell cannot widen access, and a saved notebook
 
 #### 2.9 Notebook settings, errors and routes
 
-The console's `bi.notebook.*` settings ([CONFIGURATION.md › `bi.notebook`](../../admin/CONFIGURATION.md#binotebook)) set the most rows of an
+The console's `rupaka.notebook.*` settings ([CONFIGURATION.md › `bi.notebook`](../../admin/CONFIGURATION.md#binotebook)) set the most rows of an
 extract (`max_rows`, 10,000), its most columns (`max_fields`), a SQL cell's limits (`sql_max_rows`, `sql_max_chars`), a Python cell's
 limits (`cell_timeout_seconds`, `cell_memory_mb`, `cell_max_chars`), the most cells (`max_cells`) and the most further extracts
 (`max_extracts`).
@@ -358,9 +358,9 @@ The body of a `python` item is YAML:
 | `source` | yes | the code; up to 65,536 characters; it must define the entry function |
 | `entry` | no | the function's name: `compute` for a measure, `render` for a visual, `run` for a transform (a top-level function, or a method of a class `Transform`) |
 | `inputs` | measure, transform: yes | a measure: the columns the function reads, as the table names them (`pnl1d`, not `trade.pnl1d`); a transform: the **datasets** it reads, in the order its function receives their frames |
-| `packages` | no | what the source imports; each must be on the allow-list (`drishti.bi.report.python-packages`) **and pinned** in `config/compute/locks/python.lock` |
+| `packages` | no | what the source imports; each must be on the allow-list (`drishti.rupaka.report.python-packages`) **and pinned** in `config/compute/locks/python.lock` |
 | `target` | no | `server` (default). `browser` and `both` are read and run on the server's pool like `server` |
-| `timeout` | no | seconds, 1 to `drishti.bi.report.python-max-seconds` (60); default 10 |
+| `timeout` | no | seconds, 1 to `drishti.rupaka.report.python-max-seconds` (60); default 10 |
 | `memory` | no | megabytes the code may add to what Python needs to start, 32 to `python-max-memory-mb` (1024); default 256 |
 | `output` | visual | `echarts` (default), `vega-lite`, `drishti-chart` ([section 3.8](#38-vega-lite-and-drishti-chart-output)), `svg` or `png`; a measure's output is `number`, a transform's `frame` |
 | `params` | no | defaults the function reads from `params`; a visual of a report overrides them in `format.params` |
@@ -436,7 +436,7 @@ The **`python` visual** (designer, catalogue group *Python*; wells `columns` and
 | `format.run` | `auto` (default), `server` or `browser`: every value runs on the server's compute pool; with `auto` a server that cannot run Python safely answers `DRS-9074` and says why |
 
 The rows are the table's own rows (not grouped), under the page's slicers, filters and business date, at most
-`drishti.bi.report.python-rows` (10,000). The report **check** refuses a python visual with neither an item nor a Python measure, with a
+`drishti.rupaka.report.python-rows` (10,000). The report **check** refuses a python visual with neither an item nor a Python measure, with a
 values well that is not a Python measure, or without columns (`DRS-9032`). A python visual has no drill, selection, alert or *show the
 rows* buttons; an export of it is the table of rows handed to Python. In the designer its Format pane takes the item and the parameters;
 the canvas shows a placeholder, since Python runs when a report is opened, not while designing. The line under each visual says the server
@@ -580,7 +580,7 @@ that runs for the person looking. To be told when a Python measure crosses a lim
 judged for**, on the alert's schedule, after a load or by hand:
 
 1. the server builds **that person's rows** (their row rules and masks applied by the engine) for the measure's `inputs` and `by` columns,
-   up to `drishti.bi.report.python-rows`;
+   up to `drishti.rupaka.report.python-rows`;
 2. it hands the Python item and the rows to the compute pool `python`, which runs the item in the same strict sandbox;
 3. the item's number for each group comes back and is reduced to **one number**: for a dataset source the whole input is one group; for a
    visual source `reduce` (`first` by default; `sum`, `min`, `max`, `avg`, `last`, `count`) is applied to the groups.
@@ -635,7 +635,7 @@ source: |
 |---|---|
 | function | `run(*frames)`: one **pandas DataFrame** per input, in the order of `inputs`. A function that has a parameter named `params` receives the parameters (the manifest's `params` over the dataset's); or a class named `Transform` with a method `run(self, *frames)`, which finds the parameters in `self.params` |
 | frames | what the reader may see: each input is a model query asked **as the reader**, so row rules and masks are already applied and a masked column is null. Each column is named by the last part of its field or measure name (`counterparties.id` is `id`) |
-| returns | a DataFrame: no more than `drishti.bi.transform.max-rows` rows; column names of letters, digits and underscore; no duplicate names. Anything else is `DRS-9071` |
+| returns | a DataFrame: no more than `drishti.analytics.transform.max-rows` rows; column names of letters, digits and underscore; no duplicate names. Anything else is `DRS-9071` |
 | column types | typed from the frame: `int` is `integer`, `float` and decimals are `decimal`, `bool` is `boolean`, dates and timestamps are `date` and `timestamp`, everything else `string` |
 | `inputs` (manifest) | the names of the Python dataset's inputs, not columns: the dataset's `source.inputs` must name the same in the same order (`DRS-9075` otherwise) |
 | `target` | `server` only |
@@ -643,7 +643,7 @@ source: |
 **Who sees what.** The server asks each input as the reader and hands the answers to the pool, exactly as for a Python measure. The frame
 comes back as a Parquet file, is checked against the columns and types the dataset or table declares (its **contract**: a column
 missing, or `string` where `decimal` is declared, is `DRS-9075` in words), and the server keeps it for **that reader** and the version of
-the inputs (`drishti.bi.transform.cache-ttl`, `cache-entries`). The code never sees anything the reader may not; another reader gets their
+the inputs (`drishti.analytics.transform.cache-ttl`, `cache-entries`). The code never sees anything the reader may not; another reader gets their
 own run. Real output of the sample's first and second run (an author who may read every row):
 
 ```
@@ -662,7 +662,7 @@ Python dataset is written over it (the dataset wizard's source *A Python Transfo
 
 The sample is `modules/<domain>/bi/python/pnl-vs-exposure.python.yaml` with the Python dataset `desk-pnl-vs-exposure-py-result` and the
 model `desk-pnl-vs-exposure-py` over it ([the Notebook tutorial, step 8](#step-8--two-models-a-python-transform-and-a-join-in-the-notebook)).
-Settings: `drishti.bi.transform.*` in
+Settings: `drishti.analytics.transform.*` in
 [CONFIGURATION.md](../../admin/CONFIGURATION.md#drishtibitransform--python-transforms-and-composed-datasets).
 
 ### 5. Data prep: the Transform editor
@@ -705,7 +705,7 @@ dataset reaches the kind and the connector (`pack-kind`, `connector: prep-store`
 **One input as you.** `POST /api/v1/bi/python/input` with `{input, limit?, asOf?}` answers the rows of one input (either form) as the
 caller: Arrow with `?format=arrow` (headers `X-Bi-Rows`, `X-Bi-Masked`, `X-Bi-Model`, `X-Bi-As-Of`, the day the rows came from) or JSON
 `{model, kind, columns, rows, rowCount, masked, asOf}`; `limit` defaults to 1,000 and never exceeds
-`drishti.bi.transform.max-input-rows` (50,000). It needs the BI power. This is what the editor previews, and what
+`drishti.analytics.transform.max-input-rows` (50,000). It needs the BI power. This is what the editor previews, and what
 `drishti.py bi transform input` prints.
 
 #### 5.2 The editor
@@ -790,13 +790,13 @@ step-by-step run, so a snippet is correct out of the box.
 | Reshape | unpivot (columns to rows), pivot (rows to columns), group and total |
 | Dates | align to a business day (following, preceding, modified following; weekends and the holidays you list), tenor bucket (`<1Y`, `1-2Y`, ..., `30Y+`) |
 
-More snippets: a file of the same shape named by `bi.transform.snippets_file`
+More snippets: a file of the same shape named by `rupaka.transform.snippets_file`
 ([CONFIGURATION.md](../../admin/CONFIGURATION.md#prep-snippetsyaml-the-transform-editors-data-prep-snippets)).
 
 #### 5.4 The step-by-step run
 
 `POST /bi/transform/steps` (the console) passes the page's inputs and code to the server (`POST /api/v1/bi/python/steps`): each input is
-read **as you** ([section 5.1](#51-inputs-straight-from-a-connector), at most `bi.transform.preview_rows`, 1,000), then `run` runs **once**
+read **as you** ([section 5.1](#51-inputs-straight-from-a-connector), at most `rupaka.transform.preview_rows`, 1,000), then `run` runs **once**
 on the compute pool (its usual sandbox and limits) with a mark after each step. The steps are the statements after each
 `# step: <label>` comment of `run`'s body, or each top-level statement when there is none. After each step the worker describes the frame
 that step made (the last DataFrame it assigned, else `df`; after the last step, what `run` returned): its rows, columns and types, its first
@@ -874,7 +874,7 @@ the kernel holds come first; Python's own guards are the second line.
 | no processes, no loader | `subprocess`, `os.system`, `exec*`, `spawn*`, `fork` and loading with `ctypes` are refused |
 | CPU time and wall time | the item's `timeout`; past it the request is stopped: `DRS-9072` |
 | memory | what Python needs to start plus the item's `memory` MB (never more than the pool's): `DRS-9072` |
-| output | an answer at most 4 MB, a Transform's file at most `drishti.bi.transform.max-bytes`: `DRS-9072`; the input at most 256 MB |
+| output | an answer at most 4 MB, a Transform's file at most `drishti.analytics.transform.max-bytes`: `DRS-9072`; the input at most 256 MB |
 | pinned libraries | the packages an item may list are the allow-list that `config/compute/locks/python.lock` pins; while the pool's interpreter carries a different version of one, every run is refused, naming the package |
 | imports | the author's own `import` may name only the listed packages and a short list of safe standard-library modules (`math`, `statistics`, `json`, `datetime`, `re`, `collections`, `itertools`, `functools`, `typing`, `decimal`, `fractions`, `random`, ...); `exec`, `eval`, `compile` are not given |
 | the input is what the reader may see | the server reads the rows as the person running it (row rules and masks), and the function gets only the columns of `inputs` |
@@ -903,16 +903,16 @@ server and handed in as an input; the code itself never reaches a network.
 
 | Limit | Where it is set |
 |---|---|
-| rows handed to a python visual or measure | `drishti.bi.report.python-rows` (10,000) |
-| an item's time and memory | its manifest's `timeout` and `memory`, capped by `drishti.bi.report.python-max-seconds` (60) and `python-max-memory-mb` (1024) |
-| a Notebook extract, SQL cell and Python cell | `bi.notebook.*` ([section 2.9](#29-notebook-settings-errors-and-routes)) |
-| a Transform's rows, input rows, result size and cache | `drishti.bi.transform.*` (`max-rows`, `max-input-rows`, `max-bytes`, `cache-ttl`, `cache-entries`) |
-| the editor's preview rows, extra snippets | `bi.transform.*` (`preview_rows`, `snippets_file`) |
+| rows handed to a python visual or measure | `drishti.rupaka.report.python-rows` (10,000) |
+| an item's time and memory | its manifest's `timeout` and `memory`, capped by `drishti.rupaka.report.python-max-seconds` (60) and `python-max-memory-mb` (1024) |
+| a Notebook extract, SQL cell and Python cell | `rupaka.notebook.*` ([section 2.9](#29-notebook-settings-errors-and-routes)) |
+| a Transform's rows, input rows, result size and cache | `drishti.analytics.transform.*` (`max-rows`, `max-input-rows`, `max-bytes`, `cache-ttl`, `cache-entries`) |
+| the editor's preview rows, extra snippets | `rupaka.transform.*` (`preview_rows`, `snippets_file`) |
 | how many run at once | the pool's workers and queue ([section 9.2](#92-workers-memory-and-time)) |
 
 Every key, its default and its environment variable is in [CONFIGURATION.md](../../admin/CONFIGURATION.md):
-[`drishti.bi.report`](../../admin/CONFIGURATION.md#drishtibireport--reports-phase-3),
-[`drishti.bi.transform`](../../admin/CONFIGURATION.md#drishtibitransform--python-transforms-and-composed-datasets),
+[`drishti.rupaka.report`](../../admin/CONFIGURATION.md#drishtibireport--reports-phase-3),
+[`drishti.analytics.transform`](../../admin/CONFIGURATION.md#drishtibitransform--python-transforms-and-composed-datasets),
 [`bi.notebook`](../../admin/CONFIGURATION.md#binotebook), [`bi.transform`](../../admin/CONFIGURATION.md#bitransform) and
 [`compute`](../../admin/CONFIGURATION.md#compute-workers-configcomputecomputeyaml).
 
@@ -969,7 +969,7 @@ in [OPERATIONS_GUIDE.md › Compute workers](../OPERATIONS_GUIDE.md#15-compute-w
    is missing or not strict makes every run answer `DRS-9074`.
 4. Restart the server, then check `GET /api/v1/bi/python/runtime` (or open the Notebook): `"runs": true`.
 
-`drishti.bi.transform.enabled` switches every Python run off again without touching compute. The console has no Python setting: it runs
+`drishti.analytics.transform.enabled` switches every Python run off again without touching compute. The console has no Python setting: it runs
 none.
 
 #### 9.2 Workers, memory and time
@@ -991,7 +991,7 @@ The shipped pool:
       recycle-after: 200
       batch-share: 0.5               # a Python-driven table's scheduled build is batch work
       idle-stop: 5m
-      timeout: 60s                   # an item's own timeout may be shorter (drishti.bi.report.python-max-seconds caps it)
+      timeout: 60s                   # an item's own timeout may be shorter (drishti.rupaka.report.python-max-seconds caps it)
       timeout-batch: 10m
 ```
 
@@ -999,14 +999,14 @@ The shipped pool:
   answers `DRS-9074`; one person runs at most `compute.scheduling.max-inflight-per-user` at once.
 * **Warm workers:** every call is a fresh child of a worker that imported pandas, NumPy and pyarrow once. `workers.min` (0 as shipped)
   keeps that many started, so the first call after an idle spell does not pay about 0.2 s plus the imports; isolation is unchanged.
-* **Per item:** the item's `timeout` and `memory` are capped by `drishti.bi.report.python-max-seconds` and `python-max-memory-mb`; a
-  Notebook cell by `bi.notebook.cell_timeout_seconds` and `cell_memory_mb`.
+* **Per item:** the item's `timeout` and `memory` are capped by `drishti.rupaka.report.python-max-seconds` and `python-max-memory-mb`; a
+  Notebook cell by `rupaka.notebook.cell_timeout_seconds` and `cell_memory_mb`.
 
 #### 9.3 The pinned libraries: installing and locking the environment
 
 The libraries code people write may import are **one pinned set**: `config/compute/locks/python.in` lists the whole environment, one
 `name==version` per line, transitive packages included (as shipped: numpy, pandas, pyarrow, scipy, python-dateutil, six, tzdata), and
-`config/compute/locks/python.lock` pins each to the sha256 of each of its files. The manifest allow-list `drishti.bi.report.python-packages`
+`config/compute/locks/python.lock` pins each to the sha256 of each of its files. The manifest allow-list `drishti.rupaka.report.python-packages`
 offers only what the lock pins (a test holds the two together).
 
 There are two ways to give the pool that environment:
@@ -1025,7 +1025,7 @@ There are two ways to give the pool that environment:
    python tools/python_lock.py config/compute/locks/python.in --out config/compute/locks/python.lock [--index URL]
    ```
 
-3. add the import name to `drishti.bi.report.python-packages`;
+3. add the import name to `drishti.rupaka.report.python-packages`;
 4. install it into the pool's interpreter (or rebuild the locked environment) and restart the workers.
 
 Nothing is resolved at install time: the lock is the whole environment.
@@ -1253,7 +1253,7 @@ models first, then your datasets and the packs' datasets, one group per pack), t
 
 You should see the fields grouped by the model's alias (`trade`) and, after **Open the extract**, the line `10000 rows, 10 columns.` with a note that the
 extract was cut (the lake holds 15,000). The extract is **one model query** (its rows, `shape: rows`) asked as **you** (masked columns arrive empty, and
-the line says `Masked for you: ...`), cut to `bi.notebook.max_rows` (10,000; a cut says so). It is rebuilt on every run and never kept, so a mask or row
+the line says `Masked for you: ...`), cut to `rupaka.notebook.max_rows` (10,000; a cut says so). It is rebuilt on every run and never kept, so a mask or row
 rule changed on the server applies the next time. **On the command line** the same rows are a model query, and **the YAML** of it is what the Notebook sends:
 
 ```yaml
@@ -1548,7 +1548,7 @@ tick `TRADE_ID`, `TRADE_STATUS`, `PORTFOLIO`, `CURRENCY`, `NOTIONAL`, `TRADE_DAT
 ![The input: the kind trade read through the connector trade-endur, 1,000 rows of 2026-10-16 (the preview's first thousand)](../../tutorials/img/t14/25-transform-input.jpg)
 
 You should see the line `trades the kind trade (pack trading) through trade-endur · 7 fields 1,000 rows (the first 1,000) · as of 2026-10-16` and a first
-step, **Start from trades**, with `1,000 rows · 7 cols`. The editor previews the first `bi.transform.preview_rows` rows (1,000) **as you**: your row
+step, **Start from trades**, with `1,000 rows · 7 cols`. The editor previews the first `rupaka.transform.preview_rows` rows (1,000) **as you**: your row
 rules and masks apply, as when the dataset is read.
 
 Now **Add a step from the snippets**: choose **Filter rows by values**, the column `TRADE_STATUS`, the value `MATURED`, untick *Keep them* (drop them), and
@@ -1639,7 +1639,7 @@ The steps run where every Python item runs, on the server's compute pool; the sn
 |---|---|
 | `DRS-9001 no item 'xyz'` in a Python visual | the item is not published, or the name does not match its id, file name or title |
 | `DRS-9070` | the manifest or a cell is wrong; the message names the key (a package not on the allow-list, a second SQL statement, a source that does not parse) |
-| `DRS-9072` | the SQL was too long (`bi.notebook.sql_max_chars`) |
+| `DRS-9072` | the SQL was too long (`rupaka.notebook.sql_max_chars`) |
 | `DRS-9170` | Drishti SQL on the server was asked to do more than one SELECT (a write, a second statement) |
 | `DRS-9074` | Python does not run on this server now: the message says why (compute off, the pool's interpreter not carrying the pinned versions, a Windows server) |
 | a Python cell's Run is greyed and says *Off: ...* | the server cannot run Python safely now; the words say why (compute off, a Windows server, a pin that differs) |

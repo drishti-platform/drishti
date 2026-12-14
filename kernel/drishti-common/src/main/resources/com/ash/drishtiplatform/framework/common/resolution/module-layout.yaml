@@ -82,7 +82,7 @@ resources:
   - {kind: tables,  module: bi/tables, site: {settings: [drishti.tables.site], default: "site:tables"},
      kernel: {settings: [drishti.tables.root], default: "config:tables"},
      files: ["*.table.yaml", "*.model.yaml", "*/*.table.yaml", "*/*.model.yaml"], rule: unique}
-  - {kind: bi,      module: bi,        site: {settings: [drishti.bi.dir], default: "site:bi"}, kernel: {settings: [], default: "config:bi"},
+  - {kind: bi,      module: bi,        site: {settings: [drishti.items.dir], default: "site:bi"}, kernel: {settings: [], default: "config:bi"},
      files: ["reports/*.report.yaml", "reports/*/*.report.yaml", "boards/*.board.yaml", "boards/*/*.board.yaml",
              "notebooks/*.notebook.yaml", "notebooks/*/*.notebook.yaml", "python/*.python.yaml", "python/*/*.python.yaml",
              "themes/*.theme.yaml", "themes/*/*.theme.yaml"], rule: unique}

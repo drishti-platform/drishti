@@ -19,7 +19,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Drishti SQL, {@code drishti.bi.sql.*} (docs/admin/CONFIGURATION.md).
+ * Drishti SQL, {@code drishti.analytics.sql.*} (docs/admin/CONFIGURATION.md).
  *
  * @param enabled false: {@code /bi/sql} answers {@code 403 DRS-9006}
  * @param maxLeaves the most model queries one composite statement may ask (its {@code SELECT}s over the model's tables)
@@ -27,7 +27,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param compositeTimeout the longest the outer query of a composite statement may run
  * @param maxRows the most rows a composite statement answers
  */
-@ConfigurationProperties("drishti.bi.sql")
+@ConfigurationProperties("drishti.analytics.sql")
 public record SqlProperties(Boolean enabled, Integer maxLeaves, String compositeMemory, Duration compositeTimeout, Integer maxRows) {
 
     public SqlProperties {

@@ -55,7 +55,7 @@ def jar() -> str:
 
 @pytest.fixture
 def work(tmp_path):
-    env = {**os.environ, "DRISHTI_DATA_DIR": str(tmp_path / "data"), "DRISHTI_BI_STORE": str(tmp_path / "bi"), "PYTHONDONTWRITEBYTECODE": "1",
+    env = {**os.environ, "DRISHTI_DATA_DIR": str(tmp_path / "data"), "DRISHTI_ITEMS_STORE": str(tmp_path / "bi"), "PYTHONDONTWRITEBYTECODE": "1",
            "DRISHTI_OFFLINE": "true",
            # the demo data is what the installed modules bring (samplegen/demo_rows.py): the checkout's own stock modules (world economy, reference data,
            # news and events, market data: no domain application) count as installed, read as sources

@@ -12,13 +12,13 @@
 #
 """Apply the `packages` and `classes` parts of bi-renames.yaml to one repository (i11a A1; pattern: rename_wave0.py).
 
-    rename.py --repo <path> [--write] [--check] [--table bi-renames.yaml]
+    rename.py --repo <path> [--write] [--remaining] [--table bi-renames.yaml]
 
 Default is a dry run: counts and the non-Java string hits are printed, nothing changes.
 --write   rewrites every tracked text file (.java, META-INF/services, Spring names, YAML, ini, Python, JS, docs), moves the Java
           files to their new package folder (git mv), sets each moved file's package line, and adds the imports a split of one old
           package makes necessary (a class that used a sibling without an import). Idempotent: a second run changes nothing.
---check   changes nothing; exits 1 if an old package or an old class name outside the allowlist (check_skip_paths) remains.
+--remaining   changes nothing; exits 1 if an old package or an old class name outside the allowlist (check_skip_paths) remains.
 
 Every string hit outside .java is printed for a human look (bean names, @ConditionalOnProperty, YAML, console Python/JS).
 A class row with `collides` lists the files that see both names (they need a human look).
@@ -161,7 +161,7 @@ def main_args(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", required=True)
     ap.add_argument("--write", action="store_true")
-    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--remaining", action="store_true")
     ap.add_argument("--table", default=os.path.join(HERE, "bi-renames.yaml"))
     a = ap.parse_args(argv)
     repo = os.path.abspath(a.repo)
@@ -169,7 +169,7 @@ def main_args(argv):
     files = git_files(repo)
     skip = lambda f: f.startswith(T.skip) or f.endswith(("CHANGELOG.md", "RELEASE_NOTES.md"))
 
-    if a.check:
+    if a.remaining:
         return check(repo, files, T, skip)
 
     stats = {"tokens": 0, "simple": 0, "unmapped": []}

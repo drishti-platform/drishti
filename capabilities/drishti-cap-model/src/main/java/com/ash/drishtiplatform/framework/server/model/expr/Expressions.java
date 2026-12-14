@@ -40,7 +40,7 @@ public final class Expressions {
 
     private Expressions() {}
 
-    /** Set from {@code drishti.bi.expr.*} at start-up. */
+    /** Set from {@code drishti.analytics.expr.*} at start-up. */
     public static void configure(int maxCached) {
         cacheSize = Math.max(0, maxCached);
         CACHE.clear();

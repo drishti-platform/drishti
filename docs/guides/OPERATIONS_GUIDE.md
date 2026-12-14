@@ -328,7 +328,7 @@ Nothing Drishti writes is hidden (no dot-folders of its own), and everything it 
 |---|---|
 | `data/testdata/` | the committed test data of the demo lakes (the only committed folder) |
 | `data/delta/` | the lakes, each in its own folder: `demo/` (`DRISHTI_DELTA_ROOT` moves it), `<lake>/` any other, a lake's `_drishti-lake/` holds its build log, lock and build records |
-| `data/bi-store/` | the BI store: Parquet columns and rollups read from the lakes (`DRISHTI_BI_STORE`) |
+| `data/bi-store/` | the BI store: Parquet columns and rollups read from the lakes (`DRISHTI_ITEMS_STORE`) |
 | `data/connectors/` | `generated/`: markers of an earlier release, read only. Admin's connector edits and their history are in the Drishti database (`drishti_override`, `drishti_override_log`); the server writes no connector file |
 | `data/modules/` | modules installed from a `.dmod` (`installed/`) |
 | `data/nodes/` | a cluster node's Drishti\*net folder and data when started with `start server --node` |
@@ -485,7 +485,7 @@ sudo -u drishti python3.13 tools/drishti.py setup   # checks them
 │   ├── packs/                   the kernel's packs; the packs of each module are in modules/
 │   ├── connectors/              only your own overrides of a template, when any (DRISHTI_CONNECTORS_DIR)
 │   ├── engines/                 one file per compute engine (DRISHTI_ENGINES_DIR)
-│   └── bi/                      BI files: reports/, python/, notebooks/ (DRISHTI_BI_DIR); tables and models in config/tables/
+│   └── bi/                      BI files: reports/, python/, notebooks/ (DRISHTI_ITEMS_DIR); tables and models in config/tables/
 ├── sutras/                      your own Sutras (drishti.rachana.dirs, default ./sutras)
 ├── data/                        everything the server writes (DRISHTI_DATA_DIR, section 2.10)
 ├── docs/                        rendered by the console's help centre
@@ -823,7 +823,7 @@ Drishti is meant to run for months. Anything you can write as a file or set on a
 | **Sutras** (`*.sutra.yaml`) | pack `sutras/`, the site's Sutra folders | watched, within about a second | that Sutra's previous version stays; listed at `/api/v1/sutras/problems` and on Health |
 | **Connector files** | `config/connectors/` | watched (`drishti.sources.connectors-watch`, poll 5 s); only that connector restarts | the last good configuration keeps running; the file is listed |
 | **AI provider and MCP server files** (server and console) | `config/ai/`, `config/mcp/` | watched (`drishti.ai.watch`, `drishti.mcp.watch`; the console looks every `ai.poll_seconds`) | listed with its reason in `GET /api/v1/admin/ai`; the others load; retried |
-| **BI files** | `config/bi/`, `config/tables/` | watched (`drishti.bi.watch`: `auto`, `poll`, `off`; every 5 s) | the last good version stays; listed in Admin → BI settings and Health (`bi`) |
+| **BI files** | `config/bi/`, `config/tables/` | watched (`drishti.items.watch`: `auto`, `poll`, `off`; every 5 s) | the last good version stays; listed in Admin → BI settings and Health (`bi`) |
 | **Engine files** | `config/engines/` | watched ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) | refused with the reason |
 | **Admin switches**: packs on/off, sample mode, roles and users, tokens, embedded applications, collaboration settings | the identity database and `data/` | at once | refused at save |
 | **Data loads** (expectations, who is told) | the pack's `loads:` and the Data loads page's overrides | read at each use | refused at save |
@@ -1587,8 +1587,8 @@ Work through this for every shared installation. Each item says how to check it.
 11. **The token secret** protected and rotated as a master key (11.2).
 12. **Backups** ([section 17](#17-backups-and-restore)), **lake maintenance** scheduled ([section 16](#16-lake-maintenance-and-scheduling)),
     **monitoring** scraping with the metrics token and alerts set ([section 13](#13-monitoring-and-health)).
-13. **Business intelligence**, if used: `drishti.bi.query.store-dir` (`DRISHTI_BI_STORE`) on a local disk with room for the dates in use (it can
-    be deleted and rebuilt), `drishti.bi.query.memory-limit` (768MB) and `threads` inside the host's memory next to the heap, the query limits
+13. **Business intelligence**, if used: `drishti.analytics.query.store-dir` (`DRISHTI_ITEMS_STORE`) on a local disk with room for the dates in use (it can
+    be deleted and rebuilt), `drishti.analytics.query.memory-limit` (768MB) and `threads` inside the host's memory next to the heap, the query limits
     left on (`timeout`, `max-rows`, `max-concurrent`), `config/bi` in version control, `drishti.bi.poc.enabled` left `false`. Check: `GET
     /api/v1/bi/engine` as a `bi-admin` shows the limits; `GET /api/v1/bi/poc/bench` answers `404`.
 14. **AI and MCP stay off unless wanted** (`drishti.ai.enabled`, `drishti.mcp.enabled`): switch them on only with provider files in `config/ai`
@@ -2037,7 +2037,7 @@ rollup helps.
 The BI engine's metrics ([ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#285-the-query-engine-and-the-plan)): `drishti_bi_query_seconds` (`model`, `layer`),
 `drishti_bi_query_rows`, `drishti_bi_cache_requests_total{result}`, `drishti_bi_admission_wait_seconds`, `drishti_bi_refusals_total{code}`,
 `drishti_bi_fragment_seconds`, `drishti_bi_sq_active`, `drishti_bi_sq_lag_seconds`, `drishti_bi_sq_mode{mode}`, `drishti_bi_python_seconds`,
-`drishti_bi_layer_rebuild_seconds`, and the runs' `drishti.bi.runs.*`. Alert on `drishti_bi_sq_mode{mode="tick"} > 0` for long (a model over its
+`drishti_bi_layer_rebuild_seconds`, and the runs' `drishti.analytics.runs.*`. Alert on `drishti_bi_sq_mode{mode="tick"} > 0` for long (a model over its
 maintenance budget), a growing `drishti_bi_refusals_total{code="DRS-9026"}` (a connector failing), and the p95 of `drishti_bi_query_seconds` above
 500 ms on the columns layer or 50 ms cached. `GET /api/v1/bi/engine` shows the same live (`admission`, `connectors`, `bus`, `runs`).
 
@@ -3355,27 +3355,27 @@ BI reads only tables and models of the table layer, and only Rachana. Nothing is
 
 | You see | Cause and fix |
 |---|---|
-| A dataset's refresh says `retrying` or `failed` | its layers' rebuild failed (`DRS-9026` a connector not running, a source error): the Refresh section and `GET /api/v1/bi/datasets/{id}/refresh` say why; `retrying` waits `drishti.retry.bi.*`; after `drishti.bi.refresh.max-attempts` (4) it is `failed` until its next time: `POST …/refresh` once the source is back. `DRS-9010`: an unreadable schedule |
-| A dataset never refreshes at its time; a refresh shows `interrupted` or runs at start-up | a **draft**, `drishti.bi.refresh.enabled` false, the time is in the business-date zone, or `after-load` with no load; the state is in `<BI store>/refresh/state.json` (a missed schedule runs once at start, `catch-up`) |
+| A dataset's refresh says `retrying` or `failed` | its layers' rebuild failed (`DRS-9026` a connector not running, a source error): the Refresh section and `GET /api/v1/bi/datasets/{id}/refresh` say why; `retrying` waits `drishti.retry.bi.*`; after `drishti.analytics.refresh.max-attempts` (4) it is `failed` until its next time: `POST …/refresh` once the source is back. `DRS-9010`: an unreadable schedule |
+| A dataset never refreshes at its time; a refresh shows `interrupted` or runs at start-up | a **draft**, `drishti.analytics.refresh.enabled` false, the time is in the business-date zone, or `after-load` with no load; the state is in `<BI store>/refresh/state.json` (a missed schedule runs once at start, `catch-up`) |
 | A year-to-date or prior-period figure is too small; a running total refused (`DRS-9020`) | time intelligence adds the rows the query read: give the report `dates: { from: … }`; `running(...)` needs the date on the visual's axis and cannot be filtered on |
 | A map shows fewer countries | ISO alpha-2/alpha-3 codes or English names only (the visual names the rest, `Not on the map: KY`); regions as ISO 3166-2 (`AU-NSW`); drilled with no regional figures says so |
 | A total shows `–` | a measure that does not add up was refused or is masked for you (hover); a matrix needs `subtotals: true` |
-| No live indicator; a tile does not update; **Stale**, **Feed failing**, **Disconnected**, **Paused (tab in background)** | the dataset has no `mode: live` table, the channel failed, or `drishti.bi.live.enabled` false (`GET /api/v1/bi/datasets/{id}/layers`: `live.state`); Stale: nothing heard for 30 s, or the source stopped pushing (`drishti.bi.live.stale-after`); Feed failing: no running connector serves the kind (`DRS-9026`); Disconnected: reconnects by itself (`DRS-9051`: too many streams) |
-| The live table has fewer rows; `pushes: false` and updates every 30 s | `drishti.bi.live.follow-max` (2,000), `live: { rows }`, `max-rows` (50,000), `live: { age }`; no connector serving the kind pushes: name one that does (`source: { connector: <name>, kind: trade }`), or lower `resync` |
-| A visual says Stale, Not updating (`DRS-9181`/`9182`/`9183`), Asked once | the channel dropped; too many standing queries (`drishti.bi.mq.max-subscriptions-per-user`) or a past date; the page follows 12 visuals (a board 16) |
+| No live indicator; a tile does not update; **Stale**, **Feed failing**, **Disconnected**, **Paused (tab in background)** | the dataset has no `mode: live` table, the channel failed, or `drishti.analytics.live.enabled` false (`GET /api/v1/bi/datasets/{id}/layers`: `live.state`); Stale: nothing heard for 30 s, or the source stopped pushing (`drishti.analytics.live.stale-after`); Feed failing: no running connector serves the kind (`DRS-9026`); Disconnected: reconnects by itself (`DRS-9051`: too many streams) |
+| The live table has fewer rows; `pushes: false` and updates every 30 s | `drishti.analytics.live.follow-max` (2,000), `live: { rows }`, `max-rows` (50,000), `live: { age }`; no connector serving the kind pushes: name one that does (`source: { connector: <name>, kind: trade }`), or lower `resync` |
+| A visual says Stale, Not updating (`DRS-9181`/`9182`/`9183`), Asked once | the channel dropped; too many standing queries (`drishti.model.mq.max-subscriptions-per-user`) or a past date; the page follows 12 visuals (a board 16) |
 | A Perspective grid, pivot or chart of an older report is a plain table; `•••` in a column | no BI page loads WebAssembly: change the visual to a `matrix` or a chart; the column is masked for you |
 | A board tile says "Not available"; never changes colour | the report or visual is gone or not yours (`GET /api/v1/bi/boards/{id}`: `problems` with `DRS-9052`); `on:` names a column the tile lacks, or the value is masked |
 | A python visual, Python dataset or Notebook cell says `DRS-9074` (Run greyed *Off: …*) | Python does not run here, and why: compute off, the pool `python` missing or not strict, no strict sandbox (Windows, no Landlock), the interpreter not carrying the pinned versions, the queue full ([15.1](#151-switch-it-on)); `GET /api/v1/bi/python/runtime` |
-| `DRS-9071`, `DRS-9072`, `DRS-9073`, `DRS-9075`; a python measure refused (`DRS-9013`) | the code raised or returned the wrong thing (traceback for `bi-author`); over `timeout`, `memory` or rows (`python-max-seconds`, `python-max-memory-mb`); an unlisted package, network, files or processes (pin it in `locks/python.in` and add it to `drishti.bi.report.python-packages`); a frame not matching the declared columns; show the measure in a python visual |
+| `DRS-9071`, `DRS-9072`, `DRS-9073`, `DRS-9075`; a python measure refused (`DRS-9013`) | the code raised or returned the wrong thing (traceback for `bi-author`); over `timeout`, `memory` or rows (`python-max-seconds`, `python-max-memory-mb`); an unlisted package, network, files or processes (pin it in `locks/python.in` and add it to `drishti.rupaka.report.python-packages`); a frame not matching the declared columns; show the measure in a python visual |
 | A Vega-Lite visual says Not drawn, is empty, or "may not load anything from a URL" | the specification uses what drishti-chart does not draw (the message lists each path and what to use, [REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#16-vega-lite-visuals)); a field not in the rows (`DESK`, not `trade.DESK`); remove `data.url`/`loader` |
-| The Notebook's extract is short; a SQL cell is refused (`DRS-9170`, `DRS-9072`) | `bi.notebook.max_rows` (10,000) of your rows; SQL is one read-only `SELECT` over the model, at most `sql_max_chars` |
+| The Notebook's extract is short; a SQL cell is refused (`DRS-9170`, `DRS-9072`) | `rupaka.notebook.max_rows` (10,000) of your rows; SQL is one read-only `SELECT` over the model, at most `sql_max_chars` |
 | Calc: `No module named 'drishti_bi'`, `needs JavaScript Promise Integration`, `DRS-9002` | `import drishti_bi` in the cell; `await drishti_bi.query_async(...)`; you need the `bi` power |
 | A window function reads `null`; a rank differs by reader; `DRS-9020` *no many-to-one path* | no row before or after; row rules apply first; group by a field every fact reaches, or ask the measures apart ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins)) |
 | A history query is empty or refused; a publish refused (`DRS-9040`) for a rename; *Roll back this import* `DRS-9004` | the live table has not been open long enough (Layers: `samples`); give the column a `path:` so the rename is recognised; an item changed since: export, then a bi-admin rolls back with force |
 | A deployed pack's BI items did not appear | the import was held (deploy answer `bi.loaded: false`, audit `pack-bi-held`) or files not named `<name>.<kind>.yaml` |
 | A theme or format refused (`DRS-9036`, `DRS-9032`); a Transform input refused (`DRS-9102`, `DRS-9108`) | the designer names the path; pick the kind and fields from the editor's lists |
 | A subscription: `no SMTP host`, `retry`, `skipped: no email address`, `after-load` never runs, a PDF with fewer rows | `spring.mail.host` then *Run now*; retried per `drishti.retry.distribution.*`; Admin → Users; it waits for a load that finished ready; PDF draws `pdf-max-rows` (500) |
-| Describe a report, Ask the data or Explain does nothing or is refused (`DRS-4017`, `DRS-4018`, `DRS-4020`) | the AI layer is off or you lack `bi-author` (`GET /api/v1/bi/ai/status`); the policy does not list your role for the feature (`drishti.ai.policy.features`); over your limit; the model's answer did not pass the check: rephrase. A subscription's summary needs `drishti.bi.ai.values: aggregates` |
+| Describe a report, Ask the data or Explain does nothing or is refused (`DRS-4017`, `DRS-4018`, `DRS-4020`) | the AI layer is off or you lack `bi-author` (`GET /api/v1/bi/ai/status`); the policy does not list your role for the feature (`drishti.ai.policy.features`); over your limit; the model's answer did not pass the check: rephrase. A subscription's summary needs `drishti.rupaka.ai.values: aggregates` |
 
 ### 21.12 Drishti\*net
 
@@ -3418,7 +3418,7 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-4016` | the AI provider or MCP server failed or timed out: `GET /api/v1/admin/ai` shows its health; check its URL, key variable and TLS |
 | `DRS-4017` | over the AI rate or cost limit for your user: wait, or an administrator raises the policy limit |
 | `DRS-4019` | the model, provider, MCP server or tool named is not configured: check `config/ai/` or `config/mcp/` |
-| `DRS-4020` | BI with AI: the model's answer could not be used (a draft that failed the report check after one repair, or not a query): say it more plainly, name the measure, or use a stronger model (`drishti.bi.ai.model`) ([GOVERNANCE_AND_AI.md](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)) |
+| `DRS-4020` | BI with AI: the model's answer could not be used (a draft that failed the report check after one repair, or not a query): say it more plainly, name the measure, or use a stronger model (`drishti.rupaka.ai.model`) ([GOVERNANCE_AND_AI.md](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)) |
 | `DRS-4021` | history queries: more business days than `max-days`: narrow it with `FROM … TO …` |
 | `DRS-5003` | raised by the console only: it cannot reach the server, a live stream was refused, or a browser is over its live-subscription limit ([21.3](#213-the-console-and-the-server)) |
 | `DRS-5218` | not enough free disk to build a date (the guard, `drishti.disk.min-free-percent`, `min-free-gb`): Health → Disk shows which folder holds what; free space, lower a folder's cap or purge a date in Admin → Caches |
@@ -3444,7 +3444,7 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-9030` | a report's YAML is not valid (HTTP 422): the designer's YAML tab or `POST /api/v1/bi/reports/validate` names the path |
 | `DRS-9031` | a report names a field, measure, hierarchy, page, bookmark or slicer its dataset or report lacks (HTTP 422; usually a dataset that changed under it) |
 | `DRS-9040` | publishing would break published reports (HTTP 409; the message lists them): fix the reports, keep the old names beside the new, or a `bi-admin` publishes with `force` ([GOVERNANCE_AND_AI.md](bi/GOVERNANCE_AND_AI.md#26-impact-what-breaks-if-i-change-this)) |
-| `DRS-9043` | publishing is refused because its `tests:` fail or cannot run: run them with **Check** as the role named, fix the item or the expected value; a `bi-admin` may `force` (audited); `drishti.bi.governance.refuse-failing-tests: false` turns the gate off |
+| `DRS-9043` | publishing is refused because its `tests:` fail or cannot run: run them with **Check** as the role named, fix the item or the expected value; a `bi-admin` may `force` (audited); `drishti.items.governance.refuse-failing-tests: false` turns the gate off |
 | `DRS-9074` | Python does not run on this server now (HTTP 503), and the message says why: [21.11](#2111-bi-refresh-live-visuals-python-and-ai) |
 | `DRS-9076` | a Python item's own tests failed, so it is not published (HTTP 422, the console): Check shows each test; fix it, or a bi-admin publishes with `force` |
 | `DRS-9077` | a Vega-Lite specification could not be drawn: it names a `url` or a `loader`, or uses a feature drishti-chart does not translate |
@@ -3476,7 +3476,7 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-9161` | a filter, sort or `top` on a field masked for you (HTTP 403); `fix` offers the dataset's key |
 | `DRS-9165` | a calculation group or item the model lacks (HTTP 422): `describe` lists `calcGroups` |
 | `DRS-9166` | a filter-context function cannot be planned (HTTP 422): `via=` a relationship id, `parent_of` a hierarchy, `as_of` a fixed date; at most three deep |
-| `DRS-9184` | with several Java nodes, the owner of the model's standing queries could not be reached (HTTP 503): retry; check `drishti.bi.exec.nodes` and the owner's health |
+| `DRS-9184` | with several Java nodes, the owner of the model's standing queries could not be reached (HTTP 503): retry; check `drishti.analytics.exec.nodes` and the owner's health |
 | `DRS-9404` | raised by the console only (HTTP 404): an embedding page asked for an Elements module or script the console does not ship: check the file name and the library version in the `<script>` tag |
 
 ## Production deployment (Linux)

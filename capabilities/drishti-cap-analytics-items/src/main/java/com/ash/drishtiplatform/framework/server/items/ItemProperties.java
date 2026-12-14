@@ -22,7 +22,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Business intelligence, Rupaka phase 1 (docs/architecture/ARCHITECTURE.md §28): the shell and the catalogue. (The Phase 0 proof of concept, its
  * {@code drishti.bi.poc} block and {@code /api/v1/bi/poc}, was removed in 2.2.)
  *
- * @param enabled Rupaka's endpoints answer; off: {@code DRS-9006} (the console then hides the BI menu)
  * @param dir the BI folder with shipped, read-only content: {@code datasets/}, {@code reports/}, {@code boards/}, {@code notebooks/}
  * @param watch how the folder is watched: {@code auto} (file events with polling as a safety net), {@code poll} or {@code off} (read when
  *     {@code folderRefresh} has passed, on a request)
@@ -35,12 +34,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param recent items shown under Recent on Home and in the BI menu
  * @param listLimit most rows one catalogue or workspace page returns
  */
-@ConfigurationProperties("drishti.bi")
-public record ItemProperties(Boolean enabled, String dir, String watch, Duration folderRefresh, String workspaceCreation, Integer maxBodyBytes, Integer versionsKeep,
+@ConfigurationProperties("drishti.items")
+public record ItemProperties(String dir, String watch, Duration folderRefresh, String workspaceCreation, Integer maxBodyBytes, Integer versionsKeep,
         Integer usageDays, Integer recent, Integer listLimit) {
 
     public ItemProperties {
-        enabled = enabled == null || enabled;
         dir = dir == null || dir.isBlank() ? com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.currentOrOffline().resources().dirs().get("bi").site().toString() : dir;
         watch = watch == null || watch.isBlank() ? "auto" : watch.strip().toLowerCase(java.util.Locale.ROOT);
         folderRefresh = folderRefresh == null || folderRefresh.isNegative() ? Duration.ofSeconds(5) : folderRefresh;

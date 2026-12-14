@@ -46,7 +46,7 @@ catalogue. Above the pages is the **live indicator**:
 
 | Part | What it says |
 |---|---|
-| the dot and word | **Live**; **Paused**; **Stale** (nothing heard for `bi.live.stale_seconds`, 30 s, or the source has pushed nothing for `drishti.bi.live.stale-after`); **Feed failing** (the table's first read failed); **Disconnected** (the browser retries by itself); **Paused (tab in background)** (hidden for ten seconds, its stream given back) |
+| the dot and word | **Live**; **Paused**; **Stale** (nothing heard for `rupaka.live.stale_seconds`, 30 s, or the source has pushed nothing for `drishti.analytics.live.stale-after`); **Feed failing** (the table's first read failed); **Disconnected** (the browser retries by itself); **Paused (tab in background)** (hidden for ten seconds, its stream given back) |
 | *Last update 07:49:57* | when the live table last changed, not the last redraw |
 | **Pause** / **Resume** | holds the picture; Resume catches up at once |
 
@@ -78,7 +78,7 @@ distinct securities is 5 evaluations per visual. The **state chip** under each v
 | **Live** · 41 ms | the server pushed a change within the last minute; the time is how late the last one was |
 | **Throttled** | evaluations took longer than the throttle, so the server doubled it |
 | **Every few seconds** | worked out again on the server's tick (windows, time intelligence, Python measures, or a model over its maintenance budget) |
-| **Stale** | nothing heard for `bi.live.stale_seconds`; the picture is the last good one |
+| **Stale** | nothing heard for `rupaka.live.stale_seconds`; the picture is the last good one |
 | **Not updating** | the subscription failed (the reason is the chip's title) |
 | **Too many live queries: close a tab** | the server refused a subscription for want of room (`DRS-9181`, `DRS-9182`) |
 | **As of 2026-10-09** | a past day: asked once, it never changes |
@@ -116,7 +116,7 @@ timings: {engineMillis=4.9, layer=columns, sourceOrJavaMillis=1.78}
 ```
 
 **From a program.** A standing query is `POST /api/v1/bi/mq/subscribe` with the model query, a throttle and `deliver: rows | diff | value`,
-read on `GET /api/v1/bi/mq/stream` (settings `drishti.bi.mq.*`):
+read on `GET /api/v1/bi/mq/stream` (settings `drishti.model.mq.*`):
 
 ```
 curl -s -u rita:rita -H 'Content-Type: application/json' localhost:18958/api/v1/bi/mq/subscribe \
@@ -127,7 +127,7 @@ curl -sN -u rita:rita localhost:18958/api/v1/bi/mq/stream
 # event: status   data: {"subscription": "sq_…", "state": "live", "mode": "incremental", "group": "sg_…", "lagMillis": 41, "cursor": "g-…"}
 ```
 
-A tab that closes ends its standing queries; one no stream reads is dropped after `drishti.bi.mq.idle-close` (60 s). The Alerts page's **Now**
+A tab that closes ends its standing queries; one no stream reads is dropped after `drishti.model.mq.idle-close` (60 s). The Alerts page's **Now**
 column shows each alert's number, pushed the same way.
 
 **`perspective-*` visuals.** No BI page computes: a report with `perspective-grid`, `perspective-pivot` or `perspective-chart` draws them as
@@ -254,7 +254,7 @@ Resume, the time picker and the **Kiosk** button.
 ![The Desk wall, live: the Losses tile amber (past its warning threshold); Net MTM, positive, and the other tiles plain](../img/bi-live/board-wall.png)
 
 **Kiosk** (the button, `k`, or `?kiosk=1`) hides the top bar, the rail and the heading, fills the screen (the button also asks for full screen)
-and **turns the board pages** every `board.rotate` (else the console's `bi.board.rotate_seconds`, 30). Rotation stops while paused or hidden.
+and **turns the board pages** every `board.rotate` (else the console's `rupaka.board.rotate_seconds`, 30). Rotation stops while paused or hidden.
 
 ![The same wall in kiosk mode](../img/bi-live/board-kiosk.png)
 
@@ -304,8 +304,8 @@ A board is designed in the report designer:
 | *Kiosk: 20* | `board: { rotate: 20s }` |
 
 A board file in the older form (`config/bi/boards/*.board.yaml`, with `tiles:`) is read as a report: `POST /api/v1/bi/boards/convert` shows what a
-file becomes; save the result as `config/bi/reports/<name>.report.yaml`. Settings: the console's `bi.board.rotate_seconds`, `bi.live.min_interval_ms` and `bi.live.stale_seconds`; the server's
-`drishti.bi.live.*` and `drishti.alerts.*`. Endpoints: `GET /api/v1/bi/boards/{id}`, `GET /api/v1/bi/boards/reports` (the reports a tile can
+file becomes; save the result as `config/bi/reports/<name>.report.yaml`. Settings: the console's `rupaka.board.rotate_seconds`, `rupaka.live.min_interval_ms` and `rupaka.live.stale_seconds`; the server's
+`drishti.analytics.live.*` and `drishti.alerts.*`. Endpoints: `GET /api/v1/bi/boards/{id}`, `GET /api/v1/bi/boards/reports` (the reports a tile can
 name) ([API_REFERENCE.md](../API_REFERENCE.md)).
 
 ### 3. Background runs: long BI questions
@@ -565,7 +565,7 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
   table, so a model query, the Notebook and an alert on a measure of a model read the live rows too (step 46).
 - **A source that ticks.** The demo lakes are daily snapshots: they do not move, so on the quick-start server (**Drishti: run server (demo)**, which sets
   `DRISHTI_DEMO_ENABLED=false`) a live visual's chip says **Listening** (following, nothing has changed) rather than **Live**. Either way a live table
-  follows at most 2,000 trade valuations (`drishti.bi.live.follow-max`; the lake holds 15,000) and says so in a warning. For this tutorial **turn the demo ticker on**: edit the run
+  follows at most 2,000 trade valuations (`drishti.analytics.live.follow-max`; the lake holds 15,000) and says so in a warning. For this tutorial **turn the demo ticker on**: edit the run
   configuration **Drishti: run server (demo)** and set `DRISHTI_DEMO_ENABLED` to `true`, or start the server with it
   ([data/testdata/README.md](../../../data/testdata/README.md), "The demo ticker"). The demo source then moves every live sample that someone is watching
   (a view, a live visual or a board tile open) every 400 ms; a sample answers before the lake for an id both hold, and the lakes still answer every other id. With a
@@ -711,14 +711,14 @@ $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $DRISHTI_SERVER/api/v1/bi/da
 {"tables":[{"table":"trade","partitions":[],"mode":"live","live":{"table":"trade","kind":"trade-valuation","state":"live","rows":2000,"entities":2000,
   "subscribed":2000,"pushes":true,"seq":13474,"epoch":0,"generation":27,"lastUpdate":"2026-10-17T23:09:11.409753668Z","lastSeen":"2026-10-17T23:09:14.646008349Z",
   "startedAt":"2026-10-17T23:08:40.963118257Z","applied":13474,"skipped":1,"evicted":0,"deleted":0,
-  "error":"following the first 2000 trade-valuation entities of more (drishti.bi.live.follow-max)",
+  "error":"following the first 2000 trade-valuation entities of more (drishti.analytics.live.follow-max)",
   "aggregates":[{"rollup":"byDeskBook","groups":603,"incremental":24948,"recomputedGroups":8580}]}},
  {"table":"history","partitions":[],"mode":"history","history":{"table":"history","every":"PT10S","keep":360,"samples":2,"lastSample":"2026-10-17T23:09:05.133271549Z","error":null}}]}
 ```
 
 You should see `state: live`, the rows and the entities followed (`subscribed`), `pushes: true`, and a count of changes applied (13,474 in the
 first half-minute here, 1 skipped because the value had not changed). The `error` line is a limit, not a failure: the lake's 15,000 trade valuations (with
-the demo's samples among them) are more than a live table follows, so it follows the first 2,000 (`drishti.bi.live.follow-max`) and every query over it says
+the demo's samples among them) are more than a live table follows, so it follows the first 2,000 (`drishti.analytics.live.follow-max`) and every query over it says
 so in a warning. With the ticker **off** the same call says `"state": "stale"` and the same limit: nothing pushes. A live table starts when it is first used and is closed after ten idle minutes. The
 queries are the ones of any dataset: a live table is just another layer that answers them.
 
@@ -785,7 +785,7 @@ DESK-EQD     132     15,806,000,000.00   -6,651,101.00    -5,634,493.00
 3 row(s)  as of 2026-10-16  plan p_41d17c8e34c96a52  layer live (rollup byDeskBook)
 sql: SELECT "trade"."DESK" AS "trade.DESK", (CAST(coalesce(sum(m0), 0) AS BIGINT)) AS "Trades", (sum(m1)) AS "Notional", (sum(m2)) AS "MTM",
      (min(m4)) AS "Worst trade" FROM (SELECT * FROM live_3_agg0) AS "trade" GROUP BY "trade"."DESK" ORDER BY "trade.DESK" ASC LIMIT 3
-warning: live trade: following the first 2000 trade-valuation entities of more (drishti.bi.live.follow-max)
+warning: live trade: following the first 2000 trade-valuation entities of more (drishti.analytics.live.follow-max)
 ```
 
 (The 2,000 valuations followed are the demo's samples, which tick, and the first of the lake's, which do not: the lake's first ones are `DESK-COMM`'s,
@@ -794,7 +794,7 @@ hence its 1,340 trades. With the ticker off the same file answers from the first
 You should see `layer live (rollup byDeskBook)`, and the FROM reads `live_3_agg0`, the kept groups. The layer line above says how it is going:
 `{"rollup": "byDeskBook", "groups": 603, "incremental": 24948, "recomputedGroups": 8580}` after about half a minute of ticks (603 groups; 24,948 rows moved by
 difference; 8,580 groups whose minimum or maximum was read again). The reader's row rules and masks still apply on top. A measure that is not a plain
-sum, count, minimum or maximum of a column (`Losses` has a condition inside) is computed over the rows; `drishti.bi.live.incremental-aggregates:
+sum, count, minimum or maximum of a column (`Losses` has a condition inside) is computed over the rows; `drishti.analytics.live.incremental-aggregates:
 false` turns this off. [BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 7.1](TABLES_AND_MODELS.md#17-live-tables).
 
 ### Step 47 · A report that follows it
@@ -838,7 +838,7 @@ $ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: ap
 {"columns":[{"name":"trade.DESK","masked":false,"type":"string"},{"name":"MTM","masked":false,"type":"decimal"}],
  "rows":[["DESK-RATES",1.61345431E8],["DESK-STRUCT",1.5637236E7],["DESK-MM",9417173.0], ... ,["DESK-INFL",-4.7557765E7],["DESK-COMM",-4.31780806E8]],"rowCount":10,
  "meta":{"layer":"live","rollup":"byDeskBook","rows":10,"millis":1.2,"cached":false,...,
-         "warnings":["live trade: following the first 2000 trade-valuation entities of more (drishti.bi.live.follow-max)"]},"visual":"by-desk",
+         "warnings":["live trade: following the first 2000 trade-valuation entities of more (drishti.analytics.live.follow-max)"]},"visual":"by-desk",
  "live":{"generation":36,"state":"live","tables":[{"table":"trade","kind":"trade-valuation","state":"live","rows":2000,"applied":18829,...}]}}
 ```
 
@@ -904,7 +904,7 @@ Go back to the first page and press **Kiosk** (or press `k`, or add `?kiosk=1` t
 
 You should see the menus gone and the wall filling the screen: the Net MTM and Losses tiles large, the amber outline and the word `warning` under each, the rolling line, the worst trades and the latest changes, `Live · Last update` and **Next page every 20 s**. The pages turn by themselves
 (the report's `board: { rotate }`). Keys: `Esc` leaves kiosk, `p` pauses the live updates (and so the turning), the arrow keys change page. A phone or a TV browser showing `?kiosk=1` is a desk display.
-**The YAML** is one line at the top of the report, `board: { rotate: 20s }` (3 seconds to an hour; without it the console's `bi.board.rotate_seconds`, 30); in the designer it is Format with no visual selected, *Kiosk: next page every (seconds)*. There is no command line for kiosk mode: it is how a
+**The YAML** is one line at the top of the report, `board: { rotate: 20s }` (3 seconds to an hour; without it the console's `rupaka.board.rotate_seconds`, 30); in the designer it is Format with no visual selected, *Kiosk: next page every (seconds)*. There is no command line for kiosk mode: it is how a
 browser shows a board, and the address `/bi/r/file:report:desk-wall?kiosk=1` is what a wall display is told to open.
 
 ### Step 50 · What a wall screen needs

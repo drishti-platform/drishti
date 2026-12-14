@@ -231,7 +231,7 @@ public record Dataset(String name, int version, String title, String description
 
     /**
      * What a live table keeps (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 12): at most {@code rows} rows (the oldest updated go first) and none that has not changed for {@code age}.
-     * Either may be null: the server's {@code drishti.bi.live.max-rows} and no age limit.
+     * Either may be null: the server's {@code drishti.analytics.live.max-rows} and no age limit.
      */
     public record Live(Integer rows, java.time.Duration age, History history) {
 

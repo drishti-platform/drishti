@@ -33,7 +33,7 @@ public final class QueryContext {
     public record Ctx(WorkClass workClass, Long budgetRows, Long budgetMillis, java.time.Duration admissionWait) {
         public static final Ctx INTERACTIVE = new Ctx(WorkClass.INTERACTIVE, null, null);
 
-        /** A context that waits for a place as long as the query settings say ({@code drishti.bi.query.admission}). */
+        /** A context that waits for a place as long as the query settings say ({@code drishti.analytics.query.admission}). */
         public Ctx(WorkClass workClass, Long budgetRows, Long budgetMillis) {
             this(workClass, budgetRows, budgetMillis, null);
         }

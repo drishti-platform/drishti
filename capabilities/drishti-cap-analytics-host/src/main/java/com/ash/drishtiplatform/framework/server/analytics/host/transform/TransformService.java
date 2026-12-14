@@ -38,7 +38,7 @@ import java.util.function.Supplier;
 
 /**
  * Runs the Python Transform of a derived dataset (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 20.10) and keeps its result: one Parquet file per reader and version of the inputs, so the
- * Transform runs once for a reader until the inputs change or the result expires ({@code drishti.bi.transform.cache-ttl}). A run waits for a place
+ * Transform runs once for a reader until the inputs change or the result expires ({@code drishti.analytics.transform.cache-ttl}). A run waits for a place
  * ({@code max-concurrent}), is limited in time, rows and bytes, and is checked against the columns the dataset declares. The columns of the last good result are
  * remembered, so a dataset that declares none still has a typed table ({@code ImpactAnalyzer.learned}).
  */
@@ -108,7 +108,7 @@ public final class TransformService implements AutoCloseable {
                 Thread.currentThread().interrupt();
             }
             if (!got) {
-                throw new DrishtiException(ErrorCode.PYTHON_BUSY, "all " + props.maxConcurrent() + " Transform runs are busy; try again in a moment (drishti.bi.transform.max-concurrent)");
+                throw new DrishtiException(ErrorCode.PYTHON_BUSY, "all " + props.maxConcurrent() + " Transform runs are busy; try again in a moment (drishti.analytics.transform.max-concurrent)");
             }
             try {
                 Path dir = root.resolve(safe(datasetKey));
@@ -154,12 +154,12 @@ public final class TransformService implements AutoCloseable {
     private void check(TransformRunner.Result r, Map<String, String> expect, Path out) throws IOException {
         if (r.rows() > props.maxRows()) {
             Files.deleteIfExists(out);
-            throw new DrishtiException(ErrorCode.PYTHON_LIMIT, "the Transform returned " + r.rows() + " rows; the limit is " + props.maxRows() + " (drishti.bi.transform.max-rows)");
+            throw new DrishtiException(ErrorCode.PYTHON_LIMIT, "the Transform returned " + r.rows() + " rows; the limit is " + props.maxRows() + " (drishti.analytics.transform.max-rows)");
         }
         long size = Files.size(r.file());
         if (size > props.maxBytes()) {
             Files.deleteIfExists(out);
-            throw new DrishtiException(ErrorCode.PYTHON_LIMIT, "the Transform's result is " + size + " bytes; the limit is " + props.maxBytes() + " (drishti.bi.transform.max-bytes)");
+            throw new DrishtiException(ErrorCode.PYTHON_LIMIT, "the Transform's result is " + size + " bytes; the limit is " + props.maxBytes() + " (drishti.analytics.transform.max-bytes)");
         }
         List<String> have = r.columns().stream().map(TransformRunner.Column::name).toList();
         List<String> missing = expect.keySet().stream().filter(c -> !have.contains(c)).toList();

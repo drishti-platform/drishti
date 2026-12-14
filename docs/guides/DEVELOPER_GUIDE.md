@@ -780,7 +780,7 @@ The development loop that works best:
 |---|---|
 | A Sutra under `config/packs/*/sutras/` or a site Sutra directory | Nothing: `drishti.rachana.hot-reload` reloads it; an invalid edit keeps the last good version |
 | A connector file in `config/connectors/` | Nothing: the folder is watched and only that connector restarts |
-| A BI file under `config/bi/` | Nothing: the folder is watched (`drishti.bi.watch`, `ItemFolder`); a changed file becomes the next version, one that does not parse keeps its last good version and is listed as a problem |
+| A BI file under `config/bi/` | Nothing: the folder is watched (`drishti.items.watch`, `ItemFolder`); a changed file becomes the next version, one that does not parse keeps its last good version and is listed as a problem |
 | Java code | Rebuild with `python3 tools/drishti.py build all` (`build modules` when only a module changed; `build jar` only when no module did), restart the server |
 | `pack.yaml` or anything in a pack folder | Nothing, usually: the packs folder is watched (`drishti.packs.watch`, `PackReloader`) and the running packs are reconciled with it; a change that cannot be applied live keeps the last version running, is refused with the reason in the log and on Admin → Packs, and is tried again by itself |
 | The demo lakes | `drishti.py lake demo` again: a running server is told (or notices a rebuilt Delta date by itself), so no restart |
@@ -1160,7 +1160,7 @@ plan. Nothing is computed in the browser.
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | `drishti_bi-consume.js` `follow()` | A live visual posts its model query to `/bi/api/mq/subscribe` (`POST /api/v1/bi/mq/subscribe`, `{query, throttle, deliver}`) and gets its first answer and a subscription id, then subscribes `mq:<id>` on the browser's one channel (section 4.3). A closed tab ends its standing queries (`DELETE …/mq/subscribe/{id}`, sent with `keepalive`); an unread one is dropped after `drishti.bi.mq.idle-close` (60 s). |
+| 1 | `drishti_bi-consume.js` `follow()` | A live visual posts its model query to `/bi/api/mq/subscribe` (`POST /api/v1/bi/mq/subscribe`, `{query, throttle, deliver}`) and gets its first answer and a subscription id, then subscribes `mq:<id>` on the browser's one channel (section 4.3). A closed tab ends its standing queries (`DELETE …/mq/subscribe/{id}`, sent with `keepalive`); an unread one is dropped after `drishti.model.mq.idle-close` (60 s). |
 | 2 | `analytics.host.query.LiveTables` | For a dataset whose time mode is `live`, one in-memory table per live table, started on first use: it reads the kind once and subscribes to its entities through the connectors that push (a stream, the demo source); nothing in it is per reader. |
 | 3 | `analytics.host.query.GenerationBus` | Every change of the data a model reads is published once, in order: a live batch with its change set, a data load or refresh for a business date (`backdated` when the date is past), a history sample. |
 | 4 | `analytics.host.mq.StandingQueries`, `StandingQueryRegistry`, `Maintainer` | Only the subscriptions on the model whose data moved are evaluated, grouped by (plan hash, security signature): one evaluation per group however many viewers share it, each delivered to its own throttled, latest-wins mailbox. A group is kept current by difference (sums and counts), by re-asking the touched groups, or on a tick when past the model's maintenance budget. |
@@ -1952,7 +1952,7 @@ Habits that keep the suite fast and reliable:
   build's output and never touches `./data`. A test names its folders `${drishti.test.dir}/...` in its properties, seeds a folder before
   its context starts with `TestRun.dir(name)`, and takes a temporary folder from `TestRun.temp(prefix)`; a test without Spring uses
   JUnit's `@TempDir`. Never write under a bare `target/...` path: per-test folders there survive every run until `mvn clean`;
-  a Python test that runs `lake build` or `lake demo` sets `DRISHTI_DATA_DIR` or `DRISHTI_BI_STORE` to a temporary folder and
+  a Python test that runs `lake build` or `lake demo` sets `DRISHTI_DATA_DIR` or `DRISHTI_ITEMS_STORE` to a temporary folder and
   passes `--server` (or `--no-signal`) so it never writes into the repository's `data/` or signals a real server.
 - Keep local test data small (a few thousand rows): a laptop is not a scale-test machine.
 - Prefer one assertion chain that reads like the behaviour (`assertThat(p99).as("warm p99 ms").isLessThan(50)`).

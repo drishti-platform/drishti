@@ -82,7 +82,7 @@ class ArtifactApiTest {
         write("bi/python/art-free.python.yaml", "python: art-free\ntitle: Art free\n");
         r.add("drishti.packs.installed-dir", () -> root.resolve("installed").toString());
         r.add("drishti.packs.overlay", () -> root.resolve("added.yaml").toString());
-        r.add("drishti.bi.dir", () -> root.resolve("bi").toString());
+        r.add("drishti.items.dir", () -> root.resolve("bi").toString());
         r.add("drishti.tables.root", () -> root.resolve("tables-release").toString());      // the release layer: empty here
         r.add("drishti.tables.site", () -> root.resolve("tables").toString());          // the site layer, the only one Admin writes: under the test's folder, never the source tree
         r.add("drishti.sources.connectors-dir", () -> root.resolve("connectors").toString());
@@ -90,7 +90,7 @@ class ArtifactApiTest {
         r.add("drishti.admin.bi-uploads-dir", () -> root.resolve("uploads").toString());     // Drishti's own folder: an upload never lands in the site's
         r.add("drishti.admin.hidden-bi-file", () -> root.resolve("hidden.txt").toString());
         r.add("drishti.identity.database-url", () -> "jdbc:sqlite:" + root.resolve("identity/identity.db"));
-        r.add("drishti.bi.query.store-dir", () -> root.resolve("bi-store").toString());
+        r.add("drishti.analytics.query.store-dir", () -> root.resolve("bi-store").toString());
     }
 
     /** A path as a JSON string (a Windows path's backslashes escaped). */

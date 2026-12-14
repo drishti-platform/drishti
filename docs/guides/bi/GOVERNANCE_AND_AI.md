@@ -67,7 +67,7 @@ models:
 DRISHTI_AI_ENABLED=true  DRISHTI_AI_DEFAULT_MODEL=mock/m
 ```
 
-The settings are `drishti.bi.ai` and the AI layer's policy (`drishti.ai.policy.*`) in [CONFIGURATION.md](../../admin/CONFIGURATION.md). The features
+The settings are `drishti.rupaka.ai` and the AI layer's policy (`drishti.ai.policy.*`) in [CONFIGURATION.md](../../admin/CONFIGURATION.md). The features
 are named `bi-draft`, `bi-ask`, `bi-explain`, `subscription-narrative`, `bi-suggest`, `bi-explain-checks` and `bi-helper`, so
 `drishti.ai.policy.features."[bi-ask]": {roles: [analyst], per-user-per-minute: 10}` limits who asks and how often. **Two gates** must open: the
 **BI power** (`bi-author` to describe a report, `bi` to ask or explain) and the **AI policy** (its roles, masks, per-user and per-feature limits,
@@ -111,7 +111,7 @@ What is **not** in it, in either mode: a row, a value, a measure's definition, a
 | Explain | no model call at all: lineage and breakdown only | one call words the breakdown, as the reader sees it |
 
 `aggregates` sends **the reader's own figures** to the provider: use it only with a provider you may send such figures to. That is why it is an
-administrator's setting (`drishti.bi.ai.values`), not a button.
+administrator's setting (`drishti.rupaka.ai.values`), not a button.
 
 #### 1.3 Report from words
 
@@ -203,7 +203,7 @@ wide; tables scroll inside their frame.
 | Made by | every change of an item's body: create, save, restore, publish, import | publishing (or approving a proposal) |
 | Numbered | `#1`, `#2` ... per item | `v1`, `v2` ... |
 | Carries | who, when, a message (*What changed* in the Edit form), where it came from (`create`, `save`, `restore`, `publish`, `import`) | who published, when, the note |
-| Kept | the newest `drishti.bi.governance.revisions-keep` (200); one that is a published version is never dropped | the newest `drishti.bi.versions-keep` (50) |
+| Kept | the newest `drishti.items.governance.revisions-keep` (200); one that is a published version is never dropped | the newest `drishti.items.versions-keep` (50) |
 | Seen by | people who may **edit** the item, and a bi-steward while it is proposed | everyone who may read the item |
 
 A change of title, description, tags or audience alone is not a saved state: only the body is versioned. **Readers see the published version;
@@ -231,7 +231,7 @@ A workspace may *require review before publishing*; even where it does not, an a
    of the workspace whose role has the **`approve` power**, except the author.
 2. **The review page.** Under *Review*: who asked and what they wrote; **what changed** (the draft against the published version); **Check**;
    **what it does to reports** (section 17.6); and a **data preview** from the **draft**, answered with the reviewer's own rows and masks
-   (`drishti.bi.governance.preview-rows`, 20).
+   (`drishti.items.governance.preview-rows`, 20).
 3. **Decide**, in the one Approvals queue (*Decide in Approvals*; [ADMIN_GUIDE.md › 28 Write-back and approvals](../ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run)): *Approve* (with a comment) publishes
    the draft as the next version; *Reject* needs a reason and returns it to draft. Both go in the item's **review record**, and the author is told.
 
@@ -246,7 +246,7 @@ rejected or withdrawn, so nobody publishes past the review. The proposer may **w
 
 * **Promoted**: the owner or a member of the workspace marks a published item. **Certified**: only a **bi-steward** (or a bi-admin), and only a
   steward removes it. Both are badges in the catalogue, search, Home and the item; **certified items come first** and have *Certified for you*.
-* **Certification falls automatically** (`drishti.bi.governance.revoke-certification`, on): publishing a model version that removes or renames a
+* **Certification falls automatically** (`drishti.items.governance.revoke-certification`, on): publishing a model version that removes or renames a
   field, measure or hierarchy revokes the model's certification and that of every certified published report that uses a removed name. Each
   revocation is in the review record and the audit log, the owner and the certifier are told, and the publish answers with `warnings`.
 * **Certification does not travel** in a bundle: it arrives as *promoted*, and a steward of the receiving server certifies after looking.
@@ -285,7 +285,7 @@ and bookmarks, and each place is recorded, so the answer says *where* ("economy.
   API: `GET /api/v1/bi/items/{id}/impact[?remove=economy.INCOME_NAME,GDP (USD bn)]`, or `POST` with `{ "yaml": ... }` for text not saved. Build › Tables &
   models shows the same as **Impact (n)**.
 * A **published** report breaks if its published text uses a removed name; a draft report is listed apart.
-* **Refusal.** With `drishti.bi.governance.refuse-breaking` (on), publishing or approving a change that breaks **published** reports is refused,
+* **Refusal.** With `drishti.items.governance.refuse-breaking` (on), publishing or approving a change that breaks **published** reports is refused,
   `409 DRS-9040`, naming the reports you may open and what each uses. Fix the reports first, keep the old names beside the new, or ask a
   **bi-admin** to publish with `force: true` (*Publish anyway (bi-admin)*); a forced publish is audited and revokes certification.
 
@@ -335,7 +335,7 @@ travel with the folder).
 | `invalid` | a body is not valid, is too large, or the kind is unknown |
 
 A real import is **all or nothing** (`409 DRS-9042` for a conflict, `422 DRS-9041` for an invalid item or bundle, or a changed file that fails its
-checksum); a bundle is at most `drishti.bi.governance.bundle-max-bytes` (8 MiB). **Mapping:** *Workspaces* `from:to`, *Into workspace*,
+checksum); a bundle is at most `drishti.items.governance.bundle-max-bytes` (8 MiB). **Mapping:** *Workspaces* `from:to`, *Into workspace*,
 *Owners* `from:to`; an owner who does not exist here becomes the importer, and audience entries that do not exist are left out, each with a
 warning. Changing any choice needs a new dry run.
 
@@ -347,7 +347,7 @@ warning. Changing any choice needs a new dry run.
 POST /api/v1/bi/bundle/import  { "bundle": {...}, "dryRun": true }          (as a steward)
 ```
 
-**Rolling back an import.** Every real import keeps what it replaced (`drishti.bi.governance.imports-dir`, the newest `imports-keep`, 20). The page
+**Rolling back an import.** Every real import keeps what it replaced (`drishti.items.governance.imports-dir`, the newest `imports-keep`, 20). The page
 lists them under **Imports you can roll back**, each with **Roll back this import** (bi-steward): an overwritten item's row and published versions
 come back as a **new saved state** (origin `rollback`), and an item the import created is removed. If any item was edited or published since, the
 roll back stops with nothing changed (`409 DRS-9004`); a bi-admin may force it (audited). An import is rolled back once.
@@ -364,7 +364,7 @@ through the same import ([BUILD_GUIDE.md](../BUILD_GUIDE.md)).
 
 * **The upload check** adds a `bi` block: how many items by kind, and a dry run of the import, so the administrator reads the impact before
   confirming.
-* **The deploy** imports them into the shared workspace `packs` (`drishti.bi.governance.pack-workspace`), one item per file with a stable id
+* **The deploy** imports them into the shared workspace `packs` (`drishti.items.governance.pack-workspace`), one item per file with a stable id
   `pk-<pack>-<kind>-<name>`, **published**, with **the pack as its audience**, tagged `pack:<name>`, never certified. *Roll back this import*
   undoes it.
 * **A refusal does not undo the deploy**: if the import is held back the pack is deployed and the answer says

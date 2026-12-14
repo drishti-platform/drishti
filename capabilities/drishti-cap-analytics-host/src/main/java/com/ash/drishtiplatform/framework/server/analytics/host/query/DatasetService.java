@@ -429,7 +429,7 @@ public final class DatasetService {
         }
         int rows = cols.isEmpty() ? 0 : cols.get(0).values().length;
         if (rows > maxRows) {
-            throw new DrishtiException(ErrorCode.QUERY_ROWS, "the connector query answers more than " + maxRows + " rows (drishti.bi.query.max-rows)");
+            throw new DrishtiException(ErrorCode.QUERY_ROWS, "the connector query answers more than " + maxRows + " rows (drishti.analytics.query.max-rows)");
         }
         audit.record(p.user(), "bi-connector-query", connector, rows + " rows");
         return new QueryResult(cols, rows, new QueryMeta("connector", null, rows, (System.nanoTime() - t0) / 1e6, false, List.of(), List.of(), List.of(), List.of(), null, 0));
@@ -444,7 +444,7 @@ public final class DatasetService {
         return frames.transformOf(p, datasetKey, dataset, python, inputs, params, declared, fingerprint);
     }
 
-    /** The largest answer one query may give (drishti.bi.query.max-rows). */
+    /** The largest answer one query may give (drishti.analytics.query.max-rows). */
     public int maxRows() {
         return props.maxRows();
     }
@@ -992,13 +992,13 @@ public final class DatasetService {
     }
 
     /**
-     * As above with a caller's own ceiling instead of {@code drishti.bi.query.json-max-rows}: a statement's table or an export's table reads every row it
+     * As above with a caller's own ceiling instead of {@code drishti.analytics.query.json-max-rows}: a statement's table or an export's table reads every row it
      * prints (up to its own {@code max-rows}), never what one screen shows (QA2-01).
      */
     public Map<String, Object> json(QueryResult r, int maxRows) {
         if (r.rows() > maxRows) {
             throw new DrishtiException(ErrorCode.QUERY_ROWS, "the answer has " + r.rows() + " rows, more than the " + maxRows
-                    + " an answer in JSON may hold (drishti.bi.query.json-max-rows): ask for format=arrow, or limit it");
+                    + " an answer in JSON may hold (drishti.analytics.query.json-max-rows): ask for format=arrow, or limit it");
         }
         List<Map<String, Object>> cols = new ArrayList<>();
         for (ArrowIpcWriter.Column c : r.columns()) {
@@ -1048,7 +1048,7 @@ public final class DatasetService {
     public byte[] arrow(QueryResult r) {
         byte[] bytes = ArrowIpcWriter.write(r.columns(), r.rows());
         if (bytes.length > props.maxBytes()) {
-            throw new DrishtiException(ErrorCode.QUERY_BYTES, "the answer is " + bytes.length + " bytes, over the " + props.maxBytes() + " allowed (drishti.bi.query.max-bytes): filter or group by less");
+            throw new DrishtiException(ErrorCode.QUERY_BYTES, "the answer is " + bytes.length + " bytes, over the " + props.maxBytes() + " allowed (drishti.analytics.query.max-bytes): filter or group by less");
         }
         return bytes;
     }

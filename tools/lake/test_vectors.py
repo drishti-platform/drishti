@@ -69,13 +69,13 @@ class VectorBuildTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        os.environ["DRISHTI_BI_STORE"] = str(self.root / "bi-store")
+        os.environ["DRISHTI_ITEMS_STORE"] = str(self.root / "bi-store")
         self.src = self.root / "pnl-vector.2026-10-23.jsonl"          # its business date in its name (the load rules)
         self.docs = [vector_doc(i) for i in range(25)]
         self.src.write_text("\n".join(json.dumps(d) for d in self.docs) + "\n", encoding="utf-8")
 
     def tearDown(self):
-        os.environ.pop("DRISHTI_BI_STORE", None)
+        os.environ.pop("DRISHTI_ITEMS_STORE", None)
         self.tmp.cleanup()
 
     def test_round_trip_to_the_bit(self):
@@ -105,14 +105,14 @@ class IcebergFormatTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        os.environ["DRISHTI_BI_STORE"] = str(self.root / "bi-store")
+        os.environ["DRISHTI_ITEMS_STORE"] = str(self.root / "bi-store")
         self.src = self.root / "pnl-vector.2026-10-23.jsonl"          # its business date in its name (the load rules)
         self.docs = [vector_doc(i) for i in range(12)]
         self.docs[3]["PNL"][7] = None                                      # a missing value stays missing
         self.src.write_text("\n".join(json.dumps(d) for d in self.docs) + "\n", encoding="utf-8")
 
     def tearDown(self):
-        os.environ.pop("DRISHTI_BI_STORE", None)
+        os.environ.pop("DRISHTI_ITEMS_STORE", None)
         self.tmp.cleanup()
 
     def args(self, *extra):

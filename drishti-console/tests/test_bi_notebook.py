@@ -75,7 +75,7 @@ class NotebookBackend(BiBackend):
 
 
 def make(powers=("bi", "bi-author"), **notebook):
-    s = load_settings(CONSOLE / "config", [f"--bi.notebook.{k}={v}" for k, v in notebook.items()])     # the site's own (command line)
+    s = load_settings(CONSOLE / "config", [f"--rupaka.notebook.{k}={v}" for k, v in notebook.items()])     # the site's own (command line)
     app = create_app(s)
     app.state.backend = NotebookBackend(powers)
     return TestClient(app), app.state.backend
@@ -276,7 +276,7 @@ def test_the_servers_python_packages_are_all_pinned():
     server = re.findall(r'"([a-z0-9_]+)"', default.group(1))
     lock = (root / "config/compute/locks/python.lock").read_text(encoding="utf-8")
     pinned = re.findall(r"(?m)^([A-Za-z0-9_.-]+)==", lock)
-    assert set(server) <= set(pinned), f"drishti.bi.report.python-packages {server}: each must be pinned in config/compute/locks/python.lock ({pinned})"
+    assert set(server) <= set(pinned), f"drishti.rupaka.report.python-packages {server}: each must be pinned in config/compute/locks/python.lock ({pinned})"
     assert load_settings(CONSOLE / "config").get("bi.python.packages") is None                                # the console holds no Python runtime
 
 

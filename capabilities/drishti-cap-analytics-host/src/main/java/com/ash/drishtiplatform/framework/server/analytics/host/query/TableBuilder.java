@@ -320,7 +320,7 @@ public final class TableBuilder {
         List<EntityRef> ids = sources.ids(named, t.kind(), date, props.recordReadMax() + 1);
         if (ids.size() > props.recordReadMax()) {
             ids = ids.subList(0, props.recordReadMax());
-            warnings.add("only the first " + props.recordReadMax() + " " + t.kind() + " entities were read (drishti.bi.query.record-read-max)");
+            warnings.add("only the first " + props.recordReadMax() + " " + t.kind() + " entities were read (drishti.analytics.query.record-read-max)");
         }
         long rows = 0;
         boolean each = t.each() != null;

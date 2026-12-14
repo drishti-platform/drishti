@@ -19,7 +19,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Scheduled dataset refresh, {@code drishti.bi.refresh.*} (docs/admin/CONFIGURATION.md): a dataset's {@code refresh:} schedule rebuilds its columns and
+ * Scheduled dataset refresh, {@code drishti.analytics.refresh.*} (docs/admin/CONFIGURATION.md): a dataset's {@code refresh:} schedule rebuilds its columns and
  * rollup layers; a failed run is retried with the shared policy ({@code drishti.retry.bi.*}, falling back to {@code drishti.retry.*}).
  *
  * @param enabled false: no schedule runs (a data-load signal and the Refresh button still do)
@@ -28,7 +28,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param loadDelay for {@code after-load}: how long after the data-load signal the refresh starts
  * @param history how many past runs of each job are kept (and shown on the dataset page); the state and history survive a restart
  */
-@ConfigurationProperties("drishti.bi.refresh")
+@ConfigurationProperties("drishti.analytics.refresh")
 public record BiRefreshProperties(Boolean enabled, Duration tick, Integer maxAttempts, Duration loadDelay, Integer history) {
 
     public BiRefreshProperties {

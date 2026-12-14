@@ -57,7 +57,6 @@ menus:
   hide: [Calc]
 
 features:                                  # presets of existing switches (config/distributions/kernel.yaml `features:`)
-  bi: on
   python: on
   designer: on
   internal-only-data: off

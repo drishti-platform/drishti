@@ -113,8 +113,8 @@ def stack(tmp_path_factory):
         (work / "config" / "connectors" / f"{name}.yaml").write_text(CONNECTOR.format(root=tmp / name, kind=kind, idf=idf, cols=", ".join(cols)))
     # which connector serves a kind is the site's bindings file (a connector file's kinds: is no longer read)
     (work / "config" / "bindings.yaml").write_text("format: 1\nbindings:\n  economy: { read: [macro-store] }\n  jurisdiction: { read: [civic-store] }\n")
-    env = {"DRISHTI_PACKS": "world-economy", "DRISHTI_BI_DIR": str(work / "config/bi"), "DRISHTI_DATA_DIR": str(work / "data"),
-           "DRISHTI_BI_QUERY_STORE_DIR": str(tmp / "store")}   # a scrubbed environment (wb_live._launch_server)
+    env = {"DRISHTI_PACKS": "world-economy", "DRISHTI_ITEMS_DIR": str(work / "config/bi"), "DRISHTI_DATA_DIR": str(work / "data"),
+           "DRISHTI_ANALYTICS_QUERY_STORE_DIR": str(tmp / "store")}   # a scrubbed environment (wb_live._launch_server)
     procs = []
     try:
         procs.append(wb_live._launch_server(work, SERVER_PORT, env, "768m"))

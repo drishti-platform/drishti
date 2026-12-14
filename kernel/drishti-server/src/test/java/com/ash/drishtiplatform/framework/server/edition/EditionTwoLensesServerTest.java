@@ -45,8 +45,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.lenses=planning,delivery", "drishti.packs.enabled=workplan", "drishti.lenses-dir=${user.dir}/src/test/resources/workplan/lenses",
         "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.enabled=false", "drishti.security.enabled=true",
-        "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.bi.dir=../../config/bi", "drishti.tables.root=../../config/tables",
-        "drishti.bi.query.store-dir=${drishti.test.dir}/lenses-bi-store/${random.uuid}",
+        "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.items.dir=../../config/bi", "drishti.tables.root=../../config/tables",
+        "drishti.analytics.query.store-dir=${drishti.test.dir}/lenses-bi-store/${random.uuid}",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/lenses-${random.uuid}/identity.db"})
 @AutoConfigureMockMvc
 class EditionTwoLensesServerTest {

@@ -27,7 +27,6 @@ kernel:                                    # in every distribution
 # product writes as ${VARIABLE:default} keeps its variable, so the site still wins. A feature a distribution does not name keeps the
 # product's default. The console's features.* flags are the console-only switches (all on by default). A lens never presets anything.
 features:
-  bi:            { server: [drishti.bi.enabled], console: [bi.enabled] }
   calc:          { server: [drishti.calc.enabled], console: [labs.calc] }       # Labs: Calc, Python in the browser, a scratch pad; off as shipped
   layouts:       { server: [drishti.layouts.enabled], console: [layouts.enabled] }
   pivot:         { server: [drishti.engines.pivot.enabled] }
@@ -37,7 +36,7 @@ features:
   ai:            { server: [drishti.ai.enabled] }                 # the one AI switch; the console of this release shows no AI page
   mcp:           { server: [drishti.mcp.enabled] }
   embed:         { server: [drishti.embed.enabled], console: [embed.enabled] }
-  python:        { server: [drishti.bi.transform.enabled] }
+  python:        { server: [drishti.analytics.transform.enabled] }
   designer:      { console: [ui.designer] }
   facts:         { console: [ui.facts.enabled] }
   build:         { console: [features.build] }          # Build: new screens, new packs, designs, reviews, changes

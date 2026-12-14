@@ -105,7 +105,7 @@ class EffectiveSettingsControllerTest {
 
         assertThat(EffectiveSettingsController.isSecret("drishti.embed.signing-key")).isTrue();
         assertThat(EffectiveSettingsController.isSecret("drishti.collab.bridges.credentials")).isTrue();
-        assertThat(EffectiveSettingsController.isSecret("drishti.bi.ai.max-tokens")).isFalse();
+        assertThat(EffectiveSettingsController.isSecret("drishti.rupaka.ai.max-tokens")).isFalse();
         assertThat(EffectiveSettingsController.isSecret("drishti.var.keep-on-shutdown")).isFalse();
     }
 

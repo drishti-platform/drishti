@@ -163,7 +163,7 @@ QUESTION: GDP by region
 (The whole message of an *Ask* on the World economics report, rendered from the model as the server reads it for the administrator; the system message
 before it holds the query grammar and no data.)
 
-Not in it, in either mode: a row, a value of a field, a measure's definition, a connector or a path, and any field **masked for the reader** (it is left out, so the model cannot be told it exists). The setting `drishti.bi.ai.values` is `labels-only` by default; `aggregates` additionally lets the model word the reader's own masked
+Not in it, in either mode: a row, a value of a field, a measure's definition, a connector or a path, and any field **masked for the reader** (it is left out, so the model cannot be told it exists). The setting `drishti.rupaka.ai.values` is `labels-only` by default; `aggregates` additionally lets the model word the reader's own masked
 aggregate result, and is an administrator's decision, not a button.
 
 The policy decides who may use each feature, how often and how much. This stack was started with the policy for **ask** open to `admin` and `bi-writer` only, and 30 calls a minute per user:

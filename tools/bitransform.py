@@ -42,7 +42,7 @@ def register(bi, srv, ctx) -> None:
                               "  drishti.py bi transform input my.dataset.yaml --input trades --limit 50 --as-of 2026-10-08 --json")
     ip.add_argument("file", help="a Python dataset's YAML (source: {python, inputs})")
     ip.add_argument("--input", help="only this input")
-    ip.add_argument("--limit", type=int, default=1000, help="rows of each input (default 1000; the server caps it at drishti.bi.transform.max-input-rows)")
+    ip.add_argument("--limit", type=int, default=1000, help="rows of each input (default 1000; the server caps it at drishti.analytics.transform.max-input-rows)")
     ip.add_argument("--as-of", dest="as_of", help="the business date (default: the latest)")
     ip.add_argument("--rows", type=int, default=5, help="rows to print (default 5)")
     ip.set_defaults(func=lambda a, extra: transform_input(a, ctx))

@@ -1976,11 +1976,11 @@ when `drishti.ai.enabled` is false, and log a warning at start. A provider file 
 ##### 27.1.7.1 BI uses (stage 2 of Rūpaka)
 
 Seven features use the layer through `LLMFactory.model(...)` ([27.1.10](#27110-one-design-in-two-languages-the-sajhamcpserver-abstractions)): **`bi-draft`** (report from words), **`bi-ask`**
-(ask the data), **`bi-explain`** (the narrative of "explain this number", only when `drishti.bi.ai.values` is `aggregates`), **`bi-suggest`** (the designer copilot's visuals, wells and filters),
+(ask the data), **`bi-explain`** (the narrative of "explain this number", only when `drishti.rupaka.ai.values` is `aggregates`), **`bi-suggest`** (the designer copilot's visuals, wells and filters),
 **`bi-explain-checks`** (the Check panel's problems in plain words), **`bi-helper`** (the dataset helper's relationships, measures and column descriptions) and **`subscription-narrative`** (the written
 summary at the top of a subscription's email, made **as the recipient** from their own unmasked figures, only in `aggregates` mode). Each is a feature name for the policy (section 27.1.4), so masks,
 per-feature roles and limits, the cost limit and the audit row apply; each runs under the caller's identity and sends the dataset **model** (names, types, descriptions) and the person's words,
-never a row. Point them at a model with `drishti.bi.ai.model`. Details, settings, errors (`DRS-4020`: an answer that cannot be used) and tests: [GOVERNANCE_AND_AI.md section 29](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number).
+never a row. Point them at a model with `drishti.rupaka.ai.model`. Details, settings, errors (`DRS-4020`: an answer that cannot be used) and tests: [GOVERNANCE_AND_AI.md section 29](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number).
 
 #### 27.1.8 The console
 

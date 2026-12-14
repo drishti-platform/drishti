@@ -1613,7 +1613,7 @@ presets (`EditionEnvironmentPostProcessor`) sit above the engine files.
 **Switch and source** (`EngineSwitches`) reads Spring's own property sources in order and reports which one decided each switch. The keys
 `drishti.<engine>.enabled`, `drishti.<engine>.<setting>` and `drishti.pivot.enabled`, set above
 the shipped files, stop the start (the refusal names the key to use). Each lens's `config/distributions/kernel.yaml `features:`` entry names the engine switch
-(`bi: { server: [drishti.bi.enabled], console: [bi.enabled] }`).
+(`calc: { server: [drishti.calc.enabled], console: [labs.calc] }`).
 
 ### 27.3 The lifecycle and what off means on the server
 
@@ -1959,7 +1959,7 @@ business date, rebuilt on load signals or a schedule, disposable), a rollup, the
 explain say which. **Totals** of a matrix or a table are the pivot engine's: every level, in one grouping-sets statement over the reader's rows.
 
 **Execution.** Fragments run concurrently on virtual threads under admission (section 28.7) with deadlines; cancelling a request cancels its
-fragments; Arrow flows between tiers; JSON is served up to `drishti.bi.query.json-max-rows`. **Explain** (`options.explain`, `EXPLAIN SELECT`)
+fragments; Arrow flows between tiers; JSON is served up to `drishti.analytics.query.json-max-rows`. **Explain** (`options.explain`, `EXPLAIN SELECT`)
 returns the annotated plan, showing *that* a rule applied and its text only to stewards.
 
 **Caches, all disposable.** L0 parse and plan (per model version); L1 results, keyed by canonical plan hash, model version, security signature,
@@ -2018,7 +2018,7 @@ Every BI question (report visuals, board tiles, model queries, SQL, statements, 
 * **Rollup suggestions.** The run log counts finished heavy model queries per model, grain and filter shape (fields and operators, no values);
   past `suggest.min-runs` (5 in 7 days) and `suggest.min-seconds` (60) the rollup is drafted, and **Accept** writes it into the model's draft
   under `rollups:` for review.
-* **Fairness.** Admission has a cap per work class (`drishti.bi.exec.background-share`, `standing-share`), so background work never holds the
+* **Fairness.** Admission has a cap per work class (`drishti.analytics.exec.background-share`, `standing-share`), so background work never holds the
   slots interactive questions need; a person's share and a model's share bound the rest; background fragments take at most a share of a
   connector's pool. Refresh enters admission as `BACKGROUND`.
 * **Cancellation** frees everything at once: queue place, admission waiter, building threads (interruptible connector slots), the DuckDB
@@ -2029,7 +2029,7 @@ Every BI question (report visuals, board tiles, model queries, SQL, statements, 
   **owner** (rendezvous hashing over alive Drishti\*net members, `ShardDirectory`), which holds its warm layers; a submit elsewhere is forwarded
   with the caller's on-behalf-of token. A run's own calls go to the node holding it; the list is scattered and merged. Leases (`lease.renew`,
   `lease.ttl`) are compare-and-sets on the run's document, so exactly one node adopts the run of a dead member.
-* Settings: `config/runs/runs.yaml` and `drishti.bi.exec.*`; codes `DRS-9080` to `9089`; Admin → BI → Runs shows the gate, the queues, the
+* Settings: `config/runs/runs.yaml` and `drishti.analytics.exec.*`; codes `DRS-9080` to `9089`; Admin → BI → Runs shows the gate, the queues, the
   store, estimate accuracy and the repeated heavy questions.
 
 ### 28.8 Live answers and standing queries
@@ -2044,7 +2044,7 @@ subscribers share it; each subscriber has its own throttle (at least 100 ms, def
 | `incremental` | `sum`, `count`, `avg` of the live table's own columns grouped by its columns | each changed row's old contribution out, the new in; no query |
 | `incremental` | `min`, `max`, `distinct`, `percentile` | the touched groups are asked again |
 | `recompute` | filter contexts, fields of another table, `top` filters, loads and refreshes | the question is asked again |
-| `tick` | windows, time intelligence, Python, a model over its maintenance budget | asked again every `drishti.bi.mq.tick` |
+| `tick` | windows, time intelligence, Python, a model over its maintenance budget | asked again every `drishti.model.mq.tick` |
 
 An evaluation slower than its throttle three times doubles it (`throttled`); a model over its maintenance budget degrades to `tick`; caps per
 node and per user refuse with `DRS-9181`/`9182`. A change of a reader's roles or `user.*` attributes changes their signature: their
@@ -2159,7 +2159,7 @@ publishes). One way per job: one runtime, one sandbox, one set of pinned librari
 
 **The server's side.** `PythonRuns` (drishti-server, `bi/python`) is the one door: it refuses in words while code cannot run safely,
 checks the item's packages against the pinned allow-list and the input size, caps the item's time and memory
-(`drishti.bi.report.python-max-seconds`, `python-max-memory-mb`), submits to the pool **as the person** (their viewer, for fairness and
+(`drishti.rupaka.report.python-max-seconds`, `python-max-memory-mb`), submits to the pool **as the person** (their viewer, for fairness and
 audit), maps the answer to `DRS-9070` to `9074` (the traceback for authors only) and writes one audit line per run (`python-run`: who,
 what, the pool, the outcome, the time, the bytes). `PythonFrames` reads the rows a run needs **as the person running it** (a model query,
 a dataset's fields, a Transform input, a visual's rows): row rules and masks apply before anything reaches Python. A Transform's result is
@@ -2256,7 +2256,7 @@ A pool's `environment` is either `system` (the site's interpreter, `drishti.pyth
   `requirements.txt` and the lock into that Python with the two pip commands (`python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt`, then the same with
   `-r ../config/compute/locks/python.lock`, in `drishti-console`; `setup` checks and prints them). A library that is missing or at another version than the lock is a clear error that
   names it and the pip command, and the pool does not start its work.
-* **The pin check for the pool `python`.** The allow-list `drishti.bi.report.python-packages` offers only what `python.lock` pins (a test
+* **The pin check for the pool `python`.** The allow-list `drishti.rupaka.report.python-packages` offers only what `python.lock` pins (a test
   holds the two together). With `environment: system`, the server asks the pool (`about`) for its interpreter's versions before any run and
   refuses every run, naming each package, while one differs from its pin.
 

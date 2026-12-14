@@ -45,7 +45,7 @@ import org.slf4j.LoggerFactory;
  * Scheduled refresh of datasets (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 7). A published dataset's {@code refresh:} (and a table's {@code refresh.schedule}) says when its columns
  * and rollup layers are rebuilt: a clock ({@code daily 06:00}, {@code business-days 07:30} by the pack's calendar, {@code hourly}, a cron) or the data load
  * ({@code after-load}). The rebuild is {@link QueryService#refresh}: it runs on the caller's thread so a failure is seen here, and a failed run waits and tries
- * again by the shared retry policy ({@code drishti.retry.bi.*}) up to {@code drishti.bi.refresh.max-attempts}; a permanent-looking failure waits the policy's
+ * again by the shared retry policy ({@code drishti.retry.bi.*}) up to {@code drishti.analytics.refresh.max-attempts}; a permanent-looking failure waits the policy's
  * maximum. The state of every job (last run, status, rows, duration, next run, failures) is kept in memory for the dataset page.
  */
 public final class DatasetRefresher implements AutoCloseable {

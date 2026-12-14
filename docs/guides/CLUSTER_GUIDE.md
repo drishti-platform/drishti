@@ -640,7 +640,7 @@ scattered to the members that hold the data. Roles exist to size and isolate wor
 | **Edge** | load balancer pair, TLS, optional OIDC pre-auth | no stickiness; health `GET /readyz` on the console | 2 / 2 | app servers |
 | **Console** | `drishti-console`, 4 workers | `DRISHTI_CONSOLE_WORKERS=4`, `backend.urls`, `discover: true`, the same `DRISHTI_SESSION_SECRET`, token secret and relay key | 2 / 3 | loaders |
 | **All-in-one server** | the distribution's packs | `config/net/`, `peer-only-packs` where a node serves others only | 3 / none | loaders |
-| **BI and reporting** | Rūpaka, BI runs, scheduled reports | `config/runs/runs.yaml` workers, `drishti.bi.query.*` | 0 / 2 | data-serving |
+| **BI and reporting** | Rūpaka, BI runs, scheduled reports | `config/runs/runs.yaml` workers, `drishti.analytics.query.*` | 0 / 2 | data-serving |
 | **Data-serving** | entity pages, search, type-ahead, data map, World, Market | connector caches, `index.max-disk` | 0 / 2 | BI |
 | **Loader** | `lake-load` jobs, `lake maintain` | `memory.budget-mb`, `parallel.writers`, spill on NVMe | 1 / 1 + standby | any server, during the load window |
 | **Python compute** | `config/compute/compute.yaml` pools | `workers`, `memory` per worker | on servers / hosts of their own | data-serving |
@@ -818,7 +818,7 @@ restarted for it: container health checks use liveness, routing uses readiness. 
 
 ### 7.3 Spreading heavy work
 
-Keep BI off the servers that answer interactive pages. BI queries are bounded on their own (`drishti.bi.query.max-concurrent`,
+Keep BI off the servers that answer interactive pages. BI queries are bounded on their own (`drishti.analytics.query.max-concurrent`,
 `max-concurrent-per-user`).
 
 ### 7.4 No sticky sessions: the console relay
@@ -1081,7 +1081,7 @@ On EFS each node's paths sit under `/drishti/<environment>/<node>`; below that p
 | `/opt/drishti/lib` (the server jar), `/opt/drishti/shipped/packs`, `/opt/drishti/console`, `/opt/drishti/docs`, `/opt/drishti/bin` | image | read-only, never written |
 
 Both images set `DRISHTI_DATA_DIR=/opt/drishti/data`, `DRISHTI_CONNECTORS_DIR`, `DRISHTI_NET_DIR`, `DRISHTI_AI_DIR`, `DRISHTI_MCP_DIR`,
-`DRISHTI_BI_DIR`, `DRISHTI_SUTRAS`, `DRISHTI_PACKS_DIR=/opt/drishti/shipped/packs` (outside the EFS mounts, so a mount never hides them),
+`DRISHTI_ITEMS_DIR`, `DRISHTI_SUTRAS`, `DRISHTI_PACKS_DIR=/opt/drishti/shipped/packs` (outside the EFS mounts, so a mount never hides them),
 `DRISHTI_CONSOLE_DATA_DIR`, `DRISHTI_CONSOLE_TMP_DIR`, `TMPDIR` and `HOME`, so nothing depends on a working directory. The server image sets
 `DRISHTI_LIB_PATH=/opt/drishti/data/lib` (and `node-task.json` repeats it): the image is immutable, so the site's jars live on the EFS data volume. Installed packs (Admin →
 Packs, `pack deploy`) go to `data/packs/installed` and are searched first. A folder added later is under one of the three roots by
@@ -1816,7 +1816,7 @@ formula live) and `drishti.py admin capacity`. All three read one file,
   limit the threads of the engine that runs them (its file in `config/engines/`).
 - **Pools and read slots:** requests and fetches on virtual threads (a fetch cut at `drishti.sources.fetch-timeout`); panel binding on
   `drishti.engine.bind-parallelism` (0: a thread a core); Delta reads `max-concurrent-reads` 16 and `max-queued-reads` 4,096; BI queries
-  `drishti.bi.query.max-concurrent` 8 and `max-concurrent-per-user` 3, DuckDB `drishti.bi.query.threads` 2 and `memory-limit` 768 MB; BI runs
+  `drishti.analytics.query.max-concurrent` 8 and `max-concurrent-per-user` 3, DuckDB `drishti.analytics.query.threads` 2 and `memory-limit` 768 MB; BI runs
   `workers` 2 (`config/runs/runs.yaml`); history `drishti.history.max-concurrent` 16 and `parallel-days` 8; the database pool
   `drishti.db.pool.size` 20; the console 4 processes and 64 connections to the servers (`backend.pool_size`).
 
@@ -1828,7 +1828,7 @@ formula live) and `drishti.py admin capacity`. All three read one file,
 | `cache/<connector>/docs` (RocksDB) | `doc-disk-cache.max-gb` (1), 12 h, daily clear | 1 GB a connector |
 | `index` (type-ahead) | `index.max-disk` (2 GB) a connector | 2 GB a connector |
 | `derived/<connector>` (grouped pages) | 16 dates | about 0.55 KB a document a date |
-| `bi-store` (layers) | `drishti.bi.query.store-max-gb` (50) and `store-max-dates` (260) | grows with datasets × dates |
+| `bi-store` (layers) | `drishti.analytics.query.store-max-gb` (50) and `store-max-dates` (260) | grows with datasets × dates |
 | `bi-runs` | 20 GB, 2 GB a user | 20 GB |
 | `tmp/server`, `tmp/console` | per use; the console removes crash leftovers at start | a load's spill while a date builds |
 | logs, dumps | rotated logs (`drishti.logging.max-file-mb` 100, `max-total-mb` 1024, 30 days); `drishti.disk.max-dumps` (2) | a heap dump up to the heap's size |
@@ -1938,7 +1938,7 @@ drawer opens: one explain per page view. Where view latency or server CPU matter
 `ui.about_prefetch`): labels are underlined the first time the drawer opens.
 
 **BI runs are sized from metadata before anything is read** (built partitions' metadata, the lake's row statistics, earlier builds), so a
-refusal (`DRS-9029`, `drishti.bi.exec.max-estimated-rows`) costs a log read; a question too large to answer inline becomes a background run
+refusal (`DRS-9029`, `drishti.analytics.exec.max-estimated-rows`) costs a log read; a question too large to answer inline becomes a background run
 that never takes more than `background-share` of the slots.
 
 **Multi-day type-ahead** (`index.days` above 1) costs memory or disk, not latency: a prefix lookup is 0.002 ms from the heap tier and 0.045

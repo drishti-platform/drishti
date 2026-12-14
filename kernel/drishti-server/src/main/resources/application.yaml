@@ -963,30 +963,19 @@ drishti:
     max-column-rows: 250000          # drishti.columns() returns at most this many entities (the browser holds them all)
     columns-budget: 20s              # how long a columns read may wait (the first read of a day loads its columns)
     max-snippet-chars: 50000         # a saved snippet's code (each user keeps at most 50 snippets)
-  bi:
-    enabled: true                    # Rupaka phase 1 (shell and catalogue): false answers DRS-9006 and the console hides the BI menu
-    dir: ${DRISHTI_BI_DIR:${drishti.site.dir}/bi}   # Rupaka files: reports/, boards/, themes/, notebooks/, python/ (config/bi/README.md); never inside a pack
+  items:                             # the item store (reports, boards, notebooks ...: docs/admin/CONFIGURATION.md, drishti.items)
+    dir: ${DRISHTI_ITEMS_DIR:${drishti.site.dir}/bi}   # Rupaka files: reports/, boards/, themes/, notebooks/, python/ (config/bi/README.md); never inside a pack
     watch: auto                      # watch the BI folder: auto (file events + polling), poll, off. Files added, changed or deleted are picked up live; a bad file keeps its last good version
     folder-refresh: 5s               # the polling interval (with watch: off, how long a read is reused)
     workspace-creation: authors      # who creates shared workspaces: authors (bi-author), stewards (bi-steward), admins (bi-admin); Admin, BI settings changes it at run time
     max-body-bytes: 262144           # largest YAML body of one item
     versions-keep: 50                # published versions kept per item
-    ai:                              # the three BI hooks on the AI layer (docs/guides/bi/README.md); they also need drishti.ai.enabled
-      model: ""                      # provider/model; blank = drishti.ai.default-model
-      values: labels-only            # labels-only: the model sees names, types, descriptions, never a value | aggregates: it may also word the reader's own masked aggregates
-      max-question-chars: 600  # longest question or description sent to the model
-      max-tokens: 2000  # longest answer asked of the model
-      timeout-seconds: 30  # the longest one model call may take
-      ask-rows: 200                  # most rows an answer holds (and the model sees, in aggregates mode)
-      explain-dimensions: 3          # explain this number: dimensions broken down
-      explain-members: 5             # members listed per dimension
-      suggestions: 6                 # designer copilot: most visuals proposed at once
-      helper-items: 8                # dataset helper: most items proposed per kind (relationships, measures, column descriptions)
     usage-days: 30                   # days of views counted as usage
     recent: 12                       # rows under Recent, Certified and Shared on Home
     list-limit: 200                  # most rows one catalogue or workspace page returns
-    query:                           # Rupaka phase 2: the dataset query engine (embedded DuckDB) and its layers; docs/admin/CONFIGURATION.md, drishti.bi.query
-      store-dir: ${DRISHTI_BI_STORE:${drishti.data.dir}/bi-store}   # the BI store: typed Parquet layers (columns, rollups) written here; never under the repository
+  analytics:                         # the analytic engine: queries, execution, runs, Python Transforms (docs/admin/CONFIGURATION.md, drishti.analytics)
+    query:                           # Rupaka phase 2: the dataset query engine (embedded DuckDB) and its layers; docs/admin/CONFIGURATION.md, drishti.analytics.query
+      store-dir: ${DRISHTI_ITEMS_STORE:${drishti.data.dir}/bi-store}   # the BI store: typed Parquet layers (columns, rollups) written here; never under the repository
       store-max-gb: 50               # the most disk the layers take; beyond it the least recently built dates go (never a table's newest)
       store-max-dates: 260           # the most business dates a table keeps in its layer (the oldest beyond go); checked at start and every 10 min
       timeout: 30s                   # longest a query may run (DRS-9024)
@@ -1009,7 +998,7 @@ drishti:
       live-ttl: 5s                   # how long a live table's snapshot is served
       infer-sample: 5000             # values of a column the relationship finder looks at
       infer-min-match: 0.8           # the share of values found among the other table's ids for a relationship to be proposed
-    transform:                       # Python Transforms behind Python datasets and tables, and the size of a composed dataset's sources (docs/admin/CONFIGURATION.md, drishti.bi.transform)
+    transform:                       # Python Transforms behind Python datasets and tables, and the size of a composed dataset's sources (docs/admin/CONFIGURATION.md, drishti.analytics.transform)
       enabled: true                  # false: every Python run (Transforms, Python measures and visuals, Notebook cells) answers DRS-9074; the code runs on the compute pool python (config/compute/compute.yaml)
       cache-ttl: 30m                 # a Transform's result is kept for the reader it was made for this long (and until the inputs change)
       cache-entries: 20              # results kept per derived dataset; the oldest go first
@@ -1020,8 +1009,8 @@ drishti:
       max-concurrent: 2              # Transforms running at once
       queue-wait: 5s                 # how long a run waits for a place before DRS-9074
       compose-source-max-rows: 50000 # most rows one source of a composed dataset may answer (DRS-9022)
-    exec:                            # execution and scale (docs/admin/CONFIGURATION.md, drishti.bi.exec)
-      per-model-share: 0.5           # the share of drishti.bi.query.max-concurrent one model may hold at once (work classes: interactive, standing, background)
+    exec:                            # execution and scale (docs/admin/CONFIGURATION.md, drishti.analytics.exec)
+      per-model-share: 0.5           # the share of drishti.analytics.query.max-concurrent one model may hold at once (work classes: interactive, standing, background)
       queue: 2s                      # how long a source fragment waits for its connector's pool before DRS-9025
       interactive: 30s               # longest an interactive query runs (DRS-9024)
       background: 300s               # longest background work runs (refresh, precompute, standing-query maintenance)
@@ -1029,25 +1018,37 @@ drishti:
       max-fragments: 8               # source fragments one connector runs at once (per connector: connectors.<name>.max-fragments)
       breaker-failures: 5            # consecutive failures that open a connector's circuit breaker (DRS-9026 at once while open)
       breaker-open: 30s              # how long an open breaker refuses before one fragment may try again
-      node: ${DRISHTI_BI_NODE:}      # this Java node's name when several serve the site (blank: one node)
+      node: ${DRISHTI_ANALYTICS_NODE:}      # this Java node's name when several serve the site (blank: one node)
       background-share: 0.25         # BI runs: the most of the slots background work (runs, dataset refresh) holds at once (docs/architecture/ARCHITECTURE.md §28 10.1)
       standing-share: 0.25           # the most of the slots standing-query maintenance holds at once; interactive work keeps the rest
       fragments-share: 0.5           # the most of a connector's max-fragments the layer builds of background runs hold at once
     runs:
-      file: ${DRISHTI_BI_RUNS_FILE:${drishti.config.dir}/runs/runs.yaml}   # BI runs (docs/architecture/ARCHITECTURE.md §28); ready-made in config/runs.examples/
-    plan:                            # the logical plan: result cache and guards (docs/admin/CONFIGURATION.md, drishti.bi.plan)
+      file: ${DRISHTI_ANALYTICS_RUNS_FILE:${drishti.config.dir}/runs/runs.yaml}   # BI runs (docs/architecture/ARCHITECTURE.md §28); ready-made in config/runs.examples/
+    plan:                            # the logical plan: result cache and guards (docs/admin/CONFIGURATION.md, drishti.analytics.plan)
       cache-entries: 2000            # answers cached by plan hash, security signature and data generation (0: off)
       cache-ttl: 15m                 # an answer for the current state is asked again after this; as-of answers have no ttl
       cache-idle: 1h                 # an answer nobody asked for this long is dropped
       guards: refuse                 # refuse (the default) or warn: sums across currencies (DRS-9158), balances added across dates (DRS-9159)
-    sql:                             # Drishti SQL over models (docs/guides/API_REFERENCE.md, Drishti SQL; docs/admin/CONFIGURATION.md, drishti.bi.sql)
+    sql:                             # Drishti SQL over models (docs/guides/API_REFERENCE.md, Drishti SQL; docs/admin/CONFIGURATION.md, drishti.analytics.sql)
       enabled: true                  # false: /bi/sql answers DRS-9006 and SQL view datasets cannot be read
       max-leaves: 8                  # model queries one composite statement may ask
       composite-memory: 256MB        # memory of the in-memory engine a composite statement's outer query runs in
       composite-timeout: 30s         # longest the outer query of a composite statement may run
       max-rows: 100000               # most rows a composite statement answers
-    expr:                            # the Drishti expression language, DEL v2 (docs/guides/RACHANA_REFERENCE.md; docs/admin/CONFIGURATION.md, drishti.bi.expr)
+    expr:                            # the Drishti expression language, DEL v2 (docs/guides/RACHANA_REFERENCE.md; docs/admin/CONFIGURATION.md, drishti.analytics.expr)
       parse-cache: 10000             # parsed expressions kept (0: off)
+  rupaka:                            # Rupaka (the module reads these keys)
+    ai:                              # the three BI hooks on the AI layer (docs/guides/bi/README.md); they also need drishti.ai.enabled
+      model: ""                      # provider/model; blank = drishti.ai.default-model
+      values: labels-only            # labels-only: the model sees names, types, descriptions, never a value | aggregates: it may also word the reader's own masked aggregates
+      max-question-chars: 600  # longest question or description sent to the model
+      max-tokens: 2000  # longest answer asked of the model
+      timeout-seconds: 30  # the longest one model call may take
+      ask-rows: 200                  # most rows an answer holds (and the model sees, in aggregates mode)
+      explain-dimensions: 3          # explain this number: dimensions broken down
+      explain-members: 5             # members listed per dimension
+      suggestions: 6                 # designer copilot: most visuals proposed at once
+      helper-items: 8                # dataset helper: most items proposed per kind (relationships, measures, column descriptions)
   layouts:                           # layout mode: each user's arrangement of a Sutra's panels (USER_GUIDE.md, Layout mode)
     enabled: ${DRISHTI_LAYOUTS_ENABLED:true}   # also needs a role with layout (every role but viewer, unless configured)
   homes:                             # role Homes (docs/architecture/ROLE_HOME_SUTRAS.md): one Home per role, the person may arrange their own unless the Home is locked

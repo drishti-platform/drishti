@@ -45,7 +45,7 @@ import org.slf4j.LoggerFactory;
  * workspace {@value #WORKSPACE}; its catalogue fields come from the top-level keys {@code title}, {@code description}, {@code owner},
  * {@code tags}, {@code endorsement} and {@code audience} ({@code roles}, {@code users}, {@code packs}). Phase 1 stores the body and does not run it.
  *
- * <p>The folder is watched ({@code drishti.bi.watch}: auto, poll or off; file events with a polling safety net, the pattern of the Sutra
+ * <p>The folder is watched ({@code drishti.items.watch}: auto, poll or off; file events with a polling safety net, the pattern of the Sutra
  * registry and the connector files): a file added appears, a file changed becomes the next version, a file deleted is gone, and a file that
  * does not parse keeps its last good version and is listed in {@link #problems()}. Readers use an immutable snapshot and never wait on the disk.
  * With {@code watch: off} the folder is read when {@code folder-refresh} has passed since the last read, on the next request.
@@ -161,7 +161,7 @@ public final class ItemFolder implements AutoCloseable {
         this.refresh = refresh;
         this.watchMode = watchMode == null ? "auto" : watchMode;
         if (!Set.of("auto", "poll", "off").contains(this.watchMode)) {
-            throw new IllegalArgumentException("drishti.bi.watch must be auto, poll or off, not " + watchMode);
+            throw new IllegalArgumentException("drishti.items.watch must be auto, poll or off, not " + watchMode);
         }
     }
 

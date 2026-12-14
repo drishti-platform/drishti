@@ -95,7 +95,7 @@ public final class SqlService {
         }
         SqlComposer.Composite c = new SqlComposer(binder).compose(st.query());
         if (c.leaves().size() > props.maxLeaves()) {
-            throw new DsqlException(DsqlException.SHAPE, "the statement asks " + c.leaves().size() + " model queries; at most " + props.maxLeaves() + " (drishti.bi.sql.max-leaves)", null, 0);
+            throw new DsqlException(DsqlException.SHAPE, "the statement asks " + c.leaves().size() + " model queries; at most " + props.maxLeaves() + " (drishti.analytics.sql.max-leaves)", null, 0);
         }
         return new Compiled(sql, st, null, oneTime(c));
     }
@@ -376,7 +376,7 @@ public final class SqlService {
         }
         int n = cols.isEmpty() ? 0 : cols.get(0).values().length;
         if (n > props.maxRows()) {
-            throw new DrishtiException(ErrorCode.QUERY_ROWS, "the statement answers more than " + props.maxRows() + " rows (drishti.bi.sql.max-rows): add a LIMIT");
+            throw new DrishtiException(ErrorCode.QUERY_ROWS, "the statement answers more than " + props.maxRows() + " rows (drishti.analytics.sql.max-rows): add a LIMIT");
         }
         List<Map<String, Object>> outCols = new ArrayList<>();
         for (ArrowIpcWriter.Column col : cols) {

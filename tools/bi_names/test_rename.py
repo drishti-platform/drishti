@@ -76,7 +76,7 @@ def test_dry_run_changes_nothing(repo):
     r, t = repo
     assert run(r, t) == 0
     assert "server.bi.mq" in read(r, "conf/app.yaml") or "server.bi.BiService" in read(r, "conf/app.yaml")
-    assert run(r, t, "--check") == 1
+    assert run(r, t, "--remaining") == 1
 
 
 def test_write_moves_rewrites_and_is_idempotent(repo):
@@ -100,7 +100,7 @@ def test_write_moves_rewrites_and_is_idempotent(repo):
     assert f"{P}.server.items.ItemService" in yml
     assert "/api/v1/bi/" in yml and "drishti_bi_item" in yml          # wire and stored names untouched
     assert P + ".server.bi.BiService" in read(r, "CHANGELOG.md")        # history untouched
-    assert run(r, t, "--check") == 0
+    assert run(r, t, "--remaining") == 0
     before = subprocess.run(["git", "-C", r, "status", "--porcelain"], capture_output=True, text=True).stdout
     assert run(r, t, "--write") == 0
     after = subprocess.run(["git", "-C", r, "status", "--porcelain"], capture_output=True, text=True).stdout
@@ -112,7 +112,7 @@ def test_check_reports_old_name(repo):
     run(r, t, "--write")
     w(r, "conf/late.yaml", f"x: {P}.server.bi.mq.MqRunner\n")
     subprocess.run(["git", "-C", r, "add", "-A"], check=True)
-    assert run(r, t, "--check") == 1
+    assert run(r, t, "--remaining") == 1
 
 
 def test_collision_is_written_with_the_full_name(repo, capsys):
@@ -132,7 +132,7 @@ def test_collision_is_written_with_the_full_name(repo, capsys):
     assert f"{P}.identity.items.ItemStore s; ItemStore o;" in same and "import " + P + ".identity.items.ItemStore" not in same
     other = read(r, f"{base}/server/Other.java")                       # no collision: the plain import and the simple name
     assert f"import {P}.identity.items.ItemStore;" in other and "ItemStore t;" in other
-    assert run(r, t, "--check") == 0
+    assert run(r, t, "--remaining") == 0
 
 
 def test_escaped_dots_keep_their_escaping(repo):

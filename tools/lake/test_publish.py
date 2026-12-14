@@ -45,8 +45,8 @@ class PublishTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self._env = {k: os.environ.get(k) for k in ("DRISHTI_BI_STORE", "DRISHTI_DELTA_ROOT")}
-        os.environ["DRISHTI_BI_STORE"] = str(self.root / "bi-store")         # never the repository's data/
+        self._env = {k: os.environ.get(k) for k in ("DRISHTI_ITEMS_STORE", "DRISHTI_DELTA_ROOT")}
+        os.environ["DRISHTI_ITEMS_STORE"] = str(self.root / "bi-store")         # never the repository's data/
         os.environ["DRISHTI_DELTA_ROOT"] = str(self.root / "served")
         self.target = str(self.root / "s3" / "lake" / "trading" / "trade_endur")
 

@@ -29,8 +29,8 @@ server's engine lib folder and writing its engine file. Nothing is compiled into
 | `drishti-engine-host` (kernel module, `com.ash.drishtiplatform.framework.enginehost`) | plain Java behind ports | binding by contract, inputs over the read API, the output gate (`OutputGate`), answer shapes (`AnswerShapes`), live and stored outputs, triggers, the licence file; `HostedEngine` is one engine's instance and `CallsInFlight` counts the calls running in it |
 | `server.enginehost` | the server | the ports wired to the router, the access rules, the EL compiler, the packs and the audit log; the REST API; the `engineHost` health entry; the metrics; each engine attached to the engine switches |
 
-The server provides `engine-api`, `engine-host`, drishti-tools, Drishti Lake and Rachana to every engine JAR. The start log and Admin → Engines state what the server provides in one line (engine API, tools, Lake, Rachana), and `GET /api/v1/engines/platform` returns it.
-The server also provides its JavaCPP and OpenBLAS (`org.bytedeco.*`) to every engine, parent-first, one copy per JVM: the page's `native`
+The server provides `engine-api`, `engine-host`, drishti-tools, Drishti Lake, Rachana and Drishti Math to every engine JAR. The start log and Admin → Engines state what the server provides in one line (engine API, tools, Lake, Rachana, Math), and `GET /api/v1/engines/platform` returns it.
+The server also provides the natives of its Drishti Math, JavaCPP and OpenBLAS (`org.bytedeco.*`), to every engine, parent-first, one copy per JVM: the page's `native`
 entry says which OpenBLAS the server bound. An engine JAR never carries them (a JNI library loads in one class loader only).
 
 ## 2. At start

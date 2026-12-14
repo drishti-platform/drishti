@@ -15,7 +15,7 @@
 """Alerts on numbers in Chromium, over the real server and console (tests/alerts_stack.py: the fixture report "Test trades overview", a masked column, a local fake SMTP; no mail
 leaves the machine). Run with the ports of this stack set by the environment, never with pytest -n:
 
-    DRISHTI_BI_REPORT_SERVER_PORT=18951 DRISHTI_BI_REPORT_CONSOLE_PORT=17951 pytest tests/test_alerts_browser.py
+    DRISHTI_RUPAKA_REPORT_SERVER_PORT=18951 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17951 pytest tests/test_alerts_browser.py
 
 rita (who sees every desk and MTM) presses *Alert me* on the MTM card of "Test trades overview", asks for an alert when the total falls below -300,000 after a data load, and
 checks the number it reads today (-225,000: inside the limit). The ETL adds losing trades and announces the load; a second later the alert fires and the row is in her inbox

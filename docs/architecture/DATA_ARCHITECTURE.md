@@ -674,20 +674,20 @@ What reaches a browser is small. A report over such a table has one stream, `GET
 | Event | Meaning |
 |---|---|
 | `hello` | the state of the report's live tables when the stream opens (the generation, the last change, `live` or `stale` or `failed`, counters per table) |
-| `tick` | the tables changed: the **latest** state, at most one per `drishti.bi.live.frame` (250 ms); a slow browser skips ticks, it never queues them (the same latest-wins rule as a view's frame mailbox) |
-| `status` | how the tables are doing when nothing changed, every `drishti.bi.live.status` (5 s): the heartbeat of this stream |
+| `tick` | the tables changed: the **latest** state, at most one per `drishti.analytics.live.frame` (250 ms); a slow browser skips ticks, it never queues them (the same latest-wins rule as a view's frame mailbox) |
+| `status` | how the tables are doing when nothing changed, every `drishti.analytics.live.status` (5 s): the heartbeat of this stream |
 
 A tick carries **no data and no mask**. The page asks its visuals again, as the person looking, through the BI query path: **row rules and masks are applied to every answer, never to the stream**, so a stream shared by a hundred readers is the same bytes and each reader's picture is their own.
 The hub (`drishti_live-hub.js`) forwards the two event names `tick` and `status`; a tab hidden for ten seconds gives the subscription back like any other and the report redraws everything when it takes it again.
 
 | Limit | Setting | |
 |---|---|---|
-| streams open at once | `drishti.bi.live.max-streams` (100), `max-streams-per-user` (10) | `429 DRS-9051`; these are BI streams and do not count against `drishti.live.max-streams` |
+| streams open at once | `drishti.analytics.live.max-streams` (100), `max-streams-per-user` (10) | `429 DRS-9051`; these are BI streams and do not count against `drishti.live.max-streams` |
 | one stream per distinct report | | a board of ten tiles over two reports holds two |
 | the browser's subscriptions | `live.max_subscriptions` (32) | a `bilive:` subscription counts like a view |
 
-Pause, the "last update" time and the stale and disconnected states of the indicator are the page's (`drishti_bi-live.js`): *stale* is "nothing heard for `bi.live.stale_seconds`" (the 5-second status is what keeps a quiet healthy stream from looking stale) or the table's own `stale` state
-(a feed that pushes and then goes silent for `drishti.bi.live.stale-after`).
+Pause, the "last update" time and the stale and disconnected states of the indicator are the page's (`drishti_bi-live.js`): *stale* is "nothing heard for `rupaka.live.stale_seconds`" (the 5-second status is what keeps a quiet healthy stream from looking stale) or the table's own `stale` state
+(a feed that pushes and then goes silent for `drishti.analytics.live.stale-after`).
 
 #### Results computed by a streaming producer
 
@@ -2635,7 +2635,7 @@ the optional Delta/Iceberg history sink (section 3).
 
 ### 5.9 BI content and BI runs
 
-`drishti.bi.store` and `drishti.bi.runs.store` are `content` by default: BI workspaces, items and their history, and BI runs with their
+`drishti.items.store` and `drishti.analytics.runs.store` are `content` by default: BI workspaces, items and their history, and BI runs with their
 results, live in the content store, so every node of a cluster sees the same BI content and the same runs. `ContentItemStore` implements
 `ItemStore` (now an interface; `JpaItemStore` is the old identity-database store), so `ItemService` (workspace membership, item visibility,
 audiences, governance) is unchanged; `ContentRunRecords`, `ContentRunRecords.Shares`, `ContentRunRecords.Schedules` and `ContentRunStore`
@@ -2672,7 +2672,7 @@ what is there, as the database did. New revision and event numbers, and new snap
 yet, so two nodes never take the same number. Marks and the day's views are read-change-write loops on compare-and-set.
 
 **Listing and search.** The catalogue's listings (all items, a workspace's items, the published ones, all workspaces, the runs lists) come
-from a per-node snapshot of the prefix at most `drishti.bi.store-list-ttl` old (default `1s`); documents whose version did not change are not
+from a per-node snapshot of the prefix at most `drishti.items.store-list-ttl` old (default `1s`); documents whose version did not change are not
 parsed again, and this node's own writes drop the snapshot at once. A single item, workspace or run is always read from the store. A
 listing on another node may lag by the TTL; an edit never does (the compare-and-set decides). Next: a snapshot refreshed from `changes`
 instead of a re-list, once `changes` is cheap on every backend (section 5.8).
@@ -2687,7 +2687,7 @@ run's document: `renew` writes only while the row still names this node, `adopt`
 lapsed, so exactly one node wins (ARCHITECTURE.md §28 13.3). A late save from a node that lost a run (a higher attempt on another node) is dropped.
 A due schedule is taken by one node (`claim`: a compare-and-set on its `nextAt`), so a schedule fires once in a cluster.
 
-**One node back on the old stores.** `drishti.bi.store: jpa` and `drishti.bi.runs.store: local` put one node back on its identity database
+**One node back on the old stores.** `drishti.items.store: jpa` and `drishti.analytics.runs.store: local` put one node back on its identity database
 and `store.dir`; it then sees only its own BI content and runs (forwarding by node id still reaches the others' runs).
 
 **Tests.** `ContentItemStoreTest` (drishti-identity): two nodes on one filesystem root (a workspace and an item made on A are read, edited and
@@ -2852,7 +2852,7 @@ There is no second store to back up, secure, size or switch.
 |---|---|
 | Identity: users, roles, packs per user, preferences, API tokens, sessions, the audit trail | **DuckDB**, the BI engine: it is compute over the lakes and BI files, rebuilt from them, never a system of record |
 | Collaboration: notes, shares, threads, comments, mentions, inbox and outbox | The **lakes** (Delta, Iceberg): source data, written only by the loader (`lake build`, `lake publish`) |
-| BI workspaces, items, versions, usage and BI runs only with `drishti.bi.store: jpa` / `drishti.bi.runs.store: local` (one node); by default they live in the content store and the `drishti_bi_*` and `drishti_bi_run*` tables are read only by a node on `jpa` ([section 5](#5-the-content-store-user-content-every-node-reaches) section 6.9); the content store's table `drishti_content` when `config/store/store.yaml` says `sqlite` or `postgres` ([section 5](#5-the-content-store-user-content-every-node-reaches)) | **Caches** (RocksDB, layout and fingerprint caches): derived, safe to delete |
+| BI workspaces, items, versions, usage and BI runs only with `drishti.items.store: jpa` / `drishti.analytics.runs.store: local` (one node); by default they live in the content store and the `drishti_bi_*` and `drishti_bi_run*` tables are read only by a node on `jpa` ([section 5](#5-the-content-store-user-content-every-node-reaches) section 6.9); the content store's table `drishti_content` when `config/store/store.yaml` says `sqlite` or `postgres` ([section 5](#5-the-content-store-user-content-every-node-reaches)) | **Caches** (RocksDB, layout and fingerprint caches): derived, safe to delete |
 | Write-back (built): `drishti_edit_lane`, `drishti_edit_log`, `drishti_edit_request` (changes awaiting approval), `drishti_overlay`, `drishti_owned`, `drishti_edit_version` (each record's version) and `drishti_edit_cursor` (how far the reactive triggers and a follower of an edit primary have read each lane) ([ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) sections 6.5, 6.7, 6.11 and 19). New tables only: the schema version does not move | **Source systems** (connector databases and other systems of record): Drishti reads them, and writes to them only through a connector's `writes:` |
 | Compute approvals (built): `drishti_compute_request` (requests to approve what a connector or pool requires) and `drishti_compute_approval` (the approved items, revocable) ([README.md](../guides/bi/README.md) section 6.6) | Locked Python environments, staged jars and request scratch folders: files under `<data dir>/compute/` |
 | Administrators' switches (built): `drishti_switch` (commands and packs on or off, each with its hybrid-logical-clock stamp and node) and `drishti_switch_log` (every change, with who and why); the system of record that Drishti*net gossip spreads ([ADMIN_GUIDE.md (Functions)](../guides/ADMIN_GUIDE.md#206-where-it-is-kept)). New tables only: the schema version does not move | |

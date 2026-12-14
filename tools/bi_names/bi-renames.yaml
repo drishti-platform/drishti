@@ -106,8 +106,8 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.ai.timeout-seconds, kind: key, owner: rupaka, new: drishti.rupaka.ai.timeout-seconds, readers: [drishti] }
     - { old: drishti.bi.ai.values, kind: key, owner: rupaka, new: drishti.rupaka.ai.values, readers: [drishti, drishti-rupaka] }
     - { old: drishti.bi.cache.requests, kind: metric, new: kept, note: "micrometer meter name (wire, kept)" }
-    - { old: drishti.bi.catalogue.tab, kind: key, owner: rupaka, new: drishti.rupaka.catalogue.tab, readers: [drishti] }
-    - { old: drishti.bi.designer, kind: key, owner: rupaka, new: drishti.rupaka.designer, readers: [drishti, drishti-rupaka] }
+    - { old: drishti.bi.catalogue.tab, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
+    - { old: drishti.bi.designer, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
     - { old: drishti.bi.dir, kind: key, owner: items, new: drishti.items.dir, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.enabled, kind: key, owner: retired, new: retired, note: "no successor: the rupaka module switch is the one way (BEHAVIOUR CHANGE, owner OK)" }
     - { old: drishti.bi.exec, kind: family, owner: analytics, new: drishti.analytics.exec }
@@ -239,9 +239,9 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.sql.max-rows, kind: key, owner: analytics, new: drishti.analytics.sql.max-rows, readers: [drishti] }
     - { old: drishti.bi.store, kind: key, owner: items, new: drishti.items.store, readers: [drishti] }
     - { old: drishti.bi.store-list-ttl, kind: key, owner: items, new: drishti.items.store-list-ttl, readers: [drishti] }
-    - { old: drishti.bi.studio.dock, kind: key, owner: rupaka, new: drishti.rupaka.studio.dock, readers: [drishti-rupaka] }
-    - { old: drishti.bi.studio.rail, kind: key, owner: rupaka, new: drishti.rupaka.studio.rail, readers: [drishti-rupaka] }
-    - { old: drishti.bi.studio.tabs, kind: key, owner: rupaka, new: drishti.rupaka.studio.tabs, readers: [drishti, drishti-rupaka] }
+    - { old: drishti.bi.studio.dock, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
+    - { old: drishti.bi.studio.rail, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
+    - { old: drishti.bi.studio.tabs, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
     - { old: drishti.bi.transform, kind: family, owner: analytics, new: drishti.analytics.transform }
     - { old: drishti.bi.transform.cache-entries, kind: key, owner: analytics, new: drishti.analytics.transform.cache-entries, readers: [drishti] }
     - { old: drishti.bi.transform.cache-ttl, kind: key, owner: analytics, new: drishti.analytics.transform.cache-ttl, readers: [drishti] }
@@ -326,7 +326,7 @@ allowlist:   # stored and wire names that STAY (decisions 3 and 4). `bi-renames.
     - { name: "browser-storage keys drishti.bi.lastWorkspace, drishti.bi.designer.hideFilters, drishti.bi.catalogue.tab.*, drishti.bi.studio.{tabs,rail,dock}", why: "stored in the user's browser" }
     - { name: "CLI words (drishti.py bi ...)", why: "wire (decision 4)" }
     - { name: "console call ids bi.datasets, bi.model, bi.query, bi.search, bi.go, bi.tabs", why: "wire (not settings)" }
-  check_skip_paths: [checksums/, CHANGELOG.md, RELEASE_NOTES.md, tools/bi_names/, docs/archive/, tools/dev/asset_prefix_map.yaml, tests/DECISIONS.tsv, tests/FRAMEWORK_REMOVALS.txt]
+  check_skip_paths: [checksums/, CHANGELOG.md, RELEASE_NOTES.md, tools/bi_names/, docs/archive/, tools/dev/asset_prefix_map.yaml, tests/DECISIONS.tsv, tests/FRAMEWORK_REMOVALS.txt, kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/module/RetiredSettings.java, kernel/drishti-packs/src/main/resources/com/ash/drishtiplatform/framework/packs/module/retired-settings.tsv, kernel/drishti-packs/src/test/java/com/ash/drishtiplatform/framework/packs/module/RetiredSettingsTest.java, drishti-console/core/retired_names.py, drishti-console/tests/test_retired_settings.py]   # the last five ARE the refusal of the old key names
 persisted_class_names:   # class names found inside stored data (JSON type hints, run records)
   found: []
   searched: "JsonTypeInfo / Id.CLASS / default typing / Class.forName / ObjectInputStream / getClass().getName() in cap-model, cap-analytics-items, cap-analytics-host, kernel-identity; old fqcns in non-Java files of the four repositories (only CHANGELOG.md, ARCHITECTURE.md and Rupaka's kernel-internals.txt, a package list)"

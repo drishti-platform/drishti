@@ -879,7 +879,7 @@ never counted twice:
   expression; a window measure with another fact; two lists of one document (sector shares and growth years, siblings under an economy) in one question; and a **row rule that reads
   a fact** the other cannot reach: the question is refused rather than answered with other readers' data.
 
-A relationship may also be proposed from the data with its match rate (profiling, no AI; `drishti.bi.query.infer-min-match`, 0.8; links a pack
+A relationship may also be proposed from the data with its match rate (profiling, no AI; `drishti.analytics.query.infer-min-match`, 0.8; links a pack
 already declares are never proposed). Relationships are written in the model's **Tables** tab ([section 11.3](#113-semantic-models)); a
 model's relationships drive joins and cross-filtering only and never change a pack.
 
@@ -986,7 +986,7 @@ pushes changes ([section 6](#6-materialisation)); reports and boards over it red
 
 * A batch of changes is applied in one step, so a question never sees half a batch; a model's **rollups over a live table are kept by group**
   as rows change (a sum or count moves by the difference; a minimum or maximum is read again when the row that held it changes).
-* **Retention:** `rows` bounds the table (the rows changed longest ago go first; `drishti.bi.live.max-rows` is the ceiling) and `age` drops rows
+* **Retention:** `rows` bounds the table (the rows changed longest ago go first; `drishti.analytics.live.max-rows` is the ceiling) and `age` drops rows
   that have not changed for that long. Every live table also has `updateSeq` and `updatedAt`.
 * **History:** a live table holds only now, so a model's `history:` samples chosen measures every few seconds into a bounded table
   (`history.ts` and one column per measure, with a generated `<measure> history` measure): a line of an average price over the last hour is
@@ -994,7 +994,7 @@ pushes changes ([section 6](#6-materialisation)); reports and boards over it red
   rule on the live table is refused the history (`DRS-9020`), since it cannot be filtered by that rule.
 * **How it is doing:** the table page's **Layers** table (and `GET /api/v1/bi/datasets/{id}/layers`) shows each live table's `state`
   (`starting`, `live`, `stale`, `failed`, `closed`), rows, entities followed and how many push, and the last change. A connector that cannot
-  push is read again every `drishti.bi.live.resync` (`pushes: false`). A table nobody uses for `drishti.bi.live.idle-close` (10 minutes) is
+  push is read again every `drishti.analytics.live.resync` (`pushes: false`). A table nobody uses for `drishti.analytics.live.idle-close` (10 minutes) is
   closed and starts again on the next use.
 
 ##### 1.8 Expected values: `tests:`
@@ -1123,7 +1123,7 @@ INVALID  (del2, aggregate scope, type any)
 Choose kinds (here `economy`, `labour-market` and `fiscal-position` of the world-economy pack): each is a pack table, **the packs' link graph becomes
 relationships, across packs**, and relationships the data suggests are proposed with their match rate. The model starts with the
 links the packs declare (an economy's `LABOUR` is a labour-market record, its `FISCAL` a fiscal position); a link the packs do not declare is
-proposed only when enough of its values match (`drishti.bi.query.infer-min-match`).
+proposed only when enough of its values match (`drishti.analytics.query.infer-min-match`).
 
 The pages work at 390 px: the rail scrolls sideways, forms stack, tables scroll inside their frame, targets are 44 px.
 

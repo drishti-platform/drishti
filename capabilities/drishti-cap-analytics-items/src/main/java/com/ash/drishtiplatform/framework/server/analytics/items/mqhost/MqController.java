@@ -421,7 +421,7 @@ public class MqController {
 
     /**
      * The stream of the caller's subscriptions ({@code ids}, comma-separated; all of theirs when absent), server-sent events: {@code answer} when a subscription's
-     * data moved on (at most one per its throttle; the latest state wins), {@code status} every {@code drishti.bi.live.status} (also the heartbeat).
+     * data moved on (at most one per its throttle; the latest state wins), {@code status} every {@code drishti.analytics.live.status} (also the heartbeat).
      */
     @GetMapping(path = "/mq/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@RequestParam(required = false) String ids, @RequestAttribute(Principal.ATTRIBUTE) Principal p, jakarta.servlet.http.HttpServletRequest req) {

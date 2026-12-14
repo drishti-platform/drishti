@@ -85,6 +85,7 @@ codes and, where it helps scripts, `--json`.
 | `pivot` | the pivot engine | REST | [13](#13-the-pivot-engine-pivot) |
 | `compute`, `contract`, `feed` | reactive connectors; data contracts; the data feeds | REST; `tools/contracts.py`; `tools/loaders/common/` | [14](#14-compute-contract-and-feed) |
 | `docs` | `docs generate [--check]`, `docs shots` | `tools/docs/generate.py`; `tools/docs/screenshots.py` (Playwright) | [17](#docs-generate-every-generated-document); [17](#docs-shots-screenshots) |
+| `settings` | `settings rename FILE [--write]` | `tools/bi_names/settings_rename.py` | [17](#settings-rename-a-settings-file-with-the-old-bi-names) |
 | `calc` | `calc install` (Calc's Python runtime) | `tools/calcruntime.py` | [17](#17-developer-tools) |
 | `completion` | `completion bash`, `zsh`, `powershell` | the command tree | [2](#shell-completion) |
 | `setup`, `build`, `start`, `stop`, `status`, `launchers` | `setup [drishti\|libs]`; `build jar\|modules\|all\|sdk`; `start` and `stop` `server\|console\|all\|cluster`; `status`; `launchers` | this machine and the processes started from the data folder | [8](#setup-build-jar-start-stop-and-status-install-build-run-and-stop-drishti) |
@@ -1559,7 +1560,7 @@ drishti.py data drop NAME [--shared] [--json]                       delete the d
 
 ### `data load`: the demo data, at three sizes
 
-`data load --store <store>` builds the **demo data of the installed modules** in that store (`tools/storeload.py`): each installed pack's own samples as a history of business days, and the rows of any module that brings its own generator (`<module>/data/demo/rows.py --out DIR --days N [--trades N]`, which writes `*.tar` files of `<table>/<YYYY-MM-DD>/` folders). `--trades N` is served by such a module alone; with none installed it is refused in words. Stores: `delta`,
+`data load --store <store>` builds the **demo data of the installed modules** in that store (`tools/storeload.py`): each installed pack's own samples as a history of business days, and the rows of any module that brings its own generator (`<module>/data/demo/rows.py --out DIR --days N --as-of DATE [--trades N]`, run with `DRISHTI_FRAMEWORK` set to this framework's folder, which writes `*.tar` files of `<table>/<YYYY-MM-DD>/` folders ending on the business day `--as-of`). `--trades N` is served by such a module alone; with none installed it is refused in words. Stores: `delta`,
 `files`, `postgres`, `duckdb`, `iceberg`, `mongodb`, `redis`, `aerospike`, `cassandra`. A relative root or database means what it means
 where you type the command. Each store's own options are in [section 15](#15-store-loaders-data-load); an option the store does not
 take is refused (exit 2).
@@ -1990,7 +1991,7 @@ with the rows, the rejects and the run as the batch id, so the server refreshes,
 tells people ([DATA_GUIDE.md](DATA_GUIDE.md#1-telling-drishti-new-data-has-landed)). The pack's name comes from `--pack`, or `--pack-name` without a pack folder. The
 token needs the `loads:write` scope; it is read from `--token-file` or `DRISHTI_TOKEN` and never printed or written to the summary.
 A signal that fails leaves the data written and makes the run exit `2`. Without `--signal`, or when it fails, the run leaves
-`<bi-store>/lake-rebuilt.json` (the BI store: `DRISHTI_BI_STORE`, else `<data>/bi-store`), so the server's next start clears the BI columns
+`<bi-store>/lake-rebuilt.json` (the BI store: `DRISHTI_ITEMS_STORE`, else `<data>/bi-store`), so the server's next start clears the BI columns
 and rollups it read from the lakes; a running server also notices a rebuilt date by itself (its Delta files changed) and reads it again.
 `--no-stamp` leaves no stamp.
 
@@ -3683,6 +3684,22 @@ $ echo $?
 0
 ```
 
+
+### `settings rename`: a settings file with the old BI names
+
+The BI names cleanup moved the analytics, item and model settings from `drishti.bi.*` to `drishti.analytics.*`, `drishti.items.*` and
+`drishti.model.*`, the console's `bi.live.*`, `bi.notebook.*`, `bi.transform.*` and `bi.board.*` to `rupaka.*`, and their environment variables
+(`DRISHTI_ITEMS_DIR`, `DRISHTI_ANALYTICS_NODE`, `DRISHTI_ANALYTICS_QUERY_STORE_DIR` ...) to `DRISHTI_ITEMS_*`, `DRISHTI_ANALYTICS_*` and `DRISHTI_RUPAKA_*`. A site that
+still sets an old name is refused at start with the new name. This command renames a settings file for you:
+
+```bash
+python3 tools/drishti.py settings rename ~/drishti-envs/base.ini            # print the file with the new names
+python3 tools/drishti.py settings rename ~/drishti-envs/base.ini --write    # replace it (the old file stays as base.ini.before-rename)
+```
+
+Exit 1 means a line needs a hand edit: a nested `bi:` block of a YAML file, or the retired `drishti.bi.enabled` / `bi.enabled` /
+`DRISHTI_BI_ENABLED`, which has no successor (Rupaka is on or off with its module, Admin, Modules). Rupaka's own keys (`drishti.rupaka.ai.*`,
+`drishti.rupaka.report.*` ...) are not renamed yet.
 
 ### `docs generate`: every generated document
 

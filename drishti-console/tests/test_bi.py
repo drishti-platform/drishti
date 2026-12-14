@@ -224,16 +224,6 @@ def test_the_help_screen_exists(bi):
     assert client.get("/help/context/bi").status_code == 200
 
 
-@RA.requires_rupaka_pages
-def test_bi_can_be_switched_off_in_the_console():
-    settings = load_settings(CONSOLE / "config", ["--bi.enabled=false"])     # the site's own (command line), above the distribution layer
-    app = create_app(settings)
-    app.state.backend = BiBackend()
-    client = TestClient(app)
-    assert client.get("/bi/catalogue").status_code == 404 and 'href="/bi/catalogue"' not in client.get("/t").text
-    assert go(client, "RUPAKA").headers["location"].startswith("/t?error=")
-
-
 def test_bi_is_the_keyword_and_rupaka_its_alias(bi):
     client, _ = bi
     for typed in ("BI <GO>", "bi", "  Bi  "):

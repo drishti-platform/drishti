@@ -48,8 +48,8 @@ import org.springframework.test.web.servlet.MockMvc;
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.sources.plugins.demo.settings.ticking=false", "drishti.identity.iterations=1000",
         "drishti.modules.dir=${drishti.test.dir}/module-switches-${random.uuid}", "drishti.modules.watch-seconds=0",
-        "drishti.bi.dir=${drishti.test.dir}/modules-bi-folder-${random.uuid}",
-        "drishti.bi.query.store-dir=${drishti.test.dir}/modules-bi-store/${random.uuid}",
+        "drishti.items.dir=${drishti.test.dir}/modules-bi-folder-${random.uuid}",
+        "drishti.analytics.query.store-dir=${drishti.test.dir}/modules-bi-store/${random.uuid}",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db"})
 @AutoConfigureMockMvc
 class ModuleSwitchApiTest {

@@ -18,8 +18,10 @@ is named here; what is loaded is what the installed modules bring:
 * **stock data**: each installed pack's own samples (``<pack>/samples/<kind>.jsonl``), written as a history of business days
   (samplegen/lake.py: past days walk the market-sensitive numbers back deterministically), one table a kind under the pack's domain;
 * **a module's own generator**: a module that holds ``<module>/data/demo/rows.py`` is asked for its rows (``rows.py --out DIR --days N
-  [--trades N]``: it writes one or more ``*.tar`` of ``<table>/<YYYY-MM-DD>/`` folders under DIR). A module that has none brings only its
-  stock data. ``--trades N`` (a generated trade book) is for such a module alone: with none installed it is refused in words.
+  --as-of YYYY-MM-DD [--trades N]``: it writes one or more ``*.tar`` of ``<table>/<YYYY-MM-DD>/`` folders under DIR, the last day being
+  ``--as-of``, a business day). It runs with ``DRISHTI_FRAMEWORK`` set to the folder of this framework, so it reaches the framework's
+  generators (tools/bench/schemagen.py, samplegen/layout.py) without a path of its own. A module that has none brings only its stock
+  data. ``--trades N`` (a generated trade book) is for such a module alone: with none installed it is refused in words.
 
 All the rows are written as ONE tar of ``<table>/<YYYY-MM-DD>/<member>.jsonl`` folders (docs/guides/DATA_LAKE_GUIDE.md), the form every
 store's loader reads.
@@ -31,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tarfile
@@ -151,9 +154,11 @@ def build(out: Path, packs, modules, *, days: int = 10, trades: int = 0, end: da
         for mid, script in brought:
             d = Path(tmp) / f"module-{mid}"
             d.mkdir()
-            cmd = [python or sys.executable, str(script), "--out", str(d), "--days", str(days)] + (["--trades", str(trades)] if trades else [])
+            cmd = [python or sys.executable, str(script), "--out", str(d), "--days", str(days), "--as-of", end.isoformat()] \
+                + (["--trades", str(trades)] if trades else [])
             say(f"demo rows: module {mid}: {script.name}")
-            if subprocess.run(cmd, cwd=str(Path(script).parent)).returncode != 0:
+            env = {**os.environ, "DRISHTI_FRAMEWORK": str(TOOLS.parent)}      # the one place a module's generator learns where the framework is
+            if subprocess.run(cmd, cwd=str(Path(script).parent), env=env).returncode != 0:
                 raise NoRows(f"the demo-rows generator of module {mid} failed (see above)")
             parts += sorted(d.glob("*.tar"))
         if not parts:

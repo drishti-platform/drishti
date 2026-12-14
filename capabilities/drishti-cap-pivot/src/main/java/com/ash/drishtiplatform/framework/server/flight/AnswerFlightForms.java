@@ -106,7 +106,7 @@ final class AnswerFlightForms {
         private Answer statement(Principal p, String model, String text) {
             if (sql == null || !sql.properties().enabled()) {
                 throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, com.ash.drishtiplatform.framework.common.Branding.sqlName()
-                        + " is switched off on this server (drishti.bi.sql.enabled)");
+                        + " is switched off on this server (drishti.analytics.sql.enabled)");
             }
             com.ash.drishtiplatform.framework.server.model.mq.QueryResult res = sql.answer(catalog.bind(p, model), model, text, null);
             return new Answer(FlightTables.of(res.columns(), res.rows()), FlightTables.meta("drishti.model", model, "drishti.masked",

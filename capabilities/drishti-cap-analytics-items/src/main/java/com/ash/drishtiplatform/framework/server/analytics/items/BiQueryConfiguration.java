@@ -70,7 +70,7 @@ public class BiQueryConfiguration {
         return q;
     }
 
-    /** The BI store (its layers) in the disk budget: capped by {@code drishti.bi.query.store-max-gb}, freed by its retention. */
+    /** The BI store (its layers) in the disk budget: capped by {@code drishti.analytics.query.store-max-gb}, freed by its retention. */
     @Bean
     public com.ash.drishtiplatform.framework.server.disk.DiskBudget.Folder biStoreFolder(org.springframework.beans.factory.ObjectProvider<QueryService> bi) {
         return new com.ash.drishtiplatform.framework.server.analytics.host.query.BiStoreFolder(bi);

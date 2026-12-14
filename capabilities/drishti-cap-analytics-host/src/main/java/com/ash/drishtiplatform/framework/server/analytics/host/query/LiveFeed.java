@@ -35,7 +35,7 @@ import org.slf4j.LoggerFactory;
 /**
  * The feed of one live table: it lists the kind, reads the documents once, subscribes to each entity through the same live machinery the terminal's live views
  * use (the connector's {@code subscribe}, by the router or by the connector the table names), and applies what arrives in batches. Updates of one entity inside a
- * batch interval are merged, so a source ticking faster than {@code drishti.bi.live.batch} costs one row write per batch. New entities are found by listing again
+ * batch interval are merged, so a source ticking faster than {@code drishti.analytics.live.batch} costs one row write per batch. New entities are found by listing again
  * every {@code resync}; a connector that cannot push is read again at the same interval (rows whose values did not change are skipped by the table).
  */
 final class LiveFeed implements AutoCloseable {
@@ -107,7 +107,7 @@ final class LiveFeed implements AutoCloseable {
         List<EntityRef> ids = new ArrayList<>(sources.ids(def.kind(), null, props.followMax() + 1));
         if (ids.size() > props.followMax()) {
             ids = new ArrayList<>(ids.subList(0, props.followMax()));
-            note = "following the first " + props.followMax() + " " + def.kind() + " entities of more (drishti.bi.live.follow-max)";
+            note = "following the first " + props.followMax() + " " + def.kind() + " entities of more (drishti.analytics.live.follow-max)";
         } else {
             note = null;
         }

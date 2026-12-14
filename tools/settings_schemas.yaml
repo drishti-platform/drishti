@@ -185,7 +185,7 @@ schemas:
     applies: console
     change: restart
     keys:
-      - { key: snippets, type: list, default: shipped, meaning: "The snippets offered in the Transform editor (bi.transform.snippets_file adds more)" }
+      - { key: snippets, type: list, default: shipped, meaning: "The snippets offered in the Transform editor (rupaka.transform.snippets_file adds more)" }
       - { key: "snippets[].id", type: string, meaning: "The snippet's id" }
       - { key: "snippets[].title", type: string, meaning: "Its name in the list" }
       - { key: "snippets[].group", type: string, meaning: "The group it is listed under" }

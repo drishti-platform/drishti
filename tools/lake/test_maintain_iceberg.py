@@ -193,7 +193,7 @@ class RealTableTest(unittest.TestCase):
     def test_dry_run_then_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "ice"
-            os.environ["DRISHTI_BI_STORE"] = str(Path(tmp) / "bi")
+            os.environ["DRISHTI_ITEMS_STORE"] = str(Path(tmp) / "bi")
             try:
                 src = Path(tmp) / "in"                             # one file a business date, dated by its name (the load rules)
                 src.mkdir()
@@ -206,7 +206,7 @@ class RealTableTest(unittest.TestCase):
                                        "--format", "iceberg", "--pack-name", "trading", "-q", "--no-stamp"])
                 self.assertEqual(code, 0, (out.getvalue() + err.getvalue())[-2000:])
             finally:
-                os.environ.pop("DRISHTI_BI_STORE", None)
+                os.environ.pop("DRISHTI_ITEMS_STORE", None)
             dead = root / "trading" / "trade" / "data" / "dead.parquet"
             dead.write_bytes(b"left by a load that died")
             old = time.time() - 200 * 3600                           # older than the vacuum window (168 h) and the 72 hours a file no snapshot names must outlive

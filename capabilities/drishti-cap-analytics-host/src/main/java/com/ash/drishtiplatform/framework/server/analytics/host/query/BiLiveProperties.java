@@ -19,10 +19,10 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Streaming BI, {@code drishti.bi.live.*} (docs/admin/CONFIGURATION.md): the live tables kept in memory by the engine and the streams that tell browsers
+ * Streaming BI, {@code drishti.analytics.live.*} (docs/admin/CONFIGURATION.md): the live tables kept in memory by the engine and the streams that tell browsers
  * they changed. Every bound has a default and can be changed without a build.
  *
- * @param enabled false: a live table is the short-lived snapshot of phase 2 ({@code drishti.bi.query.live-ttl}), nothing is kept or streamed
+ * @param enabled false: a live table is the short-lived snapshot of phase 2 ({@code drishti.analytics.query.live-ttl}), nothing is kept or streamed
  * @param maxRows most rows one live table holds (the oldest updated are evicted past it); a table's own {@code live.rows} may be lower
  * @param batch how often the rows that arrived are applied to a live table (updates of one entity in the interval are merged)
  * @param frame the shortest time between two {@code tick} events to one browser (coalescing: a browser gets the latest state, never a queue)
@@ -37,7 +37,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *        minimums and maximums read again for the one group that lost its extreme), and queries a rollup can answer read them; false: every measure of a live table is
  *        computed over its rows on each query
  */
-@ConfigurationProperties("drishti.bi.live")
+@ConfigurationProperties("drishti.analytics.live")
 public record BiLiveProperties(Boolean enabled, Integer maxRows, Duration batch, Duration frame, Duration status, Integer followMax, Duration resync, Duration idleClose,
         Duration staleAfter, Integer maxStreams, Integer maxStreamsPerUser, Boolean incrementalAggregates) {
 

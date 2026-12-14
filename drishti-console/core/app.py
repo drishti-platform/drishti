@@ -236,7 +236,7 @@ class AuthGate(BaseHTTPMiddleware):
             from core.settings import changed_at
             request.state.settings = await request.app.state.user_settings.get(request.app.state.backend, request.state.identity,
                                                                                changed_at(request))
-            if request.app.state.bi_on and not path.startswith("/bi/api/"):
+            if not path.startswith("/bi/api/"):
                 request.state.bi_me = await request.app.state.bi_me.get(request.app.state.backend, request.state.identity)
             try:
                 request.state.pack_switcher = await request.app.state.packs.assigned(request.app.state.backend, request.state.identity)
@@ -482,9 +482,9 @@ def create_app(settings: Settings) -> FastAPI:
         OWNER=settings.get("ui.owner", ""),
         OWNER_EMAIL=settings.get("ui.owner_email", ""),
         BI_LIVE={
-            "min_interval_ms": _bounded(settings.get("bi.live.min_interval_ms", 250), 100, 5000, 250),
-            "stale_seconds": _bounded(settings.get("bi.live.stale_seconds", 30), 5, 600, 30),
-            "rotate_seconds": _bounded(settings.get("bi.board.rotate_seconds", 30), 3, 3600, 30),
+            "min_interval_ms": _bounded(settings.get("rupaka.live.min_interval_ms", 250), 100, 5000, 250),
+            "stale_seconds": _bounded(settings.get("rupaka.live.stale_seconds", 30), 5, 600, 30),
+            "rotate_seconds": _bounded(settings.get("rupaka.board.rotate_seconds", 30), 3, 3600, 30),
         },
         REFRESH_MIN=_bounded(settings.get("views.refresh_min_seconds", 5), 1, 3600, 5),
         ABOUT_PREFETCH=str(settings.get("ui.about_prefetch", True)).lower() not in ("false", "0", "no", "off"),
@@ -676,7 +676,6 @@ def create_app(settings: Settings) -> FastAPI:
         return seen["names"]
 
     app.state.module_parts.reserved = _own_first_segments
-    app.state.bi_on = str(settings.get("bi.enabled", True)).lower() in ("true", "1", "yes", "on")      # false: no BI menu, no /bi pages
     console_dir = WEB.parent
     docs_dir = Path(settings.get("help.docs_dir", "../docs"))
     from core.packs import Packs
@@ -820,17 +819,16 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(explain_routes.router)          # Explain: one for every number, the preview, the drawer and the page (THIN_CONSOLE_DESIGN.md 8.3)
     app.include_router(lake_maint_routes.router)
     app.include_router(form_routes.router)
-    if app.state.bi_on:
-        from core.notebook import Limits
-        from routes import bi_routes, model_routes, notebook_routes, python_routes, tables_editor_routes, transform_routes
+    from core.notebook import Limits
+    from routes import bi_routes, model_routes, notebook_routes, python_routes, tables_editor_routes, transform_routes
 
-        app.state.notebook_limits = Limits.from_settings(settings)     # the Notebook (docs/guides/USER_GUIDE.md): extract, SQL and cell limits
-        app.include_router(bi_routes.router)
-        app.include_router(model_routes.router)
-        app.include_router(tables_editor_routes.router)     # Build › Tables & models: the editors on the table layer (docs/architecture/THIN_CONSOLE_DESIGN.md)
-        app.include_router(python_routes.router)
-        app.include_router(notebook_routes.router)         # the Notebook (/bi/notebook): SQL on the server, Python on its compute pool
-        app.include_router(transform_routes.router)        # wave C: the Transform editor (/bi/transform), step by step
+    app.state.notebook_limits = Limits.from_settings(settings)     # the Notebook (docs/guides/USER_GUIDE.md): extract, SQL and cell limits
+    app.include_router(bi_routes.router)
+    app.include_router(model_routes.router)
+    app.include_router(tables_editor_routes.router)     # Build › Tables & models: the editors on the table layer (docs/architecture/THIN_CONSOLE_DESIGN.md)
+    app.include_router(python_routes.router)
+    app.include_router(notebook_routes.router)         # the Notebook (/bi/notebook): SQL on the server, Python on its compute pool
+    app.include_router(transform_routes.router)        # wave C: the Transform editor (/bi/transform), step by step
     from core.embed import EmbedHosts
 
     app.state.embed = EmbedHosts(settings)

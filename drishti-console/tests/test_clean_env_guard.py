@@ -25,11 +25,11 @@ COPY = re.compile(r"(?<!patch\.)dict\(os\.environ|os\.environ\.copy\(\)|\{\*\*os
 
 def test_scrub_removes_product_settings_and_keeps_harness_variables():
     env = {"DRISHTI_DATA_DIR": "/x", "DRISHTI_PORT": "18480", "DRISHTI_PACKS": "trading", "DRISHTI_VAR_ROUTE": "engine", "DRISHTI_TOKEN": "t",
-           "DRISHTI_PYTHON": "/py", "DRISHTI_LAKE_CACHE": "/c", "DRISHTI_BI_REPORT_SERVER_PORT": "1", "DRISHTI_SHOTS": "1", "DRISHTI_DRILL_TMP": "/t",
+           "DRISHTI_PYTHON": "/py", "DRISHTI_LAKE_CACHE": "/c", "DRISHTI_RUPAKA_REPORT_SERVER_PORT": "1", "DRISHTI_SHOTS": "1", "DRISHTI_DRILL_TMP": "/t",
            "HOME": "/h", "PATH": "/bin"}
     gone = testenv.scrub(env)
     assert sorted(gone) == ["DRISHTI_DATA_DIR", "DRISHTI_PACKS", "DRISHTI_PORT", "DRISHTI_TOKEN", "DRISHTI_VAR_ROUTE"]
-    assert set(env) == {"DRISHTI_PYTHON", "DRISHTI_LAKE_CACHE", "DRISHTI_BI_REPORT_SERVER_PORT", "DRISHTI_SHOTS", "DRISHTI_DRILL_TMP", "HOME", "PATH"}
+    assert set(env) == {"DRISHTI_PYTHON", "DRISHTI_LAKE_CACHE", "DRISHTI_RUPAKA_REPORT_SERVER_PORT", "DRISHTI_SHOTS", "DRISHTI_DRILL_TMP", "HOME", "PATH"}
 
 
 def test_this_run_was_scrubbed_and_clean_env_adds_only_its_own():

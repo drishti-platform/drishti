@@ -62,7 +62,7 @@ compute:
       recycle-after: 200
       batch-share: 0.5               # a Python-driven table's scheduled build is batch work
       idle-stop: 5m
-      timeout: 60s                   # an item's own timeout may be shorter (drishti.bi.report.python-max-seconds caps it)
+      timeout: 60s                   # an item's own timeout may be shorter (drishti.rupaka.report.python-max-seconds caps it)
       timeout-batch: 10m
   # nodes:                           # a node's own worker counts (its Drishti*net id); pools scale out by adding nodes
   #   drishti-big-1:

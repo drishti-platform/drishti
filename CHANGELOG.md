@@ -17,6 +17,7 @@
 
 ## Unreleased (i11)
 
+- **The catalogue names BI's own items "kernel" again.** Since A1 S5 the BI module ships its two themes in its own `rupaka/` folder, and the item folder read the module's folder as another module's contribution (module "rupaka"; the BI catalogue test saw "rupaka" on the Corporate theme). Files the BI module ships are BI's own items: the catalogue says "kernel" (`ItemFolder`).
 - **`drishti.py gate static`: the drill's static gate in a lane.** It runs, in any checkout and with no drill environment, what `tools/drill.sh --gate` runs
   in gate-static, gate-checks and gate-docs (generated content current, every test marked static, the docs and help console tests); the drill takes its
   generated-content list from the same module (`tools/drillkit/gate_static.py`). Fixed with it, the reds the batch found: the postgres connector had no type README

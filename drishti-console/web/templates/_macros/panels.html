@@ -186,12 +186,13 @@
   {% if d.source %}<a class="lnk" href="{{ entity_href(d.source.kind, d.source.id) or (BASE ~ '#') }}">{{ d.source.id }}</a>{% endif %}</div>{% endif %}
 {%- endmacro %}
 
+{# data-chart on the surface: drishti-chart-panels (pinned 4.0.1) finds the chart of the Heatmap | 3D buttons by that attribute; the pin that carries the selector fix (Elements 82e76921) makes it needless, and it is harmless then #}
 {% macro surface(p) -%}
 {% set d = p.data %}
 <div class="surface-tools"><button type="button" class="md-btn" data-surface-view="heatmap" aria-pressed="true" title="Heatmap">
   <i class="bi bi-grid-3x3" aria-hidden="true"></i> Heatmap</button><button type="button" class="md-btn" data-surface-view="3d" aria-pressed="false"
   title="Rotate a 3D surface (drag to turn, scroll to zoom)"><i class="bi bi-box" aria-hidden="true"></i> 3D</button></div>
-<div class="chart surface" data-surface="{{ d | tojson | forceescape }}" data-view="{{ d.view or 'heatmap' }}" role="img"
+<div class="chart surface" data-chart="surface" data-surface="{{ d | tojson | forceescape }}" data-view="{{ d.view or 'heatmap' }}" role="img"
      aria-label="{{ p.title }}: {{ (d.y or []) | length }} × {{ (d.x or []) | length }} grid"></div>
 {%- endmacro %}
 

@@ -36,7 +36,7 @@ LIB = ROOT / "tools" / "docs" / "shotlib.py"
 PICTURE = re.compile(r"!\[[^\]]*\]\(((?:\.\./)*(?:\w+/)?img/[^)\s]+)\)")      # img/..., or ../guides/img/... from a document in another folder
 SECTIONS = ["Start: bring data", "The workbench at a glance", "The Data pane", "The canvas and the grid", "Add a panel", "Drop a field", "Auto-design",
             "The inspector", "The YAML tab", "Problems", "Tests as you type", "Preview with a file", "Undo, redo", "Phone width", "Keyboard reference",
-            "Worked examples", "Troubleshooting", "Limits", "Studio users: where things went", "The command palette", "Diff and versions",
+            "Worked examples", "Troubleshooting", "Limits", "The command palette", "Diff and versions",
             "Saving and proposing", "End to end", "Pack fragments", "Sharing a design read-only", "The command line and CI", "Binding a design to a file",
             "Troubleshooting shipping", "Limits of shipping", "Keyboard reference for shipping"]
 FAMILIES = ["all-panels-showcase", "tree-table", "pivot-row-groups", "market-charts", "relationships", "operations-status"]   # the examples the stock framework ships

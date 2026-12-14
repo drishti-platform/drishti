@@ -14,7 +14,6 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 package com.ash.drishtiplatform.framework.server.analytics.items;
-package com.ash.drishtiplatform.framework.server.analytics.items;
 
 import com.ash.drishtiplatform.framework.server.items.ItemKinds;
 

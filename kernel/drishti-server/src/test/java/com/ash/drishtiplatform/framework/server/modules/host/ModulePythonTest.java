@@ -59,7 +59,8 @@ class ModulePythonTest {
     Path tmp;
 
     private static String python() {
-        for (String c : List.of("python3", "python")) {
+        String named = System.getenv("DRISHTI_PYTHON");
+        for (String c : named != null && !named.isBlank() ? List.of(named) : List.of("python3", "python")) {      // the worker needs pyarrow: DRISHTI_PYTHON names an interpreter that has it
             try {
                 Process p = new ProcessBuilder(c, "-c", "import sys;print(sys.version_info[:2] >= (3, 10))").redirectErrorStream(true).start();
                 String out = new String(p.getInputStream().readAllBytes()).strip();
@@ -99,7 +100,7 @@ class ModulePythonTest {
                 """);
         Dmod.write(src.resolve("python/pyeng_calc/__init__.py"), "");
         Dmod.write(src.resolve("python/pyeng_calc/engine.py"), """
-                from drishti_compute.engine import ComputeError, Engine, Result
+                from drishti_engine_python.contract import ComputeError, Engine, Result
 
                 import tinylib
 

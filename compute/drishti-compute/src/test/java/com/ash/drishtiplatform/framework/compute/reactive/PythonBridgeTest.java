@@ -45,7 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
 @Tag("kernel")
 class PythonBridgeTest {
 
-    static final String PATHS = "drishti_compute.samples.paths:PathSumEngine";
+    static final String PATHS = "drishti_engine_python.samples.paths:PathSumEngine";
 
     static String spec(String engine) {
         return """
@@ -111,6 +111,20 @@ class PythonBridgeTest {
     }
 
     @Test
+    void aResultTableOfSeveralRecordBatchesIsReadWhole() throws Exception {
+        assumeTrue(TestCompute.python() != null, "no Python 3.10+ to run workers with");
+        String big = "compute_test_engines.big:BigEngine";
+        ComputeSettings s = TestCompute.settings(dir, "compute:\n  enabled: true\n  pools:\n    big:\n      engines: [" + big + "]\n      workers: { min: 0, max: 1 }\n"
+                + "      python-path: [\"" + TestCompute.testEngines().replace("\\", "/") + "\"]\n");
+        try (ComputeService compute = TestCompute.service(s, dir)) {
+            com.ash.drishtiplatform.framework.compute.ComputeResult r = compute.run(
+                    com.ash.drishtiplatform.framework.compute.ComputeRequest.on("big", "big", "asha").engine(big).param("rows", 150_000).build());
+            assertThat(r.tables().get("big").rows()).isEqualTo(150_000);               // 65,536 + 65,536 + 18,928: three record batches
+            assertThat(r.tables().get("big").toRows().get(149_999)).containsEntry("I", 149_999L).containsEntry("X", 74_999.5);
+        }
+    }
+
+    @Test
     void anEngineThatRefusesIsAFailedAnswerInWords() throws Exception {
         assumeTrue(TestCompute.python() != null, "no Python 3.10+ to run workers with");
         String yaml = "compute:\n  enabled: true\n  pools:\n    sample:\n      engines: [" + PATHS + "]\n      workers: { min: 0, max: 1 }\n";
@@ -145,7 +159,7 @@ class PythonBridgeTest {
             hub.install(host, dir);
             ReactiveSpec echo = ReactiveSpec.parse("""
                     {"mode":"reactive","kinds":{"echo":{"params":{"n":{"type":"int","default":0}}}},
-                     "engine":{"type":"python","entry":"drishti_compute.samples.vectors:VectorEngine","pool":"sample"},"limits":{"wait":"20s"}}
+                     "engine":{"type":"python","entry":"drishti_engine_python.samples.vectors:VectorEngine","pool":"sample"},"limits":{"wait":"20s"}}
                     """, "e.yaml", x -> x);
             ReactiveConnector c = new ReactiveConnector("echo", echo, new PythonRunner(() -> compute, echo.engine(), null), hub, sched, Clock.systemUTC()).start();
             Viewer v = new Viewer("asha", List.of(), "vs");

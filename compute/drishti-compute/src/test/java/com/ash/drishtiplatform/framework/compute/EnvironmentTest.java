@@ -78,7 +78,7 @@ class EnvironmentTest {
         files.put("demo_pkg/__init__.py", ("VALUE = " + value + "\n").getBytes(StandardCharsets.UTF_8));
         files.put("demo_pkg/engine.py", """
                 import demo_pkg
-                from drishti_compute import Engine, Result
+                from drishti_engine_python import Engine, Result
 
                 class DemoEngine(Engine):
                     kinds = ("value",)

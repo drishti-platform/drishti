@@ -65,7 +65,7 @@ class ComputeWritesApiTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String FAULTS = "compute_test_engines.faults:FaultEngine";
-    private static final String VECTORS = "drishti_compute.samples.vectors:VectorEngine";
+    private static final String VECTORS = "drishti_engine_python.samples.vectors:VectorEngine";
     private static Path work;
     private static String python;
     private static String version;

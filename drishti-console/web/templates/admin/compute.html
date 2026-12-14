@@ -53,7 +53,7 @@
         <td>{% if p.runMs %}run p50 <span class="mono">{{ p.runMs.p50 }}</span>, p95 <span class="mono">{{ p.runMs.p95 }}</span>
           <div class="text-muted-d">queue p95 {{ p.queueMs.p95 }}</div>{% else %}<span class="text-muted-d">&ndash;</span>{% endif %}</td>
         <td>{% if p.ready == 'ready' %}<span class="st st-ok">ready</span>{% else %}<span class="st st-bad">not ready</span><div class="cmp-why">{{ p.ready }}</div>{% endif %}</td>
-        <td class="adm-actions">{% if c.enabled and 'drishti_compute.samples.vectors:VectorEngine' in (p.engines or []) %}<button type="button" class="fk" data-test>Test</button>{% endif %}
+        <td class="adm-actions">{% if c.enabled and 'drishti_engine_python.samples.vectors:VectorEngine' in (p.engines or []) %}<button type="button" class="fk" data-test>Test</button>{% endif %}
           {% if p.environment != 'system' %}<button type="button" class="fk" data-build>Build</button>{% endif %}</td></tr>
     {% else %}<tr data-none><td colspan="8" class="text-muted-d">No pool is configured. Pools are set in <span class="mono">config/compute/compute.yaml</span> (<span class="mono">compute.pools</span>).</td></tr>{% endfor %}</tbody>
   </table></div>

@@ -216,6 +216,7 @@ files:
   - {path: 'docs/connectors/types/file/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/net/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/news/README.md', class: connector, lane: C}
+  - {path: 'docs/connectors/types/postgres/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/reactive/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/rest/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/yfinance/README.md', class: connector, lane: C}

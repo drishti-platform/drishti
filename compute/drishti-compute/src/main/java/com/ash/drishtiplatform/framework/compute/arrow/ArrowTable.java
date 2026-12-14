@@ -26,20 +26,32 @@ import java.util.Objects;
 
 /**
  * A columnar table as the compute workers exchange it (docs/guides/rupaka/README.md section 7.3): typed columns held in primitive
- * arrays, so a million rows cost what their values cost. Five column types cover what the engines need: 64-bit integers, doubles, booleans,
- * text, and a fixed-length vector of doubles per row (a 509-day P&amp;L path). Immutable once built; {@link #slice} and {@link #concat} are
+ * arrays, so a million rows cost what their values cost. Eight column types cover what the engines need: 64-bit integers, doubles, booleans,
+ * text, a fixed-length vector of doubles per row (a 509-day P&amp;L path), and the three the function path adds: a date (days since the
+ * epoch), a timestamp (microseconds, UTC) and a decimal (precision and scale). Immutable once built; {@link #slice} and {@link #concat} are
  * how a request is split into chunks for several workers and how their answers are gathered.
  */
 public final class ArrowTable {
 
-    /** The column types. {@code FLOAT64_VECTOR} is Arrow's FixedSizeList of doubles: {@code width} values per row. */
-    public enum Type { INT64, FLOAT64, BOOL, UTF8, FLOAT64_VECTOR }
+    /**
+     * The column types. {@code FLOAT64_VECTOR} is Arrow's FixedSizeList of doubles: {@code width} values per row. {@code DATE32} holds
+     * days since 1970-01-01 ({@code int[]}); {@code TIMESTAMP_US} microseconds since the epoch, UTC ({@code long[]}); {@code DECIMAL128}
+     * a {@link java.math.BigDecimal}[] whose precision is the column's {@code width} and whose scale is its {@code scale}.
+     */
+    public enum Type { INT64, FLOAT64, BOOL, UTF8, FLOAT64_VECTOR, DATE32, TIMESTAMP_US, DECIMAL128 }
 
     /**
      * One column. {@code data} is a {@code long[]}, {@code double[]}, {@code boolean[]}, {@code String[]} or, for a vector column, a
-     * {@code double[]} of {@code rows * width} values, row after row. {@code nulls} marks null rows (null or empty: none).
+     * {@code double[]} of {@code rows * width} values, row after row; an {@code int[]} (date), a {@code long[]} (timestamp) or a
+     * {@code BigDecimal[]} (decimal: {@code width} is its precision, {@code scale} its scale, 0 for every other type). {@code nulls} marks null
+     * rows (null or empty: none).
      */
-    public record Column(String name, Type type, int width, Object data, BitSet nulls) {
+    public record Column(String name, Type type, int width, Object data, BitSet nulls, int scale) {
+        /** A column of the five original types (scale 0). */
+        public Column(String name, Type type, int width, Object data, BitSet nulls) {
+            this(name, type, width, data, nulls, 0);
+        }
+
         public Column {
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(type, "type");
@@ -47,7 +59,11 @@ public final class ArrowTable {
             if (type == Type.FLOAT64_VECTOR && width < 1) {
                 throw new IllegalArgumentException("vector column " + name + " needs a width of at least 1");
             }
-            width = type == Type.FLOAT64_VECTOR ? width : 1;
+            if (type == Type.DECIMAL128 && (width < 1 || width > 38 || scale < 0 || scale > width)) {
+                throw new IllegalArgumentException("decimal column " + name + " needs 1 <= precision <= 38 and 0 <= scale <= precision");
+            }
+            width = type == Type.FLOAT64_VECTOR || type == Type.DECIMAL128 ? width : 1;
+            scale = type == Type.DECIMAL128 ? scale : 0;
             nulls = nulls == null || nulls.isEmpty() ? null : (BitSet) nulls.clone();
         }
 
@@ -59,7 +75,15 @@ public final class ArrowTable {
                 case BOOL -> ((boolean[]) data).length;
                 case UTF8 -> ((String[]) data).length;
                 case FLOAT64_VECTOR -> ((double[]) data).length / width;
+                case DATE32 -> ((int[]) data).length;
+                case TIMESTAMP_US -> ((long[]) data).length;
+                case DECIMAL128 -> ((java.math.BigDecimal[]) data).length;
             };
+        }
+
+        /** Values of {@code data} per row: the width of a vector column, else 1 (a decimal's width is its precision). */
+        int stride() {
+            return type == Type.FLOAT64_VECTOR ? width : 1;
         }
 
         public boolean isNull(int row) {
@@ -70,7 +94,7 @@ public final class ArrowTable {
             return nulls == null ? 0 : nulls.cardinality();
         }
 
-        /** The value of a row as an object (Long, Double, Boolean, String, double[]), or null. */
+        /** The value of a row as an object (Long, Double, Boolean, String, double[], Integer days, Long microseconds, BigDecimal), or null. */
         public Object value(int row) {
             if (isNull(row)) {
                 return null;
@@ -81,6 +105,9 @@ public final class ArrowTable {
                 case BOOL -> ((boolean[]) data)[row];
                 case UTF8 -> ((String[]) data)[row];
                 case FLOAT64_VECTOR -> Arrays.copyOfRange((double[]) data, row * width, (row + 1) * width);
+                case DATE32 -> ((int[]) data)[row];
+                case TIMESTAMP_US -> ((long[]) data)[row];
+                case DECIMAL128 -> ((java.math.BigDecimal[]) data)[row];
             };
         }
 
@@ -91,8 +118,11 @@ public final class ArrowTable {
                 case BOOL -> Arrays.copyOfRange((boolean[]) data, from, to);
                 case UTF8 -> Arrays.copyOfRange((String[]) data, from, to);
                 case FLOAT64_VECTOR -> Arrays.copyOfRange((double[]) data, from * width, to * width);
+                case DATE32 -> Arrays.copyOfRange((int[]) data, from, to);
+                case TIMESTAMP_US -> Arrays.copyOfRange((long[]) data, from, to);
+                case DECIMAL128 -> Arrays.copyOfRange((java.math.BigDecimal[]) data, from, to);
             };
-            return new Column(name, type, width, d, nulls == null ? null : nulls.get(from, to));
+            return new Column(name, type, width, d, nulls == null ? null : nulls.get(from, to), scale);
         }
     }
 
@@ -189,29 +219,31 @@ public final class ArrowTable {
             Column head = first.columns.get(c);
             for (ArrowTable p : ps) {
                 Column o = p.columns.size() > c ? p.columns.get(c) : null;
-                if (o == null || !o.name().equals(head.name()) || o.type() != head.type() || o.width() != head.width()) {
+                if (o == null || !o.name().equals(head.name()) || o.type() != head.type() || o.width() != head.width() || o.scale() != head.scale()) {
                     throw new IllegalArgumentException("the parts differ at column " + head.name());
                 }
             }
             Object data = switch (head.type()) {
-                case INT64 -> new long[total];
+                case INT64, TIMESTAMP_US -> new long[total];
                 case FLOAT64, FLOAT64_VECTOR -> new double[total * head.width()];
                 case BOOL -> new boolean[total];
                 case UTF8 -> new String[total];
+                case DATE32 -> new int[total];
+                case DECIMAL128 -> new java.math.BigDecimal[total];
             };
             BitSet nulls = new BitSet();
             int at = 0;
             for (ArrowTable p : ps) {
                 Column o = p.columns.get(c);
                 int n = o.rows();
-                System.arraycopy(o.data(), 0, data, at * head.width(), n * head.width());
+                System.arraycopy(o.data(), 0, data, at * head.stride(), n * head.stride());
                 if (o.nulls() != null) {
                     final int base = at;
                     o.nulls().stream().forEach(i -> nulls.set(base + i));
                 }
                 at += n;
             }
-            out.add(new Column(head.name(), head.type(), head.width(), data, nulls));
+            out.add(new Column(head.name(), head.type(), head.width(), data, nulls, head.scale()));
         }
         return new ArrowTable(out);
     }

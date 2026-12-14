@@ -32,10 +32,13 @@ import org.apache.arrow.memory.BufferAllocator;
 import org.apache.arrow.vector.BaseIntVector;
 import org.apache.arrow.vector.BigIntVector;
 import org.apache.arrow.vector.BitVector;
+import org.apache.arrow.vector.DateDayVector;
+import org.apache.arrow.vector.DecimalVector;
 import org.apache.arrow.vector.FieldVector;
 import org.apache.arrow.vector.Float4Vector;
 import org.apache.arrow.vector.Float8Vector;
 import org.apache.arrow.vector.LargeVarCharVector;
+import org.apache.arrow.vector.TimeStampMicroTZVector;
 import org.apache.arrow.vector.ValueVector;
 import org.apache.arrow.vector.VarCharVector;
 import org.apache.arrow.vector.VectorSchemaRoot;
@@ -45,7 +48,9 @@ import org.apache.arrow.vector.dictionary.DictionaryEncoder;
 import org.apache.arrow.vector.dictionary.DictionaryProvider;
 import org.apache.arrow.vector.ipc.ArrowStreamReader;
 import org.apache.arrow.vector.ipc.ArrowStreamWriter;
+import org.apache.arrow.vector.types.DateUnit;
 import org.apache.arrow.vector.types.FloatingPointPrecision;
+import org.apache.arrow.vector.types.TimeUnit;
 import org.apache.arrow.vector.types.pojo.ArrowType;
 import org.apache.arrow.vector.types.pojo.Field;
 import org.apache.arrow.vector.types.pojo.FieldType;
@@ -91,6 +96,9 @@ public final class ArrowIpc {
             case UTF8 -> new Field(c.name(), FieldType.nullable(ArrowType.Utf8.INSTANCE), null);
             case FLOAT64_VECTOR -> new Field(c.name(), FieldType.nullable(new ArrowType.FixedSizeList(c.width())),
                     List.of(new Field("item", DOUBLE, null)));
+            case DATE32 -> new Field(c.name(), FieldType.nullable(new ArrowType.Date(DateUnit.DAY)), null);
+            case TIMESTAMP_US -> new Field(c.name(), FieldType.nullable(new ArrowType.Timestamp(TimeUnit.MICROSECOND, "UTC")), null);
+            case DECIMAL128 -> new Field(c.name(), FieldType.nullable(new ArrowType.Decimal(c.width(), c.scale(), 128)), null);
         };
     }
 
@@ -146,7 +154,10 @@ public final class ArrowIpc {
             rowBytes += switch (c.type()) {
                 case UTF8 -> 32;
                 case BOOL -> 1;
-                default -> 8L * c.width();
+                case DATE32 -> 4;
+                case DECIMAL128 -> 16;
+                case INT64, FLOAT64, TIMESTAMP_US -> 8;
+                case FLOAT64_VECTOR -> 8L * c.width();
             };
         }
         return (int) Math.max(1, Math.min(Integer.MAX_VALUE, BATCH_BYTES / rowBytes));
@@ -209,6 +220,47 @@ public final class ArrowIpc {
                         } else {
                             String s = d[from + i];
                             sv.setSafe(i, s == null ? new byte[0] : s.getBytes(StandardCharsets.UTF_8));
+                        }
+                    }
+                }
+                case DATE32 -> {
+                    DateDayVector dv = (DateDayVector) v;
+                    int[] d = (int[]) col.data();
+                    dv.allocateNew(rows);
+                    for (int i = 0; i < rows; i++) {
+                        if (col.isNull(from + i)) {
+                            dv.setNull(i);
+                        } else {
+                            dv.set(i, d[from + i]);
+                        }
+                    }
+                }
+                case TIMESTAMP_US -> {
+                    TimeStampMicroTZVector tv = (TimeStampMicroTZVector) v;
+                    long[] d = (long[]) col.data();
+                    tv.allocateNew(rows);
+                    for (int i = 0; i < rows; i++) {
+                        if (col.isNull(from + i)) {
+                            tv.setNull(i);
+                        } else {
+                            tv.set(i, d[from + i]);
+                        }
+                    }
+                }
+                case DECIMAL128 -> {
+                    DecimalVector dv = (DecimalVector) v;
+                    java.math.BigDecimal[] d = (java.math.BigDecimal[]) col.data();
+                    dv.allocateNew(rows);
+                    for (int i = 0; i < rows; i++) {
+                        if (col.isNull(from + i)) {
+                            dv.setNull(i);
+                        } else {
+                            try {
+                                dv.setSafe(i, d[from + i].setScale(col.scale()));
+                            } catch (ArithmeticException e) {
+                                throw new IllegalArgumentException("column " + col.name() + ": " + d[from + i] + " does not fit scale " + col.scale()
+                                        + " without rounding", e);
+                            }
                         }
                     }
                 }
@@ -338,6 +390,31 @@ public final class ArrowIpc {
             }
             return new ArrowTable.Column(name, ArrowTable.Type.UTF8, 1, d, nulls);
         }
+        if (v instanceof DateDayVector dv) {
+            int[] d = new int[rows];
+            for (int i = 0; i < rows; i++) {
+                d[i] = dv.isNull(i) ? 0 : dv.get(i);
+            }
+            return new ArrowTable.Column(name, ArrowTable.Type.DATE32, 1, d, nulls);
+        }
+        if (v instanceof TimeStampMicroTZVector tv) {
+            String zone = ((ArrowType.Timestamp) tv.getField().getType()).getTimezone();
+            if (!"UTC".equals(zone)) {
+                throw new IOException("column " + name + " is a timestamp in zone " + zone + ": the compute transport carries timestamp[us] in UTC only");
+            }
+            long[] d = new long[rows];
+            for (int i = 0; i < rows; i++) {
+                d[i] = tv.isNull(i) ? 0 : tv.get(i);
+            }
+            return new ArrowTable.Column(name, ArrowTable.Type.TIMESTAMP_US, 1, d, nulls);
+        }
+        if (v instanceof DecimalVector dv) {
+            java.math.BigDecimal[] d = new java.math.BigDecimal[rows];
+            for (int i = 0; i < rows; i++) {
+                d[i] = dv.isNull(i) ? java.math.BigDecimal.ZERO.setScale(dv.getScale()) : dv.getObject(i);
+            }
+            return new ArrowTable.Column(name, ArrowTable.Type.DECIMAL128, dv.getPrecision(), d, nulls, dv.getScale());
+        }
         if (v instanceof FixedSizeListVector lv) {
             ValueVector items = lv.getDataVector();
             if (!(items instanceof Float8Vector || items instanceof Float4Vector)) {
@@ -352,7 +429,7 @@ public final class ArrowIpc {
             return new ArrowTable.Column(name, ArrowTable.Type.FLOAT64_VECTOR, w, floats(items, 0, rows * w), nulls);
         }
         throw new IOException("column " + name + " has Arrow type " + v.getField().getType()
-                + ": the compute transport carries int, float, bool, utf8 and fixed-size lists of floats");
+                + ": the compute transport carries int, float, bool, utf8, date32, timestamp[us, UTC], decimal128 and fixed-size lists of floats");
     }
 
     private static double[] floats(ValueVector v, int from, int count) {

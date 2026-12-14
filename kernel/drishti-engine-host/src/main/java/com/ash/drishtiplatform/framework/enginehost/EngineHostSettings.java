@@ -66,7 +66,7 @@ public record EngineHostSettings(List<Path> libPaths, StartChecks.Trust trust, P
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return new Provided(EngineApi.VERSION, majorMinor(p.getProperty("tools")), majorMinor(p.getProperty("lake")), majorMinor(p.getProperty("rachana")));
+        return new Provided(EngineApi.VERSION, majorMinor(p.getProperty("tools")), majorMinor(p.getProperty("lake")), majorMinor(p.getProperty("rachana")), majorMinor(p.getProperty("math")));
     }
 
     /**

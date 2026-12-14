@@ -328,7 +328,7 @@ def build_parser(h) -> argparse.ArgumentParser:
                     "the loader's heap is DRISHTI_LOADER_HEAP (default 4g). Keep local runs small (10,000 trades); see modules/banking/guides/BANK_DATA_GUIDE.md section 9.")
     dl.add_argument("--store", required=True, choices=LOADERS)
     dl.add_argument("target", nargs="*", help="the store's root, URL or database (its default when omitted; mongodb takes a URI and a database, "
-                                                "aerospike hosts and a namespace, cassandra contact points and a datacenter)")
+                                                "aerospike a root aerospike://host:port/namespace, cassandra contact points and a datacenter)")
     dl.add_argument("--trades", type=int, help="also generate a trade book of this many trades a day")
     dl.add_argument("--days", type=int, help="business days the book covers (default 3; redis 1)")
     dl.add_argument("--dry-run", action="store_true", help="print the steps instead of running them")

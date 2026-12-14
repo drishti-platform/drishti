@@ -1001,24 +1001,25 @@ its own):
 ```bash
 docker compose -f deploy/docker/compose.data.yaml up -d
 python tools/drishti.py data load --store postgres postgresql://localhost:5432/drishti/lake_drishti --user drishti --password-env DRISHTI_PG_PASSWORD
-python tools/drishti.py data load --store aerospike localhost:3000 test
+python tools/drishti.py data load --store aerospike aerospike://localhost:3000/test
 ```
 
-Point the connectors at a store by copying the example files for it from `config/connectors.examples/<store>/` into `config/connectors/` (a file
+Point the connectors at a store by copying the example files for it from `config/connectors.examples/<store>/` into `config/connectors/` (a PostgreSQL or Aerospike lake also needs its lake file from `config/lakes.examples/<store>/` in `config/lakes/`) (a file
 of the template's name is an override of it; [DATA_GUIDE.md section 9](DATA_GUIDE.md#911-where-connectors-are-defined)).
 The example files read their location and credentials from `DRISHTI_PG_URL`, `DRISHTI_PG_USER`, `DRISHTI_PG_PASSWORD`,
 `DRISHTI_AEROSPIKE_HOSTS` and `DRISHTI_AEROSPIKE_NAMESPACE`.
 
-**Aerospike at scale, and retention.** Each domain is three sets: `<domain>` (a record per entity per business date), `<domain>_ix` (a record per
-entity listing its dates) and `<domain>_kinds`. A bulk load with a retention period:
+**Aerospike at scale, and retention.** An Aerospike lake is one namespace: a set `<domain>__<table>` per table (a record per row), and the sets
+`_lake_log`, `_lake_segments` and `_lake_checkpoints` beside them. No record expires; the rows leave a table through the lake's row retention
+(`retention:` in the lake file, `drishti.py lake retention`), and the sweep removes what no version lists. A bulk load:
 
 ```bash
-python tools/drishti.py data load --store aerospike localhost:3000 test --days 3 --ttl-days 730
+python tools/drishti.py data load --store aerospike aerospike://localhost:3000/test --trades 10000 --days 3
 ```
 
-`--ttl-days N` gives every record a time to live, so Aerospike expires old dates itself (no maintenance job; without it records never expire). A
-day record takes about 7 KB and an index record about 150 bytes (`asinfo -v sets/test/<domain>`); size the namespace for records × days kept.
-Drishti's memory does not grow with the days kept ([the Aerospike connector](../../plugins/drishti-plugin-aerospike/README.md)).
+Size the namespace for rows × days kept (`asinfo -v sets/test/<set>`). A cluster of several nodes in the default AP mode is refused unless the
+lake file says `accept-ap-risk: true` ([data lake guide, section 2.9](DATA_LAKE_GUIDE.md#29-an-aerospike-lake)). Drishti's memory does not grow
+with the days kept.
 
 ### 7.4 Public feeds
 

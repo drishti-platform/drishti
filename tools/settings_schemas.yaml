@@ -485,8 +485,8 @@ env:
   - { name: DRISHTI_PG_SCHEMA, by: packs, default: lake_drishti, sets: "postgres lake file", meaning: "The schema that holds the lake" }
   - { name: DRISHTI_PG_USER, by: packs, default: drishti, sets: "postgres lake file", meaning: "Its user" }
   - { name: DRISHTI_PG_PASSWORD, by: packs, default: drishti, sets: "postgres lake file", meaning: "Its password (secret)" }
-  - { name: DRISHTI_AEROSPIKE_HOSTS, by: packs, default: "localhost:3000", sets: "aerospike connector file", meaning: "The aerospike connector file's hosts" }
-  - { name: DRISHTI_AEROSPIKE_NAMESPACE, by: packs, default: test, sets: "aerospike connector file", meaning: "Its namespace" }
+  - { name: DRISHTI_AEROSPIKE_HOSTS, by: packs, default: "localhost:3000", sets: "aerospike lake file", meaning: "The aerospike lake file's hosts (config/lakes.examples/aerospike/aerospike.yaml; tables <domain>__<table> sets in its namespace)" }
+  - { name: DRISHTI_AEROSPIKE_NAMESPACE, by: packs, default: test, sets: "aerospike lake file", meaning: "Its namespace" }
   - { name: DRISHTI_DUCKDB_PATH, by: packs, default: data/duckdb/drishti.duckdb, sets: "duckdb connector file", meaning: "The duckdb connector file's file (one file, a schema per domain)" }
   - { name: DRISHTI_DUCKDB_MEMORY, by: packs, default: 1GB, sets: "duckdb connector file", meaning: "The shared DuckDB instance's memory limit" }
   - { name: DRISHTI_FILES_ROOT, by: packs, default: "<data>/files", sets: "files connector file", meaning: "The files connector file's root (<root>/<domain>/<date>/<kind>.jsonl)" }

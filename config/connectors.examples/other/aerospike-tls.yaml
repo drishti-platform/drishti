@@ -11,17 +11,11 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-# Example: Aerospike Enterprise over mutual TLS with certificate (PKI) log-in. tls-name is the name the server certificate carries
-# (the server's tls-name). Copy to config/connectors/aerospike-tls.yaml. See plugins/drishti-plugin-aerospike/README.md, section Security.
+# Example: an Aerospike lake over mutual TLS with certificate (PKI) log-in. Copy to config/connectors/aerospike-tls.yaml.
+# The lake (the cluster, its namespace, the login, tls.* and tls-name, the tables) is config/lakes.examples/other/customer-as-tls.yaml: copy it to
+# config/lakes/customer-as-tls.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md).
 plugin: aerospike
-description: Trades in Aerospike over mutual TLS
+description: Customer tables in an Aerospike lake over mutual TLS
 settings:
-  hosts: as-1.example.com:4333,as-2.example.com:4333
-  namespace: drishti
-  tls-name: aerospike.example.com
-  auth-mode: pki
-  tls:
-    enabled: true
-    ca-file: /etc/drishti/tls/ca.pem
-    cert-file: /etc/drishti/tls/client.pem
-    key-file: /etc/drishti/tls/client.key
+  lake: customer-as-tls
+  lake-tables: customer.customer

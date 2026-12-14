@@ -520,7 +520,6 @@ files:
   - {path: 'modules/trading/docs/guide.md', class: merge, lane: A}
   - {path: 'plugins/drishti-connectors/src/test/resources/RECORDED.md', class: notdoc, lane: C}
   - {path: 'plugins/drishti-plugin-activemq/README.md', class: connector, lane: C}
-  - {path: 'plugins/drishti-plugin-aerospike/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-cassandra/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-delta/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-duckdb/README.md', class: connector, lane: C}

@@ -119,7 +119,6 @@ them, so they are on its class path; each starts only when enabled or used by a 
 | `drishti-connectors` | `demo`, `file`, `rest`, `feed`, `news`, `yfinance` | The built-in light connectors: the enabled packs' `samples/` with random-walk ticks ([demo](../connectors/types/demo/README.md)); JSON or JSON Lines documents in a folder, dated by folder ([file](../connectors/types/file/README.md)); an HTTP/JSON service ([rest](../connectors/types/rest/README.md)); public feeds: NY Fed SOFR, ECB €STR and FX, US Treasury, FRED ([feed](../connectors/types/feed/README.md)); headlines for a named entity from Google News RSS ([news](../connectors/types/news/README.md)); a quote and price history from Yahoo Finance ([yfinance](../connectors/types/yfinance/README.md)) | `drishti-common` |
 | `drishti-plugin-jdbc` | `jdbc` | A database by your own SQL (query mode) and its write commands | — |
 | `drishti-plugin-delta` | `delta` | Delta Lake tables through Delta Kernel (no Spark), with time travel; through Drishti Lake's Delta reader (no Hadoop); the demo lakes and every shipped pack's store | `drishti-lake-host` |
-| `drishti-plugin-aerospike` | `aerospike` | A set per data domain: a record per entity per business date with promoted bins, an index record per entity, a record per kind (`AerospikeLayout`); `AerospikeLoader` writes it | — |
 | `drishti-plugin-cassandra` | `cassandra` | Apache Cassandra, ScyllaDB, Astra: a keyspace per data domain, a partition per business day, generation and bucket keyed by id, `entity_days` and `kind_days` (`CassandraLayout`); `CassandraLoader` writes it, a day under a new generation | — |
 | `drishti-plugin-redis` | `redis` | Redis (standalone or Cluster): today and recent days in memory, with live updates | — |
 | `drishti-plugin-mongodb` | `mongodb` | A document per entity per business day, in a collection per data domain | — |
@@ -706,7 +705,7 @@ Docker is not reachable:
 |---|---|
 | `drishti-identity` `PostgresIdentityStoreTest` | PostgreSQL 18 |
 | `drishti-plugin-jdbc` `PostgresTlsTest`, `PostgresReconnectTest` | PostgreSQL |
-| `drishti-plugin-aerospike` `AerospikeSourcePluginTest` | Aerospike Community Edition |
+| `drishti-plugin-delta` `AerospikeSourcePluginContainerTest` | Aerospike Community Edition |
 | `drishti-plugin-cassandra` (every test class but `CassandraLayoutTest`) | one Cassandra 5 node shared by the module's classes, ScyllaDB for `ScyllaSourcePluginTest`, a TLS node for `CassandraTlsTest` |
 | `drishti-plugin-activemq` `ActiveMqSourcePluginTest`, `ActiveMqOutageTest` | ActiveMQ |
 | `drishti-plugin-rabbitmq` `RabbitMqSourcePluginTest`, `RabbitMqOutageTest` | RabbitMQ |
@@ -2367,7 +2366,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | in an existing database schema | [`jdbc` query mode](DATA_GUIDE.md#82-which-connector) | one SQL statement per kind; your tables stay as they are | no search or reverse lookups; you write the SQL for dates |
 | loaded by you into PostgreSQL for Drishti | [`postgres` lake](DATA_LAKE_GUIDE.md#28-a-postgresql-lake) | one table per table of a schema, dated, loaded by the Lake loader | you run the load; size the database |
 | in a data lake (Delta Lake on disk, S3, MinIO) | [`delta`](DATA_GUIDE.md#82-which-connector) | the shipped default; years of history, *known at* time travel, search, reverse lookups, no Spark | partitions by `business_date`; keep it bounded with `drishti.py lake maintain` |
-| in Aerospike | [`aerospike`](DATA_GUIDE.md#82-which-connector) | sub-millisecond key reads (two per view), millions of entities a day, retention by record TTL | searches and reverse lookups need the pack's promoted fields (`layout`) |
+| in Aerospike | [`aerospike`](DATA_LAKE_GUIDE.md#29-an-aerospike-lake) | key reads of an Aerospike lake, recent days beside Delta for the years; retention is the lake's row retention | the lake file's promoted columns |
 | on Kafka topics (latest state per entity) | [`kafka`](DATA_GUIDE.md#82-which-connector) | live views that tick; the topic is the state | undated: pair it with a lake for history |
 | on ActiveMQ queues or topics | [`activemq`](DATA_GUIDE.md#82-which-connector) | live; the connector keeps the latest document per entity on local disk | a queue delivers once: the local state store is the only copy |
 | on RabbitMQ queues | [`rabbitmq`](DATA_GUIDE.md#82-which-connector) | as ActiveMQ, AMQP 0-9-1 | as ActiveMQ |
@@ -2957,7 +2956,7 @@ Other shapes the shipped connectors show, for a library that wants something oth
   generated id and pass the id as the driver's factory argument (`PgSslFactory` in Drishti Lake's `lake-postgres`, the jdbc connector reaches it through `PostgresDatabase` of `lake.postgres.connect`; the postgres plugin hands its pushdown to the engine as `lake.read.SqlRelation`, which Drishti Lake gives for a PostgreSQL version); unregister on close.
 - **A client that takes its own policy object** (Aerospike's `TlsPolicy`, MongoDB's `SslSettings`, Lettuce's `SslOptions`, the AWS
   SDK's `TlsTrustManagersProvider`): copy `sslContext()`, `trustManagers()`/`keyManagers()`, the protocols and the cipher suites
-  from the material; see `AerospikeTls`, `MongoTls`, `RedisTls` and `S3SourcePlugin.tlsMaterial`.
+  from the material; see `AsConnect` (Drishti Lake's Aerospike store), `MongoTls`, `RedisTls` and `S3SourcePlugin.tlsMaterial`.
 - **A library with no hook** (Hadoop's S3A has none for a private CA): say so at start when `tls.*` is set, and name the JVM
   truststore as the way out, as the Delta and Iceberg connectors do, rather than ignoring the settings.
 - **The settings form** is generated for you: `TlsSettings.settingSpecs("tls.")` is what Admin -> Connectors offers, and a test
@@ -3063,8 +3062,8 @@ a test dependency (with `drishti-common` for its JSON codec).
 | `MessageSourceContract` | a message-queue connector, against a real broker | `start(Path state)`, `send(destination, id, body, deleted)` | documents and envelopes become entities; updates reach live views; deletes remove; the latest state survives a restart of Drishti; messages sent while Drishti was down arrive when it returns; search finds what arrived |
 | `BrokerOutage` | a message connector's recovery | `broker(port)` (kill it by closing), `start(port, state)`, `send(port, destination, body)` | a connector started before its broker exists connects when the broker comes up, and again after the broker is killed and started on the same port |
 
-The `file`, `jdbc`, `delta`, `iceberg`, `duckdb`, `mongodb`, `redis` and `aerospike` plugins all extend
-`DatedSourceContract`, and `activemq` and `rabbitmq` extend `MessageSourceContract` and `BrokerOutage`; the tests of
+The `file`, `jdbc`, `delta`, `iceberg`, `duckdb`, `mongodb` and `redis` plugins all extend
+`DatedSourceContract` (the postgres and aerospike lakes are read by the delta plugin and share `SourceShapeParityTest`), and `activemq` and `rabbitmq` extend `MessageSourceContract` and `BrokerOutage`; the tests of
 the stores that need a server run it in Docker with Testcontainers and skip where Docker is not reachable. Use Testcontainers or a
 port nothing else listens on for your own store; never point a test at a service that is already running.
 

@@ -155,7 +155,7 @@ class NoBiProductInKernelGuardTest {
             }
         }
         assertThat(extra).as("a class in the BI packages that is not the item store (the list only shrinks)").isEmpty();
-        assertThat(ITEM_STORE_CEILING.size()).as("ratchet: the item store wiring ceiling").isLessThanOrEqualTo(14);
-        assertThat(CAP_ITEMS_CEILING.size()).as("ratchet: the item store capability ceiling").isLessThanOrEqualTo(14);
+        assertThat(ITEM_STORE_CEILING.size()).as("ratchet: the item store wiring ceiling").isLessThanOrEqualTo(9);
+        assertThat(CAP_ITEMS_CEILING.size()).as("ratchet: the item store capability ceiling").isLessThanOrEqualTo(13);
     }
 }

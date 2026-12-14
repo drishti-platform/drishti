@@ -145,6 +145,57 @@ public final class Scratch implements AutoCloseable {
         return out;
     }
 
+    /**
+     * Keeps the files the worker named (each under {@code out/}, a regular file, no bigger than {@code maxBytes}) by moving them into {@code to},
+     * a new folder, so the host can map them in place after the scratch folder is gone; read-only where the file system has POSIX permissions
+     * (an accident stopper, not a boundary). Nothing is moved when one file is refused. Returns name to its new path.
+     */
+    public Map<String, Path> keep(Map<String, String> files, Path to, long maxBytes) {
+        Path outDir = dir.resolve("out").normalize();
+        Map<String, Path> from = new LinkedHashMap<>();
+        for (Map.Entry<String, String> e : files.entrySet()) {
+            Path p = dir.resolve(e.getValue()).normalize();
+            if (!p.startsWith(outDir) || Files.isSymbolicLink(p) || !Files.isRegularFile(p)) {
+                throw new ComputeException(ComputeException.Code.INVALID, "the worker named a result file outside its out folder: " + e.getValue());
+            }
+            try {
+                long size = Files.size(p);
+                if (size > maxBytes) {
+                    throw new ComputeException(ComputeException.Code.INVALID, "result " + e.getKey() + " is " + size + " bytes, over the limit of "
+                            + maxBytes + " (compute.limits.max-result-bytes)");
+                }
+            } catch (IOException ex) {
+                throw new ComputeException(ComputeException.Code.INVALID, "result " + e.getKey() + " could not be read: " + ex.getMessage());
+            }
+            from.put(e.getKey(), p);
+        }
+        Map<String, Path> kept = new LinkedHashMap<>();
+        try {
+            ReadOnly.privateFolder(to.getParent());
+            if (Files.exists(to)) {
+                throw new ComputeException(ComputeException.Code.REFUSED, "the results folder " + to.getFileName() + " already exists");
+            }
+            ReadOnly.privateFolder(to);
+            boolean posix = java.nio.file.FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
+            for (Map.Entry<String, Path> e : from.entrySet()) {
+                Path target = to.resolve(e.getValue().getFileName().toString());
+                Files.move(e.getValue(), target);
+                if (posix) {
+                    Files.setPosixFilePermissions(target, java.nio.file.attribute.PosixFilePermissions.fromString("r--r--r--"));
+                }
+                kept.put(e.getKey(), target);
+            }
+        } catch (IOException ex) {
+            try {
+                ReadOnly.delete(to);
+            } catch (IOException ignored) {
+                LOG.warn("compute: the results folder {} could not be removed after a failed move", to);
+            }
+            throw new ComputeException(ComputeException.Code.INVALID, "the results could not be kept: " + ex.getMessage());
+        }
+        return kept;
+    }
+
     @Override
     public void close() {
         try {

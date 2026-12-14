@@ -14,7 +14,7 @@
 #
 # Compute workers (docs/guides/rupaka/README.md; the administrator's guide: docs/guides/OPERATIONS_GUIDE.md). The server reads this file at
 # start (drishti.compute.file); every key has its default, so a missing key or file means the value shown here. Off as shipped: no worker
-# starts. Everything workers write goes under <data dir>/compute/ (environments, the SDK, request scratch folders); nothing in /tmp.
+# starts. Everything workers write goes under <data dir>/compute/ (environments, the SDK, request scratch folders, and results/<request id>/ for the answer of a pack function that the host maps in place and deletes when it has done with it; leftovers of a crash are swept at start); nothing in /tmp.
 compute:
   enabled: ${DRISHTI_COMPUTE_ENABLED:false}  # run compute workers; false (as shipped) starts none
   build: manual                      # manual (Admin -> Compute -> Build) or on-approval: when an approved environment is built

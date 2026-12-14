@@ -2447,8 +2447,15 @@ pool (signed, one hop; an unreachable node's chunk runs here); at most twice the
 |---|---|---|
 | wall time | the request's child is killed at its budget | the worker is killed and replaced |
 | CPU time | `RLIMIT_CPU` on the child | not enforced (wall time is) |
-| memory | `RLIMIT_AS` on the child | the worker watches its working set every 250 ms |
+| memory | the worker's parent reads the child's **resident private memory** every 250 ms and kills it above `memory` (`PYT-2072`); `RLIMIT_AS` stays as a far looser backstop (`max(4 x memory, 8 GB)` plus the mapped files) | the worker watches its own private memory every 250 ms and exits with code 86 (the call ends `ENG-7001`); macOS is like Linux but is not verified here |
 | network, processes, files | refused by an audit hook: sockets, address lookups, `subprocess`, `os.system`, `os.exec*`, `os.fork`, and writes outside the request's scratch folder | the same |
+
+The memory limit counts anonymous memory only (Linux `RssAnon + RssShmem + VmSwap`, Windows private bytes, macOS `phys_footprint`): the pages of a file a
+worker maps do not count, so a pack function may read a store far larger than its `memory`. No cgroup is used on any system. **Files the server hands to
+a pack function without a copy** (a P&L matrix file, a result passed to the next call) are opened by the worker before its sandbox closes and stay
+read-only; the answer of such a function is kept in `<data>/compute/results/<request id>/` while the server maps it and is deleted when the caller has
+done with it, and a folder a killed server left behind is removed at the next start. The mechanism and its security rules are in the engine API
+specification, section 5.4.
 
 Workers start with an empty environment (no tokens or credentials; one thread per numeric library). An engine's `print` goes to the server's log;
 an engine's own refusal reaches the person in its words, any other failure as "the computation failed (request <id>)" with the traceback in the

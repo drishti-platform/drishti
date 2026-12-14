@@ -17,6 +17,8 @@
 
 ## Unreleased (i11)
 
+- **Pack functions read host files in place and answer through a mapped result (M8 phase 2).** `ComputeRequest.mapped` (host files a pack function's worker maps read-only: an Arrow IPC file or a FLOAT64 matrix, whole, a row range or a row index) and `keepResults`; `Pool` refuses a map for any other engine, checks the file's identity (device, inode, size, mtime in ns) and hands it to the worker, which opens it before its sandbox closes and checks it again before it answers. A function's answer is one Arrow IPC file kept under `<data>/compute/results/<request id>/`, mapped by `MappedFunctionResult` (`FunctionResult.columns`, `input`, a lazy heap `tables()`), deleted on `close()` and swept at start. `FunctionCatalogue` Call `mapped(name, MappedInput)` (refused for a masked view, `Ctx.mapped` refused for a row subset); `PackFunctions` accepts `date32`, `timestamp_us_utc`, `decimal128(p,s)`, `dict_utf8`, `list_float64[w]`, `mapped: true` and `rows: unbounded` (only with `mapped: true`); params stay scalar. `math-arrow` is a compute dependency. Tests: `PoolMappedTest`, `PythonFunctionsMappedTest` (bit-equal to `MappedMatrix`, standard and strict pools), `MappedResultTest`, `MappedHandOffTest` (load).
+
 - **Top bar fit script loads without `defer`** (it waits for the document itself); entity pages keep the no-defer rule of the one renderer.
 
 - **Test tags: a Java test tagged only `containers` is the containers part's, not a lane's.**

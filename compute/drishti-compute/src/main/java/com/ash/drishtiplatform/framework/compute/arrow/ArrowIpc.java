@@ -328,6 +328,33 @@ public final class ArrowIpc {
         }
     }
 
+    /**
+     * Reads an Arrow IPC <em>file</em> (the random-access format a pack function writes as its result) into one table, on the heap (a copy: the
+     * mapped, in-place read is {@code MappedArrowFile}). Its batches are joined.
+     */
+    public static ArrowTable readFile(Path file) throws IOException {
+        try (BufferAllocator alloc = ArrowMemory.child("ipc-read-file", 0);
+                FileChannel ch = FileChannel.open(file, StandardOpenOption.READ);
+                org.apache.arrow.vector.ipc.ArrowFileReader reader = new org.apache.arrow.vector.ipc.ArrowFileReader(ch, alloc)) {
+            VectorSchemaRoot root;
+            try {
+                root = reader.getVectorSchemaRoot();
+            } catch (IOException | RuntimeException e) {
+                throw new IOException("not an Arrow IPC file: " + e.getMessage(), e);
+            }
+            List<ArrowTable> batches = new ArrayList<>();
+            while (reader.loadNextBatch()) {
+                batches.add(table(root, reader));
+            }
+            if (batches.isEmpty()) {
+                return table(root, reader);
+            }
+            return batches.size() == 1 ? batches.get(0) : ArrowTable.concat(batches);
+        } catch (IllegalArgumentException | UnsupportedOperationException e) {
+            throw new IOException("the Arrow file cannot be read: " + e.getMessage(), e);
+        }
+    }
+
     /** The rows a root holds now as a table (dictionary columns decoded to text). */
     public static ArrowTable table(VectorSchemaRoot root, DictionaryProvider dictionaries) throws IOException {
         int rows = root.getRowCount();

@@ -131,6 +131,11 @@ public final class ComputeService implements AutoCloseable {
         return settings.enabled();
     }
 
+    /** Where a request that asked to keep its results has them ({@code <compute root>/results/<request id>/}); swept at start. */
+    public Path resultsRoot() {
+        return settings.root().resolve("results");
+    }
+
     /**
      * Starts the supervisor: removes scratch folders a crash left, extracts the SDK, makes the pools, files approval requests for pools
      * whose environment is not approved, and starts each pool's minimum of workers. Off ({@code compute.enabled: false}): nothing starts.
@@ -150,6 +155,10 @@ public final class ComputeService implements AutoCloseable {
             int swept = Scratch.sweep(settings.scratch());
             if (swept > 0) {
                 LOG.info("compute: removed {} scratch folder(s) left by an earlier run", swept);
+            }
+            int kept = Scratch.sweep(resultsRoot());
+            if (kept > 0) {
+                LOG.info("compute: removed {} kept result folder(s) left by an earlier run", kept);
             }
             sdk = Sdk.install(settings.sdk());
             for (PoolSettings p : allPools()) {

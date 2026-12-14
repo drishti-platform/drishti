@@ -48,8 +48,15 @@ public record PackFunctions(String versionRange, List<Requirement> requires, Lis
     public record Requirement(String name, String range, boolean optional) {
     }
 
-    /** A declared input table: its columns (type words) and the most rows a call may bring. */
-    public record Input(Map<String, String> columns, long maxRows) {
+    /**
+     * A declared input table: its columns (type words) and the most rows a call may bring. {@code mapped}: the function may be handed the table
+     * as a file of the host's, read in place (the key {@code mapped: true}); only a mapped input may declare {@code rows: unbounded}.
+     */
+    public record Input(Map<String, String> columns, long maxRows, boolean mapped) {
+
+        public Input(Map<String, String> columns, long maxRows) {
+            this(columns, maxRows, false);
+        }
     }
 
     /** A declared parameter: a type word, a default, and a range for a number. */
@@ -73,8 +80,22 @@ public record PackFunctions(String versionRange, List<Requirement> requires, Lis
         }
     }
 
-    /** The column and parameter types of this release. */
-    public static final Set<String> TYPES = Set.of("float64", "int64", "bool", "utf8");
+    /** The plain type words of this release (the SDK's one table; {@code decimal128(p,s)} and {@code list_float64[w]} take numbers: {@link #typeWord}). */
+    public static final Set<String> TYPES = Set.of("float64", "int64", "bool", "utf8", "date32", "timestamp_us_utc", "dict_utf8");
+    /** The words of a parameter: scalars only. */
+    public static final Set<String> PARAM_TYPES = Set.of("float64", "int64", "bool", "utf8");
+    private static final Pattern DECIMAL = Pattern.compile("decimal128\\(\\s*([1-9]|[1-3][0-9])\\s*,\\s*([0-9]|[1-3][0-9])\\s*\\)");
+    private static final Pattern LIST = Pattern.compile("list_float64\\[([1-9][0-9]{0,4}|100000)\\]");
+    private static final String WORDS = "float64, int64, bool, utf8, date32, timestamp_us_utc, dict_utf8, decimal128(p,s), list_float64[w]";
+
+    /** True when {@code word} is a column type word: a plain one, {@code decimal128(p,s)} (p 1 to 38, s 0 to p) or {@code list_float64[w]} (w 1 to 100000). */
+    public static boolean typeWord(String word) {
+        if (TYPES.contains(word) || LIST.matcher(word).matches()) {
+            return true;
+        }
+        java.util.regex.Matcher m = DECIMAL.matcher(word);
+        return m.matches() && Integer.parseInt(m.group(1)) <= 38 && Integer.parseInt(m.group(2)) <= Integer.parseInt(m.group(1));
+    }
     /** The kinds of function this release offers. */
     public static final Set<String> KINDS = Set.of("table");
 
@@ -146,7 +167,7 @@ public record PackFunctions(String versionRange, List<Requirement> requires, Lis
             o.put("timeoutMillis", f.timeout().toMillis());
             o.put("memoryBytes", f.memoryBytes());
             Map<String, Object> ins = new LinkedHashMap<>();
-            f.inputs().forEach((n, i) -> ins.put(n, Map.of("columns", i.columns(), "maxRows", i.maxRows())));
+            f.inputs().forEach((n, i) -> ins.put(n, Map.of("columns", i.columns(), "maxRows", i.maxRows(), "mapped", i.mapped())));
             o.put("inputs", ins);
             Map<String, Object> ps = new LinkedHashMap<>();
             f.params().forEach((n, p) -> {
@@ -369,12 +390,19 @@ public record PackFunctions(String versionRange, List<Requirement> requires, Lis
                 }
                 long rows = Long.MAX_VALUE;
                 Object r = in.get("rows");
+                Object mp = in.get("mapped");
+                boolean mapped = Boolean.TRUE.equals(mp);
+                if (mp != null && !(mp instanceof Boolean)) {
+                    own.add(at + ".mapped is true or false, not '" + mp + "'");
+                }
                 if (r instanceof Number num && num.longValue() > 0) {
                     rows = num.longValue();
                 } else if (r != null && !"unbounded".equals(String.valueOf(r))) {
                     own.add(at + ".rows is a positive number or unbounded, not '" + r + "'");
+                } else if (r != null && !mapped) {
+                    own.add(at + ".rows: unbounded needs mapped: true (a copied input is capped)");
                 }
-                out.put(name, new Input(columns(in.get("columns") == null ? Map.of() : Map.of("columns", in.get("columns")), at, own, true), rows));
+                out.put(name, new Input(columns(in.get("columns") == null ? Map.of() : Map.of("columns", in.get("columns")), at, own, true), rows, mapped));
             }
             return out;
         }
@@ -384,14 +412,14 @@ public record PackFunctions(String versionRange, List<Requirement> requires, Lis
             Object cols = holder instanceof Map<?, ?> m ? m.get("columns") : null;
             if (!(cols instanceof Map<?, ?> c) || c.isEmpty()) {
                 if (required || holder != null) {
-                    own.add(at + ".columns is a mapping of column name to type (" + String.join(", ", TYPES.stream().sorted().toList()) + ")");
+                    own.add(at + ".columns is a mapping of column name to type (" + WORDS + ")");
                 }
                 return out;
             }
             for (Map.Entry<?, ?> e : c.entrySet()) {
                 String type = String.valueOf(e.getValue());
-                if (!TYPES.contains(type)) {
-                    own.add(at + ".columns." + e.getKey() + " is type '" + type + "': one of " + String.join(", ", TYPES.stream().sorted().toList()));
+                if (!typeWord(type)) {
+                    own.add(at + ".columns." + e.getKey() + " is type '" + type + "': one of " + WORDS);
                 } else {
                     out.put(String.valueOf(e.getKey()), type);
                 }
@@ -416,8 +444,8 @@ public record PackFunctions(String versionRange, List<Requirement> requires, Lis
                     continue;
                 }
                 String type = text(p.get("type"), "");
-                if (!TYPES.contains(type)) {
-                    own.add(at + ".type is '" + type + "': one of " + String.join(", ", TYPES.stream().sorted().toList()));
+                if (!PARAM_TYPES.contains(type)) {
+                    own.add(at + ".type is '" + type + "': one of " + String.join(", ", PARAM_TYPES.stream().sorted().toList()) + " (a parameter is a scalar)");
                     continue;
                 }
                 Double min = number(p.get("min"), at + ".min", own);

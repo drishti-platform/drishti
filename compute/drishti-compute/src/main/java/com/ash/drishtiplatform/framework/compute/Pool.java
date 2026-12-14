@@ -21,10 +21,12 @@ import com.ash.drishtiplatform.framework.compute.sched.Latencies;
 import com.ash.drishtiplatform.framework.compute.worker.Scratch;
 import com.ash.drishtiplatform.api.engine.Control;
 import com.ash.drishtiplatform.api.engine.EngineException;
+import com.ash.drishtiplatform.api.engine.MappedInput;
 import com.ash.drishtiplatform.api.engine.Worker;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -58,6 +60,8 @@ final class Pool implements AutoCloseable {
     static final String E_CANCELLED = "ENG-5010";
     /** What the worker says when its child died (the supervisor's own ENG-7001, a worker process that ended, says something else). */
     private static final String CHILD_CRASHED = "the computation crashed";
+    /** The one engine that is given shared maps: the pack functions' ({@code PythonFunctions.ENGINE}; a test keeps the two equal). */
+    static final String FUNCTION_ENGINE = "drishti_engine_python.function:FunctionEngine";
     /** The exit code a warm worker's memory watchdog uses ({@code guard.EXIT_MEMORY}). */
     static final int EXIT_MEMORY = 86;
     /** The exit code of a worker that stopped before its first request (no pyarrow, no strict sandbox, an engine that does not load); its own words go to the log. */
@@ -229,7 +233,8 @@ final class Pool implements AutoCloseable {
             try (Scratch scratch = Scratch.create(compute.scratch(), job.id())) {
                 Map<String, String> files = scratch.writeInputs(job.req.inputs());
                 files.putAll(scratch.writeFiles(job.req.files()));
-                Map<String, Object> answer = ask(job, scratch.dir(), files);
+                Map<String, Object> leases = leases(job, scratch);
+                Map<String, Object> answer = ask(job, scratch.dir(), files, leases);
                 r = result(job, answer, scratch, queued, (System.nanoTime() - t0) / 1_000_000);
             }                                                               // the scratch folder is gone before anyone hears the answer
             served.incrementAndGet();
@@ -278,10 +283,10 @@ final class Pool implements AutoCloseable {
     }
 
     /** One call on the pool's worker set: the request as JSON, the answer as JSON; the supervisor's refusals say in words what went wrong. */
-    private Map<String, Object> ask(Job job, Path scratch, Map<String, String> files) {
+    private Map<String, Object> ask(Job job, Path scratch, Map<String, String> files, Map<String, Object> leases) {
         byte[] body;
         try {
-            body = JSON.writeValueAsBytes(message(job, scratch, files));
+            body = JSON.writeValueAsBytes(message(job, scratch, files, leases));
         } catch (java.io.IOException e) {
             throw new ComputeException(ComputeException.Code.INVALID, "the request could not be written", job.id(), e);
         }
@@ -401,7 +406,96 @@ final class Pool implements AutoCloseable {
         pump();
     }
 
-    private Map<String, Object> message(Job job, Path scratch, Map<String, String> files) {
+    /**
+     * The request's mapped inputs as the worker's leases (engine API 0.1.7): the file's real path and its identity (device, inode, size,
+     * modification time in nanoseconds) as the host sees it now, so the worker, which opens the file itself, can tell it is the same one. A
+     * pack function's engine only; a file that is missing, not a regular file, or too small for its matrix is refused in words, never mapped.
+     */
+    private Map<String, Object> leases(Job job, Scratch scratch) {
+        ComputeRequest r = job.req;
+        if (r.mapped().isEmpty()) {
+            return Map.of();
+        }
+        if (!FUNCTION_ENGINE.equals(r.engine())) {
+            throw new ComputeException(ComputeException.Code.REFUSED, "compute pool " + settings.name() + ": shared maps are given to pack functions only", job.id(), null);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Map.Entry<String, MappedInput> e : r.mapped().entrySet()) {
+            String name = e.getKey();
+            MappedInput in = e.getValue();
+            Path real;
+            long dev = 0;
+            long ino = 0;
+            long size;
+            java.nio.file.attribute.FileTime mtime;
+            try {
+                real = in.file().toRealPath();
+                if (!Files.isRegularFile(real)) {
+                    throw new ComputeException(ComputeException.Code.REFUSED, "the mapped input " + name + " is not a regular file", job.id(), null);
+                }
+                try {
+                    Map<String, Object> a = Files.readAttributes(real, "unix:dev,ino,size,lastModifiedTime");
+                    dev = ((Number) a.get("dev")).longValue();
+                    ino = ((Number) a.get("ino")).longValue();
+                    size = ((Number) a.get("size")).longValue();
+                    mtime = (java.nio.file.attribute.FileTime) a.get("lastModifiedTime");
+                } catch (UnsupportedOperationException | IllegalArgumentException x) {      // Windows: size and time only (the worker checks those)
+                    java.nio.file.attribute.BasicFileAttributes a = Files.readAttributes(real, java.nio.file.attribute.BasicFileAttributes.class);
+                    size = a.size();
+                    mtime = a.lastModifiedTime();
+                }
+            } catch (java.io.IOException x) {
+                throw new ComputeException(ComputeException.Code.REFUSED, "the mapped input " + name + " cannot be read (" + x.getClass().getSimpleName()
+                        + ": " + x.getMessage() + ")", job.id(), x);
+            }
+            if (in.kind() == MappedInput.Kind.MATRIX_FLOAT64) {
+                long bytes;
+                try {
+                    bytes = Math.addExact(in.offset(), Math.multiplyExact(Math.multiplyExact((long) in.rows(), (long) in.width()), 8L));
+                } catch (ArithmeticException x) {
+                    throw new ComputeException(ComputeException.Code.REFUSED, "the matrix of the mapped input " + name + " is too large", job.id(), null);
+                }
+                if (bytes > size) {
+                    throw new ComputeException(ComputeException.Code.REFUSED, "the matrix of the mapped input " + name + " (" + in.rows() + " rows of "
+                            + in.width() + " numbers from byte " + in.offset() + ") does not fit its file of " + size + " bytes", job.id(), null);
+                }
+            }
+            if (in.index() != null && in.from() != -1) {
+                throw new ComputeException(ComputeException.Code.REFUSED, "the mapped input " + name + " takes a row range or a row index, not both", job.id(), null);
+            }
+            String indexFile = null;
+            if (in.index() != null) {
+                indexFile = "in/" + name + ".idx";
+                java.nio.IntBuffer ix = in.index().duplicate();
+                java.nio.ByteBuffer bb = java.nio.ByteBuffer.allocate(ix.remaining() * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                bb.asIntBuffer().put(ix);
+                try {
+                    Files.write(scratch.dir().resolve(indexFile), bb.array());
+                } catch (java.io.IOException x) {
+                    throw new ComputeException(ComputeException.Code.FAILED, "the row index of the mapped input " + name + " could not be written", job.id(), x);
+                }
+            }
+            java.time.Instant t = mtime.toInstant();
+            Map<String, Object> l = new LinkedHashMap<>();
+            l.put("kind", in.kind().name());
+            l.put("path", real.toString());
+            l.put("offset", in.offset());
+            l.put("rows", in.rows());
+            l.put("width", in.width());
+            l.put("from", in.from());
+            l.put("to", in.to());
+            l.put("index", indexFile);
+            l.put("whole", !r.rowSubsets().contains(name));
+            l.put("dev", dev);
+            l.put("ino", ino);
+            l.put("size", size);
+            l.put("mtime_ns", t.getEpochSecond() * 1_000_000_000L + t.getNano());
+            out.put(name, l);
+        }
+        return out;
+    }
+
+    private Map<String, Object> message(Job job, Path scratch, Map<String, String> files, Map<String, Object> leases) {
         ComputeRequest r = job.req;
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("type", "run");
@@ -417,6 +511,9 @@ final class Pool implements AutoCloseable {
         m.put("scratch", scratch.toAbsolutePath().toString());
         m.put("inputs", files);
         m.put("cpuSeconds", settings.cpuSeconds());
+        if (!leases.isEmpty()) {
+            m.put("mapped", leases);
+        }
         if (r.chunk() != null) {
             m.put("chunk", Map.of("parent", r.chunk().parent(), "index", r.chunk().index(), "of", r.chunk().of()));
         }
@@ -443,11 +540,15 @@ final class Pool implements AutoCloseable {
         if (tables != null) {
             ((Map<String, Object>) tables).forEach((k, v) -> names.put(k, String.valueOf(v)));
         }
-        Map<String, ArrowTable> read = scratch.readResults(names, compute.maxResultBytes());
         Map<String, String> fileNames = new LinkedHashMap<>();
         if (files != null) {
             ((Map<String, Object>) files).forEach((k, v) -> fileNames.put(k, String.valueOf(v)));
         }
+        if (job.req.keepResults() != null) {                                // the host maps the answer in place: its files are moved, not read
+            Map<String, java.nio.file.Path> kept = scratch.keep(fileNames, job.req.keepResults(), compute.maxResultBytes());
+            return new ComputeResult(job.id(), rs, Map.of(), meta == null ? Map.of() : (Map<String, Object>) meta, job.worker, node, queued, run, Map.of(), kept);
+        }
+        Map<String, ArrowTable> read = scratch.readResults(names, compute.maxResultBytes());
         return new ComputeResult(job.id(), rs, read, meta == null ? Map.of() : (Map<String, Object>) meta, job.worker, node, queued, run,
                 scratch.readFiles(fileNames, compute.maxResultBytes()));
     }

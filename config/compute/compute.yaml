@@ -48,6 +48,21 @@ compute:
       idle-stop: 5m  # a worker idle this long is stopped (down to min)
       timeout: 30s                   # an interactive request's budget
       timeout-batch: 10m  # a batch request's budget
+    functions:                       # pack functions run in pools derived from this one (fn-<pack>-<pool>); standard sandbox
+      type: python
+      engines: [drishti_engine_python.function:FunctionEngine]   # the engine of every function pool; each derived pool loads its pack's manifest
+      environment: system
+      workers:
+        min: 0
+        max: ${DRISHTI_COMPUTE_FUNCTIONS_WORKERS:4}
+      mode: auto
+      memory: 1GB
+      cpu-seconds: 300
+      recycle-after: 200
+      batch-share: 0.25
+      idle-stop: 5m
+      timeout: 30s
+      timeout-batch: 10m
     python:                          # code people write: Python items, Python-driven tables and models, Notebook cells (rupaka/NOTEBOOK_AND_PYTHON.md section 19)
       type: python
       engines: [drishti_engine_python.items:ItemsEngine]

@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.compute;
 
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.HexFormat;
@@ -44,7 +45,8 @@ import java.util.Objects;
  *        file; the worker reads them with its own libraries
  */
 public record ComputeRequest(String id, String pool, String engine, String kind, Map<String, Object> params, Map<String, ArrowTable> inputs,
-        Viewer viewer, RequestClass cls, Duration timeout, long seed, Chunk chunk, Map<String, byte[]> files) {
+        Viewer viewer, RequestClass cls, Duration timeout, long seed, Chunk chunk, Map<String, byte[]> files,
+        java.util.function.Function<Path, com.ash.drishtiplatform.api.engine.Worker.HostCalls> hostCalls) {
 
     /** Who asked: the user, their roles and their view signature (which masks applied); never a credential. */
     public record Viewer(String user, List<String> roles, String viewSignature) {
@@ -89,6 +91,12 @@ public record ComputeRequest(String id, String pool, String engine, String kind,
     }
 
     /** A new correlation id: time-ordered, unique, safe as a folder name. */
+    /** As before M7: a request with no host calls. */
+    public ComputeRequest(String id, String pool, String engine, String kind, Map<String, Object> params, Map<String, ArrowTable> inputs, Viewer viewer,
+            RequestClass cls, Duration timeout, long seed, Chunk chunk, Map<String, byte[]> files) {
+        this(id, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, chunk, files, null);
+    }
+
     public static String newId() {
         byte[] r = new byte[6];
         RANDOM.nextBytes(r);
@@ -102,12 +110,12 @@ public record ComputeRequest(String id, String pool, String engine, String kind,
 
     /** The same request with other inputs, as chunk {@code index} of {@code of}, under a new id. */
     public ComputeRequest chunk(Map<String, ArrowTable> in, int index, int of) {
-        return new ComputeRequest(id + "-c" + index, pool, engine, kind, params, in, viewer, cls, timeout, seed, new Chunk(id, index, of), files);
+        return new ComputeRequest(id + "-c" + index, pool, engine, kind, params, in, viewer, cls, timeout, seed, new Chunk(id, index, of), files, hostCalls);
     }
 
     /** The same request under another id (a retry or a forward). */
     public ComputeRequest withId(String newId) {
-        return new ComputeRequest(newId, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, chunk, files);
+        return new ComputeRequest(newId, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, chunk, files, hostCalls);
     }
 
     /** Builds a request. */
@@ -123,6 +131,7 @@ public record ComputeRequest(String id, String pool, String engine, String kind,
         private RequestClass cls = RequestClass.INTERACTIVE;
         private Duration timeout;
         private long seed;
+        private java.util.function.Function<Path, com.ash.drishtiplatform.api.engine.Worker.HostCalls> hostCalls;
 
         private Builder(String pool, String kind, Viewer viewer) {
             this.pool = pool;
@@ -181,8 +190,14 @@ public record ComputeRequest(String id, String pool, String engine, String kind,
             return this;
         }
 
+        /** What the worker may ask of the host during the call, given the call's scratch folder (a pack function's {@code ctx.call}). */
+        public Builder hostCalls(java.util.function.Function<Path, com.ash.drishtiplatform.api.engine.Worker.HostCalls> h) {
+            hostCalls = h;
+            return this;
+        }
+
         public ComputeRequest build() {
-            return new ComputeRequest(id, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, null, files);
+            return new ComputeRequest(id, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, null, files, hostCalls);
         }
     }
 }

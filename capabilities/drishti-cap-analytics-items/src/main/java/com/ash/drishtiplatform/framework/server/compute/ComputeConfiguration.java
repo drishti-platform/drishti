@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.compute;
 
+import com.ash.drishtiplatform.api.engine.FunctionInfo;
 import com.ash.drishtiplatform.framework.compute.ComputeService;
 import com.ash.drishtiplatform.framework.compute.ComputeSettings;
 import com.ash.drishtiplatform.framework.compute.approval.ApprovalItem;
@@ -121,5 +122,40 @@ public class ComputeConfiguration {
         }
         Approvals.Status s = approvals.request("connector:" + name, items, by);
         return s.approved() ? Optional.empty() : Optional.of(s.words());
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ the function catalogue
+
+    /** The one function catalogue (engine API 0.1.6, specification 19.8): the packs' Python functions and the engines' declared functions. */
+    @Bean
+    public com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue functionCatalogue(ComputeService compute, ComputeSettings settings,
+            com.ash.drishtiplatform.framework.server.security.Entitlements entitlements, ObjectProvider<AuditLog> audit,
+            com.ash.drishtiplatform.framework.packs.PackRegistry packs, ObjectProvider<com.ash.drishtiplatform.framework.enginehost.EngineHost> engines) {
+        AuditLog log = audit.getIfAvailable();
+        com.ash.drishtiplatform.framework.compute.functions.PythonFunctions python = new com.ash.drishtiplatform.framework.compute.functions.PythonFunctions(
+                compute, settings.root());
+        PackFunctionsWiring wiring = new PackFunctionsWiring(packs, python);
+        com.ash.drishtiplatform.framework.compute.functions.FunctionGate gate = new FunctionsGate(new FunctionsGate.Rules(entitlements::isAdmin,
+                entitlements::holds, entitlements::mayPack, ref -> python.list().stream().anyMatch(x -> x.ref().equals(ref)), wiring::people),
+                log == null ? null : log::record);
+        com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue catalogue = new com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue(gate);
+        python.catalogue(catalogue);
+        catalogue.add(wiring);
+        com.ash.drishtiplatform.framework.enginehost.EngineHost host = engines.getIfAvailable();
+        if (host != null) {
+            catalogue.add(EngineFunctionsSource.of(host));
+            host.functions(h -> catalogue.forEngine(h.id(), id -> h.viewerOf(id).map(v -> new com.ash.drishtiplatform.framework.compute.ComputeRequest.Viewer(
+                    v.actor(), List.copyOf(v.roles()), ""))));
+        }
+        com.ash.drishtiplatform.framework.rachana.DrishtiRachana.addFunctions("core", new CallFunction(catalogue));
+        return catalogue;
+    }
+
+    /** The owners the permission family {@code functions:} may name: the packs that declare functions and the engines that declare some. */
+    @Bean
+    public Object functionsPermissionFamily(com.ash.drishtiplatform.framework.server.security.RoleCatalog roles,
+            com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue catalogue) {
+        roles.registerFamily("functions:", () -> catalogue.list().stream().map(FunctionInfo::owner).collect(java.util.stream.Collectors.toSet()));
+        return new Object();
     }
 }

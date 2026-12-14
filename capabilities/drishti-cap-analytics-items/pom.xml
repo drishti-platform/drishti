@@ -68,5 +68,6 @@
     <dependency><groupId>org.springframework</groupId><artifactId>spring-web</artifactId></dependency>
     <dependency><groupId>org.springframework</groupId><artifactId>spring-webmvc</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-processor</artifactId><version>${drishti.engine.version}</version><scope>test</scope></dependency>
   </dependencies>
 </project>

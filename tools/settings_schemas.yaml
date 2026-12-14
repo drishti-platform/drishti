@@ -279,7 +279,8 @@ schemas:
     applies: the pack
     change: live
     maps: [columns, connectors, form, graph.fields, graph.badges, graph.impact.measures, graph.impact.formats, history,
-           mnemonics, pivot, roles, routes, ingest, hierarchies, console.monitors]
+           mnemonics, pivot, roles, routes, ingest, hierarchies, console.monitors, "python.functions[].inputs",
+           "python.functions[].inputs.<name>.columns", "python.functions[].params", "python.functions[].output.columns"]
     keys:
       - { key: pack, type: string, meaning: "Required: the pack's name, equal to its folder's name (else the pack is refused)" }
       - { key: version, type: string, default: "0", meaning: "X.Y.Z, shown in About, Admin -> Health and Admin -> Packs and checked by deploys and the registry" }
@@ -367,6 +368,38 @@ schemas:
       - { key: "python.snippets[].description", type: string, meaning: "What it does" }
       - { key: "python.snippets[].kinds", type: list, meaning: "The kinds it is offered on" }
       - { key: "python.snippets[].code", type: text, meaning: "The Python" }
+      - { key: python.version-range, type: string, default: "", meaning: "The Drishti versions the pack's functions need (a range such as >=2.9)" }
+      - { key: python.requires, type: list, default: "[]", meaning: "Python packages the functions need: {name, range, optional} each (checked, never imported or installed)" }
+      - { key: "python.requires[].name", type: string, meaning: "The distribution's name" }
+      - { key: "python.requires[].range", type: string, meaning: "The versions accepted, such as >=15" }
+      - { key: "python.requires[].optional", type: boolean, default: "false", meaning: "Only the functions that name it in needs go off when it is missing" }
+      - { key: python.functions, type: list, default: "[]", meaning: "Pack functions: Python in package folders under python/, called through the function catalogue" }
+      - { key: "python.functions[].name", type: string, meaning: "The function's name; its reference is <pack>/<name>@<version>" }
+      - { key: "python.functions[].version", type: integer, meaning: "The function's version" }
+      - { key: "python.functions[].entry", type: string, meaning: "module.path:callable, the module inside a package folder" }
+      - { key: "python.functions[].title", type: string, meaning: "What a person sees" }
+      - { key: "python.functions[].kind", type: string, default: "table", meaning: "table (the only kind offered)" }
+      - { key: "python.functions[].pure", type: boolean, default: "false", meaning: "The same input always gives the same output (a Sutra call() reaches pure functions only)" }
+      - { key: "python.functions[].mergeable", type: boolean, default: "false", meaning: "Partial results can be merged" }
+      - { key: "python.functions[].people", type: boolean, default: "false", meaning: "A person may call it (with the functions:<pack> permission); otherwise the pack's own code only" }
+      - { key: "python.functions[].pool", type: string, default: "functions", meaning: "The compute pool it runs in (a pool fn-<pack>-<pool> is derived)" }
+      - { key: "python.functions[].needs", type: list, default: "[]", meaning: "Names of requires entries the function uses" }
+      - { key: "python.functions[].timeout", type: duration, default: "30s", meaning: "The longest one call may take" }
+      - { key: "python.functions[].memory", type: bytes, default: "1GB", meaning: "The memory one call may use" }
+      - { key: "python.functions[].inputs", type: map, default: "{}", meaning: "Input tables by name" }
+      - { key: "python.functions[].inputs.<name>", type: map, meaning: "One input table" }
+      - { key: "python.functions[].params", type: map, default: "{}", meaning: "Typed parameters by name" }
+      - { key: "python.functions[].params.<name>", type: map, meaning: "One parameter" }
+      - { key: "python.functions[].output", type: map, meaning: "The result table: columns {name: type}; types are float64, int64, bool, utf8" }
+      - { key: "python.functions[].inputs.<name>.columns", type: map, meaning: "The input's columns, {column: type}; types are float64, int64, bool, utf8" }
+      - { key: "python.functions[].inputs.<name>.columns.<name>", type: string, meaning: "The column's type" }
+      - { key: "python.functions[].inputs.<name>.rows", type: integer, default: "50000", meaning: "The most rows the input may have" }
+      - { key: "python.functions[].params.<name>.type", type: string, meaning: "int64, float64, bool or utf8" }
+      - { key: "python.functions[].params.<name>.default", type: string, meaning: "The value when the caller gives none" }
+      - { key: "python.functions[].params.<name>.min", type: number, meaning: "The least a number may be" }
+      - { key: "python.functions[].params.<name>.max", type: number, meaning: "The most a number may be" }
+      - { key: "python.functions[].output.columns", type: map, meaning: "The result's columns and types" }
+      - { key: "python.functions[].output.columns.<name>", type: string, meaning: "The column's type" }
       - { key: connectors, type: "list or map", default: "[]", meaning: "The connectors the pack reads through: a list names site connectors; a mapping names them and is each one's template, written to config/connectors/<name>.yaml at the first start when no such file exists" }
       - { key: "connectors.<name>", type: map, meaning: "One connector's template: plugin, enabled, kinds, settings (the connector file's keys), or a reactive connector's engine, triggers, cache, limits" }
       - { key: "connectors.<name>.*", type: map, meaning: "A template's keys, as a connector file (above) or a reactive connector (docs/connectors/types/reactive/README.md)" }

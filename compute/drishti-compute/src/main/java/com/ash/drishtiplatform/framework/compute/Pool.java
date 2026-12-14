@@ -314,7 +314,7 @@ final class Pool implements AutoCloseable {
         try {
             byte[] out = workers().call(job.id(), "run", body, job.cls() == RequestClass.BATCH ? com.ash.drishtiplatform.api.engine.RequestClass.BATCH
                     : job.cls() == RequestClass.EVENT ? com.ash.drishtiplatform.api.engine.RequestClass.EVENT : com.ash.drishtiplatform.api.engine.RequestClass.INTERACTIVE, control,
-                    (words, b) -> relay(job, words));
+                    (words, b) -> relay(job, words), job.req.hostCalls() == null ? null : job.req.hostCalls().apply(scratch));
             return JSON.readValue(new String(out, StandardCharsets.UTF_8), new TypeReference<Map<String, Object>>() {});
         } catch (EngineException e) {
             throw refused(job, e);

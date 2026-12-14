@@ -194,6 +194,16 @@ public final class EngineHost implements AutoCloseable {
 
     private volatile TableFileWiring tableFiles;
 
+    /**
+     * Gives every engine instance the function catalogue as that engine sees it (engine API 0.1.6, {@code context.functions()}); before the
+     * first start. Without it an engine's {@code functions()} is {@code Functions.NONE}.
+     */
+    public void functions(java.util.function.Function<HostedEngine, com.ash.drishtiplatform.api.engine.Functions> forEngine) {
+        this.functions = forEngine;
+    }
+
+    private volatile java.util.function.Function<HostedEngine, com.ash.drishtiplatform.api.engine.Functions> functions;
+
     /** Bytes the table-file calls of all engines hold now (direct memory); 0 without table files. */
     public long tableFilesBytes() {
         TableFileWiring t = tableFiles;
@@ -479,7 +489,13 @@ public final class EngineHost implements AutoCloseable {
         }
         HostedEngine h = new HostedEngine(e.id(), e, file, fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
                 ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers, spill);
-        h.onInstance(i -> board.register(h.id(), i));
+        h.onInstance(i -> {
+            board.register(h.id(), i);
+            java.util.function.Function<HostedEngine, com.ash.drishtiplatform.api.engine.Functions> f = functions;
+            if (f != null && h.context() != null) {
+                h.context().functions(f.apply(h));                   // set before the engine's init runs (the hook is called between the two)
+            }
+        });
         h.watchdog(watchdog);
         h.supervisor(ports.supervisor());
         h.workerCap(workerCap);

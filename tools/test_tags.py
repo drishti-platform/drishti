@@ -101,6 +101,15 @@ def java_current(text: str) -> list[str] | None:
     return re.findall(r'@Tag\("([^"]*)"\)', m.group(0))
 
 
+CONTAINERS_ONLY = ["containers"]
+
+
+def part_owned(have) -> bool:
+    """A Java test tagged only ``containers`` belongs to the containers part (Docker), not to a lane: it is selected by that part
+    alone (i11 Lake PG/Aerospike plan Q6), so the kernel/module rule leaves it as it is."""
+    return have == CONTAINERS_ONLY
+
+
 def java_apply(text: str, tag: str) -> str:
     m = TOP_CLASS.search(text)
     if not m:
@@ -176,6 +185,9 @@ def run(write: bool) -> tuple[list[str], Counter]:
         tag = c.tag(rel, text)
         want = java_tags(tag) if kind == "java" else py_marks(tag)
         have = java_current(text) if kind == "java" else py_current(text)
+        if kind == "java" and part_owned(have):
+            count["containers"] += 1
+            continue
         count[tag] += 1
         if have is None or sorted(have) != sorted(want):
             bad.append(f"{rel}: {'untagged' if not have else 'tagged ' + ','.join(have)}, wants {','.join(want)}")

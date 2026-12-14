@@ -18,9 +18,11 @@ package com.ash.drishtiplatform.framework.plugin.delta;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import java.util.HashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The older Aerospike connector keys (hosts and namespace in the connector file, no lake) are refused in words, not read. */
+@Tag("kernel")
 class AerospikeSourcePluginRefusalTest {
 
     @Test

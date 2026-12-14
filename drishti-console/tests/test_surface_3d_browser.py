@@ -75,3 +75,10 @@ def test_where_the_3d_engine_cannot_load_the_page_says_why_in_words(browser, liv
         assert pg.evaluate(f"() => {SERIES}") == "heatmap"
     finally:
         pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

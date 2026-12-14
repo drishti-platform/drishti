@@ -63,3 +63,10 @@ def test_every_elements_dir_address_in_a_template_names_a_shipped_file():
 def test_the_engines_the_console_loads_by_name_are_in_the_tree():
     for rel in ("vendor/echarts/echarts.min.js", "vendor/echarts-gl/echarts-gl.min.js", "vendor/echarts/maps/"):
         assert _exists(rel), rel
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

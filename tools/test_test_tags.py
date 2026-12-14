@@ -15,6 +15,10 @@
 import test_tags
 
 
+def test_a_containers_only_java_test_belongs_to_the_containers_part():
+    assert test_tags.part_owned(["containers"]) and not test_tags.part_owned(["containers", "kernel"]) and not test_tags.part_owned([]) and not test_tags.part_owned(None)
+
+
 def test_every_test_file_is_tagged():
     bad, _ = test_tags.run(False)
     assert not bad, "run python3 tools/test_tags.py --write: " + "; ".join(bad[:10])

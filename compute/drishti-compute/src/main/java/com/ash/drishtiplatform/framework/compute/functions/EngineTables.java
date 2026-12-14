@@ -81,6 +81,9 @@ public final class EngineTables {
                     case BOOL -> "boolean";
                     case UTF8 -> "string";
                     case FLOAT64_VECTOR -> "list";
+                    case DATE32 -> "date";
+                    case TIMESTAMP_US -> "timestamp";
+                    case DECIMAL128 -> "decimal";
                 };
                 cs.add(ColumnSchema.of(c.name(), type, c.nullCount() > 0));
             }
@@ -99,7 +102,23 @@ public final class EngineTables {
 
         @Override
         public String[] texts(String column) {
-            return t.strings(column);
+            ArrowTable.Column c = t.column(column);
+            if (c.type() == ArrowTable.Type.UTF8) {
+                return t.strings(column);
+            }
+            String[] out = new String[t.rows()];       // a date, a timestamp or a decimal reads as its text (ISO-8601 or the plain digits)
+            for (int r = 0; r < out.length; r++) {
+                if (!c.isNull(r)) {
+                    Object v = c.value(r);
+                    out[r] = switch (c.type()) {
+                        case DATE32 -> java.time.LocalDate.ofEpochDay((Integer) v).toString();
+                        case TIMESTAMP_US -> java.time.Instant.EPOCH.plus((Long) v, java.time.temporal.ChronoUnit.MICROS).toString();
+                        case DECIMAL128 -> ((java.math.BigDecimal) v).toPlainString();
+                        default -> String.valueOf(v);
+                    };
+                }
+            }
+            return out;
         }
 
         @Override

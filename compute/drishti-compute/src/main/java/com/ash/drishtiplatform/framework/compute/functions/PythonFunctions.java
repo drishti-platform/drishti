@@ -255,6 +255,9 @@ public final class PythonFunctions implements FunctionSource {
                 case BOOL -> "bool";
                 case UTF8 -> "utf8";
                 case FLOAT64_VECTOR -> "float64[]";
+                case DATE32 -> "date32";
+                case TIMESTAMP_US -> "timestamp_us_utc";
+                case DECIMAL128 -> "decimal128";
             };
             if (!word.equals(col.getValue())) {
                 throw new EngineException("PYT-4003", Kind.REFUSED, "the column " + col.getKey() + " of the input " + name + " is " + word + ", the function declares " + col.getValue());

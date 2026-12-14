@@ -52,6 +52,8 @@ class FaultEngine(Engine):
             return Result(rows=[{"set": LEAK["value"]}])
         if k == "memory":
             hog = bytearray(int(req.param("bytes", 2 << 30)))
+            for i in range(0, len(hog), 4096):      # the limit counts resident pages: a calloc'd block nobody touched is not memory used
+                hog[i] = 1
             time.sleep(1.0)
             return Result(rows=[{"held": len(hog)}])
         if k == "socket":

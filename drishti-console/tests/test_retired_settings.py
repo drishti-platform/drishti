@@ -50,3 +50,10 @@ def test_the_new_names_and_the_shipped_file_load(monkeypatch):
     monkeypatch.setenv("DRISHTI_RUPAKA_LIVE_MIN_INTERVAL_MS", "500")
     s = load_settings(CONFIG, ["--rupaka.notebook.max_rows=7"])
     assert s.get("rupaka.live.min_interval_ms") == 500 and s.get("rupaka.notebook.max_rows") == 7 and s.get("bi.enabled") is None
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

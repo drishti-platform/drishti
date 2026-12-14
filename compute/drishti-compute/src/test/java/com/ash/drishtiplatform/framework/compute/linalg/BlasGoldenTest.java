@@ -33,6 +33,7 @@ import java.util.zip.GZIPOutputStream;
 import com.ash.drishtiplatform.math.spi.ArrayBlas;
 import com.ash.drishtiplatform.math.spi.DrishtiMath;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>Recording (only when the seam's implementation is to change): {@code -Ddrishti.golden.record=<folder>}.
  */
+@Tag("kernel")
 class BlasGoldenTest {
     static final double TOLERANCE = 1e-12;
     private static final String RECORD = System.getProperty("drishti.golden.record");

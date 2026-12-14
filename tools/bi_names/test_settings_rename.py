@@ -37,3 +37,10 @@ def test_write_keeps_the_old_file_and_a_second_run_changes_nothing(tmp_path):
     assert sr.run(str(f), write=True) == 0
     assert f.read_text(encoding="utf-8") == "drishti.items.dir=/x\n" and (tmp_path / "base.ini.before-rename").read_text(encoding="utf-8") == "drishti.bi.dir=/x\n"
     assert sr.run(str(f), write=True) == 0 and f.read_text(encoding="utf-8") == "drishti.items.dir=/x\n"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

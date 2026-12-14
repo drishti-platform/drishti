@@ -23,10 +23,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Drishti Math is the host's fourth family library (engine API 0.1.4): its version is stated, an engine's loader hands out the host's one class, and the host's switch is the engine's. */
+@Tag("kernel")
 class EngineHostMathTest {
 
     @Test

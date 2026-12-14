@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Wave D in Chromium, over the real server and console (tests/dist_stack.py: security on, a masked dataset, a local fake SMTP) with two fake HTTP
-servers, one for a webhook and one for a text-message gateway. Set the ports with DRISHTI_BI_REPORT_SERVER_PORT and DRISHTI_BI_REPORT_CONSOLE_PORT (18949 and 17949 here);
+servers, one for a webhook and one for a text-message gateway. Set the ports with DRISHTI_RUPAKA_REPORT_SERVER_PORT and DRISHTI_RUPAKA_REPORT_CONSOLE_PORT (18949 and 17949 here);
 never run with pytest -n.
 
 wes subscribes rita, hana and ann with a webhook and texts (no AI summary: AI is not in this release's console); Run now: the fake SMTP holds
@@ -35,8 +35,8 @@ import subprocess
 import time
 import zipfile
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18949")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17949")
+os.environ.setdefault("DRISHTI_RUPAKA_REPORT_SERVER_PORT", "18949")
+os.environ.setdefault("DRISHTI_RUPAKA_REPORT_CONSOLE_PORT", "17949")
 
 import pytest  # noqa: E402
 

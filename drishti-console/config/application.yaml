@@ -268,14 +268,14 @@ rupaka:                      # Rupaka: the console's limits of its live visuals,
     max_fields: 60                                              # most columns of an extract
     sql_max_rows: 5000                                          # most rows a SQL cell returns
     sql_max_chars: 20000                                        # longest SQL text
-    cell_timeout_seconds: 20                                    # a Python cell's time limit on the server's compute pool (also capped by drishti.bi.report.python-max-seconds)
-    cell_memory_mb: 512                                         # a Python cell's memory on the pool (also capped by drishti.bi.report.python-max-memory-mb)
+    cell_timeout_seconds: 20                                    # a Python cell's time limit on the server's compute pool (also capped by drishti.rupaka.report.python-max-seconds)
+    cell_memory_mb: 512                                         # a Python cell's memory on the pool (also capped by drishti.rupaka.report.python-max-memory-mb)
     cell_max_chars: 65536                                       # longest Python cell
     max_cells: 60                                               # most cells in a notebook
     max_extracts: 6                                             # most further extracts in a notebook (extract("name") in a cell), besides the first
   # (docs/guides/bi/README.md › Python in BI: measures, visuals and data prep written in Python, section 17): the Transform editor at /bi/transform, built step by step with a preview and profile after each step.
   transform:
     preview_rows: ${DRISHTI_RUPAKA_TRANSFORM_PREVIEW_ROWS:1000}     # rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000
-    timeout_seconds: 20                                         # the step-by-step run's time limit (also capped by drishti.bi.report.python-max-seconds)
-    memory_mb: 512                                              # its memory (also capped by drishti.bi.report.python-max-memory-mb)
+    timeout_seconds: 20                                         # the step-by-step run's time limit (also capped by drishti.rupaka.report.python-max-seconds)
+    memory_mb: 512                                              # its memory (also capped by drishti.rupaka.report.python-max-memory-mb)
     snippets_file: ""                                           # more data-prep snippets (a list under snippets:), read after config/prep-snippets.yaml

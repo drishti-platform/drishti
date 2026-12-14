@@ -14,7 +14,7 @@
 
 """The scratch stack for the distribution tests and pictures: tests/bi_report_stack.py (security on, the lane fixture report "Test trades overview" over a small file lake) with the
 sample table given row rules and a masked column, and the server pointed at a local fake SMTP (tests/fake_smtp.py), so each person sees different figures and no
-mail leaves the machine. Ports come from the environment (DRISHTI_BI_REPORT_SERVER_PORT, DRISHTI_BI_REPORT_CONSOLE_PORT; the work in this repository uses 18950 and 17950)."""
+mail leaves the machine. Ports come from the environment (DRISHTI_RUPAKA_REPORT_SERVER_PORT, DRISHTI_RUPAKA_REPORT_CONSOLE_PORT; the work in this repository uses 18950 and 17950)."""
 from __future__ import annotations
 
 import os

@@ -275,7 +275,7 @@ def test_the_servers_python_packages_are_all_pinned():
     server = re.findall(r'"([a-z0-9_]+)"', default.group(1))
     lock = (root / "config/compute/locks/python.lock").read_text(encoding="utf-8")
     pinned = re.findall(r"(?m)^([A-Za-z0-9_.-]+)==", lock)
-    assert set(server) <= set(pinned), f"drishti.bi.report.python-packages {server}: each must be pinned in config/compute/locks/python.lock ({pinned})"
+    assert set(server) <= set(pinned), f"drishti.rupaka.report.python-packages {server}: each must be pinned in config/compute/locks/python.lock ({pinned})"
     assert load_settings(CONSOLE / "config").get("bi.python.packages") is None                                # the console holds no Python runtime
 
 

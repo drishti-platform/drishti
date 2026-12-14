@@ -3689,7 +3689,7 @@ $ echo $?
 
 The BI names cleanup moved the analytics, item and model settings from `drishti.bi.*` to `drishti.analytics.*`, `drishti.items.*` and
 `drishti.model.*`, the console's `bi.live.*`, `bi.notebook.*`, `bi.transform.*` and `bi.board.*` to `rupaka.*`, and their environment variables
-(`DRISHTI_BI_DIR`, `DRISHTI_BI_NODE`, `DRISHTI_BI_QUERY_STORE_DIR` ...) to `DRISHTI_ITEMS_*`, `DRISHTI_ANALYTICS_*` and `DRISHTI_RUPAKA_*`. A site that
+(`DRISHTI_ITEMS_DIR`, `DRISHTI_ANALYTICS_NODE`, `DRISHTI_ANALYTICS_QUERY_STORE_DIR` ...) to `DRISHTI_ITEMS_*`, `DRISHTI_ANALYTICS_*` and `DRISHTI_RUPAKA_*`. A site that
 still sets an old name is refused at start with the new name. This command renames a settings file for you:
 
 ```bash
@@ -3698,8 +3698,8 @@ python3 tools/drishti.py settings rename ~/drishti-envs/base.ini --write    # re
 ```
 
 Exit 1 means a line needs a hand edit: a nested `bi:` block of a YAML file, or the retired `drishti.bi.enabled` / `bi.enabled` /
-`DRISHTI_BI_ENABLED`, which has no successor (Rupaka is on or off with its module, Admin, Modules). Rupaka's own keys (`drishti.bi.ai.*`,
-`drishti.bi.report.*` ...) are not renamed yet.
+`DRISHTI_BI_ENABLED`, which has no successor (Rupaka is on or off with its module, Admin, Modules). Rupaka's own keys (`drishti.rupaka.ai.*`,
+`drishti.rupaka.report.*` ...) are not renamed yet.
 
 ### `docs generate`: every generated document
 

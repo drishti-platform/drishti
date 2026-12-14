@@ -358,9 +358,9 @@ The body of a `python` item is YAML:
 | `source` | yes | the code; up to 65,536 characters; it must define the entry function |
 | `entry` | no | the function's name: `compute` for a measure, `render` for a visual, `run` for a transform (a top-level function, or a method of a class `Transform`) |
 | `inputs` | measure, transform: yes | a measure: the columns the function reads, as the table names them (`pnl1d`, not `trade.pnl1d`); a transform: the **datasets** it reads, in the order its function receives their frames |
-| `packages` | no | what the source imports; each must be on the allow-list (`drishti.bi.report.python-packages`) **and pinned** in `config/compute/locks/python.lock` |
+| `packages` | no | what the source imports; each must be on the allow-list (`drishti.rupaka.report.python-packages`) **and pinned** in `config/compute/locks/python.lock` |
 | `target` | no | `server` (default). `browser` and `both` are read and run on the server's pool like `server` |
-| `timeout` | no | seconds, 1 to `drishti.bi.report.python-max-seconds` (60); default 10 |
+| `timeout` | no | seconds, 1 to `drishti.rupaka.report.python-max-seconds` (60); default 10 |
 | `memory` | no | megabytes the code may add to what Python needs to start, 32 to `python-max-memory-mb` (1024); default 256 |
 | `output` | visual | `echarts` (default), `vega-lite`, `drishti-chart` ([section 3.8](#38-vega-lite-and-drishti-chart-output)), `svg` or `png`; a measure's output is `number`, a transform's `frame` |
 | `params` | no | defaults the function reads from `params`; a visual of a report overrides them in `format.params` |
@@ -436,7 +436,7 @@ The **`python` visual** (designer, catalogue group *Python*; wells `columns` and
 | `format.run` | `auto` (default), `server` or `browser`: every value runs on the server's compute pool; with `auto` a server that cannot run Python safely answers `DRS-9074` and says why |
 
 The rows are the table's own rows (not grouped), under the page's slicers, filters and business date, at most
-`drishti.bi.report.python-rows` (10,000). The report **check** refuses a python visual with neither an item nor a Python measure, with a
+`drishti.rupaka.report.python-rows` (10,000). The report **check** refuses a python visual with neither an item nor a Python measure, with a
 values well that is not a Python measure, or without columns (`DRS-9032`). A python visual has no drill, selection, alert or *show the
 rows* buttons; an export of it is the table of rows handed to Python. In the designer its Format pane takes the item and the parameters;
 the canvas shows a placeholder, since Python runs when a report is opened, not while designing. The line under each visual says the server
@@ -580,7 +580,7 @@ that runs for the person looking. To be told when a Python measure crosses a lim
 judged for**, on the alert's schedule, after a load or by hand:
 
 1. the server builds **that person's rows** (their row rules and masks applied by the engine) for the measure's `inputs` and `by` columns,
-   up to `drishti.bi.report.python-rows`;
+   up to `drishti.rupaka.report.python-rows`;
 2. it hands the Python item and the rows to the compute pool `python`, which runs the item in the same strict sandbox;
 3. the item's number for each group comes back and is reduced to **one number**: for a dataset source the whole input is one group; for a
    visual source `reduce` (`first` by default; `sum`, `min`, `max`, `avg`, `last`, `count`) is applied to the groups.
@@ -903,15 +903,15 @@ server and handed in as an input; the code itself never reaches a network.
 
 | Limit | Where it is set |
 |---|---|
-| rows handed to a python visual or measure | `drishti.bi.report.python-rows` (10,000) |
-| an item's time and memory | its manifest's `timeout` and `memory`, capped by `drishti.bi.report.python-max-seconds` (60) and `python-max-memory-mb` (1024) |
+| rows handed to a python visual or measure | `drishti.rupaka.report.python-rows` (10,000) |
+| an item's time and memory | its manifest's `timeout` and `memory`, capped by `drishti.rupaka.report.python-max-seconds` (60) and `python-max-memory-mb` (1024) |
 | a Notebook extract, SQL cell and Python cell | `rupaka.notebook.*` ([section 2.9](#29-notebook-settings-errors-and-routes)) |
 | a Transform's rows, input rows, result size and cache | `drishti.analytics.transform.*` (`max-rows`, `max-input-rows`, `max-bytes`, `cache-ttl`, `cache-entries`) |
 | the editor's preview rows, extra snippets | `rupaka.transform.*` (`preview_rows`, `snippets_file`) |
 | how many run at once | the pool's workers and queue ([section 9.2](#92-workers-memory-and-time)) |
 
 Every key, its default and its environment variable is in [CONFIGURATION.md](../../admin/CONFIGURATION.md):
-[`drishti.bi.report`](../../admin/CONFIGURATION.md#drishtibireport--reports-phase-3),
+[`drishti.rupaka.report`](../../admin/CONFIGURATION.md#drishtibireport--reports-phase-3),
 [`drishti.analytics.transform`](../../admin/CONFIGURATION.md#drishtibitransform--python-transforms-and-composed-datasets),
 [`bi.notebook`](../../admin/CONFIGURATION.md#binotebook), [`bi.transform`](../../admin/CONFIGURATION.md#bitransform) and
 [`compute`](../../admin/CONFIGURATION.md#compute-workers-configcomputecomputeyaml).
@@ -991,7 +991,7 @@ The shipped pool:
       recycle-after: 200
       batch-share: 0.5               # a Python-driven table's scheduled build is batch work
       idle-stop: 5m
-      timeout: 60s                   # an item's own timeout may be shorter (drishti.bi.report.python-max-seconds caps it)
+      timeout: 60s                   # an item's own timeout may be shorter (drishti.rupaka.report.python-max-seconds caps it)
       timeout-batch: 10m
 ```
 
@@ -999,14 +999,14 @@ The shipped pool:
   answers `DRS-9074`; one person runs at most `compute.scheduling.max-inflight-per-user` at once.
 * **Warm workers:** every call is a fresh child of a worker that imported pandas, NumPy and pyarrow once. `workers.min` (0 as shipped)
   keeps that many started, so the first call after an idle spell does not pay about 0.2 s plus the imports; isolation is unchanged.
-* **Per item:** the item's `timeout` and `memory` are capped by `drishti.bi.report.python-max-seconds` and `python-max-memory-mb`; a
+* **Per item:** the item's `timeout` and `memory` are capped by `drishti.rupaka.report.python-max-seconds` and `python-max-memory-mb`; a
   Notebook cell by `rupaka.notebook.cell_timeout_seconds` and `cell_memory_mb`.
 
 #### 9.3 The pinned libraries: installing and locking the environment
 
 The libraries code people write may import are **one pinned set**: `config/compute/locks/python.in` lists the whole environment, one
 `name==version` per line, transitive packages included (as shipped: numpy, pandas, pyarrow, scipy, python-dateutil, six, tzdata), and
-`config/compute/locks/python.lock` pins each to the sha256 of each of its files. The manifest allow-list `drishti.bi.report.python-packages`
+`config/compute/locks/python.lock` pins each to the sha256 of each of its files. The manifest allow-list `drishti.rupaka.report.python-packages`
 offers only what the lock pins (a test holds the two together).
 
 There are two ways to give the pool that environment:
@@ -1025,7 +1025,7 @@ There are two ways to give the pool that environment:
    python tools/python_lock.py config/compute/locks/python.in --out config/compute/locks/python.lock [--index URL]
    ```
 
-3. add the import name to `drishti.bi.report.python-packages`;
+3. add the import name to `drishti.rupaka.report.python-packages`;
 4. install it into the pool's interpreter (or rebuild the locked environment) and restart the workers.
 
 Nothing is resolved at install time: the lock is the whole environment.

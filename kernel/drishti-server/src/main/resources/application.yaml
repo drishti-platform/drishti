@@ -1037,7 +1037,7 @@ drishti:
       max-rows: 100000               # most rows a composite statement answers
     expr:                            # the Drishti expression language, DEL v2 (docs/guides/RACHANA_REFERENCE.md; docs/admin/CONFIGURATION.md, drishti.analytics.expr)
       parse-cache: 10000             # parsed expressions kept (0: off)
-  bi:                                # Rupaka (its keys move to drishti.rupaka with the module declaration)
+  rupaka:                            # Rupaka (the module reads these keys)
     ai:                              # the three BI hooks on the AI layer (docs/guides/bi/README.md); they also need drishti.ai.enabled
       model: ""                      # provider/model; blank = drishti.ai.default-model
       values: labels-only            # labels-only: the model sees names, types, descriptions, never a value | aggregates: it may also word the reader's own masked aggregates

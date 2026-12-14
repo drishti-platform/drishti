@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 """`drishti.py settings rename <file>`: a settings file (ini, properties, env file, command line list) with the old BI names of the analytics,
-item and model settings and of the console, and their environment variables, written with the new ones from bi-renames.yaml.
+item, model and Rupaka settings and of the console, and their environment variables, written with the new ones from bi-renames.yaml.
 
 The text is printed renamed; --write replaces the file (the old one is kept as <file>.before-rename). A line this cannot move (a nested YAML
 `bi:` block, a retired switch) is listed with what to do. The table, and this command, go in i13.
@@ -34,7 +34,7 @@ def rename_text(text, T):
     notes = []
     for i, line in enumerate(text.splitlines(), 1):
         if NESTED_BI.match(line):
-            notes.append(f"line {i}: a nested `bi:` block: move its keys by hand (items, analytics and model keys under drishti.items / drishti.analytics / drishti.model; Rupaka's stay under drishti.bi until its module declares them)")
+            notes.append(f"line {i}: a nested `bi:` block: move its keys by hand (items, analytics, model and Rupaka keys under drishti.items / drishti.analytics / drishti.model / drishti.rupaka)")
         for old in re.findall(r"(?<![A-Za-z0-9_.])(?:drishti\.bi\.enabled|bi\.enabled|DRISHTI_BI_ENABLED)(?![A-Za-z0-9_-])", line):
             notes.append(f"line {i}: {old} is retired and has no successor: remove it; Rupaka is on or off with its module (Admin, Modules)")
     return new, notes

@@ -27,7 +27,7 @@ import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 /**
- * The renames of the BI names cleanup (slice S3): a site that still sets an old `drishti.bi.*` key of the analytics, item or model capability, or one of
+ * The renames of the BI names cleanup (slices S3 and S4): a site that still sets an old `drishti.bi.*` key of the analytics, item, model or Rupaka settings, or one of
  * their environment variables, is told at start which key replaces it. Every row of the refusal list is tried alone.
  */
 @Tag("kernel")
@@ -53,7 +53,7 @@ class RetiredSettingsTest {
             assertThat(r.old()).matches("(drishti\\.bi(\\.[A-Za-z0-9-]+)*|DRISHTI_BI_[A-Z0-9_]+)");
             assertThat(r.use()).isNotBlank();
         });
-        assertThat(rows.stream().filter(r -> r.kind().equals("key")).map(RetiredSettings.Row::use)).allMatch(u -> u.matches("drishti\\.(analytics|items|model)\\..+"));
+        assertThat(rows.stream().filter(r -> r.kind().equals("key")).map(RetiredSettings.Row::use)).allMatch(u -> u.matches("drishti\\.(analytics|items|model|rupaka)\\..+"));
     }
 
     @Test
@@ -93,9 +93,21 @@ class RetiredSettingsTest {
     }
 
     @Test
-    void theNewKeysTheProductsOwnFilesAndRupakasKeysAreNotRefused() {
+    void rupakasOldKeysAreRefusedWithTheirNewNamesAndItsNewKeysAreNot() {
+        StandardEnvironment env = env(Map.of());
+        env.getPropertySources().addFirst(new MapPropertySource("commandLineArgs", Map.of("drishti.bi.ai.model", "m", "drishti.bi.report.painter", "sutra")));
+        assertThat(lines(env)).containsExactlyInAnyOrder(
+                "  drishti.bi.ai.model (set in commandLineArgs) is retired: use drishti.rupaka.ai.model",
+                "  drishti.bi.report.painter (set in commandLineArgs) is retired: use drishti.rupaka.report.painter");
+        StandardEnvironment fresh = env(Map.of("DRISHTI_RUPAKA_REPORT_SERVER_PORT", "18990"));
+        fresh.getPropertySources().addFirst(new MapPropertySource("commandLineArgs", Map.of("drishti.rupaka.ai.model", "m", "drishti.rupaka.report.painter", "sutra")));
+        assertThat(lines(fresh)).isEmpty();
+    }
+
+    @Test
+    void theNewKeysAndTheProductsOwnFilesAreNotRefused() {
         StandardEnvironment env = env(Map.of("DRISHTI_ITEMS_DIR", "/x", "DRISHTI_ANALYTICS_NODE", "n"));
-        env.getPropertySources().addFirst(new MapPropertySource("commandLineArgs", Map.of("drishti.analytics.query.store-dir", "/s", "drishti.bi.ai.model", "m", "drishti.bi.report.painter", "sutra")));
+        env.getPropertySources().addFirst(new MapPropertySource("commandLineArgs", Map.of("drishti.analytics.query.store-dir", "/s", "drishti.rupaka.ai.model", "m")));
         env.getPropertySources().addLast(new MapPropertySource("Config resource 'class path resource [application.yaml]' via location 'optional:classpath:/application.yaml'", Map.of("drishti.bi.dir", "${x}")));
         assertThat(lines(env)).isEmpty();
     }

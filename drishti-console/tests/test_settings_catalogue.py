@@ -168,7 +168,7 @@ def test_the_comment_reader():
     assert S.placeholder_default("${ANTHROPIC_API_KEY}") is None
     assert S.env_names("${A_B:${C_D:x}}") == ["A_B", "C_D"]
     assert S.since("2.9.7 (CLUSTER_GUIDE.md 6.4): the log") == "2.9.7" and S.since("section 5.6") == ""
-    assert cat.is_secret("drishti.security.secret") and not cat.is_secret("drishti.bi.ai.max-tokens")
+    assert cat.is_secret("drishti.security.secret") and not cat.is_secret("drishti.rupaka.ai.max-tokens")
 
 
 def test_the_engines_area_lists_every_engine_file_key_and_the_old_names(tmp_path, monkeypatch):

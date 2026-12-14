@@ -806,7 +806,7 @@ From `drishti-console/config/application.yaml`, resolved from environment variab
 | (no variable) | `rupaka.notebook.max_extracts` | `6` | Most further extracts in one notebook, besides the first (`extract("name")` in a Python cell; `DRS-9072`). |
 | (no variable) | `rupaka.notebook.cell_timeout_seconds`, `cell_memory_mb`, `cell_max_chars`, `max_cells` | `20`, `512`, `65536`, `60` | A Python cell's time and memory on the server's compute pool; the longest cell; the most cells in a notebook. |
 | `DRISHTI_RUPAKA_TRANSFORM_PREVIEW_ROWS` | `rupaka.transform.preview_rows` | `1000` | The Transform editor ([NOTEBOOK_AND_PYTHON.md › Python in BI: measures, visuals and data prep written in Python, section 17](../guides/bi/NOTEBOOK_AND_PYTHON.md#5-data-prep-the-transform-editor)): rows of each input its step-by-step run starts from, asked of the server as the person (10 to 50000; the server's `drishti.analytics.transform.max-input-rows` also caps it). |
-| (no variable) | `rupaka.transform.timeout_seconds`, `memory_mb`, `snippets_file` | `20`, `512`, empty | The step run's time and memory (also capped by `drishti.bi.report.python-max-seconds`, `python-max-memory-mb`); a file of more data-prep snippets read after `drishti-console/config/prep-snippets.yaml`. |
+| (no variable) | `rupaka.transform.timeout_seconds`, `memory_mb`, `snippets_file` | `20`, `512`, empty | The step run's time and memory (also capped by `drishti.rupaka.report.python-max-seconds`, `python-max-memory-mb`); a file of more data-prep snippets read after `drishti-console/config/prep-snippets.yaml`. |
 | `DRISHTI_LAYOUTS_ENABLED` | `layouts.enabled` | `true` | Offer layout mode. |
 | `DRISHTI_LAKE_ROOTS` | `lakes.roots` | empty | Admin → Data loads → Lakes ([CLI_REFERENCE.md](../guides/CLI_REFERENCE.md#7-lake-a-large-json-export-into-a-delta-lake)): the lake roots this console may write, comma-separated (relative paths resolve from `drishti-console/`); empty: `<data dir>/delta`, the server's own root. The page offers no other folder. |
 | `DRISHTI_DATA_DIR` | `lakes.data_dir` | `../data` | Admin → Lakes → Maintain ([OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling)): the data folder whose `lakes/lake-maintenance.yaml` (the file `lake maintain` reads by default) and `lakes/maintenance-history.jsonl` the page uses (relative paths resolve from `drishti-console/`). |
@@ -1871,7 +1871,7 @@ answers with its own code (the codes are in [API_REFERENCE.md](../guides/API_REF
 | `infer-sample` | `5000` | Values of a column the relationship finder looks at, and documents it reads for a table whose connector promotes no columns. |
 | `infer-min-match` | `0.8` | The share of a column's distinct values found among another table's ids for a relationship to be proposed. |
 
-### `drishti.bi.report` — reports (phase 3)
+### `drishti.rupaka.report` — reports (phase 3)
 
 How many rows each kind of visual asks the engine for ([REPORT_FILE_FORMAT_STATEMENTS.md](../guides/bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers) section 11). The engine's own limits (`drishti.analytics.query.*`, above) still apply on top; a visual's own `limit:` replaces the default of its kind.
 
@@ -1893,7 +1893,7 @@ How many rows each kind of visual asks the engine for ([REPORT_FILE_FORMAT_STATE
 
 ### `drishti.analytics.transform` — Python Transforms and composed datasets
 
-A **Python dataset** (or a Python-driven table) is made by a Python Transform, run on the server's compute pool `python` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime): `compute.pools.python` in `config/compute/compute.yaml`, its strict sandbox and pinned libraries); the server reads the inputs as the reader, hands them over as Arrow files and reads the frame back as Parquet, checked against the declared columns and types ([NOTEBOOK_AND_PYTHON.md › Python in BI, section 13](../guides/bi/NOTEBOOK_AND_PYTHON.md#4-transforms-a-table-in-a-table-out)). The result is kept per reader and version of the inputs. The package allow-list, `timeout` and `memory` limits are the Python items' own (`drishti.bi.report.python-*`). `compose-source-max-rows` also limits a **composed** dataset's sources.
+A **Python dataset** (or a Python-driven table) is made by a Python Transform, run on the server's compute pool `python` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime): `compute.pools.python` in `config/compute/compute.yaml`, its strict sandbox and pinned libraries); the server reads the inputs as the reader, hands them over as Arrow files and reads the frame back as Parquet, checked against the declared columns and types ([NOTEBOOK_AND_PYTHON.md › Python in BI, section 13](../guides/bi/NOTEBOOK_AND_PYTHON.md#4-transforms-a-table-in-a-table-out)). The result is kept per reader and version of the inputs. The package allow-list, `timeout` and `memory` limits are the Python items' own (`drishti.rupaka.report.python-*`). `compose-source-max-rows` also limits a **composed** dataset's sources.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -1921,7 +1921,7 @@ Times are in `drishti.business-date.zone`, business days by `drishti.business-da
 | `load-delay` | `2s` | For `after-load`: how long after the data-load signal the refresh starts. |
 | `history` | `25` | Past runs of each job kept and shown under **Recent refreshes** (0 to 500). The state and the history are written to `<drishti.analytics.query.store-dir>/refresh/state.json`, so they survive a restart; a run in progress when the server stopped shows as `interrupted`, and a time that passed while it was down is run once at start-up. |
 
-### `drishti.bi.ai` — BI with AI (stage 2)
+### `drishti.rupaka.ai` — BI with AI (stage 2)
 
 The BI hooks on the AI layer ([GOVERNANCE_AND_AI.md section 29](../guides/bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)). They also need `drishti.ai.enabled` (off by default) and a provider ([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#271-model-providers));
 the policy's feature names are `bi-draft`, `bi-ask`, `bi-explain`, the authoring helpers `bi-suggest`, `bi-explain-checks` and `bi-helper`, and a subscription's narrative summary `subscription-narrative` (`drishti.ai.policy.features`, above).
@@ -2107,7 +2107,7 @@ Under `drishti.distribution.subscriptions`:
 | `max-attempts` | `4` | Tries for one delivery, with the shared retry policy between them |
 | `email-rows` | `25` | Most rows per table in an email whose body holds the report (`html` format) |
 | `load-delay` | `5s` | After a data load, wait this long before an `after-load` subscription runs, so the BI layers rebuild |
-| `narrative-rows` | `15` | Most rows per table the model is shown when it writes a subscription's narrative summary (`narrative: true`; only in `drishti.bi.ai.values: aggregates`, and only from the recipient's own unmasked columns) |
+| `narrative-rows` | `15` | Most rows per table the model is shown when it writes a subscription's narrative summary (`narrative: true`; only in `drishti.rupaka.ai.values: aggregates`, and only from the recipient's own unmasked columns) |
 
 Under `drishti.distribution.statements` (statement pages: [REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 24](../guides/bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader)):
 
@@ -3633,20 +3633,20 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.analytics.sql.max-rows` | integer | `100000` |  | server | most rows a composite statement answers | restart |  | expert |
 | `drishti.analytics.expr.parse-cache` | integer | `10000` |  | server | parsed expressions kept (0: off) | restart |  | expert |
 
-#### `drishti.bi.ai`
+#### `drishti.rupaka`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.bi.ai.model` | string | `""` |  | server | provider/model; blank = drishti.ai.default-model | restart |  | admin |
-| `drishti.bi.ai.values` | string | `labels-only` |  | server | labels-only: the model sees names, types, descriptions, never a value \| aggregates: it may also word the reader's own masked aggregates | restart |  | admin |
-| `drishti.bi.ai.max-question-chars` | integer | `600` |  | server | longest question or description sent to the model | restart |  | admin |
-| `drishti.bi.ai.max-tokens` | integer | `2000` |  | server | longest answer asked of the model | restart |  | admin |
-| `drishti.bi.ai.timeout-seconds` | integer | `30` |  | server | the longest one model call may take | restart |  | expert |
-| `drishti.bi.ai.ask-rows` | integer | `200` |  | server | most rows an answer holds (and the model sees, in aggregates mode) | restart |  | admin |
-| `drishti.bi.ai.explain-dimensions` | integer | `3` |  | server | explain this number: dimensions broken down | restart |  | admin |
-| `drishti.bi.ai.explain-members` | integer | `5` |  | server | members listed per dimension | restart |  | admin |
-| `drishti.bi.ai.suggestions` | integer | `6` |  | server | designer copilot: most visuals proposed at once | restart |  | admin |
-| `drishti.bi.ai.helper-items` | integer | `8` |  | server | dataset helper: most items proposed per kind (relationships, measures, column descriptions) | restart |  | admin |
+| `drishti.rupaka.ai.model` | string | `""` |  | server | provider/model; blank = drishti.ai.default-model | restart |  | admin |
+| `drishti.rupaka.ai.values` | string | `labels-only` |  | server | labels-only: the model sees names, types, descriptions, never a value \| aggregates: it may also word the reader's own masked aggregates | restart |  | admin |
+| `drishti.rupaka.ai.max-question-chars` | integer | `600` |  | server | longest question or description sent to the model | restart |  | admin |
+| `drishti.rupaka.ai.max-tokens` | integer | `2000` |  | server | longest answer asked of the model | restart |  | admin |
+| `drishti.rupaka.ai.timeout-seconds` | integer | `30` |  | server | the longest one model call may take | restart |  | expert |
+| `drishti.rupaka.ai.ask-rows` | integer | `200` |  | server | most rows an answer holds (and the model sees, in aggregates mode) | restart |  | admin |
+| `drishti.rupaka.ai.explain-dimensions` | integer | `3` |  | server | explain this number: dimensions broken down | restart |  | admin |
+| `drishti.rupaka.ai.explain-members` | integer | `5` |  | server | members listed per dimension | restart |  | admin |
+| `drishti.rupaka.ai.suggestions` | integer | `6` |  | server | designer copilot: most visuals proposed at once | restart |  | admin |
+| `drishti.rupaka.ai.helper-items` | integer | `8` |  | server | dataset helper: most items proposed per kind (relationships, measures, column descriptions) | restart |  | admin |
 
 #### `drishti.layouts`
 
@@ -4433,14 +4433,14 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 | `rupaka.notebook.max_fields` | integer | `60` |  | console | most columns of an extract | restart |  | admin |
 | `rupaka.notebook.sql_max_rows` | integer | `5000` |  | console | most rows a SQL cell returns | restart |  | admin |
 | `rupaka.notebook.sql_max_chars` | integer | `20000` |  | console | longest SQL text | restart |  | admin |
-| `rupaka.notebook.cell_timeout_seconds` | integer | `20` |  | console | a Python cell's time limit on the server's compute pool (also capped by drishti.bi.report.python-max-seconds) | restart |  | expert |
-| `rupaka.notebook.cell_memory_mb` | integer | `512` |  | console | a Python cell's memory on the pool (also capped by drishti.bi.report.python-max-memory-mb) | restart |  | expert |
+| `rupaka.notebook.cell_timeout_seconds` | integer | `20` |  | console | a Python cell's time limit on the server's compute pool (also capped by drishti.rupaka.report.python-max-seconds) | restart |  | expert |
+| `rupaka.notebook.cell_memory_mb` | integer | `512` |  | console | a Python cell's memory on the pool (also capped by drishti.rupaka.report.python-max-memory-mb) | restart |  | expert |
 | `rupaka.notebook.cell_max_chars` | integer | `65536` |  | console | longest Python cell | restart |  | admin |
 | `rupaka.notebook.max_cells` | integer | `60` |  | console | most cells in a notebook | restart |  | admin |
 | `rupaka.notebook.max_extracts` | integer | `6` |  | console | most further extracts in a notebook (extract("name") in a cell), besides the first | restart |  | admin |
 | `rupaka.transform.preview_rows` | integer | `1000` | `DRISHTI_RUPAKA_TRANSFORM_PREVIEW_ROWS` | console | rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000 | restart |  | admin |
-| `rupaka.transform.timeout_seconds` | integer | `20` |  | console | the step-by-step run's time limit (also capped by drishti.bi.report.python-max-seconds) | restart |  | expert |
-| `rupaka.transform.memory_mb` | integer | `512` |  | console | its memory (also capped by drishti.bi.report.python-max-memory-mb) | restart |  | expert |
+| `rupaka.transform.timeout_seconds` | integer | `20` |  | console | the step-by-step run's time limit (also capped by drishti.rupaka.report.python-max-seconds) | restart |  | expert |
+| `rupaka.transform.memory_mb` | integer | `512` |  | console | its memory (also capped by drishti.rupaka.report.python-max-memory-mb) | restart |  | expert |
 | `rupaka.transform.snippets_file` | string | `""` |  | console | more data-prep snippets (a list under snippets:), read after config/prep-snippets.yaml | restart |  | admin |
 
 ### The console's other files

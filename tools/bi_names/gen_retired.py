@@ -16,7 +16,7 @@
 
 The file `retired-settings.tsv` (in kernel/drishti-packs, package packs.module) has one row per line, tab separated: kind, old name, new name or the
 words to say. Kinds: `key` (an exact setting), `head` (a family: every key under `<old>.`), `env` (an environment variable no key spells), `none`
-(retired, no successor: the words follow). Only the framework's own keys are listed (analytics, items, model); Rupaka's follow with slice S4.
+(retired, no successor: the words follow). The keys of analytics, items, model and Rupaka are listed; the test harness names are not settings and are not listed.
 The table is removed in i13 (the release that drops this refusal list).
 --check   writes nothing; exits 1 when the file differs from what the table generates.
 """

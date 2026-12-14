@@ -25,7 +25,7 @@ def test_a_settings_file_is_printed_renamed_and_notes_what_needs_a_hand(tmp_path
     f.write_text("drishti.bi.dir=/x\ndrishti.bi.query.store-dir=/y\nDRISHTI_BI_NODE=n\ndrishti.bi.ai.model=m\nbi:\n  dir: z\ndrishti.bi.enabled=false\n", encoding="utf-8")
     out = io.StringIO()
     assert sr.run(str(f), out=out) == 1
-    assert out.getvalue() == ("drishti.items.dir=/x\ndrishti.analytics.query.store-dir=/y\nDRISHTI_ANALYTICS_NODE=n\ndrishti.bi.ai.model=m\nbi:\n  dir: z\ndrishti.bi.enabled=false\n")
+    assert out.getvalue() == ("drishti.items.dir=/x\ndrishti.analytics.query.store-dir=/y\nDRISHTI_ANALYTICS_NODE=n\ndrishti.rupaka.ai.model=m\nbi:\n  dir: z\ndrishti.bi.enabled=false\n")
     err = capsys.readouterr().err
     assert "line 5: a nested `bi:` block" in err and "line 7: drishti.bi.enabled is retired" in err
     assert f.read_text(encoding="utf-8").startswith("drishti.bi.dir=/x")           # a dry run changes nothing

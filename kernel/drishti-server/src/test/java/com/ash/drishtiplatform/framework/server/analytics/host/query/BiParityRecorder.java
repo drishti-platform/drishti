@@ -30,7 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
  * one grouped query, written to {@code src/test/resources/bi/parity/lake-test.json}. Runs only when asked:
  *
  * <pre>
- * mvn -o -q -pl :drishti-server -am -Dtest=BiParityRecorder -Ddrishti.bi.parity.record=true -Dsurefire.failIfNoSpecifiedTests=false test
+ * mvn -o -q -pl :drishti-server -am -Dtest=BiParityRecorder -Ddrishti.analytics.parity.record=true -Dsurefire.failIfNoSpecifiedTests=false test
  * </pre>
  *
  * on the tree before BI's totals moved to the pivot engine (copy this file and {@link BiParityCases} there), then commit the fixture.

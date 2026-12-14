@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The BI long tail (wave A) in Chromium over the real server and console (tests/bi_report_stack.py on ports 18954 and 17954 unless
-DRISHTI_BI_REPORT_SERVER_PORT / _CONSOLE_PORT say otherwise; security on, a small file lake: two business days of 60 trades).
+DRISHTI_RUPAKA_REPORT_SERVER_PORT / _CONSOLE_PORT say otherwise; security on, a small file lake: two business days of 60 trades).
 
 Checked: the dataset page's Refresh now button and its history (kept after a reload), the Expected values section (a test that passes and one that fails), a
 relative-date slicer whose window is worked out on the server, a tablet layout (two columns, a wide visual) and the designer's Tablet tab, an entity view that

@@ -15,9 +15,9 @@
 """The pictures of BI Studio (bi/README.md section 26, wave C, 2.4.0), written to docs/guides/img/bistudio/.
 
 They are made on the report browser tests' scratch stack (drishti-console/tests/bi_report_stack.py: the built server jar, the trading and market-risk
-packs, the model trades-basic over a small synthetic lake). Its ports come from DRISHTI_BI_REPORT_SERVER_PORT and DRISHTI_BI_REPORT_CONSOLE_PORT, so run:
+packs, the model trades-basic over a small synthetic lake). Its ports come from DRISHTI_RUPAKA_REPORT_SERVER_PORT and DRISHTI_RUPAKA_REPORT_CONSOLE_PORT, so run:
 
-    DRISHTI_BI_REPORT_SERVER_PORT=18990 DRISHTI_BI_REPORT_CONSOLE_PORT=17990 \\
+    DRISHTI_RUPAKA_REPORT_SERVER_PORT=18990 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17990 \\
         python3 tools/docs/screenshots.py --guide bistudio --base http://127.0.0.1:17990"""
 from __future__ import annotations
 

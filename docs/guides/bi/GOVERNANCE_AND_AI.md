@@ -67,7 +67,7 @@ models:
 DRISHTI_AI_ENABLED=true  DRISHTI_AI_DEFAULT_MODEL=mock/m
 ```
 
-The settings are `drishti.bi.ai` and the AI layer's policy (`drishti.ai.policy.*`) in [CONFIGURATION.md](../../admin/CONFIGURATION.md). The features
+The settings are `drishti.rupaka.ai` and the AI layer's policy (`drishti.ai.policy.*`) in [CONFIGURATION.md](../../admin/CONFIGURATION.md). The features
 are named `bi-draft`, `bi-ask`, `bi-explain`, `subscription-narrative`, `bi-suggest`, `bi-explain-checks` and `bi-helper`, so
 `drishti.ai.policy.features."[bi-ask]": {roles: [analyst], per-user-per-minute: 10}` limits who asks and how often. **Two gates** must open: the
 **BI power** (`bi-author` to describe a report, `bi` to ask or explain) and the **AI policy** (its roles, masks, per-user and per-feature limits,
@@ -111,7 +111,7 @@ What is **not** in it, in either mode: a row, a value, a measure's definition, a
 | Explain | no model call at all: lineage and breakdown only | one call words the breakdown, as the reader sees it |
 
 `aggregates` sends **the reader's own figures** to the provider: use it only with a provider you may send such figures to. That is why it is an
-administrator's setting (`drishti.bi.ai.values`), not a button.
+administrator's setting (`drishti.rupaka.ai.values`), not a button.
 
 #### 1.3 Report from words
 

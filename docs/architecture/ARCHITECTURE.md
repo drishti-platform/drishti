@@ -2159,7 +2159,7 @@ publishes). One way per job: one runtime, one sandbox, one set of pinned librari
 
 **The server's side.** `PythonRuns` (drishti-server, `bi/python`) is the one door: it refuses in words while code cannot run safely,
 checks the item's packages against the pinned allow-list and the input size, caps the item's time and memory
-(`drishti.bi.report.python-max-seconds`, `python-max-memory-mb`), submits to the pool **as the person** (their viewer, for fairness and
+(`drishti.rupaka.report.python-max-seconds`, `python-max-memory-mb`), submits to the pool **as the person** (their viewer, for fairness and
 audit), maps the answer to `DRS-9070` to `9074` (the traceback for authors only) and writes one audit line per run (`python-run`: who,
 what, the pool, the outcome, the time, the bytes). `PythonFrames` reads the rows a run needs **as the person running it** (a model query,
 a dataset's fields, a Transform input, a visual's rows): row rules and masks apply before anything reaches Python. A Transform's result is
@@ -2256,7 +2256,7 @@ A pool's `environment` is either `system` (the site's interpreter, `drishti.pyth
   `requirements.txt` and the lock into that Python with the two pip commands (`python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt`, then the same with
   `-r ../config/compute/locks/python.lock`, in `drishti-console`; `setup` checks and prints them). A library that is missing or at another version than the lock is a clear error that
   names it and the pip command, and the pool does not start its work.
-* **The pin check for the pool `python`.** The allow-list `drishti.bi.report.python-packages` offers only what `python.lock` pins (a test
+* **The pin check for the pool `python`.** The allow-list `drishti.rupaka.report.python-packages` offers only what `python.lock` pins (a test
   holds the two together). With `environment: system`, the server asks the pool (`about`) for its interpreter's versions before any run and
   refuses every run, naming each package, while one differs from its pin.
 

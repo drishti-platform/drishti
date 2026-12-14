@@ -15,7 +15,7 @@
 """Distribution in Chromium, over the real server and console (tests/bi_report_stack.py, with a masked dataset and a local fake SMTP: tests/fake_smtp.py; no
 mail leaves the machine). Run with the ports of this stack set by the environment, never with pytest -n:
 
-    DRISHTI_BI_REPORT_SERVER_PORT=18950 DRISHTI_BI_REPORT_CONSOLE_PORT=17950 pytest tests/test_dist_browser.py
+    DRISHTI_RUPAKA_REPORT_SERVER_PORT=18950 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17950 pytest tests/test_dist_browser.py
 
 wes (a BI author) opens the fixture report "Test trades overview" and exports the page as Excel (typed sheets) and PDF; subscribes rita (sees everything) and hana (a
 desk head, one desk) and ann (an analyst whose MTM is masked), presses Run now, and the fake SMTP holds three different mails, each with that person's own

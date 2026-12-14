@@ -43,8 +43,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
 # Each pytest-xdist worker collects every test file first, so the first file's setdefault of the ports wins on every worker:
 # without an offset two workers would start (or reuse) one server on the same ports. gw0 keeps the ports, gw1 adds 100, …
-SERVER_PORT = worker_port(int(os.environ.get("DRISHTI_BI_GOV_SERVER_PORT", 18992)))
-CONSOLE_PORT = worker_port(int(os.environ.get("DRISHTI_BI_GOV_CONSOLE_PORT", 17992)))
+SERVER_PORT = worker_port(int(os.environ.get("DRISHTI_RUPAKA_GOV_SERVER_PORT", 18992)))
+CONSOLE_PORT = worker_port(int(os.environ.get("DRISHTI_RUPAKA_GOV_CONSOLE_PORT", 17992)))
 SERVER = f"http://127.0.0.1:{SERVER_PORT}"
 CONSOLE_URL = f"http://127.0.0.1:{CONSOLE_PORT}"
 SECRET = "bi-gov-scratch-secret-0123456789abcdef01"

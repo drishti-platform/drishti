@@ -33,8 +33,8 @@ import urllib.request
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_LIVE_SERVER_PORT", "18949")
-os.environ.setdefault("DRISHTI_BI_LIVE_CONSOLE_PORT", "17949")
+os.environ.setdefault("DRISHTI_RUPAKA_LIVE_SERVER_PORT", "18949")
+os.environ.setdefault("DRISHTI_RUPAKA_LIVE_CONSOLE_PORT", "17949")
 from scratch_ports import worker_port  # noqa: E402
 
 HOST_PORT = worker_port(os.environ.get("DRISHTI_EMBED_FRAMEWORKS_HOST_PORT", "17947"))

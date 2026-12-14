@@ -527,9 +527,9 @@ Notebook's SQL and Python cells are in [BI_GUIDE.md](NOTEBOOK_AND_PYTHON.md).
 ### 9. Settings, limits and problem codes
 
 **Settings** (all in [CONFIGURATION.md](../../admin/CONFIGURATION.md)): `drishti.items.*` (`dir`, `watch`, `folder-refresh`,
-`workspace-creation`, `max-body-bytes`, `versions-keep`, `usage-days`, `recent`, `list-limit`); `drishti.analytics.query.*` (the engine's limits), `drishti.bi.report.*` (rows per visual, totals, distributions),
+`workspace-creation`, `max-body-bytes`, `versions-keep`, `usage-days`, `recent`, `list-limit`); `drishti.analytics.query.*` (the engine's limits), `drishti.rupaka.report.*` (rows per visual, totals, distributions),
 `drishti.analytics.refresh.*`, `drishti.analytics.live.*` with the console's `rupaka.live.*` and `rupaka.board.rotate_seconds`, `drishti.model.mq.*` (standing queries),
-`drishti.analytics.exec.*` and `config/runs/runs.yaml` (background runs), `drishti.items.governance.*`, `drishti.bi.ai`, `drishti.distribution.*`,
+`drishti.analytics.exec.*` and `config/runs/runs.yaml` (background runs), `drishti.items.governance.*`, `drishti.rupaka.ai`, `drishti.distribution.*`,
 `drishti.alerts.*` and `drishti.notify.*`.
 
 **The menu is missing**: you hold no BI power (ask an administrator to grant `bi` on one of your roles), the Rupaka module is off, or the

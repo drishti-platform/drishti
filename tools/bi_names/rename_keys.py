@@ -10,8 +10,8 @@
 # file, via any medium, is strictly prohibited except with the express prior
 # written permission of the copyright holder.
 #
-"""Apply the settings-key part of bi-renames.yaml (slice S3) to one repository: the keys the framework reads (analytics, items, model), the
-console keys, and the environment names of both; a retired name is only reported (the code that read it goes by hand).
+"""Apply the settings-key part of bi-renames.yaml (slices S3 and S4) to one repository: the settings keys (analytics, items, model and Rupaka's
+ai and report keys), the console keys, the environment names of all of them and the test harness names (DRISHTI_BI_*_PORT, DRISHTI_BI_DELTA_ROOT); a retired name is only reported (the code that read it goes by hand).
 
     rename_keys.py --repo <path> [--write] [--remaining] [--table bi-renames.yaml]
 
@@ -19,8 +19,8 @@ Default is a dry run: counts per rule, nothing changes.
 --write   rewrites every tracked text file (Java, YAML, ini, Python, JS, XML, docs); idempotent (a second run changes nothing).
 --remaining   changes nothing; exits 1 if an old name of this slice remains outside the allowlist (check_skip_paths).
 
-What it never touches: Rupaka's own keys (drishti.bi.ai/report/studio/designer/catalogue..., slice S4), the test harness names
-(DRISHTI_BI_*_PORT, slice S4), meter names (the 20 `drishti.bi.*` meters are wire names: dashboards read them), browser-storage keys.
+What it never touches: meter names (the 20 `drishti.bi.*` meters are wire names: dashboards read them) and browser-storage keys
+(`drishti.bi.designer.hideFilters`, `drishti.bi.catalogue.tab.*`, `drishti.bi.studio.*`: kind browser-storage in the table).
 The one spelling that is both a setting family and a meter, `drishti.bi.query`, is left alone where a meter API names it.
 """
 import argparse
@@ -36,11 +36,12 @@ except ImportError:  # the console interpreter has it; no installs here
 import rename  # git_files, read_text: the same file rules as the package tool
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OWNERS = ("analytics", "items", "model")                     # the framework's own keys; Rupaka's go with S4
+OWNERS = ("analytics", "items", "model", "rupaka")           # who reads a key: the framework's capabilities and the Rupaka module
+SERVER_OWNERS = ("analytics", "items", "model")             # the owners whose environment variables the SERVER reads (Rupaka's are the console's)
 #: the one family head that is also a meter name: left alone where a meter API names it
 AMBIGUOUS = {"drishti.bi.query"}
 METER_CONTEXT = re.compile(r"(?:builder|find|get|counter|timer|gauge|summary)\(\s*\"$")
-SERVER_TOKEN = re.compile(r"(?<![A-Za-z0-9_.])drishti\.bi\.[a-z][A-Za-z0-9-]*(?:\.[A-Za-z][A-Za-z0-9-]*)*")
+SERVER_TOKEN = re.compile(r"(?:(?<=-D)|(?<![A-Za-z0-9_.]))drishti\.bi\.[a-z][A-Za-z0-9-]*(?:\.[A-Za-z][A-Za-z0-9-]*)*")
 CONSOLE_TOKEN = re.compile(r"(?<![A-Za-z0-9_./-])bi\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*(?![A-Za-z0-9_-])")
 ENV_TOKEN = re.compile(r"(?<![A-Za-z0-9_])DRISHTI_BI_[A-Z0-9_]+(?![A-Za-z0-9_])")
 
@@ -51,6 +52,7 @@ class Keys:
         k = d["keys"]
         self.skip = tuple(d["allowlist"]["check_skip_paths"])
         self.exact, self.heads, self.kept, self.retired, self.console = {}, {}, set(), set(), {}
+        self.harness = {}                                     # DRISHTI_BI_*_PORT, DRISHTI_BI_DELTA_ROOT: names of the test stacks, not settings (never refused)
         self.server_env, self.console_env = {}, {}
         for r in k["server"]:
             if r["kind"] == "metric":
@@ -70,9 +72,12 @@ class Keys:
         for r in k["env"]:
             if r.get("owner") == "retired":
                 self.retired.add(r["old"])
-            elif r["kind"] == "env" and r.get("owner") in OWNERS + ("rupaka",):
-                self.exact[r["old"]] = r["new"]               # a rupaka ENV row is a console setting's variable (the harness rows are kind harness: S4)
-                (self.server_env if r.get("owner") in OWNERS else self.console_env)[r["old"]] = r["new"]
+            elif r["kind"] == "env" and r.get("owner") in OWNERS:
+                self.exact[r["old"]] = r["new"]               # a rupaka ENV row is a console setting's variable
+                (self.server_env if r.get("owner") in SERVER_OWNERS else self.console_env)[r["old"]] = r["new"]
+            elif r["kind"] == "harness":
+                self.exact[r["old"]] = r["new"]
+                self.harness[r["old"]] = r["new"]
 
     def map(self, token):
         """The new spelling of a key, or None when the token stays (a meter, a Rupaka key, retired, unknown)."""

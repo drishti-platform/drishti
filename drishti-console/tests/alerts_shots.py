@@ -15,7 +15,7 @@
 """Makes the pictures and the captured output of the alerts section of docs/guides/bi/README.md, the BI tutorial chapter on alerts, bi/DISTRIBUTION_AND_ALERTS.md › Reports: the YAML, the visuals and how they behave, section 23 and the API guide from the
 real stack (not a test: run it by hand).
 
-    DRISHTI_BI_REPORT_SERVER_PORT=18951 DRISHTI_BI_REPORT_CONSOLE_PORT=17951 \
+    DRISHTI_RUPAKA_REPORT_SERVER_PORT=18951 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17951 \
         python3 drishti-console/tests/alerts_shots.py <pictures dir> <captures.json>
 
 The stack is tests/alerts_stack.py (the sample report "Trades overview", rows and a masked column per person, a board with one tile that notifies, a local fake SMTP; no
@@ -211,5 +211,5 @@ def main(out: Path, captures: Path) -> None:
 
 
 if __name__ == "__main__":
-    assert bi_report_stack.SERVER_PORT == 18951 and bi_report_stack.CONSOLE_PORT == 17951, "run with DRISHTI_BI_REPORT_SERVER_PORT=18951 DRISHTI_BI_REPORT_CONSOLE_PORT=17951"
+    assert bi_report_stack.SERVER_PORT == 18951 and bi_report_stack.CONSOLE_PORT == 17951, "run with DRISHTI_RUPAKA_REPORT_SERVER_PORT=18951 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17951"
     main(Path(sys.argv[1]), Path(sys.argv[2]))

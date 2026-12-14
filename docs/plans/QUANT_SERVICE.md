@@ -247,7 +247,7 @@ and released on its own.
 
 ## 16. Pricing in Python items (design only)
 
-Python items, Python-driven tables and Notebook cells run on the server's compute pool `python` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), in a strict sandbox with pinned libraries. They price nothing of their own: there is no quant engine in a cell. When QLRisk's API is stable, it joins the way any library does: pinned in `config/compute/locks/python.in` (then `tools/python_lock.py`), allowed in `drishti.bi.report.python-packages`, and imported by the item that lists it; it then runs in the same sandbox (no network: curves and market data come in as inputs the server reads as the person). Server-side pricing as a service is sections 4 to 15 above and the compute workers' pricer SPI (bi/README.md section 9).
+Python items, Python-driven tables and Notebook cells run on the server's compute pool `python` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), in a strict sandbox with pinned libraries. They price nothing of their own: there is no quant engine in a cell. When QLRisk's API is stable, it joins the way any library does: pinned in `config/compute/locks/python.in` (then `tools/python_lock.py`), allowed in `drishti.rupaka.report.python-packages`, and imported by the item that lists it; it then runs in the same sandbox (no network: curves and market data come in as inputs the server reads as the person). Server-side pricing as a service is sections 4 to 15 above and the compute workers' pricer SPI (bi/README.md section 9).
 
 ## 17. Reconciled with the compute workers
 

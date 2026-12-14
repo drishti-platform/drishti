@@ -106,8 +106,8 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.ai.timeout-seconds, kind: key, owner: rupaka, new: drishti.rupaka.ai.timeout-seconds, readers: [drishti] }
     - { old: drishti.bi.ai.values, kind: key, owner: rupaka, new: drishti.rupaka.ai.values, readers: [drishti, drishti-rupaka] }
     - { old: drishti.bi.cache.requests, kind: metric, new: kept, note: "micrometer meter name (wire, kept)" }
-    - { old: drishti.bi.catalogue.tab, kind: key, owner: rupaka, new: drishti.rupaka.catalogue.tab, readers: [drishti] }
-    - { old: drishti.bi.designer, kind: key, owner: rupaka, new: drishti.rupaka.designer, readers: [drishti, drishti-rupaka] }
+    - { old: drishti.bi.catalogue.tab, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
+    - { old: drishti.bi.designer, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
     - { old: drishti.bi.dir, kind: key, owner: items, new: drishti.items.dir, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.enabled, kind: key, owner: retired, new: retired, note: "no successor: the rupaka module switch is the one way (BEHAVIOUR CHANGE, owner OK)" }
     - { old: drishti.bi.exec, kind: family, owner: analytics, new: drishti.analytics.exec }
@@ -239,9 +239,9 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.sql.max-rows, kind: key, owner: analytics, new: drishti.analytics.sql.max-rows, readers: [drishti] }
     - { old: drishti.bi.store, kind: key, owner: items, new: drishti.items.store, readers: [drishti] }
     - { old: drishti.bi.store-list-ttl, kind: key, owner: items, new: drishti.items.store-list-ttl, readers: [drishti] }
-    - { old: drishti.bi.studio.dock, kind: key, owner: rupaka, new: drishti.rupaka.studio.dock, readers: [drishti-rupaka] }
-    - { old: drishti.bi.studio.rail, kind: key, owner: rupaka, new: drishti.rupaka.studio.rail, readers: [drishti-rupaka] }
-    - { old: drishti.bi.studio.tabs, kind: key, owner: rupaka, new: drishti.rupaka.studio.tabs, readers: [drishti, drishti-rupaka] }
+    - { old: drishti.bi.studio.dock, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
+    - { old: drishti.bi.studio.rail, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
+    - { old: drishti.bi.studio.tabs, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
     - { old: drishti.bi.transform, kind: family, owner: analytics, new: drishti.analytics.transform }
     - { old: drishti.bi.transform.cache-entries, kind: key, owner: analytics, new: drishti.analytics.transform.cache-entries, readers: [drishti] }
     - { old: drishti.bi.transform.cache-ttl, kind: key, owner: analytics, new: drishti.analytics.transform.cache-ttl, readers: [drishti] }

@@ -7,6 +7,16 @@ env	DRISHTI_BI_RUNS_FILE	DRISHTI_ANALYTICS_RUNS_FILE
 env	DRISHTI_BI_RUNS_STORE	DRISHTI_ANALYTICS_RUNS_STORE
 env	DRISHTI_BI_STORE	DRISHTI_ITEMS_STORE
 env	DRISHTI_BI_STORE_LIST_TTL	DRISHTI_ITEMS_STORE_LIST_TTL
+key	drishti.bi.ai.ask-rows	drishti.rupaka.ai.ask-rows
+key	drishti.bi.ai.explain-dimensions	drishti.rupaka.ai.explain-dimensions
+key	drishti.bi.ai.explain-members	drishti.rupaka.ai.explain-members
+key	drishti.bi.ai.helper-items	drishti.rupaka.ai.helper-items
+key	drishti.bi.ai.max-question-chars	drishti.rupaka.ai.max-question-chars
+key	drishti.bi.ai.max-tokens	drishti.rupaka.ai.max-tokens
+key	drishti.bi.ai.model	drishti.rupaka.ai.model
+key	drishti.bi.ai.suggestions	drishti.rupaka.ai.suggestions
+key	drishti.bi.ai.timeout-seconds	drishti.rupaka.ai.timeout-seconds
+key	drishti.bi.ai.values	drishti.rupaka.ai.values
 key	drishti.bi.dir	drishti.items.dir
 key	drishti.bi.exec.background	drishti.analytics.exec.background
 key	drishti.bi.exec.background-share	drishti.analytics.exec.background-share
@@ -23,6 +33,7 @@ key	drishti.bi.exec.queue	drishti.analytics.exec.queue
 key	drishti.bi.exec.standing-share	drishti.analytics.exec.standing-share
 key	drishti.bi.expr.parse-cache	drishti.analytics.expr.parse-cache
 key	drishti.bi.folder-refresh	drishti.items.folder-refresh
+key	drishti.bi.foundation.record	drishti.rupaka.foundation.record
 key	drishti.bi.governance.bundle-max-bytes	drishti.items.governance.bundle-max-bytes
 key	drishti.bi.governance.imports-dir	drishti.items.governance.imports-dir
 key	drishti.bi.governance.imports-keep	drishti.items.governance.imports-keep
@@ -88,6 +99,14 @@ key	drishti.bi.refresh.enabled	drishti.analytics.refresh.enabled
 key	drishti.bi.refresh.history	drishti.analytics.refresh.history
 key	drishti.bi.refresh.max-attempts	drishti.analytics.refresh.max-attempts
 key	drishti.bi.refresh.tick	drishti.analytics.refresh.tick
+key	drishti.bi.report.chart-rows	drishti.rupaka.report.chart-rows
+key	drishti.bi.report.distribution-rows	drishti.rupaka.report.distribution-rows
+key	drishti.bi.report.python	drishti.rupaka.report.python
+key	drishti.bi.report.python-max-memory-mb	drishti.rupaka.report.python-max-memory-mb
+key	drishti.bi.report.python-max-seconds	drishti.rupaka.report.python-max-seconds
+key	drishti.bi.report.python-packages	drishti.rupaka.report.python-packages
+key	drishti.bi.report.python-rows	drishti.rupaka.report.python-rows
+key	drishti.bi.report.totals-max-rows	drishti.rupaka.report.totals-max-rows
 key	drishti.bi.runs.file	drishti.analytics.runs.file
 key	drishti.bi.runs.store	drishti.analytics.runs.store
 key	drishti.bi.sql.composite-memory	drishti.analytics.sql.composite-memory
@@ -111,6 +130,7 @@ key	drishti.bi.usage-days	drishti.items.usage-days
 key	drishti.bi.versions-keep	drishti.items.versions-keep
 key	drishti.bi.watch	drishti.items.watch
 key	drishti.bi.workspace-creation	drishti.items.workspace-creation
+head	drishti.bi.ai	drishti.rupaka.ai
 head	drishti.bi.exec	drishti.analytics.exec
 head	drishti.bi.expr	drishti.analytics.expr
 head	drishti.bi.governance	drishti.items.governance
@@ -119,6 +139,7 @@ head	drishti.bi.mq	drishti.model.mq
 head	drishti.bi.plan	drishti.analytics.plan
 head	drishti.bi.query	drishti.analytics.query
 head	drishti.bi.refresh	drishti.analytics.refresh
+head	drishti.bi.report	drishti.rupaka.report
 head	drishti.bi.runs	drishti.analytics.runs
 head	drishti.bi.sql	drishti.analytics.sql
 head	drishti.bi.transform	drishti.analytics.transform

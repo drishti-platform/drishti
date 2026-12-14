@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-"""The desktop top bar fits at every width (the owner's report: "DRISHTI BANKING" was cut to "DRISHTI BAN..." at about 1800 px with many icons).
+"""The desktop top bar fits at every width (the owner's report: a long product name was cut mid-word ("DRISHTI BAN...") at about 1800 px with many icons).
 The brand is never clipped or cut mid-word; the tool icons give way first into the More menu (real elements, so keyboard and counts work); the
 brand shows its short name (ui.product_short, else the product's first word) only when that is not enough; no top-bar item overlaps another; the
 phone's own bar is untouched. Checked on two products (Drishti and Drishti Finance, each a distribution's brand) at 1800, 1280, 1024 and 390 px

@@ -17,6 +17,10 @@
 
 ## Unreleased (i11)
 
+- **Top bar fit script loads without `defer`** (it waits for the document itself); entity pages keep the no-defer rule of the one renderer.
+
+- **Test tags: a Java test tagged only `containers` is the containers part's, not a lane's.**
+
 - **Function counters, run rules, health and the Functions table in Admin → Compute (M9 P5).** The catalogue counts every call per function reference (calls, failures, retries, p50 and p95 of the last 512, last error), whatever its source. The Python source runs two rules: a `pure` function whose worker crashed is run once more in the same call; three crashes, limits passed or time-outs in a row switch that one function off, with its reason, until an administrator clears it or the server restarts (an answered call, even the function's own error, starts the count again). `GET /api/v1/admin/compute` gains `functions`; `POST /api/v1/admin/compute/functions/clear` and `/recheck` (administrators, a reason, audited as `function-clear` and `function-recheck`); the console's Admin → Compute shows a Functions table with the two actions; `python tools/drishti.py compute functions [clear|check]`. Health gains the figure `functions` (a row per pack, the derived `fn-*` pools) and any figure that lists `degraded` reasons makes the overall status DEGRADED (a missing package or a switched-off function while compute is on; compute off is not a fault). A function's log lines go to the logger `drishti.fn.<pack>`. Pool figures gain `exits` and `lastExit`.
 
 - **The compute memory limit is resident private memory; three more column types on the compute transport (M8 phase 1).** `compute.pools.<p>.memory` now counts the anonymous, shared-memory and swapped pages of one request (fork) or of a worker (warm); clean pages of mapped files no longer count, so a limit is looser than before for a worker that maps files. `ArrowTable` and `ArrowIpc` carry `DATE32`, `TIMESTAMP_US` (UTC only; another zone is refused in words) and `DECIMAL128` (precision and scale); `Column` gains `scale`, the five-argument constructor stays.

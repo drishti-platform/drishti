@@ -12,11 +12,14 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 # Example: copy to config/connectors/reference-store.yaml to read the reference-store data from aerospike. It replaces the
-# connector file of the same name (settings are not merged). Credentials are ${ENV_VAR} references.
+# connector file of the same name (settings are not merged).
+# The lake (the database, its schema, the login, TLS and the tables) is config/lakes.examples/aerospike/aerospike.yaml: copy it to
+# config/lakes/aerospike.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md). This file keeps only what the connector reads.
 plugin: aerospike
-description: reference-store read from aerospike (the former application-aerospike.yaml profile)
+description: reference-store read from aerospike (a Drishti Lake in one namespace)
 settings:
-  domain: reference
+  lake: aerospike
+  lake-tables: reference.counterparty,reference.counterparty-group,reference.issuer,reference.agreement,reference.ccp,reference.legal-entity,reference.book,reference.desk,reference.trader,reference.calendar,reference.csa,reference.clearing-account
   mode.counterparty: effective
   mode.counterparty-group: effective
   mode.issuer: effective
@@ -29,5 +32,3 @@ settings:
   mode.calendar: effective
   mode.csa: effective
   mode.clearing-account: effective
-  hosts: ${DRISHTI_AEROSPIKE_HOSTS:localhost:3000}
-  namespace: ${DRISHTI_AEROSPIKE_NAMESPACE:test}

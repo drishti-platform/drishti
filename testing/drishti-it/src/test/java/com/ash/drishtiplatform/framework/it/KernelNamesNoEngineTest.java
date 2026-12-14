@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Guard (R2 gate pre-read, item 4): the kernel names no engine. Nothing under {@code kernel/<module>/src/main} (source and resources) names an
- * engine's id, an engine's output, an engine kind or the engine product's package ({@code com.ash.drishtiplatform.risk}): a module brings its engines and the
+ * engine's id, an engine's output, an engine kind or the engine product's package ({@code com.ash.drishtiplatform.risk}) or Drishti Quant's ({@code com.ash.drishtiplatform.quant}, {@code risk-quant}): a module brings its engines and the
  * kernel hosts any engine through the engine API alone. Examples in comments use neutral names ({@code alpha}).
  *
  * <p>{@link #KNOWN} lists the violations that stand today, each with its reason; the test fails on a new one and on a stale entry, so the list
@@ -41,7 +41,7 @@ class KernelNamesNoEngineTest {
 
     /** The engine ids, the engine product's package, engine kind names and the outputs the host asks of the engines. */
     static final Pattern ENGINE_NAMES = Pattern.compile(
-            "com\\.ash\\.drishtiplatform\\.risk|(?<![A-Za-z0-9_-])(?:frtb-sa|simm|market-risk|ccr|mr-cube|market-risk-engine|engine:var|var-engine"
+            "com\\.ash\\.drishtiplatform\\.risk|com\\.ash\\.drishtiplatform\\.quant|risk-quant|(?<![A-Za-z0-9_-])(?:frtb-sa|simm|market-risk|ccr|mr-cube|market-risk-engine|engine:var|var-engine"
                     + "|scope-var|scope-scenarios|node-var(?:-horizon)?|node-pvar(?:-components)?|scope-contributions|scope-backtest|scope-path"
                     + "|scope-pmatrix|scope-pcomponents|scope-index|part-nodes|official-statistics|official-history|official-backtest"
                     + "|lens-es-confidence|lens-confidence|backtest-days|scope-words|scope-positions|scope-position-values|scope-nodes|scope-limits)"
@@ -88,6 +88,7 @@ class KernelNamesNoEngineTest {
     @Test
     void theNamesAreFoundWhereTheyAre() {
         assertThat(ENGINE_NAMES.matcher("import com.ash.drishtiplatform.risk.var.Book;").find()).isTrue();
+        assertThat(ENGINE_NAMES.matcher("import com.ash.drishtiplatform.quant.var.VarMath;").find()).isTrue();
         assertThat(ENGINE_NAMES.matcher("engines/frtb-sa.yaml").find()).isTrue();
         assertThat(ENGINE_NAMES.matcher("asks the output \"scope-path\"").find()).isTrue();
         assertThat(ENGINE_NAMES.matcher("{@code engine:alpha} and node-var-x").find()).isFalse();

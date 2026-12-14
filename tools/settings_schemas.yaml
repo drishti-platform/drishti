@@ -241,12 +241,25 @@ schemas:
       - { key: lake, type: string, meaning: "The lake's name: the file's name; connectors (lake:), loads (target.lake) and lake build (--lake) refer to it" }
       - { key: description, type: string, default: "", meaning: "A line about the lake" }
       - { key: managed, type: boolean, default: "true", meaning: "false makes the file a source root (an unmanaged lake): a folder Drishti never writes, under which users with the permission sources:declare:<root> declare external tables; root is then an absolute local folder, storage credentials are ${ENV} or file:/path references, and tables is empty (docs/guides/ADMIN_GUIDE.md, Source roots)" }
-      - { key: format, type: string, default: delta, meaning: "delta or iceberg; a table may say otherwise" }
+      - { key: format, type: string, default: delta, meaning: "delta, iceberg or postgres; a table may say otherwise" }
       - { key: root, type: string, meaning: "Where the lake is: a local folder, s3://bucket/prefix, or mem://<store> for an in-memory store" }
       - { key: storage, type: map, default: "{}", meaning: "How to reach the root (region, endpoint, path-style ...): the platform's role or ${ENV} references, never a secret" }
       - { key: "storage.*", type: string, meaning: "One storage setting (given to a Delta connector as s3.<key>)" }
       - { key: catalog, type: map, default: none, meaning: "Iceberg's catalog: type none (path tables), rest, glue or s3tables, with its settings (uri, warehouse, token as ${ENV})" }
       - { key: "catalog.*", type: string, meaning: "One catalog setting" }
+      - { key: database, type: map, default: none, meaning: "A postgres lake (format: postgres) is one schema of a database, no root, storage or catalog: its url, schema, login, tls and pool (docs/guides/DATA_LAKE_GUIDE.md section 2.8)" }
+      - { key: database.url, type: string, meaning: "jdbc:postgresql://host:port/database; TLS goes in database.tls, never in the url" }
+      - { key: database.schema, type: string, meaning: "Required, never guessed: the schema that holds the tables, the log and the segment registry (lower-case letters, digits, underscores)" }
+      - { key: database.user, type: string, default: none, meaning: "The database user" }
+      - { key: database.password-env, type: string, default: none, meaning: "The NAME of the environment variable that holds the password; or database.password: ${VARIABLE} or file:/path; a literal is refused" }
+      - { key: database.password, type: string, default: none, meaning: "The password as ${VARIABLE} or file:/path; a literal is refused" }
+      - { key: database.tls, type: map, default: none, meaning: "The shared tls.* keys for the connection (enabled, ca-file, cert-file, key-file, key-password-file, ...)" }
+      - { key: database.tls.enabled, type: boolean, default: "false", meaning: "Connect over TLS, verifying the chain and the server name" }
+      - { key: database.tls.ca-file, type: string, default: none, meaning: "The CA certificate file (PEM) that signed the server's certificate" }
+      - { key: database.tls.cert-file, type: string, default: none, meaning: "The client certificate (PEM) for a certificate log-in" }
+      - { key: database.tls.key-file, type: string, default: none, meaning: "The client key (PEM)" }
+      - { key: database.tls.key-password-file, type: string, default: none, meaning: "A file holding the client key's password" }
+      - { key: database.pool, type: map, default: none, meaning: "size (connections at most) and timeout-seconds (how long a read waits for one)" }
       - { key: memory, type: map, default: none, meaning: "An in-memory store's (root: mem://<store>) max-mb (the hard cap), chunk-kb, contract, owner, idle-trim-minutes" }
       - { key: "memory.*", type: string, meaning: "One memory setting of the store" }
       - { key: defaults, type: map, default: "{}", meaning: "Table keys that apply to every table unless it says otherwise" }

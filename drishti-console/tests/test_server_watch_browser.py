@@ -31,7 +31,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bi_stack import FORBIDDEN, listening, wait  # noqa: E402
+from rupaka_stack import FORBIDDEN, listening, wait  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"

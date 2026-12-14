@@ -138,26 +138,40 @@ def test_the_slug_is_a_github_anchor():
 
 
 
+def _scratch_repo(tmp_path: Path) -> Path:
+    """A repository of the test's own (under tmp_path), so the test edits no file of the checkout (parallel static tests read it): the folders are made again, the text files
+    (.md, .yaml, .yml, .json) are copied (a guide's relative links resolve inside the copy), every other file is linked."""
+    import shutil
+    skip = {".git", "target", "node_modules", "data", "sdk", ".mvn"}
+    repo = tmp_path / ROOT.name
+    for top in ROOT.iterdir():
+        if top.name in skip:
+            continue
+        files = [top] if not top.is_dir() else [f for f in top.rglob("*") if not (set(f.relative_to(ROOT).parts) & skip) and not f.is_dir()]
+        for src in files:
+            dst = repo / src.relative_to(ROOT)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if src.suffix in (".md", ".yaml", ".yml", ".json"):
+                shutil.copy2(src, dst)
+            else:
+                dst.symlink_to(src)
+    return repo
+
+
 def test_an_unknown_hand_file_key_and_a_guide_for_no_kind_are_refused(tmp_path):
-    done, _ = byd.kinds(ROOT)
+    repo = _scratch_repo(tmp_path)
+    done, _ = byd.kinds(repo)
     hands = [k for k in done if k.hand_path.is_file()]
     assert hands, "no kind has a hand file"
     k = hands[0]
-    saved = k.hand_path.read_text(encoding="utf-8")
-    try:
-        k.hand_path.write_text(saved + "\nnonsense: 1\n", encoding="utf-8")
-        r = run("--check")
-        assert r.returncode != 0 and "unknown keys" in (r.stdout + r.stderr)
-    finally:
-        k.hand_path.write_text(saved, encoding="utf-8")
-    stray = ROOT / "docs" / byd.FOLDER / "no-such-kind.md"
-    try:
-        stray.write_text("x\n", encoding="utf-8")
-        r = run("--check")
-        assert r.returncode == 1 and "no-such-kind.md" in r.stdout
-    finally:
-        stray.unlink()
-    assert run("--check").returncode == 0
+    k.hand_path.write_text(k.hand_path.read_text(encoding="utf-8") + "\nnonsense: 1\n", encoding="utf-8")
+    r = run("--repo", repo, "--check")
+    assert r.returncode != 0 and "unknown keys" in (r.stdout + r.stderr)
+    shutil_copy = ROOT / "docs" / byd.FOLDER / k.hand_path.name
+    k.hand_path.write_text(shutil_copy.read_text(encoding="utf-8"), encoding="utf-8")
+    (repo / "docs" / byd.FOLDER / "no-such-kind.md").write_text("x\n", encoding="utf-8")
+    r = run("--repo", repo, "--check")
+    assert r.returncode == 1 and "no-such-kind.md" in r.stdout
 
 
 def test_a_hand_file_names_its_kind():

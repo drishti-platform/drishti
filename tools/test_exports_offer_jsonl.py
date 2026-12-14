@@ -105,9 +105,9 @@ class Console(unittest.TestCase):
     #: every UI menu or button that offers CSV or Excel: the file and what proves JSON Lines is offered beside it
     UI = {"web/static/js/drishti_table-chart.js": "self.grid('jsonl')",
           "web/templates/terminal/pivot.html": 'data-pv-export="jsonl"',
-          "web/static/js/drishti_bi-runs.js": "b('jsonl', 'Export JSONL')",
-          "web/templates/bi/report.html": 'data-export-fmt="jsonl"',
-          "web/static/js/drishti_bi-statement.js": "'.jsonl?page='",
+          "web/static/js/drishti_rupaka-runs.js": "b('jsonl', 'Export JSONL')",
+          "web/templates/rupaka/report.html": 'data-export-fmt="jsonl"',
+          "web/static/js/drishti_rupaka-statement.js": "'.jsonl?page='",
           "web/templates/terminal/view.html": 'data-export-fmt="jsonl"',
           "web/templates/_macros/panels.html": 'data-export-ext="jsonl"',
           "web/static/js/drishti_view.js": "data-export-ext",

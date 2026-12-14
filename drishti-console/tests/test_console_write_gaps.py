@@ -23,7 +23,7 @@ pytest.importorskip("pyarrow")
 pytest.importorskip("pandas")
 
 from core.backend import BackendError  # noqa: E402
-from test_bi_model_layer import make as make_layer  # noqa: E402
+from test_rupaka_model_layer import make as make_layer  # noqa: E402
 from test_transform_editor import SPEC, PrepBackend  # noqa: E402,F401
 
 

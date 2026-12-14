@@ -25,7 +25,7 @@ import sys
 import pytest
 import yaml
 
-from core.schemakit import anonymise as A, bi as BI, build as B, decorate as D, plan as P
+from core.schemakit import anonymise as A, rupaka as BI, build as B, decorate as D, plan as P
 
 TOOLS = pathlib.Path(__file__).resolve().parents[2] / "tools"
 sys.path.insert(0, str(TOOLS / "packgen"))

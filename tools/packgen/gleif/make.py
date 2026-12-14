@@ -250,7 +250,7 @@ def build(cache: Path, extra: list[str] | None = None, cap: int | None = None) -
                 "LEI_GROUP": root})
 
     # The ownership groups (LEIG) and the countries (LEIC) are not written: the gleif-groupings connector computes them from the
-    # entities when asked (since 2.9.2; docs/guides/bi/README.md). An ultimate parent carries GLEIF_GROUP_SIZE,
+    # entities when asked (since 2.9.2; docs/guides/rupaka/README.md). An ultimate parent carries GLEIF_GROUP_SIZE,
     # its group's size in GLEIF's golden copy (the pack keeps at most F.GROUP_CAP entities a group).
 
     # ---- mappings: every BIC and MIC of the entities, the ISIN sample of the seed entities

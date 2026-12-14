@@ -169,7 +169,7 @@ A US listed company: key facts, ten years of annual financials, recent SEC filin
 
 **Notes**
 
-- NET_MARGIN, REVENUE_GROWTH and FINANCIALS[].NET_MARGIN are not kept on the record: the pages compute them from REVENUE, NET_INCOME and FINANCIALS (docs/guides/bi/README.md, section 16).
+- NET_MARGIN, REVENUE_GROWTH and FINANCIALS[].NET_MARGIN are not kept on the record: the pages compute them from REVENUE, NET_INCOME and FINANCIALS (docs/guides/rupaka/README.md, section 16).
 
 **To review (4)**
 
@@ -373,8 +373,8 @@ An equity index's members (Dow 30, Nasdaq-100, S&P 500) as their tracking ETF re
 
 **Notes**
 
-- ROWS[].NET_MARGIN is not kept on the record: a member's net margin is computed from its revenue and net income (docs/guides/bi/README.md, section 16).
-- SECTORS, REVENUE, NET_INCOME and BY_SECTOR are not kept on the record: the page sums the members' rows (USD reporters) and counts their SIC divisions (docs/guides/bi/README.md, section 16). The membership (ROWS) and MEMBERS stay.
+- ROWS[].NET_MARGIN is not kept on the record: a member's net margin is computed from its revenue and net income (docs/guides/rupaka/README.md, section 16).
+- SECTORS, REVENUE, NET_INCOME and BY_SECTOR are not kept on the record: the page sums the members' rows (USD reporters) and counts their SIC divisions (docs/guides/rupaka/README.md, section 16). The membership (ROWS) and MEMBERS stay.
 - 1.1: ROWS[].SECTOR lists every SIC division of the data.
 
 **To review (3)**
@@ -501,7 +501,7 @@ A sector by its SIC code, computed from the companies when asked: its companies 
 
 **Notes**
 
-- Computed when asked by the derived connector us-equities-groupings from every us-company (which retired the stored page): docs/guides/bi/README.md (its Part II). Totals add the USD reporters only.
+- Computed when asked by the derived connector us-equities-groupings from every us-company (which retired the stored page): docs/guides/rupaka/README.md (its Part II). Totals add the USD reporters only.
 
 ## EDGAR: EDGAR filings browser (`filing-feed`)
 
@@ -802,7 +802,7 @@ One financial concept of one company (revenue, net income, assets...) over up to
 
 **Notes**
 
-- CHANGE_PCT and HISTORY[].CHANGE_PCT are not kept on the record: the page computes each year's change from the values (docs/guides/bi/README.md, section 16).
+- CHANGE_PCT and HISTORY[].CHANGE_PCT are not kept on the record: the page computes each year's change from the values (docs/guides/rupaka/README.md, section 16).
 
 **To review (4)**
 
@@ -907,7 +907,7 @@ A company's quote and a year of daily prices, read live by the us-equities-price
 
 **Notes**
 
-- ANALYTICS is computed by the yfinance plugin from the history it has just read (PriceAnalytics, docs/guides/bi/README.md, section 17): nothing is stored, and the figures are internal use only like the prices; the connector is off as shipped.
+- ANALYTICS is computed by the yfinance plugin from the history it has just read (PriceAnalytics, docs/guides/rupaka/README.md, section 17): nothing is stored, and the figures are internal use only like the prices; the connector is off as shipped.
 
 **To review (3)**
 

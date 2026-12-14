@@ -19,7 +19,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from bi_backend import BiBackend
+from rupaka_backend import BiBackend
 from conftest import CONSOLE
 from core.app import CSP, create_app
 from core.config import load_settings
@@ -27,7 +27,7 @@ from code_cap import CODE_LINE_CAP  # noqa: E402  (tools/code_cap.py: the one li
 import rupaka_assets as RA  # noqa: E402
 
 STATIC = RA.overlay("static")
-TEMPLATES = RA.overlay("templates") / "bi"
+TEMPLATES = RA.overlay("templates") / "rupaka"
 
 
 @pytest.fixture()
@@ -49,8 +49,8 @@ def test_a_board_address_opens_the_report_designer(client):
 def test_the_report_viewer_draws_board_pages_with_a_kiosk(client):
     page = client.get("/bi/r/file:report:desk-wall")
     assert page.status_code == 200 and page.headers["content-security-policy"] == CSP
-    assert "data-kiosk" in page.text and "data-rotate-note" in page.text and "/static/js/drishti_bi-report-board.js" in page.text and "/static/js/drishti_bi-tooltips.js" in page.text
-    viewer = (RA.asset("drishti_bi-report.js")).read_text(encoding="utf-8")
+    assert "data-kiosk" in page.text and "data-rotate-note" in page.text and "/static/js/drishti_rupaka-report-board.js" in page.text and "/static/js/drishti_rupaka-tooltips.js" in page.text
+    viewer = (RA.asset("drishti_rupaka-report.js")).read_text(encoding="utf-8")
     assert "B.reportBoard(" in viewer and "board.load(" in viewer and "bindKiosk" in viewer
 
 
@@ -58,7 +58,7 @@ def test_the_start_page_makes_a_board_as_a_report_with_a_board_page(client):
     page = client.get("/bi/designer")
     assert page.status_code == 200
     assert "data-board-start" in page.text and "data-new-board" in page.text and "data-board-drafts" in page.text and "/bi/design/theme/new" in page.text
-    js = (RA.asset("drishti_bi-design.js")).read_text(encoding="utf-8")
+    js = (RA.asset("drishti_rupaka-design.js")).read_text(encoding="utf-8")
     assert "layout: board" in js and "data-new-board" in js and "i.board" in js
 
 
@@ -66,19 +66,19 @@ def test_the_report_designer_is_in_the_studio_and_edits_tiles(client):
     page = client.get("/bi/design/bi-1")
     assert page.status_code == 200 and page.headers["content-security-policy"] == CSP
     assert 'data-studio data-studio-kind="report"' in page.text and "/static/vendor/drishti-elements/4.0.1/elements/drishti-designer/drishti_designer.js" in page.text
-    studio = (RA.asset("drishti_bi-studio.js")).read_text(encoding="utf-8")     # BI Studio is the kit's DesignerShell: Explorer, open items, dock
+    studio = (RA.asset("drishti_rupaka-studio.js")).read_text(encoding="utf-8")     # BI Studio is the kit's DesignerShell: Explorer, open items, dock
     for part in ("new K.DesignerShell(", "docs: true", "collapsible: true", "{ id: 'problems', label: 'Problems' }", "{ id: 'query', label: 'Query' }", "shell.setObjects(", "shell.setDocs("):
         assert part in studio, part
-    for script in ("drishti_bi-studio.js", "drishti_bi-format-pane.js", "drishti_bi-format-rules.js", "drishti_bi-design-v2.js", "drishti_bi-matrix.js", "drishti_bi-visuals-format.js"):
+    for script in ("drishti_rupaka-studio.js", "drishti_rupaka-format-pane.js", "drishti_rupaka-format-rules.js", "drishti_rupaka-design-v2.js", "drishti_rupaka-matrix.js", "drishti_rupaka-visuals-format.js"):
         assert "/static/js/" + script in page.text, script
-    v2 = (RA.asset("drishti_bi-design-v2.js")).read_text(encoding="utf-8")
+    v2 = (RA.asset("drishti_rupaka-design-v2.js")).read_text(encoding="utf-8")
     for hook in ("data-tile-report", "data-tile-visual", "'data-tile-' + name + '-op'", "data-page-layout", "data-page-tooltip", "data-interaction", "data-report-theme", "data-board-rotate"):
         assert hook in v2, hook
 
 
 def test_the_new_scripts_have_no_cdn_inline_code_or_markup_string():
-    for name in ("drishti_bi-studio.js", "drishti_bi-format-pane.js", "drishti_bi-format-rules.js", "drishti_bi-design-v2.js", "drishti_bi-matrix.js", "drishti_bi-visuals-format.js", "drishti_bi-tooltips.js",
-                 "drishti_bi-report-board.js", "drishti_bi-theme-designer.js"):
+    for name in ("drishti_rupaka-studio.js", "drishti_rupaka-format-pane.js", "drishti_rupaka-format-rules.js", "drishti_rupaka-design-v2.js", "drishti_rupaka-matrix.js", "drishti_rupaka-visuals-format.js", "drishti_rupaka-tooltips.js",
+                 "drishti_rupaka-report-board.js", "drishti_rupaka-theme-designer.js"):
         text = (STATIC / "js" / name).read_text(encoding="utf-8")
         assert "http://" not in text and "https://" not in text and "innerHTML" not in text and "insertAdjacentHTML" not in text and "eval(" not in text, name
         assert not re.search(r"\bon[a-z]+\s*=\s*['\"]", text), name
@@ -88,7 +88,7 @@ def test_the_new_scripts_have_no_cdn_inline_code_or_markup_string():
     for tmpl in ("design.html", "designer.html", "design_theme.html", "report.html"):
         html = (TEMPLATES / tmpl).read_text(encoding="utf-8")
         assert "<script>" not in html and " style=" not in html and not re.search(r"\sonclick=", html), tmpl
-    css = (RA.asset("drishti_bi-studio.css")).read_text(encoding="utf-8")
+    css = (RA.asset("drishti_rupaka-studio.css")).read_text(encoding="utf-8")
     assert "min-height: 44px" in css and "@media" in css and "http" not in css and ".bi-studio-rail" not in css and ".bi-studio-dock" not in css
 
 

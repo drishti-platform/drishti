@@ -59,7 +59,7 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | [The workbench](#the-workbench-changing-how-a-screen-looks) | Changing how a screen looks |
 | [Administration](ADMIN_GUIDE.md#29-the-admin-pages-at-a-glance) | Users, roles, packs, audit, health, caches, capacity |
 | [Query by form](#query-by-form) | `FORM <pack>`: the forms home, the inputs, the search a form writes, keeping and scheduling it, who decides what a form offers |
-| [Calc: Python on any view](bi/CALC.md) | `Alt+C` in full: the `drishti` module, output and charts, packages, packs and roles, snippets, the runtime, limits, `drishti.quant`, the BI client |
+| [Calc: Python on any view](rupaka/CALC.md) | `Alt+C` in full: the `drishti` module, output and charts, packages, packs and roles, snippets, the runtime, limits, `drishti.quant`, the BI client |
 | [The Notebook](#the-notebook) | Code over data: open a model as your masked extract, SQL cells run by the server, Python cells on its compute pool, notebooks, promote to a report or a Python item |
 
 ## The pages at a glance
@@ -79,8 +79,8 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | Alerts | `/alerts` | Your alerts on numbers, your alert rules and recent alerts (also **Reports**, *My alerts*) |
 | Workspaces | `/w` | Several live views on one screen |
 | Inbox | `/inbox` | Views and comments sent to you ([Your inbox](#your-inbox)) |
-| Reports | `/reports` | Saved searches delivered as CSV on a schedule, and your subscriptions ([Scheduled reports](#scheduled-reports), [Export, and subscriptions](bi/DISTRIBUTION_AND_ALERTS.md#12-export)) |
-| BI | `/bi`, `/bi/catalogue`, `/bi/w/me`, `/bi/r/<id>`, `/bi/models`, `/bi/datasets`, `/bi/designer`, `/bi/notebook`, `/bi/transform` | Rūpaka business intelligence, for people with the `bi` power: reports (a board is a report page; `/bi/b/<id>` opens it), BI Studio's designers, the Notebook and the Transform editor ([NOTEBOOK_AND_PYTHON.md](bi/NOTEBOOK_AND_PYTHON.md)) |
+| Reports | `/reports` | Saved searches delivered as CSV on a schedule, and your subscriptions ([Scheduled reports](#scheduled-reports), [Export, and subscriptions](rupaka/DISTRIBUTION_AND_ALERTS.md#12-export)) |
+| BI | `/bi`, `/bi/catalogue`, `/bi/w/me`, `/bi/r/<id>`, `/bi/models`, `/bi/datasets`, `/bi/designer`, `/bi/notebook`, `/bi/transform` | Rūpaka business intelligence, for people with the `bi` power: reports (a board is a report page; `/bi/b/<id>` opens it), BI Studio's designers, the Notebook and the Transform editor ([NOTEBOOK_AND_PYTHON.md](rupaka/NOTEBOOK_AND_PYTHON.md)) |
 | Build | `/build`, `/build/new`, `/build/pack/designer` | Design layouts (Sutras) in the workbench, make a pack from schemas (proposed Sutras are approved in [Approvals](#approvals)) |
 | Tables & models | `/build/tables` | The editors of virtual tables, semantic models and Python-driven tables, for people with the `bi` power ([Tables and models: the editors](#tables-and-models-the-editors)) |
 | My account | `/account` | Your profile, settings and password |
@@ -226,7 +226,7 @@ you are on is highlighted.
 | **Domains** (named after its one domain when only one is active) | a column per menu a module brings (Markets, Companies, Economies ...) | each entry of a column runs its command; administrators also see *Admin → Engines* |
 | **Create** (BI: people with the `bi` power) | Business intelligence | *Catalogue* (`/bi/catalogue`), *My workspace* (`/bi/w/me`), *My runs*, *Workspaces* |
 | | Analyse | *Models*, *Datasets*, *Report designer* (`/bi/designer`), *Promotion (test to live)* (`/bi/environments`), *Notebook*, *Data prep* (`/bi/transform`) |
-| | Administer | *BI settings* (administrators with `bi-admin`, [README.md](bi/README.md)) |
+| | Administer | *BI settings* (administrators with `bi-admin`, [README.md](rupaka/README.md)) |
 | | Create | *Build home* (`/build`: [the Build home](#the-build-home-everything-you-build-in-one-place)), *New screen* (`/build/new`), *New pack* (`/build/pack/designer`: schema files and/or JSON Lines in, a pack to download or deploy out; [Schema to pack](BUILD_GUIDE.md#8-the-pack-designer-create--new-pack)), *New connector* (`/build/connector/designer`, administrators), *Tables & models* (`/build/tables`), *Examples* |
 | | Learn | *Tutorials*, *Pack designer guide*, *Screen designer guide*, *Screen developer guide*, *Panel kinds*, *Screen language reference*, *Packs and screens guide*, *Elements gallery* |
 | **Admin** (admins only) | People & access | *Users*, *Roles*, *API tokens*, *Who looked at what*, *Audit log* |
@@ -253,21 +253,21 @@ Each entry shows its command beside its name and runs it as if you had typed it,
 word `BI` goes there from the command line, in any case: `BI <GO>` the Build home (BI's own home, `/bi`, is folded into it), `BI WORKSPACE <GO>` your personal workspace, `BI CATALOGUE <GO>` the
 catalogue, `BI SETTINGS <GO>` the BI settings (administrators with `bi-admin`), `BI <report-or-board> <GO>` a published item by id or title (a **report opens drawn**, with its slicers, drill-down and drill-through; type-ahead completes after `BI `; `RUPAKA` still works as an alias). Without the power the menu is not there and `BI <GO>`
 says what is missing. No pack can define a mnemonic named `BI`, `RUPAKA`, `FORM`, `FUNC`, `WHAT`, `DATAMAP` or `DATA`. The BI page, its keys (`/`, `g h`, `g c`, `g w`, `?`) and what it can and cannot do yet:
-[README.md](bi/README.md). **Using a report:** click a bar and the page filters to it, the buttons in a visual's header drill down, drill through to another page, show the rows behind it or open a record in the terminal, and a slicer filters
-what it can reach ([README.md](bi/README.md) section 14); **building one:** *Designer* in the BI rail, drag fields onto the canvas in BI Studio, with its Explorer, tabs and Problems and Query dock ([README.md](bi/README.md) sections 15 and 26, [the reports tutorial, Part A](bi/REPORTS.md#part-a--your-first-bi-report)); the YAML reference is [REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers). The BI rail also opens *Analyse*, *Transforms* (Python data prep step by step) and the *Python console*.
+[README.md](rupaka/README.md). **Using a report:** click a bar and the page filters to it, the buttons in a visual's header drill down, drill through to another page, show the rows behind it or open a record in the terminal, and a slicer filters
+what it can reach ([README.md](rupaka/README.md) section 14); **building one:** *Designer* in the BI rail, drag fields onto the canvas in BI Studio, with its Explorer, tabs and Problems and Query dock ([README.md](rupaka/README.md) sections 15 and 26, [the reports tutorial, Part A](rupaka/REPORTS.md#part-a--your-first-bi-report)); the YAML reference is [REPORT_FILE_FORMAT_STATEMENTS.md](rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers). The BI rail also opens *Analyse*, *Transforms* (Python data prep step by step) and the *Python console*.
 
 **In a report:** a **parameter slicer** may switch *which* field or measure a visual draws (a field parameter: the chart breaks down
-by region, then by income group; it shows GDP, then population), and the choice is yours alone, as any slicer's ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 3](bi/REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters)).
+by region, then by income group; it shows GDP, then population), and the choice is yours alone, as any slicer's ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 3](rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters)).
 A report may also have **statement pages**: paper, page by page, with a header and footer, page numbers and a period, downloaded as PDF or
 Excel made as you (your masks and row rules), and sent by a subscription as one statement per recipient; the reference is
-[REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 4](bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader), the walk-through [the reports tutorial, Part C](bi/REPORT_FILE_FORMAT_STATEMENTS.md#part-c--statements-and-field-parameters).
+[REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 4](rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader), the walk-through [the reports tutorial, Part C](rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#part-c--statements-and-field-parameters).
 
 **On the right:** round tools, from left to right.
 
 | Tool | Looks like | What it does |
 |---|---|---|
 | Live | the round button right of the theme switcher | Your choice and this page's stream in one: green while live (glowing while ticks arrive, an amber ring while it reconnects, steady on a page without a stream), red with pause bars while paused or on a picked date. Hover to read both, for example *Live updates on — click to pause · Live, built 1.92 ms*. A click switches ([Business dates](#business-dates-live-or-a-day-in-the-past)) |
-| Alerts | a bell | Opens `/alerts`. A number on the bell counts alerts you have not seen ([Alerts](#alerts)), and BI runs that finished, failed or were started again (`BI RUNS <GO>` lists them: [LIVE_REPORTS_AND_BOARDS.md section 3](bi/LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
+| Alerts | a bell | Opens `/alerts`. A number on the bell counts alerts you have not seen ([Alerts](#alerts)), and BI runs that finished, failed or were started again (`BI RUNS <GO>` lists them: [LIVE_REPORTS_AND_BOARDS.md section 3](rupaka/LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
 | Packs | a box with a number | Appears when you may use more than one pack. The number is how many you have switched on; hover to read their names ([Domain packs](#domain-packs-choosing-what-you-see)) |
 | Theme | a palette | Twelve themes ([Themes](#themes)) |
 | You | a round avatar with your initial and name | A menu: your name, desk and roles, a clock in your time zone (`NY` by default), **My account**, **Settings**, and **Sign out** when sign-in is on (when it is off, the menu says *Sign-in is off on this server* and links to how to turn it on) |
@@ -1087,7 +1087,7 @@ work only while the focus is inside the element ([Drishti Elements, keyboard](IN
 ## Pivot: slice a table your way
 
 A table or ladder whose Sutra says `pivot:`, and the results of a search whose kind's pack says `pivot:`, carry a **Pivot** button. It opens
-the **pivot screen** (`PIVOT <GO>`; [PIVOT.md](bi/PIVOT.md)) on the table's own
+the **pivot screen** (`PIVOT <GO>`; [PIVOT.md](rupaka/PIVOT.md)) on the table's own
 rows (the same document, Sutra and business date as the page) or on every row of the kind, with the Sutra's or the pack's arrangement as the
 view it opens with. It opens as the **View** picker in front of one compact line (Rows, Columns, Filters and Values, a picker behind each; a
 hierarchy is one chip with a level stepper), with the Fields and Build panes behind **Customize ›** (`\`). Everything is computed by the
@@ -1096,7 +1096,7 @@ function in plain words (only those valid for its field) and its show-as, nested
 the provenance of every cell and its rows, a chart of a selection, Excel with outline levels and formulas only where a figure adds up, CSV
 and Arrow.
 
-**One analysis path: the Pivot, then a report.** The Pivot is the one grid for slicing ([PIVOT_SCALE_AND_CUBES.md](bi/PIVOT_SCALE_AND_CUBES.md)), and a figure for other people is a
+**One analysis path: the Pivot, then a report.** The Pivot is the one grid for slicing ([PIVOT_SCALE_AND_CUBES.md](rupaka/PIVOT_SCALE_AND_CUBES.md)), and a figure for other people is a
 BI report. Code over a model is the [Notebook](#the-notebook).
 
 | What | How |
@@ -1110,7 +1110,7 @@ BI report. Code over a model is the [Notebook](#the-notebook).
 ## Tables and models: the editors
 
 **Build › Tables & models** (`/build/tables`, also on BI's rail) edits the definitions every reader shares: virtual tables, semantic models
-and Python-driven tables ([TABLES_AND_MODELS.md section 11](bi/TABLES_AND_MODELS.md#11-the-editors)). Three panes: the objects with a search; the editor
+and Python-driven tables ([TABLES_AND_MODELS.md section 11](rupaka/TABLES_AND_MODELS.md#11-the-editors)). Three panes: the objects with a search; the editor
 with its **live YAML** below it (a change on either side shows on the other, the line you edit highlighted, a problem marked at its line);
 and a **preview read as you** with its checks and totals. **Visual**, **YAML** or **Both** is remembered for you. **+ New** walks you through
 a table, a model or a Python-driven table in plain steps. **Save draft** keeps your work private to your workspace; **Propose for review**
@@ -1200,7 +1200,7 @@ editor: typing `?` or `n` there types it (the few exceptions are named in the ta
 | `Alt+S` | Share this view (or panel) with people with a note; `Ctrl+Enter` sends, `Esc` closes |
 | `Alt+N` | Discussion: the second tab of the side drawer ([Discussion](#discussion)) |
 | `Alt+I` | Your inbox: what people sent you |
-| `R` `C` `V` `F` | On the [pivot screen](#pivot-slice-a-table-your-way): open the Rows, Columns, Values or Filters picker; `Shift+V` the View picker; `Alt+↑` `Alt+↓` a hierarchy a level up or down; `\` the panes ([all its keys](bi/PIVOT.md#2-the-screen)) |
+| `R` `C` `V` `F` | On the [pivot screen](#pivot-slice-a-table-your-way): open the Rows, Columns, Values or Filters picker; `Shift+V` the View picker; `Alt+↑` `Alt+↓` a hierarchy a level up or down; `\` the panes ([all its keys](rupaka/PIVOT.md#2-the-screen)) |
 | `Ctrl+Enter` | In Calc: run the code (`Cmd+Enter` on a Mac) |
 | `Alt+1`…`Alt+4` | In a workspace: move to pane 1 to 4, also while the focus is inside a pane |
 | `Alt+0` | In a workspace: from a pane back to the workspace's bar |
@@ -1259,7 +1259,7 @@ document, `view.tables` its tables as pandas DataFrames); `drishti.search("ECON 
 The code runs in your browser, never on a server, and reads only what you could open by clicking. The key is offered
 where a pack switches Calc on (through roles with `calc: true`) and needs a role with the `calc` power; without
 one it is shown greyed, with the reason. Everything about it, from the `drishti` module to the limits, is in
-[Calc: Python on any view](bi/CALC.md).
+[Calc: Python on any view](rupaka/CALC.md).
 
 ### F8 · Impact
 
@@ -1971,7 +1971,7 @@ The buttons in a view's title line, and the **↓** in each panel header.
 |---|---|---|
 | Panel as CSV or JSON Lines | **↓** in a panel header, then **CSV** or **JSON Lines** | Tables and ladders as they are; key/value panels as field and value; charts as one column per series; surfaces as a grid; bars as label and value |
 | Search as CSV or JSON Lines | **CSV**, **JSONL** on the results page (and on a form's results) | One row per result |
-| Pivot as Excel, CSV or Arrow | **Export** (`X`) on the [pivot screen](#pivot-slice-a-table-your-way) | The pivot as shown with Excel's own outline levels, SUM formulas only where a figure adds up and a Provenance sheet; CSV one row per cell and measure, or the grid; the cell's rows; the view as YAML (bi/README.md section 10) |
+| Pivot as Excel, CSV or Arrow | **Export** (`X`) on the [pivot screen](#pivot-slice-a-table-your-way) | The pivot as shown with Excel's own outline levels, SUM formulas only where a figure adds up and a Provenance sheet; CSV one row per cell and measure, or the grid; the cell's rows; the view as YAML (rupaka/README.md section 10) |
 | Comparison as CSV or JSON Lines | **CSV** on the Compare page; the same address ending `.jsonl` | One row per change |
 | View as PDF, PNG, Excel, CSV or JSON Lines | **Export** in the title line | The view as you see it, with the controls and filters you set |
 
@@ -2087,7 +2087,7 @@ one live connection.
 
 ## Scheduled reports
 
-A report is a search that runs on its own, on a schedule, and delivers its result as a CSV or JSON Lines file (**Format**); **Reports** in the Views menu lists them with your subscriptions. Export and subscriptions are in the same place. The reference is [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 1.1](bi/DISTRIBUTION_AND_ALERTS.md#11-the-reports-page-and-scheduled-searches); the walk-through is [the reports tutorial, Part E](bi/DISTRIBUTION_AND_ALERTS.md#part-e--scheduled-searches-and-subscriptions).
+A report is a search that runs on its own, on a schedule, and delivers its result as a CSV or JSON Lines file (**Format**); **Reports** in the Views menu lists them with your subscriptions. Export and subscriptions are in the same place. The reference is [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 1.1](rupaka/DISTRIBUTION_AND_ALERTS.md#11-the-reports-page-and-scheduled-searches); the walk-through is [the reports tutorial, Part E](rupaka/DISTRIBUTION_AND_ALERTS.md#part-e--scheduled-searches-and-subscriptions).
 
 ## Alerts
 
@@ -2165,7 +2165,7 @@ after a data load, or when it changes), and how to tell you: your **inbox** and 
 inside the limit (by the *hysteresis* you set, if any) and does not fire again within the *cooldown* (30 minutes by default). Your rules are on the **Alerts** page (also **Reports**, *My alerts*): *Look now*, *Pause*, *Resume*,
 *Edit and history* (what every look did, and what was sent where) and *Delete*; what they raised is under *Raised for you* and in the
 **Alerts** tab of your inbox. If a board's author has made a tile notify, you are told when it turns red, on your own number.
-Reference: [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 2](bi/DISTRIBUTION_AND_ALERTS.md#2-alerts-on-numbers); walk-through: [the reports tutorial, Part D](bi/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself).
+Reference: [DISTRIBUTION_AND_ALERTS.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 2](rupaka/DISTRIBUTION_AND_ALERTS.md#2-alerts-on-numbers); walk-through: [the reports tutorial, Part D](rupaka/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself).
 
 ## Workspaces
 
@@ -2367,7 +2367,7 @@ button from the accent instead (the accent buttons' gradient runs from `--d-fill
 `--d-*` values itself ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md#15-the-elements-one-by-one)) should keep the same rule.
 
 These are the console's themes. A BI report has a theme of its own (the shipped *Corporate* and *Print*, or one made in the
-theme designer), chosen by its author in BI Studio: [REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 2.3](bi/REPORT_FILE_FORMAT_STATEMENTS.md#23-themes).
+theme designer), chosen by its author in BI Studio: [REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 2.3](rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#23-themes).
 
 ## Domain packs: choosing what you see
 
@@ -2671,7 +2671,7 @@ approvals tool (the badge beside the bell).
 |---|---|---|---|
 | Sutra | Screens | an approver (four eyes) | a workbench save, a designed screen, a terminal layout promoted ([USER_GUIDE.md › Reviews](#reviews-approving-a-sutra)) |
 | Correction | Data | an approver of changes (the policy may ask for several) | a form's Submit, `drishti.py change propose` ([Submitting a change](#submitting-a-change)) |
-| BI item | Data | a bi-steward, or a member of the workspace with the approve power | *Propose for review* on a dataset, model, report or board ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)) |
+| BI item | Data | a bi-steward, or a member of the workspace with the approve power | *Propose for review* on a dataset, model, report or board ([TABLES_AND_MODELS.md](rupaka/TABLES_AND_MODELS.md)) |
 | Pivot function | Data | an approver (a Java plug-in: an administrator); with a sharing scope | `pivot functions submit` |
 | Compute package | Access | an administrator (and the roles `compute.approval.roles` names) | a connector or pool that needs packages |
 
@@ -2886,15 +2886,15 @@ inferred from its search columns and screen. Authors can shape a kind's form in 
 
 
 Calc is a Labs feature (off as shipped) and runs in your browser. Its guide (the panel and its keys, the `drishti` module, reading data, packages,
-roles, the security model, limits, troubleshooting, the snippet catalogue) is [Calc: Python on any view](bi/CALC.md).
+roles, the security model, limits, troubleshooting, the snippet catalogue) is [Calc: Python on any view](rupaka/CALC.md).
 Code over a model that others can run is a [notebook](#the-notebook).
 
 ## The Notebook
 
 The **Notebook** (`/bi/notebook`, the BI rail's *Notebook*) is the one place for code over data: SQL cells run by the server and Python cells
 run on the server's compute pool, over an extract of the rows you may see. Everything about it (extracts, cells, saving, promoting, the profile,
-limits and errors) is in [NOTEBOOK_AND_PYTHON.md](bi/NOTEBOOK_AND_PYTHON.md#2-the-notebook), with Python measures, visuals and data prep; the walk-through is
-[the Notebook tutorial](bi/NOTEBOOK_AND_PYTHON.md). For Python in your own browser on a view's rows, see [Calc](bi/CALC.md).
+limits and errors) is in [NOTEBOOK_AND_PYTHON.md](rupaka/NOTEBOOK_AND_PYTHON.md#2-the-notebook), with Python measures, visuals and data prep; the walk-through is
+[the Notebook tutorial](rupaka/NOTEBOOK_AND_PYTHON.md). For Python in your own browser on a view's rows, see [Calc](rupaka/CALC.md).
 
 ## Sharing and discussion
 

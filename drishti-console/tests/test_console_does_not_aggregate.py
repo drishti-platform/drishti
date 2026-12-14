@@ -63,9 +63,9 @@ KNOWN = {
         "OWN: the capacity planner's inputs (a person's sizing sums)",
     "web/static/js/drishti_admin-lake-maintain.js: var tabs = h.tables || [], sum = function (side, k) { return tabs.redu":
         "OWN: files and bytes of lake maintenance",
-    'core/bi_usage.py: total = sum(x["questions"] for x in models)': "OWN: BI usage counts",
-    'core/bi_usage.py: cached = sum(x["cached"] for x in models)': "OWN: BI usage counts",
-    'core/bi_usage.py: "total": total, "sql": sum(x["sql"] for x in models), "hitRate": round': "OWN: BI usage counts",
+    'core/rupaka_usage.py: total = sum(x["questions"] for x in models)': "OWN: BI usage counts",
+    'core/rupaka_usage.py: cached = sum(x["cached"] for x in models)': "OWN: BI usage counts",
+    'core/rupaka_usage.py: "total": total, "sql": sum(x["sql"] for x in models), "hitRate": round': "OWN: BI usage counts",
     'core/schemakit/plan.py: c.ann["items"] = {"min": min(lists), "max": max(lists), "avg": round(s': "OWN: list lengths in a pack's sample",
     "core/schemakit/anonymise.py: if len(counts) <= VOCAB_MAX and sum(counts.values()) >= 2 * len(counts":
         "OWN: how often a sample's words repeat (anonymising)",

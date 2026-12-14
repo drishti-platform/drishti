@@ -264,7 +264,7 @@ the route-group migration order (this plan).
 | G7 | **Designers, Build, Studio, forms** | 5 files (1,844 · 72) | `designer/` (4), `build/` (10), `studio/` (2), `_designer_kit.html` | the largest JavaScript-facing contracts |
 | G8 | **Help** | 1 file (364 · 13) | `help/` (9) | the Help merge of modules (section 4.7) |
 | G9 | **AI assistant** | 1 file (213 · 5) | — | small |
-| G10 | **Notebooks, Python, transforms, Calc** | 4 files (638 · 24) | `bi/notebook.html` (counted in G4) | last: the transform parse moves to kernel Python workers first (10.7) |
+| G10 | **Notebooks, Python, transforms, Calc** | 4 files (638 · 24) | `rupaka/notebook.html` (counted in G4) | last: the transform parse moves to kernel Python workers first (10.7) |
 
 ## 9. Tests and the performance proof
 

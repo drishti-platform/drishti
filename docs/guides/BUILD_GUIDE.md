@@ -60,7 +60,7 @@ Contents:
 
 Two packs have guides of their own: the funds and ETFs pack ([WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md): FUND, HELD, TRACK, the look-through,
 the contracts of `fund`, [`fund-holder`](../contracts/packs/funds.md#example-funds-fund-holder) ([contract](../contracts/packs/funds.md#held-funds-holding-a-company-fund-holder)) and [`index-funds`](../contracts/packs/funds.md#example-funds-index-funds) ([contract](../contracts/packs/funds.md#track-funds-tracking-an-index-index-funds)), sources, licences and the refresh script) and the computed groupings and analytics
-(LEIG, LEIC, SIC, ECG, the USEQ ratios, PXH: [README.md](bi/README.md)).
+(LEIG, LEIC, SIC, ECG, the USEQ ratios, PXH: [README.md](rupaka/README.md)).
 
 ## 1. What a pack is
 
@@ -924,7 +924,7 @@ You should see `['$.NAME', '$.REGION_NAME', '$.INCOME_NAME', '$.GDP_USD_BN', '$.
 
 ### 4.4 `pivot`: Pivot on search results
 
-A kind's search results and pick lists can offer **Pivot**, the pivot screen on the kind ([PIVOT.md](bi/PIVOT.md),
+A kind's search results and pick lists can offer **Pivot**, the pivot screen on the kind ([PIVOT.md](rupaka/PIVOT.md),
 [USER_GUIDE.md](USER_GUIDE.md#pivot-slice-a-table-your-way)). It is offered **only** for the kinds a pack names under `pivot:`:
 
 ```yaml
@@ -1254,7 +1254,7 @@ routes:
 - **Beyond grouping.** `also-group-by` puts a member in further groups (a region, `'ALL'`); `then` works fields out over the page (a ratio, a
   weighted average); `sort` orders a list field; `tree` builds the group's own hierarchy from a parent column; `unlisted` keeps a page over everything
   to its figures; `search-fields` lets the type-ahead find a group by a page field. The gleif, us-equities and world-economy packs compute LEIG, LEIC,
-  SIC and ECG this way ([README.md](bi/README.md); every setting in
+  SIC and ECG this way ([README.md](rupaka/README.md); every setting in
   [the derived connector's README](../connectors/types/derived/README.md)).
 - **Links.** Declare the members field under `graph.fields` (`MEMBER_ECONOMIES: { kind: economy, label: Economies }`); an `id-field` that is already a link field
   links the derived entity to its key's.
@@ -1638,7 +1638,7 @@ roles:
 | `author` | may use the Build workbench and propose Sutras |
 | `approve` | may approve Sutra proposals |
 | `admin` | may administer users |
-| `calc` | may use Calc ([USER_GUIDE.md](bi/CALC.md#9-roles-who-may-use-calc)) |
+| `calc` | may use Calc ([USER_GUIDE.md](rupaka/CALC.md#9-roles-who-may-use-calc)) |
 
 The core always has `viewer`, `author`, `approver` and `admin`. Roles are given to users by an administrator
 ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)); they take effect when security is on. A pack's roles appear in *Admin → Roles* marked
@@ -1658,7 +1658,7 @@ logged at start-up as `DRS-6011`. The site's `drishti.security.redact` list is t
 ### 7.6 Calc: Python snippets
 
 Calc is a Python panel on any view (`Alt+C`): code that runs in the user's browser, reads the screen and Drishti with the user's own rights, and
-draws tables and charts ([USER_GUIDE.md](bi/CALC.md)). A pack decides whether its kinds offer it, and may ship starters:
+draws tables and charts ([USER_GUIDE.md](rupaka/CALC.md)). A pack decides whether its kinds offer it, and may ship starters:
 
 ```yaml
 python:
@@ -1694,7 +1694,7 @@ pd.DataFrame([{"status": view.doc["STATUS"], "hours": view.doc["AGE_HOURS"]}])
 | Roles | give the pack's analyst roles `calc: true`; otherwise Calc is offered only to roles that have it elsewhere |
 
 The shipped `core` and `market_data` packs enable Calc with starter snippets in their `python/` folders, written by their generator.
-Every one, with the sample entity it runs on, is in [USER_GUIDE.md › Snippet catalogue](bi/CALC.md#18-snippet-catalogue).
+Every one, with the sample entity it runs on, is in [USER_GUIDE.md › Snippet catalogue](rupaka/CALC.md#18-snippet-catalogue).
 
 ### Unbuilt work: the under-construction registry
 
@@ -1817,7 +1817,7 @@ made a **child kind**: `LINES` of `order` becomes the kind `order-line`, one row
 | its **promoted columns** | the link first, then the element's own fields, as for any kind | `ORDER_ID`, `LINE_ID`, `CURRENCY`, `QUANTITY` |
 | its **own table** | written by the same loader in the same run, beside the parent, under the parent's business date | `<files root>/<pack>/2026-11-03/order-line.jsonl`, `<lake>/<pack>/order-line/` |
 | its **own Sutra** | one entity screen per line, its `ORDER_ID` a link back to the order (beside the title and on F7) | `order-line-default` |
-| a **BI relationship** | a model in the site's `tables/<pack>/` relating every line to its order, many-to-one and both ways | section 1.3 of [TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins) |
+| a **BI relationship** | a model in the site's `tables/<pack>/` relating every line to its order, many-to-one and both ways | section 1.3 of [TABLES_AND_MODELS.md](rupaka/TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins) |
 
 The parent is unchanged: it keeps the whole array in its document and its screen still shows it as a sub-table.
 
@@ -2336,7 +2336,7 @@ The customer link opens the page of the derived kind: how many orders, the total
 the same order stacks: the strip in two columns, panels one under another, the function keys along the bottom, nothing wider than the screen.
 
 For analysis the pack ships a **BI model** with a table of the table layer for every level, each row carrying the keys above it, so a shipment can be
-counted by its order's customer ([README.md](bi/README.md)):
+counted by its order's customer ([README.md](rupaka/README.md)):
 
 ```yaml
 # config/tables/book/book-orders.model.yaml, in the site's tables folder (shortened)
@@ -3366,8 +3366,8 @@ button reproduces the screen; `remember: user` keeps the last choice in the brow
 a kind (`FORM world-economy <GO>`) is not a Sutra feature: it is the pack's `form:` section ([section 4.6](#46-form-the-search-form-of-a-kind)).
 
 **When a Sutra is not enough.** A Sutra is a fixed layout everyone sees. For a one-off question about the screen in front of you, `Alt+C` opens Calc,
-Python in the browser with the view's document and tables loaded ([CALC.md](bi/CALC.md)); for questions across many
-entities, use BI ([NOTEBOOK_AND_PYTHON.md](bi/NOTEBOOK_AND_PYTHON.md)).
+Python in the browser with the view's document and tables loaded ([CALC.md](rupaka/CALC.md)); for questions across many
+entities, use BI ([NOTEBOOK_AND_PYTHON.md](rupaka/NOTEBOOK_AND_PYTHON.md)).
 
 ## 23. Sutra and inference together
 
@@ -4082,7 +4082,7 @@ Each is written up step by step, with pictures, in [OPERATIONS_GUIDE.md, section
   optional signature by a trusted publisher; shows what it **changes** from the running version (breaking first: kinds or mnemonics removed or renamed);
   and, once you confirm, swaps it into `drishti.packs.installed-dir`, keeps the version it replaces and puts the new version to use at once. If the pack
   cannot be used, the old files are put back. A pack may carry BI items in `config/rupaka/` inside its folder; deploying imports them into the shared
-  workspace `packs` ([README.md](bi/README.md)).
+  workspace `packs` ([README.md](rupaka/README.md)).
 - **History and roll back.** Every deployment, rollback and reverted attempt is listed, with the kept versions (`drishti.packs.deploy.keep-versions`) and
   a **Roll back to this** button; `shipped` goes back to the copy that ships with the server.
 - **Data source.** Per loaded pack, a read-only view of the connectors it names: each one's state, plugin, the kinds this pack takes from it, and what
@@ -4449,7 +4449,7 @@ within seconds and offers **Refresh**; on a phone each pack is a card. Server si
 ### 31.9 BI over the packs' kinds, and data loads
 
 Every kind of every pack you may open is a BI **dataset** named `pack.<pack>.<kind>` (`pack.world-economy.economy`), certified by its pack, read-only, versioned
-with the pack, its columns, keys, meanings and masks taken from the pack ([README.md](bi/README.md)); every BI model is rooted in packs
+with the pack, its columns, keys, meanings and masks taken from the pack ([README.md](rupaka/README.md)); every BI model is rooted in packs
 ([ARCHITECTURE.md](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer)). `config/rupaka/` holds the BI samples over the packs
 (the reports `world-economics` and `region-economics`), and a test checks that each reads only
 what the packs serve.

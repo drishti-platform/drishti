@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The data-prep snippets library of the Transform editor (docs/guides/bi/README.md › Python in BI: measures, visuals and data prep written in Python, section 17; docs/architecture/ARCHITECTURE.md §28 section 11.1, item P2).
+"""The data-prep snippets library of the Transform editor (docs/guides/rupaka/README.md › Python in BI: measures, visuals and data prep written in Python, section 17; docs/architecture/ARCHITECTURE.md §28 section 11.1, item P2).
 
 A snippet is one step of a Transform: a few lines of pandas over ``df`` (the frame so far) with parameters a person fills in a form. The library is
 ``config/prep-snippets.yaml`` (and the file ``rupaka.transform.snippets_file`` names, if any). :meth:`SnippetLibrary.render` writes each value into the code as a

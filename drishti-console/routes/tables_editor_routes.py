@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The editors of tables, virtual tables, semantic models and Python-driven tables (docs/architecture/THIN_CONSOLE_DESIGN.md sections 8.7.1 to 8.7.4;
-docs/guides/bi/README.md section 11): Build › Tables & models. One page, three panes, drawn by static/js/drishti_editors.js and its
+docs/guides/rupaka/README.md section 11): Build › Tables & models. One page, three panes, drawn by static/js/drishti_editors.js and its
 editor scripts; every check, preview, total, "adds up?" and save is the server's (``/api/v1/tables/editor/...``), read as the signed-in
 person. The console adds nothing but the page and a same-origin pass-through of the editor API (an allow-list of its paths); nothing is
 kept here per person (the view each person chose is the server's preference)."""
@@ -54,7 +54,7 @@ async def editors_page(request: Request):
     ``?kind=&item=`` opens an object; ``?new=table|model|python`` opens the + New steps."""
     me = getattr(request.state, "bi_me", None) or {}
     if not me.get("enabled"):
-        return render(request, "bi/denied.html", status_code=403, screen="bi", bi_page="tables")
+        return render(request, "rupaka/denied.html", status_code=403, screen="bi", bi_page="tables")
     q = request.query_params
     try:                                                       # whether the server runs authored Python safely, and why not
         py = await request.app.state.backend._send("GET", "/tables/editor/python/runtime", ident(request))
@@ -84,7 +84,7 @@ async def editor_api(request: Request, path: str):
     return JSONResponse(got, headers=NO_STORE)
 
 
-#: the BI workspace roles that may add items (ItemAccess.ROLES from contributor up; drishti_bi-lib.js B.writable asks the same)
+#: the BI workspace roles that may add items (ItemAccess.ROLES from contributor up; drishti_rupaka-lib.js B.writable asks the same)
 WRITERS = ("contributor", "member", "admin")
 
 

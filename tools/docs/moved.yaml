@@ -18,7 +18,7 @@
 moved:
   - {from: 'bin/README.md', to: 'docs/guides/OPERATIONS_GUIDE.md', how: merge}
   - {from: 'compute/drishti-compute/README.md', to: 'docs/guides/DEVELOPER_GUIDE.md', how: merge}
-  - {from: 'config/packs/core/compute-demo/guides/compute-demo.md', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md', how: merge}
+  - {from: 'config/packs/core/compute-demo/guides/compute-demo.md', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md', how: merge}
   - {from: 'config/packs/core/core/guides/core.md', to: 'docs/guides/DATA_GUIDE.md', how: merge}
   - {from: 'config/packs/core/gleif/guides/gleif.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'data/dataload/README.md', to: '', how: delete, note: 'deleted outright'}
@@ -96,7 +96,7 @@ moved:
   - {from: 'docs/guides/FLIGHT_GUIDE.md', to: 'docs/guides/INTEGRATION_GUIDE.md', how: merge}
   - {from: 'docs/guides/LIVE_RESULTS_GUIDE.md', to: 'docs/guides/USER_GUIDE.md', how: merge}
   - {from: 'docs/guides/PVF_LOADING.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: rename}
-  - {from: 'docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md', to: 'docs/guides/bi/TABLES_AND_MODELS.md', how: merge}
+  - {from: 'docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md', to: 'docs/guides/rupaka/TABLES_AND_MODELS.md', how: merge}
   - {from: 'docs/guides/examples/all-panels-showcase.md', to: 'docs/guides/examples/README.md', how: merge}
   - {from: 'docs/guides/examples/embed/README.md', to: 'docs/guides/INTEGRATION_GUIDE.md', how: merge}
   - {from: 'docs/guides/examples/exposure-profile.md', to: 'docs/guides/examples/README.md', how: merge}
@@ -129,7 +129,7 @@ moved:
   - {from: 'docs/plans/LAUNCHER_REVIEW.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/RENDERER_PARITY_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/SHADOW_GAPS.md', to: '', how: delete, note: 'deleted outright'}
-  - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: 'docs/guides/bi/README.md', how: merge}
+  - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: 'docs/guides/rupaka/README.md', how: merge}
   - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: 'docs/strategy/COMPETITIVE_ANALYSIS.md', how: merge}
   - {from: 'docs/tutorials/12-a-day-of-bank-data.md', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md', how: merge}
   - {from: 'docs/tutorials/21-run-it-in-production.md', to: 'docs/DEPLOYMENT_AND_QA_GUIDE.md', how: merge}

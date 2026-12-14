@@ -35,12 +35,12 @@ MAILS = CONSOLE.parent / "capabilities" / "drishti-cap-collab" / "src" / "main" 
 
 #: a page with a script of its own (not the chrome scripts) and at most this many if/for/set/call statements is a skeleton: its script fills it
 SKELETON_LOGIC = 3
-LAYOUTS = {"web/base.html", "web/bi/shell.html", "web/kernel/page.html"}
+LAYOUTS = {"web/base.html", "web/rupaka/shell.html", "web/kernel/page.html"}
 
 FAMILIES: dict[str, list[str]] = {
     "shell": [  # 15
         "web/_dyk.html", "web/_footer.html", "web/_macros/house.html", "web/_macros/ui.html", "web/_nav_public.html",
-        "web/_theme_menu.html", "web/admin/_modules_available.html", "web/admin/_nav.html", "web/base.html", "web/bi/shell.html", "web/help/_nav.html",
+        "web/_theme_menu.html", "web/admin/_modules_available.html", "web/admin/_nav.html", "web/base.html", "web/rupaka/shell.html", "web/help/_nav.html",
         "web/kernel/elements.html", "web/kernel/page.html", "web/kernel/phone.html", "web/modules/_scripts.html", "web/terminal/_topbar.html",
     ],
     "entity-view": [  # 15
@@ -56,7 +56,7 @@ FAMILIES: dict[str, list[str]] = {
         "web/terminal/search.html",
     ],
     "state-pages": [  # 13
-        "web/admin/forbidden.html", "web/bi/denied.html", "web/bi/soon.html", "web/confirm_post.html", "web/explain.html",
+        "web/admin/forbidden.html", "web/rupaka/denied.html", "web/rupaka/soon.html", "web/confirm_post.html", "web/explain.html",
         "web/module_unavailable.html", "web/needs_data.html", "web/terminal/confirm.html", "web/terminal/missing.html", "web/terminal/not_known_yet.html",
         "web/terminal/notfound.html", "web/terminal/share_denied.html", "web/terminal/source_off.html",
     ],
@@ -75,9 +75,9 @@ FAMILIES: dict[str, list[str]] = {
         "web/admin/net.html", "web/admin/pack_detail.html", "web/admin/packs.html", "web/admin/roles.html",
         "web/admin/tokens.html", "web/admin/upload.html", "web/admin/users.html", "web/admin/white_label.html",
     ],
-    "bi": [  # 7: the platform's (the report, designer, catalogue and workspace pages are the rupaka module's console part)
-        "web/bi/datasets.html", "web/bi/layer_dataset.html", "web/bi/models.html", "web/bi/notebook.html", "web/bi/settings.html",
-        "web/bi/transform.html", "web/bi/usage.html",
+    "rupaka": [  # 7: the platform's (the report, designer, catalogue and workspace pages are the rupaka module's console part)
+        "web/rupaka/datasets.html", "web/rupaka/layer_dataset.html", "web/rupaka/models.html", "web/rupaka/notebook.html", "web/rupaka/settings.html",
+        "web/rupaka/transform.html", "web/rupaka/usage.html",
     ],
     "build-designer": [  # 18
         "web/_designer_kit.html", "web/build/_designs.html", "web/build/_diff.html", "web/build/_evidence.html",

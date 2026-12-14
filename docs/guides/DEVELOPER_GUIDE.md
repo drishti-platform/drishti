@@ -161,7 +161,7 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 
 | Folder | What is in it |
 |---|---|
-| `drishti-console/` | The web console: `run_drishti_web.py` (entry point), `core/` (app factory, backend client, auth, business date, packs, config loader, and one module per feature such as `forms.py`, `bi.py`, `controls.py`, `calc.py`), `routes/` (one router per area), `web/templates/` (Jinja2, with `_macros/panels.html` holding one macro per panel kind), `web/static/` (`js/`, `css/`, `img/`, and third-party code under `vendor/`), `config/` (`application.yaml`, `help.yaml`, `workspaces.yaml`), `tests/` (pytest, with a fake backend in `conftest.py`; the Chromium tests are named `*_browser.py`) |
+| `drishti-console/` | The web console: `run_drishti_web.py` (entry point), `core/` (app factory, backend client, auth, business date, packs, config loader, and one module per feature such as `forms.py`, `rupaka.py`, `controls.py`, `calc.py`), `routes/` (one router per area), `web/templates/` (Jinja2, with `_macros/panels.html` holding one macro per panel kind), `web/static/` (`js/`, `css/`, `img/`, and third-party code under `vendor/`), `config/` (`application.yaml`, `help.yaml`, `workspaces.yaml`), `tests/` (pytest, with a fake backend in `conftest.py`; the Chromium tests are named `*_browser.py`) |
 | `modules/<module>/packs/<name>/` | One domain pack: `pack.yaml`, `sutras/`, `samples/` (`catalog.jsonl` and one `<kind>.jsonl` per kind), `config/` (formats, semantics, help, workspaces), `guides/`, `python/` (Calc snippets) and `tests/`. Thirteen ship, in the four modules (the module folders list them; the README has the count).
 | `examples/packs/` | Example packs (for instance `compute-demo`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
 | `config/connectors/`, `config/connectors.examples/` | The site's connector files (yours: only what differs from a template, or a whole site connector; the server never writes one; not committed) and ready-made examples per store ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
@@ -736,7 +736,7 @@ of `drishti.py start all --demo` (`tools/launch/devsecrets.py`, the one place th
 lacking a library stops at once with the `setup` line.
 
 For Calc (Python on a view, `Alt+C`), install its runtime once: `python tools/drishti.py calc install` (about 340 MB downloaded to
-`<user cache folder>/drishti/`, 53 MB kept; see [USER_GUIDE.md](bi/CALC.md#12-installing-the-python-runtime)). Without it the console runs
+`<user cache folder>/drishti/`, 53 MB kept; see [USER_GUIDE.md](rupaka/CALC.md#12-installing-the-python-runtime)). Without it the console runs
 as usual, `GET /healthz` says `"pythonRuntime": "not installed: run python tools/drishti.py calc install"` and the Calc panel says how to install it.
 
 The console reads `drishti-console/config/application.yaml`, then `drishti-console/config/application.local.yaml` if present
@@ -1019,7 +1019,7 @@ WebAssembly (Pyodide) and it can fetch nothing but static files and the runtime 
 session).
 For Pyodide, `python tools/drishti.py calc install` downloads a pinned release, checks its SHA-256 and unpacks what Calc needs into
 `drishti-console/web/static/vendor/pyodide/` (git-ignored); the console serves it at `/pyodide/<version>/`
-([USER_GUIDE.md](bi/CALC.md#12-installing-the-python-runtime)).
+([USER_GUIDE.md](rupaka/CALC.md#12-installing-the-python-runtime)).
 
 So templates may not contain inline `<script>` blocks, `on…=` handlers or `style=` attributes, and nothing may load from another origin.
 `drishti-console/tests/test_assets_policy.py` checks all of this. Behaviour goes in a file under `web/static/js/`, wired by `data-*`
@@ -1144,7 +1144,7 @@ plan. Nothing is computed in the browser.
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | `web/static/js/drishti_bi-consume.js` (a report, a board, Analyse) | A visual becomes one model query; the browser posts it to the console's `/bi/api/mq` (or `/bi/api/models/{id}/query`), which passes it to the server as the signed-in user. |
+| 1 | `web/static/js/drishti_rupaka-consume.js` (a report, a board, Analyse) | A visual becomes one model query; the browser posts it to the console's `/bi/api/mq` (or `/bi/api/models/{id}/query`), which passes it to the server as the signed-in user. |
 | 2 | `analytics.items.mqhost.MqController` (`POST /api/v1/bi/mq`), `analytics.items.sql.SqlController` (`POST /api/v1/bi/sql`) | Read on the model is checked (`ItemAccess`), then `bi.mq.MqParser` (or `analytics.host.sql.DsqlParser` for SQL) reads the question. |
 | 3 | `analytics.host.mq.MqService`, `bi.mq.MqValidator`, `bi.mq.MqCompiler` | Validates the question against the model (names, types, additivity, the currency guard, `DRS-91xx` problems with the field to fix), and compiles it to the engine's `QueryRequest`s: relative windows from the as-of date and the calendar, `top` as its own grouped request, totals per level for measures that do not add up. |
 | 4 | `analytics.host.plan.Planner`, `SecurityRewriter`, `Guards`, `Optimiser`, `TierPlanner` | The logical plan: each measure aggregated at its own grain, facts met on shared fields, the reader's row rules and masks applied **before** any aggregation or join, guards (a join that would repeat rows is refused), then each node placed on a tier: the source (a SQL store that can aggregate), the console backend (Python nodes) or the Java tier. |
@@ -1159,7 +1159,7 @@ plan. Nothing is computed in the browser.
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | `drishti_bi-consume.js` `follow()` | A live visual posts its model query to `/bi/api/mq/subscribe` (`POST /api/v1/bi/mq/subscribe`, `{query, throttle, deliver}`) and gets its first answer and a subscription id, then subscribes `mq:<id>` on the browser's one channel (section 4.3). A closed tab ends its standing queries (`DELETE …/mq/subscribe/{id}`, sent with `keepalive`); an unread one is dropped after `drishti.model.mq.idle-close` (60 s). |
+| 1 | `drishti_rupaka-consume.js` `follow()` | A live visual posts its model query to `/bi/api/mq/subscribe` (`POST /api/v1/bi/mq/subscribe`, `{query, throttle, deliver}`) and gets its first answer and a subscription id, then subscribes `mq:<id>` on the browser's one channel (section 4.3). A closed tab ends its standing queries (`DELETE …/mq/subscribe/{id}`, sent with `keepalive`); an unread one is dropped after `drishti.model.mq.idle-close` (60 s). |
 | 2 | `analytics.host.query.LiveTables` | For a dataset whose time mode is `live`, one in-memory table per live table, started on first use: it reads the kind once and subscribes to its entities through the connectors that push (a stream, the demo source); nothing in it is per reader. |
 | 3 | `analytics.host.query.GenerationBus` | Every change of the data a model reads is published once, in order: a live batch with its change set, a data load or refresh for a business date (`backdated` when the date is past), a history sample. |
 | 4 | `analytics.host.mq.StandingQueries`, `StandingQueryRegistry`, `Maintainer` | Only the subscriptions on the model whose data moved are evaluated, grouped by (plan hash, security signature): one evaluation per group however many viewers share it, each delivered to its own throttled, latest-wins mailbox. A group is kept current by difference (sums and counts), by re-asking the touched groups, or on a tick when past the model's maintenance budget. |
@@ -3820,7 +3820,7 @@ read: [HOW_IT_FITS.md section 8](../../HOW_IT_FITS.md#8-the-files-and-how-they-r
 
 The supervisor of out-of-process Python workers for computed connectors, with the worker package they run, the locked environments they run
 in and the approval that gates them. The workers are generic: nothing in them knows any domain. The worker processes are started by the node's one supervisor (`Worker` of the engine API, `com.ash.drishtiplatform.api.engine`); this module is the pools, the queue and the requests. Design:
-[README.md](bi/README.md); operating it: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-workers). Beside them, the compute that stays in the server's JVM next to the data: the in-memory **vector store**
+[README.md](rupaka/README.md); operating it: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-workers). Beside them, the compute that stays in the server's JVM next to the data: the in-memory **vector store**
 (package `vector`), which needs no worker.
 
 ### What is in it
@@ -3836,7 +3836,7 @@ in and the approval that gates them. The workers are generic: nothing in them kn
 | `…compute.vector` | `GroupedVectors`, `PermutedVectors` and `MappedMatrix` (vectors of one width by ordinal over mapped memory, grouped and permuted), `OrdinalSet` (exact union, difference and intersection of row ordinals), `SetSums`, `MultiSums` and `ParallelSums` (sums on a bounded pool, slices added in a fixed order), `RowSpill` |
 | `…compute.approval` | `Approvals` (request, approve, reject, revoke; four eyes; audit), `ApprovalStore` (memory, or the Drishti database's `drishti_compute_request` and `drishti_compute_approval`) |
 | `…compute.reactive` | the built-in connector plugin `reactive` ([REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)): `ReactiveSourcePlugin`, `ReactiveConnector` (authorise, parameters, pin, key with the view signature, cache, single flight, admission, inputs read as the viewer, engine, validate, stamp, audit), `ReactiveSpec` and `ParamSpec` (the connector file's computation), `PythonRunner` (a pool, with fan-out and `Reduce`) and `JavaRunner` (a `ComputeEngine` in the server), `Triggers`, `Coalescer`, `SeenEvents`, `Watermark`, `ResultCache`, `Sandboxes`, `RequestEvents` (a request's events to its owner only), `ReactiveHub` and `ReactiveHost` (what the server provides); `samples.VectorSumEngine` (the Java twin of the sample `sum-vectors`) |
-| `drishti_engine_python` (drishti-platform-engines `python/worker/src`, listed in `index.txt`; the framework reads it from the `worker` classifier jar of `engines-python`) | the worker package, pure Python (pyarrow required): `contract` (`Engine`, `Request`, `Inputs`, `Progress`, `Result`, `ComputeError`, `register_cache`), `frames` (table files through pyarrow), `worker` (the loop the supervisor starts; the sandbox and limits are the supervisor's `guard`), `items` (the pool `python`'s engine: code people write, Python items, Python-driven tables, Notebook cells, in the strict sandbox: [bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), `pivot_fn` (the pivot functions' worker), `samples.vectors` (echo, sum, sum of vectors), `samples.paths` (`PathSumEngine`: the sample reactive connector's sum of P&L paths, the shape of its Java twin) |
+| `drishti_engine_python` (drishti-platform-engines `python/worker/src`, listed in `index.txt`; the framework reads it from the `worker` classifier jar of `engines-python`) | the worker package, pure Python (pyarrow required): `contract` (`Engine`, `Request`, `Inputs`, `Progress`, `Result`, `ComputeError`, `register_cache`), `frames` (table files through pyarrow), `worker` (the loop the supervisor starts; the sandbox and limits are the supervisor's `guard`), `items` (the pool `python`'s engine: code people write, Python items, Python-driven tables, Notebook cells, in the strict sandbox: [rupaka/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), `pivot_fn` (the pivot functions' worker), `samples.vectors` (echo, sum, sum of vectors), `samples.paths` (`PathSumEngine`: the sample reactive connector's sum of P&L paths, the shape of its Java twin) |
 
 ### The worker protocol
 
@@ -3890,7 +3890,7 @@ The console's static files, scripts and styles share pages with other libraries 
 nothing of ours collides with theirs:
 
 * **Files.** Every file we write under `drishti-console/web/static/` (`js/`, `js/build/`, `css/`, `img/`, `img/guide/`, `img/icons/`, `calc/`
-  and the web manifest) is named `drishti_<name>.<ext>`: the rest of the name says what it is (`drishti_bi-runs-tab.js`,
+  and the web manifest) is named `drishti_<name>.<ext>`: the rest of the name says what it is (`drishti_rupaka-runs-tab.js`,
   `drishti_tokens.css`, `drishti_logo.png`). The Calc module `calc/drishti.py` is already ours by name. Vendored libraries
   (`static/vendor/`, listed in VENDOR.md) keep their own names, and a published renderer version (`static/render/<version>/`) is never
   changed.

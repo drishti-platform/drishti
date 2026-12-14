@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The editors' API (docs/architecture/THIN_CONSOLE_DESIGN.md sections 8.7.1 to 8.7.4; bi/TABLES_AND_MODELS.md section 11): {@code /api/v1/tables/editor}. Every answer is worked out on
+ * The editors' API (docs/architecture/THIN_CONSOLE_DESIGN.md sections 8.7.1 to 8.7.4; rupaka/TABLES_AND_MODELS.md section 11): {@code /api/v1/tables/editor}. Every answer is worked out on
  * the server for the person who asks; the console only draws it.
  */
 @RestController

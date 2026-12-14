@@ -30,7 +30,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from bi_stack import FORBIDDEN, listening, wait, wait_ready
+from rupaka_stack import FORBIDDEN, listening, wait, wait_ready
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
 

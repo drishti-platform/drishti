@@ -1,0 +1,58 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{% extends "base.html" %}
+{% block title %}BI settings · {{ PRODUCT }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_admin-packs.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_rupaka.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_admin-artifacts.css?v={{ ASSET_V }}">{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+<div class="adm" data-bi-settings>
+  {% with tab='bi' %}{% include "admin/_nav.html" %}{% endwith %}
+  <h1 class="ws-h">BI settings</h1>
+  <p class="text-muted-d">Business intelligence (Rupaka). Roles hold the powers; the workspace policy says who creates shared workspaces.
+    <b class="mono">bi</b> opens BI and published content, <b class="mono">bi-author</b> creates and publishes in workspaces, <b class="mono">bi-steward</b> certifies,
+    <b class="mono">bi-admin</b> manages BI and sees every workspace. A higher power also opens BI. Administrators hold all four. <a href="{{ BASE }}/admin/bi/usage" data-usage-link>BI usage</a>: what is asked, by whom, and how it is answered. <a href="{{ BASE }}/admin/bi/runs" data-runs-link>BI runs</a>: what runs in the background now, the result store, and how honest the estimates are.</p>
+  <p class="adm-msg" data-msg role="status" aria-live="polite"></p>
+  <form class="bi-form bi-inline" data-policy>
+    <label>Who creates shared workspaces
+      <drishti-select native name="workspaceCreation" class="studio-select" label="Who creates shared workspaces"><option value="authors">authors (bi-author)</option><option value="stewards">stewards (bi-steward)</option><option value="admins">BI administrators only (bi-admin)</option></drishti-select></label>
+    <button type="submit" class="btn-pill btn-accent">Save</button>
+  </form>
+  <p class="text-muted-d" data-facts></p>
+  <div class="adm-warn" data-problems role="alert" hidden></div>
+  <div class="tbl-wrap"><table class="tbl adm-tbl" data-roles data-plain>
+    <caption class="visually-hidden">Roles and their BI powers</caption>
+    <thead><tr><th scope="col">Role</th><th scope="col">bi</th><th scope="col">bi-author</th><th scope="col">bi-steward</th><th scope="col">bi-admin</th><th scope="col"><span class="visually-hidden">Save</span></th></tr></thead>
+    <tbody></tbody></table></div>
+  {% if bi_files is not none %}
+  <h2 class="ws-h" id="shipped">Shipped files <span class="text-muted-d">({{ bi_files | length }} in config/rupaka)</span></h2>
+  <p class="text-muted-d">The tables and models that ship in <span class="mono">config/tables</span>, and the reports, boards, notebooks and Python items in <span class="mono">config/rupaka</span>. <b>Disable</b> hides one from the catalogue and keeps the file;
+    <b>Uninstall</b> shows what depends on it first, then moves the file to the archive. The whole list, with packs and connectors, is Admin, <a href="{{ BASE }}/admin/artifacts">Artifacts</a>.</p>
+  <div class="tbl-wrap"><table class="tbl adm-tbl" data-shipped>
+    <caption class="visually-hidden">Shipped BI files</caption>
+    <thead><tr><th scope="col">File</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for f in bi_files %}
+      <tr data-file="{{ f.subtype }}:{{ f.name }}"><th scope="row"><a class="mono" href="{{ f.link | u }}">{{ f.name }}</a></th><td><span class="art-kind">{{ f.subtype }}</span></td>
+        <td><span class="st {{ {'on': 'st-ok', 'problem': 'st-bad'}.get(f.state, '') }}">{{ {'on': 'on', 'off': 'disabled', 'problem': 'problem'}.get(f.state, f.state) }}</span></td>
+        <td class="adm-actions"><button type="button" class="fk" data-uninstall data-mode="disable" data-kind="bi" data-subtype="{{ f.subtype }}" data-name="{{ f.name }}" aria-label="Disable {{ f.name }}">{{ 'Disable' if f.state != 'off' else 'Disabled' }}</button>
+          <button type="button" class="fk emb-danger" data-uninstall data-kind="bi" data-subtype="{{ f.subtype }}" data-name="{{ f.name }}" aria-label="Uninstall {{ f.name }}">Uninstall…</button></td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted-d">No file in config/rupaka.</td></tr>{% endfor %}</tbody></table></div>
+  {% include "admin/_uninstall_dialog.html" %}
+  {% endif %}
+  <p class="text-muted-d">Built-in roles come from configuration (<span class="mono">drishti.security.roles.&lt;role&gt;.bi</span>) and are read-only here; roles you define in Admin, Roles are editable.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka.js?v={{ ASSET_V }}"></script>{% if bi_files is not none %}<script src="{{ BASE }}/static/js/drishti_artifact-uninstall.js?v={{ ASSET_V }}"></script>{% endif %}{% endblock %}

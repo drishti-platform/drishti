@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Makes the pictures and the captured output of the alerts section of docs/guides/bi/README.md, the BI tutorial chapter on alerts, bi/DISTRIBUTION_AND_ALERTS.md › Reports: the YAML, the visuals and how they behave, section 23 and the API guide from the
+"""Makes the pictures and the captured output of the alerts section of docs/guides/rupaka/README.md, the BI tutorial chapter on alerts, rupaka/DISTRIBUTION_AND_ALERTS.md › Reports: the YAML, the visuals and how they behave, section 23 and the API guide from the
 real stack (not a test: run it by hand).
 
     DRISHTI_RUPAKA_REPORT_SERVER_PORT=18951 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17951 \
@@ -31,10 +31,10 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-import bi_report_stack
+import rupaka_report_stack
 from alerts_stack import REPORT, AlertsStack
-from bi_report_helpers import open_report, settled, sign_in
-from bi_report_stack import CONSOLE_URL
+from rupaka_report_helpers import open_report, settled, sign_in
+from rupaka_report_stack import CONSOLE_URL
 from fake_smtp import FakeSmtp
 
 
@@ -128,15 +128,15 @@ def main(out: Path, captures: Path) -> None:
 
                 # the server's own words
                 roles = ["risk"]
-                got["api_alert"] = bi_report_stack.api("GET", "/alerts/rules/MTM%20floor", "rita", roles)[1]
-                got["api_inbox"] = bi_report_stack.api("GET", "/me/inbox?type=alert", "rita", roles)[1]
-                got["api_preview"] = bi_report_stack.api("POST", "/alerts/rules/preview", "rita", roles, {
+                got["api_alert"] = rupaka_report_stack.api("GET", "/alerts/rules/MTM%20floor", "rita", roles)[1]
+                got["api_inbox"] = rupaka_report_stack.api("GET", "/me/inbox?type=alert", "rita", roles)[1]
+                got["api_preview"] = rupaka_report_stack.api("POST", "/alerts/rules/preview", "rita", roles, {
                     "source": {"type": "visual", "report": REPORT, "page": "overview", "visual": "mtm"}, "condition": {"type": "threshold", "op": "below", "value": -300000},
                     "trigger": {"mode": "after-load"}})[1]
-                got["api_refused"] = bi_report_stack.api("PUT", "/alerts/rules/Bad", "rita", roles, {
+                got["api_refused"] = rupaka_report_stack.api("PUT", "/alerts/rules/Bad", "rita", roles, {
                     "source": {"type": "visual", "report": REPORT, "visual": "mtm"}, "condition": {"type": "threshold", "op": "over", "value": 1}, "trigger": {"mode": "schedule"}})
-                got["api_boards"] = bi_report_stack.admin("GET", "/admin/alerts")[1]
-                got["board_validate"] = bi_report_stack.api("POST", "/bi/boards/validate", "wes", ["bi-writer"], {"yaml": (
+                got["api_boards"] = rupaka_report_stack.admin("GET", "/admin/alerts")[1]
+                got["board_validate"] = rupaka_report_stack.api("POST", "/bi/boards/validate", "wes", ["bi-writer"], {"yaml": (
                     "board: wall\nnotifications: { email: a@b.c }\nnotify: { channels: [inbox, email], cooldown: 2h, trigger: live }\npages:\n  - id: p1\n    tiles:\n"
                     "      - { id: a, report: trades-overview, visual: mtm, at: { x: 0, y: 0, w: 4, h: 3 }, alert: { warn: { op: lt, value: 0 }, notify: true } }\n"
                     "      - { id: b, report: trades-overview, visual: mtm, at: { x: 4, y: 0, w: 4, h: 3 }, alert: { crit: { op: lt, value: -5 }, notify: { level: red, channels: [sms] } } }\n")})[1]
@@ -173,7 +173,7 @@ def main(out: Path, captures: Path) -> None:
                 time.sleep(2)
                 ann.goto(CONSOLE_URL + "/alerts/measure/MTM%20floor")
                 ann.locator("[data-history]").screenshot(path=str(out / "alert-history-masked.png"))
-                got["masked_history"] = bi_report_stack.api("GET", "/alerts/rules/MTM%20floor", "ann", ["analyst"])[1].get("history")
+                got["masked_history"] = rupaka_report_stack.api("GET", "/alerts/rules/MTM%20floor", "ann", ["analyst"])[1].get("history")
                 ann.context.close()
 
                 # a phone
@@ -211,5 +211,5 @@ def main(out: Path, captures: Path) -> None:
 
 
 if __name__ == "__main__":
-    assert bi_report_stack.SERVER_PORT == 18951 and bi_report_stack.CONSOLE_PORT == 17951, "run with DRISHTI_RUPAKA_REPORT_SERVER_PORT=18951 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17951"
+    assert rupaka_report_stack.SERVER_PORT == 18951 and rupaka_report_stack.CONSOLE_PORT == 17951, "run with DRISHTI_RUPAKA_REPORT_SERVER_PORT=18951 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17951"
     main(Path(sys.argv[1]), Path(sys.argv[2]))

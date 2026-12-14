@@ -809,7 +809,7 @@ With more than four sectors you should see four rows, a `Total` row over all of 
 > [Sutra developer guide](BUILD_GUIDE.md#21-expandable-row-groups-pivot-by-lists-and-tree-tables).
 
 A table or ladder may offer its rows as an Excel-style pivot: a **Pivot** button under the table opens the pivot screen
-([PIVOT.md](bi/PIVOT.md), [USER_GUIDE.md](USER_GUIDE.md#pivot-slice-a-table-your-way)) on the source
+([PIVOT.md](rupaka/PIVOT.md), [USER_GUIDE.md](USER_GUIDE.md#pivot-slice-a-table-your-way)) on the source
 `panel/<kind>/<panel>/<id>`: the panel's own rows, aggregated by the server's pivot engine, where a user drags fields into rows, columns,
 values and filters, opens nested rows, charts a selection, drills to a cell's rows and exports. It is **opt-in**: only a panel whose Sutra
 says `pivot:` offers it, and only the fields the Sutra offers can be used. Every other table stays a table.
@@ -836,7 +836,7 @@ pivot:                          # the fields on offer, and the arrangement the p
 | `filters` | none | Fields offered as filters: a name (every value kept), `{ field, values: [USD, EUR] }` (only those values) or `{ field, min, max }` (an inclusive range of numbers, or of ISO dates written as text). Not both `values` and a range. |
 | `heat` | `false` | Kept for the arrangement; the pivot screen's conditional formats replace it. |
 | `chart` | none | Kept for the arrangement; the pivot screen charts a selection (`G`). |
-| `mode` | `views` | How the pivot screen opens it ([PIVOT.md section 2](bi/PIVOT.md#2-the-screen)): `views` (the View picker in front of the compact line), `compact` (the compact line alone) or `panes` (the Fields and Build panes). A promoted view keeps its mode. |
+| `mode` | `views` | How the pivot screen opens it ([PIVOT.md section 2](rupaka/PIVOT.md#2-the-screen)): `views` (the View picker in front of the compact line), `compact` (the compact line alone) or `panes` (the Fields and Build panes). A promoted view keeps its mode. |
 | `totals` | `true` | Kept for the arrangement; the pivot screen always shows the totals, each made from its own rows. |
 
 With `pivot: true`, or a mapping without `fields`, the fields are the panel's columns: a column bound to a row path (`"@.SHARE"`) is named
@@ -1917,7 +1917,7 @@ This is the world-economy pack's `economy` Sutra. You should see, for `ECON ECON
 Australia highlighted; every country with an economy page (`ECON-ABW`, `ECON-AFG` …) opens it. The runnable version is the
 [map example](examples/README.md#map); its catalogue entry is [Panels: the twenty-two kinds, and developing a new one](#map). A BI report's map visual draws with the same shapes
 and drills from the world to a country and its regions:
-[REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#14-the-map-funnel-histogram-box-plot-and-bubble).
+[REPORT_FILE_FORMAT_STATEMENTS.md](rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#14-the-map-funnel-histogram-box-plot-and-bubble).
 
 ### Events, sources and children (Sutra Next)
 
@@ -1927,7 +1927,7 @@ is the reference of the keys.
 
 | Key | On | Value |
 |---|---|---|
-| `source:` (a mapping) | any panel that reads data, a group of children | `{ kind, id \| where \| search, limit, as-of, pack, params }`: `id` an expression for one entity (`$src` the record); `where` a condition over each entity of the kind (`@` the entity as the viewer sees it; at most `limit`, default 20, of the first 500); `search` an expression for the text searched (`$src` the list found); `as-of` a business date; `pack` the pack serving the kind; `params` (only with `id`) a computed kind's parameters, `{ name: expression }`, read as `ID~name=value` by a reactive connector ([REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md#reading-a-computed-kind)); a `params` that is not a mapping, a bad name or a value that is not text, a number or true/false is `DRS-2012`, `params` with `where` or `search` is `DRS-2057`. Written as text (`"link(...)"`) it is the older form: the panel reads that linked entity as `$`. `{ table, where, limit, as-of }` reads a virtual table instead of a kind ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)): its rows as the viewer may read them are `$src`, `where` keeps rows (`@` each row), a table takes no `kind`, `pack`, `id`, `search` or `params` (`DRS-2057`), a name that is not `<domain>.<name>` is `DRS-2012`. |
+| `source:` (a mapping) | any panel that reads data, a group of children | `{ kind, id \| where \| search, limit, as-of, pack, params }`: `id` an expression for one entity (`$src` the record); `where` a condition over each entity of the kind (`@` the entity as the viewer sees it; at most `limit`, default 20, of the first 500); `search` an expression for the text searched (`$src` the list found); `as-of` a business date; `pack` the pack serving the kind; `params` (only with `id`) a computed kind's parameters, `{ name: expression }`, read as `ID~name=value` by a reactive connector ([REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md#reading-a-computed-kind)); a `params` that is not a mapping, a bad name or a value that is not text, a number or true/false is `DRS-2012`, `params` with `where` or `search` is `DRS-2057`. Written as text (`"link(...)"`) it is the older form: the panel reads that linked entity as `$`. `{ table, where, limit, as-of }` reads a virtual table instead of a kind ([TABLES_AND_MODELS.md](rupaka/TABLES_AND_MODELS.md)): its rows as the viewer may read them are `$src`, `where` keeps rows (`@` each row), a table takes no `kind`, `pack`, `id`, `search` or `params` (`DRS-2057`), a name that is not `<domain>.<name>` is `DRS-2012`. |
 | `emits:` | table, ladder (`on: row-click`), hbar (`on: bar-click`) | a list of `{ name, on, payload }`; `payload` maps a field to an expression over the clicked row (`"@.ID"`) or to `{ bind, type }`, `type` one of `id`, `text`, `number`, `date`, `bool` |
 | `waits:` | any wired panel | what the panel says while an event it reads has not fired (default: "Pick a row in <panel> to fill this panel") |
 | `children:` (a list) | any screen or child panel | groups `{ place, show, source, waits, panels }`: `place` `expand-row` (a table or ladder), `detail-right`, `detail-below` (the default), `tabs`; `show` `on-select` (the default), `always`, `on-expand`; `panels` panels or fragment uses with ids unique on the screen; three levels at most. Written as text it is a tree table's `children: "@.KIDS"`. |
@@ -2446,7 +2446,7 @@ form compared with a date is that date. The signatures checked mode knows are th
 | Scope | Written in | Names | Aggregates |
 |---|---|---|---|
 | row | a table's column `expr`, its `filter`, `keep:` | the source (`$`, `@`, `^`), a table's columns, `param.x` | refused: "an aggregate belongs in a measure" |
-| rule | a table's `rules[].where`, a model's `security.rows` | the columns, `user.x` and `related_rows('alias')` (the rows sharing a key with the rows of another table of the model the reader sees; bi/TABLES_AND_MODELS.md section 7) | refused; a rule is a condition, never removable by any function |
+| rule | a table's `rules[].where`, a model's `security.rows` | the columns, `user.x` and `related_rows('alias')` (the rows sharing a key with the rows of another table of the model the reader sees; rupaka/TABLES_AND_MODELS.md section 7) | refused; a rule is a condition, never removable by any function |
 | aggregate | a model's measures, MQ `define` and `having`, a report's local measures | `alias.COLUMN` inside an aggregate, `measure('name')`, `param.x` | yes; a bare column is refused ("wrap it: sum(rows.AMOUNT)") |
 | context | the first argument of `calc`, `share_of`, `parent_of`, `as_of` | as aggregate | yes, in an edited filter context |
 
@@ -6287,8 +6287,8 @@ Every table can be charted from a **Chart** button in its heading, or by the key
 is the design of that popup and what it is built on; [section 5.20](#520-the-console-wiring) lists the files. Charts are not
 saved on the server, and a chart is not promoted to a Sutra panel or opened in BI: those items are listed in
 [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md). It builds on the pivot engine
-(engine-analytics on the server; `drishti_pivot-engine.js`, its browser client, and drishti-grid (Drishti Elements), its grid; [PIVOT.md](bi/PIVOT.md)),
-the chart panels (`drishti_charts.js`, [Panels: the twenty-two kinds, and developing a new one](#panels-the-twenty-two-kinds-and-developing-a-new-one)), the BI visuals ([REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers) section 5.3) and
+(engine-analytics on the server; `drishti_pivot-engine.js`, its browser client, and drishti-grid (Drishti Elements), its grid; [PIVOT.md](rupaka/PIVOT.md)),
+the chart panels (`drishti_charts.js`, [Panels: the twenty-two kinds, and developing a new one](#panels-the-twenty-two-kinds-and-developing-a-new-one)), the BI visuals ([REPORT_FILE_FORMAT_STATEMENTS.md](rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers) section 5.3) and
 history queries ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)).
 
 ### 5.1 The ask
@@ -6319,17 +6319,17 @@ history queries ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#2-h
 | The table enhancer | `web/static/js/drishti_tables.js` | Every table that is not `data-plain` (table and ladder panels, search results, pick lists, admin lists) gets sort, column filters (`drishti_colfilter.js`), paging and keys. It builds the heading strip, so the Chart icon goes there **once** for all of them. Its keys are bound on the focused table and use only arrows, PgUp/PgDn, Home/End and Enter: **K is free**. |
 | Sutra table cells | `web/templates/_macros/panels.html` (`table`, `drill`, `pivot_table`) | Cells are **display text** (`cell_text(c)`, e.g. `1.5m`, `−30,205,543`); a column is only flagged `numeric`. Raw values are not in the page. A table cut at its `limit` says `d.more` in its footer. |
 | Panel records | `GET /api/pivot/records/{kind}/{id}/{panel}` → `ViewController.records` → `PivotBinder.records` | Every row of a panel up to `drishti.pivot.max-records` (50,000) as **raw values**, with the view's business date and masks (a masked field reads `•••`), `total` and `truncated`. Only for panels whose Sutra says `pivot:`, and only the pivot's fields. |
-| The pivot engine | engine-analytics (Java, [PIVOT.md](bi/PIVOT.md)); in the browser `web/static/js/drishti_pivot-engine.js` (`window.Drishti.pivotEngine`, also `module.exports` for node tests) | Every figure is computed on the server: `POST /api/pivot/query` over a source (a Export data kind, a panel's rows `panel/<kind>/<panel>/<id>`) and `POST /api/pivot/inline` over rows the page already holds (a chart of the shown rows). `drishti_pivot-engine.js` only asks and lays the answer out as a cube (`query`, `inline`, `fromAnswer`), and holds `keyText` and `format` by the Sutra's format names; it never adds up a figure. |
+| The pivot engine | engine-analytics (Java, [PIVOT.md](rupaka/PIVOT.md)); in the browser `web/static/js/drishti_pivot-engine.js` (`window.Drishti.pivotEngine`, also `module.exports` for node tests) | Every figure is computed on the server: `POST /api/pivot/query` over a source (a Export data kind, a panel's rows `panel/<kind>/<panel>/<id>`) and `POST /api/pivot/inline` over rows the page already holds (a chart of the shown rows). `drishti_pivot-engine.js` only asks and lays the answer out as a cube (`query`, `inline`, `fromAnswer`), and holds `keyText` and `format` by the Sutra's format names; it never adds up a figure. |
 | The pivot grid | `drishti-grid` (Drishti Elements) | The one renderer of pivot rows: the Pivot screen and a Sutra's nested `pivot` panel draw with it; + and − on groups, subtotals, the grand total, conditional formats. |
-| Saved pivot views | `/api/pivot/views` (`/api/v1/pivot/views`) | Per-user pivot views (bi/PIVOT.md), shareable with roles; a cell is addressable as `pivot://owner/name@v/Measure[DIM=V]`. |
+| Saved pivot views | `/api/pivot/views` (`/api/v1/pivot/views`) | Per-user pivot views (rupaka/PIVOT.md), shareable with roles; a cell is addressable as `pivot://owner/name@v/Measure[DIM=V]`. |
 | Chart panels | `web/static/js/drishti_charts.js` (`window.Drishti.charts`) | `tokens(root)` reads `--d-*` from `<html>` or a shadow host, `palette(t)` (8 tokens), `compact()` numbers, `axis()`, `tooltip()`; a "Data" table under every chart for keyboards, screen readers and print; redraws on a theme change. |
 | Sutra chart kinds | [Panels: the twenty-two kinds, and developing a new one](#panels-the-twenty-two-kinds-and-developing-a-new-one): `line`, `area`, `hbar` (`shape: donut`), `scatter`, `histogram`, `waterfall` | One series per kind (or `area`'s list of bands); **no grouped or stacked bars, no combo, no second axis, no split, no Top N**. |
-| BI visuals | `drishti_bi-report.js`, `drishti_bi-grids.js`, bi/REPORTS.md › Reports: the YAML, the visuals and how they behave, section 5.3 | Tables and matrices with raw answers (`columns` with `type` and `masked`, `rows`; BI_MODEL_SPEC 5.2), *first 1,000 of N* footers (`table-rows`), **Show as a table** / **Show as a chart** (`data-act="as-table"`) for chart visuals, **Show the rows behind this visual**. Visual types `bar` (horizontal), `column` (`stacked`, `percent`), `line`, `area`, `combo` (`values` as columns, `secondary` as lines on a second axis), `scatter`, `pie`, `donut`. |
+| BI visuals | `drishti_rupaka-report.js`, `drishti_rupaka-grids.js`, rupaka/REPORTS.md › Reports: the YAML, the visuals and how they behave, section 5.3 | Tables and matrices with raw answers (`columns` with `type` and `masked`, `rows`; BI_MODEL_SPEC 5.2), *first 1,000 of N* footers (`table-rows`), **Show as a table** / **Show as a chart** (`data-act="as-table"`) for chart visuals, **Show the rows behind this visual**. Visual types `bar` (horizontal), `column` (`stacked`, `percent`), `line`, `area`, `combo` (`values` as columns, `secondary` as lines on a second axis), `scatter`, `pie`, `donut`. |
 | BI runs | [ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#287-bi-runs-every-bi-query-as-a-bounded-visible-job), `POST /api/v1/bi/runs` | Every BI question through one pipeline: inline within about 2 s, otherwise a visible run; `interaction`, `supersedes`; results reused by fingerprint, data version and security signature. |
 | History | `drishti_history-page.js`, `terminal/history.html`, `/export/history/{kind}/{id}.{csv,xlsx,json}` | One row per business day (at most `max-days`, 366); a `data-plain` table with its own document-level keys: **`k` is "previous day"** (vim style), `j` next, `C D E R P Y T 1 3 6 ?`. The market shape already draws one line (P cycles the field). |
 | Exports | `POST /export/grid.csv`, `POST /export/grid.xlsx` (`routes/export_routes.py`) | A grid the page computed (`{name, header, rows}`) as CSV (formula-safe) or Excel (bold frozen header, numbers as numbers). |
 | Dialogs | native `<dialog>` with `showModal()` (`drishti_history.js`, `drishti_share.js`, `drishti_colfilter.js`), a phone sheet in `drishti_collab.css`, focus trapped and returned (`drishti_share.js`), `drishti_zoom.js` `OVERLAYS` includes `dialog[open]` | A popup that Escape closes before the zoom, inside a ShadowRoot for an embedded view (the pivot's `layer`). |
-| Keys elsewhere | `drishti_bi-report-board.js` | **K toggles kiosk** on a report with pages (document level, any focus). `drishti_zoom.js`: Z zoom, Shift+Z full screen. `drishti_tables.js`: Alt+Shift+X clears filters. `drishti_view.js`: F1–F10 and Alt+Shift+digits. |
+| Keys elsewhere | `drishti_rupaka-report-board.js` | **K toggles kiosk** on a report with pages (document level, any focus). `drishti_zoom.js`: Z zoom, Shift+Z full screen. `drishti_tables.js`: Alt+Shift+X clears filters. `drishti_view.js`: F1–F10 and Alt+Shift+digits. |
 
 ### 5.3 Principles
 
@@ -6356,7 +6356,7 @@ history queries ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#2-h
 | The pivot screen | `drishti_pivot.js` | not offered: it charts a selection itself (`G`) | | |
 | Search results and pick lists | `terminal/search.html` + `drishti_tables.js` | `drishti_tables.js` | the shown rows' raw values (`data-chart-rows`) | `/api/pivot/search/{kind}` when the pack says `pivot:` |
 | History | `terminal/history.html` + `drishti_history-page.js` (`data-plain`) | `drishti_history-page.js` (beside **Export**) | `/export/history/{kind}/{id}.json?{range}` | the whole range (≤ 366 days, in the browser) |
-| BI table, matrix, "rows behind", a chart visual shown as a table | `drishti_bi-grids.js`, `drishti_bi-matrix.js`, `drishti_bi-report.js` | the visual's action bar | the visual's answer | no |
+| BI table, matrix, "rows behind", a chart visual shown as a table | `drishti_rupaka-grids.js`, `drishti_rupaka-matrix.js`, `drishti_rupaka-report.js` | the visual's action bar | the visual's answer | no |
 | Other tables (admin lists, a chart panel's Data table) | `drishti_tables.js` | `drishti_tables.js` | the cells' text (`drishti_colfilter.js` value parser) | no |
 
 A table with `data-no-chart` (a Sutra's `chart: false`, a form laid out as a table, `data-plain` tables other than history) has no icon.
@@ -6529,7 +6529,7 @@ cube shape of `drishti_pivot-engine.js`, laid out from a `/api/pivot/query` answ
 | `records` (a Sutra table, ladder or drill level whose Sutra says `pivot:`) | the panel's records (`GET /api/pivot/records/{kind}/{id}/{panel}`), cut to the rows the table shows | every record, up to `drishti.pivot.max-records` (50,000) | `drishti_tables.js`, from the panel's `data-panel`, the view's `data-kind`/`data-id` and the table's filter state |
 | `search` (search results, pick lists) | the shown rows' raw values (`data-chart-rows` written by `search.html`) | `POST /api/pivot/search/{kind}` with `{q, rows: [x], columns: [split], values, filters}`, when the kind's pack says `pivot:` | `drishti_tables.js` |
 | `history` | the days on the page, from the `.json` export | the whole range from the `.json` export (`max-days` ≤ 366) | `drishti_history-page.js` |
-| `bi` | the visual's last answer (`columns` with `type` and `masked`, `rows`) | none | `drishti_bi-report.js`, in the visual's action bar |
+| `bi` | the visual's last answer (`columns` with `type` and `masked`, `rows`) | none | `drishti_rupaka-report.js`, in the visual's action bar |
 | `dom` | the cells' text through `drishti_colfilter.js`'s classifier and `drishti_tables.js`'s value parser (`1.5m` → 1,500,000) | none | `drishti_tables.js` for any other table |
 
 #### 5.8.5 What the component does with them
@@ -6647,7 +6647,7 @@ hides them.
 |---|---|---|
 | A focused table enhanced by `drishti_tables.js` (panels, search results, pick lists, admin lists) | **K** (either case) | the table's keydown handles arrows, PgUp/PgDn, Home/End and Enter only; Alt+Shift+X is the root's; Z is `drishti_zoom.js` on the panel |
 | The history page | **Shift+K** | `drishti_history-page.js` binds lowercase `k` to *previous day* (with `j`); `K` (Shift) is unbound; the key line and the `?` card list it |
-| A BI report, focus inside a table or matrix visual | **K** | `drishti_bi-report-board.js` binds K (either case) at document level to **kiosk** when the report has pages. The visual's handler runs first (bubbling), opens the chart and calls `preventDefault()`; the kiosk handler returns when `e.defaultPrevented`. K elsewhere on the report still toggles kiosk |
+| A BI report, focus inside a table or matrix visual | **K** | `drishti_rupaka-report-board.js` binds K (either case) at document level to **kiosk** when the report has pages. The visual's handler runs first (bubbling), opens the chart and calls `preventDefault()`; the kiosk handler returns when `e.defaultPrevented`. K elsewhere on the report still toggles kiosk |
 | The pivot screen | none | it charts a selection itself (`G`); R, C, V, F are its zone keys |
 | While typing in a field | none | ignored, as every key handler here does |
 
@@ -6757,7 +6757,7 @@ The wiring is in the console. The dialog has no Save, Promote or Open in BI butt
 | `drishti_tables.js` | the chart button in every enhanced table's heading, `K` on the focused table, and `chartKit()`: ECharts, `drishti_pivot-engine.js` (the pivot engine's client), the chart engine, the adapters, the dialog and the stylesheet loaded at the first use | +70 |
 | `drishti_history-page.js`, `terminal/history.html` | **K Chart** in the key bar, `Shift`+`K`, the key line and the `?` card; `core/history_rows.chart_data` writes the days' raw values in `data-hx-chart-rows` | |
 | `terminal/search.html`, `routes/terminal_routes.py` | `search_chart_rows`: the shown rows' raw values in `data-chart-rows`, each `<tr data-i>` so the table's filters and sort map back to them | |
-| `drishti_bi-report.js`, `drishti_bi-report-board.js` | a **Chart** button (`data-act="chart"`) on table and matrix visuals and on any visual shown as a table or as its rows; `K` on the focused visual with `preventDefault`, and the kiosk's `K` stands aside when `defaultPrevented` | |
+| `drishti_rupaka-report.js`, `drishti_rupaka-report-board.js` | a **Chart** button (`data-act="chart"`) on table and matrix visuals and on any visual shown as a table or as its rows; `K` on the focused visual with `preventDefault`, and the kiosk's `K` stands aside when `defaultPrevented` | |
 | `drishti_charts.js` | exports `tokens`, `palette`, `compact` and `axis` on `window.Drishti.charts` | |
 
 What the wiring does:
@@ -7354,7 +7354,7 @@ A DAX author's first map of Rachana. There is no DAX engine: one grammar. `drish
 | `CROSSFILTER(a, b, ONEWAY)` | `via = 'name', filter = 'one_way'` (`'both'` for BOTH) |
 | `SUMX(VALUES(t[C]), m)` and `AVERAGEX`/`MINX`/`MAXX` | `sum_by(m, by = [t.C])`, `avg_by`, `min_by`, `max_by`: the row-to-filter context transition, with its grain written |
 | `SELECTEDMEASURE()` in a calculation item | `SELECTED` |
-| a calculated table | a virtual table with `from: { model: ..., query }`; see [Tables](bi/TABLES_AND_MODELS.md) |
+| a calculated table | a virtual table with `from: { model: ..., query }`; see [Tables](rupaka/TABLES_AND_MODELS.md) |
 
 Not converted, and named when met: DAX's `VAR`/`RETURN`, `RANKX`, `SWITCH`, `FILTER` over a whole table, `SUMX` over a table without `VALUES`. Write those by hand from the patterns above.
 

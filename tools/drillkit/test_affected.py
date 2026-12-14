@@ -64,7 +64,7 @@ def test_a_java_test_stays_in_its_module():
 
 
 def test_a_console_test_runs_alone_and_docs_run_the_docs_tests():
-    assert affected.classify(["drishti-console/tests/test_bi_browser.py"]).console == {"drishti-console/tests/test_bi_browser.py"}
+    assert affected.classify(["drishti-console/tests/test_rupaka_browser.py"]).console == {"drishti-console/tests/test_rupaka_browser.py"}
     plan = affected.classify(["docs/admin/BENCHMARK.md"])
     assert plan.console and all("test_docs" in c or "test_help" in c or "test_tools_guide" in c for c in plan.console)
     assert not plan.modules and not plan.everything
@@ -77,7 +77,7 @@ def test_a_tool_runs_its_tests_and_one_no_test_names_runs_them_all():
 
 
 def test_commands_build_before_the_console():
-    plan = affected.Plan(modules={"compute/drishti-rachana"}, console={"drishti-console/tests/test_bi_browser.py"})
+    plan = affected.Plan(modules={"compute/drishti-rachana"}, console={"drishti-console/tests/test_rupaka_browser.py"})
     cmds = affected.commands(plan)
     assert [c[0] for c in cmds] == ["maven", "console"]
     assert any("compute/drishti-rachana" in a for a in cmds[0][1]) and any(a.startswith("-Dtest=") and "DocumentedSutrasTest" in a for a in cmds[0][1])

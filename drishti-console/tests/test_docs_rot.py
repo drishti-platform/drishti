@@ -376,7 +376,7 @@ ENV_EXAMPLES = {"DRISHTI_PG_PASSWORD", "DRISHTI_CI_TOKEN", "DRISHTI_CONSOLE__SEC
                 "DRISHTI_CONSOLE",   # tutorial 10: a shell variable holding the console's address, beside DRISHTI_SERVER
                 "DRISHTI_FIGURES_OUT", "DRISHTI_FIGURES_BASELINE",   # read only by tests/test_var_family_figures_browser.py (Drishti Elements' docs/DESIGN.md 12.2)
                 "DRISHTI_SWEEP_ROLE", "DRISHTI_SWEEP_BASE"}   # read only by tests/test_command_sweep_browser.py (TEST_HARNESS.md 3.27)
-# Dotted words that look like console keys and are not: a report's YAML path quoted in an error message (bi/REPORTS.md).
+# Dotted words that look like console keys and are not: a report's YAML path quoted in an error message (rupaka/REPORTS.md).
 NOT_SETTINGS = {"layouts.phone.desk.order"}
 
 

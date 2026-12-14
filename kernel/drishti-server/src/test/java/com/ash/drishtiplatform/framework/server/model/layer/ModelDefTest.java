@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The data model of the table layer ({@code rachana: 3}, bi/TABLES_AND_MODELS.md): parsing and Check, one case per row of the problem table (section
+ * The data model of the table layer ({@code rachana: 3}, rupaka/TABLES_AND_MODELS.md): parsing and Check, one case per row of the problem table (section
  * 2.11), the security safeguard, flattening and contracts, over tables and a model written as the layer writes them.
  */
 @Tag("kernel")

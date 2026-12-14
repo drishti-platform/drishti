@@ -11,9 +11,9 @@ jsonschema>=4.21      # the data contracts' schema checks (tools/contracts.py an
 # CPython. Not needed to run the console (Calc's Python runs in the browser), so not in requirements.txt.
 -r requirements.txt
 # the compute pool's libraries at the versions config/compute/locks/python.lock pins: the browser tests run the server's pool `python` on
-# this interpreter, which refuses every run while one of them differs (test_bi_notebook.py checks the two agree)
+# this interpreter, which refuses every run while one of them differs (test_rupaka_notebook.py checks the two agree)
 numpy==2.5.3
-pandas==3.0.6     # tests that run the compute pool's engine or a promoted draft in-process (test_transform_editor.py, test_bi_notebook.py)
+pandas==3.0.6     # tests that run the compute pool's engine or a promoted draft in-process (test_transform_editor.py, test_rupaka_notebook.py)
 scipy==1.18.1
 # Test-only: tests/test_live_tabs_browser.py drives Chromium (many live tabs, UX-01). Skipped unless the browser is there
 # too: `python -m playwright install chromium`.

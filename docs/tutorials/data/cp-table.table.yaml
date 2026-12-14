@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The tables tutorial: a table made by a Python Transform (docs/guides/bi/TABLES_AND_MODELS.md, 11.4). Its inputs are model queries on cp-risk, asked as the reader, so the
+# The tables tutorial: a table made by a Python Transform (docs/guides/rupaka/TABLES_AND_MODELS.md, 11.4). Its inputs are model queries on cp-risk, asked as the reader, so the
 # Transform only ever sees the reader's rows and masks; its answer is kept per reader. One row per counterparty.
 rachana: 3
 table: bi.cp_table

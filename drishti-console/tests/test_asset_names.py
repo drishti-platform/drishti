@@ -123,7 +123,7 @@ def test_an_old_name_is_served_the_prefixed_file_for_the_published_renderer(tmp_
 
 # -- the rewriter itself: what it changes, and that a second run changes nothing ----------------------------------------------------
 def test_the_rewriter_renames_paths_and_bare_names_and_is_idempotent():
-    files = {"js/bi-runs-tab.js": "js/drishti_bi-runs-tab.js", "js/about.js": "js/drishti_about.js",
+    files = {"js/bi-runs-tab.js": "js/drishti_rupaka-runs-tab.js", "js/about.js": "js/drishti_about.js",
              "img/guide/studio.png": "img/guide/drishti_studio.png", "js/build/about.js": "js/build/drishti_about.js"}
     tracked = [sc.STATIC + "/" + p for p in files] + ["drishti-console/web/embed/about.js"]
     text = ('<script src="/static/js/bi-runs-tab.js?v=1"></script> ![s](../../drishti-console/web/static/img/guide/studio.png)\n'
@@ -131,7 +131,7 @@ def test_the_rewriter_renames_paths_and_bare_names_and_is_idempotent():
             'see `bi-runs-tab.js`, and render/1.2.0/m/about.js\n')
     refs = ap.FileRefs(files, tracked)
     once = refs.rewrite("docs/x.md", text, ap.Counter())
-    assert "/static/js/drishti_bi-runs-tab.js?v=1" in once and "img/guide/drishti_studio.png" in once and "`drishti_bi-runs-tab.js`" in once
+    assert "/static/js/drishti_rupaka-runs-tab.js?v=1" in once and "img/guide/drishti_studio.png" in once and "`drishti_rupaka-runs-tab.js`" in once
     assert '"js" / "drishti_about.js"' in once and 'WEB / "embed" / "about.js"' in once and "m/about.js" in once
     assert r"build/drishti_about\.js" in once
     assert ap.FileRefs(files, tracked).rewrite("docs/x.md", once, ap.Counter()) == once
@@ -140,7 +140,7 @@ def test_the_rewriter_renames_paths_and_bare_names_and_is_idempotent():
     own = ap.FileRefs(files, tracked).rewrite(sc.STATIC + "/js/x.js", js, ap.Counter())
     assert "\\/embed\\/v1\\/js\\/about\\.js" in own                         # the embed route's public name stays
     assert "/js\\/(?:drishti_)?about\\.js.*$/" in own                      # itself by either name: /static/js/drishti_x.js or /embed/v2/js/x.js
-    assert "'/favicon.ico'" in own and "'js/drishti_bi-runs-tab.js'" in own  # a root address is a route, not a static file
+    assert "'/favicon.ico'" in own and "'js/drishti_rupaka-runs-tab.js'" in own  # a root address is a route, not a static file
     assert ap.FileRefs(files, tracked).rewrite(sc.STATIC + "/js/x.js", own, ap.Counter()) == own
 
 

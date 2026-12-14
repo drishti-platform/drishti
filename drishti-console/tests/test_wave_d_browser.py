@@ -43,9 +43,9 @@ import pytest  # noqa: E402
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
-import bi_report_stack  # noqa: E402
-from bi_report_helpers import open_report, settled, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, ROOT, api  # noqa: E402
+import rupaka_report_stack  # noqa: E402
+from rupaka_report_helpers import open_report, settled, sign_in  # noqa: E402
+from rupaka_report_stack import CONSOLE_URL, ROOT, api  # noqa: E402
 from dist_stack import GROUP, HOOK_SECRET, REPORT, mail_stack  # noqa: E402
 from fake_smtp import FakeSmtp  # noqa: E402
 

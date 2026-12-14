@@ -43,8 +43,8 @@ For everyone: sign in, find anything, share it, see an entity over time. Begin h
 ### BI and analysis
 
 The pivot engine, tables and models, reports and dashboards, the Notebook and Python and the computed groupings are in the
-[BI guide](../guides/bi/NOTEBOOK_AND_PYTHON.md), each part with its tutorial: [pivot](../guides/bi/PIVOT.md#tutorial-pivot-functions-and-explain), [tables and models](../guides/bi/TABLES_AND_MODELS.md#tutorial-virtual-tables-and-models),
-[reports](../guides/bi/REPORTS.md#tutorial-your-first-bi-report), [the Notebook](../guides/bi/NOTEBOOK_AND_PYTHON.md#tutorial-the-notebook-and-python) and [groupings](../guides/bi/GROUPINGS_AND_ANALYTICS.md#tutorial-groupings-and-analytics-computed).
+[BI guide](../guides/rupaka/NOTEBOOK_AND_PYTHON.md), each part with its tutorial: [pivot](../guides/rupaka/PIVOT.md#tutorial-pivot-functions-and-explain), [tables and models](../guides/rupaka/TABLES_AND_MODELS.md#tutorial-virtual-tables-and-models),
+[reports](../guides/rupaka/REPORTS.md#tutorial-your-first-bi-report), [the Notebook](../guides/rupaka/NOTEBOOK_AND_PYTHON.md#tutorial-the-notebook-and-python) and [groupings](../guides/rupaka/GROUPINGS_AND_ANALYTICS.md#tutorial-groupings-and-analytics-computed).
 
 | # | Tutorial | You will | Status |
 |---|---|---|---|

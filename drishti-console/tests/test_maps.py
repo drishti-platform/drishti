@@ -162,16 +162,16 @@ def test_the_workbench_offers_the_map_and_seeds_it_from_the_field_that_names_a_c
 
 def test_the_bi_map_has_level_and_drill_in_the_format_pane_and_the_scripts_load_the_map_helper_first():
     # 2.4.0: the Format pane is generated from the format schemas; the map's level and drill carry the hooks the schema names
-    schema = yaml.safe_load((CONSOLE.parent / "capabilities/drishti-cap-analytics-items" / "src" / "main" / "resources" / "bi" / "report" / "format" / "other-chart.yaml").read_text(encoding="utf-8"))
+    schema = yaml.safe_load((CONSOLE.parent / "capabilities/drishti-cap-analytics-items" / "src" / "main" / "resources" / "rupaka" / "report" / "format" / "other-chart.yaml").read_text(encoding="utf-8"))
     props = schema["properties"]
     assert "map" in schema["x-types"]
     assert props["level"]["x-hook"] == "format-level" and props["level"]["type"] == "string" and props["level"]["x-types"] == ["map"]
     assert props["drill"]["x-hook"] == "format-drill" and props["drill"]["type"] == "boolean" and props["drill"]["x-types"] == ["map"]
-    pane = (RA.asset("drishti_bi-format-pane.js")).read_text(encoding="utf-8")
+    pane = (RA.asset("drishti_rupaka-format-pane.js")).read_text(encoding="utf-8")
     assert "prop['x-hook'] ? prop['x-hook']" in pane and "hook: hook" in pane, "the pane gives each control (a Form field's hook: data-<hook>) the data attribute its x-hook names"
-    for page in ("bi/report.html", "bi/design.html"):           # a board is a report page since 2.4.0 (no bi/board.html); BI's maps are drishti-maps' and its charts drishti-chart-report's (Elements 4 libraries)
+    for page in ("rupaka/report.html", "rupaka/design.html"):           # a board is a report page since 2.4.0 (no bi/board.html); BI's maps are drishti-maps' and its charts drishti-chart-report's (Elements 4 libraries)
         text = (RA.overlay("templates") / page).read_text(encoding="utf-8")
-        assert "drishti_geomap.js" not in text and text.index("drishti_maps.js") < text.index("drishti_chart_report.js") < text.index("drishti_bi-visuals.js"), page
+        assert "drishti_geomap.js" not in text and text.index("drishti_maps.js") < text.index("drishti_chart_report.js") < text.index("drishti_rupaka-visuals.js"), page
     base = (CONSOLE / "web" / "templates" / "base.html").read_text(encoding="utf-8")
     assert base.index("drishti-maps/drishti_maps.js") < base.index("{% block scripts %}"), "every page has the maps library (its geo helper) before the page's own scripts"
     for page in ("terminal/view.html", "build/design.html", "build/shared.html"):               # the Sutra panels' maps: the geo helper the base page loads, before the panel charts

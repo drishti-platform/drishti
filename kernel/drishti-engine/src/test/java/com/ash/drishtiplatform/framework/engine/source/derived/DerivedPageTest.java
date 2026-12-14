@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The derived kinds' groupings and analytics features (docs/guides/bi/README.md Part III): a member in several groups
+ * The derived kinds' groupings and analytics features (docs/guides/rupaka/README.md Part III): a member in several groups
  * (also-group-by), a page over everything (unlisted), the median, fields worked out over the page (then), sorted lists and the
  * group's own tree.
  */

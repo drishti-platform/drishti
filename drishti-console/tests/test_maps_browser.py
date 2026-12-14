@@ -93,9 +93,9 @@ def stack(tmp_path_factory):
     wb_live._prepare_work(work)                                         # the shared stack's set-up: config linked in, modules/ and lib/ beside it
     for kind in ("datasets", "reports"):
         (work / "config" / "rupaka" / kind).mkdir(parents=True, exist_ok=True)
-    from bi_samples import copy_samples
+    from rupaka_samples import copy_samples
     copy_samples(work / "config/rupaka", ["world-economics"])               # the model and the dataset it reads
-    from bi_samples import SAMPLES
+    from rupaka_samples import SAMPLES
     report = SAMPLES / "reports" / "world-economics.report.yaml"
     if not (work / "config/rupaka/reports" / report.name).exists():     # the stack's config links the committed folder: the report is already there
         shutil.copy(report, work / "config/rupaka/reports")

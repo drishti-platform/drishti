@@ -15,7 +15,7 @@
 """Build › Tables & models, console lane (docs/architecture/THIN_CONSOLE_DESIGN.md): the page is a shell with its scripts and needs the bi power; the
 editor API is passed on as the person, its paths an allow-list; the Python run's chip follows the under-construction registry; the menu and
 the BI rail link to it; nothing per person is kept in the console. The browser side is tests/test_editors_browser.py."""
-from bi_backend import BiBackend
+from rupaka_backend import BiBackend
 from conftest import CONSOLE
 from core import under_construction
 from core.app import create_app

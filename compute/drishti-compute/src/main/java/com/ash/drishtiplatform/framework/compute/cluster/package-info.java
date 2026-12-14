@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 /**
- * Python compute across the cluster's nodes (docs/guides/bi/README.md section 7.6): the other nodes serving a pool as
+ * Python compute across the cluster's nodes (docs/guides/rupaka/README.md section 7.6): the other nodes serving a pool as
  * fan-out sees them ({@link com.ash.drishtiplatform.framework.compute.cluster.PeerTransport}) and one request split into chunks run on every worker there is
  * ({@link com.ash.drishtiplatform.framework.compute.cluster.FanOut}).
  */

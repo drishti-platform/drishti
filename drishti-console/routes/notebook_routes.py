@@ -36,7 +36,7 @@ from core.csrf import json_body
 from core.notebook import (NotebookError, Extract, Limits, check_extracts, check_fields, dsql_answer, dsql_request, from_arrow, from_json, model_ref,
                            parse_notebook, model_of, mq_rows, promote_python, promote_transform)
 from core.promote_report import add_to_report, sql_to_slice, visual_for
-from routes.bi_routes import QUERY_WAIT_SECONDS, _page
+from routes.rupaka_routes import QUERY_WAIT_SECONDS, _page
 from routes.common import ident
 from routes.python_routes import RUN_WAIT_SECONDS, problem
 
@@ -103,7 +103,7 @@ async def extract_for(request: Request, spec: dict, max_rows: int | None = None)
 async def page(request: Request):
     limits = _limits(request)
     py = await _python(request)
-    return _page(request, "bi/notebook.html", "notebook", limits=limits, may_python="bi-author" in _powers(request), python_runs=bool(py.get("runs")),
+    return _page(request, "rupaka/notebook.html", "notebook", limits=limits, may_python="bi-author" in _powers(request), python_runs=bool(py.get("runs")),
                  python_why=py.get("why") or "")
 
 

@@ -76,7 +76,7 @@ menus:
     gather: [bi, build]
   # The modules' own menus (Blotter, Positions, Risk, Counterparties, Markets, Economies, Companies ...) are not here: each lives in
   # its module's manifest (console.menus: modules/<id>/module.yaml), drawn while the module is in the distribution and on.
-  # The BI menu is also the BI rail (bi/shell.html), in this order; rail: false keeps an item to the top bar's menu; also: the rail's
+  # The BI menu is also the BI rail (rupaka/shell.html), in this order; rail: false keeps an item to the top bar's menu; also: the rail's
   # links to items listed in other menus (the Pivot, the Build home).
   - id: bi
     label: BI

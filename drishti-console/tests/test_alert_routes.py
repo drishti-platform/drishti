@@ -194,7 +194,7 @@ def test_the_reports_menu_and_the_view_page_lead_to_alerts(client):
     top = client.get("/reports").text
     assert 'href="/alerts#measure"' in top and "My alerts" in top and 'href="/alerts/all"' in top
     assert "/alerts/new?source=field" in (client.get("/static/js/drishti_history.js").text.replace(" ", "") .replace("'", "")) or "alerts/new?source=field" in client.get("/static/js/drishti_history.js").text
-    assert "Alert me about this visual" in client.get("/static/js/drishti_bi-report.js").text
+    assert "Alert me about this visual" in client.get("/static/js/drishti_rupaka-report.js").text
 
 
 def test_the_alerts_raised_are_acknowledged_snoozed_resolved_and_a_platform_one_assigned(client, backend):

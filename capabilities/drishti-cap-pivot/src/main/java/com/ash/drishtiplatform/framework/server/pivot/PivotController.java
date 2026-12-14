@@ -55,7 +55,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The pivot engine's API, {@code /api/v1/pivot} (bi/PIVOT.md, API_REFERENCE.md "Pivot"): sources and their catalogues, a view's answer, the
+ * The pivot engine's API, {@code /api/v1/pivot} (rupaka/PIVOT.md, API_REFERENCE.md "Pivot"): sources and their catalogues, a view's answer, the
  * scan estimate, a node opened lazily, two dates compared, a cell by reference, a cell's member rows, provenance, saved and shared views,
  * and exports (xlsx with outline and formulas only where a measure adds up, CSV, Arrow, the definition as YAML). Every figure comes from the
  * analytics engine ({@code engine-analytics}); entitlements and masks apply before aggregation (the providers read only what the person may see). Every
@@ -272,7 +272,7 @@ public class PivotController implements PivotSessions {
     }
 
     /**
-     * A pivot of rows the caller already holds and may see (a chart of a table's shown rows: bi/TABLES_AND_MODELS.md, Rows held in memory):
+     * A pivot of rows the caller already holds and may see (a chart of a table's shown rows: rupaka/TABLES_AND_MODELS.md, Rows held in memory):
      * {@code {fields: [{name, type}], rows: [[...]], view}} ({@link com.ash.drishtiplatform.engines.analytics.rows.InlinePivot}, at most
      * {@link com.ash.drishtiplatform.engines.analytics.rows.InlinePivot#MAX_ROWS} rows), aggregated here by the engine's own functions so the browser never
      * adds up a figure. The rows come from the caller, so nothing is read and no mask is needed beyond the ones they already carry.

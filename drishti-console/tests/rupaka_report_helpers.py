@@ -1,0 +1,134 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+"""Helpers the Rupaka phase 3 browser tests share (tests/test_rupaka_reports_browser.py, tests/test_rupaka_reports_cross_browser.py, the documentation pictures): signing in,
+reading what a chart really drew (ECharts instances, not pixels), clicking a mark by its coordinates, and the policy-violation listener."""
+import re
+
+import rupaka_report_stack  # the console the stack started (rupaka_report_stack.CONSOLE_URL: the lane's, or an own stack's)
+from rupaka_report_stack import PASSWORD
+
+VIOLATIONS = "window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI + ' at ' + e.sourceFile + ':' + e.lineNumber + ' ' + (e.sample || '')));"
+
+CHART = """(vis) => {
+  const el = document.querySelector('[data-visual="' + vis + '"] .bi-chart');
+  if (!el) return null;
+  const c = echarts.getInstanceByDom(el), o = c.getOption();
+  const cat = (o.xAxis && o.xAxis[0] && o.xAxis[0].type === 'category') ? o.xAxis[0].data : (o.yAxis && o.yAxis[0] && o.yAxis[0].type === 'category') ? o.yAxis[0].data : null;
+  return { categories: cat, series: o.series.map(s => ({ name: s.name, type: s.type, values: (s.data || []).map(d => d && typeof d === 'object' && 'value' in d ? d.value : d), opacity: (s.data || []).map(d => d && d.itemStyle ? d.itemStyle.opacity : null) })) };
+}"""
+
+MARK = """([vis, category]) => {
+  const el = document.querySelector('[data-visual="' + vis + '"] .bi-chart');
+  const c = echarts.getInstanceByDom(el), o = c.getOption();
+  const horizontal = o.yAxis[0].type === 'category';
+  const cats = horizontal ? o.yAxis[0].data : o.xAxis[0].data;
+  const i = cats.indexOf(category);
+  if (i < 0) return null;
+  const lay = c.getModel().getSeriesByIndex(0).getData().getItemLayout(i);          // the first series' bar, in the chart's own pixels
+  const r = el.getBoundingClientRect();
+  return { x: r.left + lay.x + lay.width / 2, y: r.top + lay.y + lay.height / 2 };
+}"""
+
+
+def sign_in(browser, user, next_path="/bi/catalogue", **ctx):
+    context = browser.new_context(**{"viewport": {"width": 1600, "height": 900}, **ctx})
+    context.add_init_script(VIOLATIONS)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(rupaka_report_stack.CONSOLE_URL + "/login?next=" + next_path)
+    page.fill("#lu", user)
+    page.fill("#lp", PASSWORD)
+    page.click("button[type=submit]")
+    want = next_path.split("?")[0]
+    page.wait_for_url(lambda url: url.split("?")[0].endswith(want))     # the catalogue adds its tab and sort to the address (?kind=reports&sort=use)
+    page.errors = errors
+    return page
+
+
+def code_text(page, selector):
+    """The text of a <textarea data-di-code> that drishti-inputs made a CodeEditor (the textarea is hidden; its value is the editor's)."""
+    page.wait_for_function("s => !!(document.querySelector(s) || {}).drishtiCode", arg=selector, timeout=15000)
+    return page.evaluate("s => document.querySelector(s).value", selector)
+
+
+def type_code(page, selector, text):
+    """Replaces the text of a CodeEditor-made <textarea data-di-code> as a person does: into the editor, select all, then the new text
+    typed in (one insertion, so the editor's own indenting does not change the YAML)."""
+    page.wait_for_function("s => !!(document.querySelector(s) || {}).drishtiCode", arg=selector, timeout=15000)
+    page.evaluate("s => document.querySelector(s).focus()", selector)          # the element's focus() reaches its editor
+    page.keyboard.press("ControlOrMeta+a")
+    page.keyboard.insert_text(text)
+    assert code_text(page, selector) == text
+
+
+def pick_in_dropdown_slicer(page, vis, value):
+    """Picks one value in a dropdown slicer as a person does: the slicer is drishti-inputs' MultiSelect over its checkboxes (they stay,
+    hidden, as the slicer's state), so its box opens the list and the value's option is clicked."""
+    box = page.locator(f'[data-visual="{vis}"] .di-ms-control')
+    box.click()
+    page.locator(".di-ms-pop .di-option").filter(has=page.locator(".di-option-label", has_text=re.compile("^" + re.escape(value) + "$"))).click()
+    page.keyboard.press("Escape")
+    assert page.locator(f'[data-visual="{vis}"] [data-slicer-value="{value}"]').is_checked()
+
+
+def open_report(page, report_id, path=""):
+    page.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/r/{report_id}{path}")
+    page.wait_for_selector("[data-ready=yes]", timeout=30000)
+
+
+def settled(page, timeout=30000):
+    """Every visual has answered (no frame is busy) and has its line of rows and milliseconds, or its error."""
+    page.wait_for_function("() => !document.querySelector('.bi-vis-busy') && document.querySelectorAll('.bi-vis').length > 0 && "
+                           "[...document.querySelectorAll('.bi-vis:not(.bi-vis-text):not(.bi-vis-button):not(.bi-vis-image):not(.bi-vis-entity-view)')].every(v => v.querySelector('.bi-vis-ms') || v.classList.contains('bi-vis-failed'))",
+                           timeout=timeout)
+
+
+def chart(page, vis):
+    return page.evaluate(CHART, vis)
+
+
+def click_mark(page, vis, category):
+    page.locator(f'[data-visual="{vis}"] .bi-chart').scroll_into_view_if_needed()
+    p = page.evaluate(MARK, [vis, category])
+    assert p, f"no mark {category} in {vis}"
+    page.mouse.click(p["x"], p["y"])
+
+
+def clean(page):
+    violations = page.evaluate("window.__csp")
+    assert violations == [], f"a policy violation: {violations}"
+    assert page.errors == [], page.errors
+
+
+def card_value(page, vis):
+    return int(float(page.locator(f'[data-visual="{vis}"] .bi-card-value').get_attribute("data-value")))
+
+
+GRID_ROWS = """(vis) => {
+  const root = document.querySelector('[data-visual="' + vis + '"]');
+  if (!root) { return null; }
+  const host = [root].concat(Array.from(root.querySelectorAll('*'))).find((e) => e.__grid && e.__grid.grid);
+  if (!host) { return null; }
+  const m = host.__grid.grid.model, cols = m.shownColumns().length, out = [];
+  for (let r = 0; r < m.rowCount(); r++) { const row = []; for (let c = 0; c < cols; c++) { row.push(m.cellText(r, c)); } out.push(row); }
+  return out;
+}"""
+
+
+def grid_rows(page, vis):
+    """A table visual's rows as its grid shows them (drishti-grid: every row, drawn or scrolled away), each a list of cell texts."""
+    page.wait_for_function("(v) => (" + GRID_ROWS + ")(v) !== null", arg=vis)
+    return page.evaluate(GRID_ROWS, vis)

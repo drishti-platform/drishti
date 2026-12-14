@@ -162,6 +162,6 @@ validation:
   - SIC
   per: snapshot
 notes:
-- 'Computed when asked by the derived connector us-equities-groupings from every us-company (which retired the stored page): docs/guides/bi/README.md
+- 'Computed when asked by the derived connector us-equities-groupings from every us-company (which retired the stored page): docs/guides/rupaka/README.md
   (its Part II). Totals add the USD reporters only.'
 review: []

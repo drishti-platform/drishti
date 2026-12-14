@@ -15,7 +15,7 @@
 """Vega-Lite translated by drishti-chart-vega (the product owner's decision O1): the two shipped specifications (the python-desk-risk report's
 vega-lite visual and what the pnl-vega Python item returns) translate whole and draw what Vega drew (the chart's data and encodings, read
 from drishti-chart's built option in Node), and an unsupported feature is refused in words with the alternative. Starts Node, so it runs in
-the console's lane (the guard against the Vega library is a quick file check: test_bi_wave_c.py)."""
+the console's lane (the guard against the Vega library is a quick file check: test_rupaka_wave_c.py)."""
 import json
 import shutil
 import subprocess

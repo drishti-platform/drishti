@@ -45,7 +45,7 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
                            " return ps.length > 0 && [...ps].every(p => { const b = p.querySelector('.dv-panel-b'); return b && b.children.length > 0 && ((b.innerText || '').trim().length > 0 || b.querySelector('svg,canvas,img')); }); })()"}),
     "pivot": ("/pivot", {}),
     # a shipped report on the stock economies (the drawn signal: the page is quiet)
-    "bi-report": ("/bi/r/file:report:world-economics", {"tolerance": 0.01}),
+    "rupaka-report": ("/bi/r/file:report:world-economics", {"tolerance": 0.01}),
     "form": ("/forms", {}),
     "curves": (go("CRV"), {}),
     "fund": (go("FUND"), {}),
@@ -72,7 +72,7 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
 GROUPS: dict[str, tuple[str, ...]] = {    # five, each under 300 s (home and pages took 342 s and 391 s as one file each)
     "home": ("home",),
     "world": ("help", "elements-gallery", "elements-playground"),
-    "pages": ("pivot", "bi-report", "form"),
+    "pages": ("pivot", "rupaka-report", "form"),
     "data": ("curves", "fund", "useq"),
     "admin": ("admin-connectors", "admin-loads", "admin-upload", "admin-bindings", "admin-cluster-modules", "admin-modules",
               "admin-white-label"),
@@ -143,7 +143,7 @@ def run_group(group: str, stack, browser, request, tmp_path, only_width: int | N
     base, diffs = str(stack), Path(os.environ.get("DRISHTI_SNAPSHOT_DIFFS") or tmp_path / "snapshot-diffs")
     changed, faults, stats = [], [], {}
     only = [n for n in os.environ.get("DRISHTI_SNAPSHOT_ONLY", "").split(",") if n]   # some pages only (refreshing one golden)
-    pages = {n: KEY_SNAPSHOTS[n] for n in GROUPS[group] if (not only or n in only) and (n != "bi-report" or rupaka_assets.served())}
+    pages = {n: KEY_SNAPSHOTS[n] for n in GROUPS[group] if (not only or n in only) and (n != "rupaka-report" or rupaka_assets.served())}
     if not pages:
         pytest.skip(f"DRISHTI_SNAPSHOT_ONLY names no page of the {group} group")
     for width in ((only_width,) if only_width else (1366, 1920)):

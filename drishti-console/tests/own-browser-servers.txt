@@ -7,12 +7,12 @@ test_admin_artifacts_browser.py own: disables and uninstalls packs, connectors a
 test_admin_net_stack_browser.py own: a Drishti*net cluster of three servers, drain and undrain (NetStack)
 test_alerts_browser.py own: SMTP mail host fixed at start, alert tick 1 s, connector rescan 1 s, trades appended to the lake (AlertsStack)
 test_api_sweep_browser.py own: calls every API of the server, the administrators' writes among them (server-wide state the other files read; it restores nothing)
-test_arrow_bench_bi_browser.py own: the opt-in 50k-row Arrow benchmark, json-max-rows=100000 at start (OwnReportStack)
-test_bi_browser.py not yet converted (group 1, bi_stack): ann is a writer here and an analyst in the cast; the seeded workspace Rates Desk needs a unique name
-test_bi_gov_browser.py not yet converted (group 1, bi_gov_stack): ann is a writer here; workspace Rates Desk (unique name), 120-trade lake -> test-gov-trades
-test_bi_languages_browser.py not yet converted (group 5, w1 decide): DRISHTI_LAKE_ENABLED=false with file overrides of the packs' Delta connectors
-test_bi_live_browser.py own (group own-livestack, one server with test_wave_b): the demo ticker every 200 ms at start would tick for every file
-test_bi_wave_b_browser.py not yet converted (group 5, w1 decide): DRISHTI_LAKE_ENABLED=false with file overrides of the packs' Delta connectors
+test_arrow_bench_rupaka_browser.py own: the opt-in 50k-row Arrow benchmark, json-max-rows=100000 at start (OwnReportStack)
+test_rupaka_browser.py not yet converted (group 1, rupaka_stack): ann is a writer here and an analyst in the cast; the seeded workspace Rates Desk needs a unique name
+test_rupaka_gov_browser.py not yet converted (group 1, rupaka_gov_stack): ann is a writer here; workspace Rates Desk (unique name), 120-trade lake -> test-gov-trades
+test_rupaka_languages_browser.py not yet converted (group 5, w1 decide): DRISHTI_LAKE_ENABLED=false with file overrides of the packs' Delta connectors
+test_rupaka_live_browser.py own (group own-livestack, one server with test_wave_b): the demo ticker every 200 ms at start would tick for every file
+test_rupaka_wave_b_browser.py not yet converted (group 5, w1 decide): DRISHTI_LAKE_ENABLED=false with file overrides of the packs' Delta connectors
 test_blas_switch_browser.py own: switches OpenBLAS off and on live in its own engines folder
 test_boot_demo_off_browser.py own: proves a cold boot with the demo off and its log
 test_command_sweep_browser.py own: runs every command, the administrators' among them (server-wide state the other files read; it restores nothing)

@@ -43,7 +43,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Locked Python environments (docs/guides/bi/README.md section 5): one per lock, its id the sha256 of (interpreter version,
+ * Locked Python environments (docs/guides/rupaka/README.md section 5): one per lock, its id the sha256 of (interpreter version,
  * platform, lock text). Drishti NEVER installs a Python library (owner rule, 2026-11-23: an automatic install can corrupt an
  * environment): "building" an approved environment CHECKS that the configured interpreter ({@code drishti.python}, else
  * {@code drishti.python}) has every pin of the lock at its exact version, and records the check in a read-only manifest under

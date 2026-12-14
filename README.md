@@ -173,7 +173,7 @@ Details: [IDE_GUIDE.md](docs/guides/IDE_GUIDE.md).
 | find every setting | [CONFIGURATION.md](docs/admin/CONFIGURATION.md) |
 | use the console | [USER_GUIDE.md](docs/guides/USER_GUIDE.md), [tutorials](docs/tutorials/README.md) |
 | write a page as a Sutra (arguments, page chrome, groups, overlays, row actions) | [VIEWS_GUIDE.md](docs/guides/VIEWS_GUIDE.md) |
-| build reports and pivots | [BI guides](docs/guides/bi/README.md) |
+| build reports and pivots | [BI guides](docs/guides/rupaka/README.md) |
 | let people ask in words, give an agent a token, and how entity links open Drishti pages | [GENUI_GUIDE.md](docs/guides/GENUI_GUIDE.md) |
 | build a pack or a screen | [BUILD_GUIDE.md](docs/guides/BUILD_GUIDE.md) |
 | write a module (manifest, ids, conformance, who may use it) | [DEVELOPER_GUIDE.md section 1.6f](docs/guides/DEVELOPER_GUIDE.md#16f-authoring-a-module-ids-manifest-keys-who-may-use-it), [KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md) |

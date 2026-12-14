@@ -394,7 +394,7 @@ def _wait_server(proc: subprocess.Popen, port: int, work: Path) -> None:
     # that never answers fails rather than skipping every test of the file in silence. Ready is Spring's own readiness state, which turns
     # UP only after the start's last step (the distribution's modules installed and recorded in data/modules/registry.json): the web
     # layer answers seconds earlier, and a shared server fingerprinted then saw its own start's registry write as the file's (drill of
-    # 2026-11-16), and a page of a module still loading (EXP of banking) had no console part yet (as bi_stack.wait_ready).
+    # 2026-11-16), and a page of a module still loading (EXP of banking) had no console part yet (as rupaka_stack.wait_ready).
     deadline = time.monotonic() + 600
     while time.monotonic() < deadline:
         if proc.poll() is not None:

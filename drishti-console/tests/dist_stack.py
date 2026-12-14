@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The scratch stack for the distribution tests and pictures: tests/bi_report_stack.py (security on, the lane fixture report "Test trades overview" over a small file lake) with the
+"""The scratch stack for the distribution tests and pictures: tests/rupaka_report_stack.py (security on, the lane fixture report "Test trades overview" over a small file lake) with the
 sample table given row rules and a masked column, and the server pointed at a local fake SMTP (tests/fake_smtp.py), so each person sees different figures and no
 mail leaves the machine. Ports come from the environment (DRISHTI_RUPAKA_REPORT_SERVER_PORT, DRISHTI_RUPAKA_REPORT_CONSOLE_PORT; the work in this repository uses 18950 and 17950)."""
 from __future__ import annotations
@@ -23,10 +23,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-import bi_report_stack
-from bi_report_stack import CONSOLE_URL
+import rupaka_report_stack
+from rupaka_report_stack import CONSOLE_URL
 
-REPORT = "file:report:" + bi_report_stack.lane_profile.FIXTURE_REPORT
+REPORT = "file:report:" + rupaka_report_stack.lane_profile.FIXTURE_REPORT
 SECURITY = """
 rules:
   - { role: desk-head, where: "$.DESK in user.desks" }
@@ -34,7 +34,7 @@ rules:
 """
 
 
-class DistStack(bi_report_stack.OwnReportStack):
+class DistStack(rupaka_report_stack.OwnReportStack):
     """rita sees every desk and MTM, hana only DESK-FX, ann every desk but MTM is masked, wes writes (and may subscribe other people)."""
 
     def __init__(self, tmp, smtp_port: int):
@@ -43,7 +43,7 @@ class DistStack(bi_report_stack.OwnReportStack):
                             "--drishti.collab.email.from=drishti@desk.test", "--drishti.distribution.subscriptions.tick=1h"]
 
     def prepare(self, work):
-        ds = work / "config" / "tables" / "bi" / f"{bi_report_stack.lane_profile.FIXTURE_TABLE.split('.')[1]}.table.yaml"      # the rules live on the table the fixture model reads
+        ds = work / "config" / "tables" / "bi" / f"{rupaka_report_stack.lane_profile.FIXTURE_TABLE.split('.')[1]}.table.yaml"      # the rules live on the table the fixture model reads
         text = ds.read_text().replace('MTM:             { path: "$.MTM",', 'MTM:             { masked: true, path: "$.MTM",')
         assert "masked: true" in text, "the table's MTM column moved"
         ds.write_text(text + SECURITY)
@@ -89,8 +89,8 @@ def mail_stack(request, tmp_path_factory):
     from fake_smtp import FakeSmtp
 
     def make():
-        for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-            if bi_report_stack.listening(port):
+        for port in (rupaka_report_stack.SERVER_PORT, rupaka_report_stack.CONSOLE_PORT):
+            if rupaka_report_stack.listening(port):
                 pytest.skip(f"port {port} is in use: stop whatever listens there")
         smtp, receiver = FakeSmtp().start(), Receiver()
         s = DistStack(tmp_path_factory.mktemp("mail"), smtp.port)
@@ -111,8 +111,8 @@ def mail_stack(request, tmp_path_factory):
             receiver.server.shutdown()
 
     for s in wb_live.own_group_stack(request, GROUP, ("mail",), make):
-        bi_report_stack.SERVER = f"http://127.0.0.1:{bi_report_stack.SERVER_PORT}"          # this stack's, whatever another file pointed them at
-        bi_report_stack.CONSOLE_URL = f"http://127.0.0.1:{bi_report_stack.CONSOLE_PORT}"
+        rupaka_report_stack.SERVER = f"http://127.0.0.1:{rupaka_report_stack.SERVER_PORT}"          # this stack's, whatever another file pointed them at
+        rupaka_report_stack.CONSOLE_URL = f"http://127.0.0.1:{rupaka_report_stack.CONSOLE_PORT}"
         s.smtp.messages.clear()
         s.receiver.requests.clear()
         yield s

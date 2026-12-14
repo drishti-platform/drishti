@@ -194,7 +194,7 @@ You should see the view follow the id you type. Pinning the library version with
 ## Next steps
 
 - [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md): every attribute, property, method and event of the elements ([1.5](../guides/INTEGRATION_GUIDE.md#15-the-elements-one-by-one)), pinning a version and the integrity file ([1.10](../guides/INTEGRATION_GUIDE.md#110-versions-integrity-and-lifecycle)), the React, Vue and Angular samples ([1.7](../guides/INTEGRATION_GUIDE.md#17-react-angular-and-vue)), the cookbook and the Content-Security-Policy.
-- [The distribution guide](../guides/bi/DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): the reports a host application's users receive.
+- [The distribution guide](../guides/rupaka/DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): the reports a host application's users receive.
 - [Tutorial 17](17-data-out-with-arrow-flight.md): the same data to a program instead of a page.
 
 ## If something goes wrong

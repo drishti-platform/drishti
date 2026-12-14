@@ -33,10 +33,10 @@ import pytest
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
-import bi_report_stack  # noqa: E402
+import rupaka_report_stack  # noqa: E402
 from alerts_stack import REPORT, AlertsStack  # noqa: E402
-from bi_report_helpers import clean, open_report, settled, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL  # noqa: E402
+from rupaka_report_helpers import clean, open_report, settled, sign_in  # noqa: E402
+from rupaka_report_stack import CONSOLE_URL  # noqa: E402
 from fake_smtp import FakeSmtp  # noqa: E402
 import rupaka_assets as RA  # noqa: E402
 
@@ -52,8 +52,8 @@ def smtp():
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory, smtp):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
+    for port in (rupaka_report_stack.SERVER_PORT, rupaka_report_stack.CONSOLE_PORT):
+        if rupaka_report_stack.listening(port):
             pytest.skip(f"port {port} is in use: stop whatever listens there")
     s = AlertsStack(tmp_path_factory.mktemp("alerts"), smtp.port)
     try:

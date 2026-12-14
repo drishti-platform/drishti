@@ -105,7 +105,7 @@ The data of each benchmark is synthetic and made by the harness, the same every 
 **Status: the plan and the harness; to be measured.** Nothing in this section is measured yet; every cell below is filled by the run
 of 4.3, and the larger sizes of 4.4 are EXTRAPOLATED from those measured points, labelled so wherever they appear. The design is
 [ARCHITECTURE.md section 26.13](../architecture/ARCHITECTURE.md#2613-tests-that-prove-it); what it measures is
-[PIVOT_SCALE_AND_CUBES.md section 23](../guides/bi/PIVOT_SCALE_AND_CUBES.md#1-scale-sketches-rollups-progressive-answers-and-the-cluster).
+[PIVOT_SCALE_AND_CUBES.md section 23](../guides/rupaka/PIVOT_SCALE_AND_CUBES.md#1-scale-sketches-rollups-progressive-answers-and-the-cluster).
 
 ### 4.1 What is measured
 
@@ -203,7 +203,7 @@ SQL backend (ARCHITECTURE.md section 26) waits for measured common views over 5 
 
 **Measured**, one run, 2026-12-11, on the reference workstation of section 6.2 (12 cores / 24 threads, 61 GB; Java 21) with two other lanes
 running beside it (load average 3 to 5). The question: what does one server need to answer a pivot and a chart of it over 10 million
-trades, with the chart thinned on the server (`ChartAsk`, [PIVOT_SCALE_AND_CUBES.md section 7](../guides/bi/PIVOT_SCALE_AND_CUBES.md#7-large-answers-thinned-charts-partial-marks-and-a-fixed-order))?
+trades, with the chart thinned on the server (`ChartAsk`, [PIVOT_SCALE_AND_CUBES.md section 7](../guides/rupaka/PIVOT_SCALE_AND_CUBES.md#7-large-answers-thinned-charts-partial-marks-and-a-fixed-order))?
 
 **Data.** 10,000,000 rows of the synthetic `bench_trade` table of 4.2 (`trade_row` of `tools/bench/pivot_bench.py`, 40 columns, 1,260
 business dates, 250,000 counterparties), written as one zstd Parquet file of 882 MB in 288 s, outside any repository, deleted after the run.

@@ -278,19 +278,7 @@ files:
   - {path: 'docs/guides/USER_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/VIEWS_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/WORLD_DATA_GUIDE.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/CALC.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/DISTRIBUTION_AND_ALERTS.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/GOVERNANCE_AND_AI.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/GROUPINGS_AND_ANALYTICS.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/LIVE_REPORTS_AND_BOARDS.md', class: keep, lane: A}
   - {path: 'docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md', class: merge, lane: A}
-  - {path: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/PIVOT.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/PIVOT_SCALE_AND_CUBES.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/README.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/REPORTS.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/REPORT_FILE_FORMAT_STATEMENTS.md', class: keep, lane: A}
-  - {path: 'docs/guides/bi/TABLES_AND_MODELS.md', class: keep, lane: A}
   - {path: 'docs/guides/examples/README.md', class: keep, lane: A}
   - {path: 'docs/guides/examples/all-panels-showcase.md', class: merge, lane: A}
   - {path: 'docs/guides/examples/embed/README.md', class: merge, lane: A}
@@ -320,6 +308,18 @@ files:
   - {path: 'docs/guides/loads/load-us-equities.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-world-development.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-world-economy.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/CALC.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/DISTRIBUTION_AND_ALERTS.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/GOVERNANCE_AND_AI.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/GROUPINGS_AND_ANALYTICS.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/LIVE_REPORTS_AND_BOARDS.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/PIVOT.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/PIVOT_SCALE_AND_CUBES.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/README.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/REPORTS.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md', class: keep, lane: A}
+  - {path: 'docs/guides/rupaka/TABLES_AND_MODELS.md', class: keep, lane: A}
   - {path: 'docs/knowledge/README.md', class: keep, lane: A}
   - {path: 'docs/knowledge/data.md', class: keep, lane: A}
   - {path: 'docs/knowledge/world.md', class: keep, lane: A}

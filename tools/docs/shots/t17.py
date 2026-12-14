@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import os
 
-from _bi import bi, clean_items, quiet_inbox  # noqa: F401
+from _rupaka import bi, clean_items, quiet_inbox  # noqa: F401
 from _tut import ADMIN, ADMIN_PASSWORD, OUT, SERVER_ENV, call, elem_shot, go, login  # noqa: F401
 from shotlib import Ctx, register
 

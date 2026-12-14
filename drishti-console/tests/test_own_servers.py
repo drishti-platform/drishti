@@ -33,7 +33,7 @@ LIST = HERE / "own-browser-servers.txt"
 #: the stack classes that ARE the lane's common server
 COMMON = {"ReportStack"}
 #: the private stack modules: anything called ``Stack`` or ``*Stack`` from them is a server of the file's own
-PRIVATE_MODULES = {"bi_stack", "bi_live_stack", "bi_data_stack", "bi_gov_stack", "dist_stack", "alerts_stack", "embed_stack", "artifact_stack",
+PRIVATE_MODULES = {"rupaka_stack", "rupaka_live_stack", "bi_data_stack", "rupaka_gov_stack", "dist_stack", "alerts_stack", "embed_stack", "artifact_stack",
                    "news_stack", "net_stack", "S", "w1", "rs"}
 #: the call names that start a JVM inline
 INLINE = {"java_cmd"}
@@ -143,7 +143,7 @@ def test_every_file_with_a_server_of_its_own_is_listed_with_its_reason():
     ceiling, entries = listed()
     unlisted = sorted(set(found) - set(entries))
     assert not unlisted, ("these files start a server of their own; use the lane's common server (wb_live.lane_stack / live_console / "
-                          "bi_report_stack.ReportStack) and browser_harness.unique, or list the file in own-browser-servers.txt with the "
+                          "rupaka_report_stack.ReportStack) and browser_harness.unique, or list the file in own-browser-servers.txt with the "
                           "start-time setting that forces it:\n  " + "\n  ".join(f"{f}: {found[f][0]}" for f in unlisted))
     stale = sorted(set(entries) - set(found))
     assert not stale, "these listed files no longer start a server of their own: remove them from own-browser-servers.txt:\n  " + "\n  ".join(stale)
@@ -161,15 +161,15 @@ def test_the_scan_finds_each_way_to_start_a_server(tmp_path):
     cases = {
         "a.py": "def f(t):\n    yield from _stack(t, {'X': '1'})\n",
         "b.py": "def f(t):\n    yield from var_server(t, lake)\n",
-        "c.py": "import bi_live_stack as S\ndef f(t):\n    S.LiveStack(t).start()\n",
+        "c.py": "import rupaka_live_stack as S\ndef f(t):\n    S.LiveStack(t).start()\n",
         "d.py": "def f(t):\n    java_cmd('java', [])\n",
-        "e.py": "import bi_stack\ndef f(t):\n    bi_stack.Stack(t).start()\n",
+        "e.py": "import rupaka_stack\ndef f(t):\n    rupaka_stack.Stack(t).start()\n",
         "k.py": "def f(r, t):\n    yield from trade_grain_server(r, t)\n",
     }
     fine = {
         "f.py": "def f(t):\n    yield from _stack(t, {})\n",
         "g.py": "def f(t):\n    yield from var_server(t, lake, shared=True)\n",
-        "h.py": "import bi_report_stack\nclass Stack(bi_report_stack.ReportStack):\n    pass\ndef f(t):\n    Stack(t).start()\n    bi_report_stack.ReportStack(t).start()\n",
+        "h.py": "import rupaka_report_stack\nclass Stack(rupaka_report_stack.ReportStack):\n    pass\ndef f(t):\n    Stack(t).start()\n    rupaka_report_stack.ReportStack(t).start()\n",
         "i.py": "def f(t):\n    return lane_stack(t)\n",
     }
     for name, text in {**cases, **fine}.items():

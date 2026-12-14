@@ -17,7 +17,7 @@
 
     python tools/bench/perspective_retest.py [--rows 10000] [--seconds 8]
 
-Starts the scratch stack of ``drishti-console/tests/bi_report_stack.py`` (the built server jar, security on, a file lake of ``--rows`` trades a day; never more than 10,000
+Starts the scratch stack of ``drishti-console/tests/rupaka_report_stack.py`` (the built server jar, security on, a file lake of ``--rows`` trades a day; never more than 10,000
 locally), puts a report with one Perspective grid on it, and prints Markdown tables of: the Arrow answer (server time, bytes) and the time to a drawn grid; the browser's
 JS heap; Perspective applying updates to the loaded table at 0, 100, 500 and 1,000 rows a second (frames a second, the longest frame, frames over 50 ms); the policy
 (violations counted on the page); and whether a second tab opened 0, 6 and 12 s after the first draws its grid, in Chromium, Chrome, Firefox and WebKit (the ones this
@@ -122,7 +122,7 @@ def main() -> int:
     if args.rows > 10_000:
         print("refusing: local runs hold at most 10,000 rows a day")
         return 2
-    import bi_report_stack as S
+    import rupaka_report_stack as S
     from playwright.sync_api import sync_playwright
 
     real = S.write_lake

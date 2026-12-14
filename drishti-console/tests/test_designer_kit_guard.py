@@ -186,7 +186,7 @@ def test_the_kit_is_where_the_designers_live():
         assert (kit / name).is_file(), name
     assert elements_pin.static_path("elements/drishti-tree-core/src/drishti_tree-outline.js").is_file()   # the one outline; the kit re-exports it
     assert not (kit / "drishti_outline.js").exists()                                                       # never a second one beside it
-    for page in ("build/design.html", "build/tables.html", "bi/design.html"):          # bi/design.html is the rupaka module's console part
+    for page in ("build/design.html", "build/tables.html", "rupaka/design.html"):          # rupaka/design.html is the rupaka module's console part
         assert '{% include "_designer_kit.html" %}' in (RA.overlay("templates") / page).read_text(encoding="utf-8"), page
 
 

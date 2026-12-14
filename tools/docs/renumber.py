@@ -156,7 +156,7 @@ def tracked_markdown(changelog: bool = False) -> list[str]:
 
 LANE_A = ("docs/guides/USER_GUIDE.md", "docs/guides/ADMIN_GUIDE.md", "docs/guides/ADMIN_GUIDE.md", "docs/guides/ADMIN_GUIDE.md",
           "docs/guides/USER_GUIDE.md", "modules/banking/guides/BANK_DATA_GUIDE.md", "docs/guides/WORLD_DATA_GUIDE.md", "modules/banking/guides/EXPOSURE_GUIDE.md",
-          "docs/guides/bi/", "docs/tutorials/", "docs/knowledge/")
+          "docs/guides/rupaka/", "docs/tutorials/", "docs/knowledge/")
 
 
 def follow_links(write: bool, skip: tuple[str, ...] = (), merged: tuple[str, ...] = (), changelog: bool = False) -> dict[str, int]:

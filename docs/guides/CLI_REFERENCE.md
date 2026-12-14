@@ -3221,7 +3221,7 @@ python3 tools/drishti.py edits status
 
 ### `bi`: workspaces and the catalogue (Rupaka)
 
-Business intelligence over REST ([README.md](bi/README.md), [API_REFERENCE.md](API_REFERENCE.md#3-business-intelligence-apiv1bi)), as the token's user sees it: the
+Business intelligence over REST ([README.md](rupaka/README.md), [API_REFERENCE.md](API_REFERENCE.md#3-business-intelligence-apiv1bi)), as the token's user sees it: the
 server shows only what that person may open. Reads need no scope; `publish` needs a token with `bi:write` (and the user the `bi-author` power and the member role).
 
 ```
@@ -3285,7 +3285,7 @@ console the migration's state is on Admin → **BI** (items that could not be co
 ### `bi model`, `bi mq`: models and model queries
 
 What the model designer and a report's visuals do, over REST as the token's user (the server checks every model and answers every query with your row
-rules and masks; [TABLES_AND_MODELS.md, Models and datasets for reports, section 1](bi/TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)). Reads need no scope.
+rules and masks; [TABLES_AND_MODELS.md, Models and datasets for reports, section 1](rupaka/TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)). Reads need no scope.
 
 ```
 drishti.py bi model list [--kind model|implicit|compat]          the models and datasets you may read, with the name@major a query uses
@@ -3303,7 +3303,7 @@ a table with its plan, its as-of date and the columns masked for you; `--json` p
 
 ### `bi transform`: a Transform's inputs as you, and the snippets
 
-What the Transform editor's inputs and snippets picker do (`tools/bitransform.py`, loaded by `drishti.py`; [NOTEBOOK_AND_PYTHON.md › Data prep: the Transform editor](bi/NOTEBOOK_AND_PYTHON.md#5-data-prep-the-transform-editor)). `input`
+What the Transform editor's inputs and snippets picker do (`tools/bitransform.py`, loaded by `drishti.py`; [NOTEBOOK_AND_PYTHON.md › Data prep: the Transform editor](rupaka/NOTEBOOK_AND_PYTHON.md#5-data-prep-the-transform-editor)). `input`
 asks the server, as the token's user, for each input of a Python dataset (`POST /api/v1/bi/python/input`: a model query, or a pack kind read through a
 connector) and prints its rows, what is masked for you and a short profile of every column; `snippets` and `snippet` read the console's library
 (`drishti-console/config/prep-snippets.yaml`, no server) and print the step a snippet makes, each value written as a literal.
@@ -3350,12 +3350,12 @@ $ python3 tools/drishti.py bi item tests <item id>
 ### `bi runs`, `bi mq --async`, `bi sql --async`: BI runs
 
 `drishti.py bi runs list|get|submit|estimate|wait|result|cancel|rerun|export|share|unshare|promote|keep|schedule|schedules|storage|suggestions` does what the BI
-Runs tab does (sharing, schedules, CSV and Excel export, and for a bi-admin the rollup suggestions), as the token's user (`tools/biruns.py`); `bi mq` and `bi sql` take `--async [--wait 2s] [--yes]`. Examples, exit codes and output: [LIVE_REPORTS_AND_BOARDS.md section 3.12](bi/LIVE_REPORTS_AND_BOARDS.md#312-on-the-command-line)
+Runs tab does (sharing, schedules, CSV and Excel export, and for a bi-admin the rollup suggestions), as the token's user (`tools/biruns.py`); `bi mq` and `bi sql` take `--async [--wait 2s] [--yes]`. Examples, exit codes and output: [LIVE_REPORTS_AND_BOARDS.md section 3.12](rupaka/LIVE_REPORTS_AND_BOARDS.md#312-on-the-command-line)
 and [section 12 of this guide](#12-bi-and-tables).
 
 ### `bi statement`
 
-A report's statement pages ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 4](bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader)) made for the token's user, with their own masks and row rules: what the BI Studio's Paper
+A report's statement pages ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 4](rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader)) made for the token's user, with their own masks and row rules: what the BI Studio's Paper
 tab previews and a subscription mails.
 
 ```
@@ -3400,7 +3400,7 @@ wrote empty.pdf (<bytes> bytes)
 
 ### `tables`: virtual tables and models
 
-The table layer's definitions under `config/tables` (`tools/tablescli.py`; [TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)): listed, checked, previewed over sample documents,
+The table layer's definitions under `config/tables` (`tools/tablescli.py`; [TABLES_AND_MODELS.md](rupaka/TABLES_AND_MODELS.md)): listed, checked, previewed over sample documents,
 traced, and BI's datasets and models migrated into them. The commands run in Java from the server's exec jar
 (`java -jar drishti-server-*-exec.jar tables ...`) without starting a server and write nothing under the data folder; paths are read from
 the folder you run them in (`--root` for another catalogue folder). Every command takes `--json`.
@@ -3422,7 +3422,7 @@ Every figure the command prints is the server's, computed for the token's user w
 
 ### `pivot`: the pivot engine
 
-The pivot engine as the token's user sees it (`tools/pivotcli.py`; [PIVOT.md](bi/PIVOT.md)); every figure is the server's:
+The pivot engine as the token's user sees it (`tools/pivotcli.py`; [PIVOT.md](rupaka/PIVOT.md)); every figure is the server's:
 
 - `pivot sources`: the tables you may pivot. `pivot fields SOURCE [--date]`: its fields with their types, its own measures,
   the built-in functions, what is masked for you.
@@ -3433,13 +3433,13 @@ The pivot engine as the token's user sees it (`tools/pivotcli.py`; [PIVOT.md](bi
   every sketch exactly (exact on request); `--approximate` answers distinct counts and percentiles by their sketches at any size and
   chooses a level's top N by a count with a Space-Saving summary; `--no-rollups` reads the table even when a rollup covers the view; the
   line `computed as:` says how the answer was computed
-  ([PIVOT_SCALE_AND_CUBES.md section 2](bi/PIVOT_SCALE_AND_CUBES.md#2-the-screens-switches-exact-or--progressive-rollups)).
+  ([PIVOT_SCALE_AND_CUBES.md section 2](rupaka/PIVOT_SCALE_AND_CUBES.md#2-the-screens-switches-exact-or--progressive-rollups)).
 - `pivot live start [view flags] [--approximate]`: a live pivot (its id, the node that holds it, how it is kept current);
   `pivot live list` (yours: recomputes, unchanged checks, streaming or not); `pivot live stop ID`
-  ([PIVOT_SCALE_AND_CUBES.md section 3](bi/PIVOT_SCALE_AND_CUBES.md#3-live-pivots)).
+  ([PIVOT_SCALE_AND_CUBES.md section 3](rupaka/PIVOT_SCALE_AND_CUBES.md#3-live-pivots)).
 - `pivot comments OWNER/NAME [--cell DIM=V,...] [--open]`: a saved view's cell comments; `--add TEXT --cell DIM=V,... [--measure M]`
   adds one (`--cell '*'`: the grand total); `--resolve ID`, `--reopen ID`, `--delete ID` (its author or the view's owner)
-  ([PIVOT_SCALE_AND_CUBES.md section 4](bi/PIVOT_SCALE_AND_CUBES.md#4-cell-comments)).
+  ([PIVOT_SCALE_AND_CUBES.md section 4](rupaka/PIVOT_SCALE_AND_CUBES.md#4-cell-comments)).
 - `pivot estimate`: what the view reads before it runs.
 - `pivot export --format xlsx|csv|arrow [--what pivot|rows|definition] [--cell DIM=V,...] -o FILE`: the Excel workbook with its outline
   and `SUM` formulas only where a figure adds up and a Provenance sheet; CSV; Arrow; a cell's rows; the view as YAML. Audited.
@@ -4105,7 +4105,7 @@ their name: `ADMIN`, `BI`, `DATA`, `DATAMAP`, `EXPORT`, `FORM`, `FUNC`, `MODULE`
 | `DATAMAP <GO>` | the [data map](#205-the-data-map), `/datamap`: every kind of data your packs hold, how much of it there is, and how the kinds join | `DATAMAP ir-curve <GO>` opens it on one kind (its name, mnemonic or label: `DATAMAP CPTY`), `DATAMAP organisation` or `DATAMAP market_data` on one domain; other words fill its Find box |
 | `EXPORT <GO>` | the [Export data](#206-export-data), `/data`: every dataset you may open, its format and the dates it holds; download a day as `.jsonl.gz` | `EXPORT ir-curve 2026-09-30 <GO>` opens it on a dataset (its kind or its command: `EXPORT CRV`) and a date; other words fill its Filter box |
 | `FORM <GO>` | the forms home, `/forms` | `FORM market_data <GO>` opens the market-data pack's search form, `FORM market_data ir-curve <GO>` its form for interest rate curves ([Search with a form](USER_GUIDE.md#search-with-a-form-form-pack)) |
-| `BI <GO>` | the Build home, `/build` (`/bi` opens it too; only with the `bi` power; otherwise the terminal says what is missing) | `BI WORKSPACE`, `BI CATALOGUE`, `BI SETTINGS`, `BI <report-or-board>` ([README.md](bi/README.md)) |
+| `BI <GO>` | the Build home, `/build` (`/bi` opens it too; only with the `bi` power; otherwise the terminal says what is missing) | `BI WORKSPACE`, `BI CATALOGUE`, `BI SETTINGS`, `BI <report-or-board>` ([README.md](rupaka/README.md)) |
 | `RUPAKA <GO>` | the same as `BI` | everything that works after `BI` works after `RUPAKA` |
 
 A pack's code typed alone (`MKT <GO>`) opens that pack's overview ([A pack at a glance](#2010-a-pack-at-a-glance)). Anything else

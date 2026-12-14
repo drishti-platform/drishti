@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Wave C (2.4.0) acceptance in Chromium over the real server and console (tests/bi_report_stack.py on ports 18961 and 17961, security on, a small file lake:
+"""Wave C (2.4.0) acceptance in Chromium over the real server and console (tests/rupaka_report_stack.py on ports 18961 and 17961, security on, a small file lake:
 and prep-store, a file lake of two business days of 60 synthetic trades in the stock market_data pack's names). docs/architecture/ARCHITECTURE.md §28 section 12.2, Wave C, accepted when:
 
 (a) **a Transform reading a connector is built step by step with a preview at each step and no YAML typing**: in /bi/transform an author adds the pack kind
@@ -37,9 +37,9 @@ pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
-import bi_report_stack  # noqa: E402
-from bi_report_helpers import clean, sign_in  # noqa: E402
-from bi_report_stack import ROOT  # noqa: E402
+import rupaka_report_stack  # noqa: E402
+from rupaka_report_helpers import clean, sign_in  # noqa: E402
+from rupaka_report_stack import ROOT  # noqa: E402
 from select_helpers import has_option
 
 pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
@@ -85,7 +85,7 @@ def prep_equity(day: str, i: int) -> dict:
             "PRICE": 1000.0 * (1 + i % 5), "CHANGE_1D": 1.0 + (i % 4) * 0.25}
 
 
-class PrepStack(bi_report_stack.ReportStack):
+class PrepStack(rupaka_report_stack.ReportStack):
     """The report stack with one more connector, prep-store (a file lake of synthetic equities), and a model over it whose CHANGE_1D is masked without raw."""
 
     def prepare(self, work):
@@ -96,7 +96,7 @@ class PrepStack(bi_report_stack.ReportStack):
             (lake / day).mkdir(parents=True, exist_ok=True)
             (lake / day / "equity.jsonl").write_text("".join(json.dumps(prep_equity(day, i)) + "\n" for i in range(60)))
         (work / "config" / "connectors" / "prep-store.yaml").write_text(PREP_STORE.format(root=lake))
-        # a model and its table in the tables layer (config/tables/<domain>/, as the shipped samples: bi_samples.copy_samples)
+        # a model and its table in the tables layer (config/tables/<domain>/, as the shipped samples: rupaka_samples.copy_samples)
         (work / "config" / "tables" / "prep").mkdir(parents=True, exist_ok=True)
         (work / "config" / "tables" / "prep" / "prep_equities.table.yaml").write_text(PREP_TABLE)
         (work / "config" / "tables" / "prep" / "prep-model.model.yaml").write_text(PREP_MODEL)

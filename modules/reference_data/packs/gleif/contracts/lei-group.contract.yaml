@@ -244,5 +244,5 @@ validation:
   kind: us-company
 notes:
 - 'Computed when asked by the derived connector gleif-groupings from every lei-entity (which retired the stored page and its 50-member
-  cap): the formulas, the inputs and the reconciliation with the retired page are in docs/guides/bi/README.md (its Part II).'
+  cap): the formulas, the inputs and the reconciliation with the retired page are in docs/guides/rupaka/README.md (its Part II).'
 review: []

@@ -159,12 +159,12 @@ def _model_queries():
 
 def test_every_model_query_uses_the_servers_keys():
     api_client_home.skip_unless_present()
-    """A Flight model query is the MQ JSON (bi/TABLES_AND_MODELS.md): select {fields, measures}, where, sort, limit ...; the old report-visual body
+    """A Flight model query is the MQ JSON (rupaka/TABLES_AND_MODELS.md): select {fields, measures}, where, sort, limit ...; the old report-visual body
     ({"fields", "measures", "orderBy"}) is refused with DRS-9150 "unknown key 'fields'"."""
     keys, queries = _mq_keys(), _model_queries()
     assert {"select", "where", "sort", "limit"} <= keys
     found = {w for w, _ in queries}
-    assert {"03_bi_model_query.ipynb", "flight_to_excel.py", "drishti_flight.py", "INTEGRATION_GUIDE.md"} <= found, found
+    assert {"03_rupaka_model_query.ipynb", "flight_to_excel.py", "drishti_flight.py", "INTEGRATION_GUIDE.md"} <= found, found
     for where, q in queries:
         assert set(q) <= keys, f"{where}: unknown key(s) {sorted(set(q) - keys)} in {q}"
         assert set(q.get("select") or {}) <= {"fields", "measures"}, (where, q)

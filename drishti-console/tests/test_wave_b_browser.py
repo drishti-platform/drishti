@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""BI wave B in Chromium, over the real server and console (tests/bi_live_stack.py: security on, the demo ticker, the market_data pack's bonds and FX pairs; ports 18995 and 17995 unless
+"""BI wave B in Chromium, over the real server and console (tests/rupaka_live_stack.py: security on, the demo ticker, the market_data pack's bonds and FX pairs; ports 18995 and 17995 unless
 DRISHTI_RUPAKA_LIVE_SERVER_PORT and DRISHTI_RUPAKA_LIVE_CONSOLE_PORT move them): a board page in the report designer (2.4.0: a tile from a report, its alert with a
 hysteresis and notify,
 the YAML it writes, Save and the draft reopened), its finger-sized controls on a phone, the history line of the live bond desk, the temp folders on
@@ -26,11 +26,11 @@ import rupaka_assets as RA
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect  # noqa: E402
 
-import bi_live_stack as S  # noqa: E402
-from bi_live_stack import CONSOLE_URL, PASSWORD, REPORT  # noqa: E402
-from test_bi_live_browser import GROUP, browser, clean, sign_in, stack  # noqa: E402,F401  (the module's stack and browser fixtures)
+import rupaka_live_stack as S  # noqa: E402
+from rupaka_live_stack import CONSOLE_URL, PASSWORD, REPORT  # noqa: E402
+from test_rupaka_live_browser import GROUP, browser, clean, sign_in, stack  # noqa: E402,F401  (the module's stack and browser fixtures)
 
-#: one own server with test_bi_live_browser.py (its group: one worker, one start)
+#: one own server with test_rupaka_live_browser.py (its group: one worker, one start)
 pytestmark = [pytest.mark.xdist_group(GROUP), RA.requires_rupaka_pages]     # the product's pages are the rupaka console part's (tests/rupaka_assets.py)
 import select_helpers  # noqa: E402
 

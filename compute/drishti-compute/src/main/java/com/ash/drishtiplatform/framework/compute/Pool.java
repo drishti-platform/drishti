@@ -39,7 +39,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * One pool on this node (docs/guides/bi/README.md section 7): its fair queue and the dispatch to its worker set. The processes are the node's
+ * One pool on this node (docs/guides/rupaka/README.md section 7): its fair queue and the dispatch to its worker set. The processes are the node's
  * one supervisor's ({@link Worker}: it starts them on demand up to {@code workers.max}, keeps {@code workers.min}, stops idle ones after
  * {@code idle-stop}, replaces one after {@code recycle-after} requests and a dead one by the next call, enforces the wall-time budget and
  * the cancel, and counts them against the node's one cap on Python workers); this class starts no process. Concurrency is the number of

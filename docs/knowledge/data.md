@@ -420,7 +420,7 @@ internal use only. The External data page says which is which.
 
 ## 5. Where to go deeper
 
-- [Groupings and analytics guide](../guides/bi/GROUPINGS_AND_ANALYTICS.md): sections 2 and 3 (LEIG and LEIC) and 7 (PXH)
+- [Groupings and analytics guide](../guides/rupaka/GROUPINGS_AND_ANALYTICS.md): sections 2 and 3 (LEIG and LEIC) and 7 (PXH)
   with worked numbers, and the computed groupings.
 - [External data](../guides/WORLD_DATA_GUIDE.md): every external source (ECB, US Treasury, NY Fed, Yahoo Finance, GLEIF ...), its
   licence and refresh script.

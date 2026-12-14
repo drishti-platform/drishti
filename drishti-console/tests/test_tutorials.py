@@ -60,7 +60,7 @@ def anchors(path: Path) -> set:
 
 # the documents that hold a tutorial as one of their parts, showing the pictures under docs/tutorials/img/
 GUIDES = ROOT / "docs" / "guides"
-SHOWING = [ROOT / "docs" / "DEPLOYMENT_AND_QA_GUIDE.md"] + [GUIDES / f"{g}.md" for g in ("WORLD_DATA_GUIDE", "BUILD_GUIDE", "DATA_LAKE_GUIDE")] + sorted((GUIDES / "bi").glob("*.md"))
+SHOWING = [ROOT / "docs" / "DEPLOYMENT_AND_QA_GUIDE.md"] + [GUIDES / f"{g}.md" for g in ("WORLD_DATA_GUIDE", "BUILD_GUIDE", "DATA_LAKE_GUIDE")] + sorted((GUIDES / "rupaka").glob("*.md"))
 
 
 TRACKS = ["Start", "BI and analysis", "Data in and out", "Build", "Operate"]
@@ -179,7 +179,7 @@ def test_the_pictures_of_the_later_tutorials_are_made_by_the_script_and_shown_at
         for rel in IMAGE.findall(doc.read_text()):
             if rel.startswith("img/t1"):
                 assert Path(rel).name in listed, f"{doc.name}: {rel} is not made by tools/docs/screenshots.py"
-    for doc in (GUIDES / "bi" / "REPORTS.md", TUTORIALS / "20-embed-drishti.md"):
+    for doc in (GUIDES / "rupaka" / "REPORTS.md", TUTORIALS / "20-embed-drishti.md"):
         assert re.search(r"phone|390 px", doc.read_text()), doc.name
 
 

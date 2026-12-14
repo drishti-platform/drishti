@@ -647,7 +647,7 @@ def create_app(settings: Settings) -> FastAPI:
     from core.settings import UserSettings
 
     app.state.user_settings = UserSettings(user_ttl, stamps)
-    from core.bi import BiMe
+    from core.rupaka import BiMe
 
     app.state.bi_me = BiMe(user_ttl, stamps)
 
@@ -792,7 +792,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(layout_routes.router)
     app.include_router(designer_routes.router)          # the Sutra designer (ui.designer, off by default)
     app.include_router(designer_grid_routes.router)     # its Grid mode
-    app.include_router(pivot_routes.router)            # the pivot screen: PIVOT [table | @owner/name | panel], /api/pivot/... (bi/PIVOT.md)
+    app.include_router(pivot_routes.router)            # the pivot screen: PIVOT [table | @owner/name | panel], /api/pivot/... (rupaka/PIVOT.md)
     app.include_router(collab_routes.router)
     app.include_router(thread_routes.router)
     app.include_router(collab_admin_routes.router)
@@ -821,10 +821,10 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(lake_maint_routes.router)
     app.include_router(form_routes.router)
     from core.notebook import Limits
-    from routes import bi_routes, model_routes, notebook_routes, python_routes, tables_editor_routes, transform_routes
+    from routes import rupaka_routes, model_routes, notebook_routes, python_routes, tables_editor_routes, transform_routes
 
     app.state.notebook_limits = Limits.from_settings(settings)     # the Notebook (docs/guides/USER_GUIDE.md): extract, SQL and cell limits
-    app.include_router(bi_routes.router)
+    app.include_router(rupaka_routes.router)
     app.include_router(model_routes.router)
     app.include_router(tables_editor_routes.router)     # Build › Tables & models: the editors on the table layer (docs/architecture/THIN_CONSOLE_DESIGN.md)
     app.include_router(python_routes.router)

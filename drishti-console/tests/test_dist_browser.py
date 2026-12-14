@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Distribution in Chromium, over the real server and console (tests/bi_report_stack.py, with a masked dataset and a local fake SMTP: tests/fake_smtp.py; no
+"""Distribution in Chromium, over the real server and console (tests/rupaka_report_stack.py, with a masked dataset and a local fake SMTP: tests/fake_smtp.py; no
 mail leaves the machine). Run with the ports of this stack set by the environment, never with pytest -n:
 
     DRISHTI_RUPAKA_REPORT_SERVER_PORT=18950 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17950 pytest tests/test_dist_browser.py
@@ -35,9 +35,9 @@ import pytest
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
-import bi_report_stack  # noqa: E402
-from bi_report_helpers import clean, open_report, settled, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL  # noqa: E402
+import rupaka_report_stack  # noqa: E402
+from rupaka_report_helpers import clean, open_report, settled, sign_in  # noqa: E402
+from rupaka_report_stack import CONSOLE_URL  # noqa: E402
 from dist_stack import GROUP, REPORT, mail_stack  # noqa: E402
 from fake_smtp import FakeSmtp  # noqa: E402
 

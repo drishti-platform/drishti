@@ -1519,7 +1519,7 @@ The **house style** is its own file per style (`config/reports/<domain>/styles/<
 a US bank; margins), `logo` (the bank's PNG or JPEG beside the style), `colours` (heading, rule, breach, near), `font` (the standard PDF
 fonts; nothing downloaded), `header`, `footer` (*Data as at {data-date} · run v{run} · from the official records · page {page} of
 {pages}*), `confidentiality`, `sign-off` (roles and what is shown). **Rendering** extends the server's own page-exact PDF writer of BI
-statements ([REPORTS_GUIDE section 24](../guides/bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader)) with a **chart band**
+statements ([REPORTS_GUIDE section 24](../guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader)) with a **chart band**
 (lines, bars and the waterfall as PDF vector paths, every value also printed in a table) and an **image band** for the logo; the preview
 and the file are drawn from the same pages.
 
@@ -1831,7 +1831,7 @@ extended with one factor group at a time (5 more vectors a position, about 60 MB
 
 **What:** on an intraday batch (files or the Kafka PV stream), a visible cell whose members changed is recomputed and patched in place
 through the live channel, flashing with its old value on hover; a cell more than one batch behind says so; at most one recompute a batch.
-**Design:** the Pivot's live views ([PIVOT_SCALE_AND_CUBES.md section 25](../guides/bi/PIVOT_SCALE_AND_CUBES.md#3-live-pivots)) applied to the risk measure source's
+**Design:** the Pivot's live views ([PIVOT_SCALE_AND_CUBES.md section 25](../guides/rupaka/PIVOT_SCALE_AND_CUBES.md#3-live-pivots)) applied to the risk measure source's
 intraday stamps. Within-date batches as stops of the slider come with it. **Size:** M.
 
 #### 6.3.6 MC11: corrections in the cube
@@ -1848,7 +1848,7 @@ are included in the official run by default, with the list on the run. **Data:**
 | Method | When | How | Status |
 |---|---|---|---|
 | **copy** | the new trade resembles a booked one | a booked trade's vector scaled (1, −1, 0.5) | **Built** (VAR_GUIDE section 8.5; side by side per row in tab C) |
-| **price** | new terms | QLRisk prices the trade on the base market and under each scenario move; its vector joins the scope; its sensitivities feed the ladder and SBM | proposed (QLRisk design only until its API is stable; bi/TABLES_AND_MODELS.md section 9.2) |
+| **price** | new terms | QLRisk prices the trade on the base market and under each scenario move; its vector joins the scope; its sensitivities feed the ladder and SBM | proposed (QLRisk design only until its API is stable; rupaka/TABLES_AND_MODELS.md section 9.2) |
 | **delta-gamma** | no pricer, or a quick answer | `P&L_s ≈ Σ_f s_f Δx_{f,s} + ½ Σ_f Γ_f Δx_{f,s}²` from the trade's sensitivities and each scenario's factor moves; flagged, its error shown as the gap on the same product's booked trades | proposed |
 
 The QLRisk bridge is **shared with the counterparty exposure cube** (scenario P&L here, path MtMs there; CC12 in [7.3](#73-gaps-and-proposals)): one market
@@ -2002,7 +2002,7 @@ the screen. Three mock-ups ([README](../architecture/LENSES.md)): [A · Power BI
 **Decided (owner, 2026-11-08): C + B is the default** (the View picker in front of B's compact line) **everywhere a pivot opens; A is behind
 Customize ›** (`\`); the BI designer, an authoring tool, keeps its panes. A preset names the view it opens with; any number of rows and
 columns; every value's function chosen in plain words from those valid for its field, show-as where the engine computes it. The guide is
-[PIVOT.md section 2](../guides/bi/PIVOT.md#2-the-screen); the component is drishti-grid's wells (one model, three arrangements).
+[PIVOT.md section 2](../guides/rupaka/PIVOT.md#2-the-screen); the component is drishti-grid's wells (one model, three arrangements).
 
 ![C, the View picker open: the default](../lenses/mockups/pivot-fields/C-open-desk.png)
 
@@ -2020,7 +2020,7 @@ columns; every value's function chosen in plain words from those valid for its f
 ### 6.5 The shared cube core (MR and counterparty exposure)
 
 The machinery both cubes share; the counterparty exposure cube (section 7) refers here and does not repeat it. As built it is the
-**pivot engine** ([PIVOT.md](../guides/bi/PIVOT.md); design in [ARCHITECTURE.md section 26](../architecture/ARCHITECTURE.md#26-the-pivot-engine)) with one
+**pivot engine** ([PIVOT.md](../guides/rupaka/PIVOT.md); design in [ARCHITECTURE.md section 26](../architecture/ARCHITECTURE.md#26-the-pivot-engine)) with one
 provider per source: the risk measure vector provider (built), the standardised-capital method and margin model formula providers (built), the counterparty exposure provider (to come with the
 Counterparty exposure cube, [ARCHITECTURE.md section 26.4](../architecture/ARCHITECTURE.md#264-the-providers)).
 
@@ -2042,22 +2042,22 @@ of the sensitivities, reference data joined by id (an issuer's sector, a counter
 **A cell or a total is always computed from the vectors or inputs of its members, never from other cells.** Row, column and grand totals
 are each one more scope; the cube shows the **diversification** (Σ cells − total) beside each total. A pivot of R × C cells is
 R × C + R + C + 1 scopes. As built: PIVOT_SCALE_AND_CUBES.md section 29.4,
-[PIVOT.md section 4](../guides/bi/PIVOT.md#4-measures-and-how-each-total-is-made).
+[PIVOT.md section 4](../guides/rupaka/PIVOT.md#4-measures-and-how-each-total-is-made).
 
 #### 6.5.3 Drill-through, saved views and sharing
 
 Any cell opens its members with the same measures, down to the trade (`TRD`), the P&L vector (`PNLV`) or the scenario matrix (`matrix`).
 A saved view (scope, dimensions, measures, filters, lens, sort, visual choices) opens by a link or a command (`cube @asha/morning`) **with
 the reader's entitlements**, never as a copy of the numbers. Comments anchor to a cell by its dimension values and measure, so they survive
-a re-sort or a new date. As built: [PIVOT.md sections 11](../guides/bi/PIVOT.md#11-saved-and-shared-views-compare) and
-[26](../guides/bi/PIVOT_SCALE_AND_CUBES.md#4-cell-comments).
+a re-sort or a new date. As built: [PIVOT.md sections 11](../guides/rupaka/PIVOT.md#11-saved-and-shared-views-compare) and
+[26](../guides/rupaka/PIVOT_SCALE_AND_CUBES.md#4-cell-comments).
 
 #### 6.5.4 Provenance per cell
 
 Every cell carries its business date, the lake data version of each input, the batches included, the scenario set and window, the method
 and lens, the reporting currency and FX source, the members, the proxied share, refused members by reason, the shards that answered and the
 time taken; compact in the answer (a provenance id), details on demand. As built:
-[PIVOT.md section 7](../guides/bi/PIVOT.md#7-provenance-rows-and-cell-references) and the MR headline's provenance.
+[PIVOT.md section 7](../guides/rupaka/PIVOT.md#7-provenance-rows-and-cell-references) and the MR headline's provenance.
 
 #### 6.5.5 Explain
 
@@ -2065,7 +2065,7 @@ Beside the figures, never on another screen: **why it moved** (the exact steps b
 RO1, [section 5.3](#53-gaps-and-proposals); then the approximate factor overlay, [6.3.4](#634-mc12-the-factor-overlay-of-explain)),
 **what drives it** (components adding up exactly, incremental and marginal), and **how it was computed** (the formula with this cell's
 numbers). As built: the one Explain (USER_GUIDE.md), and
-[PIVOT.md section 20](../guides/bi/PIVOT.md#20-why-did-it-move-explain-the-difference).
+[PIVOT.md section 20](../guides/rupaka/PIVOT.md#20-why-did-it-move-explain-the-difference).
 
 #### 6.5.6 Data correction: write-back with approvals
 
@@ -2078,7 +2078,7 @@ A visible cell whose members changed is recomputed and patched in place, at most
 #### 6.5.8 Export
 
 Excel (outline levels, `SUM` formulas only where a total is the plain sum, a Provenance sheet), CSV, Arrow, JSON Lines and YAML are built
-([PIVOT.md section 10](../guides/bi/PIVOT.md#10-export)); Power Query, Tableau and Power BI through REST and Arrow are proposed
+([PIVOT.md section 10](../guides/rupaka/PIVOT.md#10-export)); Power Query, Tableau and Power BI through REST and Arrow are proposed
 ([6.3.9](#639-front-ends-embedding-and-phone)).
 
 #### 6.5.9 Embed and phone views
@@ -2133,7 +2133,7 @@ corrections, streaming, export, embedding, permissions, scatter-gather and cachi
 data as gzipped JSON Lines in `data/testdata/<domain>/<kind>/` for the demo, loaded into Delta or Iceberg partitioned by `business_date`;
 trade fields in trading system-style UPPER_SNAKE names. The built contracts are documented field by field in
 docs/contracts/packs/markets-pack.md and in each engine guide's data chapter
-([PIVOT_SCALE_AND_CUBES.md section 27](../guides/bi/PIVOT_SCALE_AND_CUBES.md#5-pivot-data-the-sources-of-the-examples)); below are only what each contract
+([PIVOT_SCALE_AND_CUBES.md section 27](../guides/rupaka/PIVOT_SCALE_AND_CUBES.md#5-pivot-data-the-sources-of-the-examples)); below are only what each contract
 means to the cube and the **proposed** extensions. Sizes are at 2.3M positions (about 10M trades), estimates. **In production every
 input is the bank's**; the demo's synthetic data is labelled as such.
 

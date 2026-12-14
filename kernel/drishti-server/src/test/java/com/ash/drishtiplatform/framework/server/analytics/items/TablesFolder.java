@@ -21,7 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * A test's BI folder with its tables and models in place: the files of {@code src/test/resources/bi/folders/<case>} (tables and models of the table layer, under
+ * A test's BI folder with its tables and models in place: the files of {@code src/test/resources/rupaka/folders/<case>} (tables and models of the table layer, under
  * {@code bi/}) are copied under {@code <folder>/tables}, which is the server's {@code drishti.tables.root} in the test.
  */
 public final class TablesFolder {
@@ -30,7 +30,7 @@ public final class TablesFolder {
 
     /** Copies the tables and models of the case {@code name} under {@code <folder>/tables}. */
     public static void place(Path folder, String name) throws IOException {
-        Path from = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "folders", name);
+        Path from = Path.of(TestRoots.module(), "src", "test", "resources", "rupaka", "folders", name);
         Path to = folder.resolve("tables");
         try (var walk = Files.walk(from)) {
             for (Path x : (Iterable<Path>) walk::iterator) {

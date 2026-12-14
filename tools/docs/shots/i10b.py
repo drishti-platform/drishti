@@ -25,15 +25,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from _bi import MARK, bi, clean_items
+from _rupaka import MARK, bi, clean_items
 from _tut import call, login, simple
 from shotlib import ROOT, Ctx, register
 
-shot = register("i10b", ROOT / "docs" / "guides" / "bi" / "img")
+shot = register("i10b", ROOT / "docs" / "guides" / "rupaka" / "img")
 FIX = Path(__file__).parent / "i10b_fixtures"
 RUPAKA = ROOT.parent / "drishti-rupaka" / "modules" / "rupaka" / "docs" / "img"
 RACHANA = ROOT.parent / "drishti-rachana" / "docs" / "img" / "studio"
-REPORTS = ROOT / "docs" / "guides" / "bi" / "img"
+REPORTS = ROOT / "docs" / "guides" / "rupaka" / "img"
 REPORT_TITLE, DRAFT_TITLE, SECOND_DRAFT = "Desk screens", "Desk overview", "Rates desk notes"
 _state: dict = {}
 

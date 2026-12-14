@@ -64,7 +64,7 @@ def test_links_point_at_documents_that_exist():
 
 
 def test_no_country_group_is_stored():
-    assert "country-group" not in ECO                     # computed from the economies when asked (bi/README.md)
+    assert "country-group" not in ECO                     # computed from the economies when asked (rupaka/README.md)
 
 
 def test_politics_documents_are_published_facts():

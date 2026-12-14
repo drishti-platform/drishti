@@ -59,16 +59,16 @@ ALLOWED: list[tuple[str, str]] = [
     ("js/drishti_elements-host.js", "endpoints: { live: '/api/rdp', changes: '/api/changes', pivotPage: '/pivot', capabilities: '/api/v1/data/capabilities' }"),
     ("js/drishti_rupaka-studio-host.js", "'/bi/designer'"),    # the page names of the + New menu: each goes through url(pages[kind][1]) when the card is answered
     ("js/drishti_rupaka-studio-host.js", "'/build/tables?new=table'"),   # the same table of pages
-    ("js/drishti_bi-design-model.js", "path.slice('/reports/'.length)"),        # a length, not a URL
+    ("js/drishti_rupaka-design-model.js", "path.slice('/reports/'.length)"),        # a length, not a URL
 ]
 
 # Helpers that take a path under their own API base, which they put under the console's base themselves: (file suffix or "*", the call).
 # B.api('GET', '/reports/x') is /bi/api/reports/x; prefixing the path would put the base in the middle.
 RELATIVE: list[tuple[str, str]] = [
-    ("*", "B.api"),                                   # drishti_bi-lib.js: fetch(drishti_url('/bi/api' + path))
-    ("*", "B.ask"),                                   # drishti_bi-lib.js: the same base, as a run
-    ("js/drishti_bi.js", "api"),                      # '/bi/api' + path (a path that already starts /bi/ is taken as it is)
-    ("js/drishti_bi-design-model.js", "api"),         # B.api, kept before the designer wraps it
+    ("*", "B.api"),                                   # drishti_rupaka-lib.js: fetch(drishti_url('/bi/api' + path))
+    ("*", "B.ask"),                                   # drishti_rupaka-lib.js: the same base, as a run
+    ("js/drishti_rupaka.js", "api"),                      # '/bi/api' + path (a path that already starts /bi/ is taken as it is)
+    ("js/drishti_rupaka-design-model.js", "api"),         # B.api, kept before the designer wraps it
     ("js/drishti_pivot.js", "call"),                  # drishti_url(API + path): the Pivot's own API
     ("js/drishti_pivot-switches.js", "call"),         # the Pivot screen's call (screen().call), the same
     ("/m/drishti_about.js", "link"),   # (R.server || basePath()) + href: the console's root, sub-path included

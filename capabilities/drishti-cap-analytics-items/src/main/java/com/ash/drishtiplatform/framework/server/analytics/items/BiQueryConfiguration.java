@@ -93,7 +93,7 @@ public class BiQueryConfiguration {
         };
     }
 
-    /** The one Python runtime (bi/NOTEBOOK_AND_PYTHON.md section 19): every Python run of BI, tables and the Notebook, on the compute pool {@code python}; also the Transform runner. */
+    /** The one Python runtime (rupaka/NOTEBOOK_AND_PYTHON.md section 19): every Python run of BI, tables and the Notebook, on the compute pool {@code python}; also the Transform runner. */
     @Bean(destroyMethod = "close")
     public com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService transformService(com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties props,
             com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner runner, QueryProperties query) {

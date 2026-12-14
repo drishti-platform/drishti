@@ -110,7 +110,7 @@ def deselect_unserved(config, items) -> None:
 
 
 def asset(name: str) -> Path:
-    """A script or stylesheet by file name (``drishti_bi-report.js``): the platform's, else the module's."""
+    """A script or stylesheet by file name (``drishti_rupaka-report.js``): the platform's, else the module's."""
     root = plugin_root()
     for base in (STATIC, root / "static" if root else None):
         for sub in ("js", "css"):
@@ -122,7 +122,7 @@ def asset(name: str) -> Path:
 
 
 def template(rel: str) -> Path:
-    """A page template by its path under the templates folder (``bi/design.html``): the platform's, else the module's."""
+    """A page template by its path under the templates folder (``rupaka/design.html``): the platform's, else the module's."""
     root = plugin_root()
     for base in (WEB / "templates", root / "templates" if root else None):
         if base is not None and (base / rel).is_file():
@@ -134,7 +134,7 @@ def template(rel: str) -> Path:
 
 class Overlay:
     """A folder of the console's ``web/`` seen together with the same folder of the rupaka console part: ``STATIC = overlay("static")``, then
-    ``STATIC / "js" / "drishti_bi-report.js"`` is the platform's file when there is one, else the module's. Reads, existence and globs follow."""
+    ``STATIC / "js" / "drishti_rupaka-report.js"`` is the platform's file when there is one, else the module's. Reads, existence and globs follow."""
 
     def __init__(self, sub: str, parts: tuple = ()):
         self._sub, self._parts = sub, parts

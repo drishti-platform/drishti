@@ -43,7 +43,7 @@ import java.util.Set;
 public final class BiParityCases {
 
     /** Where the fixtures live (the module's test resources). */
-    public static final Path FIXTURES = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "parity", "lake-test.json");
+    public static final Path FIXTURES = Path.of(TestRoots.module(), "src", "test", "resources", "rupaka", "parity", "lake-test.json");
 
     /** Every measure of the test lake that is an aggregate of its group's rows. */
     public static final List<String> MEASURES = List.of("Notional", "MTM", "Trades", "AvgMTM", "MTMperM", "Names", "P50", "EurMTM", "Biggest",

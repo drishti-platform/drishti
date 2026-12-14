@@ -55,7 +55,7 @@ public record RoleDefinition(String name, String description, List<String> kinds
      * tables under one source root (ADMIN_GUIDE.md section 23.1). The parameter is validated against the configured choices by the role catalogue
      * when a role is saved; storage and configuration only check the shape ({@link #isPermission}).
      */
-    public static final List<String> PERMISSION_FAMILIES = List.of("sources:declare:");
+    public static final List<String> PERMISSION_FAMILIES = List.of("sources:declare:", "functions:");
 
     /** A parameter of a permission family: a lower-case name as a source root's name is. */
     private static final java.util.regex.Pattern PARAMETER = java.util.regex.Pattern.compile("[a-z0-9][a-z0-9_-]*");

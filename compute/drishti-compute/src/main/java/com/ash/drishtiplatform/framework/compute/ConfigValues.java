@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.compute;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 
@@ -153,39 +152,10 @@ public final class ConfigValues {
     }
 
     public static Duration duration(String s, String what) {
-        String t = s.trim().toLowerCase(Locale.ROOT);
-        try {
-            if (t.endsWith("ms")) {
-                return Duration.ofMillis(Long.parseLong(t.substring(0, t.length() - 2).trim()));
-            }
-            long n = Long.parseLong(t.substring(0, t.length() - 1).trim());
-            return switch (t.charAt(t.length() - 1)) {
-                case 's' -> Duration.ofSeconds(n);
-                case 'm' -> Duration.ofMinutes(n);
-                case 'h' -> Duration.ofHours(n);
-                case 'd' -> Duration.ofDays(n);
-                default -> throw new NumberFormatException();
-            };
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException(what + " is a duration such as 250ms, 30s, 5m or 1h, not '" + s + "'");
-        }
+        return com.ash.drishtiplatform.framework.common.support.Units.duration(s, what);
     }
 
     public static long bytes(String s, String what) {
-        String t = s.trim().toUpperCase(Locale.ROOT).replace(" ", "");
-        long unit = 1;
-        String n = t;
-        for (String[] u : new String[][] {{"TB", "1099511627776"}, {"GB", "1073741824"}, {"MB", "1048576"}, {"KB", "1024"}, {"B", "1"}}) {
-            if (t.endsWith(u[0])) {
-                unit = Long.parseLong(u[1]);
-                n = t.substring(0, t.length() - u[0].length());
-                break;
-            }
-        }
-        try {
-            return Math.round(Double.parseDouble(n) * unit);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(what + " is a size such as 512MB or 4GB, not '" + s + "'");
-        }
+        return com.ash.drishtiplatform.framework.common.support.Units.bytes(s, what);
     }
 }

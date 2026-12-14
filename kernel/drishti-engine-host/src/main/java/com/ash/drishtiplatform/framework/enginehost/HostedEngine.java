@@ -118,6 +118,7 @@ public final class HostedEngine implements AutoCloseable {
     private final AtomicLong hostRefused = new AtomicLong();
     private final AtomicLong rowsIn = new AtomicLong();
     private final Map<String, ViewerAccess> viewers = new ConcurrentHashMap<>();
+    private final Map<String, ViewerAccess> askers = new ConcurrentHashMap<>();   // request id to the person it runs for, while it runs (the function catalogue's forRequest)
     private final Map<Sessions.Key, LakeInputs> inputsByKey = new ConcurrentHashMap<>();
     private volatile String isolation = "per-viewer";
     private volatile EngineInstance instance;
@@ -603,6 +604,9 @@ public final class HostedEngine implements AutoCloseable {
     HostContext context() {
         return context;
     }
+
+    /** The person a request in flight on this engine runs for (the function catalogue's {@code forRequest}); empty once it has ended. */
+    public Optional<ViewerAccess> viewerOf(String requestId) { return Optional.ofNullable(askers.get(requestId)); }
 
     /** The live generation's calls (package: the tests hold a call through it). */
     CallsInFlight calls() {
@@ -1325,6 +1329,7 @@ public final class HostedEngine implements AutoCloseable {
         Request unhashed = new Request(UUID.randomUUID().toString(), ask.outputs(), params, visibility, viewer.actor(), 0L, ask.requestClass());
         // hashed once: the cache's look-up and the engine's own stamp (Stamps.of) both read the hash the request carries
         Request request = unhashed.withHash(snapshot, com.ash.drishtiplatform.api.engine.host.Stamping.request(snapshot, unhashed));
+        askers.put(request.id(), viewer);
         Sessions.Key key = new Sessions.Key(snapshot, signature);
         if (perViewer) {
             viewers.put(signature, viewer);
@@ -1466,6 +1471,7 @@ public final class HostedEngine implements AutoCloseable {
             }
             throw e;
         } finally {
+            askers.remove(request.id());
             ASKING.remove();
             ASKING_SESSION.remove();
             LakeInputs.CURRENT.remove();
@@ -1516,14 +1522,14 @@ public final class HostedEngine implements AutoCloseable {
      * the session lease. {@code NEW -> HANDED -> RELEASED} or {@code NEW -> RELEASED}, each one compare-and-set: the call's end releases a
      * handed one (never the caller), the caller's {@code finally} releases one that never reached the engine.
      */
-    private static final class Running {
+    static final class Running {
         private enum State { NEW, HANDED, RELEASED }
 
         private final AtomicReference<State> state = new AtomicReference<>(State.NEW);
         private final CallsInFlight held;
         private final HostControl control;
         private final Admission.Permit permit;
-        private final Sessions.Lease lease;
+        final Sessions.Lease lease;
 
         private final AtomicLong closed;
 
@@ -1566,7 +1572,7 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /** The place, the permit and the lease of one attempt, in that order (R2); what was taken is given back when a later one throws. */
-    private Running take(CallsInFlight held, HostControl control, RequestClass requestClass, Sessions.Key key, Duration wait, boolean preparing)
+    Running take(CallsInFlight held, HostControl control, RequestClass requestClass, Sessions.Key key, Duration wait, boolean preparing)
             throws EngineException {
         if (!held.enter(control)) {
             throw new EngineException("ENG-5023", Kind.REFUSED, id + " is switching off; ask again when it is started");
@@ -1758,7 +1764,7 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /** The snapshot asked, with a missing {@code date} dimension filled with the newest date of the first bound input. */
-    private Snapshot snapshot(Descriptor d, Map<String, String> asked) throws EngineException {
+    Snapshot snapshot(Descriptor d, Map<String, String> asked) throws EngineException {
         Map<String, String> dims = new TreeMap<>();
         for (Descriptor.Dimension dim : d.snapshot()) {
             String v = asked.get(dim.name());
@@ -2148,7 +2154,7 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /** How long a request of {@code c} waits for an opening session: interactive ones {@code limits.open-wait-seconds}, others until it opens. */
-    private Duration openWait(RequestClass c) {
+    Duration openWait(RequestClass c) {
         return c == RequestClass.INTERACTIVE ? Duration.ofSeconds(file.limits().openWaitSeconds()) : null;
     }
 

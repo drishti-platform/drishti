@@ -109,6 +109,23 @@ connectors:
     coalesce: { quiet: 250ms, max-wait: 2s }
     cache: { results: 1000, ttl: 1h }
     limits: { timeout: 30s, wait: 25ms, max-inflight-per-user: 4 }
+python:                             # pack functions (docs/guides/FUNCTION_CATALOGUE.md): callable from the catalogue, Sutra call() and other packs
+  requires:
+    - { name: pyarrow, range: ">=15" }
+  functions:
+    - name: path-sum
+      version: 1
+      entry: compute_demo_fns.paths:path_sum
+      title: Book path sum
+      kind: table
+      pure: true
+      people: true
+      pool: functions
+      timeout: 30s
+      memory: 1GB
+      inputs:
+        values: { columns: { PNL: float64 }, rows: 50000 }
+      output: { columns: { SUM: float64, WORST: float64 } }
 routes:
   path-book: compute-demo-store
   path-strip: compute-demo-store

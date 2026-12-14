@@ -64,6 +64,7 @@ public final class ComputeService implements AutoCloseable {
     private final String node;
     private final Path configDir;
     private final Environments environments;
+    private final com.ash.drishtiplatform.api.engine.host.process.Supervisor supervisor;
     private volatile Workers workers;                 // the node's worker seam for the pools: the supervisor's, under the one cap
     private final Approvals approvals;
     private final PeerTransport peers;
@@ -90,6 +91,7 @@ public final class ComputeService implements AutoCloseable {
         this.node = node == null || node.isBlank() ? "local" : node;
         this.configDir = configDir;
         this.environments = new Environments(settings, supervisor);
+        this.supervisor = supervisor;
         this.workers = supervisor.workersFor("compute", settings.root());
         this.approvals = approvals;
         this.peers = peers == null ? PeerTransport.NONE : peers;
@@ -193,6 +195,37 @@ public final class ComputeService implements AutoCloseable {
     }
 
     // ------------------------------------------------------------------------------------------------------------ environments
+
+    /**
+     * Runs the package check of a pack's functions as a supervisor job ({@code drishti_engine_python.packages}, reading the manifest at
+     * {@code manifestJson}): its one JSON line {@code {python, ok, functions: {ref: null | words}}}. Empty when compute has not started or the job
+     * could not run (the workers check the entries again when they start). Nothing is installed.
+     */
+    public Optional<String> packagesCheck(Path manifestJson, List<String> pythonPath) {
+        Path code = sdk;
+        if (code == null) {
+            return Optional.empty();
+        }
+        try {
+            Path work = Files.createDirectories(settings.work().resolve("tmp"));
+            String name = "packages-" + Integer.toHexString(manifestJson.toAbsolutePath().toString().hashCode());
+            Path out = work.resolve(name + ".log");
+            Files.deleteIfExists(out);
+            List<Path> path = new ArrayList<>(List.of(code));
+            pythonPath.forEach(x -> path.add(Path.of(x)));
+            com.ash.drishtiplatform.api.engine.host.process.JobResult r = supervisor.job(new com.ash.drishtiplatform.api.engine.host.process.JobSpec(name,
+                    WorkerSpec.Kind.PYTHON, "drishti_engine_python.packages", List.of("--manifest", manifestJson.toAbsolutePath().toString()), work, path, out,
+                    java.time.Duration.ofSeconds(60), name));
+            if (!r.ok() || !Files.exists(out)) {
+                LOG.warn("compute: the package check of {} did not run: {}", manifestJson.getFileName(), r.tail());
+                return Optional.empty();
+            }
+            return Files.readAllLines(out, java.nio.charset.StandardCharsets.UTF_8).stream().filter(l -> l.startsWith("{")).reduce((a, b) -> b);
+        } catch (IOException | EngineException e) {
+            LOG.warn("compute: the package check of {} did not run: {}", manifestJson.getFileName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
 
     /** The approval items of a pool's locked environment. */
     public List<ApprovalItem> poolItems(PoolSettings p) {
@@ -300,6 +333,10 @@ public final class ComputeService implements AutoCloseable {
         }
         if (p.hostSite()) {
             args.add("--host-site");
+        }
+        if (p.functionsFile() != null) {
+            args.add("--functions");
+            args.add(p.functionsFile().toAbsolutePath().toString());
         }
         PoolSettings.Mode mode = p.mode().resolved();
         String name = "pool-" + p.name();

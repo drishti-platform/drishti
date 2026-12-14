@@ -49,11 +49,13 @@ import java.util.Locale;
  *        takes {@code python.pool.threads}, default 1
  * @param hostSite true when the workers also see the node Python's own site-packages, after the module's own folders (a module that
  *        declares {@code python.host-requires})
+ * @param functionsFile the manifest of a pack's functions the workers load ({@code --functions}); null for every pool but a pack's derived
+ *        function pool ({@code fn-<pack>-<pool>}); a pool read from YAML has none
  */
 public record PoolSettings(String name, String type, List<String> engines, String environment, int workersMin, int workersMax, long memory,
         int cpuSeconds, int recycleAfter, double batchShare, Duration idleStop, Mode mode, List<String> pythonPath, Duration timeout,
         Duration timeoutBatch, Duration startTimeout, com.ash.drishtiplatform.framework.compute.env.Requires.Python locked, String isolation, int threads,
-        boolean hostSite) {
+        boolean hostSite, java.nio.file.Path functionsFile) {
 
     /** How a worker isolates one request from the next. */
     public enum Mode {
@@ -110,7 +112,18 @@ public record PoolSettings(String name, String type, List<String> engines, Strin
     /** The same pool with another worker range (a node's own count). */
     public PoolSettings withWorkers(int min, int max) {
         return new PoolSettings(name, type, engines, environment, min, max, memory, cpuSeconds, recycleAfter, batchShare, idleStop, mode,
-                pythonPath, timeout, timeoutBatch, startTimeout, locked, isolation, threads, hostSite);
+                pythonPath, timeout, timeoutBatch, startTimeout, locked, isolation, threads, hostSite, functionsFile);
+    }
+
+    /**
+     * The pool a pack's functions run in: this pool's sizes, mode, isolation and limits under the name {@code name}, with the function engines,
+     * the pack's python folder after the pool's own path, and the manifest the workers load.
+     */
+    public PoolSettings withFunctions(String name, List<String> engines, List<String> extraPath, java.nio.file.Path manifest) {
+        List<String> path = new java.util.ArrayList<>(pythonPath);
+        path.addAll(extraPath);
+        return new PoolSettings(name, type, engines, environment, workersMin, workersMax, memory, cpuSeconds, recycleAfter, batchShare, idleStop, mode,
+                path, timeout, timeoutBatch, startTimeout, locked, isolation, threads, hostSite, manifest);
     }
 
     /** The most batch requests that may run at once: the batch share of the workers, at least one. */
@@ -177,6 +190,6 @@ public record PoolSettings(String name, String type, List<String> engines, Strin
                 c.decimal("batch-share", 0.25, 0.0, 1.0), c.duration("idle-stop", Duration.ofMinutes(5)), m, c.list("python-path"),
                 c.duration("timeout", Duration.ofSeconds(30)), c.duration("timeout-batch", Duration.ofMinutes(10)),
                 c.duration("start-timeout", Duration.ofSeconds(60)), locked, c.text("isolation", "standard"), c.integer("threads", 0, 0, 1024),
-                c.flag("host-site", false));
+                c.flag("host-site", false), null);
     }
 }

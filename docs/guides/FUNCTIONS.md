@@ -15,7 +15,7 @@
 -->
 # Functions
 
-*Generated from the registries (Rachana's function table and the pivot engine's functions registered into it) by `FunctionCataloguePage`; do not edit by hand. 298 functions, each under its one name. Each function's example, its Excel and SAS equivalents and its rules are in [FUNCTION_CATALOGUE.md](../architecture/FUNCTION_CATALOGUE.md); the grammar is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#functions).*
+*Generated from the registries (Rachana's function table and the pivot engine's functions registered into it) by `FunctionCataloguePage`; do not edit by hand. 316 functions, each under its one name. Each function's example, its Excel and SAS equivalents and its rules are in [FUNCTION_CATALOGUE.md](../architecture/FUNCTION_CATALOGUE.md); the grammar is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#functions).*
 
 **Runs:** **R** Rachana (a scalar, one value from values); **E** the pivot engine (`engine-analytics`), the same implementation a pivot cell runs. Where the engine is not on the class path an **E** function is refused with the reason, never computed another way. **Form:** *mergeable* (a total combines partial results exactly), *holistic* (it needs the values), *measure* (a figure from its own engine, never summed).
 
@@ -23,10 +23,12 @@
 
 | Function | Arguments | Form | Means | Runs | Source |
 |---|---|---|---|---|---|
+| `autocorr` | xs, lag | holistic | the sample autocorrelation at the lag (a whole number from 1 to n - 1) | E | Drishti Math (engine-analytics) |
 | `avedev` | list, [field] | holistic | the mean absolute deviation from the mean (Excel's AVEDEV) | R | Rachana Core |
 | `avg` | list, [field] | mergeable | the mean, Σx / n from the list's own sum and count | R | Rachana Core |
 | `avg_once` | list, field, parentField \| xs, parents | holistic | the mean over the parents, each once | E | the pivot engine (engine-analytics) |
 | `cell` | view, [field, member] ... | measure | a cell of a saved pivot view, as the view computes it | E | the pivot engine (engine-analytics) |
+| `chisq_test` | observed, expected | holistic | the p-value of a chi-squared goodness-of-fit test, k - 1 degrees of freedom (Excel's CHISQ.TEST on one row) | E | Drishti Math (engine-analytics) |
 | `corr` | list, xField, yField \| xs, ys | mergeable | Pearson's correlation over the pairs where both are numbers | R | Rachana Core |
 | `count` | [list, [field]] | mergeable | the elements (or the field's values) that are not empty; count() with no argument is the rows of a pivot cell (a pivot formula) or of a measure's table | R | Rachana Core |
 | `count_once` | list, field, parentField \| xs, parents | holistic | the parents with a value, each once | E | the pivot engine (engine-analytics) |
@@ -35,14 +37,23 @@
 | `cv` | list, [field] | mergeable | the coefficient of variation, s / mean; empty under two numbers or a mean of 0 | R | Rachana Core |
 | `devsq` | list, [field] | mergeable | Σ(x − mean)² (Excel's DEVSQ, SAS's CSS) | R | Rachana Core |
 | `distinct` | list, [field] | holistic | how many different values (exact) | R | Rachana Core |
+| `f_test` | xs, ys | holistic | the two-sided p-value of an F test of equal variances (Excel's F.TEST) | E | Drishti Math (engine-analytics) |
 | `geomean` | list, [field] | mergeable | the geometric mean; empty when a number is 0 or less (Excel's #NUM!) | R | Rachana Core |
+| `gev_dist` | x, mu, sigma, xi, cumulative | scalar | the generalised extreme value distribution at x: the cumulative probability or the density | E | Drishti Math (engine-analytics) |
+| `gev_inv` | p, mu, sigma, xi | scalar | the generalised extreme value quantile of probability p | E | Drishti Math (engine-analytics) |
+| `gpd_dist` | x, mu, sigma, xi, cumulative | scalar | the generalised Pareto distribution at x: the cumulative probability or the density | E | Drishti Math (engine-analytics) |
+| `gpd_inv` | p, mu, sigma, xi | scalar | the generalised Pareto quantile of probability p | E | Drishti Math (engine-analytics) |
 | `group` | list, key, [aggregate], [by] | the engine's grouping | one row {label, value, count} per key, the aggregate over each group (sum of a quoted field, or any aggregate over @) | R | Rachana Core |
 | `harmean` | list, [field] | mergeable | the harmonic mean; empty when a number is 0 or less (Excel's #NUM!) | R | Rachana Core |
+| `huber_location` | xs, [k=1.345] | holistic | Huber's robust location of the list, with tuning constant k | E | Drishti Math (engine-analytics) |
 | `intercept` | list, yField, xField \| ys, xs | mergeable | the least-squares intercept of y on x (Excel's INTERCEPT) | R | Rachana Core |
 | `iqr` | list, [field] | holistic | p75 − p25 (Excel's QUARTILE.INC) | R | Rachana Core |
+| `jarque_bera_test` | xs | holistic | the p-value of the Jarque-Bera test of normality | E | Drishti Math (engine-analytics) |
+| `ks_test` | xs, ys | holistic | the p-value of the two-sample Kolmogorov-Smirnov test | E | Drishti Math (engine-analytics) |
 | `kth_largest` | list, [field], k | holistic | the k-th largest number (Excel's LARGE); empty when fewer than k | R | Rachana Core |
 | `kth_smallest` | list, [field], k | holistic | the k-th smallest number (Excel's SMALL); empty when fewer than k | R | Rachana Core |
 | `kurtosis` | list, [field] | mergeable | the sample excess kurtosis (Excel's KURT); empty under four numbers or no spread | R | Rachana Core |
+| `mad` | xs, [scaled=false] | holistic | the median absolute deviation; scaled, it estimates the standard deviation of a normal sample | E | Drishti Math (engine-analytics) |
 | `max` | list, [field] | mergeable | the largest number (several arguments: greatest) | R | Rachana Core |
 | `measure` | name, [scope], [options] | measure | a compute engine's measure for one scope (a figure such as a quantile or a tail mean), exactly from its engine, never summed | E | the pivot engine (engine-analytics) |
 | `median` | list, [field] | holistic | the exact middle value | R | Rachana Core |
@@ -60,6 +71,7 @@
 | `skewness` | list, [field] | mergeable | the sample skewness (Excel's SKEW); empty under three numbers or no spread | R | Rachana Core |
 | `skewness_pop` | list, [field] | mergeable | the population skewness (Excel's SKEW.P); empty without spread | R | Rachana Core |
 | `slope` | list, yField, xField \| ys, xs | mergeable | the least-squares slope of y on x (Excel's SLOPE, y first) | R | Rachana Core |
+| `spearman` | xs, ys | holistic | Spearman's rank correlation of two paired lists | E | Drishti Math (engine-analytics) |
 | `stddev` | list, [field] | mergeable | the sample standard deviation | R | Rachana Core |
 | `stddev_pop` | list, [field] | mergeable | the population standard deviation | R | Rachana Core |
 | `stderr` | list, [field] | mergeable | the standard error of the mean, s / √n; empty under two numbers | R | Rachana Core |
@@ -69,10 +81,14 @@
 | `sum_once` | list, field, parentField \| xs, parents | holistic | Σx counting each parent once | E | the pivot engine (engine-analytics) |
 | `sumproduct` | list, aField, bField \| as, bs | mergeable | Σ a·b over the pairs both present (Excel's SUMPRODUCT) | R | Rachana Core |
 | `sumsq` | list, [field] | mergeable | Σ x² (Excel's SUMSQ, SAS's USS) | R | Rachana Core |
+| `t_test` | xs, ys, [tails=2], [type=2] | holistic | the p-value of a t test of two lists (Excel's T.TEST): type 1 paired, 2 equal variances, 3 unequal variances; tails 1 or 2 | E | Drishti Math (engine-analytics) |
+| `theil_sen_intercept` | ys, xs | holistic | the Theil-Sen intercept of y on x, y first as intercept | E | Drishti Math (engine-analytics) |
+| `theil_sen_slope` | ys, xs | holistic | the Theil-Sen (median of pairwise slopes) slope of y on x, y first as slope | E | Drishti Math (engine-analytics) |
 | `trimmean` | list, [field], pct | holistic | the mean without ⌊n·pct/2⌋ values at each end (Excel's TRIMMEAN) | R | Rachana Core |
 | `variance` | list, [field] | mergeable | the sample variance (Welford) | R | Rachana Core |
 | `variance_pop` | list, [field] | mergeable | the population variance | R | Rachana Core |
 | `wavg` | list, xField, wField \| xs, ws | mergeable | Σwx / Σw, the weighted mean | R | Rachana Core |
+| `z_test` | xs, mu0, [sigma] | holistic | the one-sided p-value of a z test of the mean against mu0 (Excel's Z.TEST); sigma defaults to the sample's | E | Drishti Math (engine-analytics) |
 
 ## Measures: the pivot engine's functions of a measure (filter context, time, windows, balances, currency)
 
@@ -265,6 +281,7 @@
 | `cumtrapz` | R | Rachana |
 | `difference` | R | Rachana |
 | `drop` | R | Rachana |
+| `ewma` | E | Drishti Math (engine-analytics) |
 | `fillmissing` | R | Rachana |
 | `first` | R | Rachana |
 | `flatten` | R | Rachana |
@@ -293,6 +310,7 @@
 | `trapz` | R | Rachana |
 | `union` | R | Rachana |
 | `unique` | R | Rachana |
+| `winsorize` | E | Drishti Math (engine-analytics) |
 | `zscore` | R | Rachana Core |
 
 ## Distributions and test statistics (scalars)

@@ -313,6 +313,8 @@ its relative digits; its inverse by Acklam's approximation refined by one Halley
 requires it); degrees of freedom and counts are cut to whole numbers, as Excel's. The risk measure engine's backtests keep their own statistics;
 these serve the tests a person builds.
 
+**The one named exception to "one way".** Rachana Core keeps its own distributions, special functions and moments (this section) beside Drishti Math's, because Core is cross-compiled to the browser and Drishti Math holds memory-mapped files and thread pools. The two never drift: `RachanaCoreMatchesDrishtiMathTest` (drishti-engines, `engine-analytics`) holds Core's cumulative, density and inverse values equal to Drishti Math's to a relative 1e-10 on every shared distribution. Revisit only if Core stops running in the browser.
+
 | Function | Means | Example | Excel / SAS | Runs | Status |
 |---|---|---|---|---|---|
 | `norm_dist(x, mean, sd, [cumulative])`, `norm_inv(p, mean, sd)`, `norm_s_dist(z, [cumulative])`, `norm_s_inv(p)` | the normal | `norm_s_inv(0.99)` | `NORM.DIST`, `NORM.INV`, `NORM.S.DIST`, `NORM.S.INV` / `CDF('NORMAL')`, `PROBNORM`, `PROBIT` | R | built (Rachana) |

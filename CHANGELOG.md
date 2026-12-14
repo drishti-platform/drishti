@@ -17,6 +17,8 @@
 
 ## Unreleased (i11)
 
+- **The kernel names no Drishti Quant (M5).** `KernelNamesNoEngineTest` also refuses `com.ash.drishtiplatform.quant` and `risk-quant` in kernel and capability sources: finance formulas live in Drishti Quant (drishti-risk `risk-quant`), never in the framework.
+
 - **The documents' links and paths follow the renames.** Twelve links and four paths that went nowhere (settings anchors renamed from `bi.*` to `analytics.*` and `rupaka.*`, the loader rules that moved to the data lake guide, files that moved to the Rupaka, Lake and engines repositories) are fixed at their source; `CONFIGURATION.md` and the two stale PDFs are regenerated. `test_docs_rot.py` finds the sibling checkouts (drishti-api, drishti-ai, drishti-engines, drishti-rupaka) beside the framework, and `docs generate --check` also needs drishti-tools beside it.
 
 - **Drishti Math access (M3).** Engines read host vectors as Drishti Math views through `engine-math` (`MathViews`, engine API 0.1.5, host provided: the engine host depends on it; the one copy is handed to every engine parent-first), and the engine API

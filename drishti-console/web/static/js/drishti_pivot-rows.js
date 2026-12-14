@@ -12,7 +12,7 @@
  * written permission of the copyright holder.
  *
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
-/* The pivot screen's Rows view (terminal/pivot.html; bi/PIVOT.md): the source's rows on Drishti Elements' server row model (rowModel 'server-blocks',
+/* The pivot screen's Rows view (terminal/pivot.html; rupaka/PIVOT.md): the source's rows on Drishti Elements' server row model (rowModel 'server-blocks',
    the lazy library drishti-grid-server), grouped by the Rows well, asked of the server a block at a time (POST /api/pivot/blocks, the console's relay of
    /api/v1/pivot/blocks; Arrow where the server answers Arrow, JSON where it does not: a group level carries its members as objects and stays JSON).
    A group opens lazily (one request a level), a sort is asked of the server for the open levels only, a small level is read whole. The selection is the

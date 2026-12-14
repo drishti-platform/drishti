@@ -130,7 +130,7 @@ then compute:
 
 ### 2.6 Already thin: the patterns to copy
 
-`core/asof.py` (the business date is only carried; the server resolves it), `core/settings.py` and `core/bi.py` (the person's
+`core/asof.py` (the business date is only carried; the server resolves it), `core/settings.py` and `core/rupaka.py` (the person's
 answer, kept per person for a short while), `core/module_parts.py`'s registry half (a snapshot swapped whole, nothing of any person
 in it), `core/backend_watch.py` (one small public answer polled every `backend.check_seconds`; the edition, the engines and the
 modules already follow it), `core/user_cache.py` and `core/user_stamps.py` (per person, per server, dropped on every worker at a
@@ -261,7 +261,7 @@ grants: [layout, design, export, ...]          # what the pages ask as "may this
 | **Cluster** | any node; roles and switches are cluster state. A person's sticky node (the `sticky` of `core/backend.py`) is preferred, so a change they just made is read where it was written. |
 | **Busy and failure** | admitted in the light class (it reads memory and the identity store, never a lake). On a `503` with a busy code the console keeps the person's last answer for at most `ui.user_cache_seconds` × 6 and shows the notice; with no earlier answer the page is the busy page of `core/busy.py`. It **never** falls back to "everything the installation has". |
 | **Budget** | server p95 under 15 ms, `304` under 5 ms. The console: one request per person per 10 s at most while they are active (today: up to three), none inside the window. First page after sign-in: this call runs beside the page's own call, not before it. |
-| **Replaces** | `core/packs.py`'s folder reads and fallback, `menus._person_opens`, `module_active`'s person half, the role literals of the 33 files (they ask `grants` and `admin-pages`), `core/modules.py` `Me` and `core/bi.py`'s first call fold into it |
+| **Replaces** | `core/packs.py`'s folder reads and fallback, `menus._person_opens`, `module_active`'s person half, the role literals of the 33 files (they ask `grants` and `admin-pages`), `core/modules.py` `Me` and `core/rupaka.py`'s first call fold into it |
 
 ### 3.4 A pack's console contributions: `GET /api/v1/packs/{pack}/console` and `/console/files/{path}` (new)
 
@@ -643,7 +643,7 @@ Mock-up: [g4-python.html](mockups/editors/g4-python.html), option **A** as the e
 - **Where it runs.** The sample run, the Notebook's cells and the table's rows when read all run on the server's compute pool `python`, in
   its strict sandbox: the inputs read as the person running it (row rules and masks), pinned libraries, the code's time and memory limits, no
   network (an approved source is read by the server and handed in as an input), files only in its own folder, every run audited; the rows are
-  checked against the contract and a mismatch is refused in words ([bi/NOTEBOOK_AND_PYTHON.md section 19](ARCHITECTURE.md#291-one-python-runtime)).
+  checked against the contract and a mismatch is refused in words ([rupaka/NOTEBOOK_AND_PYTHON.md section 19](ARCHITECTURE.md#291-one-python-runtime)).
   Where the server cannot run Python safely (compute off, Windows) the buttons are off and say why.
 
 #### 8.6.5 People and access
@@ -830,13 +830,13 @@ old code is gone and its tests run against the new DOM with the same assertions.
 | Pivot functions' cards (why, what-if, functions) | drishti-inputs `DatePicker` for the two dates; the results stay plain tables (no sort, filter or paging) | **moved** | the two text date fields | `test_pivot_functions_browser.py` |
 | Tree rows, the nested pivot (`drishti_tree-rows.js`) | drishti-grid pivot mode, `chrome: false`, the panel's own answer | **moved** | the call into the old grid | `test_tree_rows.py` (in Chromium), `test_render_behaviours_browser.py` |
 | Tree rows, the table with children (`table.tbl-tree`) | drishti-tree's table tree (`treeTables`: the tree grid on drishti-grid's tree data, the org chart for one chain) | **moved** | the console's toggles, filter and funnels on trees, drishti-grid's `tree` and `treeVisibility` | `test_tree_rows.py`, `tests/elements/tree-panel.test.mjs`, `test_colfilter_browser.py`, `test_render_library_browser.py`, `test_render_parity_browser.py` |
-| BI table, perspective grid, a report's rows and as-table views (`drishti_bi-grids.js`) | drishti-grid, `chrome: false`, conditional formats and terminal links as `decorateCell`, data bars, the engine's totals under the grid | **moved** | the table's own `<table>` and sort code, `.bi-sorthead` | `test_bi_reports_browser.py`, `test_bi_new_visuals_browser.py` (the engine's totals), `test_bi_wave_b_browser.py`, `test_bi_live_browser.py` (masks), `test_embed_report_browser.py` |
-| Notebook result tables (`drishti_bi-notebook.js`) | drishti-grid | **moved** | the `<table>` | `test_bi_notebook_browser.py`, `test_bi_wave_c_browser.py` |
+| BI table, perspective grid, a report's rows and as-table views (`drishti_rupaka-grids.js`) | drishti-grid, `chrome: false`, conditional formats and terminal links as `decorateCell`, data bars, the engine's totals under the grid | **moved** | the table's own `<table>` and sort code, `.bi-sorthead` | `test_rupaka_reports_browser.py`, `test_rupaka_new_visuals_browser.py` (the engine's totals), `test_rupaka_wave_b_browser.py`, `test_rupaka_live_browser.py` (masks), `test_embed_report_browser.py` |
+| Notebook result tables (`drishti_rupaka-notebook.js`) | drishti-grid | **moved** | the `<table>` | `test_rupaka_notebook_browser.py`, `test_rupaka_wave_c_browser.py` |
 | Chart any table, View as table (`drishti_table-chart.js`) | drishti-grid | **moved** | the `<table>` | `test_table_chart_browser.py` (every row in the CSV) |
-| BI matrix (`drishti_bi-matrix.js`) | drishti-grid pivot mode | **waits**: values on rows and the tabular layout (one column per row level) in drishti-grid first | | |
+| BI matrix (`drishti_rupaka-matrix.js`) | drishti-grid pivot mode | **waits**: values on rows and the tabular layout (one column per row level) in drishti-grid first | | |
 | The Pivot's chart of a selection | drishti-chart (`kind: 'bar'`, the diversification and the total beside the parts) | **moved** | its ECharts calls | `test_pivot_screen_browser.py` (the engine's gap, never one added up) |
 | BI's visuals, Chart any table's chart | drishti-chart | **waits** for the chart migration (step 5) | | |
-| BI date and time controls (`bi/report.html`, `notebook.html`) | drishti-inputs `DatePicker`, `DateRangePicker` | **waits** (step 6) | | |
+| BI date and time controls (`rupaka/report.html`, `notebook.html`) | drishti-inputs `DatePicker`, `DateRangePicker` | **waits** (step 6) | | |
 | The pivot engine's key texts and formats (`drishti_pivot-engine.js`) | drishti-core formats | **waits** for the renderer 2.0.0 (it loads the file into host pages) | | |
 
 The embed (the first Elements embed) loads drishti-core and drishti-grid with the console's scripts, and its view sheet carries the grid's style, so
@@ -851,16 +851,16 @@ table editor, `/build/tables?new=table`; "the model designer" in two notes means
 | Screen (files) | On the kit | Still its own (moving next) |
 |---|---|---|
 | Build workbench (`build/drishti_*.js`) | canvas (flow `LayoutCanvas`), drags (`DragHub`), YAML tab (`YamlPane`, schema assistant), about box (`CodeEditor`), the form and controls tabs' re-ordering (`sortableList`), the inspector (`Inspector`: one live `Form` from the Rachana schema), its expressions (the `Form`'s formula widget, completing from `WB.expr.candidates`), the palette (`Palette`); undo stays the server's operation log | the data-shape tree (`drishti_build-shape-tree.js` → `Outline`) |
-| BI report designer (`drishti_bi-design*.js`) | canvas (grid `LayoutCanvas`), undo (`SnapshotHistory`), settle, YAML tab (`CodeEditor` with completion), the Phone and Tablet orders (their drag `sortableList`, their model a `LayoutModel` breakpoint); the Format pane and every settings pane beside it (conditional formatting, interactions, tooltip page, page, report, theme, tile: live `Form`s, 8.2); the expression editor (`drishti_bi-expr-editor.js`: a one-line Rachana `CodeEditor`, its completion hook from the fields, measures, functions and keywords); the Visualizations (`Palette`), the wells' Add a field (`Form`); the Fields pane (drishti-tree's `TreeOutline`: folders, a date's parts, the badges, Move to the model, one branch per added dataset with its remove) | |
+| BI report designer (`drishti_rupaka-design*.js`) | canvas (grid `LayoutCanvas`), undo (`SnapshotHistory`), settle, YAML tab (`CodeEditor` with completion), the Phone and Tablet orders (their drag `sortableList`, their model a `LayoutModel` breakpoint); the Format pane and every settings pane beside it (conditional formatting, interactions, tooltip page, page, report, theme, tile: live `Form`s, 8.2); the expression editor (`drishti_rupaka-expr-editor.js`: a one-line Rachana `CodeEditor`, its completion hook from the fields, measures, functions and keywords); the Visualizations (`Palette`), the wells' Add a field (`Form`); the Fields pane (drishti-tree's `TreeOutline`: folders, a date's parts, the badges, Move to the model, one branch per added dataset with its remove) | |
 | Dataset designer: the table editor, virtual tables (`drishti_editor-table.js`) | the shell (`DesignerShell`), the YAML (`YamlPane`), the name, rows and look-up dialog (`Form`), every formula field (the `Form`'s formula widget) and the statement (`CodeEditor`, through `drishti_editor-formula.js`), the source and look-up rows and the columns checklist (drishti-grid editing) | |
 | Model designer: the semantic model editor (`drishti_editor-model.js`) | the shell, the YAML, the Overview's name, title and words and the masks (live `Form`s), the rows of the tables, relationships, measures (the ? card, "adds up?"), hierarchies, row rules, fields and the access matrix (drishti-grid editing; formulas in the grid's `code` cell editor) | |
 | Python table and model editor (`drishti_editor-python.js`) | the shell, the YAML | the code beside its contract (→ `CodeEditor` Python), the templates |
 | + New steps (`drishti_editor-new.js`) | the shell | the guided steps (→ `Form`) |
 | Sutra screen designer: Customize, Grid, Outline, Describe (`drishti_designer*.js`, `templates/designer/`) | the drags (`trackPointer`, `DragHub`), the Grid's formula bar (`CodeEditor` with completion), the Outline mode's tree (`Outline`), the columns checklist (`Form`'s checkboxes) | the panel handles (→ `LayoutCanvas` flow), the Grid's cells (→ `LayoutCanvas` grid), the settings and forms panels (→ `Inspector`) |
 | Form designer (the workbench's Form and Controls tabs) | the cards' order by drag (`sortableList`) | their fields (→ `Inspector`) |
-| BI Studio shell and theme designer (`drishti_bi-studio.js`, `drishti_bi-theme-designer.js`) | the shell (`DesignerShell`: the header and the designer's actions, the Explorer as its objects, the open items as `docs`, Problems and Query as its `dock`, the three layouts, four eyes through `propose`), the theme's settings and series colours (`Form`), the theme YAML (`YamlPane` in the shell's YAML panel, Visual / YAML / Both) | |
-| BI items, workspaces, transforms (`templates/bi/item.html`, `workspace.html`, `transform.html`) | | the YAML and Python text areas (→ `CodeEditor`) |
-| The Notebook's cells (`drishti_bi-notebook*.js`) | | its cells' code (→ `CodeEditor` Python) |
+| BI Studio shell and theme designer (`drishti_rupaka-studio.js`, `drishti_rupaka-theme-designer.js`) | the shell (`DesignerShell`: the header and the designer's actions, the Explorer as its objects, the open items as `docs`, Problems and Query as its `dock`, the three layouts, four eyes through `propose`), the theme's settings and series colours (`Form`), the theme YAML (`YamlPane` in the shell's YAML panel, Visual / YAML / Both) | |
+| BI items, workspaces, transforms (`templates/rupaka/item.html`, `workspace.html`, `transform.html`) | | the YAML and Python text areas (→ `CodeEditor`) |
+| The Notebook's cells (`drishti_rupaka-notebook*.js`) | | its cells' code (→ `CodeEditor` Python) |
 | Calculator, Pivot computed fields (`terminal/_calc.html`, `terminal/pivot.html`) | | their code areas (→ `CodeEditor`) |
 | Admin › Connectors, Drishti*net (`templates/admin/_connector_dialogs.html`, `net.html`) | | the YAML areas (→ `YamlPane`) |
 | Reader layout mode, arranging a screen, workspaces (`drishti_layout.js`, `drishti_screen-grid.js`, `drishti_workspace.js`) | | the pointer moves (→ `LayoutCanvas`, `trackPointer`) |
@@ -903,7 +903,7 @@ what the old control wrote. The second BI pass moved the drill-through target (i
 datasets (repeatable rows), the bookmarks (each name a field; the new one's name and slicer choices a form), the Filters pane's editor (a
 submitted `Form` whose fields follow the kind of filter through `when` and a dependent condition list, every control named as before;
 Pick from the data a row of checkboxes), the Phone and Tablet rows' hide, wide and height, a report measure's name and formula, the
-Copilot's question and a transform step's parameters (`drishti_bi-transform.js` off the form guard's allow-list). The Visualizations are drishti-designer's `Palette` (an entry's own `attrs`, data-* only, so `data-type` stays) and the wells' Add a
+Copilot's question and a transform step's parameters (`drishti_rupaka-transform.js` off the form guard's allow-list). The Visualizations are drishti-designer's `Palette` (an entry's own `attrs`, data-* only, so `data-type` stays) and the wells' Add a
 field a `Form` select. **The last pass**: the Fields pane is drishti-tree's `TreeOutline` (the one tree component; its field-list
 hooks in 8.8: a field a button that adds it and drags through the page's `DragHub`, the badges as marks with their `data-*`
 attributes, Move to the model a link mark, a date's parts and Hierarchies closed at the start, an added dataset a branch with its remove

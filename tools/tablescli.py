@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""The table layer on the command line (docs/guides/bi/README.md, docs/guides/CLI_REFERENCE.md "tables"): virtual tables and models
+"""The table layer on the command line (docs/guides/rupaka/README.md, docs/guides/CLI_REFERENCE.md "tables"): virtual tables and models
 under config/tables, checked, previewed over sample documents, traced (lineage) and offered for new tables.
 
   tables list    [--root DIR] [--json]                                 every table and model, its source and materialisation

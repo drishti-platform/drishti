@@ -1,0 +1,51 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+/* The ExpressionEditor (drishti_rupaka-expr-editor.js), the Query panel's MQ / SQL views and the SQL editor (ARCHITECTURE.md §28 sections 3.3.8, 3.4 and 8.1). */
+.bi-xe { position: relative; display: flex; flex-direction: column; gap: var(--d-sp-4); min-width: 0; flex: 1 1 18rem; }
+.bi-xe-row { display: flex; align-items: flex-start; gap: var(--d-sp-4_8); }
+.bi-xe-row .di-code-host { flex: 1 1 auto; min-width: 0; }
+.bi-xe-help { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2rem; min-height: 2.2rem; color: var(--d-muted); }
+.bi-xe-help:hover { color: var(--d-link); }
+.bi-xe-chip .bi { color: var(--d-accent); }
+.bi-xe-card { border: 1px solid var(--d-border); border-left: 3px solid var(--d-accent); border-radius: var(--d-radius); background: var(--d-bg-2); padding: var(--d-sp-5_6) var(--d-sp-9_6); font-size: var(--d-fs-13_12); }
+.bi-xe-card p { margin: var(--d-sp-2_4) 0; }
+.bi-xe-sig { font-family: var(--d-font-mono); font-weight: 600; }
+.bi-xe-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-4); margin: 0; }
+.bi-xe-chip { cursor: pointer; font: inherit; font-size: var(--d-fs-12_48); }
+.bi-xe-chip-unknown { border-color: var(--d-bad); color: var(--d-bad); }
+.bi-xe-problems { margin: 0; padding: 0 0 0 var(--d-sp-16); }
+.bi-xe-problems:empty { display: none; }
+.bi-xe-problems .bi-ok { list-style: none; margin-left: -1rem; color: var(--d-ok); font-size: var(--d-fs-13_12); }
+.bi-xe-problems .btn-pill code { font-size: var(--d-fs-12_48); color: inherit; background: transparent; }
+.bi-xe-try { white-space: nowrap; }
+.bi-xe-tryout:empty { display: none; }
+.bi-xe-tryout { overflow-x: auto; }
+/* the Query panel: one question as a model query (MQ) or as SQL */
+.bi-qp-views { display: flex; flex-wrap: wrap; gap: var(--d-sp-4); margin: var(--d-sp-4) 0; }
+.bi-qp-view { background: none; border: 1px solid var(--d-border); border-radius: var(--d-radius-control); padding: var(--d-sp-3_2) var(--d-sp-12_8); color: var(--d-muted); cursor: pointer; font: inherit; font-size: var(--d-fs-12_8); min-height: 2rem; }
+.bi-qp-view[aria-pressed="true"] { color: var(--d-ink); background: var(--d-accent-tint); border-color: var(--d-accent); font-weight: 600; }
+.bi-md-query pre { white-space: pre; overflow-x: auto; }
+.bi-sql-meta { color: var(--d-muted); font-size: var(--d-fs-12_8); }
+@media (pointer: coarse), (max-width: 640px) {
+  .bi-xe-help, .bi-xe .btn-pill.bi-xe-try, .bi-xe-chip, .bi-qp-view, .bi-xe-problems .btn-pill, .bi-md-query .btn-pill { min-height: 44px; }
+  .bi-xe-help { min-width: 44px; }
+  .bi-xe-row { flex-wrap: wrap; }
+}
+/* a report's own measure (the Fields pane): the label above, the editor and its list, card and problems across the whole pane */
+.bi-md-localm .bi-frow { display: flex; flex-direction: column; align-items: stretch; gap: var(--d-sp-3_2); }
+.bi-md-localm .bi-xe { flex: 1 1 auto; width: 100%; }
+.bi-md-localm input.studio-in { width: 100%; box-sizing: border-box; }
+.bi-md-localm[open] { grid-column: 1 / -1; }

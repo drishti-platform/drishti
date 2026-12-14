@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of the reports tutorial, Part D, BI that runs itself (docs/guides/bi/README.md), written to docs/tutorials/img/t11/.
+"""Pictures of the reports tutorial, Part D, BI that runs itself (docs/guides/rupaka/README.md), written to docs/tutorials/img/t11/.
 
 A dataset of the model layer that rebuilds itself every business morning (its page's Refresh), a subscription to a report (what Run now says without a mail
 server, and with one: the pictures marked "mail" need the server started with spring.mail.host pointing at a catcher), an alert on a number of a report and on a
@@ -22,7 +22,7 @@ from __future__ import annotations
 import base64
 import urllib.parse
 
-from _bi import bi, clean_everywhere, clean_items, open_report, settled
+from _rupaka import bi, clean_everywhere, clean_items, open_report, settled
 from _tut import ROOT, OUT, elem_shot, SERVER_ENV, VERA, call, go, login, people  # noqa: F401
 from shotlib import Ctx, register
 

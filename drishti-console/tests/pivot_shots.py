@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Makes the pictures of the pivot screen (bi/PIVOT.md section 2, tutorial 7, Part A) from the stand-in server's synthetic trades (not a
+"""Makes the pictures of the pivot screen (rupaka/PIVOT.md section 2, tutorial 7, Part A) from the stand-in server's synthetic trades (not a
 test: run it by hand).
 
     python3 drishti-console/tests/pivot_shots.py [pictures dir]

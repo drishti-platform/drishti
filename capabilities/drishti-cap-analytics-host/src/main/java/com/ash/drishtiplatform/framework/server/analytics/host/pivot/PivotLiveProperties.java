@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.engines.analytics.live.LivePivots;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Live pivots ({@code drishti.pivot.live}, config/engines/pivot.yaml; bi/PIVOT.md, live pivots).
+ * Live pivots ({@code drishti.pivot.live}, config/engines/pivot.yaml; rupaka/PIVOT.md, live pivots).
  *
  * @param enabled false: no live pivots on this node (the Live switch is not offered)
  * @param maxPerPerson live views one person may hold

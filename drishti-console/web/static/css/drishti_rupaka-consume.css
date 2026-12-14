@@ -1,0 +1,44 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+/* Wave B: what every consumer of a model shares (drishti_rupaka-consume.js): the state chip under a visual, the time picker, the parameter slicers and the Explain panel. */
+.bi-state-chip { display: inline-flex; align-items: center; gap: var(--d-sp-4_8); margin-left: var(--d-sp-8); padding: var(--d-sp-0_8) var(--d-sp-8); border: 1px solid var(--d-border); border-radius: var(--d-radius-pill);
+  font-size: var(--d-fs-12); color: var(--d-muted); white-space: nowrap; }
+.bi-state-chip .bi { font-size: var(--d-fs-12_8); }
+.bi-state-live .bi, .bi-state-window .bi { color: var(--d-ok); }
+.bi-state-throttled .bi, .bi-state-tick .bi, .bi-state-connecting .bi, .bi-state-stale .bi { color: var(--d-warn); }
+.bi-state-failed .bi, .bi-state-full .bi { color: var(--d-bad); }
+.bi-state-quiet .bi { color: var(--d-muted); }
+.bi-state-stale, .bi-state-failed, .bi-state-full { color: var(--d-ink); border-color: currentColor; }
+.bi-time { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-6_4); }
+.bi-param-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-8) var(--d-sp-16); margin: var(--d-sp-6_4) 0; padding: var(--d-sp-6_4) var(--d-sp-9_6); border: 1px solid var(--d-border);
+  border-radius: var(--d-radius); background: var(--d-surface-2); }
+.bi-param-word { font-weight: 600; font-size: var(--d-fs-13_6); color: var(--d-muted); }
+.bi-param { display: inline-flex; align-items: center; gap: var(--d-sp-6_4); }
+.bi-param-slider { display: inline-flex; align-items: center; gap: var(--d-sp-6_4); }
+.bi-param-range { min-width: 8rem; min-height: 44px; accent-color: var(--d-accent); }
+.bi-param-out { min-width: 3rem; font-family: var(--d-font-mono); font-size: var(--d-fs-13_6); }
+.bi-param-in { max-width: 9rem; }
+.bi-vis:has(> .bi-plan-panel) { position: relative; }
+.bi-plan-panel { position: absolute; inset: 2rem 0 0 0; z-index: 3; padding: var(--d-sp-8) var(--d-sp-11_2); border-top: 1px dashed var(--d-border); background: var(--d-surface); font-size: var(--d-fs-13_6); overflow: auto; }
+.bi-plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--d-sp-8); }
+.bi-plan-panel h3 { font-size: var(--d-fs-14_4); margin: 0 0 var(--d-sp-4_8); }
+.bi-explain-tiers { display: flex; flex-wrap: wrap; gap: var(--d-sp-4_8); margin: 0 0 var(--d-sp-4_8); }
+.bi-explain-times { color: var(--d-muted); margin: 0 0 var(--d-sp-6_4); }
+.bi-explain-text { white-space: pre; font-size: var(--d-fs-12_48); max-height: 16rem; overflow: auto; }
+td[data-alert-now] { white-space: nowrap; }
+@media (pointer: coarse) {
+  .bi-time select, .bi-time input, .bi-param select, .bi-param input { min-height: 44px; }
+}

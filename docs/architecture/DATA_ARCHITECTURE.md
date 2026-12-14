@@ -665,7 +665,7 @@ normally create rules from the console's Alerts page; see [USER_GUIDE.md](../gui
 
 ### Live BI: a report's live tables
 
-Business intelligence uses this machinery too (Rūpaka phase 5, [ARCHITECTURE.md §28](ARCHITECTURE.md#28-business-intelligence-on-the-table-layer) section 12; the pages are [TABLES_AND_MODELS.md](../guides/bi/TABLES_AND_MODELS.md) section 18). A dataset table with `mode: live` ([TABLES_AND_MODELS.md](../guides/bi/TABLES_AND_MODELS.md#17-live-tables)) is **fed by the same
+Business intelligence uses this machinery too (Rūpaka phase 5, [ARCHITECTURE.md §28](ARCHITECTURE.md#28-business-intelligence-on-the-table-layer) section 12; the pages are [TABLES_AND_MODELS.md](../guides/rupaka/TABLES_AND_MODELS.md) section 18). A dataset table with `mode: live` ([TABLES_AND_MODELS.md](../guides/rupaka/TABLES_AND_MODELS.md#17-live-tables)) is **fed by the same
 topics**: for each entity of its kind the engine subscribes through the source layer (the connector's `subscribe`, the same call a live view makes), applies each change to an in-memory table by key (batched every 100 ms, so ticks coalesce as they do for a view), and keeps a counter that grows with
 every change. It is **not** a view stream: it carries no panel patches and costs the entities' topics one more listener (`TopicHub`), not one more source subscription; a dataset that names a connector (`source: { connector: ... }`) subscribes through that connector directly instead, for a stream that keeps no state but ticks what a store serves.
 
@@ -686,7 +686,7 @@ The hub (`drishti_live-hub.js`) forwards the two event names `tick` and `status`
 | one stream per distinct report | | a board of ten tiles over two reports holds two |
 | the browser's subscriptions | `live.max_subscriptions` (32) | a `bilive:` subscription counts like a view |
 
-Pause, the "last update" time and the stale and disconnected states of the indicator are the page's (`drishti_bi-live.js`): *stale* is "nothing heard for `rupaka.live.stale_seconds`" (the 5-second status is what keeps a quiet healthy stream from looking stale) or the table's own `stale` state
+Pause, the "last update" time and the stale and disconnected states of the indicator are the page's (`drishti_rupaka-live.js`): *stale* is "nothing heard for `rupaka.live.stale_seconds`" (the 5-second status is what keeps a quiet healthy stream from looking stale) or the table's own `stale` state
 (a feed that pushes and then goes silent for `drishti.analytics.live.stale-after`).
 
 #### Results computed by a streaming producer
@@ -729,7 +729,7 @@ connectors:
   current state, so a producer never replays for Drishti.
 - **Small rows**: under 64 KB, a list inside a row under 500 items; detail belongs in the rows of the source kind.
 
-Not built (proposed 2026-10-06): a `bi` source plugin that takes an HTTP stream and turns deltas into state, metadata read from a `_bi` field
+Not built (proposed 2026-10-06): a `bi` source plugin that takes an HTTP stream and turns deltas into state, metadata read from a `_rupaka` field
 (generation, as-of, input watermark: today it shows as an ordinary field), drill-down from a total to its rows by predicate, and protection
 against aggregates that leak (a result field computed from a masked input declared `masked-from: [field]`, and a minimum group size below which a
 row's figures show as `•••` for readers without `raw`).
@@ -1831,7 +1831,7 @@ Status: **R1 to R4 built; R5 and R6 planned, in no release yet.** What is built,
 where it differs from the design below, is in [section 4.21](#421-built-r1-to-r4); the reference for people who write and run reactive
 connectors is [the reactive connector's README](../connectors/types/reactive/README.md) and [tutorial 19, Part C](../tutorials/25-computed-panels.md).
 Everything named below that section 4.21 does not list as built is **planned**. Related designs:
-[README.md](../guides/bi/README.md) (the workers that run the computations, `requires:` and approval),
+[README.md](../guides/rupaka/README.md) (the workers that run the computations, `requires:` and approval),
 the `compute-demo` sample pack (`examples/packs/compute-demo`: two reactive connectors over synthetic series), [ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) (a saved change
 can trigger a computation), [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#sutra-next-fragments-events-children-sources-layout-and-forms) (screens that read many sources), [section 1](#1-live-updates) (how results reach
 the screen), [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) (the connector SPI).
@@ -1854,8 +1854,8 @@ for the same business date, and each panel says on its own if its source failed.
 | 3 | **A pack combines results from as many connectors as it wishes.** | Per-panel `source:` already exists ([RACHANA_REFERENCE.md › Sutra Next: fragments, events, children, sources, layout and forms, section 6](../guides/RACHANA_REFERENCE.md#6-sources-over-several-packs)); this design adds parameters, one pinned as-of per screen, and per-panel failure ([section 4.12](#412-one-screen-many-connectors)). |
 | 4 | **Reactive connectors compute on request and on events** (a write-back, a Kafka change, a schedule). | `triggers:` ([section 4.7](#47-triggers-computing-on-events)) with coalescing, incremental recompute, point-in-time stamps, ordering, idempotence and back-pressure. |
 | 5 | **Two users' write-backs or requests never mix their responses.** | A correlation id on every request and event, per-user sandboxes, cache keys that include the viewer's rights, masks applied per recipient ([section 4.9](#49-isolation-two-users-never-see-each-others-answers)). |
-| 6 | **The connector declares `requires:`** (Python, Java, plugins); an administrator approves before use. | The block, the locked environments and the approval are in [README.md](../guides/bi/README.md). |
-| 7 | **Python runs out of process, Java stays on 21, no FFI, no embedded CPython.** | A reactive connector's code runs in a worker process, never inside the server ([README.md](../guides/bi/README.md)). |
+| 6 | **The connector declares `requires:`** (Python, Java, plugins); an administrator approves before use. | The block, the locked environments and the approval are in [README.md](../guides/rupaka/README.md). |
+| 7 | **Python runs out of process, Java stays on 21, no FFI, no embedded CPython.** | A reactive connector's code runs in a worker process, never inside the server ([README.md](../guides/rupaka/README.md)). |
 
 ### 4.3 Four kinds of connector
 
@@ -1881,8 +1881,8 @@ A reactive connector is **a connector whose answer is a computation**. It has fi
 |---|---|---|
 | **kinds** | the kinds it answers (`series-sum`, `series-contribution`, `what-if` …), each with its parameters and the shape of its result | [5](#45-the-connector-file) |
 | **inputs** (`reads:`) | which kinds of which connectors it reads, always **as the requesting user** | [6](#46-the-request-and-its-lifecycle) |
-| **engine** | where the code runs: a Python worker, a Java worker, or (trusted, light code only) in the server's own process | [README.md](../guides/bi/README.md) |
-| **requires** | the libraries the engine needs, pinned, approved by an administrator | [README.md](../guides/bi/README.md) |
+| **engine** | where the code runs: a Python worker, a Java worker, or (trusted, light code only) in the server's own process | [README.md](../guides/rupaka/README.md) |
+| **requires** | the libraries the engine needs, pinned, approved by an administrator | [README.md](../guides/rupaka/README.md) |
 | **triggers** | the events on which results are recomputed and pushed | [7](#47-triggers-computing-on-events) |
 
 Everything that already consumes connectors works on it without change: a Sutra panel's `source:`, BI datasets, history queries,
@@ -1935,8 +1935,8 @@ reads:                                  # the inputs, always read as the request
 engine:
   type: python                          # python | java | in-process (trusted Java only)
   entry: sum_engine.connector:SumEngine
-  pool: compute                         # a worker pool of config/compute/compute.yaml (bi/README.md)
-requires:                               # bi/README.md section 4; nothing runs until an administrator approves it
+  pool: compute                         # a worker pool of config/compute/compute.yaml (rupaka/README.md)
+requires:                               # rupaka/README.md section 4; nothing runs until an administrator approves it
   python:
     version: "3.12"
     lock: requires/sum-engine.lock      # pinned wheels with sha256
@@ -2015,7 +2015,7 @@ Inside the server every read of a reactive kind becomes one **compute request**:
 | 5. **Cache and single flight** | A cached result for the key is answered at once. A request for a key already being computed **joins** that computation (one computation, many waiters, each answered under its own request id). | server, then the key's owner node ([section 4.14](#414-several-servers-drishtinet)) |
 | 6. **Admit** | The request takes a slot in its class's queue; a full queue answers *busy, try again* (interactive) or waits (event, batch) ([section 4.10](#410-coalescing-incremental-recompute-and-back-pressure)). | server |
 | 7. **Read the inputs as the user** | Each `reads:` kind is read through the normal router **as the requesting viewer**: kinds, row entitlements and field masks applied before a byte reaches the computation. Bulk inputs travel as Arrow (the existing `scan` SPI). | server |
-| 8. **Compute** | The request, the inputs and a scratch folder go to a worker of the connector's pool. The worker never fetches data itself and holds no credentials. | worker ([README.md](../guides/bi/README.md)) |
+| 8. **Compute** | The request, the inputs and a scratch folder go to a worker of the connector's pool. The worker never fetches data itself and holds no credentials. | worker ([README.md](../guides/rupaka/README.md)) |
 | 9. **Progress** | A long computation sends partial results (*groups 7 of 12 done*, a first estimate) on the requester's live channel; the panel paints them, marked *computing 58%*. | worker → server → console |
 | 10. **Stamp, validate, cache** | The result is validated against the kind's schema, stamped (pin, computedAt, engine and environment), and cached under its key. | server |
 | 11. **Answer** | The result goes to the request id that asked, and to every request id that joined it, each masked for its own viewer. | server |
@@ -2082,7 +2082,7 @@ next read. A trigger never computes for a screen nobody has open.
   "trigger": { "type": "write-back", "eventId": "chg-01JB3Z…" },               // absent for a plain request
   "computedAt": "2026-10-23T14:02:13.418Z",
   "engine": { "connector": "sum-engine", "entry": "sum_engine.connector:SumEngine", "package": "sum-engine 0.1.0" },
-  "environment": "env-sha256:7f3c9a…",                    // the locked environment (bi/README.md section 5)
+  "environment": "env-sha256:7f3c9a…",                    // the locked environment (rupaka/README.md section 5)
   "resultHash": "sha256:…"
 }
 ```
@@ -2134,7 +2134,7 @@ make sure of it.
 4. **Masks are applied per recipient.** A result computed once for a signature is still passed through the recipient's field masks
    when it is sent (belt and braces: a signature mismatch can only hide, never reveal).
 5. **No state survives between requests in a worker.** A worker process handles one request at a time and is reset (or forked fresh)
-   between requests ([bi/README.md section 7](ARCHITECTURE.md#292-pools-and-workers)); a Python global, a cached object or a temp
+   between requests ([rupaka/README.md section 7](ARCHITECTURE.md#292-pools-and-workers)); a Python global, a cached object or a temp
    file of one request is never seen by the next.
 
 #### 4.9.2 Two users, two amendments, the same second
@@ -2380,8 +2380,8 @@ A token needs the planned `compute` scope. The CLI gains `drishti.py compute run
 | `kinds.<kind>.result.schema` | — | JSON schema each result must match |
 | `kinds.<kind>.incremental` | `false` | the engine can update a previous result from events |
 | `reads` | — | input kinds, read as the requester through the router |
-| `engine.type`, `engine.entry`, `engine.pool` | — | where the code runs ([README.md](../guides/bi/README.md)) |
-| `requires` | — | libraries ([bi/README.md section 4](ARCHITECTURE.md#296-requirements-and-approval)) |
+| `engine.type`, `engine.entry`, `engine.pool` | — | where the code runs ([README.md](../guides/rupaka/README.md)) |
+| `requires` | — | libraries ([rupaka/README.md section 4](ARCHITECTURE.md#296-requirements-and-approval)) |
 | `triggers[]` | — | `on`, `kinds`, `affects`, `recompute`, `cron`, `zone` |
 | `triggers.dedupe-window` | `24h` | how long processed event ids are remembered |
 | `coalesce.quiet`, `coalesce.max-wait` | `250ms`, `2s` | burst handling |
@@ -2394,14 +2394,14 @@ A token needs the planned `compute` scope. The CLI gains `drishti.py compute run
 | `history.dated` | `true` | a picked business date computes on that date's inputs |
 
 The worker pools themselves are configured once per site, in the planned `config/compute/compute.yaml`
-([bi/README.md section 13](ARCHITECTURE.md#292-pools-and-workers)).
+([rupaka/README.md section 13](ARCHITECTURE.md#292-pools-and-workers)).
 
 ### 4.18 Build plan
 
 | Step | Delivers | Accepted when |
 |---|---|---|
 | R1 (**built**) | the `reactive` plugin and `ComputeEngine` SPI; typed `params:` on `source:` (lint, view model); the compute request, key, pin and stamp; cache and single flight on one node; an **in-process Java** test engine | a panel reads a computed kind with params; two panels asking the same key cause one computation; a new data version gives a new key |
-| R2 (**built**) | the worker bridge to the Python pool ([NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md) steps C1–C3); progress on the live channel; per-panel states | a Python engine computes a result for a panel, with *computing N%* shown, and a crash shows `failed` in that panel only |
+| R2 (**built**) | the worker bridge to the Python pool ([NOTEBOOK_AND_PYTHON.md](../guides/rupaka/NOTEBOOK_AND_PYTHON.md) steps C1–C3); progress on the live channel; per-panel states | a Python engine computes a result for a panel, with *computing N%* shown, and a crash shows `failed` in that panel only |
 | R3 (**built**; `write-back` from the edit log since W6/W7, 2026-10-25, and through the events API) | triggers: `write-back`, `live`, `data-version`, `schedule`; `affects:`; coalescing; ordering by watermark; dedupe | 200 events for one key in a second cause at most 2 computations; an older result never replaces a newer; a redelivered event is ignored |
 | R4 (**built**, except per-event impacts: W6/V5) | isolation: view signatures in keys, per-recipient masks on push, per-event impacts, private sandboxes | the two-users test of [section 4.19](#419-tests) passes |
 | R5 (planned) | `consistency: snapshot` and `freshest`; *Newer data · Update all* | a screen of five panels on three connectors shows one pin; an applied edit offers *Update all* and re-pins all panels together |
@@ -2421,7 +2421,7 @@ The worker pools themselves are configured once per site, in the planned `config
 - **Masks:** a field masked for a subscriber never appears in a pushed result.
 - **Cluster:** the R6 acceptance tests, plus a network split (results stay correct; late, never mixed).
 - **Windows:** everything except the native QuantLib-Java worker runs on the Windows QA machine
-  ([bi/README.md section 12](ARCHITECTURE.md#297-windows)).
+  ([rupaka/README.md section 12](ARCHITECTURE.md#297-windows)).
 
 ### 4.20 Open questions for the product owner
 
@@ -2439,7 +2439,7 @@ The worker pools themselves are configured once per site, in the planned `config
 
 ### 4.21 Built: R1 to R4
 
-Built on the compute workers C1 to C3 ([README.md](../guides/bi/README.md)). The reference is
+Built on the compute workers C1 to C3 ([README.md](../guides/rupaka/README.md)). The reference is
 [the reactive connector's README](../connectors/types/reactive/README.md); the sample is the `compute-demo` pack (not loaded by default).
 
 | Part | Implementation | Where |
@@ -2853,7 +2853,7 @@ There is no second store to back up, secure, size or switch.
 | Collaboration: notes, shares, threads, comments, mentions, inbox and outbox | The **lakes** (Delta, Iceberg): source data, written only by the loader (`lake build`, `lake publish`) |
 | BI workspaces, items, versions, usage and BI runs only with `drishti.items.store: jpa` / `drishti.analytics.runs.store: local` (one node); by default they live in the content store and the `drishti_bi_*` and `drishti_bi_run*` tables are read only by a node on `jpa` ([section 5](#5-the-content-store-user-content-every-node-reaches) section 6.9); the content store's table `drishti_content` when `config/store/store.yaml` says `sqlite` or `postgres` ([section 5](#5-the-content-store-user-content-every-node-reaches)) | **Caches** (RocksDB, layout and fingerprint caches): derived, safe to delete |
 | Write-back (built): `drishti_edit_lane`, `drishti_edit_log`, `drishti_edit_request` (changes awaiting approval), `drishti_overlay`, `drishti_owned`, `drishti_edit_version` (each record's version) and `drishti_edit_cursor` (how far the reactive triggers and a follower of an edit primary have read each lane) ([ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) sections 6.5, 6.7, 6.11 and 19). New tables only: the schema version does not move | **Source systems** (connector databases and other systems of record): Drishti reads them, and writes to them only through a connector's `writes:` |
-| Compute approvals (built): `drishti_compute_request` (requests to approve what a connector or pool requires) and `drishti_compute_approval` (the approved items, revocable) ([README.md](../guides/bi/README.md) section 6.6) | Locked Python environments, staged jars and request scratch folders: files under `<data dir>/compute/` |
+| Compute approvals (built): `drishti_compute_request` (requests to approve what a connector or pool requires) and `drishti_compute_approval` (the approved items, revocable) ([README.md](../guides/rupaka/README.md) section 6.6) | Locked Python environments, staged jars and request scratch folders: files under `<data dir>/compute/` |
 | Administrators' switches (built): `drishti_switch` (commands and packs on or off, each with its hybrid-logical-clock stamp and node) and `drishti_switch_log` (every change, with who and why); the system of record that Drishti*net gossip spreads ([ADMIN_GUIDE.md (Functions)](../guides/ADMIN_GUIDE.md#206-where-it-is-kept)). New tables only: the schema version does not move | |
 | Anything relational added later | Files that are documents by nature (Sutras, packs, connector and net configuration): they stay files under `config/` |
 

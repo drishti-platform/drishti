@@ -29,7 +29,7 @@ public enum Work {
     BI_RUN(ErrorCode.BUSY_BI_RUN, "BI run", true),
     /** A bulk load of a pack's data. */
     BULK_LOAD(ErrorCode.BUSY_BULK_LOAD, "Bulk load", true),
-    /** A large pivot view: more cells than {@code drishti.pivot.busy-cells} (bi/PIVOT.md). */
+    /** A large pivot view: more cells than {@code drishti.pivot.busy-cells} (rupaka/PIVOT.md). */
     PIVOT_VIEW(ErrorCode.BUSY_PIVOT_VIEW, "Pivot view", true),
     /** An Arrow Flight read (Admin → Data out): heavy, as a download is; it waits as long as a download. */
     FLIGHT(ErrorCode.BUSY_FLIGHT, "Flight read", true);

@@ -13,12 +13,12 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-# The BI browser tests' live fixture (drishti-console/tests/bi_live_stack.py copies it into its scratch server): read-only test content over the
+# The BI browser tests' live fixture (drishti-console/tests/rupaka_live_stack.py copies it into its scratch server): read-only test content over the
 # stock market_data pack's live samples (the demo source ticks them), never shipped.
 
 # A live report: cards, a bar chart, a rolling line and two small tables that redraw in place as the bonds tick, and two Perspective pages: every bond in a grid,
 # and a pivot of Z-spread by rating and benchmark curve that the browser re-pivots as rows arrive. Nothing in a report says "live": a visual over a live
-# table is live (docs/guides/bi/LIVE_REPORTS_AND_BOARDS.md).
+# table is live (docs/guides/rupaka/LIVE_REPORTS_AND_BOARDS.md).
 
 rachana: 1
 report: live-bond-desk

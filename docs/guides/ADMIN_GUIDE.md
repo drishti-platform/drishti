@@ -228,7 +228,7 @@ Configuration ships with these:
 | `admin` | everything | yes | yes | — | yes (and admins may approve) | yes | yes |
 
 `pivot-approver` approves custom pivot functions someone else wrote (four eyes: never one's own; administrators may too); it is the role
-`drishti.pivot.functions.approver-role` names as shipped ([PIVOT.md](bi/PIVOT.md)). Its `approve` is not the Sutra review's: a
+`drishti.pivot.functions.approver-role` names as shipped ([PIVOT.md](rupaka/PIVOT.md)). Its `approve` is not the Sutra review's: a
 pivot approver does not make Sutras live.
 
 Packs add their own. The shipped packs add `economist` and `analyst` (world-economy), `news-analyst` and `market-analyst`
@@ -265,7 +265,7 @@ A lens ([section 12](#12-what-a-lens-is)) never widens or narrows this: it chang
 
 ### 3.4 BI powers (Rupaka)
 
-Business intelligence ([README.md](bi/README.md)) has four powers of its own. They are a list, `bi`, on a role:
+Business intelligence ([README.md](rupaka/README.md)) has four powers of its own. They are a list, `bi`, on a role:
 `drishti.security.roles.<role>.bi: [bi, bi-author]` in configuration or a pack, or, for a role you define, **Admin → BI settings** (a
 table of roles with four tick boxes each; built-in roles are read-only there) or the `bi` list of `PUT /api/v1/admin/role-definitions/{name}`.
 Saving a role in **Admin → Roles** keeps the BI powers it has.
@@ -286,7 +286,7 @@ Changes to roles, settings, workspaces, members and items are in the audit log (
 
 ### 3.5 Calc
 
-Calc ([CALC.md](bi/CALC.md)) runs Python in the user's browser on the view they are looking at.
+Calc ([CALC.md](rupaka/CALC.md)) runs Python in the user's browser on the view they are looking at.
 
 - **Who:** holders of a role with `calc`. Tick *Use Calc* in the role's dialog (Admin → Roles), or `calc: true` in configuration or a pack.
 - **What it reads:** only what the user could open by clicking. Every read goes through the console with the user's session; roles, packs
@@ -1173,7 +1173,7 @@ How the engines are built is in [ARCHITECTURE.md section 27](../architecture/ARC
 
 | Id | Engine | Switch (environment variable) | As shipped | Brings to the screen |
 |---|---|---|---|---|
-| `pivot` | the pivot engine ([PIVOT.md](bi/PIVOT.md)) | `DRISHTI_PIVOT_ENGINE_ENABLED` | on | `PIVOT`, Views → Pivot, Pivot on an Export data table, `drishti.py pivot` |
+| `pivot` | the pivot engine ([PIVOT.md](rupaka/PIVOT.md)) | `DRISHTI_PIVOT_ENGINE_ENABLED` | on | `PIVOT`, Views → Pivot, Pivot on an Export data table, `drishti.py pivot` |
 | `capacity` | the capacity planner's evaluator (a hosted engine, `<home>/lib/engines`) | `drishti.engines.capacity.enabled` | on | the engine's route; Admin → Capacity still evaluates in the browser |
 | `indicators` | series and ranks over the `macro-indicator` kind's history (a hosted engine) | `drishti.engines.indicators.enabled` | on | the engine's route and its output tables |
 | `query` | the query engine (a hosted engine) | `drishti.engines.query.enabled` | off | the engine's route, for a trial |
@@ -1772,7 +1772,7 @@ The server's AI layer has two parts, both built and both off by default: the **m
 provider, seventeen vendor types beside `openai`, `anthropic`, `server` and `mock`) and the **MCP client** (27.2: other servers' tools,
 resources and prompts behind Drishti's policy; off until `drishti.mcp.enabled=true`). The pages that use the layer are
 [*Ask about this page*](USER_GUIDE.md#about-this-page) and BI's AI hooks
-([GOVERNANCE_AND_AI.md](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)); the settings are in
+([GOVERNANCE_AND_AI.md](rupaka/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)); the settings are in
 [CONFIGURATION.md](../admin/CONFIGURATION.md). The designs of AI management and of server-side pricing, which are not built, are in
 [AI_MANAGEMENT.md](../plans/AI_MANAGEMENT.md) and [QUANT_SERVICE.md](../plans/QUANT_SERVICE.md).
 
@@ -1980,7 +1980,7 @@ Seven features use the layer through `LLMFactory.model(...)` ([27.1.10](#27110-o
 **`bi-explain-checks`** (the Check panel's problems in plain words), **`bi-helper`** (the dataset helper's relationships, measures and column descriptions) and **`subscription-narrative`** (the written
 summary at the top of a subscription's email, made **as the recipient** from their own unmasked figures, only in `aggregates` mode). Each is a feature name for the policy (section 27.1.4), so masks,
 per-feature roles and limits, the cost limit and the audit row apply; each runs under the caller's identity and sends the dataset **model** (names, types, descriptions) and the person's words,
-never a row. Point them at a model with `drishti.rupaka.ai.model`. Details, settings, errors (`DRS-4020`: an answer that cannot be used) and tests: [GOVERNANCE_AND_AI.md section 29](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number).
+never a row. Point them at a model with `drishti.rupaka.ai.model`. Details, settings, errors (`DRS-4020`: an answer that cannot be used) and tests: [GOVERNANCE_AND_AI.md section 29](rupaka/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number).
 
 #### 27.1.8 The console
 
@@ -2599,7 +2599,7 @@ between them without the menu.
 | Lakes | `/admin/lakes` | Every lake file and each table by its symbolic name: where it resolves, its format and contract, **configured** or **fallback**, its figures and business dates; Maintain ([29.6](#296-admin--data-loads-the-inbox-the-upload-and-the-lakes)) |
 | Collaboration | `/admin/collab` | Moderation of shares and threads, legal holds, export, the mail outbox and chat bridges ([ARCHITECTURE.md §31](../architecture/ARCHITECTURE.md#31-collaboration-write-back-and-approvals)) |
 | Embedding | `/admin/embedding` | Host applications that show Drishti views in their own pages ([ARCHITECTURE.md section 30](../architecture/ARCHITECTURE.md#30-the-client-renderer-and-drishti-elements)) |
-| BI | `/admin/bi` | Powers per role and who creates workspaces (needs `bi-admin`; [README.md](bi/README.md)) |
+| BI | `/admin/bi` | Powers per role and who creates workspaces (needs `bi-admin`; [README.md](rupaka/README.md)) |
 | Audit log | `/admin/audit` | Sign-ins, failures, lockouts, user, role and pack changes, Sutra proposals and approvals, cache purges |
 | Health | `/admin/health` | Every connector and pack: up or down, reads, timings. Refreshes every 5 seconds |
 | Caches | `/admin/caches` | Every cache with where it lives and its size against its limit; **Purge** one, **Purge a date**, or **Purge all**, on this server or the whole cluster (safe at any time) |
@@ -2625,8 +2625,8 @@ every role with its kinds (or *every kind*), its powers, how many users hold it,
 | author Sutras | save and propose Sutras from the workbench (designing and previewing there is open to everyone) |
 | approve Sutras | approve proposed Sutras in Reviews |
 | administer | use every admin page |
-| Calc | use Calc (`Alt+C`): Python in the browser on what the role opens ([section 9](bi/CALC.md#9-roles-who-may-use-calc)) |
-| BI (`bi`, `bi-author`, `bi-steward`, `bi-admin`) | four powers for Rūpaka, granted on roles ([REPORTS.md](bi/REPORTS.md#3-who-may-do-what-the-four-powers), [ADMIN_GUIDE.md](#34-bi-powers-rupaka)); the Roles form above lists only the first six powers |
+| Calc | use Calc (`Alt+C`): Python in the browser on what the role opens ([section 9](rupaka/CALC.md#9-roles-who-may-use-calc)) |
+| BI (`bi`, `bi-author`, `bi-steward`, `bi-admin`) | four powers for Rūpaka, granted on roles ([REPORTS.md](rupaka/REPORTS.md#3-who-may-do-what-the-four-powers), [ADMIN_GUIDE.md](#34-bi-powers-rupaka)); the Roles form above lists only the first six powers |
 | layouts | use [layout mode](USER_GUIDE.md#layout-mode-arrange-a-view-your-way) (`Alt+L`) and keep personal layouts. On for every role unless unticked; the built-in `viewer` role does not have it |
 
 There is no power for [Pivot](USER_GUIDE.md#pivot-slice-a-table-your-way): anyone who may open a kind may arrange and save its pivots, as they

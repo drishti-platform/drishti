@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from _bi import MARK, bi, clean_items
+from _rupaka import MARK, bi, clean_items
 from _tut import call, login, simple
 from shotlib import ROOT, Ctx, register
 

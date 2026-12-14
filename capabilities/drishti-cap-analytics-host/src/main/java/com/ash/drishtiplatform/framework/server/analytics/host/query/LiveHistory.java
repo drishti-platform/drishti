@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * The history of a live table's aggregates (docs/guides/bi/README.md › Datasets: the YAML, the expression language and the security rules, section 7.1 "History of a live table"): an in-memory table of the analytic engine with one row per sample and group,
+ * The history of a live table's aggregates (docs/guides/rupaka/README.md › Datasets: the YAML, the expression language and the security rules, section 7.1 "History of a live table"): an in-memory table of the analytic engine with one row per sample and group,
  * {@code ts}, the group columns and one column per sampled measure, bounded to the newest {@code keep} samples. It holds raw values, like the live table:
  * nothing here knows a reader, row rules and masks are applied by the query compiler.
  */

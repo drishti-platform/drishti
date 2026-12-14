@@ -59,7 +59,7 @@ public final class Tables {
     }
 
     /** The sample models and tables kept in the test resources ({@code bi/samples/tables/bi}). */
-    private static final java.nio.file.Path SAMPLES = java.nio.file.Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.module(), "src", "test", "resources", "bi", "samples");
+    private static final java.nio.file.Path SAMPLES = java.nio.file.Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.module(), "src", "test", "resources", "rupaka", "samples");
 
     /** The folder of the sample reports. */
     public static java.nio.file.Path sampleReports() {

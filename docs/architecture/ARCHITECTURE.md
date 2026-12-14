@@ -41,7 +41,7 @@ Entities and Sutras ship in the stock packs under `modules/*/packs/*/` (for exam
 
 ### 1.2 Non-goals (v1)
 - Capture or booking of records (Drishti is read-only).
-- Pricing or valuation on the server — values come from sources. A user may compute on a view in the browser with Calc ([USER_GUIDE.md](../guides/bi/CALC.md)); a server-side QuantLib service is proposed, not built ([QUANT_SERVICE.md (a plan)](../plans/QUANT_SERVICE.md)).
+- Pricing or valuation on the server — values come from sources. A user may compute on a view in the browser with Calc ([USER_GUIDE.md](../guides/rupaka/CALC.md)); a server-side QuantLib service is proposed, not built ([QUANT_SERVICE.md (a plan)](../plans/QUANT_SERVICE.md)).
 - A free-form page designer. Screens stay Sutras; the Build workbench and the Sutra Studio edit them with a preview, and the BI report designer lays out report pages ([ARCHITECTURE.md §28](#28-business-intelligence-on-the-table-layer)).
 
 ---
@@ -80,7 +80,7 @@ Entities and Sutras ship in the stock packs under `modules/*/packs/*/` (for exam
 Two things sit beside this picture. With **Drishti\*net** switched on (section 13a), several such servers gossip with each
 other, each with its own sources, and any of them answers any request; the console is given one server and learns the
 others. And every Python run (Transforms, python visuals, Python-driven tables, Notebook cells) is the server's, on its compute pool `python`
-in a strict sandbox ([bi/NOTEBOOK_AND_PYTHON.md section 19](#291-one-python-runtime)); the console runs none.
+in a strict sandbox ([rupaka/NOTEBOOK_AND_PYTHON.md section 19](#291-one-python-runtime)); the console runs none.
 
 **Deployment model — a departure from Pravaha.** The Drishti backend is always a
 **Spring Boot application**; it is never shipped as an embeddable library. The Maven
@@ -231,11 +231,11 @@ Each row names what to change for a common need and the document that explains i
 | Let people choose what a panel shows | `controls:` in the Sutra (dropdowns, sliders, date ranges), read by panels as `ctl.<id>` | [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#controls) |
 | Tell Drishti a batch of data landed (refresh, verify, tell people, flag late data) | `POST /api/v1/packs/{pack}/loads` from your ETL; what a pack expects is its `loads:` section | [DATA_GUIDE.md](../guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed) |
 | Reach a source over TLS or through a proxy | `tls.*` and `proxy:` in the connector file | [DATA_GUIDE.md section 10](../guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy), [DATA_GUIDE.md section 10 (proxy)](../guides/DATA_GUIDE.md#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers) |
-| Make a dataset, report or board (business intelligence) | YAML files in `config/rupaka/` (watched) or the BI pages (workspaces, designer, Model view); the query runs on the server over DuckDB with the reader's masks and row rules | [README.md](../guides/bi/README.md), [MODELS_AND_DATASETS_FOR_REPORTS.md](../guides/bi/TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads), [REPORT_FILE_FORMAT_STATEMENTS.md](../guides/bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers), [ARCHITECTURE.md §28](#28-business-intelligence-on-the-table-layer) |
+| Make a dataset, report or board (business intelligence) | YAML files in `config/rupaka/` (watched) or the BI pages (workspaces, designer, Model view); the query runs on the server over DuckDB with the reader's masks and row rules | [README.md](../guides/rupaka/README.md), [MODELS_AND_DATASETS_FOR_REPORTS.md](../guides/rupaka/TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads), [REPORT_FILE_FORMAT_STATEMENTS.md](../guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers), [ARCHITECTURE.md §28](#28-business-intelligence-on-the-table-layer) |
 | Show a view inside another web application | register the application in Admin → Embedding; the page uses `<drishti-view>` | [INTEGRATION_GUIDE.md](#30-the-client-renderer-and-drishti-elements) |
 | Use a language model, or an MCP tool server | a provider file in `config/ai/` or `config/mcp/` and `drishti.ai.enabled` / `drishti.mcp.enabled` (both off by default) | [ADMIN_GUIDE.md › 27.1 Model providers](../guides/ADMIN_GUIDE.md#271-model-providers), [ADMIN_GUIDE.md › 27.2 The MCP client: other servers' tools, behind Drishti's policy](../guides/ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy) |
 | Run several servers as one (Drishti\*net) | the files of `config/net/` (`node.yaml` with `enabled: true` and the cluster key, a seed in `peers/`), or Admin → Cluster → Files; members advertise a real address, never a loopback one | [OPERATIONS_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet), [tutorial 22](../tutorials/22-a-cluster-of-three.md) |
-| Lay a report out on paper (a statement, one per recipient) | `layout: statement` on a report page and the report's `statement:`; BI Studio's Paper tab | [STATEMENTS.md](../guides/bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader) |
+| Lay a report out on paper (a statement, one per recipient) | `layout: statement` on a report page and the report's `statement:`; BI Studio's Paper tab | [STATEMENTS.md](../guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader) |
 | Make something that failed (a pack, a connector, a provider) try again | nothing: it is retried with backoff; Retry now in Admin | [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#138-retries-what-failed-is-tried-again-by-itself) |
 
 ---
@@ -445,7 +445,7 @@ APIs, entitlements and masks as the generic view; none is a screen for one produ
 
 | Page | Routes | Templates | Why it is its own page |
 |---|---|---|---|
-| BI Studio, report viewer and the BI pages | `/bi/…` | `templates/bi/` | Reports and models over datasets (DuckDB on the server), a different job from one entity's view. [README.md](../guides/bi/README.md) |
+| BI Studio, report viewer and the BI pages | `/bi/…` | `templates/bi/` | Reports and models over datasets (DuckDB on the server), a different job from one entity's view. [README.md](../guides/rupaka/README.md) |
 | Admin | `/admin/…` | `templates/admin/` | Running the system: users, packs, connectors, lakes, Drishti\*net |
 | Sutra designer and Build | `/designer`, `/build/…`, `/studio` | `templates/designer/`, `templates/build/`, `templates/studio/` | Tools that write Sutras; their previews are the generic view's macros. [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) |
 | Data map | `/datamap` (`DATAMAP <GO>`) | `terminal/datamap.html`, `static/js/drishti_datamap.js` | The packs' kinds and joins, checked against the data (`/api/v1/datamap`). [CLI_REFERENCE.md › 20.5 The data map](../guides/CLI_REFERENCE.md#205-the-data-map) |
@@ -783,7 +783,7 @@ Arrow cannot carry falls back to JSON, and nothing changes for a client that doe
 | Boundary | Format | Why |
 |---|---|---|
 | Lake | Parquet (Delta or Iceberg) | Arrow's partner on disk: compressed columns, statistics to skip files |
-| Server ↔ Python compute workers | Arrow IPC files, memory-mapped | no copy, no parse ([NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md)) |
+| Server ↔ Python compute workers | Arrow IPC files, memory-mapped | no copy, no parse ([NOTEBOOK_AND_PYTHON.md](../guides/rupaka/NOTEBOOK_AND_PYTHON.md)) |
 | Entity pages, ViewModels | JSON | small answers; Arrow is no smaller |
 | BI queries | Arrow on request (API clients); JSON in the console's own pages | mostly text: Arrow 8–14% smaller after gzip, parsed slower, painted no sooner |
 | Search results | HTML drawn on the server | no table reaches the browser; drawing it in the browser belongs with the client-side renderer |
@@ -799,7 +799,7 @@ Drishti has four ways to hold and serve data. Each new kind or measure uses the 
 |---|---|---|
 | Entity documents read one at a time or searched | **The lake** (Delta or Iceberg) through connectors, drawn by Sutras | reference data, market data, the public-data packs |
 | A figure per entity derived from its inputs | **Computed (derived) kinds**, computed on demand, never stored ([DATA_ARCHITECTURE.md section 12](DATA_ARCHITECTURE.md#12-computed-and-derived-attributes)) | the Checks panels |
-| Heavy or non-linear models per request | **Python compute workers**, Arrow in and out ([NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md)) | models, simulations, what-ifs |
+| Heavy or non-linear models per request | **Python compute workers**, Arrow in and out ([NOTEBOOK_AND_PYTHON.md](../guides/rupaka/NOTEBOOK_AND_PYTHON.md)) | models, simulations, what-ifs |
 | Aggregates for dashboards and reports | **The BI engine**: rollups and caches ([ARCHITECTURE.md §28](#28-business-intelligence-on-the-table-layer)) | reports over any table |
 
 A module whose measure needs more (long vectors per row, re-aggregated over any scope, beyond one server) brings its own engine and uses the
@@ -1084,8 +1084,8 @@ database table, an in-memory table), over a SQL query, a Python transform, a mod
 virtual tables (keys, relationships, cardinality, direction) and defines **measures** over them once. Entity documents (a record with its
 nested lists in one JSON `doc`) become rows and typed columns, joined where they relate, and every consumer reads them
 the same way. BI keeps what is BI's (reports, visuals, the designer, boards); its datasets and models are the layer's tables and models.
-Every key, check and command: [TABLES_AND_MODELS.md](../guides/bi/TABLES_AND_MODELS.md); the walk-through: the
-[virtual tables tutorial](../guides/bi/TABLES_AND_MODELS.md).
+Every key, check and command: [TABLES_AND_MODELS.md](../guides/rupaka/TABLES_AND_MODELS.md); the walk-through: the
+[virtual tables tutorial](../guides/rupaka/TABLES_AND_MODELS.md).
 
 ```
   reports · visuals · designer · boards · publishing        ← BI (Rūpaka): presentation only
@@ -1138,7 +1138,7 @@ Materialised files are a cache: rebuilt at will, never the truth, never written 
 | V14 | DuckDB is the one SQL engine, required; the layer adds no new place that calls it |
 | V15 | Rachana is the layer's only expression language; whatever moved into it was moved, never copied |
 
-**Screens.** The editors (Build › Tables & models, [TABLES_AND_MODELS.md section 11](../guides/bi/TABLES_AND_MODELS.md#11-the-editors)) follow the
+**Screens.** The editors (Build › Tables & models, [TABLES_AND_MODELS.md section 11](../guides/rupaka/TABLES_AND_MODELS.md#11-the-editors)) follow the
 chosen mock-ups: tables as a visual view over a sample document with the columns and the rows a chosen role reads, switched with a YAML
 view ([BC](../lenses/mockups/virtual-tables/BC.html)); models as a diagram with a live answer and a measures-first sheet behind one switch
 ([model-BC](../lenses/mockups/virtual-tables/model-BC.html)). Every view edits one draft; a live YAML panel below every visual view follows
@@ -1209,7 +1209,7 @@ contract: adopted are ONNX Runtime for machine-learning inference (Tribuo as the
 
 One generalised pivot for all of Drishti: "these measures, broken down by these dimensions on rows and columns, under these filters, as
 of this date", for any amount of data and every measure Drishti has (a sum, a distinct count, a percentile, a
-function a quant wrote this morning), with every total right. How people use it is the [Pivot guide](../guides/bi/PIVOT.md); this
+function a quant wrote this morning), with every total right. How people use it is the [Pivot guide](../guides/rupaka/PIVOT.md); this
 section is how it is built. The mock-ups the screen was chosen from are in [mockups/pivot/](mockups/pivot/A.html) (A, the
 Excel-familiar layout, was built; B and C are kept for reference).
 
@@ -1723,7 +1723,7 @@ on an engine and what disappears at the moment of the change; C's matrix is the 
 BI owns **presentation**: reports, visuals, the designers (BI Studio), boards, statements, publishing, subscriptions and the presentation of
 alerts. What it computes or defines underneath belongs to the platform, once: expressions are Rachana ([section 23](#23-one-grammar-one-engine)),
 aggregation and totals are the pivot engine's, and tables and models are the table layer's ([section 24](#24-virtual-tables-the-central-table-layer)).
-The user's view is [TABLES_AND_MODELS.md](../guides/bi/TABLES_AND_MODELS.md); every key of tables and models is [TABLES_AND_MODELS.md](../guides/bi/TABLES_AND_MODELS.md).
+The user's view is [TABLES_AND_MODELS.md](../guides/rupaka/TABLES_AND_MODELS.md); every key of tables and models is [TABLES_AND_MODELS.md](../guides/rupaka/TABLES_AND_MODELS.md).
 
 Principles that shape every part below:
 
@@ -1887,7 +1887,7 @@ refused with `DRS-9127`, as any stacking of a non-additive measure is. An aggreg
 with `CALCULATE`, Rachana writes a calculated table and relates it.
 
 **Calculated tables** are not a new thing: a virtual table can already take a model's answer as its source (`from: { model: ..., query }`, see
-[TABLES_AND_MODELS.md](../guides/bi/TABLES_AND_MODELS.md)), so `SUMMARIZECOLUMNS` and `ADDCOLUMNS` become that query, and `FILTER` its `where`.
+[TABLES_AND_MODELS.md](../guides/rupaka/TABLES_AND_MODELS.md)), so `SUMMARIZECOLUMNS` and `ADDCOLUMNS` become that query, and `FILTER` its `where`.
 `UNION` and `CROSSJOIN` are a SQL table. Such a table may be related in the same model that produces it, as long as its query does not read itself (that cycle is refused). The table
 is computed per business date, like any answer, never held as a stale copy.
 
@@ -2057,7 +2057,7 @@ by group, and a sampled `history`. The stream that tells a page a live report ch
 
 A **report** is pages of visuals on a 12-column grid, bound to one model, parsed, checked and written by the server (`DRS-9030` to `9038`);
 nothing in it executes. Its `format` is typed per visual family by JSON Schemas in the server
-(`kernel/drishti-server/src/main/resources/bi/report/format/`), from which the designer's Format pane is generated, so the pane offers nothing the
+(`kernel/drishti-server/src/main/resources/rupaka/report/format/`), from which the designer's Format pane is generated, so the pane offers nothing the
 server refuses. A **board** is a page with `layout: board` whose tiles name another report's visual and are answered by that report as the reader;
 tile colours are evaluated in the browser over the reader's answer, notifications on the server per reader. A **statement** is a page with
 `layout: statement`, laid out by the server (`StatementLayout`) into page-exact PDF (written by the server, Helvetica, no library) and Excel with
@@ -2127,7 +2127,7 @@ BI reads only the table layer's form (`rachana: 3`) and Rachana. A file in the o
 Drishti runs computation that is not Java, and code people write, **out of the server's process**, in worker processes the server
 supervises: the module `drishti-compute` (supervisor, pools, transport, limits, scheduling, fan-out, environments, approvals) and the
 pure-Python worker package `drishti_engine_python` (pyarrow required). Nothing in the module knows about BI: an engine is a Python class a pool loads. How to use
-Python, and the administrator's part, is [NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md); the operator's guide to the pools is
+Python, and the administrator's part, is [NOTEBOOK_AND_PYTHON.md](../guides/rupaka/NOTEBOOK_AND_PYTHON.md); the operator's guide to the pools is
 [OPERATIONS_GUIDE.md › Compute workers](../guides/OPERATIONS_GUIDE.md#15-compute-workers); every setting is in
 [CONFIGURATION.md](../admin/CONFIGURATION.md#compute-workers-configcomputecomputeyaml).
 

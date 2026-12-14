@@ -15,7 +15,7 @@
 #}
 {% extends "base.html" %}
 {% block title %}Alerts · {{ PRODUCT }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_dist.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_bi-consume.css?v={{ ASSET_V }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_dist.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_rupaka-consume.css?v={{ ASSET_V }}">{% endblock %}
 {% block body_class %}terminal{% endblock %}
 {% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
 {% block content %}
@@ -86,4 +86,4 @@
   </div></section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_alerts-page.js?v={{ ASSET_V }}"></script>{% if measure %}<script src="{{ BASE }}/static/js/drishti_bi-lib.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_bi-layer.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_bi-consume.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_alerts-live.js?v={{ ASSET_V }}"></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_alerts-page.js?v={{ ASSET_V }}"></script>{% if measure %}<script src="{{ BASE }}/static/js/drishti_rupaka-lib.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-layer.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-consume.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_alerts-live.js?v={{ ASSET_V }}"></script>{% endif %}{% endblock %}

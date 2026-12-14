@@ -20,7 +20,7 @@ import pytest
 import rupaka_assets as RA  # noqa: E402
 from fastapi.testclient import TestClient
 
-from bi_backend import REPORT, REPORT_ID, BiBackend
+from rupaka_backend import REPORT, REPORT_ID, BiBackend
 from conftest import CONSOLE
 from core import personal_data
 from core.app import create_app
@@ -94,7 +94,7 @@ def test_another_viewer_sees_the_refusal_in_words_and_no_report():
     assert "declare it again in My data" in r.text and 'href="/data/mine"' in r.text
     assert "data-personal-badge" not in r.text
     assert "data-report data-ready=\"\" hidden" in r.text and server.queries == 0         # nothing is drawn or asked
-    assert "if (document.querySelector('[data-personal-data][data-refused]')) { return; }" in RA.asset("drishti_bi-report.js").read_text(encoding="utf-8")
+    assert "if (document.querySelector('[data-personal-data][data-refused]')) { return; }" in RA.asset("drishti_rupaka-report.js").read_text(encoding="utf-8")
 
 
 @pytest.mark.skipif(not RA.installed(), reason="needs the Rupaka console part installed in the console (APP_TEST_RUPAKA)")

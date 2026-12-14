@@ -56,7 +56,7 @@ guides:
 
   # ------------------------------------------------------------------------------------------------------------- groupings, analytics
   - id: groupings
-    file: docs/guides/bi/GROUPINGS_AND_ANALYTICS.md
+    file: docs/guides/rupaka/GROUPINGS_AND_ANALYTICS.md
     number: 22
     note: |
       These are the inputs; every grouping and analytic is computed from them when asked ([section 19](#19-where-the-inputs-come-from)).
@@ -113,7 +113,7 @@ guides:
 
   # --------------------------------------------------------------------------------------------------------------------------- pivot
   - id: pivot
-    file: docs/guides/bi/PIVOT_SCALE_AND_CUBES.md
+    file: docs/guides/rupaka/PIVOT_SCALE_AND_CUBES.md
     number: 5
     note: |
       The pivot reads any stored kind through its connector ([section 3](PIVOT.md#3-sources-and-fields)); a domain application's examples

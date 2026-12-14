@@ -20,9 +20,9 @@ import pytest
 pytest.importorskip("pyarrow")
 pytest.importorskip("pandas")
 
-from bi_backend import BiBackend, DATASET_MODEL  # noqa: E402
+from rupaka_backend import BiBackend, DATASET_MODEL  # noqa: E402
 from core.promote_report import add_to_report, matching_measure, sql_to_slice, visual_for  # noqa: E402
-from test_bi_notebook import DS, make  # noqa: E402
+from test_rupaka_notebook import DS, make  # noqa: E402
 
 COLS = ["desk", "currency", "notional", "mtm"]
 MODEL = {**DATASET_MODEL, "name": "trades-basic", "tables": [{"name": "trade"}],

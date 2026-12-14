@@ -1097,7 +1097,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         }
         ItemHooks.current().requirePublishedReports(i, "published");                              // a board, or a report's board pages, shows other reports to its readers: those must be published
         List<String> undrawn = undrawable(p, i, force, "published");
-        // the expected values the item declares (docs/guides/bi/README.md › Reports: the YAML, the visuals and how they behave, section 14): a failing one stops a publish unless a bi-admin forces it
+        // the expected values the item declares (docs/guides/rupaka/README.md › Reports: the YAML, the visuals and how they behave, section 14): a failing one stops a publish unless a bi-admin forces it
         List<String> failing = List.of();
         var gate = "python".equals(i.kind()) ? pythonTestGate : gov.refuseFailingTests() && Set.of("report", "table", "dataset", "model").contains(i.kind()) ? testGate : null;
         if (gate != null && i.body().contains("tests:")) {
@@ -1111,7 +1111,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
                 access.require(p, ItemAccess.ADMIN);
             }
         }
-        // what this publish does to the reports that read a dataset (docs/guides/bi/README.md, Impact)
+        // what this publish does to the reports that read a dataset (docs/guides/rupaka/README.md, Impact)
         ItemHooks.PublishImpact damage = i.isPublished() ? ItemHooks.current().publishImpact(i, applyRenames) : null;
         if (damage != null && damage.breaking() && damage.breaksPublished() && gov.refuseBreaking()) {
             if (!force) {

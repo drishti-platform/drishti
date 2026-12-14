@@ -12,9 +12,9 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The pictures of BI Studio (bi/README.md section 26, wave C, 2.4.0), written to docs/guides/img/bistudio/.
+"""The pictures of BI Studio (rupaka/README.md section 26, wave C, 2.4.0), written to docs/guides/img/bistudio/.
 
-They are made on the report browser tests' scratch stack (drishti-console/tests/bi_report_stack.py: the built server jar, the trading and market-risk
+They are made on the report browser tests' scratch stack (drishti-console/tests/rupaka_report_stack.py: the built server jar, the trading and market-risk
 packs, the model trades-basic over a small synthetic lake). Its ports come from DRISHTI_RUPAKA_REPORT_SERVER_PORT and DRISHTI_RUPAKA_REPORT_CONSOLE_PORT, so run:
 
     DRISHTI_RUPAKA_REPORT_SERVER_PORT=18990 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17990 \\
@@ -33,7 +33,7 @@ shot = register("bistudio", ROOT / "docs" / "guides" / "img" / "bistudio")
 STACK = {}
 PASSWORD = "long-enough-pass-1"
 
-# The desk pack of bi/REPORTS.md › Reports: the YAML, the visuals and how they behave, section 20: what the acceptance test builds in the designer without the YAML tab.
+# The desk pack of rupaka/REPORTS.md › Reports: the YAML, the visuals and how they behave, section 20: what the acceptance test builds in the designer without the YAML tab.
 DESK_PACK = """rachana: 1
 report: desk-pack
 title: Desk pack
@@ -74,9 +74,9 @@ pages:
 
 
 def start_servers(work: Path) -> list:
-    import bi_report_stack
+    import rupaka_report_stack
 
-    STACK["stack"] = bi_report_stack.ReportStack(work, delta_root="").start()
+    STACK["stack"] = rupaka_report_stack.ReportStack(work, delta_root="").start()
     return list(STACK["stack"].procs.values())
 
 
@@ -117,7 +117,7 @@ def theme_designer(c: Ctx):
     sign_in(c)
     c.page.set_viewport_size({"width": 1600, "height": 1000})
     import re
-    body = re.sub(r"(?m)^theme: corporate\b", "theme: desk-theme", (ROOT / "kernel" / "drishti-server" / "src" / "test" / "resources" / "bi" / "samples" / "themes" / "corporate.theme.yaml").read_text(), count=1)
+    body = re.sub(r"(?m)^theme: corporate\b", "theme: desk-theme", (ROOT / "kernel" / "drishti-server" / "src" / "test" / "resources" / "rupaka" / "samples" / "themes" / "corporate.theme.yaml").read_text(), count=1)
     tid = item(c, "theme", "Desk theme", body)
     c.page.goto(c.base + "/bi/design/theme/" + tid)
     c.page.wait_for_selector("[data-theme-root][data-ready=yes]", timeout=30000)

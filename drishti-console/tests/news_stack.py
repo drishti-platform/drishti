@@ -30,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
-from bi_stack import wait_ready  # the one readiness wait (bi_stack.py)
+from rupaka_stack import wait_ready  # the one readiness wait (rupaka_stack.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
@@ -50,9 +50,9 @@ def listening(port: int) -> bool:
 
 
 def wait(url: str, seconds: float | None = None, proc=None) -> None:
-    """bi_stack.wait: until the address answers, at most ``seconds`` (default its START_S), failing at once when ``proc`` has exited."""
-    import bi_stack
-    bi_stack.wait(url, bi_stack.START_S if seconds is None else seconds, proc)
+    """rupaka_stack.wait: until the address answers, at most ``seconds`` (default its START_S), failing at once when ``proc`` has exited."""
+    import rupaka_stack
+    rupaka_stack.wait(url, rupaka_stack.START_S if seconds is None else seconds, proc)
 
 
 def _esc(s: str) -> str:

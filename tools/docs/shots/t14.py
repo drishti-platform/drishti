@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of the Notebook tutorial, Python and Analyse (docs/guides/bi/README.md), written to docs/tutorials/img/t14/.
+"""Pictures of the Notebook tutorial, Python and Analyse (docs/guides/rupaka/README.md), written to docs/tutorials/img/t14/.
 
 A Python measure and a Python visual in a report (the shipped ones, then one of your own); then Analyse on a model (2.2): an extract, a slice, a SQL cell in Drishti
 SQL on the server, a Python cell that draws a chart, a saved notebook, the promotion of a cell to a visual and of a slice to a report draft; the Python dataset
@@ -20,7 +20,7 @@ of the sample (a Transform over two model queries); a SQL cell promoted into an 
 through trade-endur (2.4.0) and the browser Python console, its cell promoted to the console backend."""
 from __future__ import annotations
 
-from _bi import bi, clean_items, quiet_inbox
+from _rupaka import bi, clean_items, quiet_inbox
 from _tut import OUT, ROOT, SERVER_ENV, elem_shot, go, login, page_shot  # noqa: F401
 from shotlib import Ctx, register
 
@@ -240,7 +240,7 @@ def open_calc(c: Ctx, code: str):
     c.page.wait_for_function("() => /^(Done|Failed)/.test(document.querySelector('[data-calc-status]').textContent)", timeout=180000)
 
 
-@shot("21-calc-bi.jpg")
+@shot("21-calc-rupaka.jpg")
 def calc_bi(c: Ctx):
     """Calc's BI client (drishti_bi.query: the engine's answer as you, a DataFrame); Calc is a Labs feature, switched on for the shot's stack."""
     login(c, height=900)
@@ -248,7 +248,7 @@ def calc_bi(c: Ctx):
     open_calc(c, "import drishti_bi\ndf = await drishti_bi.query_async('trades-basic@1', measures=['MTM', 'Trades'], by=['trade.DESK'])\nshow(df, 'MTM by desk')")
     assert "Done" in c.page.inner_text("[data-calc-status]"), c.page.inner_text("[data-calc-status]")
     c.page.wait_for_timeout(500)
-    c.save("21-calc-bi.jpg", "#calcDrawer")
+    c.save("21-calc-rupaka.jpg", "#calcDrawer")
 
 
 STARTER = "Mean notional (starter)"

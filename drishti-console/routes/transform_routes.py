@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Wave C (2.4.0), the Transform editor (docs/guides/bi/README.md › Python in BI: measures, visuals and data prep written in Python, section 17; docs/architecture/ARCHITECTURE.md §28 section 11.1, items P1 to P3 and P5): the page at ``/bi/transform`` and its routes.
+"""Wave C (2.4.0), the Transform editor (docs/guides/rupaka/README.md › Python in BI: measures, visuals and data prep written in Python, section 17; docs/architecture/ARCHITECTURE.md §28 section 11.1, items P1 to P3 and P5): the page at ``/bi/transform`` and its routes.
 
 A person builds a Python Transform step by step without typing YAML: inputs (a pack kind read through a connector, or a model query), then steps picked
 from the snippets library or written by hand. After every change the page asks ``POST /bi/transform/steps``: the console asks the server for each input
@@ -30,7 +30,7 @@ from core.backend import BackendError
 from core.csrf import json_body
 from core.prep_snippets import SnippetError, SnippetLibrary
 from core.transform_editor import EditorError, compose, parse
-from routes.bi_routes import _page
+from routes.rupaka_routes import _page
 from routes.common import ident
 from routes.python_routes import RUN_WAIT_SECONDS, problem
 
@@ -73,7 +73,7 @@ def _refuse(code: str, status: int, detail: str, **more) -> JSONResponse:
 @router.get("/bi/transform")
 async def page(request: Request):
     e = _editor(request)
-    return _page(request, "bi/transform.html", "transform", may_python=_author(request), preview_rows=e.preview_rows)
+    return _page(request, "rupaka/transform.html", "transform", may_python=_author(request), preview_rows=e.preview_rows)
 
 
 @router.get("/bi/transform/snippets")

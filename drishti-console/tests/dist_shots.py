@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Makes the pictures and the captured output of docs/guides/bi/README.md and of the export and subscription chapter of BI_TUTORIAL.md from the real stack (not a test:
+"""Makes the pictures and the captured output of docs/guides/rupaka/README.md and of the export and subscription chapter of BI_TUTORIAL.md from the real stack (not a test:
 run it by hand).
 
     DRISHTI_RUPAKA_REPORT_SERVER_PORT=18950 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17950 \
@@ -33,9 +33,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-import bi_report_stack
-from bi_report_helpers import open_report, settled, sign_in
-from bi_report_stack import CONSOLE_URL
+import rupaka_report_stack
+from rupaka_report_helpers import open_report, settled, sign_in
+from rupaka_report_stack import CONSOLE_URL
 from dist_stack import REPORT, DistStack
 from fake_smtp import FakeSmtp
 
@@ -173,5 +173,5 @@ def main(out: Path, captures: Path) -> None:
 
 
 if __name__ == "__main__":
-    assert bi_report_stack.SERVER_PORT == 18950 and bi_report_stack.CONSOLE_PORT == 17950, "run with DRISHTI_RUPAKA_REPORT_SERVER_PORT=18950 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17950"
+    assert rupaka_report_stack.SERVER_PORT == 18950 and rupaka_report_stack.CONSOLE_PORT == 17950, "run with DRISHTI_RUPAKA_REPORT_SERVER_PORT=18950 DRISHTI_RUPAKA_REPORT_CONSOLE_PORT=17950"
     main(Path(sys.argv[1]), Path(sys.argv[2]))

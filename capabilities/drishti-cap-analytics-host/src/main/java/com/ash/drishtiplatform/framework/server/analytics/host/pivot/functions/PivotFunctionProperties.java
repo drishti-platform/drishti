@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.engines.analytics.harness.FunctionCheck;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Custom pivot functions' settings, {@code drishti.pivot.functions} (bi/PIVOT.md, custom functions; config/engines/pivot.yaml).
+ * Custom pivot functions' settings, {@code drishti.pivot.functions} (rupaka/PIVOT.md, custom functions; config/engines/pivot.yaml).
  *
  * @param formula DEL formulas as custom functions
  * @param sqlMacros SQL macros as custom functions

@@ -32,7 +32,7 @@ from test_edition import _app, _client, _people
 
 TEMPLATES = CONSOLE / "web" / "templates"
 #: the templates that draw the chrome: they read the shell model for the brand, the menus, the footer, the tabs, the rail, the person
-CHROME = ("base.html", "_footer.html", "_nav_public.html", "_theme_menu.html", "terminal/_topbar.html", "admin/_nav.html", "bi/shell.html")
+CHROME = ("base.html", "_footer.html", "_nav_public.html", "_theme_menu.html", "terminal/_topbar.html", "admin/_nav.html", "rupaka/shell.html")
 #: the values the model owns: a chrome template must not read these from the context or call the helpers behind them
 BRAND = re.compile(r"\{\{[^}]*\b(PRODUCT|TAGLINE|COPYRIGHT|NOTICE|LOGO|FAVICON|APPLE_TOUCH_ICON|DEFAULT_THEME)\b")
 HELPERS = re.compile(r"\b(top_bar_menus|footer_links|admin_tabs|bi_rail|lens_links|server_notice|server_about|pack_switcher|SERVERS?)\b")

@@ -172,7 +172,7 @@ refuses a Python that lacks a library, naming it and the pip command. Developers
 
   Without it everything else works, and each Python run says why it does not ([section 15](#15-compute-workers)).
 - **Calc** (Python in the browser on a view) needs its runtime once: `python tools/drishti.py calc install` (about 340 MB, cached; any
-  system). Without it a Calc panel stays dead ([USER_GUIDE.md](bi/CALC.md) has the offline way).
+  system). Without it a Calc panel stays dead ([USER_GUIDE.md](rupaka/CALC.md) has the offline way).
 
 ### 2.4 Build the demo lakes
 
@@ -230,7 +230,7 @@ for a service manager, is in [5.3](#53-running-as-services-systemd): it needs `D
 | [`DRISHTI_SEED_ADMIN`](../admin/CONFIGURATION.md#every-placeholder), `_USERNAME`, `_PASSWORD` | at the first start with no users, create this administrator (the values above are also the defaults) |
 | [`DRISHTI_LIB_PATH`](../admin/CONFIGURATION.md#every-placeholder) | the site's jars: connectors, JDBC drivers (the server's lib folder; default `<home>/lib/ext`, kept on an upgrade; `<home>/lib` itself holds only Drishti's own jar, which an upgrade replaces, and the start refuses more than one Drishti server jar there) |
 | [`DRISHTI_EXTERNAL_LIB`](../admin/CONFIGURATION.md#every-placeholder) | the console's extra Python modules (`external_lib/python`) |
-| `DRISHTI_DEMO_ENABLED=false` | the demo source (the packs' samples, ticking) off, so every page reads the lakes; on (the default) a sample answers before the lake for an id both hold, and [the reports tutorial, Part F](bi/LIVE_REPORTS_AND_BOARDS.md#part-f--live-bi-and-boards)'s live tiles need it |
+| `DRISHTI_DEMO_ENABLED=false` | the demo source (the packs' samples, ticking) off, so every page reads the lakes; on (the default) a sample answers before the lake for an id both hold, and [the reports tutorial, Part F](rupaka/LIVE_REPORTS_AND_BOARDS.md#part-f--live-bi-and-boards)'s live tiles need it |
 
 On Java 25 the script adds `-XX:+UseCompactObjectHeaders` (about 10% less heap); Java 21 refuses to start with it. In the foreground the
 server logs to the terminal (`--background`: `<data>/logs/server.log`). After a few seconds you should see `Started DrishtiApplication in … seconds` (after a `lake demo` with no
@@ -1510,7 +1510,7 @@ name exists the card lists what depends on it; placing it then needs *Replace* a
 placed atomically (a table or model in `config/tables/<module>/`) and appears in the catalogue at once. A dataset file in BI's old form
 (`<name>.dataset.yaml`) is refused with `DRS-9196`: write it as a table and a model and upload those.
 
-![The BI file card after choosing a file: what the server found in it, and the button to place it](img/artifacts/06-bi-upload.jpg)
+![The BI file card after choosing a file: what the server found in it, and the button to place it](img/artifacts/06-rupaka-upload.jpg)
 
 At phone width the list keeps Disable and Uninstall on each row, and the dialogs' choices become full-width buttons.
 
@@ -2383,7 +2383,7 @@ before every call, a per-call size bound, and any failure or NaN from finite inp
 
 Compute workers run Python computations outside the server's JVM: a pool of worker processes per kind of work, the data handed to them as Arrow files
 already read and masked as the person who asked, in a locked environment of libraries an administrator approved
-([README.md](bi/README.md); the module `drishti-compute`). Python people write in BI (python items and visuals,
+([README.md](rupaka/README.md); the module `drishti-compute`). Python people write in BI (python items and visuals,
 Python-driven tables, Notebook cells) runs here too, on the pool `python`.
 
 ### 15.1 Switch it on
@@ -3346,7 +3346,7 @@ BI reads only tables and models of the table layer, and only Rachana. Nothing is
 
 | Symptom | Check and fix |
 |---|---|
-| A file under `config/rupaka/datasets` or `config/rupaka/models` says `DRS-9196`; Admin → Artifacts refuses a `.dataset.yaml` | BI's old form: write it as a table or a model under `config/tables/` ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)) |
+| A file under `config/rupaka/datasets` or `config/rupaka/models` says `DRS-9196`; Admin → Artifacts refuses a `.dataset.yaml` | BI's old form: write it as a table or a model under `config/tables/` ([TABLES_AND_MODELS.md](rupaka/TABLES_AND_MODELS.md)) |
 | An expression says `DRS-9100` | not Rachana (`and`, `or`, `None`, `x if c else y`, `&&`, `[Measure]`): rewrite it ([RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#rachana-el-expressions)) |
 | A dataset with `from:` or `derived:` says `DRS-9196` | write it as tables and a model of the layer |
 | A bookmark to the dataset wizard or model designer opens Build › Tables & models | those screens are replaced: open the table or model there |
@@ -3367,10 +3367,10 @@ BI reads only tables and models of the table layer, and only Rachana. Nothing is
 | A board tile says "Not available"; never changes colour | the report or visual is gone or not yours (`GET /api/v1/bi/boards/{id}`: `problems` with `DRS-9052`); `on:` names a column the tile lacks, or the value is masked |
 | A python visual, Python dataset or Notebook cell says `DRS-9074` (Run greyed *Off: …*) | Python does not run here, and why: compute off, the pool `python` missing or not strict, no strict sandbox (Windows, no Landlock), the interpreter not carrying the pinned versions, the queue full ([15.1](#151-switch-it-on)); `GET /api/v1/bi/python/runtime` |
 | `DRS-9071`, `DRS-9072`, `DRS-9073`, `DRS-9075`; a python measure refused (`DRS-9013`) | the code raised or returned the wrong thing (traceback for `bi-author`); over `timeout`, `memory` or rows (`python-max-seconds`, `python-max-memory-mb`); an unlisted package, network, files or processes (pin it in `locks/python.in` and add it to `drishti.rupaka.report.python-packages`); a frame not matching the declared columns; show the measure in a python visual |
-| A Vega-Lite visual says Not drawn, is empty, or "may not load anything from a URL" | the specification uses what drishti-chart does not draw (the message lists each path and what to use, [REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#16-vega-lite-visuals)); a field not in the rows (`DESK`, not `trade.DESK`); remove `data.url`/`loader` |
+| A Vega-Lite visual says Not drawn, is empty, or "may not load anything from a URL" | the specification uses what drishti-chart does not draw (the message lists each path and what to use, [REPORT_FILE_FORMAT_STATEMENTS.md](rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#16-vega-lite-visuals)); a field not in the rows (`DESK`, not `trade.DESK`); remove `data.url`/`loader` |
 | The Notebook's extract is short; a SQL cell is refused (`DRS-9170`, `DRS-9072`) | `rupaka.notebook.max_rows` (10,000) of your rows; SQL is one read-only `SELECT` over the model, at most `sql_max_chars` |
 | Calc: `No module named 'drishti_bi'`, `needs JavaScript Promise Integration`, `DRS-9002` | `import drishti_bi` in the cell; `await drishti_bi.query_async(...)`; you need the `bi` power |
-| A window function reads `null`; a rank differs by reader; `DRS-9020` *no many-to-one path* | no row before or after; row rules apply first; group by a field every fact reaches, or ask the measures apart ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins)) |
+| A window function reads `null`; a rank differs by reader; `DRS-9020` *no many-to-one path* | no row before or after; row rules apply first; group by a field every fact reaches, or ask the measures apart ([TABLES_AND_MODELS.md](rupaka/TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins)) |
 | A history query is empty or refused; a publish refused (`DRS-9040`) for a rename; *Roll back this import* `DRS-9004` | the live table has not been open long enough (Layers: `samples`); give the column a `path:` so the rename is recognised; an item changed since: export, then a bi-admin rolls back with force |
 | A deployed pack's BI items did not appear | the import was held (deploy answer `bi.loaded: false`, audit `pack-bi-held`) or files not named `<name>.<kind>.yaml` |
 | A theme or format refused (`DRS-9036`, `DRS-9032`); a Transform input refused (`DRS-9102`, `DRS-9108`) | the designer names the path; pick the kind and fields from the editor's lists |
@@ -3418,7 +3418,7 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-4016` | the AI provider or MCP server failed or timed out: `GET /api/v1/admin/ai` shows its health; check its URL, key variable and TLS |
 | `DRS-4017` | over the AI rate or cost limit for your user: wait, or an administrator raises the policy limit |
 | `DRS-4019` | the model, provider, MCP server or tool named is not configured: check `config/ai/` or `config/mcp/` |
-| `DRS-4020` | BI with AI: the model's answer could not be used (a draft that failed the report check after one repair, or not a query): say it more plainly, name the measure, or use a stronger model (`drishti.rupaka.ai.model`) ([GOVERNANCE_AND_AI.md](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)) |
+| `DRS-4020` | BI with AI: the model's answer could not be used (a draft that failed the report check after one repair, or not a query): say it more plainly, name the measure, or use a stronger model (`drishti.rupaka.ai.model`) ([GOVERNANCE_AND_AI.md](rupaka/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)) |
 | `DRS-4021` | history queries: more business days than `max-days`: narrow it with `FROM … TO …` |
 | `DRS-5003` | raised by the console only: it cannot reach the server, a live stream was refused, or a browser is over its live-subscription limit ([21.3](#213-the-console-and-the-server)) |
 | `DRS-5218` | not enough free disk to build a date (the guard, `drishti.disk.min-free-percent`, `min-free-gb`): Health → Disk shows which folder holds what; free space, lower a folder's cap or purge a date in Admin → Caches |
@@ -3443,7 +3443,7 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-9029` | the planner estimated more rows than the query's budget (HTTP 413): a date filter, a rollup's fields, or `options.budget.rows` |
 | `DRS-9030` | a report's YAML is not valid (HTTP 422): the designer's YAML tab or `POST /api/v1/bi/reports/validate` names the path |
 | `DRS-9031` | a report names a field, measure, hierarchy, page, bookmark or slicer its dataset or report lacks (HTTP 422; usually a dataset that changed under it) |
-| `DRS-9040` | publishing would break published reports (HTTP 409; the message lists them): fix the reports, keep the old names beside the new, or a `bi-admin` publishes with `force` ([GOVERNANCE_AND_AI.md](bi/GOVERNANCE_AND_AI.md#26-impact-what-breaks-if-i-change-this)) |
+| `DRS-9040` | publishing would break published reports (HTTP 409; the message lists them): fix the reports, keep the old names beside the new, or a `bi-admin` publishes with `force` ([GOVERNANCE_AND_AI.md](rupaka/GOVERNANCE_AND_AI.md#26-impact-what-breaks-if-i-change-this)) |
 | `DRS-9043` | publishing is refused because its `tests:` fail or cannot run: run them with **Check** as the role named, fix the item or the expected value; a `bi-admin` may `force` (audited); `drishti.items.governance.refuse-failing-tests: false` turns the gate off |
 | `DRS-9074` | Python does not run on this server now (HTTP 503), and the message says why: [21.11](#2111-bi-refresh-live-visuals-python-and-ai) |
 | `DRS-9076` | a Python item's own tests failed, so it is not published (HTTP 422, the console): Check shows each test; fix it, or a bi-admin publishes with `force` |

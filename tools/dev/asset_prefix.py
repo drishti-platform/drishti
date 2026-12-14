@@ -24,7 +24,7 @@ script, not a hand edit, so it can run on any checkout (develop after a release,
 
 What ``apply`` does, in order (the scanner, ``asset_prefix_scan.py``, says what each name becomes):
 
-1. renames our static files with ``git mv`` (``static/js/bi-runs-tab.js`` -> ``static/js/drishti_bi-runs-tab.js``);
+1. renames our static files with ``git mv`` (``static/js/bi-runs-tab.js`` -> ``static/js/drishti_rupaka-runs-tab.js``);
 2. rewrites every reference to them in the repository's text files (templates, routes, tests, tools, docs, config, Java comments) by
    their file name: a path into a static folder, a relative path from a static file, or the bare name where it can only mean ours;
 3. moves our window globals into ``window.Drishti`` and starts every script that uses it with

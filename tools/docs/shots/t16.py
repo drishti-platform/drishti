@@ -29,7 +29,7 @@ import sys
 import urllib.parse
 from pathlib import Path
 
-from _bi import quiet_inbox
+from _rupaka import quiet_inbox
 from _tut import ADMIN, OUT, ROOT, SERVER_ENV, call, go, login  # noqa: F401
 from shotlib import Ctx, register
 

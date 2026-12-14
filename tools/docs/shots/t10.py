@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of the reports tutorial, Part A, Your first BI report (docs/guides/bi/README.md), written to docs/tutorials/img/t10/.
+"""Pictures of the reports tutorial, Part A, Your first BI report (docs/guides/rupaka/README.md), written to docs/tutorials/img/t10/.
 
 A report is built on the World economics sample dataset in the designer (two cards, a map, a bar, a dropdown slicer), looked at (a click on a country, the
 drill to its regions and back), published, and then the slicers of the Trades overview sample and the cross-filter of Counterparty risk are shown."""
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 
-from _bi import RISK, WORLD, bi, clean_items, click_map, click_mark, clean_everywhere, settled, element_shot, grid_cell, open_report, settled_design, start_design, submit_design  # noqa: F401
+from _rupaka import RISK, WORLD, bi, clean_items, click_map, click_mark, clean_everywhere, settled, element_shot, grid_cell, open_report, settled_design, start_design, submit_design  # noqa: F401
 from _tut import OUT, ROOT, SERVER_ENV, elem_shot, go, login  # noqa: F401
 from shotlib import Ctx, register
 

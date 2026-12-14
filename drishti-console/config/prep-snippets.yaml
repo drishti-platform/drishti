@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The data-prep snippets of the Transform editor (docs/guides/bi/README.md › Python in BI: measures, visuals and data prep written in Python, section 17; docs/architecture/ARCHITECTURE.md §28 section 11.1, item P2), read by core/prep_snippets.py.
+# The data-prep snippets of the Transform editor (docs/guides/rupaka/README.md › Python in BI: measures, visuals and data prep written in Python, section 17; docs/architecture/ARCHITECTURE.md §28 section 11.1, item P2), read by core/prep_snippets.py.
 #
 # A snippet is one step of a Transform: pandas that works on `df` (the frame so far) and may read another input by its name. Its parameters are filled
 # in a form; each value is written into the code as a Python literal (a column name is a quoted string, a list a list), never as code, so a value cannot

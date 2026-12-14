@@ -38,7 +38,7 @@ import java.util.Optional;
 
 /**
  * The table layer's command line, run as {@code java -jar drishti-server-*-exec.jar tables <command>} (no engine, no Spring: definitions
- * and sample files only) and through {@code drishti.py tables} (docs/guides/bi/README.md, docs/guides/CLI_REFERENCE.md):
+ * and sample files only) and through {@code drishti.py tables} (docs/guides/rupaka/README.md, docs/guides/CLI_REFERENCE.md):
  *
  * <pre>
  * tables list     [--root DIR] [--json]

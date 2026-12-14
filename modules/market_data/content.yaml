@@ -22,5 +22,5 @@ trim:
   - tests
   - tools
 copy:
-- from: ../../docs/guides/bi/GROUPINGS_AND_ANALYTICS.md
+- from: ../../docs/guides/rupaka/GROUPINGS_AND_ANALYTICS.md
   to: guides/GROUPINGS_AND_ANALYTICS.md

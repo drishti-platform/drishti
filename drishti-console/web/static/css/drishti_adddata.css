@@ -62,7 +62,7 @@
 .md-drift { margin: 0; padding-left: var(--d-sp-14_4); }
 .md-actions-cell { display: flex; flex-wrap: wrap; gap: var(--d-sp-6); align-items: center; }
 .md-use { color: var(--d-link); }
-/* The Fields pane's Add data (the Rupaka designer, drishti_bi-design-adddata.js) */
+/* The Fields pane's Add data (the Rupaka designer, drishti_rupaka-design-adddata.js) */
 .bi-adddata { display: block; width: 100%; margin: var(--d-sp-6) 0; padding: var(--d-sp-8); border: 2px dashed var(--d-border); border-radius: var(--d-radius-4); background: transparent; color: var(--d-muted); text-align: center; cursor: pointer; font: inherit; }
 .bi-adddata:hover, .bi-adddata.over, .bi-adddata:focus-visible { border-color: var(--d-accent); color: var(--d-ink); background: var(--d-accent-tint); outline: none; }
 .bi-adddata:focus-visible { outline: 2px solid var(--d-link); outline-offset: 2px; }

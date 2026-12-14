@@ -97,7 +97,7 @@ def disabled(c: Ctx):
     c.page.wait_for_selector("tr[data-name='lab-child'][data-state='on']")
 
 
-@shot("04-uninstall-unused.jpg", also=("05-uninstalled.jpg", "06-bi-upload.jpg"))
+@shot("04-uninstall-unused.jpg", also=("05-uninstalled.jpg", "06-rupaka-upload.jpg"))
 def unused(c: Ctx):
     wide(c, 1280, 1000)
     listing(c)
@@ -121,7 +121,7 @@ def unused(c: Ctx):
         c.page.set_input_files("[data-bi-file]", str(sample))
         c.page.locator("[data-bi-result]:has-text('Valid')").wait_for()
         c.page.wait_for_timeout(400)
-        c.save("06-bi-upload.jpg", "[data-bi-install]")
+        c.save("06-rupaka-upload.jpg", "[data-bi-install]")
     finally:
         scratch.cleanup()
 

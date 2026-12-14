@@ -267,8 +267,8 @@ def test_the_console_keeps_no_copy_of_the_server_s_limits_host_rule_or_secret_ru
 
 def test_the_console_has_no_ai_page_route_or_button():
     """AI is not in this release (owner, 2026-11-16): no AI page, menu item, route or button; the server's layer is off (one switch)."""
-    for f in ("routes/ai_routes.py", "web/templates/admin/ai.html", "web/static/js/drishti_bi-ai.js", "web/static/js/drishti_bi-design-copilot.js",
-              "web/static/js/drishti_about-ask.js", "web/static/js/drishti_admin-ai-test.js", "web/static/css/drishti_bi-ai.css"):
+    for f in ("routes/ai_routes.py", "web/templates/admin/ai.html", "web/static/js/drishti_rupaka-ai.js", "web/static/js/drishti_rupaka-design-copilot.js",
+              "web/static/js/drishti_about-ask.js", "web/static/js/drishti_admin-ai-test.js", "web/static/css/drishti_rupaka-ai.css"):
         assert not (CONSOLE / f).exists(), f"{f}: AI is not in this release's console"
     found = []
     for p in [*_sources(), *(CONSOLE / "web" / "templates").rglob("*.html"), *(CONSOLE / "config").glob("*.yaml")]:

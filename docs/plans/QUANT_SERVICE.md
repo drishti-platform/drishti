@@ -21,7 +21,7 @@
 **Status: proposed; not in a planned release, a later candidate in [the release notes](../../RELEASE_NOTES.md); the decision is
 [ADR-019](../architecture/DECISIONS.md).** Nothing here is built yet (there is no `drishti-quant-gateway` module, no `drishti.quant.*` server setting and no `quant` power; `drishti.quant` below is the small browser library of Calc).
 
-**Read [README.md](../guides/bi/README.md) first.** The product owner decided that computations,
+**Read [README.md](../guides/rupaka/README.md) first.** The product owner decided that computations,
 pricing included, run in **compute workers supervised by the Drishti server** (out-of-process Python workers with QLRisk as the
 default pricer, and an isolated Java worker for QuantLib's own Java binding), used by **reactive connectors**
 ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#4-reactive-connectors)); the first user is the risk measure engine (VAR_GUIDE.md Part III). That replaces the
@@ -32,7 +32,7 @@ for a business date (section 7), caching by trade version and date (section 11).
 
 **Relation to Rūpaka (BI).** This is the server-side pricing service for the terminal and Calc. Python in BI prices nothing of its own; QLRisk would join it as a pinned library of the compute pool `python` (section 16).
 
-Drishti shows trades, market data and risk, and Calc ([USER_GUIDE.md](../guides/bi/CALC.md)) lets a user compute
+Drishti shows trades, market data and risk, and Calc ([USER_GUIDE.md](../guides/rupaka/CALC.md)) lets a user compute
 on them in the browser with numpy, pandas and the small `drishti.quant` library. What Calc cannot do well is
 *proper* pricing: building curves from instruments, pricing swaptions or callable bonds, calibrating models. That
 needs QuantLib, and QuantLib belongs on a server, not in a browser. This document describes how a pricing service
@@ -78,7 +78,7 @@ user's credentials; it is given a trade, market data and a model, and it returns
 |---|---|---|---|
 | **A separate Python service with QuantLib-Python** | QuantLib publishes ready-made wheels for Linux, macOS and Windows (QuantLib 1.43 today); a crash in native code cannot take the Drishti server down; it scales on its own; the same interface can front ORE or a bank's pricers later | one more process to run | **chosen** ([ADR-019](../architecture/DECISIONS.md)) |
 | QuantLib's Java (SWIG) bindings inside the server | one process | native libraries to build for every platform, and a crash or a long calibration inside the server everyone uses | rejected |
-| QuantLib compiled to WebAssembly, in Calc | no server | no build exists; tens of MB more to download; a laptop's CPU for calibrations; rebuilt for every Pyodide version | rejected ([USER_GUIDE.md](../guides/bi/CALC.md)) |
+| QuantLib compiled to WebAssembly, in Calc | no server | no build exists; tens of MB more to download; a laptop's CPU for calibrations; rebuilt for every Pyodide version | rejected ([USER_GUIDE.md](../guides/rupaka/CALC.md)) |
 | ORE (Open Source Risk Engine) as the service | portfolio analytics (XVA, simulation) | larger to adopt, XML-configured | later, behind the same API |
 
 ## 4. What the Drishti server does
@@ -247,16 +247,16 @@ and released on its own.
 
 ## 16. Pricing in Python items (design only)
 
-Python items, Python-driven tables and Notebook cells run on the server's compute pool `python` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), in a strict sandbox with pinned libraries. They price nothing of their own: there is no quant engine in a cell. When QLRisk's API is stable, it joins the way any library does: pinned in `config/compute/locks/python.in` (then `tools/python_lock.py`), allowed in `drishti.rupaka.report.python-packages`, and imported by the item that lists it; it then runs in the same sandbox (no network: curves and market data come in as inputs the server reads as the person). Server-side pricing as a service is sections 4 to 15 above and the compute workers' pricer SPI (bi/README.md section 9).
+Python items, Python-driven tables and Notebook cells run on the server's compute pool `python` ([rupaka/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), in a strict sandbox with pinned libraries. They price nothing of their own: there is no quant engine in a cell. When QLRisk's API is stable, it joins the way any library does: pinned in `config/compute/locks/python.in` (then `tools/python_lock.py`), allowed in `drishti.rupaka.report.python-packages`, and imported by the item that lists it; it then runs in the same sandbox (no network: curves and market data come in as inputs the server reads as the person). Server-side pricing as a service is sections 4 to 15 above and the compute workers' pricer SPI (rupaka/README.md section 9).
 
 ## 17. Reconciled with the compute workers
 
-Decided 2026-10-24 (product owner); the design is [README.md](../guides/bi/README.md).
+Decided 2026-10-24 (product owner); the design is [README.md](../guides/rupaka/README.md).
 
 | This document proposed | The compute workers decide |
 |---|---|
-| a separate Python service, `drishti-quant`, reached over HTTP (sections 2, 5, 12) | **compute workers** started and supervised by the server: a pool of out-of-process Python workers, data passed as Arrow, from a locked, administrator-approved environment ([bi/README.md sections 4 to 7](../architecture/ARCHITECTURE.md#296-requirements-and-approval)); a remote pool on other machines remains a later option and would look much like the service |
-| QuantLib-Python adapters written in the service (section 5) | a **pricer SPI** with **QLRisk as the default provider** (design only until its API is declared stable) and a stand-in for tests (bi/TABLES_AND_MODELS.md section 9) |
+| a separate Python service, `drishti-quant`, reached over HTTP (sections 2, 5, 12) | **compute workers** started and supervised by the server: a pool of out-of-process Python workers, data passed as Arrow, from a locked, administrator-approved environment ([rupaka/README.md sections 4 to 7](../architecture/ARCHITECTURE.md#296-requirements-and-approval)); a remote pool on other machines remains a later option and would look much like the service |
+| QuantLib-Python adapters written in the service (section 5) | a **pricer SPI** with **QLRisk as the default provider** (design only until its API is declared stable) and a stand-in for tests (rupaka/TABLES_AND_MODELS.md section 9) |
 | QuantLib's Java (SWIG) binding rejected inside the server (section 3) | **accepted in an isolated Java worker**: built per OS (Linux first), packaged in a versioned jar, extracted under the data folder, never loaded in the server; its tests skip on Windows; a parity test against QLRisk |
 | `/api/v1/quant/...` endpoints (section 9) | pricing reaches screens through **reactive connectors** and their kinds (a what-if is a computed kind, VAR_GUIDE.md section 8.4); dedicated endpoints for single-trade pricing may still be added on the same workers |
 | packs' `quant: pricers:` mappings (section 6) | **kept**, shared by every pricer provider |

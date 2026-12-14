@@ -33,7 +33,7 @@ export DRISHTI_FLIGHT_CA=/path/to/ca.pem                              # the CA o
 
 - [01 Connect and catalogue](python/01_connect_and_catalogue.ipynb): a token, `whoami`, the catalogue, a node's health, what a refusal looks like
 - [02 A kind into pandas and polars](python/02_kind_to_pandas_and_polars.ipynb): the `trade` kind on the latest date; a filter applied on the server
-- [03 A BI model query](python/03_bi_model_query.ipynb): `trades-basic`: Notional, MTM and trades by desk, then by desk and book
+- [03 A BI model query](python/03_rupaka_model_query.ipynb): `trades-basic`: Notional, MTM and trades by desk, then by desk and book
 - [04 A pivot view](python/04_pivot_view.ipynb): Rachana paths over trade legs: by desk, a desk-by-year grid
 - [05 risk measure scenario P&L](python/05_var_scenario_pnl.ipynb): a desk's 509-day P&L vector with the risk measure scenario and ES tail marked
 - [06 A live intraday stream](python/06_live_intraday_stream.ipynb): `var.scenarios` as a stream, a break and the resume

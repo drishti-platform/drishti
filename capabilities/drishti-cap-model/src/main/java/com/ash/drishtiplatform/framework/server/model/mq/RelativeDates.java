@@ -25,7 +25,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The windows of the relative-date slicer (docs/guides/bi/README.md): a name such as {@code last-30-days} or {@code this-quarter} is worked out, on the server,
+ * The windows of the relative-date slicer (docs/guides/rupaka/README.md): a name such as {@code last-30-days} or {@code this-quarter} is worked out, on the server,
  * from the report's as-of date (the end of its dates, else the current business date) and the pack's business-day calendar, so the same name means the same
  * dates on every screen, in an export and in a subscription.
  *

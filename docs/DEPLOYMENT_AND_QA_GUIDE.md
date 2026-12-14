@@ -1314,7 +1314,7 @@ the other lakes listed empty.
 
 **In the UI.** **BI → Catalogue → World economics**: the report's pages, its slicers live.
 
-Details: [guides/bi/README.md](guides/bi/README.md).
+Details: [guides/rupaka/README.md](guides/rupaka/README.md).
 
 ### 9.9 The Elements gallery
 
@@ -1891,7 +1891,7 @@ Everything else, with the error codes: [OPERATIONS_GUIDE.md › Troubleshooting]
 
 Everything above ran as the development administrator. This section is the walk from there to a shared installation you can hand to other people: **security on**, **your own administrator** instead of the development one, **roles and BI powers** that give each person what they need and no more, **tokens** and the secret that signs them, **backups** that you have tried to restore, the **heap** and the **connection pools** sized for the machine and the databases, **health** you can watch, an **upgrade** you can roll back, and taking something out safely. It is a checklist you do, with the real output of each check. The complete reference is [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md), and every step names its section.
 
-**Before you start.** A running server and console with sign-in on: the quick-start environment of [the reports tutorial](guides/bi/REPORTS.md#before-you-start) (the demo lakes, the run configurations **Drishti: run server (demo)** and **Drishti: run console**, whose variables are the development values this section replaces); you have used Admin, Users and Roles in [tutorial 1](tutorials/01-first-15-minutes.md) and the reports tutorial, and the personal API token of tutorial 1, Part A is in `DRISHTI_TOKEN`. Shell access to the machine that runs the server (you restart it a few times) and `tar`, `curl` and `python3`. About 60 minutes, most of it waiting for a restart or a backup you then read. The pictures and outputs were made on ports 18943 and 17943; yours are 18480 and 17480. Paths and ports in the outputs are shortened to `<your folder>` and the defaults.
+**Before you start.** A running server and console with sign-in on: the quick-start environment of [the reports tutorial](guides/rupaka/REPORTS.md#before-you-start) (the demo lakes, the run configurations **Drishti: run server (demo)** and **Drishti: run console**, whose variables are the development values this section replaces); you have used Admin, Users and Roles in [tutorial 1](tutorials/01-first-15-minutes.md) and the reports tutorial, and the personal API token of tutorial 1, Part A is in `DRISHTI_TOKEN`. Shell access to the machine that runs the server (you restart it a few times) and `tar`, `curl` and `python3`. About 60 minutes, most of it waiting for a restart or a backup you then read. The pictures and outputs were made on ports 18943 and 17943; yours are 18480 and 17480. Paths and ports in the outputs are shortened to `<your folder>` and the defaults.
 
 ### 13.1 Security on, and proof that it is
 
@@ -1954,10 +1954,10 @@ You should see the built-in roles (read-only, from configuration) and the ones y
 
 - **Give people the smallest role that does their job.** `viewer` reads; the pack roles read their own packs' kinds; `author` designs screens; `approver` approves them; `admin` administers.
 - **`raw` is the power to see masked fields.** Keep `drishti.security.redact` listing every field that must read `•••` to people without `raw`: a mask hides only the field it names, so list every field that holds the value ([CONFIGURATION.md](admin/CONFIGURATION.md#field-masks)). Embedded views always mask, whatever the user's roles.
-- **BI powers** are in **Admin → BI** ([the reports tutorial, Part G](guides/bi/GOVERNANCE_AND_AI.md#part-g--govern-bi)): `bi` opens BI, `bi-author` creates and publishes in workspaces, `bi-steward` certifies, `bi-admin` manages and can force. The BI settings page also says who may create shared workspaces.
+- **BI powers** are in **Admin → BI** ([the reports tutorial, Part G](guides/rupaka/GOVERNANCE_AND_AI.md#part-g--govern-bi)): `bi` opens BI, `bi-author` creates and publishes in workspaces, `bi-steward` certifies, `bi-admin` manages and can force. The BI settings page also says who may create shared workspaces.
 - **Packs** limit what a user's kinds can reach: a user sees only the packs ticked on their account.
 
-![Admin, BI: the roles with the four BI powers as columns (shown in the world data tutorial)](tutorials/img/t13/01-bi-settings.jpg)
+![Admin, BI: the roles with the four BI powers as columns (shown in the world data tutorial)](tutorials/img/t13/01-rupaka-settings.jpg)
 
 Single sign-on is optional: `DRISHTI_OIDC_ENABLED=true`, the issuer and client id on both processes, the client secret and redirect address on the console, and a map from the identity provider's groups to Drishti roles on the server ([ADMIN_GUIDE.md](guides/ADMIN_GUIDE.md)).
 

@@ -315,7 +315,7 @@ def test_the_designers_fields_pane_opens_the_same_drawer_and_the_new_table_is_in
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(base + "/data/mine")
     page.evaluate(STUB)                                                    # the designer's own object, as far as the hook reads it
-    page.add_script_tag(path=str(RA.asset("drishti_bi-design-adddata.js")))
+    page.add_script_tag(path=str(RA.asset("drishti_rupaka-design-adddata.js")))
     page.evaluate("() => window.Drishti.bi.design.modules.forEach((fn) => fn(window.Drishti.bi.design))")
     page.locator(".bi-pane-fields [data-add-data]").click()                # a click opens the one drawer
     page.wait_for_selector("[data-adddata]:not([hidden]) [data-ad-path]")

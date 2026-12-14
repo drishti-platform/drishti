@@ -12,13 +12,13 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of the reports tutorial, Part F, Live BI and boards (docs/guides/bi/README.md), written to docs/tutorials/img/t12/.
+"""Pictures of the reports tutorial, Part F, Live BI and boards (docs/guides/rupaka/README.md), written to docs/tutorials/img/t12/.
 
 The demo source ticks: a curve that moves as a whole (CRV-USD-BASIS), a live dataset, a report that redraws as the trades change (with Pause and Resume),
 and the Desk wall board, on a screen and in kiosk mode."""
 from __future__ import annotations
 
-from _bi import open_report
+from _rupaka import open_report
 from _tut import OUT, SERVER_ENV, elem_shot, go, login  # noqa: F401
 from shotlib import ROOT, Ctx, register
 

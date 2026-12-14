@@ -629,7 +629,7 @@ Angular's JIT compiler, which needs `'unsafe-eval'` and an inline import map: th
 only. A real Angular application is compiled ahead of time (`ng build`) and needs neither; the component is the same. The React page,
 drawn in Chromium against a real server:
 
-![The React sample page: a search box with its results, the view and its About body](img/bi-elements/react-sample.jpg)
+![The React sample page: a search box with its results, the view and its About body](img/rupaka-elements/react-sample.jpg)
 
 ### 1.8 Theming and sizing
 
@@ -1223,14 +1223,14 @@ line and Export data's `data.flight` on the kind. One part; any member may answe
 {"form": "model", "request": {"model": "<model>", "query": {"select": {"fields": ["<alias>.<FIELD>"], "measures": ["<measure>"]}, "sort": [{"by": "<measure>", "desc": true}], "limit": 50}}}
 ```
 
-`query` is an MQ query ([README.md](bi/README.md)); the request may also be the MQ text or JSON with `model` in it, or
+`query` is an MQ query ([README.md](rupaka/README.md)); the request may also be the MQ text or JSON with `model` in it, or
 `{"model": …, "sql": "<a DSQL statement>"}` (what Flight SQL sends, section 2.14.6). Needs the BI power.
 Schema: the answer's columns (text utf8, integers int64, decimals float64); metadata `drishti.model`, `drishti.masked`. Scope:
 `data:read` or `data:read:bi`. Snapshot only.
 
 ##### 2.14.3.3 `pivot`
 
-The request is the pivot view, exactly as `POST /api/v1/pivot/query` takes it ([PIVOT.md](bi/PIVOT.md)). Schema: `ROW`, `COLUMN`,
+The request is the pivot view, exactly as `POST /api/v1/pivot/query` takes it ([PIVOT.md](rupaka/PIVOT.md)). Schema: `ROW`, `COLUMN`,
 one utf8 field per dimension, `MEASURE`, `VALUE` (float64), `MEMBERS` (int64); metadata `drishti.provenance`, `drishti.source`. Scope:
 `data:read` or `data:read:<the view's source>`. Audited as `pivot.query` too. Snapshot only.
 

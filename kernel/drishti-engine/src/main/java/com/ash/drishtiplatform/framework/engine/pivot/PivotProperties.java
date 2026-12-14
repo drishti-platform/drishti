@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.engine.pivot;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * The pivot settings, {@code drishti.pivot}: the ONE record of the section's plain keys (bi/PIVOT.md, configuration). A panel's pivot is offered
+ * The pivot settings, {@code drishti.pivot}: the ONE record of the section's plain keys (rupaka/PIVOT.md, configuration). A panel's pivot is offered
  * only where a Sutra ({@code pivot:} on a table or ladder) or a pack ({@code pivot:} beside a kind's {@code columns:}) opts in; the view
  * pipeline reads its rows and the pivot engine pivots them. The engine's own settings objects are made from it by {@code PivotSettings} in
  * analytics-host (the engine's types are not the kernel's). The scale keys are {@code PivotScaleProperties}, read beside it.

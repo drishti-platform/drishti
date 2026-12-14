@@ -203,7 +203,7 @@ PAGES = {
     "build/home.html": ("build-designer", _count_types),
     "admin/users.html": ("admin", _users),
     "admin/tokens.html": ("admin", _tokens),
-    "bi/usage.html": ("bi", _bi_usage),
+    "rupaka/usage.html": ("bi", _bi_usage),
     "help/index.html": ("help", _help_index),
     "help/section.html": ("help", _help_section),
     "reports.html": ("personal", _reports),

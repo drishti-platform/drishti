@@ -88,7 +88,7 @@ fields:
 links: []
 validation: []
 notes:
-- 'ANALYTICS is computed by the yfinance plugin from the history it has just read (PriceAnalytics, docs/guides/bi/README.md, section
+- 'ANALYTICS is computed by the yfinance plugin from the history it has just read (PriceAnalytics, docs/guides/rupaka/README.md, section
   17): nothing is stored, and the figures are internal use only like the prices; the connector is off as shipped.'
 review:
 - 'no key could be read from the test data, the catalogue or the layout: name the business key.'

@@ -18,7 +18,7 @@
 moved:
   - {from: 'bin/README.md', to: 'docs/guides/OPERATIONS_GUIDE.md', how: merge}
   - {from: 'compute/drishti-compute/README.md', to: 'docs/guides/DEVELOPER_GUIDE.md', how: merge}
-  - {from: 'config/packs/core/compute-demo/guides/compute-demo.md', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md', how: merge}
+  - {from: 'config/packs/core/compute-demo/guides/compute-demo.md', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md', how: merge}
   - {from: 'config/packs/core/core/guides/core.md', to: 'docs/guides/DATA_GUIDE.md', how: merge}
   - {from: 'config/packs/core/gleif/guides/gleif.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'data/dataload/README.md', to: '', how: delete, note: 'deleted outright'}
@@ -96,7 +96,7 @@ moved:
   - {from: 'docs/guides/FLIGHT_GUIDE.md', to: 'docs/guides/INTEGRATION_GUIDE.md', how: merge}
   - {from: 'docs/guides/LIVE_RESULTS_GUIDE.md', to: 'docs/guides/USER_GUIDE.md', how: merge}
   - {from: 'docs/guides/PVF_LOADING.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: rename}
-  - {from: 'docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md', to: 'docs/guides/bi/TABLES_AND_MODELS.md', how: merge}
+  - {from: 'docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md', to: 'docs/guides/rupaka/TABLES_AND_MODELS.md', how: merge}
   - {from: 'docs/guides/examples/all-panels-showcase.md', to: 'docs/guides/examples/README.md', how: merge}
   - {from: 'docs/guides/examples/embed/README.md', to: 'docs/guides/INTEGRATION_GUIDE.md', how: merge}
   - {from: 'docs/guides/examples/exposure-profile.md', to: 'docs/guides/examples/README.md', how: merge}
@@ -129,7 +129,7 @@ moved:
   - {from: 'docs/plans/LAUNCHER_REVIEW.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/RENDERER_PARITY_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/SHADOW_GAPS.md', to: '', how: delete, note: 'deleted outright'}
-  - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: 'docs/guides/bi/README.md', how: merge}
+  - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: 'docs/guides/rupaka/README.md', how: merge}
   - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: 'docs/strategy/COMPETITIVE_ANALYSIS.md', how: merge}
   - {from: 'docs/tutorials/12-a-day-of-bank-data.md', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md', how: merge}
   - {from: 'docs/tutorials/21-run-it-in-production.md', to: 'docs/DEPLOYMENT_AND_QA_GUIDE.md', how: merge}
@@ -703,35 +703,35 @@ moved:
   - {from: 'docs/guides/APPROVALS_GUIDE.md#73-the-approval-policy', to: 'docs/guides/ADMIN_GUIDE.md#2813-the-approval-policy', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/APPROVALS_GUIDE.md#8-the-edit-log-lanes-and-the-cluster', to: 'docs/guides/ADMIN_GUIDE.md#282-the-edit-log-lanes-and-the-cluster', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/APPROVALS_GUIDE.md#9-admin--edits', to: 'docs/guides/ADMIN_GUIDE.md#283-admin--edits', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#1-when-to-use-calc-and-when-not', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#101-when-to-use-calc-and-when-not', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#10-saving-your-own-snippets', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1010-saving-your-own-snippets', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#11-security-model', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1011-security-model', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#12-installing-the-python-runtime', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1012-installing-the-python-runtime', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#13-sizes-and-performance-measured', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1013-sizes-and-performance-measured', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#14-limits', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1014-limits', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#15-configuration-and-api', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1015-configuration-and-api', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#16-troubleshooting', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1016-troubleshooting', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#17-the-drishtiquant-module', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1017-the-drishtiquant-module', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#18-snippet-catalogue', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1018-snippet-catalogue', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#19-the-bi-client', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1019-the-bi-client', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#2-opening-it', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#102-opening-it', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#3-the-panel-and-its-keys', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#103-the-panel-and-its-keys', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#4-a-first-session-var-from-the-scenarios', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#104-a-first-session-var-from-the-scenarios', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#5-the-drishti-module', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#105-the-drishti-module', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#51-view-the-screen-you-ran-from', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1051-view-the-screen-you-ran-from', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#52-reading-data', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1052-reading-data', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#6-output-print-show-chart-figures', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#106-output-print-show-chart-figures', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#7-packages', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#107-packages', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#8-packs-switching-calc-on-and-starter-snippets', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#108-packs-switching-calc-on-and-starter-snippets', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#9-roles-who-may-use-calc', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#109-roles-who-may-use-calc', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#calc-python-on-any-view', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10-calc-python-in-your-own-browser', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#core-9', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10181-core-9', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#counterparty-risk-12', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10182-counterparty-risk-12', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#finance-10-the-retired-example-pack-under-examplespacks', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10186-finance-10-the-retired-example-pack-under-examplespacks', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#market_data-27', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10183-market-data-27', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#market-risk-6', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10184-market-risk-6', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#the-shipped-packs-snippets', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1081-the-shipped-packs-snippets', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#trading-9', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10185-trading-9', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#1-when-to-use-calc-and-when-not', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#101-when-to-use-calc-and-when-not', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#10-saving-your-own-snippets', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1010-saving-your-own-snippets', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#11-security-model', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1011-security-model', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#12-installing-the-python-runtime', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1012-installing-the-python-runtime', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#13-sizes-and-performance-measured', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1013-sizes-and-performance-measured', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#14-limits', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1014-limits', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#15-configuration-and-api', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1015-configuration-and-api', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#16-troubleshooting', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1016-troubleshooting', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#17-the-drishtiquant-module', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1017-the-drishtiquant-module', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#18-snippet-catalogue', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1018-snippet-catalogue', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#19-the-bi-client', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1019-the-bi-client', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#2-opening-it', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#102-opening-it', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#3-the-panel-and-its-keys', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#103-the-panel-and-its-keys', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#4-a-first-session-var-from-the-scenarios', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#104-a-first-session-var-from-the-scenarios', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#5-the-drishti-module', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#105-the-drishti-module', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#51-view-the-screen-you-ran-from', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1051-view-the-screen-you-ran-from', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#52-reading-data', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1052-reading-data', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#6-output-print-show-chart-figures', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#106-output-print-show-chart-figures', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#7-packages', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#107-packages', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#8-packs-switching-calc-on-and-starter-snippets', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#108-packs-switching-calc-on-and-starter-snippets', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#9-roles-who-may-use-calc', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#109-roles-who-may-use-calc', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#calc-python-on-any-view', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10-calc-python-in-your-own-browser', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#core-9', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10181-core-9', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#counterparty-risk-12', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10182-counterparty-risk-12', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#finance-10-the-retired-example-pack-under-examplespacks', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10186-finance-10-the-retired-example-pack-under-examplespacks', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#market_data-27', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10183-market-data-27', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#market-risk-6', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10184-market-risk-6', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#the-shipped-packs-snippets', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1081-the-shipped-packs-snippets', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#trading-9', to: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10185-trading-9', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/USER_GUIDE.md#admin--artifacts-install-and-uninstall-safely', to: 'docs/guides/ADMIN_GUIDE.md#291-admin--artifacts-install-and-uninstall-safely', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/USER_GUIDE.md#admin--connectors--index-reload-type-ahead-for-a-past-day', to: 'docs/guides/ADMIN_GUIDE.md#294-admin--connectors--index-reload-type-ahead-for-a-past-day', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/USER_GUIDE.md#admin--health-is-everything-up', to: 'docs/guides/ADMIN_GUIDE.md#295-admin--health-is-everything-up', how: redirect, note: 'section moved'}
@@ -786,36 +786,36 @@ moved:
   - {from: 'docs/guides/WORLD_DATA_GUIDE.md#9-troubleshooting', to: 'docs/guides/WORLD_DATA_GUIDE.md#209-troubleshooting', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/WORLD_DATA_GUIDE.md#external-data-feeds', to: 'docs/guides/WORLD_DATA_GUIDE.md#19-external-data-feeds', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/WORLD_DATA_GUIDE.md#public-sector-government-data-and-free-news', to: 'docs/guides/WORLD_DATA_GUIDE.md#20-public-sector-government-data-and-free-news', how: redirect, note: 'section moved'}
-  # lane A (i7n: Calc has its own BI page, bi/CALC.md)
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10-calc-python-in-your-own-browser', to: 'docs/guides/bi/CALC.md', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#101-when-to-use-calc-and-when-not', to: 'docs/guides/bi/CALC.md#1-when-to-use-calc-and-when-not', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1010-saving-your-own-snippets', to: 'docs/guides/bi/CALC.md#10-saving-your-own-snippets', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1011-security-model', to: 'docs/guides/bi/CALC.md#11-security-model', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1012-installing-the-python-runtime', to: 'docs/guides/bi/CALC.md#12-installing-the-python-runtime', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1013-sizes-and-performance-measured', to: 'docs/guides/bi/CALC.md#13-sizes-and-performance-measured', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1014-limits', to: 'docs/guides/bi/CALC.md#14-limits', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1015-configuration-and-api', to: 'docs/guides/bi/CALC.md#15-configuration-and-api', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1016-troubleshooting', to: 'docs/guides/bi/CALC.md#16-troubleshooting', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1017-the-drishtiquant-module', to: 'docs/guides/bi/CALC.md#17-the-drishtiquant-module', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1018-snippet-catalogue', to: 'docs/guides/bi/CALC.md#18-snippet-catalogue', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10181-core-9', to: 'docs/guides/bi/CALC.md#181-core-9', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10182-counterparty-risk-12', to: 'docs/guides/bi/CALC.md#182-counterparty-risk-12', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10183-market-data-27', to: 'docs/guides/bi/CALC.md#183-market-data-27', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10184-market-risk-6', to: 'docs/guides/bi/CALC.md#184-market-risk-6', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10185-trading-9', to: 'docs/guides/bi/CALC.md#185-trading-9', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10186-finance-10-the-retired-example-pack-under-examplespacks', to: 'docs/guides/bi/CALC.md#186-finance-10-the-retired-example-pack-under-examplespacks', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1019-the-bi-client', to: 'docs/guides/bi/CALC.md#19-the-bi-client', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#102-opening-it', to: 'docs/guides/bi/CALC.md#2-opening-it', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#103-the-panel-and-its-keys', to: 'docs/guides/bi/CALC.md#3-the-panel-and-its-keys', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#104-a-first-session-var-from-the-scenarios', to: 'docs/guides/bi/CALC.md#4-a-first-session-var-from-the-scenarios', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#105-the-drishti-module', to: 'docs/guides/bi/CALC.md#5-the-drishti-module', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1051-view-the-screen-you-ran-from', to: 'docs/guides/bi/CALC.md#51-view-the-screen-you-ran-from', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1052-reading-data', to: 'docs/guides/bi/CALC.md#52-reading-data', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#106-output-print-show-chart-figures', to: 'docs/guides/bi/CALC.md#6-output-print-show-chart-figures', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#107-packages', to: 'docs/guides/bi/CALC.md#7-packages', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#108-packs-switching-calc-on-and-starter-snippets', to: 'docs/guides/bi/CALC.md#8-packs-switching-calc-on-and-starter-snippets', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1081-the-shipped-packs-snippets', to: 'docs/guides/bi/CALC.md#81-the-shipped-packs-snippets', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#109-roles-who-may-use-calc', to: 'docs/guides/bi/CALC.md#9-roles-who-may-use-calc', how: redirect, note: 'section moved'}
+  # lane A (i7n: Calc has its own BI page, rupaka/CALC.md)
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10-calc-python-in-your-own-browser', to: 'docs/guides/rupaka/CALC.md', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#101-when-to-use-calc-and-when-not', to: 'docs/guides/rupaka/CALC.md#1-when-to-use-calc-and-when-not', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1010-saving-your-own-snippets', to: 'docs/guides/rupaka/CALC.md#10-saving-your-own-snippets', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1011-security-model', to: 'docs/guides/rupaka/CALC.md#11-security-model', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1012-installing-the-python-runtime', to: 'docs/guides/rupaka/CALC.md#12-installing-the-python-runtime', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1013-sizes-and-performance-measured', to: 'docs/guides/rupaka/CALC.md#13-sizes-and-performance-measured', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1014-limits', to: 'docs/guides/rupaka/CALC.md#14-limits', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1015-configuration-and-api', to: 'docs/guides/rupaka/CALC.md#15-configuration-and-api', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1016-troubleshooting', to: 'docs/guides/rupaka/CALC.md#16-troubleshooting', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1017-the-drishtiquant-module', to: 'docs/guides/rupaka/CALC.md#17-the-drishtiquant-module', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1018-snippet-catalogue', to: 'docs/guides/rupaka/CALC.md#18-snippet-catalogue', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10181-core-9', to: 'docs/guides/rupaka/CALC.md#181-core-9', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10182-counterparty-risk-12', to: 'docs/guides/rupaka/CALC.md#182-counterparty-risk-12', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10183-market-data-27', to: 'docs/guides/rupaka/CALC.md#183-market-data-27', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10184-market-risk-6', to: 'docs/guides/rupaka/CALC.md#184-market-risk-6', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10185-trading-9', to: 'docs/guides/rupaka/CALC.md#185-trading-9', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#10186-finance-10-the-retired-example-pack-under-examplespacks', to: 'docs/guides/rupaka/CALC.md#186-finance-10-the-retired-example-pack-under-examplespacks', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1019-the-bi-client', to: 'docs/guides/rupaka/CALC.md#19-the-bi-client', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#102-opening-it', to: 'docs/guides/rupaka/CALC.md#2-opening-it', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#103-the-panel-and-its-keys', to: 'docs/guides/rupaka/CALC.md#3-the-panel-and-its-keys', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#104-a-first-session-var-from-the-scenarios', to: 'docs/guides/rupaka/CALC.md#4-a-first-session-var-from-the-scenarios', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#105-the-drishti-module', to: 'docs/guides/rupaka/CALC.md#5-the-drishti-module', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1051-view-the-screen-you-ran-from', to: 'docs/guides/rupaka/CALC.md#51-view-the-screen-you-ran-from', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1052-reading-data', to: 'docs/guides/rupaka/CALC.md#52-reading-data', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#106-output-print-show-chart-figures', to: 'docs/guides/rupaka/CALC.md#6-output-print-show-chart-figures', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#107-packages', to: 'docs/guides/rupaka/CALC.md#7-packages', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#108-packs-switching-calc-on-and-starter-snippets', to: 'docs/guides/rupaka/CALC.md#8-packs-switching-calc-on-and-starter-snippets', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#1081-the-shipped-packs-snippets', to: 'docs/guides/rupaka/CALC.md#81-the-shipped-packs-snippets', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/rupaka/NOTEBOOK_AND_PYTHON.md#109-roles-who-may-use-calc', to: 'docs/guides/rupaka/CALC.md#9-roles-who-may-use-calc', how: redirect, note: 'section moved'}
   # lane A (i7n tutorials: tutorials 1, 16, 19 split into focused tasks, 12 absorbed into 16, 21 into section 14 of the deployment guide)
   - {from: 'docs/tutorials/01-first-15-minutes.md#part-b--look-up-anything', to: 'docs/tutorials/02-look-up-anything.md', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
   - {from: 'docs/tutorials/01-first-15-minutes.md#step-10--mnemonics-type-one-letter', to: 'docs/tutorials/02-look-up-anything.md#step-1--mnemonics-type-one-letter', how: redirect, note: 'tutorial split into focused tasks (i7n)'}

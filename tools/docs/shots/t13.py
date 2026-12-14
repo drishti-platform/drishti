@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of the reports tutorial, Part G, Govern BI (docs/guides/bi/README.md), written to docs/tutorials/img/t13/.
+"""Pictures of the reports tutorial, Part G, Govern BI (docs/guides/rupaka/README.md), written to docs/tutorials/img/t13/.
 
 Three people: ann writes (bi, bi-author), sue is a steward (bi, bi-steward) and the development administrator. A dataset of the model layer and a model over it
 (2.2): the model is saved twice, compared, restored, proposed, reviewed and published; a report is built on it; both are certified; the model's lineage is read;
@@ -28,7 +28,7 @@ import os
 import re
 from pathlib import Path
 
-from _bi import bi, clean_everywhere
+from _rupaka import bi, clean_everywhere
 from _tut import ADMIN, OUT, PASSWORD, ROOT, SERVER_ENV, call, go, login, page_shot  # noqa: F401
 from shotlib import Ctx, register
 
@@ -89,7 +89,7 @@ def show(label: str, value):
     print(f"CAPTURE {label}: " + json.dumps(value, default=str)[:3000])
 
 
-@shot("01-bi-settings.jpg", also=("02-workspace.jpg", "03-history-diff.jpg", "04-propose.jpg"))
+@shot("01-rupaka-settings.jpg", also=("02-workspace.jpg", "03-history-diff.jpg", "04-propose.jpg"))
 def authoring(c: Ctx):
     people(c)
     login(c, height=900)
@@ -97,7 +97,7 @@ def authoring(c: Ctx):
     go(c, "/admin/bi", wait="table", settle=1500)
     c.page.locator("tr", has_text="bi-writer").first.evaluate("e => e.scrollIntoView({block: 'center'})")
     c.page.wait_for_timeout(500)
-    c.save("01-bi-settings.jpg")
+    c.save("01-rupaka-settings.jpg")
     as_(c, "ann")
     c.page.goto(c.base + "/bi/workspaces")
     c.page.wait_for_selector("input[name=name]")

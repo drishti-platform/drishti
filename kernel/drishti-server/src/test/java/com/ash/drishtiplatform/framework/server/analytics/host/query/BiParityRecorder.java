@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Records the BI parity fixtures (ARCHITECTURE.md section 26.9) from the code it runs on: every case of {@link BiParityCases}, each level by
- * one grouped query, written to {@code src/test/resources/bi/parity/lake-test.json}. Runs only when asked:
+ * one grouped query, written to {@code src/test/resources/rupaka/parity/lake-test.json}. Runs only when asked:
  *
  * <pre>
  * mvn -o -q -pl :drishti-server -am -Dtest=BiParityRecorder -Ddrishti.analytics.parity.record=true -Dsurefire.failIfNoSpecifiedTests=false test

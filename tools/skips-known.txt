@@ -3,7 +3,7 @@
 # Known skips (i11 test plan, section 5). Columns, tab-separated: test file (path suffix) | a part of the skip reason | owner and why it may stay.
 # `python3 <index>/quick.py skips <pytest -rs log or JUnit file> --repo .` exits 1 for a skip that is not listed here, and for a skip whose reason says a file, pack or
 # checkout is missing (a batch or release run fails for those, it does not skip). An entry is removed when its test runs; nothing is added to pass a run.
-drishti-console/tests/test_arrow_bench_bi_browser.py	the Arrow benchmark runs only with DRISHTI_ARROW_BENCH=1	lead: a benchmark with its own switch (the one allowed skip of the ON group)
+drishti-console/tests/test_arrow_bench_rupaka_browser.py	the Arrow benchmark runs only with DRISHTI_ARROW_BENCH=1	lead: a benchmark with its own switch (the one allowed skip of the ON group)
 drishti-console/tests/test_page_shadow_ratchet.py	the drill's gate sets DRISHTI_TEST_DRILL_GATE=1	lead: runs in the gate leg only
 drishti-console/tests/test_page_capture_extra_browser.py	a capture run: DRISHTI_TEST_PAGE_CAPTURE_DIR	lead: screenshots on request only
 drishti-console/tests/test_embed_frameworks_browser.py	the framework builds are not fetched	lead: needs docs/guides/examples/embed/fetch-vendor.sh (network); to be decided in B1

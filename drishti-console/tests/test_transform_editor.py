@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Wave C (2.4.0) data prep on the console (docs/guides/bi/README.md › Python in BI: measures, visuals and data prep written in Python, section 17, docs/architecture/ARCHITECTURE.md §28 section 11.1, items P1 to P3 and P5) and the Notebook's profile:
+"""Wave C (2.4.0) data prep on the console (docs/guides/rupaka/README.md › Python in BI: measures, visuals and data prep written in Python, section 17, docs/architecture/ARCHITECTURE.md §28 section 11.1, items P1 to P3 and P5) and the Notebook's profile:
 
 * the snippets library: every snippet's own example is right in plain pandas **and** as a step of the compute pool's step-by-step run (the
   engine's own function, here in the test), a value is always a literal (never code), an
@@ -34,7 +34,7 @@ from fastapi.testclient import TestClient
 pa = pytest.importorskip("pyarrow")
 pytest.importorskip("pandas")
 
-from bi_backend import BiBackend  # noqa: E402
+from rupaka_backend import BiBackend  # noqa: E402
 from conftest import CONSOLE  # noqa: E402
 from core.app import CSP, create_app  # noqa: E402
 from core.config import load_settings  # noqa: E402
@@ -220,7 +220,7 @@ def test_the_editor_page_keeps_the_strict_policy(made):
     client, _ = made
     r = client.get("/bi/transform")
     assert r.status_code == 200 and r.headers["content-security-policy"] == CSP
-    assert 'id="tx"' in r.text and "drishti_bi-transform.js" in r.text and "calc-worker" not in r.text
+    assert 'id="tx"' in r.text and "drishti_rupaka-transform.js" in r.text and "calc-worker" not in r.text
     s = client.get("/bi/transform/snippets").json()["snippets"]
     assert any(x["id"] == "asof-fx" and any(p["kind"] == "input" for p in x["params"]) for x in s)
 
@@ -251,7 +251,7 @@ def test_the_notebook_profile_is_the_servers(made):
     path, body, _, user = backend.asked[-1]
     assert p["kind"] == "profile" and path == "/python/profile" and body["extract"] == spec and body["limit"] == 10000 and user == "ash"
     r = client.get("/bi/notebook")
-    assert 'data-tab="profile"' in r.text and "drishti_bi-notebook-profile.js" in r.text and 'href="/pyconsole"' not in r.text
+    assert 'data-tab="profile"' in r.text and "drishti_rupaka-notebook-profile.js" in r.text and 'href="/pyconsole"' not in r.text
 
 
 def test_the_preview_rows_setting_is_read(made):

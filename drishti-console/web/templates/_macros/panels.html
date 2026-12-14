@@ -138,10 +138,10 @@
 {%- endmacro %}
 
 {# A table or ladder whose Sutra says pivot: the table, and Pivot, which opens the pivot screen on the panel's own rows (the pivot engine:
-   bi/PIVOT.md; the Sutra's arrangement is the view it opens with). Without the option the table is drawn alone, as always. #}
+   rupaka/PIVOT.md; the Sutra's arrangement is the view it opens with). Without the option the table is drawn alone, as always. #}
 {% macro pivot_link(source, title, date='') -%}
 <p class="pv-open"><a class="btn btn-sm btn-outline-secondary" href="{{ BASE }}/pivot?source={{ source | urlencode }}{% if date %}&amp;date={{ date | urlencode }}{% endif %}"
-  title="Pivot {{ title }}: rows, columns, values and filters, every total from its own rows (bi/PIVOT.md)">Pivot</a></p>
+  title="Pivot {{ title }}: rows, columns, values and filters, every total from its own rows (rupaka/PIVOT.md)">Pivot</a></p>
 {%- endmacro %}
 
 {% macro pivotable(p) -%}

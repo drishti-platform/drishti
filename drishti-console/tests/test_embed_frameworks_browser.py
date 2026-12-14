@@ -14,7 +14,7 @@
 
 """The React 18, Vue 3 and Angular 18 sample host pages (docs/guides/examples/embed, docs/guides/INTEGRATION_GUIDE.md) in Chromium against a HOST application on another origin
 (tools/elements-demo, which serves them at /samples/<framework>/ under its strict policy), the real server (embedding on, security on, the demo source ticking) and the
-real console (tests/bi_live_stack.py): each page draws <drishti-view> for the signed-in user, the framework shows the view's state in
+real console (tests/rupaka_live_stack.py): each page draws <drishti-view> for the signed-in user, the framework shows the view's state in
 its own markup, a pick in the page's own box points the view at the entity, and the page's policy reports no violation.
 
 The framework builds are not in the repository: bash docs/guides/examples/embed/fetch-vendor.sh. A page whose build is missing is skipped. Ports 18949, 17949 and 17947
@@ -42,7 +42,7 @@ HOST_PORT = worker_port(os.environ.get("DRISHTI_EMBED_FRAMEWORKS_HOST_PORT", "17
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
-import bi_live_stack as S  # noqa: E402
+import rupaka_live_stack as S  # noqa: E402
 from conftest import CONSOLE  # noqa: E402
 
 ROOT = CONSOLE.parent

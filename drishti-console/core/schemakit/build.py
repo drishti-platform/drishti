@@ -379,7 +379,7 @@ def assemble(plan: Plan, items: list[Item], drafts: dict, pack_dir: pathlib.Path
     (pack_dir / "pack.yaml").write_text(note + plain_yaml(man), encoding="utf-8")
     (pack_dir / "config").mkdir(exist_ok=True)
     (pack_dir / "config" / "about.yaml").write_text(decorate.about_yaml(plan, built.shown), encoding="utf-8")
-    from . import bi as BI                    # every level of a deep document as a BI table (config/rupaka: imported into BI on deploy)
+    from . import rupaka as BI                    # every level of a deep document as a BI table (config/rupaka: imported into BI on deploy)
     for kp in plan.kinds:
         if kp.template in ("file", "delta") and not kp.derived:
             for rel, text in BI.files(kp, plan, kp.connector or f"{plan.pack['name']}-store").items():

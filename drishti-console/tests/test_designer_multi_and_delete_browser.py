@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Deleting from the workspace list and designer errors, in Chromium over the real server and console (tests/bi_report_stack.py on ports 18934 and 17934,
+"""Deleting from the workspace list and designer errors, in Chromium over the real server and console (tests/rupaka_report_stack.py on ports 18934 and 17934,
 security on, a small file lake; the reports read the sample model trades-basic).
 
 The workspace list: a checkbox for each item you may delete, Select all, "Delete selected (N)" with one confirmation that lists the titles, a Delete in each row,
@@ -32,9 +32,9 @@ import rupaka_assets as RA
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
-import bi_report_stack  # noqa: E402
-from bi_report_helpers import clean, sign_in  # noqa: E402
-from bi_report_stack import api  # noqa: E402
+import rupaka_report_stack  # noqa: E402
+from rupaka_report_helpers import clean, sign_in  # noqa: E402
+from rupaka_report_stack import api  # noqa: E402
 from select_helpers import has_option, options
 
 pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
@@ -44,7 +44,7 @@ WES = ("wes", ["bi-writer"])
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    s = bi_report_stack.ReportStack(tmp_path_factory).start()
+    s = rupaka_report_stack.ReportStack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -72,7 +72,7 @@ def report(name, visuals, extra="", dataset="test-trades-basic"):
 
 
 def open_designer(page, item):
-    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{item}")
+    page.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/design/{item}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
 
 
@@ -143,7 +143,7 @@ def test_a_new_report_from_the_workspace_asks_for_its_dataset_and_a_new_title_is
     page.wait_for_url("**/bi/design/**")
     page.wait_for_selector("[data-design-root][data-ready=yes]")
     assert re.fullmatch(r"Report \d{4}-\d\d-\d\d \d\d:\d\d", page.inner_text("[data-title]")), page.inner_text("[data-title]")
-    page.goto(bi_report_stack.CONSOLE_URL + "/bi/w/me")                                                                 # a board is a report with board pages (2.4.0), a notebook goes to Analyse
+    page.goto(rupaka_report_stack.CONSOLE_URL + "/bi/w/me")                                                                 # a board is a report with board pages (2.4.0), a notebook goes to Analyse
     page.select_option("[data-new-item] [name=kind]", "board")
     assert "report designer" in page.inner_text("[data-kind-hint]")
     page.click("[data-create]")
@@ -151,7 +151,7 @@ def test_a_new_report_from_the_workspace_asks_for_its_dataset_and_a_new_title_is
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     item = page.evaluate("(id) => window.Drishti.bi.api('GET', '/items/' + id)", page.url.rsplit("/", 1)[1])
     assert item["kind"] == "report" and "layout: board" in item["body"], item
-    page.goto(bi_report_stack.CONSOLE_URL + "/bi/w/me")
+    page.goto(rupaka_report_stack.CONSOLE_URL + "/bi/w/me")
     page.select_option("[data-new-item] [name=kind]", "notebook")
     page.click("[data-create]")
     page.wait_for_url("**/bi/notebook**")
@@ -161,7 +161,7 @@ def test_a_new_report_from_the_workspace_asks_for_its_dataset_and_a_new_title_is
 def test_a_report_with_no_dataset_asks_for_one_in_the_designer(stack, browser):
     item = make("report", "No dataset yet", report("no-dataset", "", dataset=""))
     page = sign_in(browser, "wes", "/bi/w/me")
-    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{item}")
+    page.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/design/{item}")
     page.wait_for_selector("[data-choose-dataset]")
     page.select_option("[data-pick-dataset]", index=1)
     page.click("[data-pick-dataset-go]")

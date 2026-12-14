@@ -20,7 +20,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from core.auth import Auth
-from core.bi import BiMe
+from core.rupaka import BiMe
 from core.layouts import Layouts
 from core.packs import Packs
 from core.settings import UserSettings

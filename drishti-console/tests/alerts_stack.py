@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import time
 
-import bi_report_stack
+import rupaka_report_stack
 from dist_stack import REPORT, DistStack  # noqa: F401  (REPORT is re-exported for the tests)
 
 FAST_RESCAN = "rescan-seconds: 1"
@@ -48,7 +48,7 @@ pages:
 class AlertsStack(DistStack):
     def __init__(self, tmp, smtp_port: int):
         super().__init__(tmp, smtp_port)
-        bi_report_stack.CONNECTOR = bi_report_stack.CONNECTOR.replace("rescan-seconds: 3600", FAST_RESCAN)
+        rupaka_report_stack.CONNECTOR = rupaka_report_stack.CONNECTOR.replace("rescan-seconds: 3600", FAST_RESCAN)
         self.server_args += ["--drishti.alerts.load-delay=1s", "--drishti.alerts.tick=1s", "--drishti.alerts.min-gap=0s"]
 
     def prepare(self, work):
@@ -61,14 +61,14 @@ class AlertsStack(DistStack):
         """More trades on the lake's latest day, each losing ``mtm`` (the sample lake's 60 trades sum to -225,000 a day)."""
         rows = []
         for i in range(count):
-            row = bi_report_stack.trade(day, i)
+            row = rupaka_report_stack.trade(day, i)
             row.update({"id": f"EXTRA-{i:03d}", "tradeId": f"EXTRA-{i:03d}", "mtm": mtm})
             rows.append(row)
         with open(self.tmp / "lake" / "trade" / day / "trade.jsonl", "a") as f:                      # the test's own names
             f.writelines(json.dumps(r) + "\n" for r in rows)
         with open(self.tmp / "lake" / "risk" / day / "trade-valuation.jsonl", "a") as f:              # the valuations the samples read (2.3.0)
-            f.writelines(json.dumps(bi_report_stack.valuation(r)) + "\n" for r in rows)
+            f.writelines(json.dumps(rupaka_report_stack.valuation(r)) + "\n" for r in rows)
 
     def announce(self, day: str = "2026-10-08") -> tuple:
         """The ETL says the valuations of ``day`` (the lake's latest) landed: the kind the fixture model reads (trade-valuation, of the fixture pack)."""
-        return bi_report_stack.admin("POST", f"/packs/{bi_report_stack.lane_profile.FIXTURE_PACK}/loads", {"kind": "trade-valuation", "businessDate": day, "status": "ready", "rows": 70, "batchId": "alerts-test-" + str(time.time_ns())})
+        return rupaka_report_stack.admin("POST", f"/packs/{rupaka_report_stack.lane_profile.FIXTURE_PACK}/loads", {"kind": "trade-valuation", "businessDate": day, "status": "ready", "rows": 70, "batchId": "alerts-test-" + str(time.time_ns())})

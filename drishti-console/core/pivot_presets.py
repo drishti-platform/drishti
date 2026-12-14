@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The Pivot's presets (config/pivot-presets.yaml; docs/guides/bi/README.md › Presets): a preset (an application's cube) is named settings of
+"""The Pivot's presets (config/pivot-presets.yaml; docs/guides/rupaka/README.md › Presets): a preset (an application's cube) is named settings of
 the one pivot screen, a source, a lens and a landing, never grids of their own. Read once; the file is the product's, not a person's."""
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ MODES = ("views", "compact", "panes")
 
 
 def mode_of(word) -> str:
-    """How the pivot screen opens (bi/PIVOT.md section 2): views (the View picker in front of the compact line, the default), compact
+    """How the pivot screen opens (rupaka/PIVOT.md section 2): views (the View picker in front of the compact line, the default), compact
     (the compact line alone) or panes (the Fields and Build panes); anything else is the default."""
     w = str(word or "").strip().lower()
     return w if w in MODES else "views"

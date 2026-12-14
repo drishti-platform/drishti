@@ -335,7 +335,7 @@ An ownership group, computed from the entities when asked: the ultimate parent w
 
 **Notes**
 
-- Computed when asked by the derived connector gleif-groupings from every lei-entity (which retired the stored page and its 50-member cap): the formulas, the inputs and the reconciliation with the retired page are in docs/guides/bi/README.md (its Part II).
+- Computed when asked by the derived connector gleif-groupings from every lei-entity (which retired the stored page and its 50-member cap): the formulas, the inputs and the reconciliation with the retired page are in docs/guides/rupaka/README.md (its Part II).
 
 ## LEIR: LEI parent relationship (`lei-relationship`)
 
@@ -502,7 +502,7 @@ A country's legal entities in the pack, computed from the entities when asked: t
 
 **Notes**
 
-- Computed when asked by the derived connector gleif-groupings from every lei-entity (which retired the stored page and its 400-row cap): docs/guides/bi/README.md (its Part II).
+- Computed when asked by the derived connector gleif-groupings from every lei-entity (which retired the stored page and its 400-row cap): docs/guides/rupaka/README.md (its Part II).
 
 ## LEIM: ISIN or BIC to LEI (`lei-mapping`)
 

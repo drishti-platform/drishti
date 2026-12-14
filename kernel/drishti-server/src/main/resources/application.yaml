@@ -415,7 +415,7 @@ drishti:
       - /api/v1/genui/fragments/search   # GenUI: the fragment catalogue's search by words and table shape (names only, as the caller sees them): reads, writes nothing
       - /api/v1/modules/word             # the MODULE word of the command line: a person's modules, their commands and landings as they see them: reads, writes nothing
       - /api/v1/modules/needs            # which saved items need a switched-off or removed module ("needs module X"): reads, writes nothing
-      - /api/v1/pivot/query              # the pivot engine (bi/PIVOT.md): a view's answer, its estimate, a node opened, two dates compared,
+      - /api/v1/pivot/query              # the pivot engine (rupaka/PIVOT.md): a view's answer, its estimate, a node opened, two dates compared,
       - /api/v1/pivot/estimate           # a cell's rows and an export: each reads as the caller and writes nothing
       - /api/v1/pivot/decompose          # one split of a decomposition tree: reads as the caller, writes nothing
       - /api/v1/pivot/expand
@@ -428,7 +428,7 @@ drishti:
       - /api/v1/sources/inspect          # the shape of a file in a source root, as the caller's root access allows: reads, writes nothing
       - /api/v1/calc/stats/*             # one risk statistic over the numbers in the body (hhi, kupiec...): computes, writes nothing
       - /api/v1/explain                  # Explain any number with a body (a pivot cell's view): computed as the caller, written nowhere
-      - /api/v1/tables/editor/check      # the table and model editors (bi/TABLES_AND_MODELS.md section 11): checks, previews and proposals that store nothing
+      - /api/v1/tables/editor/check      # the table and model editors (rupaka/TABLES_AND_MODELS.md section 11): checks, previews and proposals that store nothing
       - /api/v1/tables/editor/statement
       - /api/v1/tables/editor/preview
       - /api/v1/tables/editor/access
@@ -840,7 +840,7 @@ drishti:
       # the limits and the cost cap count per node, and the cap needs models with cost-per-1k-* prices (docs/guides/GENUI_GUIDE.md section 9)
       features:
         "[genui]": {per-user-per-minute: 24}   # GenUI Ask (feature genui): model calls a user may make a minute, about three questions; per node
-      # BI hooks use the features bi-draft, bi-ask and bi-explain (docs/guides/bi/README.md), e.g. "[bi-ask]": {roles: [analyst], per-user-per-minute: 10}
+      # BI hooks use the features bi-draft, bi-ask and bi-explain (docs/guides/rupaka/README.md), e.g. "[bi-ask]": {roles: [analyst], per-user-per-minute: 10}
   mcp:                               # MCP client (docs/guides/ADMIN_GUIDE.md): OFF by default
     enabled: ${DRISHTI_MCP_ENABLED:false}  # turn on the MCP client (also needs drishti.ai.enabled): server files in drishti.mcp.dir are read and their tools become callable
     dir: ${DRISHTI_MCP_DIR:${drishti.site.dir}/mcp}      # one YAML per MCP server: transport, url, headers as ${ENV}, allowed-tools
@@ -1038,7 +1038,7 @@ drishti:
     expr:                            # the Drishti expression language, DEL v2 (docs/guides/RACHANA_REFERENCE.md; docs/admin/CONFIGURATION.md, drishti.analytics.expr)
       parse-cache: 10000             # parsed expressions kept (0: off)
   rupaka:                            # Rupaka (the module reads these keys)
-    ai:                              # the three BI hooks on the AI layer (docs/guides/bi/README.md); they also need drishti.ai.enabled
+    ai:                              # the three BI hooks on the AI layer (docs/guides/rupaka/README.md); they also need drishti.ai.enabled
       model: ""                      # provider/model; blank = drishti.ai.default-model
       values: labels-only            # labels-only: the model sees names, types, descriptions, never a value | aggregates: it may also word the reader's own masked aggregates
       max-question-chars: 600  # longest question or description sent to the model
@@ -1093,10 +1093,10 @@ drishti:
       per-user-per-day: 100  # questions one user may ask a day (over it: 429 DRS-4009)
       log-questions: true            # the question text goes to the access log (action ask); answers are never stored
       log-answers: false             # true also writes the answer text to the server log
-  pivot:                             # the pivot engine's reads of a panel (bi/PIVOT.md); its other settings are in config/engines/pivot.yaml
+  pivot:                             # the pivot engine's reads of a panel (rupaka/PIVOT.md); its other settings are in config/engines/pivot.yaml
     enabled: ${DRISHTI_PIVOT_ENABLED:${drishti.engines.pivot.enabled:true}}     # the old name of the pivot engine's switch (config/engines/pivot.yaml); false: no Pivot anywhere
     max-records: 50000               # the most rows of a panel a pivot of it reads (the table's limit does not apply); more is refused, never cut short
-  tables:                            # virtual tables and models (bi/PIVOT.md): the pivot, Sutras and Flight read them as the reader may see the source
+  tables:                            # virtual tables and models (rupaka/PIVOT.md): the pivot, Sutras and Flight read them as the reader may see the source
     root: ${DRISHTI_TABLES_ROOT:${drishti.config.dir}/tables}   # the definitions' folder: config/tables/<domain>/<name>.table.yaml and .model.yaml
     read-max-rows: 2000000           # the most rows one read of a virtual table stages; more is refused, never cut short
     scan-warn-rows: 1000000          # rows above which an unfiltered side of a model's join across connectors is warned about; a model's own scan-warn-rows wins

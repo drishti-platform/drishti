@@ -137,7 +137,7 @@ production too, so the lane also tests that one person's session never leaks int
 - **Who shares.** One common server per lane, started from the lane profile (`tools/lane_profile.py`):
   `wb_live.lane_stack(tmp, profile="auth")` (the browser lane's; `in-tree` and `var-all` are the second server's profiles) takes a profile name and nothing else (settings, a heap or a folder of a file's own are
   refused). `live_console`, every `_stack(tmp, {})`, every `shared=True` stack whose settings are the profile's own and
-  `bi_report_stack.ReportStack` (the BI report files, their own content added under their own names) land on it. A file whose console reads
+  `rupaka_report_stack.ReportStack` (the BI report files, their own content added under their own names) land on it. A file whose console reads
   this process's environment (the designer's switch) asks `own_console=True`: a console of its own in front of the lane's server. A file
   that starts a server of its own is listed with its reason in `drishti-console/tests/own-browser-servers.txt` (guard: `drishti-console/tests/test_own_servers.py`,
   a ceiling that only goes down; section 3.34).
@@ -291,7 +291,7 @@ The copy-paste ratchet (`tools/test_duplicates.py`, seconds) is one of these: du
 What is marked today: in the console, `test_java_launch_guard.py`, `test_browser_rules.py`, `test_scratch_ports.py`,
 `test_assets_policy.py`, `test_contrast.py`, `test_command_catalog.py`, `test_console_does_not_aggregate.py`,
 `test_no_shared_user_state.py`, `test_engine_help_pages.py`, `test_settings_catalogue.py`, and the file scans of `test_asset_names.py`,
-`test_branding_guard.py`, `test_under_construction.py` and `test_bi_no_browser_compute.py`; in the tools, `test_readmes.py`,
+`test_branding_guard.py`, `test_under_construction.py` and `test_rupaka_no_browser_compute.py`; in the tools, `test_readmes.py`,
 `test_pack_guides.py`, `test_run_configs.py`, `test_launchers.py` (the launchers are what their table generates: the launcher guards), `test_exports_offer_jsonl.py` and `test_knowledge_pages.py`. The docs checks
 (`test_docs_*.py`, `test_help*.py`, `test_tools_guide.py`) were already in the gate's docs job, and the licence headers and the
 generated documents in its static job.
@@ -407,7 +407,7 @@ start fails in a drill and skips elsewhere with the reason and what lifts it (`t
 saying what lifts it: a port in use (stop what listens), the framework builds not fetched (`fetch-vendor.sh`, needs the network), no Flight server
 (`DRISHTI_FLIGHT_URL` and a token: the heavy run's server) and a missing `pyarrow`, `pyarrow.flight` or `cryptography`.
 
-The BI browser stacks (`bi_live_stack.py`, `bi_report_stack.py`, `bi_gov_stack.py`, `bi_stack.py`, `embed_stack.py`, `dist_stack.py`, `alerts_stack.py`) run on the stock packs
+The BI browser stacks (`rupaka_live_stack.py`, `rupaka_report_stack.py`, `rupaka_gov_stack.py`, `rupaka_stack.py`, `embed_stack.py`, `dist_stack.py`, `alerts_stack.py`) run on the stock packs
 only (`core`, `market_data`) and the lane fixture (`tools/lanefixture/`: the connectors' kinds as the pack `test-trades`, a model, a table, a report, and the live bond
 and FX content of the live stack). What exercises an application's own packs lives in that application's tests.
 
@@ -1006,8 +1006,8 @@ A connector is defined by its file and nothing else; the server refuses a `drish
 
 | Set | Used by |
 |---|---|
-| `bi-ai` | BiAiTest |
-| `bi-report-api` | BiReportApiTest |
+| `rupaka-ai` | BiAiTest |
+| `rupaka-report-api` | BiReportApiTest |
 | `business-date` | BusinessDateTest, HistoryApiTest |
 | `cache-admin` | CacheAdminTest |
 | `calc-api` | CalcApiTest, ColumnarSearchTest |

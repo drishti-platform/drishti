@@ -37,7 +37,7 @@ import pytest
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
-from bi_stack import FORBIDDEN, listening, wait  # noqa: E402
+from rupaka_stack import FORBIDDEN, listening, wait  # noqa: E402
 from scratch_ports import worker_ports  # noqa: E402
 from java_launch import java_cmd, server_jars
 from pack_views import with_source_packs  # noqa: E402  (kind trade's routes are the source-system packs')
@@ -159,7 +159,7 @@ class Stack:
             if not jars or not Path(java).exists():
                 raise FileNotFoundError("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
             work = self.tmp / "server"
-            from bi_samples import copy_samples
+            from rupaka_samples import copy_samples
             copy_samples(work / "config" / "rupaka", ["trades-basic"])         # the shipped sample: the model trades-basic and the dataset it reads
             lake = self.tmp / "lake"
             write_lake(lake)

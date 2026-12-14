@@ -806,7 +806,7 @@ references (`REGION_GROUP →`), its unit, whether it adds up and its default me
 one: extra computed columns, a row filter, more masks; the pack's own stays read-only). **Datasets** in the rail lists the tables reports read,
 with their refresh.
 
-**The implicit model.** A report may start from a bare table: its **implicit model** (`model: table:<name>`, or `dataset:<name>`) is the
+**The implicit model.** A report may start from a bare table: its **implicit model** (`model: table:<name>`; the older `dataset:<name>` is still read) is the
 table as the fact, its pack dimensions one hop away (an economy's `REGION_GROUP` brings the country-group table) and **default measures** (one per
 column with an aggregation, `Sum of GDP_USD_BN`, and `Count of <alias>`; amounts formatted `amount2`, counts `integer`). **Make it a model** writes
 that implicit model out as a **shared** draft model and binds the report to it; when the workspace already has a model written out from the
@@ -1139,8 +1139,8 @@ columns; then a table whose source is a SQL statement over a model, and its prev
 Check a row filter or a formula before you save it, against a table's implicit model:
 
 ```bash
-drishti.py bi expr validate "INCOME_NAME != 'High income'" --scope row --model dataset:pack.world-economy.economy
-drishti.py bi expr validate "GDP_USD_BN * 1000" --scope row --model dataset:pack.world-economy.economy
+drishti.py bi expr validate "INCOME_NAME != 'High income'" --scope row --model table:pack.world-economy.economy
+drishti.py bi expr validate "GDP_USD_BN * 1000" --scope row --model table:pack.world-economy.economy
 ```
 
 ##### 1.11 A run's result as a table snapshot

@@ -87,7 +87,7 @@ public final class ModelSources {
             return Optional.empty();
         }
         for (ResolvedDataset r : datasets.values()) {
-            String here = "dataset:" + r.def().name();
+            String here = "table:" + r.def().name();
             if (path.size() > 1 && path.contains(here)) {
                 return Optional.of(words(path, here));
             }
@@ -103,7 +103,7 @@ public final class ModelSources {
             String target;
             if (ImplicitModels.isImplicitRef(ref)) {
                 String name = ImplicitModels.nameOf(ref).orElse("");
-                target = "dataset:" + name;
+                target = "table:" + name;
                 catalog.resolveDataset(name, Semver.Range.ANY, new LinkedHashSet<>(), new ArrayList<>()).ifPresent(d -> targets.add(Map.of(name, d)));
             } else {
                 Semver.Ref parsed = Semver.Ref.parse(ref);

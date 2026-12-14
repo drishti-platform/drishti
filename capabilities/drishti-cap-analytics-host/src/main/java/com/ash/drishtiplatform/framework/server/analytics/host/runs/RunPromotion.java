@@ -241,7 +241,7 @@ public final class RunPromotion implements ModelCatalog.Snapshots {
         String a = name.substring(name.lastIndexOf('.') + 1).replaceAll("[^A-Za-z0-9_]", "_");      // DatasetDef.defaultAlias
         String alias = a.isEmpty() || !Character.isLetter(a.charAt(0)) ? "t_" + a : a;
         List<String> wells = names(columns).stream().map(n -> alias + "." + n).toList();
-        return "report: " + name + "-report\nmodel: \"dataset:" + name + "\"\npages:\n  - id: main\n    visuals:\n"
+        return "report: " + name + "-report\nmodel: \"table:" + name + "\"\npages:\n  - id: main\n    visuals:\n"
                 + "      - { id: rows, type: table, title: " + quote(name) + ", at: { x: 0, y: 0, w: 12, h: 8 }, wells: { columns: [" + String.join(", ", wells) + "] } }\n";
     }
 

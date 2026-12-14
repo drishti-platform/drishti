@@ -88,7 +88,7 @@ public class DatasetController {
     /**
      * Removed in 2.2 (docs/architecture/ARCHITECTURE.md §28 › The model layer: the specification of wave W1, sections 5.9 and 8.5): a dataset is asked through the model query language. Answers {@code 410} with
      * the equivalent model query ({@code mq}) to send to {@code POST /api/v1/bi/mq}: on the model the converter made of a 2.1 dataset (same name), or on a
-     * {@code rachana: 2} dataset's implicit model ({@code dataset:<name>}).
+     * {@code rachana: 2} dataset's implicit model ({@code table:<name>}).
      */
     @PostMapping("/datasets/{id}/query")
     public ResponseEntity<Map<String, Object>> query(@PathVariable String id, @RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
@@ -112,7 +112,7 @@ public class DatasetController {
             String text = bi.bodyFor(p, item);
             com.ash.drishtiplatform.framework.server.model.layer.DatasetDef d = com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.parse(text).dataset();
             if (d != null) {
-                model = "dataset:" + d.name();
+                model = "table:" + d.name();
             }
         } catch (DrishtiException e) {
             // not one the caller may read: the reference as given

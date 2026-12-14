@@ -38,7 +38,7 @@ public final class Standalone {
         DatasetDef d = r.dataset();
         if (d.extendsRef() != null || d.source() == null || !DatasetDef.Source.PACK.equals(d.source().type())) {
             problems.add(new DatasetParser.Problem("error", "DRS-9102", d.extendsRef() != null ? "extends" : "source", "this dataset is read through the model layer: ask it with a model "
-                    + "query (POST /api/v1/bi/mq with model: dataset:" + d.name() + ")"));
+                    + "query (POST /api/v1/bi/mq with model: table:" + d.name() + ")"));
             return new DatasetParser.Result(null, problems);
         }
         ImplicitModels.Implicit im = ImplicitModels.of(ResolvedDataset.of(d), k -> Optional.empty());

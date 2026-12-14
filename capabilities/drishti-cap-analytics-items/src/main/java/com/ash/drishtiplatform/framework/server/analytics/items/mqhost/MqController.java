@@ -287,7 +287,7 @@ public class MqController {
             m.put("mode", d.time().mode());
             m.put("endorsement", d.endorsement());
             m.put("columns", d.columns().size());
-            m.put("query", "dataset:" + d.name());
+            m.put("query", "table:" + d.name());
             out.add(m);
         }
         out.sort((a, b) -> String.valueOf(a.get("name")).compareTo(String.valueOf(b.get("name"))));

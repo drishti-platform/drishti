@@ -1130,7 +1130,7 @@ You should see, in step 2, a bar of GDP by region: the regions of step 1.
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $DRISHTI_SERVER/api/v1/bi/pack-datasets | jq -c '.datasets[0]'
-$ python3 tools/drishti.py bi mq --model dataset:pack.world-economy.economy --select economy.REGION_NAME \
+$ python3 tools/drishti.py bi mq --model table:pack.world-economy.economy --select economy.REGION_NAME \
     --measures "Sum of GDP_USD_BN,Count of economy" --sort="-Sum of GDP_USD_BN" --limit 3
 ```
 

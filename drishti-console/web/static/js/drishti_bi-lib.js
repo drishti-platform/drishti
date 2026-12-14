@@ -413,7 +413,7 @@
   /** The line a new report draft starts with, for what the picker chose: a model or a pack dataset (`model:`; a report reads one model). */
   B.sourceLine = function (value) {
     if (value.indexOf('mq:') === 0) { return 'model: ' + value.slice(3); }
-    if (value.indexOf('dataset:') === 0) { return 'model: ' + value; }
+    if (value.indexOf('table:') === 0 || value.indexOf('dataset:') === 0) { return 'model: ' + value; }
     return 'dataset: ' + value;
   };
 

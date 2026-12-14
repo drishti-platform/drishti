@@ -390,7 +390,7 @@ class DatasetApiTest {
                 "{\"fields\":[\"lake_test_trades.desk\"],\"measures\":[\"Count of lake_test_trades\"],\"dates\":{\"from\":\"2026-10-08\"}}")
                 .andExpect(status().isGone()).andReturn().getResponse();
         JsonNode equivalent = json.readTree(gone.getContentAsString());
-        assertThat(equivalent.path("mq").path("model").asText()).isEqualTo("dataset:bi.lake_test_trades");        // the table's implicit model
+        assertThat(equivalent.path("mq").path("model").asText()).isEqualTo("table:bi.lake_test_trades");        // the table's implicit model
         assertThat(equivalent.path("mq").path("select").path("measures").toString()).contains("Count of lake_test_trades");
         assertThat(equivalent.path("mq").path("time").path("as-of").asText()).isEqualTo("2026-10-08");
         assertThat(ok(call("POST", "/api/v1/bi/mq", rita(), json.writeValueAsString(equivalent.path("mq")))).path("rows").size()).as("the equivalent runs").isEqualTo(3);

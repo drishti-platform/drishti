@@ -204,11 +204,11 @@ async def _implicit(request: Request, name: str, title: str) -> dict:
 
 @router.post("/bi/model-api/report")
 async def new_report(request: Request):
-    """``{model | dataset, title, workspace?}``: a draft report bound to one model (a dataset gives its implicit model, ``dataset:<name>``)."""
+    """``{model | dataset, title, workspace?}``: a draft report bound to one model (a dataset gives its implicit model, ``table:<name>``)."""
     body = await json_body(request)
     ref = str(body.get("model") or "")
     if body.get("dataset"):
-        ref = "dataset:" + str(body["dataset"])
+        ref = "table:" + str(body["dataset"])
     if not ref:
         return _refuse("name the model or the dataset the report reads", "DRS-9140")
     title = str(body.get("title") or "").strip() or "New report"
@@ -239,14 +239,14 @@ async def fields(request: Request):
     """The Fields pane of a report on a model: the model as the person sees it (masked fields marked), in the designer's dataset shape."""
     ref = request.query_params.get("ref", "")
     if not ref:
-        return _refuse("?ref=<model>@<major> or dataset:<name>", "DRS-9140")
+        return _refuse("?ref=<model>@<major> or table:<name>", "DRS-9140")
     perspective = request.query_params.get("perspective", "")
     try:
         described = await _bi(request, "GET", "/models/" + quote(ref, safe="") + "/describe", **({"perspective": perspective} if perspective else {}))
     except BackendError as e:
         return _problem(e)
     doc = None
-    if not ref.startswith("dataset:") and ml.needs_model_doc(described):                  # an older server: the properties come from the model's YAML
+    if not ref.startswith(("table:", "dataset:")) and ml.needs_model_doc(described):                  # an older server: the properties come from the model's YAML
         try:
             listing = (await _bi(request, "GET", "/models")).get("models") or []
             hit = next((m for m in listing if m.get("kind") == "model" and m.get("name") == ref.split("@", 1)[0]), None)
@@ -282,9 +282,9 @@ async def consumers(request: Request):
     it never owns it: many consumers share one. ``known`` is false when the server cannot say yet (an older server): the pages then say nothing rather than a wrong count."""
     ref = request.query_params.get("ref", "")
     if not ref:
-        return _refuse("?ref=<model>@<major> or dataset:<name>", "DRS-9140")
+        return _refuse("?ref=<model>@<major> or table:<name>", "DRS-9140")
     try:
-        # the server takes a model item id, <name>@<major> or dataset:<name>
+        # the server takes a model item id, <name>@<major> or table:<name>
         got = await _bi(request, "GET", "/models/" + quote(ref, safe="") + "/consumers")
     except BackendError:
         return _ok({"known": False, "consumers": []})
@@ -328,7 +328,7 @@ async def promote(request: Request):
         source = ml.implicit_source(item.get("body") or "")
         if not source:
             return _refuse("this report already reads a model of its own (or none): Make it a model only writes out the implicit model of a report made "
-                           "straight from a dataset (model: dataset:<name>). Open the model it reads to change it.", "DRS-9140")
+                           "straight from a dataset (model: table:<name>). Open the model it reads to change it.", "DRS-9140")
         title = str(body.get("title") or "").strip() or (item.get("title") or "Report") + " model"
         ws = item.get("workspace") or "me"
         # a model is shared, never a per-report copy: a model already written out from this dataset in the report's workspace is reused
@@ -344,7 +344,7 @@ async def promote(request: Request):
         new_body = ml.rebind_report(item.get("body") or "", ref)
         saved = await _bi(request, "PUT", "/items/" + quote(report, safe=":"), {"body": new_body, "baseEtag": body.get("etag")} if body.get("etag") else {"body": new_body})
         try:                                                        # the other reports on the same dataset: offered to move onto the model too
-            used = await _bi(request, "GET", "/models/" + quote("dataset:" + source, safe="") + "/consumers")
+            used = await _bi(request, "GET", "/models/" + quote("table:" + source, safe="") + "/consumers")
             others = [c for c in used.get("consumers") or [] if c.get("kind") == "report" and c.get("id") != report]
         except BackendError:
             others = []

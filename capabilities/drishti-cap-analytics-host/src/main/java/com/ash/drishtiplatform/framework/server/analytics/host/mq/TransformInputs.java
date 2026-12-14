@@ -97,7 +97,7 @@ public final class TransformInputs {
         }
         if (out.isEmpty()) {
             try {
-                ObjectNode probe = query("dataset:check", "t", in, 10);
+                ObjectNode probe = query("table:check", "t", in, 10);
                 ((ArrayNode) probe.path("select").path("fields")).add("t.probe");
                 MqParser.parse(probe);                                          // the filters' shape, with the query's own codes
             } catch (MqException e) {
@@ -149,7 +149,7 @@ public final class TransformInputs {
                     + gen.columns().keySet() + ")", java.util.Map.of("columns", new ArrayList<>(gen.columns().keySet()))));
         }
         DatasetDef def = kindDataset(catalog, in);
-        String ref = com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.QUERY_PREFIX + def.name();
+        String ref = com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.TABLE_PREFIX + def.name();
         boolean other = !java.util.Objects.equals(def.source().connector(), generated(catalog, in).source().connector()) || def.source().each() != null;
         MqBound b = other ? catalog.bindDataset(reader, def) : catalog.bind(reader, ref);
         String alias = b.view().def().datasets().keySet().iterator().next();

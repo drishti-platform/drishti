@@ -36,25 +36,25 @@
   B.layer = {
     get: (path) => call('GET', drishti_url('/bi/model-api/') + path),
     post: (path, body) => call('POST', drishti_url('/bi/model-api/') + path, body),
-    /** The model a report body names (`model: trading-risk@1` or `model: dataset:pack.trading.trade`), or ''. */
+    /** The model a report body names (`model: trading-risk@1` or `model: table:pack.trading.trade`), or ''. */
     modelOf: (body) => { const m = /^model:[ \t]*(\S+)[ \t]*(?:#.*)?$/m.exec(body || ''); return m ? m[1].replace(/^["']|["']$/g, '') : ''; },
-    /** The model a source names (core/notebook.py model_of): `mq:<ref>` is that model, `dataset:<name>` an implicit one, a catalogue id `bi-...` as it is,
+    /** The model a source names (core/notebook.py model_of): `mq:<ref>` is that model, `table:<name>` (or `dataset:<name>`) an implicit one, a catalogue id `bi-...` as it is,
      *  and a 2.1 dataset's name or shipped id (`file:dataset:<name>`) the model the converter made of it, `<name>@1`. */
     refOf: (source) => {
       let s = String(source || '').trim();
       if (s.indexOf('mq:') === 0) { return s.slice(3); }
       if (s.indexOf('file:dataset:') === 0) { s = s.slice('file:dataset:'.length); }
-      return !s || s.indexOf('dataset:') === 0 || s.indexOf('bi-') === 0 || s.indexOf('@') >= 0 ? s : s + '@1';
+      return !s || s.indexOf('table:') === 0 || s.indexOf('dataset:') === 0 || s.indexOf('bi-') === 0 || s.indexOf('@') >= 0 ? s : s + '@1';
     },
     /** A short label for a model reference: "Implicit model of Trade" is the server's title; this is for links. */
-    href: (ref) => (ref.indexOf('dataset:') === 0 ? drishti_url('/bi/ds/') + encodeURIComponent(ref.slice(8)) : '')
+    href: (ref) => (/^(table|dataset):/.test(ref) ? drishti_url('/bi/ds/') + encodeURIComponent(ref.slice(ref.indexOf(':') + 1)) : '')
   };
 
   /**
    * The things a consumer can read, grouped for a picker: Models (published first, each with its version and state so a draft and a published copy of one
    * name are told apart), Your datasets, then the packs' datasets, one group per pack (a kind with no columns is left out: there is nothing to read in it).
-   * Every entry is {value, label, ref, kind}: `ref` is what a consumer binds (`name@major` for a model, `dataset:<name>` for a dataset), `value` is `mq:`+ref
-   * for a model and `dataset:`+name for a dataset (the form Analyse's extract takes).
+   * Every entry is {value, label, ref, kind}: `ref` is what a consumer binds (`name@major` for a model, `table:<name>` for a dataset), `value` is `mq:`+ref
+   * for a model and `table:`+name for a dataset (the form Analyse's extract takes).
    */
   B.layer.groups = function () {
     return B.layer.get('datasets').then((d) => {
@@ -69,11 +69,11 @@
         }) });
       }
       if ((d.items || []).length) {
-        groups.push({ label: 'Your datasets', items: d.items.map((x) => ({ value: 'dataset:' + x.name, ref: 'dataset:' + x.name, kind: 'dataset', label: x.title || x.name, title: x.title || x.name })) });
+        groups.push({ label: 'Your datasets', items: d.items.map((x) => ({ value: 'table:' + x.name, ref: 'table:' + x.name, kind: 'dataset', label: x.title || x.name, title: x.title || x.name })) });
       }
       const byPack = {};
       (d.packs || []).filter((x) => x.columns == null || x.columns > 0).forEach((x) => { (byPack[x.pack] = byPack[x.pack] || []).push(x); });
-      Object.keys(byPack).sort().forEach((pk) => groups.push({ label: 'Pack ' + pk, items: byPack[pk].map((x) => ({ value: 'dataset:' + x.name, ref: 'dataset:' + x.name, kind: 'dataset', label: x.title || x.name, title: x.title || x.name })) }));
+      Object.keys(byPack).sort().forEach((pk) => groups.push({ label: 'Pack ' + pk, items: byPack[pk].map((x) => ({ value: 'table:' + x.name, ref: 'table:' + x.name, kind: 'dataset', label: x.title || x.name, title: x.title || x.name })) }));
       return groups;
     });
   };

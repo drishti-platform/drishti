@@ -48,7 +48,7 @@ def test_analyse_opens_a_pack_dataset_through_the_grouped_picker(browser):
     page.wait_for_function(select_helpers.has_option("[data-dataset]", ">1"), timeout=20000)      # drishti-inputs' Select: its groups are its options'
     labels = sorted({o["group"] for o in select_helpers.options(page, "[data-dataset]") if o.get("group")})
     assert any(x.startswith("Pack ") for x in labels), labels
-    sel.select_option("dataset:pack.trading.trade")
+    sel.select_option("table:pack.trading.trade")
     expect(page.locator("[data-fields-box]")).to_be_visible(timeout=20000)
     page.click("[data-open-go]")
     expect(page.locator("[data-info]")).to_contain_text("rows", timeout=30000)
@@ -62,7 +62,7 @@ def test_an_alert_on_a_measure_of_a_model_uses_pickers(browser):
     page.select_option('[name="source_type"]', "model")
     model = page.locator("[data-al-model]")
     page.wait_for_function(select_helpers.has_option("[data-al-model]", ">1"), timeout=20000)
-    model.select_option("dataset:pack.trading.trade")
+    model.select_option("table:pack.trading.trade")
     page.wait_for_function(select_helpers.has_option("[data-al-measure]", ">1"), timeout=20000)
     page.select_option("[data-al-measure]", index=1)
     page.click("[data-al-addfilter]")

@@ -35,6 +35,7 @@ AGG_WORD = {"sum": "Sum of", "avg": "Average of", "min": "Minimum of", "max": "M
 TOP_ORDER = ("rachana", "expressions", "model", "version", "id", "title", "description", "owner", "tags", "endorsement", "audience", "sample", "lifecycle", "replaced-by",
              "implicit-from", "tables", "datasets", "relationships", "measures", "fields", "hierarchies", "perspectives", "security", "contract", "rollups", "tests", "golden", "ai", "calc-groups",
              "parameters", "calendars", "fx", "layout")
+IMPLICIT_PREFIXES = ("table:", "dataset:")      # the reference to a table's implicit model: table: is written, dataset: is still read
 DATASET_ORDER = ("rachana", "expressions", "dataset", "version", "id", "title", "description", "owner", "tags", "endorsement", "extends", "source", "columns", "where", "grain",
                  "derive", "group", "time", "refresh", "security", "tests", "ai", "rollups", "layout")          # ARCHITECTURE.md §28 3.1: the derivation keys in the order they apply
 
@@ -341,7 +342,7 @@ def fields_shape(described: dict, ref: str, model_doc: dict | None = None) -> di
         measures.append(out)
     model = described.get("model") if isinstance(described.get("model"), dict) else {}
     mid = str(model.get("id") or described.get("id") or "")
-    implicit = mid.startswith("implicit:") or ref.startswith("dataset:")
+    implicit = mid.startswith("implicit:") or ref.startswith(IMPLICIT_PREFIXES)
     persp = described.get("perspectives") if isinstance(described.get("perspectives"), dict) else (model_doc or {}).get("perspectives") or {}
     if isinstance(described.get("perspectives"), list):                    # the server lists them by name; their fields come with ?perspective=<name>
         persp = {str(p.get("name")): {"title": p.get("title") or p.get("name"), "description": p.get("description") or "", "fields": None, "measures": None}
@@ -356,7 +357,7 @@ def fields_shape(described: dict, ref: str, model_doc: dict | None = None) -> di
             "parameters": [p for p in described.get("parameters") or [] if isinstance(p, dict) and p.get("name")],
             "calcGroups": [g for g in described.get("calcGroups") or [] if isinstance(g, dict) and g.get("name")],
             "model": {"ref": ref, "id": mid, "name": model.get("name") or "", "version": model.get("version") or "", "implicit": implicit,
-                      "dataset": ref[len("dataset:"):] if ref.startswith("dataset:") else ""}}
+                      "dataset": ref.split(":", 1)[1] if ref.startswith(IMPLICIT_PREFIXES) else ""}}
 
 
 def needs_model_doc(described: dict) -> bool:
@@ -390,17 +391,18 @@ def report_measures(body: str) -> dict:
 
 
 def implicit_source(body: str) -> str | None:
-    """The dataset a report's implicit model is made from (``model: dataset:<name>``, quoted or not, as the designer or a hand saves it), else None."""
+    """The dataset a report's implicit model is made from (``model: table:<name>``, or ``dataset:<name>`` as stored reports say it; quoted or not, as the designer or a hand saves it), else None."""
     try:
         doc = yaml.safe_load(body or "")
     except yaml.YAMLError:
         doc = None
     ref = doc.get("model") if isinstance(doc, dict) else None
     if not isinstance(ref, str):
-        m = re.search(r"""(?m)^model:\s*["']?(dataset:[^\s"']+)""", body or "")
+        m = re.search(r"""(?m)^model:\s*["']?((?:table|dataset):[^\s"']+)""", body or "")
         ref = m.group(1) if m else None
     ref = (ref or "").strip()
-    return ref[len("dataset:"):] if ref.startswith("dataset:") and len(ref) > len("dataset:") else None
+    prefix = next((x for x in IMPLICIT_PREFIXES if ref.startswith(x)), "")
+    return ref[len(prefix):] if prefix and len(ref) > len(prefix) else None
 
 
 def rebind_report(body: str, ref: str) -> str:

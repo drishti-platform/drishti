@@ -155,14 +155,14 @@ def test_make_it_a_model_writes_the_implicit_model_and_rebinds_the_report():
     client, backend = make()
     rep = client.post("/bi/model-api/report", json={"dataset": "pack.trading.trade", "title": "Trades"}).json()
     body = backend.items[rep["id"]]["body"]
-    assert "model: dataset:pack.trading.trade" in body and backend.items[rep["id"]]["kind"] == "report"
+    assert "model: table:pack.trading.trade" in body and backend.items[rep["id"]]["kind"] == "report"
     assert any(c[1].endswith("/describe") for c in backend.bi_calls)                        # the person may read it, before a draft names it
     r = client.post("/bi/model-api/promote", json={"report": rep["id"]}).json()
     model = yaml.safe_load(backend.items[r["model"]]["body"])
     assert model["implicit-from"] == "pack.trading.trade" and model["rachana"] == 3 and model["tables"]["desk"]["role"] == "dimension"
     assert model["relationships"] == [{"from": "trade.desk", "to": "desk.id", "suggested": {"from": "pack-reference"}}]
     assert {"Count of trade", "Sum of notional", "Average of utilisation"} <= set(model["measures"])
-    assert f"model: {r['ref']}" in backend.items[rep["id"]]["body"] and "dataset:pack" not in backend.items[rep["id"]]["body"]
+    assert f"model: {r['ref']}" in backend.items[rep["id"]]["body"] and "table:pack" not in backend.items[rep["id"]]["body"]
 
 
 def test_the_fields_pane_reads_the_model_as_described():
@@ -208,7 +208,7 @@ def test_an_analyse_extract_of_a_model_is_one_model_query_of_rows():
 
 def test_make_it_a_model_reads_the_implicit_dataset_however_the_designer_wrote_it():
     """The designer saves ``model: "dataset:..."`` quoted (W1 QA P1-2): Make it a model reads it quoted, single-quoted or plain, and nothing else."""
-    for line in ('model: "dataset:pack.trading.trade"', "model: 'dataset:pack.trading.trade'", "model: dataset:pack.trading.trade"):
+    for line in ('model: "dataset:pack.trading.trade"', "model: 'dataset:pack.trading.trade'", "model: dataset:pack.trading.trade", 'model: "table:pack.trading.trade"', "model: table:pack.trading.trade"):
         assert ml.implicit_source("report: r\n" + line + "\npages: []\n") == "pack.trading.trade"
     assert ml.implicit_source("report: r\nmodel: trades@1\n") is None
     assert ml.implicit_source("report: r\n") is None

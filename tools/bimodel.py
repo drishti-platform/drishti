@@ -36,8 +36,8 @@ def register(bi, srv, ctx) -> None:
     ls.set_defaults(func=lambda a, extra: model_list(a, ctx))
     ds = ma.add_parser("describe", help="a model as you see it: fields with their properties, measures, perspectives", parents=[srv],
                        formatter_class=argparse.RawDescriptionHelpFormatter,
-                       epilog="examples:\n  drishti.py bi model describe trading-risk@1\n  drishti.py bi model describe dataset:pack.trading.trade --json")
-    ds.add_argument("ref", help="name@major, a model item id, or dataset:<name>")
+                       epilog="examples:\n  drishti.py bi model describe trading-risk@1\n  drishti.py bi model describe table:pack.trading.trade --json")
+    ds.add_argument("ref", help="name@major, a model item id, or table:<name>")
     ds.set_defaults(func=lambda a, extra: model_describe(a, ctx))
     ck = ma.add_parser("check", help="the server's Check of a model or dataset YAML (exit 1 on an error)", parents=[srv],
                        formatter_class=argparse.RawDescriptionHelpFormatter, epilog="examples:\n  drishti.py bi model check my.model.yaml")
@@ -57,7 +57,7 @@ def register(bi, srv, ctx) -> None:
     q.add_argument("--async", dest="as_run", action="store_true", help="ask it as a run (ARCHITECTURE.md §28): the answer if done within --wait, else the run's id")
     q.add_argument("--wait", default="2s", help="with --async: how long to wait inline (default 2s; 0 returns the run at once)")
     q.add_argument("--yes", action="store_true", help="with --async: accept the confirmation of a large run in advance (DRS-9082)")
-    q.add_argument("--model", help="the model (name@major) or dataset:<name>")
+    q.add_argument("--model", help="the model (name@major) or table:<name>")
     q.add_argument("--select", default="", help="fields, comma-separated")
     q.add_argument("--measures", default="", help="measures, comma-separated")
     q.add_argument("--define", action="append", default=[], help="a measure of this query only: \"Name=DEL expression\" (repeatable)")
@@ -96,8 +96,8 @@ def model_describe(a, ctx) -> int:
         ctx["say_json"](r)
         return 0
     m = r.get("model") or {}
-    ref = a.ref if a.ref.startswith("dataset:") or not m.get("name") else f"{m.get('name')}@{str(m.get('version') or '1').split('.')[0]}"
-    print(f"{r.get('title') or m.get('name') or a.ref}  ({ref}" + (", implicit" if m.get("implicit") or a.ref.startswith("dataset:") else "") + ")")
+    ref = a.ref if a.ref.startswith(("table:", "dataset:")) or not m.get("name") else f"{m.get('name')}@{str(m.get('version') or '1').split('.')[0]}"
+    print(f"{r.get('title') or m.get('name') or a.ref}  ({ref}" + (", implicit" if m.get("implicit") or a.ref.startswith(("table:", "dataset:")) else "") + ")")
     for d in r.get("datasets", []):
         print(f"\n{d.get('alias')}  {d.get('role')}  {d.get('dataset')} {d.get('version') or ''}")
         for f in d.get("fields", []):

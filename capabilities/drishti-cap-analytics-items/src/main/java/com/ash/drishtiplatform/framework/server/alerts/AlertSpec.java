@@ -210,7 +210,7 @@ public record AlertSpec(String name, String owner, String title, String severity
 
     /** A model query that answers one number: the model, the query (its {@code model} may be left out) and how its rows become one number. */
     private static Source modelSource(JsonNode s) {
-        String model = need(s, "model", "source.model names the model (name@major, or dataset:<name> for one dataset)");
+        String model = need(s, "model", "source.model names the model (name@major, or table:<name> for one table)");
         JsonNode q = s.path("query");
         if (!q.isObject()) {
             throw invalid("source.query is a model query: { select: { fields, measures: [one measure] }, where, having, time }");

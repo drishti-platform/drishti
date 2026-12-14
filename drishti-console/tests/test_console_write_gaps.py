@@ -35,7 +35,7 @@ def test_rebind_points_each_report_at_the_model_and_refuses_what_names_nothing()
     r = client.post("/bi/model-api/rebind", json={"ref": ref, "reports": [first, second]})
     assert r.status_code == 200 and r.json() == {"rebound": [first, second], "failed": []}
     for rid in (first, second):
-        assert f"model: {ref}" in backend.items[rid]["body"] and "dataset:pack" not in backend.items[rid]["body"]           # the effect: the saved items
+        assert f"model: {ref}" in backend.items[rid]["body"] and "table:pack" not in backend.items[rid]["body"]           # the effect: the saved items
     again = client.post("/bi/model-api/rebind", json={"ref": ref, "reports": [first]}).json()                              # the same again: unchanged
     assert again["rebound"] == [first] and backend.items[first]["body"].count("model:") == 1
     real = backend.bi

@@ -84,7 +84,7 @@ def test_filters_may_be_written_as_the_engine_takes_them_and_dates_are_one_or_a_
     assert body["select"]["measures"] == ["MTM"] and body["where"][0]["op"] == "ne" and body["time"] == {"window": {"from": "2026-10-01", "to": "2026-10-09"}}
     asyncio.run(bi.query_async("d", by="trade.desk", dates="2026-10-09"))
     assert bi.sent[1][1]["body"]["time"] == {"window": {"from": "2026-10-09", "to": "2026-10-09"}}
-    assert bi.model_ref("trading-risk@1") == "trading-risk@1" and bi.model_ref("dataset:pack.trading.trade") == "dataset:pack.trading.trade"
+    assert bi.model_ref("trading-risk@1") == "trading-risk@1" and bi.model_ref("dataset:pack.trading.trade") == "dataset:pack.trading.trade" and bi.model_ref("table:pack.trading.trade") == "table:pack.trading.trade"
     assert bi.model_ref("file:dataset:trades-basic") == "trades-basic@1"
     with pytest.raises(ValueError, match="at least one measure"):
         asyncio.run(bi.query_async("d"))

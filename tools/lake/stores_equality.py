@@ -161,7 +161,7 @@ def answers(s: Server, n: int) -> dict:
         out[f"counterparty-trades {cp}"] = s.get(f"/api/v1/views/counterparty-trades/{cp}?asOf={DAY}")
     for q in ("TRD CURRENCY=JPY", "TRD COUNTERPARTY=CP-BRAMBLE", "TRD SOURCE_SYSTEM=CALYPSO"):
         out[f"search {q}"] = s.get("/api/v1/search?q=" + urllib.parse.quote(q) + f"&asOf={DAY}&limit=5000")
-    r = s.post("/api/v1/bi/mq", {"mq": 1, "model": "dataset:pack.trading.trade", "time": {"as-of": DAY}, "limit": 5000,
+    r = s.post("/api/v1/bi/mq", {"mq": 1, "model": "table:pack.trading.trade", "time": {"as-of": DAY}, "limit": 5000,
                                  "select": {"fields": ["trade.SOURCE_SYSTEM", "trade.CURRENCY", "trade.PRODUCT_TYPE"], "measures": ["Sum of QUANTITY"]}})
     r["rows"] = sorted(r["rows"], key=lambda x: json.dumps(x[:3]))
     out["BI sum of QUANTITY by source system, currency, product type"] = r

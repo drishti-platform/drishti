@@ -193,7 +193,7 @@ The body is YAML, checked by `POST /bi/notebook/check` (unknown keys and bad cel
 rachana: 1
 notebook: desk-notional-first-look
 title: Desk notional, first look
-dataset: mq:trades-basic@1       # the model it reads (mq:<model>@<major>, or dataset:<name> for a dataset's implicit model)
+dataset: mq:trades-basic@1       # the model it reads (mq:<model>@<major>, or table:<name> for a dataset's implicit model)
 fields: [trade.TRADE_ID, trade.DESK, trade.PORTFOLIO, trade.NOTIONAL, trade.MTM]
 extracts:                       # optional: further extracts, read by a Python cell as extract("name")
   - { name: exposure, dataset: mq:counterparty-exposure@1, fields: [set_exposure.COUNTERPARTY, set_exposure.PEAK_EE] }
@@ -841,7 +841,7 @@ Real output of `bi transform input` on the demo lakes
 
 ```
 $ python3 tools/drishti.py bi transform input docs/tutorials/data/endur-trades-cleaned.dataset.yaml
-trades: 1,000 rows of dataset:pack.trading.trade as of 2026-10-16
+trades: 1,000 rows of table:pack.trading.trade as of 2026-10-16
   CURRENCY                     text      empty     0  distinct      3  CAD .. USD
   MATURITY_DATE                text      empty     0  distinct     81  2024-11-01 .. 2029-10-31
   NOTIONAL                     float64   empty     0  distinct    971  2,855.8 .. 2.46923e+08
@@ -1605,7 +1605,7 @@ grain:
 
 ```text
 $ python3 tools/drishti.py bi transform input docs/tutorials/data/endur-trades-cleaned.dataset.yaml --rows 2
-trades: 1,000 rows of dataset:pack.trading.trade as of 2026-10-16
+trades: 1,000 rows of table:pack.trading.trade as of 2026-10-16
   CURRENCY                     text      empty     0  distinct      3  CAD .. USD
   MATURITY_DATE                text      empty     0  distinct     81  2024-11-01 .. 2029-10-31
   NOTIONAL                     float64   empty     0  distinct    971  2,855.8 .. 2.46923e+08

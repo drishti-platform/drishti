@@ -62,7 +62,7 @@
       groups = gs;
       const packs = gs.filter((g) => /^Pack /.test(g.label));
       const kinds = [{ value: '', label: '(choose a kind)' }];             // drishti-inputs' Select, the kinds in their packs' groups
-      packs.forEach((g) => g.items.forEach((i) => kinds.push({ value: i.value, label: i.label + ' (' + i.value.replace(/^dataset:pack\./, '') + ')', group: g.label })));
+      packs.forEach((g) => g.items.forEach((i) => kinds.push({ value: i.value, label: i.label + ' (' + i.value.replace(/^(?:table|dataset):pack\./, '') + ')', group: g.label })));
       kindSel.component.setOptions(kinds, '');
       B.layer.fillSelect(modelSel, gs, '(choose a model or a dataset)');
     });
@@ -95,7 +95,7 @@
     if (!fields.length) { B.near(addBtn, 'Tick at least one field.', true); return; }
     let input;
     if (mode() === 'kind') {
-      const parts = kindSel.value.replace(/^dataset:pack\./, '').split('.');
+      const parts = kindSel.value.replace(/^(?:table|dataset):pack\./, '').split('.');
       input = { kind: parts[1], pack: parts[0], fields };
       const conn = q('[data-iconnector]').value.trim();
       if (conn) { input.connector = conn; }

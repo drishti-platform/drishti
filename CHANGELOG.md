@@ -17,6 +17,7 @@
 
 ## Unreleased (i11)
 
+- **Writers say `table:<name>` for a table's implicit model (i11a A7).** Run promotion (the report it drafts), the pack-dataset list, the dataset-query equivalent, the console's pickers, notebook and alert forms, the CLI help and the docs write `table:<name>`; `dataset:<name>` is still read everywhere (stored reports, notebooks and alerts), and the model's consumers list finds a report whichever form it names.
 - **`tools/gates.yaml` (the gate list of this repository).** The generators with their `--check` lines, the tier-0 commit checks, the guards, and the merge and batch commands the gates and the drill chain run, in one file read by `quick.py` of the index repository (`python3 quick.py commit`, `merge`, `batch`, `doctor`, `list`). No suite is new; the file only names them.
 
 ## 2.9.11.i10b (2026-12-12; tag `v2.9.11.i_10b`)

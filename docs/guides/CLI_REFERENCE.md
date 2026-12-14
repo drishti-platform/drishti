@@ -3294,7 +3294,7 @@ drishti.py bi mq FILE                                            ask one model q
 drishti.py bi mq --model REF --select F,... --measures M,... [--define "Name=DEL"]... [--where field=value]... [--sort[=-]BY]... [--limit N] [--as-of DATE]
 ```
 
-`REF` is `name@major` (`world-economics@1`), a model item id or `dataset:<name>` (a dataset's implicit model). `bi mq --define` adds a measure of this query
+`REF` is `name@major` (`world-economics@1`), a model item id or `table:<name>` (a dataset's implicit model). `bi mq --define` adds a measure of this query
 only, in DEL (`--define "Other GDP=calc(sum(economies.GDP_USD_BN), where=economies.INCOME_NAME != 'High income')" --measures "Other GDP"`), as a report's own measure travels. `--sort BY`
 sorts by a field or measure, `--sort=-BY` descending (the `=` keeps the minus from reading as an option), repeatable: `--sort=-Economies --limit 3` is the top three. The answer is
 a table with its plan, its as-of date and the columns masked for you; `--json` prints the server's answer as it is.

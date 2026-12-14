@@ -206,7 +206,7 @@ $ curl ... -d '{"dataset": "nope@1", "request": "GDP by region"}' "$DRISHTI_SERV
 ```
 
 `dataset` names what the draft is grounded in: a model (`world-economics@1`, or its item id `file:model:world-economics`), a dataset of the model
-layer (`dataset:world-economics-economies`, its implicit model), or a version 1 dataset by id. A draft you use is an ordinary report draft: Check, Save
+layer (`table:world-economics-economies`, its implicit model), or a version 1 dataset by id. A draft you use is an ordinary report draft: Check, Save
 and publishing are unchanged.
 
 ## Step 5 · Ask the data, and explain this number

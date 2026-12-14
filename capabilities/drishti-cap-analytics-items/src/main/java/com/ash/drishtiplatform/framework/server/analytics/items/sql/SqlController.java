@@ -132,7 +132,7 @@ public class SqlController {
         Object v = body == null ? null : body.get(key);
         if (v == null || String.valueOf(v).isBlank()) {
             throw new MqException(MqException.Problem.of("model".equals(key) ? "DRS-9151" : "DRS-9170", key, "model".equals(key)
-                    ? "the model the statement reads: name@major, or dataset:<name>" : "the statement: SELECT ... FROM <alias> ..."));
+                    ? "the model the statement reads: name@major, or table:<name>" : "the statement: SELECT ... FROM <alias> ..."));
         }
         return String.valueOf(v);
     }

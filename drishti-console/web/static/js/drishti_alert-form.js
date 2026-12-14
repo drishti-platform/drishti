@@ -78,10 +78,10 @@
         var refs = [], labels = [], want = F.getField(M + 'model_ref') || '';
         function add(group, list) { list.forEach(function (x) { refs.push(x.ref); labels.push(group + ': ' + x.text); }); }
         add('Model', (d.models || []).filter(function (m) { return m.kind !== 'compat'; }).map(function (m) { return { ref: m.query || (m.name + '@1'), text: (m.title || m.name) + ' (model ' + (m.version || '1') + ', ' + (m.status || 'draft') + ')' }; }));
-        add('Your dataset', (d.items || []).map(function (x) { return { ref: 'dataset:' + x.name, text: x.title || x.name }; }));
+        add('Your dataset', (d.items || []).map(function (x) { return { ref: 'table:' + x.name, text: x.title || x.name }; }));
         var byPack = {};
         (d.packs || []).filter(function (x) { return x.columns == null || x.columns > 0; }).forEach(function (x) { (byPack[x.pack] = byPack[x.pack] || []).push(x); });
-        Object.keys(byPack).sort().forEach(function (pk) { add('Pack ' + pk, byPack[pk].map(function (x) { return { ref: 'dataset:' + x.name, text: x.title || x.name }; })); });
+        Object.keys(byPack).sort().forEach(function (pk) { add('Pack ' + pk, byPack[pk].map(function (x) { return { ref: 'table:' + x.name, text: x.title || x.name }; })); });
         if (want && refs.indexOf(want) < 0) { refs.push(want); labels.push(want); }
         setEmpty(M + 'model_ref', '(choose a model)');
         F.setOptions(M + 'model_ref', refs, labels);

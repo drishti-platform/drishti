@@ -36,10 +36,10 @@ def register(bi, srv, ctx) -> None:
     f.set_defaults(func=lambda a, extra: functions(a, ctx))
     v = ea.add_parser("validate", help="check one expression in its scope (exit 1 on an error)", parents=[srv], formatter_class=argparse.RawDescriptionHelpFormatter,
                       epilog="examples:\n  drishti.py bi expr validate \"calc(sum(trades.MTM), where=trades.TRADE_STATUS == 'VALIDATED')\" --model trading-risk@1\n"
-                             "  drishti.py bi expr validate \"notional * 2\" --scope row --model dataset:pack.trading.trade")
+                             "  drishti.py bi expr validate \"notional * 2\" --scope row --model table:pack.trading.trade")
     v.add_argument("expr")
     v.add_argument("--scope", choices=["row", "rule", "aggregate"], default="aggregate")
-    v.add_argument("--model", help="a model reference (name@major) or dataset:<name>; without it only the language and the catalogue are checked")
+    v.add_argument("--model", help="a model reference (name@major) or table:<name>; without it only the language and the catalogue are checked")
     v.add_argument("--alias", help="row and rule scope: the dataset alias whose row is in context")
     v.set_defaults(func=lambda a, extra: validate(a, ctx))
     s = bi.add_parser("sql", help="bi sql \"SELECT ...\" --model M: Drishti SQL over a model, as you", parents=[srv],
@@ -50,7 +50,7 @@ def register(bi, srv, ctx) -> None:
                              "  drishti.py bi sql \"EXPLAIN SELECT ...\" --model trading-risk@1\n  drishti.py bi sql --file q.sql --model trading-risk@1 --format csv")
     s.add_argument("sql", nargs="?", help="the statement (or --file)")
     s.add_argument("--file", help="read the statement from this file")
-    s.add_argument("--model", required=True, help="the model (name@major) or dataset:<name>")
+    s.add_argument("--model", required=True, help="the model (name@major) or table:<name>")
     s.add_argument("--explain", action="store_true", help="the plan instead of the answer")
     s.add_argument("--format", choices=["table", "json", "csv", "jsonl"], default="table")
     s.add_argument("--async", dest="as_run", action="store_true", help="ask it as a run (ARCHITECTURE.md §28): the answer if done within --wait, else the run's id")

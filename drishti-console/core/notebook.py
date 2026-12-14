@@ -128,7 +128,7 @@ def _type(arrow_type: str) -> str:
 
 
 def model_of(source: str) -> str:
-    """The model an extract's source names: ``mq:<model>@<major>`` is that model, ``dataset:<name>`` the dataset's implicit model, and a bare name
+    """The model an extract's source names: ``mq:<model>@<major>`` is that model, ``table:<name>`` (or ``dataset:<name>``, read) the table's implicit model, and a bare name
     (a notebook saved before 2.2, or a shipped file's id ``file:dataset:<name>``) the model the converter made of that 2.1 dataset, ``<name>@1``
     (ARCHITECTURE.md §28 › The model layer: the specification of wave W1, section 8); a catalogue id (``bi-...``) is sent as it is (a version 2 dataset's implicit model)."""
     s = str(source or "").strip()
@@ -136,7 +136,7 @@ def model_of(source: str) -> str:
         return s[3:]
     if s.startswith("file:dataset:"):
         s = s[len("file:dataset:"):]
-    if s.startswith(("dataset:", "bi-")) or "@" in s or not s:
+    if s.startswith(("table:", "dataset:", "bi-")) or "@" in s or not s:
         return s
     return s + "@1"
 
@@ -166,7 +166,7 @@ def check_fields(fields, limits: Limits) -> list[str]:
 def model_ref(dataset: str) -> str | None:
     """The model a notebook's extract reads, for Drishti SQL (``model_of``); None when the source names nothing."""
     d = str(dataset or "").strip()
-    if d in ("mq:", "dataset:"):
+    if d in ("mq:", "table:", "dataset:"):
         return None
     return model_of(d) or None
 

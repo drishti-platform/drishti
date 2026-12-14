@@ -158,8 +158,8 @@ def add_snippet(page, sid, fill):
 
 def open_kind_input(page, fields, connector="prep-store", name="trades"):
     page.wait_for_selector("#tx[data-loaded=true]")
-    page.select_option("[data-ikind]", "dataset:pack.market_data.equity")
-    page.wait_for_selector("#tx[data-fields-for='dataset:pack.market_data.equity']")
+    page.select_option("[data-ikind]", "table:pack.market_data.equity")
+    page.wait_for_selector("#tx[data-fields-for='table:pack.market_data.equity']")
     page.fill("[data-iconnector]", connector)
     for box in page.locator("[data-ifields] input[name=f]").all():               # the fields this Transform reads
         if (box.get_attribute("value") in fields) != box.is_checked():

@@ -306,8 +306,8 @@ def transform_editor(c: Ctx):
     p = c.page
     go(c, "/bi/transform", height=1400, wait="#tx[data-loaded=true]", settle=500)
     p.fill("[data-title]", PREP)
-    p.select_option("[data-ikind]", "dataset:pack.trading.trade")
-    p.wait_for_selector("#tx[data-fields-for='dataset:pack.trading.trade']")
+    p.select_option("[data-ikind]", "table:pack.trading.trade")
+    p.wait_for_selector("#tx[data-fields-for='table:pack.trading.trade']")
     p.fill("[data-iconnector]", "trade-endur")
     for box in p.locator("[data-ifields] input[name=f]").all():
         if (box.get_attribute("value") in PREP_FIELDS) != box.is_checked():

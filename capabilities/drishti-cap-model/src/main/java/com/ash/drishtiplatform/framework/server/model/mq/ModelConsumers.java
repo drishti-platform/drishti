@@ -82,10 +82,9 @@ public final class ModelConsumers {
         };
     }
 
-    /** The test for the implicit model of a dataset ({@code dataset:<name>}): one shared model per dataset, named by the dataset. */
+    /** The test for the implicit model of a dataset ({@code table:<name>}, or {@code dataset:<name>} as stored reports say it): one shared model per dataset, named by the dataset. */
     public static Predicate<String> namesImplicit(String dataset) {
-        String ref = ImplicitModels.QUERY_PREFIX + dataset;
-        return ref::equals;
+        return ref -> ImplicitModels.nameOf(ref).filter(dataset::equals).isPresent();
     }
 
     /**

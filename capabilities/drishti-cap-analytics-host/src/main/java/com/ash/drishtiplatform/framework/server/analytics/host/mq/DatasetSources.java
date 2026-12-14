@@ -269,7 +269,7 @@ public final class DatasetSources implements StagedTables {
     private static String baseRef(DatasetDef d) {
         String ref = d.extendsRef() == null ? d.name() : d.extendsRef();
         int at = ref.indexOf('@');
-        return ImplicitModels.QUERY_PREFIX + (at < 0 ? ref : ref.substring(0, at));
+        return ImplicitModels.TABLE_PREFIX + (at < 0 ? ref : ref.substring(0, at));
     }
 
     /**

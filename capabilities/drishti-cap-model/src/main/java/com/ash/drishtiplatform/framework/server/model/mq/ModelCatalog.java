@@ -558,7 +558,7 @@ public final class ModelCatalog {
     }
 
     private Found implicitOf(ResolvedDataset d) {
-        ModelSources.cycle(this, "dataset:" + d.def().name(), Map.of(d.def().name(), d)).ifPresent(x -> {
+        ModelSources.cycle(this, "table:" + d.def().name(), Map.of(d.def().name(), d)).ifPresent(x -> {
             throw new MqException(MqException.Problem.of("DRS-9109", "model", x));
         });
         ImplicitModels.Implicit im = ImplicitModels.of(d, kind -> packs.ofKind(kind).map(ResolvedDataset::of));
@@ -792,7 +792,7 @@ public final class ModelCatalog {
                     m.put("chain", folded.chain());
                 }
                 if (d.source() != null && DatasetDef.Source.MODEL.equals(d.source().type()) && r.ok()) {
-                    ModelSources.cycle(this, "dataset:" + d.name(), Map.of(d.name(), ResolvedDataset.of(d))).ifPresent(x -> problems.add(new DatasetParser.Problem("error", "DRS-9109", "source.model", x)));
+                    ModelSources.cycle(this, "table:" + d.name(), Map.of(d.name(), ResolvedDataset.of(d))).ifPresent(x -> problems.add(new DatasetParser.Problem("error", "DRS-9109", "source.model", x)));
                 }
                 if (r.ok()) {                                                 // the root: Check refuses a dataset whose root cannot be traced (DRS-9110)
                     m.put("lineage", com.ash.drishtiplatform.framework.server.model.layer.Derivations.lineage(folded != null ? folded : ResolvedDataset.of(d), packs, problems));
@@ -1012,7 +1012,7 @@ public final class ModelCatalog {
                 if (rep == null) {
                     throw new MqException(MqException.Problem.of("DRS-9151", "ref", "the report '" + ref + "' has errors"));
                 }
-                modelRef = rep.model() != null ? rep.model() : ImplicitModels.QUERY_PREFIX + rep.dataset();
+                modelRef = rep.model() != null ? rep.model() : ImplicitModels.TABLE_PREFIX + rep.dataset();
                 top.add(Map.of("kind", "report", "name", item.id(), "title", item.title()));
             }
         }
@@ -1278,7 +1278,7 @@ public final class ModelCatalog {
             e.put("title", i.title());
             e.put("status", i.status());
             e.put("kind", v2 ? "implicit" : "compat");
-            e.put("query", v2 ? ImplicitModels.QUERY_PREFIX + name : name);
+            e.put("query", v2 ? ImplicitModels.TABLE_PREFIX + name : name);
             e.put("draft", !i.isPublished());
             e.put("owner", i.owner());
             e.put("workspace", i.workspace());

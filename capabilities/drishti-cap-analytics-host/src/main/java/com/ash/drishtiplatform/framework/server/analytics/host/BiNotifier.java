@@ -35,11 +35,8 @@ import org.slf4j.LoggerFactory;
  * review was decided (to the author), a certification was revoked (to the owner and whoever certified). A row is a pointer with a one-line summary (names
  * and counts, never a data value); {@code kind} is {@code bi} and {@code entityId} the item. A failure to tell is logged and never fails the change.
  */
-public final class BiNotifier {
+public final class BiNotifier implements com.ash.drishtiplatform.framework.server.items.ItemNotifier {
 
-    public static final String REVIEW = "bi-review";
-    public static final String DECISION = "bi-decision";
-    public static final String CERTIFICATION = "bi-certification";
     public static final String KIND = "bi";
     private static final Logger LOG = LoggerFactory.getLogger(BiNotifier.class);
 
@@ -73,6 +70,7 @@ public final class BiNotifier {
     }
 
     /** Who reviews a proposal: the stewards and the members of its workspace who hold the approve power; never the author. */
+    @Override
     public Set<String> reviewers(ItemStore.Item i, String author) {
         Set<String> out = new LinkedHashSet<>();
         Set<String> members = new LinkedHashSet<>();
@@ -90,6 +88,7 @@ public final class BiNotifier {
     }
 
     /** One inbox row each; returns how many people were told. */
+    @Override
     public int tell(Collection<String> to, String type, String itemId, String summary, String actor) {
         if (!tellPeople.getAsBoolean()) {
             return 0;

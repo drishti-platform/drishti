@@ -16,10 +16,11 @@
   </parent>
   <artifactId>drishti-cap-api</artifactId>
   <name>drishti-cap-api</name>
-  <description>Capability api: the HTTP doors of the platform (packs, designs, studio, Sutra, settings, health, command, history, catalogue) and the console answers: the packages api, console of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, cluster, collab, links, lake-access, module-host, rachana-host, model, analytics-host, live-tables, analytics-items, pivot, genui</description>
+  <description>Capability api: the HTTP doors of the platform (packs, designs, studio, Sutra, settings, health, command, history, catalogue) and the console answers: the packages api, console of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, items, cluster, collab, links, lake-access, module-host, rachana-host, model, analytics-host, live-tables, analytics-items, pivot, genui</description>
   <dependencies>
     <!-- capabilities below -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-items</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-cluster</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-collab</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-links</artifactId><version>${project.version}</version></dependency>

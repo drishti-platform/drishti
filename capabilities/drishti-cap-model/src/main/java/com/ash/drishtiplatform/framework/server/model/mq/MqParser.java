@@ -62,7 +62,7 @@ public final class MqParser {
         try {
             root = text == null || text.isBlank() ? null : YAML.readTree(text);
         } catch (JsonProcessingException e) {
-            throw new MqException(MqException.Problem.of("DRS-9150", "", "the query is not valid YAML or JSON: " + com.ash.drishtiplatform.framework.server.model.layer.YamlErrors.describe(e)));
+            throw new MqException(MqException.Problem.of("DRS-9150", "", "the query is not valid YAML or JSON: " + com.ash.drishtiplatform.framework.common.YamlErrors.describe(e)));
         }
         return parse(root);
     }

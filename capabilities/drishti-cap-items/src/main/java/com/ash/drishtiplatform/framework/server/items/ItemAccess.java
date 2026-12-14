@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.identity.RoleDefinition;
-import com.ash.drishtiplatform.framework.server.analytics.host.AnalyticsAccess;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import java.util.List;
@@ -34,10 +33,22 @@ import java.util.TreeSet;
  */
 public final class ItemAccess {
 
-    public static final String BI = AnalyticsAccess.BI;
-    public static final String AUTHOR = AnalyticsAccess.AUTHOR;
-    public static final String STEWARD = AnalyticsAccess.STEWARD;
-    public static final String ADMIN = AnalyticsAccess.ADMIN;
+    /** Open Analytics and published content. */
+    public static final String BI = "bi";
+    /** Author content, publish. */
+    public static final String AUTHOR = "bi-author";
+    /** Certify. */
+    public static final String STEWARD = "bi-steward";
+    /** Administer: holds every other power. */
+    public static final String ADMIN = "bi-admin";
+
+    /** The platform permissions the powers are known by on every site: the roles keep storing the powers under the names above (no migration). */
+    public static final java.util.Map<String, String> PERMISSIONS = java.util.Map.of("analytics:use", BI, "analytics:author", AUTHOR, "analytics:steward", STEWARD, "analytics:admin", ADMIN);
+
+    /** The stored power a permission name stands for (a power name stands for itself). */
+    public static String powerOf(String permissionOrPower) {
+        return PERMISSIONS.getOrDefault(permissionOrPower, permissionOrPower);
+    }
     /** Workspace roles, lowest first. */
     public static final List<String> ROLES = List.of("viewer", "contributor", "member", "admin");
 
@@ -63,7 +74,7 @@ public final class ItemAccess {
     }
 
     private static String power(String name) {
-        String platform = AnalyticsAccess.powerOf(name);
+        String platform = powerOf(name);
         Registration r = ALIASES.get(platform);
         return r == null ? platform : r.power();
     }

@@ -355,6 +355,7 @@ checked against scipy to 1e-12.
 | `autocorr(xs, lag)` | the sample autocorrelation at a lag from 1 to n - 1 | `autocorr($.TRADES[*].PNL, 1)` | none / PROC ARIMA | E | built (engine, Drishti Math) |
 | `gev_dist(x, mu, sigma, xi, cumulative)`, `gev_inv(p, mu, sigma, xi)` | the generalised extreme value distribution | `gev_inv(0.99, 0, 1, 0.2)` | none / none | E | built (engine, Drishti Math) |
 | `gpd_dist(x, mu, sigma, xi, cumulative)`, `gpd_inv(p, mu, sigma, xi)` | the generalised Pareto distribution | `gpd_inv(0.99, 0, 1, 0.2)` | none / none | E | built (engine, Drishti Math) |
+| `call(ref, [inputs], [params])` | a function of the catalogue (a pack's Python function or an engine's declared function), called as the person who asks; pure functions only; a table result comes back as a list of records (at most 50,000) | `call('compute-demo/path-sum@1', {values: $.STRIPS[*]})` | none / none | R | built (framework, the function catalogue) |
 
 ## 10. Matrices, at native speed (Java 25)
 

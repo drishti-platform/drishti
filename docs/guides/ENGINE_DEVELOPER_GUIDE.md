@@ -222,3 +222,17 @@ A public method of the engine's **session class** marked `@EngineFunction(name, 
 4. **The host** reads the index without loading a class, binds each function (`AVAILABLE` or `OFF` with the reason) and calls it as one request of the engine. Listing, enabling and mapping a function, and
    its access, licence and audit, are the host's.
 
+## 11. Calling catalogue functions from an engine
+
+From engine API 0.1.6 `context.functions()` is the host's function catalogue: the Python functions packs declare and the declared functions of the hosted engines, under one
+reference `owner/name@version`. A caller cannot tell the language. A call runs as the person whose request the engine is serving:
+
+```java
+try (FunctionResult r = context.functions().function("compute-demo/path-sum@1").input("values", table).forRequest(request).call()) {
+    Table sums = r.tables().get("result");
+}
+```
+
+`forRequest(request)` names the request in flight (the host knows whom it runs for); a request that is not in flight is `ENG-3008`. The host owns who may call what and the audit line of
+every call; an engine on a host with no catalogue gets `Functions.NONE` (`ENG-7011`). The types and rules are SPEC section 19.8; the pack side (the manifest keys, the decorator and
+`ctx.call`) is in the Python runtime guide of the engines repository.

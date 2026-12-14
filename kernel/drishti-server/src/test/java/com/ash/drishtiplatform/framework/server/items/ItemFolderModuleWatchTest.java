@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.items;
 
+import com.ash.drishtiplatform.framework.server.analytics.items.ProductItemKinds;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Dirs;
@@ -39,24 +40,24 @@ class ItemFolderModuleWatchTest {
 
     @Test
     void aFileAddedToAModulesBiFolderIsPickedUp() throws Exception {
-        Path module = Files.createDirectories(dir.resolve("modules/sample/bi"));
-        Path site = Files.createDirectories(dir.resolve("site/bi"));
+        Path module = Files.createDirectories(dir.resolve("modules/sample/rupaka"));
+        Path site = Files.createDirectories(dir.resolve("site/rupaka"));
         Path tables = Files.createDirectories(dir.resolve("site/tables"));
         java.util.function.Function<String, List<Located>> scan = kind -> {
             List<Located> out = new ArrayList<>();
-            if ("bi".equals(kind)) {
+            if ("rupaka".equals(kind)) {
                 try (Stream<Path> s = Files.walk(module)) {
                     s.filter(f -> f.getFileName().toString().endsWith(".report.yaml")).sorted().forEach(f ->
-                            out.add(new Located("bi", f.getFileName().toString(), PackResolver.Layer.MODULE, "sample", f, module.relativize(f).toString())));
+                            out.add(new Located("rupaka", f.getFileName().toString(), PackResolver.Layer.MODULE, "sample", f, module.relativize(f).toString())));
                 } catch (java.io.IOException e) {
                     throw new java.io.UncheckedIOException(e);
                 }
             }
             return out;
         };
-        try (ItemFolder folder = new ItemFolder(site.toString(), tables.toString(), Duration.ofMillis(100), "poll")
-                .withModuleDirs(kind -> "bi".equals(kind) ? List.of(module) : List.of())
-                .withResolution(scan, Map.of("bi", new Dirs(site, null), "tables", new Dirs(tables, null)))) {
+        try (ItemFolder folder = new ItemFolder(site.toString(), tables.toString(), Duration.ofMillis(100), "poll").withKinds(ProductItemKinds.all())
+                .withModuleDirs(kind -> "rupaka".equals(kind) ? List.of(module) : List.of())
+                .withResolution(scan, Map.of("rupaka", new Dirs(site, null), "tables", new Dirs(tables, null)))) {
             folder.start();
             assertThat(folder.item("file:report:desk")).isEmpty();
             Files.createDirectories(module.resolve("reports"));

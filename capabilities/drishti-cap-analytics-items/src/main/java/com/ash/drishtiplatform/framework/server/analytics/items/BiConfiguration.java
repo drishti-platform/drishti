@@ -18,6 +18,7 @@ package com.ash.drishtiplatform.framework.server.analytics.items;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.analytics.host.AnalyticsAccess;
 import com.ash.drishtiplatform.framework.server.analytics.host.BiNotifier;
 import com.ash.drishtiplatform.framework.server.collab.InboxHub;
 import com.ash.drishtiplatform.framework.server.collab.InboxService;
@@ -26,8 +27,12 @@ import com.ash.drishtiplatform.framework.server.governance.GovernanceProperties;
 import com.ash.drishtiplatform.framework.server.items.ItemAccess;
 import com.ash.drishtiplatform.framework.server.items.ItemFolder;
 import com.ash.drishtiplatform.framework.server.items.ItemGovProperties;
+import com.ash.drishtiplatform.framework.server.items.ItemKinds;
 import com.ash.drishtiplatform.framework.server.items.ItemProperties;
+import com.ash.drishtiplatform.framework.server.items.ItemRules;
 import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.ModelItemRules;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelItems;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
@@ -47,12 +52,13 @@ public class BiConfiguration {
     }
 
     @Bean(initMethod = "start", destroyMethod = "close")
-    public ItemFolder biFolder(ItemProperties props, org.springframework.core.env.Environment env) {
+    public ItemFolder biFolder(ItemProperties props, org.springframework.core.env.Environment env, ItemKinds kinds) {
         var dirs = com.ash.drishtiplatform.framework.packs.PackPaths.resourceDirs(env);      // the one resolution's folders
         var tables = dirs.get("tables");
         var items = dirs.get("rupaka");
-        ItemFolder.refuseRetiredFolder(items.site());                           // the site's old bi/ folder: refused at start, naming rupaka/
+        ItemFolder.refuseRetiredFolder(items.site(), kinds.byFolder().keySet());                           // the site's old bi/ folder: refused at start, naming rupaka/
         return new ItemFolder(props.dir(), tables.site().toString(), props.folderRefresh(), props.watch())
+                .withKinds(kinds)
                 .withDefaults(items.kernel(), tables.kernel())                    // the release's folders, apart from the site's (the files themselves come from the resolution)
                 .withModuleDirs(kind -> com.ash.drishtiplatform.framework.packs.PackPaths.moduleDirs(env, kind))                 // the modules' own rupaka and tables folders are watched too
                 .withResolution(kind -> com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, kind), dirs)                                              // the shipped BI and table files: module, site, kernel (a name is unique across them)
@@ -87,7 +93,31 @@ public class BiConfiguration {
     @Bean
     public ItemService biService(ItemProperties props, ItemStore store, ItemFolder folder, ItemAccess access, AuditLog audit, UserService users, RoleCatalog roles,
             PackAccess packs, Entitlements entitlements, GovernanceProperties governance, SecurityProperties security, ItemGovProperties gov,
-            BiNotifier notifier) {
-        return new ItemService(props, store, folder, access, audit, users, roles, packs, entitlements, governance, security, gov, notifier);
+            BiNotifier notifier, ItemKinds kinds, ItemRules rules) {
+        return new ItemService(props, store, folder, access, audit, users, roles, packs, entitlements, governance, security, gov, notifier, kinds, rules);
+    }
+
+    /** The kinds of item: the model layer's (dataset, model, table), then the Analytics product's (report, board, notebook, python, theme and the folders their files come from). */
+    @Bean
+    public ItemKinds itemKinds() {
+        return ProductItemKinds.all();
+    }
+
+    /** The rules of the model layer's kinds, for the item store. */
+    @Bean
+    public ItemRules itemRules() {
+        return new ModelItemRules();
+    }
+
+    /** The model layer's view of the item store. */
+    @Bean
+    public ModelItems modelItems(ItemService items) {
+        return new ItemServiceAsModelItems(items);
+    }
+
+    /** The analytics host's view of the powers. */
+    @Bean
+    public AnalyticsAccess analyticsAccess(ItemService items) {
+        return new ItemServiceAsAnalyticsAccess(items);
     }
 }

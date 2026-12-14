@@ -29,6 +29,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetServ
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
 import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelItems;
 import com.ash.drishtiplatform.framework.server.model.PackModels;
 import com.ash.drishtiplatform.framework.server.model.layer.PackDatasets;
 import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
@@ -59,10 +60,10 @@ public class MqConfiguration {
     }
 
     @Bean
-    public ModelCatalog modelCatalog(ItemService bi, DatasetService datasets, PackDatasets packs, MqService mq, com.ash.drishtiplatform.framework.server.model.mq.ReportModels reportModels,
+    public ModelCatalog modelCatalog(ItemService bi, ModelItems modelItems, DatasetService datasets, PackDatasets packs, MqService mq, com.ash.drishtiplatform.framework.server.model.mq.ReportModels reportModels,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.security.RoleCatalog> roleCatalog) {
         ModelRuntimeImpl runtime = new ModelRuntimeImpl(datasets, mq);
-        ModelCatalog catalog = new ModelCatalog(bi, runtime, reportModels, packs);
+        ModelCatalog catalog = new ModelCatalog(modelItems, runtime, reportModels, packs);
         runtime.catalog(catalog);
         com.ash.drishtiplatform.framework.server.security.RoleCatalog rc = roleCatalog.getIfAvailable();
         if (rc != null) {                                                 // the roles that may use BI (a bi power, or an administrator's), for DRS-9131 and the role picker
@@ -80,7 +81,7 @@ public class MqConfiguration {
 
     /** The model layer's items answer the governance lineage and impact ({@code GET /items/{id}/lineage}, {@code /impact}) from the items as they are now. */
     @Bean
-    public LayerLineage layerLineage(ModelCatalog catalog, ItemService bi, com.ash.drishtiplatform.framework.server.model.mq.ReportModels reportModels) {
+    public LayerLineage layerLineage(ModelCatalog catalog, ModelItems bi, com.ash.drishtiplatform.framework.server.model.mq.ReportModels reportModels) {
         return new LayerLineage(catalog, bi, reportModels);
     }
 

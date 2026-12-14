@@ -18,13 +18,11 @@ package com.ash.drishtiplatform.framework.server.items;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.common.YamlErrors;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.items.ItemStore;
-import com.ash.drishtiplatform.framework.server.analytics.host.BiNotifier;
 import com.ash.drishtiplatform.framework.server.governance.GovernanceProperties;
-import com.ash.drishtiplatform.framework.server.model.ModelNames;
-import com.ash.drishtiplatform.framework.server.model.layer.YamlErrors;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
@@ -55,9 +53,8 @@ import java.util.stream.Collectors;
  * Sutra approver power and four-eyes), endorsement, and the catalogue that shows each person only what its audience lets them see.
  * Every decision is made here, on the server, from the caller's identity; every change is audited.
  */
-public final class ItemService implements com.ash.drishtiplatform.framework.server.model.mq.ModelItems, com.ash.drishtiplatform.framework.server.analytics.host.AnalyticsAccess {
+public final class ItemService {
 
-    public static final List<String> KINDS = List.of("dataset", "model", "report", "board", "notebook", "python", "theme", "table");
     public static final List<String> ENDORSEMENTS = List.of("none", "promoted", "certified");
     private static final Pattern SLUG = Pattern.compile("[a-z][a-z0-9-]{1,47}");
     private static final Pattern TAG = Pattern.compile("[A-Za-z0-9][A-Za-z0-9 ._:/-]{0,39}");
@@ -77,7 +74,9 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     private final GovernanceProperties governance;
     private final SecurityProperties security;
     private final ItemGovProperties gov;
-    private final BiNotifier notifier;
+    private final ItemNotifier notifier;
+    private final ItemKinds kinds;
+    private final ItemRules rules;
     private com.ash.drishtiplatform.framework.server.edition.EditionBi editionBi = com.ash.drishtiplatform.framework.server.edition.EditionBi.NONE;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -87,7 +86,9 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
 
     public ItemService(ItemProperties props, ItemStore store, ItemFolder folder, ItemAccess access, AuditLog audit, UserService users, RoleCatalog roles,
             PackAccess packs, Entitlements entitlements, GovernanceProperties governance, SecurityProperties security, ItemGovProperties gov,
-            BiNotifier notifier) {
+            ItemNotifier notifier, ItemKinds kinds, ItemRules rules) {
+        this.kinds = kinds;
+        this.rules = rules;
         this.gov = gov;
         this.notifier = notifier;
         this.props = props;
@@ -103,6 +104,11 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         this.security = security;
     }
 
+    /** The kinds of item this store holds (the registrations of the capabilities that own them). */
+    public ItemKinds kinds() {
+        return kinds;
+    }
+
     // ===================================================================================================================
     // Who am I
     // ===================================================================================================================
@@ -116,7 +122,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         m.put("personalWorkspace", personalId(p.user()));
         m.put("workspaceCreation", creationPolicy());
         m.put("mayCreateWorkspace", mayCreateWorkspace(p));
-        m.put("kinds", KINDS);
+        m.put("kinds", kinds.names());
         m.put("roles", ItemAccess.ROLES);
         return m;
     }
@@ -519,21 +525,21 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         ItemStore.Workspace w = "me".equals(workspaceId) ? personal(p) : shared0(workspaceId);
         requireRole(w, p, "contributor", "creating items");
         String kind = String.valueOf(body.getOrDefault("kind", ""));
-        if (!KINDS.contains(kind)) {
-            throw new DrishtiException(ErrorCode.BI_INVALID, "kind is one of " + KINDS);
+        if (!kinds.has(kind)) {
+            throw new DrishtiException(ErrorCode.BI_INVALID, "kind is one of " + kinds.names());
         }
         Instant now = Instant.now();
         String title = text(body, "title", 200, true);
         String content = checkedBody(body.get("body"));
-        String asReport = "board".equals(kind) ? ItemHooks.current().boardOnCreate(content, title) : null;      // 2.4.0 (R7): a board is a report with board pages
+        String asReport = ItemKinds.BOARD.equals(kind) ? ItemHooks.current().boardOnCreate(content, title) : null;      // 2.4.0 (R7): a board is a report with board pages
         if (asReport != null) {
-            kind = "report";
+            kind = ItemKinds.REPORT;
             content = asReport;
         }
-        if (ItemTitles.KINDS.contains(kind) && ItemTitles.of(content) != null && !title.equals(ItemTitles.of(content))) {
+        if (kinds.is(kind, ItemKinds.TITLED) && ItemTitles.of(content) != null && !title.equals(ItemTitles.of(content))) {
             content = ItemTitles.with(content, title);                                           // one title: the body carries the item's
         }
-        ModelNames.requireUniqueInWorkspace(store.items(), w.id(), "", kind, content);
+        rules.requireUniqueInWorkspace(store.items(), w.id(), "", kind, content);
         ItemStore.Item i = new ItemStore.Item("bi-" + randomId(), w.id(), kind, title, text(body, "description", 2000, false), p.user(),
                 tags(body.get("tags")), content, "draft", 0, "none", "", audienceList(body, "audienceRoles", true),
                 audienceList(body, "audienceUsers", false), audienceList(body, "audiencePacks", false), "", null, now, now, p.user(), null, "");
@@ -563,14 +569,12 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     }
 
     /** The item for a caller who may read it (the dataset service's gate): the same rules as {@link #item}, without a view being counted. */
-    @Override
     public ItemStore.Item readableItem(Principal p, String id) {
         open(p);
         return readable(p, id);
     }
 
     /** The caller must hold the BI power (they hold {@code bi}, and the higher one when asked); DRS-9002 otherwise. */
-    @Override
     public void requirePower(Principal p, String power) {
         open(p);
         if (!ItemAccess.BI.equals(power)) {
@@ -579,19 +583,16 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     }
 
     /** True when the caller holds the power (a bi-admin holds them all); no failure when not. */
-    @Override
     public boolean has(Principal p, String power) {
         return access.has(p, power);
     }
 
     /** True when the caller holds the {@code bi-author} power (no failure when not). */
-    @Override
     public boolean mayAuthor(Principal p) {
         return access.has(p, ItemAccess.AUTHOR);
     }
 
     /** The body of an item as this caller reads it: the working draft for those who may edit, else the published version. */
-    @Override
     public String bodyFor(Principal p, ItemStore.Item i) {
         boolean shipped = ItemFolder.isShipped(i.id());
         boolean draft = !shipped && ItemAccess.rank(roleIn(workspaceOf(i.workspace()), p)) >= ItemAccess.rank("contributor") && !ItemReaderView.published();
@@ -620,13 +621,11 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     }
 
     /** The body everyone with access reads: the shipped file, or the published version. */
-    @Override
     public String publishedBody(ItemStore.Item i) {
         return ItemFolder.isShipped(i.id()) ? i.body() : store.version(i.id(), i.publishedVersion()).map(ItemStore.Version::body).orElse("");
     }
 
     /** Every published text of an item kept in its history, newest first (a shipped file has only its own). */
-    @Override
     public List<String> publishedBodies(ItemStore.Item i) {
         if (ItemFolder.isShipped(i.id())) {
             return List.of(i.body());
@@ -635,24 +634,22 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     }
 
     /** The published dataset items the caller may see. */
-    @Override
     public List<ItemStore.Item> datasetItems(Principal p) {
         open(p);
-        return catalogueItems(p).stream().filter(i -> Set.of("dataset", "table").contains(i.kind())).toList();
+        return catalogueItems(p).stream().filter(i -> kinds.is(i.kind(), ItemKinds.DATA)).toList();
     }
 
     /** The caller's own unpublished datasets (in their private workspace, or in a workspace they belong to): listed, greyed with the reason, never usable by a report until published. */
-    @Override
     public List<ItemStore.Item> draftDatasets(Principal p) {
         open(p);
         Set<String> mine = myWorkspaces(p);
-        return store.items().stream().filter(i -> Set.of("dataset", "table").contains(i.kind()) && !i.isPublished() && (i.owner().equals(p.user()) || mine.contains(i.workspace()))).toList();
+        return store.items().stream().filter(i -> kinds.is(i.kind(), ItemKinds.DATA) && !i.isPublished() && (i.owner().equals(p.user()) || mine.contains(i.workspace()))).toList();
     }
 
     /** The published report items the caller may see (what a board's tile can name). */
     public List<ItemStore.Item> reportItems(Principal p) {
         open(p);
-        return catalogueItems(p).stream().filter(i -> "report".equals(i.kind())).toList();
+        return catalogueItems(p).stream().filter(i -> ItemKinds.REPORT.equals(i.kind())).toList();
     }
 
     /**
@@ -662,24 +659,21 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     public List<ItemStore.Item> reportItemsWithDrafts(Principal p) {
         List<ItemStore.Item> out = new ArrayList<>(reportItems(p));
         Set<String> mine = myWorkspaces(p);
-        store.items().stream().filter(i -> "report".equals(i.kind()) && !i.isPublished() && (i.owner().equals(p.user()) || mine.contains(i.workspace()))).forEach(out::add);
+        store.items().stream().filter(i -> ItemKinds.REPORT.equals(i.kind()) && !i.isPublished() && (i.owner().equals(p.user()) || mine.contains(i.workspace()))).forEach(out::add);
         return out;
     }
 
-    @Override
     public boolean personalWorkspace(String workspaceId) {
         return workspaceOf(workspaceId).personal();
     }
 
-    @Override
     public List<ItemStore.Item> allDatasets() {
         List<ItemStore.Item> all = new ArrayList<>(store.published());
         all.addAll(folder.items());
-        return all.stream().filter(i -> Set.of("dataset", "table").contains(i.kind())).toList();
+        return all.stream().filter(i -> kinds.is(i.kind(), ItemKinds.DATA)).toList();
     }
 
     /** The dataset item a source of a composed dataset names (catalogue id, file name, the dataset's name or title): published before draft; empty when there is none. */
-    @Override
     public java.util.Optional<ItemStore.Item> datasetNamed(String ref) {
         if (ref == null || ref.isBlank()) {
             return java.util.Optional.empty();
@@ -699,8 +693,8 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     /** Every dataset or table item, stored (any status) and shipped. */
     public List<ItemStore.Item> everyDataset() {
         List<ItemStore.Item> all = new ArrayList<>();
-        store.items().stream().filter(i -> Set.of("table", "dataset").contains(i.kind())).forEach(all::add);
-        folder.items().stream().filter(i -> Set.of("table", "dataset").contains(i.kind())).forEach(all::add);
+        store.items().stream().filter(i -> kinds.is(i.kind(), ItemKinds.DATA)).forEach(all::add);
+        folder.items().stream().filter(i -> kinds.is(i.kind(), ItemKinds.DATA)).forEach(all::add);
         return all;
     }
 
@@ -710,7 +704,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
             return false;
         }
         return dataset.id().equals(ref) || dataset.id().equals("file:dataset:" + ref) || dataset.id().equals("file:table:" + ref) || dataset.title().equalsIgnoreCase(ref)
-                || ref.equals(com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.declaredName(dataset.body()));
+                || ref.equals(rules.declaredName(dataset.body()));
     }
 
     /** The text a composed or derived dataset's source is read from: what is published, else (never published) the draft. */
@@ -723,7 +717,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     public List<ItemStore.Item> allPythons() {
         List<ItemStore.Item> all = new ArrayList<>(store.published());
         all.addAll(folder.items());
-        return all.stream().filter(i -> "python".equals(i.kind())).toList();
+        return all.stream().filter(i -> ItemKinds.PYTHON.equals(i.kind())).toList();
     }
 
     private volatile java.util.function.Function<String, String> pythonCheck;
@@ -735,7 +729,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     public void drawCheck(java.util.function.BiFunction<Principal, ItemStore.Item, List<String>> check) { this.drawCheck = check; }
 
     private List<String> undrawable(Principal p, ItemStore.Item i, boolean force, String what) {
-        if (drawCheck == null || !"report".equals(i.kind()) || i.body().isBlank()) {
+        if (drawCheck == null || !ItemKinds.REPORT.equals(i.kind()) || i.body().isBlank()) {
             return List.of();
         }
         List<String> errors = drawCheck.apply(p, i);
@@ -767,7 +761,6 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     }
 
     /** Every published item of a kind, stored and shipped, whoever may read it (the model catalogue resolves names among them). */
-    @Override
     public List<ItemStore.Item> publishedOfKind(String kind) {
         List<ItemStore.Item> all = new ArrayList<>(store.published());
         all.addAll(folder.items());
@@ -775,7 +768,6 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     }
 
     /** The caller's own unpublished items of a kind (they own them or belong to the workspace). */
-    @Override
     public List<ItemStore.Item> draftsOfKind(Principal p, String kind) {
         Set<String> mine = myWorkspaces(p);
         return store.items().stream().filter(i -> kind.equals(i.kind()) && !i.isPublished() && (i.owner().equals(p.user()) || mine.contains(i.workspace()))).toList();
@@ -787,7 +779,6 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     }
 
     /** Every item, stored (drafts and published) and shipped, whoever may read it: what the model catalogue finds a model's consumers among. */
-    @Override
     public List<ItemStore.Item> allItems() {
         List<ItemStore.Item> all = new ArrayList<>(store.items());
         all.addAll(folder.items());
@@ -877,7 +868,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         }
         String newBody = body.containsKey("body") ? checkedBody(body.get("body")) : i.body();
         String newTitle = body.containsKey("title") ? text(body, "title", 200, true) : i.title();
-        if (ItemTitles.KINDS.contains(i.kind())) {                                       // one title: the item's and the body's agree after every save
+        if (kinds.is(i.kind(), ItemKinds.TITLED)) {                                       // one title: the item's and the body's agree after every save
             String inBody = ItemTitles.of(newBody);
             if (!newTitle.equals(i.title())) {
                 newBody = ItemTitles.with(newBody, newTitle);                              // renamed on the item: the body follows
@@ -886,7 +877,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
             }
         }
         boolean bodyChanged = !newBody.equals(i.body());
-        ModelNames.requireUniqueInWorkspace(store.items(), i.workspace(), i.id(), i.kind(), newBody);
+        rules.requireUniqueInWorkspace(store.items(), i.workspace(), i.id(), i.kind(), newBody);
         boolean catalogueOnly = !bodyChanged;
         ItemStore.Item n = new ItemStore.Item(i.id(), i.workspace(), i.kind(), newTitle,
                 body.containsKey("description") ? text(body, "description", 2000, false) : i.description(), i.owner(),
@@ -928,7 +919,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
             throw new DrishtiException(ErrorCode.BI_CONFLICT, "the shipped workspace is read-only");
         }
         requireRole(to, p, "contributor", "adding items");
-        ModelNames.requireUniqueInWorkspace(store.items(), to.id(), i.id(), i.kind(), i.body());
+        rules.requireUniqueInWorkspace(store.items(), to.id(), i.id(), i.kind(), i.body());
         ItemStore.Item n = new ItemStore.Item(i.id(), to.id(), i.kind(), i.title(), i.description(), i.owner(), i.tags(), i.body(), i.status(), i.publishedVersion(),
                 i.endorsement(), i.endorsedBy(), i.audienceRoles(), i.audienceUsers(), i.audiencePacks(), i.proposedBy(), i.proposedAt(), i.createdAt(),
                 Instant.now(), p.user(), i.publishedAt(), i.publishedBy());
@@ -974,7 +965,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         List<String> forced = undrawable(p, i, force, "proposed");
         store.saveItem(withStatus(i, "proposed", p.user(), Instant.now(), p.user()));
         store.addEvent(id, "request", p.user(), note(note), latestRevision(id), Instant.now());
-        notifier.tell(notifier.reviewers(i, p.user()), BiNotifier.REVIEW, id, p.user() + " asks for review of " + i.kind() + " '" + i.title() + "'", p.user());
+        notifier.tell(notifier.reviewers(i, p.user()), ItemNotifier.REVIEW, id, p.user() + " asks for review of " + i.kind() + " '" + i.title() + "'", p.user());
         audit.record(p.user(), "bi-item-proposed", id, note(note) + (forced.isEmpty() ? "" : "; FORCED over " + forced.size() + " drawing error(s)"));
         return item(p, id, false);
     }
@@ -1021,7 +1012,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         }
         Map<String, Object> out = publishNow(p, i, "approved: " + note(note), force, applyRenames);
         store.addEvent(id, "approve", p.user(), note(note), latestRevision(id), Instant.now());
-        notifier.tell(List.of(i.proposedBy()), BiNotifier.DECISION, id, p.user() + " approved " + i.kind() + " '" + i.title() + "'" + (note(note).isBlank() ? "" : ": " + note(note)), p.user());
+        notifier.tell(List.of(i.proposedBy()), ItemNotifier.DECISION, id, p.user() + " approved " + i.kind() + " '" + i.title() + "'" + (note(note).isBlank() ? "" : ": " + note(note)), p.user());
         audit.record(p.user(), "bi-item-approved", id, "proposed by " + i.proposedBy() + "; " + note(note));
         return out;
     }
@@ -1043,7 +1034,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         }
         store.saveItem(withStatus(i, "draft", "", null, p.user()));
         store.addEvent(id, "reject", p.user(), note(reason), latestRevision(id), Instant.now());
-        notifier.tell(List.of(i.proposedBy()), BiNotifier.DECISION, id, p.user() + " rejected " + i.kind() + " '" + i.title() + "': " + note(reason), p.user());
+        notifier.tell(List.of(i.proposedBy()), ItemNotifier.DECISION, id, p.user() + " rejected " + i.kind() + " '" + i.title() + "': " + note(reason), p.user());
         audit.record(p.user(), "bi-item-rejected", id, "proposed by " + i.proposedBy() + "; " + note(reason));
         return viewOrStub(p, id);
     }
@@ -1077,19 +1068,18 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
     }
 
     private Map<String, Object> publishNow(Principal p, ItemStore.Item i, String note, boolean force, boolean applyRenames) {
-        boolean layer = tablesCheck != null && com.ash.drishtiplatform.framework.server.model.layer.LayerBodies.tableLayer(i.kind(), i.body());
+        boolean layer = tablesCheck != null && rules.isTableLayer(i.kind(), i.body());
         if (layer) { tablesCheck.accept(p, i); }                                     // the layer's checks; a model then passes its publish gate (name, safeguard, contract)
-        if (layerCheck != null && ("model".equals(i.kind()) || !layer && "dataset".equals(i.kind()) && com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.isTable(i.body()))) {
+        if (layerCheck != null && (ItemKinds.MODEL.equals(i.kind()) || !layer && ItemKinds.DATASET.equals(i.kind()) && rules.isTableDefinition(i.body()))) {
             String noted = layerCheck.apply(p, i);                                  // the model layer's checks, contract and security safeguard: refuses with its code
             if (!noted.isEmpty()) { audit.record(p.user(), "bi-model-may-see-all", i.id(), noted); }
-        } else if ("dataset".equals(i.kind()) && !i.body().isBlank()) {
-            com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser.Result r = com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser.parse(i.body());
-            if (!r.ok()) {
-                throw new DrishtiException(ErrorCode.DATASET_INVALID, "'" + i.title() + "' cannot be published: " + r.firstError() + " (check it on its dataset page)");
-            }
+        } else if (ItemKinds.DATASET.equals(i.kind()) && !i.body().isBlank()) {
+            rules.datasetError(i.body()).ifPresent(first -> {
+                throw new DrishtiException(ErrorCode.DATASET_INVALID, "'" + i.title() + "' cannot be published: " + first + " (check it on its dataset page)");
+            });
         }
         ItemHooks.current().checkOnPublish(i);                                      // a report or board that cannot be drawn or read is refused by the product (none without it)
-        if ("python".equals(i.kind()) && !i.body().isBlank() && pythonCheck != null) {
+        if (ItemKinds.PYTHON.equals(i.kind()) && !i.body().isBlank() && pythonCheck != null) {
             String why = pythonCheck.apply(i.body());
             if (!why.isEmpty()) {
                 throw new DrishtiException(ErrorCode.PYTHON_INVALID, "'" + i.title() + "' cannot be published: " + why + " (check it on its item page)");
@@ -1099,7 +1089,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         List<String> undrawn = undrawable(p, i, force, "published");
         // the expected values the item declares (docs/guides/rupaka/README.md › Reports: the YAML, the visuals and how they behave, section 14): a failing one stops a publish unless a bi-admin forces it
         List<String> failing = List.of();
-        var gate = "python".equals(i.kind()) ? pythonTestGate : gov.refuseFailingTests() && Set.of("report", "table", "dataset", "model").contains(i.kind()) ? testGate : null;
+        var gate = ItemKinds.PYTHON.equals(i.kind()) ? pythonTestGate : gov.refuseFailingTests() && kinds.is(i.kind(), ItemKinds.TESTED) ? testGate : null;
         if (gate != null && i.body().contains("tests:")) {
             failing = gate.apply(p, i);
             if (!failing.isEmpty()) {
@@ -1186,7 +1176,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
             to.add(x.endorsedBy());
         }
         to.remove(p.user());
-        notifier.tell(to, BiNotifier.CERTIFICATION, x.id(), "Certification of " + x.kind() + " '" + x.title() + "' was revoked: " + why, p.user());
+        notifier.tell(to, ItemNotifier.CERTIFICATION, x.id(), "Certification of " + x.kind() + " '" + x.title() + "' was revoked: " + why, p.user());
         warnings.add("Certification of '" + x.title() + "' was revoked: " + why + ". A steward certifies it again after checking it.");
     }
 
@@ -1338,7 +1328,7 @@ public final class ItemService implements com.ash.drishtiplatform.framework.serv
         long freshSince = q.containsKey("fresh") && !q.get("fresh").isBlank() ? Instant.now().minusSeconds(86_400L * Math.max(1, parse(q.get("fresh")))).toEpochMilli() : Long.MIN_VALUE;
         List<ItemStore.Item> hits = seen.stream()
                 .filter(i -> terms.stream().allMatch(t -> haystack(i, workspaceNames.get(i.workspace())).contains(t)))
-                .filter(i -> blank(q, "kind") || i.kind().equals(q.get("kind")) || "board".equals(q.get("kind")) && ItemHooks.current().isBoard(i.kind(), i.body()))   // a board: a report with board pages (R7)
+                .filter(i -> blank(q, "kind") || i.kind().equals(q.get("kind")) || ItemKinds.BOARD.equals(q.get("kind")) && ItemHooks.current().isBoard(i.kind(), i.body()))   // a board: a report with board pages (R7)
                 .filter(i -> blank(q, "workspace") || i.workspace().equals(q.get("workspace")))
                 .filter(i -> blank(q, "owner") || i.owner().equals(q.get("owner")))
                 .filter(i -> blank(q, "endorsement") || i.endorsement().equals(q.get("endorsement")))

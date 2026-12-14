@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.items;
 
+import com.ash.drishtiplatform.framework.server.analytics.items.ProductItemKinds;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.identity.items.ItemStore;
@@ -42,7 +43,7 @@ class ItemFolderWatchTest {
 
     private void check(String mode) throws Exception {
         Path reports = Files.createDirectories(dir.resolve("reports"));
-        try (ItemFolder folder = new ItemFolder(dir.toString(), Duration.ofMillis(100), mode)) {
+        try (ItemFolder folder = new ItemFolder(dir.toString(), Duration.ofMillis(100), mode).withKinds(ProductItemKinds.all())) {
             folder.start();
             assertThat(folder.items()).isEmpty();
             assertThat(folder.watchState()).isIn("WATCHING", "POLLING");
@@ -86,7 +87,7 @@ class ItemFolderWatchTest {
     @Test
     void offReadsOnTheNextRequestAfterTheRefreshInterval() throws Exception {
         Path reports = Files.createDirectories(dir.resolve("reports"));
-        ItemFolder folder = new ItemFolder(dir.toString(), Duration.ofMillis(100), "off");
+        ItemFolder folder = new ItemFolder(dir.toString(), Duration.ofMillis(100), "off").withKinds(ProductItemKinds.all());
         folder.start();
         assertThat(folder.watchState()).isEqualTo("OFF");
         Files.writeString(reports.resolve("a.report.yaml"), "title: A\n");
@@ -97,7 +98,7 @@ class ItemFolderWatchTest {
     void aFileThatNeverParsedHasNoItemButIsListed() throws Exception {
         Path reports = Files.createDirectories(dir.resolve("reports"));
         Files.writeString(reports.resolve("bad.report.yaml"), "- just\n- a list\n");
-        try (ItemFolder folder = new ItemFolder(dir.toString(), Duration.ofMillis(100), "poll")) {
+        try (ItemFolder folder = new ItemFolder(dir.toString(), Duration.ofMillis(100), "poll").withKinds(ProductItemKinds.all())) {
             folder.start();
             assertThat(folder.items()).isEmpty();
             assertThat(folder.problems()).singleElement().satisfies(p -> {

@@ -127,8 +127,9 @@ public final class RoleCatalog implements RoleNames, com.ash.drishtiplatform.fra
             }
             Set<String> choices = choices(prefix);
             if (!choices.contains(p.substring(prefix.length()))) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + p + "' names '" + p.substring(prefix.length()) + "', which is not a configured source root; the roots are "
-                        + (choices.isEmpty() ? "none (add one in Admin, Source roots)" : choices.toString()));
+                throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + p + "' names '" + p.substring(prefix.length()) + "', which is not a configured "
+                        + (prefix.equals("sources:declare:") ? "source root; the roots are " : prefix + "<name> name; they are ")
+                        + (choices.isEmpty() ? (prefix.equals("sources:declare:") ? "none (add one in Admin, Source roots)" : "none (no pack or engine declares functions)") : choices.toString()));
             }
         }
     }

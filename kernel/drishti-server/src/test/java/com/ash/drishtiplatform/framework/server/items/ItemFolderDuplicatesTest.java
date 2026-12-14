@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.items;
 
+import com.ash.drishtiplatform.framework.server.analytics.items.ProductItemKinds;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
@@ -44,7 +45,7 @@ class ItemFolderDuplicatesTest {
         write(tables.resolve("desk-a/other.model.yaml"), "model: other\ntitle: Once\n");
         write(bi.resolve("reports/desk-a/desk.report.yaml"), "title: Desk\npages: []\n");
         write(bi.resolve("reports/desk.report.yaml"), "title: Desk again\npages: []\n");
-        try (ItemFolder folder = new ItemFolder(bi.toString(), tables.toString(), Duration.ofMillis(100), "off")) {
+        try (ItemFolder folder = new ItemFolder(bi.toString(), tables.toString(), Duration.ofMillis(100), "off").withKinds(ProductItemKinds.all())) {
             folder.start();
             assertThat(folder.item("file:model:trades-basic")).isEmpty();                  // neither, never the last one read
             assertThat(folder.item("file:report:desk")).isEmpty();

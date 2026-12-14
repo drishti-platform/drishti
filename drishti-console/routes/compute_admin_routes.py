@@ -17,7 +17,8 @@ The page shows the switch, each pool (its workers on this node and on the other 
 recycles), the workers busy now, recent requests, the locked environments, and the approval requests for what connectors and pools
 require. It carries the administrator's decisions to the server as same-origin JSON: revoke an approval (approving and rejecting a request is done in the one Approvals queue; always with a reason; the
 server refuses the person who asked: four eyes), build a pool's approved environment, test a pool with the sample engine, cancel a
-running request. The server decides who may do what."""
+running request, and, for the functions packs declare (Functions table): switch a switched-off function on again and run a pack's package
+check again. The server decides who may do what."""
 from __future__ import annotations
 
 from urllib.parse import quote
@@ -60,8 +61,10 @@ async def page(request: Request):
         a["mine"] = a.get("requestedBy") == data.get("me")
     pending = [a for a in approvals if a.get("state") == "pending"]
     busy = [dict(w, pool=p.get("name")) for p in data.get("pools") or [] for w in p.get("workers") or [] if w.get("state") == "busy"]
+    functions = data.get("functions") or []
+    fn_packs = sorted({f.get("owner") for f in functions if f.get("source") == "python" and f.get("owner")})
     return render(request, "admin/compute.html", c=data, pools=data.get("pools") or [], approvals=approvals, pending=pending, busy=busy,
-                  recent=data.get("recent") or [], envs=data.get("environments") or [], status=status)
+                  recent=data.get("recent") or [], envs=data.get("environments") or [], status=status, functions=functions, fn_packs=fn_packs)
 
 
 @router.post("/api/requests/{rid}/{verb}")
@@ -91,5 +94,19 @@ async def pool_action(request: Request, pool: str, action: str):
 async def cancel(request: Request, rid: str):
     try:
         return await request.app.state.backend.admin("POST", f"/compute/running/{quote(rid)}/cancel", ident(request), {})
+    except BackendError as e:
+        return _problem(e)
+
+
+@router.post("/api/functions/{verb}")
+async def function_action(request: Request, verb: str):
+    """Switch a function on again (``clear``: body ``{ref, reason}``) or run a pack's package check again (``recheck``: ``{pack, reason}``)."""
+    if verb not in ("clear", "recheck"):
+        return JSONResponse({"code": "DRS-5001", "detail": "clear or recheck"}, status_code=404)
+    body = await json_body(request)
+    send = {"reason": body.get("reason") if isinstance(body.get("reason"), str) else ""}
+    send["ref" if verb == "clear" else "pack"] = body.get("ref" if verb == "clear" else "pack") if isinstance(body.get("ref" if verb == "clear" else "pack"), str) else ""
+    try:
+        return await request.app.state.backend.admin("POST", f"/compute/functions/{verb}", ident(request), send, timeout=120.0)
     except BackendError as e:
         return _problem(e)

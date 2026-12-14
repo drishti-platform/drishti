@@ -33,6 +33,8 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.ash.drishtiplatform.framework.compute.functions.FunctionsAdmin;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,14 +57,19 @@ public class ComputeController {
     /** A decision's body: why. */
     public record Decision(String reason) {}
 
+    /** A function decision's body: the function (or, for a package check, the pack) and why. The reference travels here because it holds {@code /} and {@code @}. */
+    public record FunctionDecision(String ref, String pack, String reason) {}
+
     private final ComputeService compute;
     private final Entitlements entitlements;
     private final AuditLog audit;
+    private final ObjectProvider<FunctionsAdmin> functions;
 
-    public ComputeController(ComputeService compute, Entitlements entitlements, AuditLog audit) {
+    public ComputeController(ComputeService compute, Entitlements entitlements, AuditLog audit, ObjectProvider<FunctionsAdmin> functions) {
         this.compute = compute;
         this.entitlements = entitlements;
         this.audit = audit;
+        this.functions = functions;
     }
 
     /** Administrators, and when {@code compute.approval.roles} names roles, only administrators holding one of them, may decide. */
@@ -91,7 +98,44 @@ public class ComputeController {
         Map<String, Object> m = compute.overview();
         m.put("approvalRoles", compute.settings().approvalRoles());
         m.put("me", p.user());
+        FunctionsAdmin fa = functions.getIfAvailable();
+        m.put("functions", fa == null ? List.of() : fa.rows());
         return m;
+    }
+
+    /** Switches a function that was switched off on again (the reason is audited); the row of the function answers. */
+    @PostMapping("/admin/compute/functions/clear")
+    public Map<String, Object> clearFunction(@RequestBody FunctionDecision body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        entitlements.requireAdmin(p);
+        String reason = reason(body);
+        FunctionsAdmin fa = functions.getIfAvailable();
+        String ref = body.ref() == null ? "" : body.ref();
+        if (fa == null || !fa.clear(ref)) {
+            throw new DrishtiException(ErrorCode.COMPUTE_NOT_FOUND, ref + " is not switched off");
+        }
+        audit.record(p.user(), "function-clear", ref, reason);
+        return fa.row(ref);
+    }
+
+    /** Runs a pack's package check again and registers its functions anew; the pack's rows answer. */
+    @PostMapping("/admin/compute/functions/recheck")
+    public Map<String, Object> recheckFunctions(@RequestBody FunctionDecision body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        entitlements.requireAdmin(p);
+        String reason = reason(body);
+        FunctionsAdmin fa = functions.getIfAvailable();
+        String pack = body.pack() == null ? "" : body.pack();
+        if (fa == null || !fa.recheck(pack)) {
+            throw new DrishtiException(ErrorCode.COMPUTE_NOT_FOUND, pack + " has no functions");
+        }
+        audit.record(p.user(), "function-recheck", pack, reason);
+        return Map.of("pack", pack, "functions", fa.rows().stream().filter(r -> pack.equals(r.get("owner"))).toList());
+    }
+
+    private static String reason(FunctionDecision body) {
+        if (body == null || body.reason() == null || body.reason().isBlank()) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "a reason is required");
+        }
+        return body.reason().strip();
     }
 
     @PostMapping("/admin/compute/requests/{id}/revoke")

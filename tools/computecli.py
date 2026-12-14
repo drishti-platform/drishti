@@ -14,7 +14,8 @@
 
 """`drishti.py compute ...`: reactive connectors from the command line (docs/connectors/types/reactive/README.md, "The HTTP API"), for the
 caller's token: ask for a computed kind (run), cancel a request, send an event to the triggers (event, administrators), list the caller's
-what-if sandboxes, and Admin's view of the reactive connectors (reactive). Exit codes: 0, 1 (refused, failed, or the server said no),
+what-if sandboxes, Admin's view of the reactive connectors (reactive), and the functions packs declare (functions: list, switch on again, check
+packages again; administrators). Exit codes: 0, 1 (refused, failed, or the server said no),
 2 (usage)."""
 from __future__ import annotations
 
@@ -24,7 +25,10 @@ EPILOG = ("examples:\n  drishti.py compute run path-sum-java path-sum-java BOOK-
           "  drishti.py compute run path-sum-python path-sum BOOK-RATES --wait 10000 --json\n"
           "  drishti.py compute cancel req-mvnbo42x-554223c23f7e\n"
           "  drishti.py compute event write-back chg-77 --kind path-strip --entity STRIP-FX-001 --payload BOOK_ID=BOOK-FX --watermark L3=12\n"
-          "  drishti.py compute sandboxes\n  drishti.py compute reactive")
+          "  drishti.py compute sandboxes\n  drishti.py compute reactive\n"
+          "  drishti.py compute functions\n"
+          "  drishti.py compute functions clear 'compute-demo/path-sum@1' --reason 'the wheel was fixed'\n"
+          "  drishti.py compute functions check compute-demo --reason 'wheels added'")
 
 
 def pairs(items, what: str, err) -> dict:
@@ -57,8 +61,20 @@ def render_answer(res: dict, say) -> int:
     return 0 if res.get("state") in ("ready", "computing", "stale") else 1
 
 
+def render_functions(rows: list, say) -> None:
+    """The functions of the catalogue as a table: reference, state, calls, failures, p95 and the reason a function is off."""
+    if not rows:
+        say("No functions are declared.")
+        return
+    width = max(len(r.get("ref", "")) for r in rows)
+    say(f"{'FUNCTION':<{width}}  {'STATE':<9} {'CALLS':>8} {'FAILED':>7} {'P95 MS':>7}  REASON")
+    for r in rows:
+        say(f"{r.get('ref', ''):<{width}}  {str(r.get('state', '')).lower():<9} {r.get('calls', 0):>8} {r.get('failures', 0):>7} {r.get('p95', 0):>7}  "
+            f"{r.get('reason') or ''}")
+
+
 def register(groups, srv, ctx: dict) -> None:
-    """Adds ``compute run|cancel|event|sandboxes|reactive``."""
+    """Adds ``compute run|cancel|event|sandboxes|reactive|functions``."""
     import argparse
 
     Api, CliError, say_json = ctx["Api"], ctx["CliError"], ctx["say_json"]
@@ -88,6 +104,19 @@ def register(groups, srv, ctx: dict) -> None:
         if a.compute_cmd == "sandboxes":
             say_json(api.json("GET", "/api/v1/compute/sandboxes"))
             return 0
+        if a.compute_cmd == "functions":
+            if a.fn_cmd == "clear":
+                say_json(api.json("POST", "/api/v1/admin/compute/functions/clear", {"ref": a.ref, "reason": a.reason}))
+                return 0
+            if a.fn_cmd == "check":
+                say_json(api.json("POST", "/api/v1/admin/compute/functions/recheck", {"pack": a.pack, "reason": a.reason}))
+                return 0
+            rows = api.json("GET", "/api/v1/admin/compute").get("functions") or []
+            if a.json:
+                say_json(rows)
+            else:
+                render_functions(rows, print)
+            return 0
         say_json(api.json("GET", "/api/v1/admin/compute/reactive"))
         return 0
 
@@ -113,4 +142,13 @@ def register(groups, srv, ctx: dict) -> None:
     e.add_argument("--watermark", action="append", metavar="LANE=SEQ")
     sub.add_parser("sandboxes", help="your private what-if sandboxes", parents=[srv])
     sub.add_parser("reactive", help="Admin's view of the reactive connectors (administrators)", parents=[srv])
+    fn = sub.add_parser("functions", help="the functions packs declare: list them, switch one on again, check a pack's packages again (administrators)",
+                        parents=[srv])
+    fsub = fn.add_subparsers(dest="fn_cmd")
+    fc = fsub.add_parser("clear", help="switch a function that was switched off on again", parents=[srv])
+    fc.add_argument("ref", help="the function's reference, for example 'compute-demo/path-sum@1'")
+    fc.add_argument("--reason", required=True, help="why (recorded in the audit log)")
+    fk = fsub.add_parser("check", help="run a pack's package check again", parents=[srv])
+    fk.add_argument("pack")
+    fk.add_argument("--reason", required=True, help="why (recorded in the audit log)")
     p.set_defaults(func=cmd, cmd=None)

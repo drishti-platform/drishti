@@ -58,6 +58,27 @@
     {% else %}<tr data-none><td colspan="8" class="text-muted-d">No pool is configured. Pools are set in <span class="mono">config/compute/compute.yaml</span> (<span class="mono">compute.pools</span>).</td></tr>{% endfor %}</tbody>
   </table></div>
 
+  <h2 class="cmp-h">Functions</h2>
+  <p class="text-muted-d">The functions packs declare (Python), and the engines' own, as callers see them under one reference. A function that crashed its worker, passed its
+    limits or ran out of time three calls in a row is switched off until an administrator switches it on again or the server restarts.</p>
+  {% if fn_packs %}<div class="cmp-fn-check">{{ admin_form('functions_check', packs=fn_packs) }}
+    <button type="button" class="fk" data-fn-recheck>Check packages again</button></div>{% endif %}
+  <div class="tbl-wrap"><table class="tbl adm-tbl" data-functions>
+    <caption class="visually-hidden">Functions of the catalogue with their state and counters</caption>
+    <thead><tr><th scope="col">Function</th><th scope="col">Source</th><th scope="col">Pool</th><th scope="col">State</th><th scope="col">Calls</th>
+      <th scope="col">Failures</th><th scope="col">p95 (ms)</th><th scope="col">Last error</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for f in functions %}
+      <tr data-function="{{ f.ref }}"{% if f.switchedOff %} data-switched-off{% endif %}>
+        <th scope="row" class="cmp-name mono">{{ f.ref }}</th>
+        <td>{{ f.source }}</td><td class="mono">{{ f.pool or '' }}</td>
+        <td>{% if f.state == 'AVAILABLE' %}<span class="st st-ok">on</span>{% else %}<span class="st st-bad">off</span><div class="cmp-why">{{ f.reason }}</div>{% endif %}</td>
+        <td class="mono">{{ '{:,}'.format(f.calls or 0) }}{% if f.retries %}<div class="text-muted-d">{{ f.retries }} retried</div>{% endif %}</td>
+        <td class="mono">{{ f.failures or 0 }}</td><td class="mono">{{ f.p95 or 0 }}</td>
+        <td>{% if f.lastError %}<span class="mono">{{ f.lastError }}</span><div class="text-muted-d">{{ when_local(f.lastErrorAt) if f.lastErrorAt else '' }}</div>{% else %}<span class="text-muted-d">&ndash;</span>{% endif %}</td>
+        <td class="adm-actions">{% if f.switchedOff %}<button type="button" class="fk" data-fn-clear="{{ f.ref }}">Switch on again</button>{% endif %}</td></tr>
+    {% else %}<tr data-none><td colspan="9" class="text-muted-d">No functions are declared.</td></tr>{% endfor %}</tbody>
+  </table></div>
+
   <h2 class="cmp-h">Busy now</h2>
   <div class="tbl-wrap"><table class="tbl adm-tbl" data-busy>
     <caption class="visually-hidden">Requests running on this node's workers</caption>

@@ -20,8 +20,16 @@ import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
 import java.time.Instant;
 import java.util.Map;
 
-/** One call of the catalogue as its sources see it: the inputs as tables, the parameters as JSON values, the person, the latest end (null: the function's own). */
-public record FunctionCall(String ref, Map<String, ArrowTable> inputs, Map<String, Object> params, ComputeRequest.Viewer viewer, Instant deadline) {
+/**
+ * One call of the catalogue as its sources see it: the inputs as tables, the parameters as JSON values, the person, the latest end (null: the
+ * function's own), and where a source reports that it ran the call once more ({@code retried}, null: nobody listens).
+ */
+public record FunctionCall(String ref, Map<String, ArrowTable> inputs, Map<String, Object> params, ComputeRequest.Viewer viewer, Instant deadline,
+        java.util.function.IntConsumer retried) {
+
+    public FunctionCall(String ref, Map<String, ArrowTable> inputs, Map<String, Object> params, ComputeRequest.Viewer viewer, Instant deadline) {
+        this(ref, inputs, params, viewer, deadline, null);
+    }
 
     public FunctionCall {
         inputs = inputs == null ? Map.of() : Map.copyOf(inputs);

@@ -31,4 +31,14 @@ public interface FunctionSource {
 
     /** Runs the call; the catalogue has resolved the reference, found it available and let the caller through. */
     FunctionResult call(FunctionCall c) throws EngineException;
+
+    /** Switches a function this source switched off on again; true when it was. Default: a source never switches a function off. */
+    default boolean clear(String ref) {
+        return false;
+    }
+
+    /** The pool the function runs in, for Admin; null when the source has no pools. */
+    default String pool(String ref) {
+        return null;
+    }
 }

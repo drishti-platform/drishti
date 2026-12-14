@@ -2483,6 +2483,17 @@ same is `GET /api/v1/admin/compute`; decisions `POST /api/v1/approvals/compute/{
 `win_amd64` wheels. Measured on a 24-core workstation: about 3,000 trivial requests a second whatever the worker count (the supervisor's own cost);
 real engines grow with the workers ([BENCHMARK.md](../admin/BENCHMARK.md)).
 
+**Functions.** The same page has a **Functions** table: every function of the one catalogue (the Python functions packs declare, and the engines' own) with its
+pool, its state (on, or off with the words why), calls, failures, p95 and last error. Two rules run on the Python ones. A **pure** function whose worker
+crashed is run once more in the same call (the table counts it under *retried*); a function that is not pure never is. A function whose worker crashed,
+passed its limits or ran out of time **three calls in a row** is switched off, with its reason, until an administrator switches it on again or the server
+restarts; its own errors (a refused input, a wrong column type) never count. To act: **Switch on again** on its row, or `python tools/drishti.py compute
+functions clear '<ref>' --reason '<why>'`; after installing a missing library, **Check packages again** for the pack, or `compute functions check <pack>
+--reason '<why>'`. `python tools/drishti.py compute functions [--json]` lists the table. Both actions are audited (`function-clear`, `function-recheck`) with
+the reason. Health carries the figure `functions`: one row per pack (UP, or DEGRADED with one reason per function that is off) and the derived `fn-*` pools;
+the overall status is DEGRADED while compute is on and a function of a pack is off. With compute off every row is UP: that is not a fault. A function's own
+log lines go to the server's log under the logger `drishti.fn.<pack>`, so a level can be set per pack.
+
 A **reactive connector** (plugin `reactive`, [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)) computes its kinds when asked, as the
 person asking, sending a Python engine's work to `engine.pool` (`engine.split` spreads one request over every worker). A Java engine runs in the
 server: Drishti's own always, any other only with `compute.in-process-java: true` after review. `GET /api/v1/admin/compute/reactive` (`drishti.py

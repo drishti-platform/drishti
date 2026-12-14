@@ -1560,7 +1560,7 @@ drishti.py data drop NAME [--shared] [--json]                       delete the d
 
 ### `data load`: the demo data, at three sizes
 
-`data load --store <store>` builds the **demo data of the installed modules** in that store (`tools/storeload.py`): each installed pack's own samples as a history of business days, and the rows of any module that brings its own generator (`<module>/data/demo/rows.py --out DIR --days N [--trades N]`, which writes `*.tar` files of `<table>/<YYYY-MM-DD>/` folders). `--trades N` is served by such a module alone; with none installed it is refused in words. Stores: `delta`,
+`data load --store <store>` builds the **demo data of the installed modules** in that store (`tools/storeload.py`): each installed pack's own samples as a history of business days, and the rows of any module that brings its own generator (`<module>/data/demo/rows.py --out DIR --days N --as-of DATE [--trades N]`, run with `DRISHTI_FRAMEWORK` set to this framework's folder, which writes `*.tar` files of `<table>/<YYYY-MM-DD>/` folders ending on the business day `--as-of`). `--trades N` is served by such a module alone; with none installed it is refused in words. Stores: `delta`,
 `files`, `postgres`, `duckdb`, `iceberg`, `mongodb`, `redis`, `aerospike`, `cassandra`. A relative root or database means what it means
 where you type the command. Each store's own options are in [section 15](#15-store-loaders-data-load); an option the store does not
 take is refused (exit 2).

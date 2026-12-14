@@ -64,7 +64,8 @@ def test_a_module_brings_its_own_generator_and_trades_need_one(tmp_path):
     (mod / "data" / "demo").mkdir(parents=True)
     (mod / "data" / "demo" / "rows.py").write_text(
         "import argparse, io, pathlib, tarfile\n"
-        "ap = argparse.ArgumentParser(); ap.add_argument('--out'); ap.add_argument('--days'); ap.add_argument('--trades', default='0'); a = ap.parse_args()\n"
+        "ap = argparse.ArgumentParser(); ap.add_argument('--out'); ap.add_argument('--days'); ap.add_argument('--as-of'); ap.add_argument('--trades', default='0'); a = ap.parse_args()\n"
+        "import os; assert os.path.isfile(os.path.join(os.environ['DRISHTI_FRAMEWORK'], 'tools', 'samplegen', 'demo_rows.py')) and a.as_of == '2026-09-30'\n"
         "row = ('{\"domain\":\"d\",\"kind\":\"deal\",\"table\":\"deal\",\"id\":\"1\",\"date\":\"2026-09-30\",\"doc\":\"{}\"}\\n').encode()\n"
         "with tarfile.open(pathlib.Path(a.out) / 'deals.tar', 'w') as t:\n"
         "    i = tarfile.TarInfo('deal/2026-09-30/rows.jsonl'); i.size = len(row); t.addfile(i, io.BytesIO(row))\n", encoding="utf-8")

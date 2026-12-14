@@ -187,7 +187,7 @@ public final class JdbcSourcePlugin implements SourcePlugin {
             throw new com.ash.drishtiplatform.api.PluginNotConfigured("jdbc needs settings.url");
         }
         if (!ctx.setting(RETIRED_TABLE_MODE, "").isBlank()) {
-            throw new IllegalArgumentException("jdbc: the table mode (settings.table) is gone: a PostgreSQL table of entities is a Drishti Lake table now; load it with the "
+            throw new IllegalArgumentException("jdbc: the table mode (settings.table) is gone: a PostgreSQL table of entities is a lake table now; load it with the "
                     + "Lake loader (target.format: postgres) and read it with plugin: postgres and lake: <name> (config/lakes.examples/postgres, "
                     + "plugins/drishti-plugin-jdbc/README.md); this connector keeps your own SQL (query.<kind>)");
         }

@@ -306,7 +306,7 @@ public class DeltaSourcePlugin implements SourcePlugin {
         // local disk, object storage or memory, read through Drishti Lake: the rest of the connector does not know which
         String root = ctx.setting("root", "");                 // from the lake file (ConnectorLake): nothing here guesses a folder
         if (root.isBlank()) {
-            throw new IllegalArgumentException("connector " + sourceName + " names no lake: give it lake: <name> (config/lakes/<name>.yaml says where its tables are)");
+            throw new com.ash.drishtiplatform.api.PluginNotConfigured("connector " + sourceName + " names no lake: give it lake: <name> (config/lakes/<name>.yaml says where its tables are)");
         }
         this.lakeName = ctx.setting("lake-name", "");
         this.domain = ctx.setting("domain", "");

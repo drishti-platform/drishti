@@ -41,7 +41,7 @@ class FunctionCatalogueTest {
         return new FunctionInfo(ref, ref.substring(0, ref.indexOf('/')), "t", "d", Map.of(), Map.of(), null, "table", false, true, state, reason);
     }
 
-    private static final class Fake implements FunctionSource {
+    private static class Fake implements FunctionSource {
         final String kind;
         final List<FunctionInfo> infos;
 
@@ -61,7 +61,7 @@ class FunctionCatalogueTest {
         }
 
         @Override
-        public FunctionResult call(FunctionCall c) {
+        public FunctionResult call(FunctionCall c) throws EngineException {
             return FunctionResult.ofValue(c.params().get("echo"));
         }
     }
@@ -166,6 +166,8 @@ class FunctionCatalogueTest {
         assertThat(g.audit.stream().filter(s -> s.startsWith("a ") && s.contains(" ok")).count()).isEqualTo(200);
         assertThat(g.audit.stream().filter(s -> s.equals("b p/f@1 refused ENG-3008")).count()).isEqualTo(200);
         assertThat(g.audit).hasSize(400);
+        assertThat(c.stats().row("p/f@1").calls()).isEqualTo(400);
+        assertThat(c.stats().row("p/f@1").failures()).isZero();
     }
 
     @Test
@@ -177,5 +179,44 @@ class FunctionCatalogueTest {
         var req = com.ash.drishtiplatform.api.engine.Request.class;
         assertThat(req).isNotNull();
         assertThatThrownBy(() -> fns.function("p/f@1").call()).extracting(e -> ((EngineException) e).code()).isEqualTo("ENG-3008");
+    }
+
+    @Test
+    void theOutcomeWordsAndTheCountersAgreeWithTheAuditOneForOne() throws Exception {
+        Gate g = new Gate();
+        FunctionCatalogue c = new FunctionCatalogue(g);
+        c.add(new Fake("python", info("p/f@1", FunctionInfo.State.AVAILABLE, null)) {
+            @Override
+            public FunctionResult call(FunctionCall call) throws EngineException {
+                Object echo = call.params().get("echo");
+                if ("retry-ok".equals(echo)) {
+                    call.retried().accept(1);
+                    return FunctionResult.ofValue(1);
+                }
+                if ("retry-fail".equals(echo)) {
+                    call.retried().accept(1);
+                    throw new EngineException("ENG-7001", EngineException.Kind.UNAVAILABLE, "the worker died");
+                }
+                if ("fail".equals(echo)) {
+                    throw new EngineException("ENG-7001", EngineException.Kind.UNAVAILABLE, "the worker died");
+                }
+                return super.call(call);
+            }
+        });
+        c.call(call("p/f@1", "a", 1)).close();
+        c.call(call("p/f@1", "a", "retry-ok")).close();
+        for (String what : new String[] {"retry-fail", "fail"}) {
+            assertThatThrownBy(() -> c.call(call("p/f@1", "a", what))).isInstanceOf(EngineException.class);
+        }
+        assertThatThrownBy(() -> c.call(call("p/f@1", "b", 1))).isInstanceOf(EngineException.class);
+        assertThat(g.audit).hasSize(5);
+        assertThat(g.audit.get(1)).contains("ok retried");
+        assertThat(g.audit.get(2)).endsWith("failed ENG-7001 retried");
+        assertThat(g.audit.get(3)).endsWith("failed ENG-7001");
+        FunctionStats.Row r = c.stats().row("p/f@1");
+        assertThat(r.calls()).isEqualTo(5);
+        assertThat(r.failures()).isEqualTo(2);
+        assertThat(r.retries()).isEqualTo(2);
+        assertThat(r.lastError()).isEqualTo("failed ENG-7001");
     }
 }

@@ -431,7 +431,14 @@ def placement_plan(*, placement: str = "", **_) -> Markup:
                   attrs={"data-placement-fields": ""}, label="The placement", **ALONE)
 
 
+def functions_check(*, packs=(), **_) -> Markup:
+    """Admin → Compute, Functions: the pack whose packages are checked again (the page's script reads the field and asks for the reason)."""
+    props = {"pack": K.select("Check packages again for", "pack", [(n, n) for n in packs])}
+    return K.host(K.schema(props), {"pack": next(iter(packs), "")}, attrs={"data-fn-recheck-pack": ""}, label="The pack", **ALONE)
+
+
 BUILDERS: dict[str, Callable[..., Markup]] = {
+    "functions_check": functions_check,
     "bindings_bind": bindings_bind,
     "placement_plan": placement_plan,
     "connector_head": connector_head,

@@ -31,6 +31,14 @@ OVERVIEW = {
                 "worker": "drishti-main/risk#1"}],
     "environments": [{"id": "f9dc94904d9d8554", "built": True, "python": "3.12", "platform": "linux-amd64", "packages": ["numpy==2.1.3"],
                       "builtAt": "2026-10-24T10:00:00Z", "builtBy": "admin2", "bytes": 52428800}],
+    "functions": [
+        {"ref": "compute-demo/path-sum@1", "owner": "compute-demo", "source": "python", "version": "1", "pool": "fn-compute-demo-functions", "state": "AVAILABLE",
+         "reason": None, "pure": True, "mergeable": False, "result": "table", "calls": 1234, "failures": 1, "retries": 2, "p50": 3, "p95": 9,
+         "lastError": "failed ENG-7001", "lastErrorAt": "2026-12-14T10:00:00Z", "lastCallAt": "2026-12-14T10:05:00Z", "switchedOff": False},
+        {"ref": "compute-demo/hog@1", "owner": "compute-demo", "source": "python", "version": "1", "pool": "fn-compute-demo-functions", "state": "OFF",
+         "reason": "switched off after 3 failures in a row (last: limit x)", "pure": False, "mergeable": False, "result": "table", "calls": 3, "failures": 3,
+         "retries": 0, "p50": 0, "p95": 0, "lastError": "failed PYT-2072", "lastErrorAt": "2026-12-14T10:00:00Z", "lastCallAt": None, "switchedOff": True},
+    ],
     "approvals": [
         {"id": "cr-1", "subject": "connector:var-engine", "state": "pending", "requestedBy": "dev1", "requestedAt": "2026-10-24T09:00:00Z",
          "items": [{"kind": "python", "name": "numpy", "version": "2.1.3", "hash": "a" * 64, "source": "shipped", "nativeCode": True},
@@ -56,6 +64,8 @@ def with_compute(backend, monkeypatch, calls, fail=None):
             return {"ok": True, "worker": "drishti-main/risk#2", "rows": [], "queuedMs": 0, "runMs": 6, "totalMs": 9}
         if path.endswith("/build"):
             return {"id": "f9dc94904d9d8554", "reused": False, "log": []}
+        if "/functions/" in path:
+            return {"ok": True}
         return {"id": path.split("/")[3], "state": "approved"}
     monkeypatch.setattr(backend, "admin", admin)
 
@@ -75,6 +85,41 @@ def test_the_page_shows_pools_workers_queues_approvals_and_environments(client, 
     assert "data-decide" not in mine and "you asked" in mine                     # four eyes: no buttons on one's own request
     approved = page.split('data-request="cr-3"')[1].split('data-envs')[0]
     assert 'data-decide="revoke"' in approved
+
+
+def test_the_functions_table_lists_each_function_and_offers_the_button_only_for_a_switched_off_one(client, backend, monkeypatch):
+    with_compute(backend, monkeypatch, [])
+    page = client.get("/admin/compute").text
+    assert "<h2 class=\"cmp-h\">Functions</h2>" in page and "data-functions" in page
+    on = page.split('data-function="compute-demo/path-sum@1"')[1].split("data-function=")[0]
+    assert "1,234" in on and "2 retried" in on and "failed ENG-7001" in on and "fn-compute-demo-functions" in on and "data-fn-clear" not in on
+    off = page.split('data-function="compute-demo/hog@1"')[1].split("</table>")[0]
+    assert "switched off after 3 failures in a row" in off and 'data-fn-clear="compute-demo/hog@1"' in off
+    assert "data-fn-recheck" in page and "data-fn-recheck-pack" in page and "compute-demo" in page.split("data-fn-recheck-pack")[1]
+
+
+def test_no_functions_says_so(client, backend, monkeypatch):
+    async def admin(method, path, ident, body=None, timeout=None, **params):
+        return {**OVERVIEW, "functions": []} if path == "/compute" else {}
+    monkeypatch.setattr(backend, "admin", admin)
+    page = client.get("/admin/compute").text
+    assert "No functions are declared." in page and "data-fn-recheck" not in page
+
+
+def test_function_actions_forward_the_body_and_refuse_another_verb(client, backend, monkeypatch):
+    calls = []
+    with_compute(backend, monkeypatch, calls)
+    assert client.post("/admin/compute/api/functions/clear", json={"ref": "compute-demo/hog@1", "reason": "fixed"}).status_code == 200
+    assert ("POST", "/compute/functions/clear", {"reason": "fixed", "ref": "compute-demo/hog@1"}) in calls
+    assert client.post("/admin/compute/api/functions/recheck", json={"pack": "compute-demo", "reason": "wheels added"}).status_code == 200
+    assert ("POST", "/compute/functions/recheck", {"reason": "wheels added", "pack": "compute-demo"}) in calls
+    assert client.post("/admin/compute/api/functions/delete", json={}).status_code == 404
+
+
+def test_a_function_refusal_comes_back_with_its_code(client, backend, monkeypatch):
+    with_compute(backend, monkeypatch, [], fail=("/functions/clear", 404, "DRS-9206", "compute-demo/path-sum@1 is not switched off"))
+    r = client.post("/admin/compute/api/functions/clear", json={"ref": "compute-demo/path-sum@1", "reason": "x"})
+    assert r.status_code == 404 and r.json()["code"] == "DRS-9206"
 
 
 def test_compute_off_says_so(client, backend, monkeypatch):

@@ -67,6 +67,12 @@ public final class PythonFunctions implements FunctionSource {
     private volatile FunctionCatalogue catalogue;
     private final Map<String, Entry> entries = new ConcurrentHashMap<>();
     private final Map<String, Set<String>> poolsOfPack = new ConcurrentHashMap<>();
+    private final Map<String, Registration> registrations = new ConcurrentHashMap<>();
+    private final RunRules rules = new RunRules();
+
+    /** What a pack was registered with, kept so the package check can be run again ({@link #recheck}). */
+    private record Registration(Path packDir, Path pythonDir, PackFunctions fns) {
+    }
 
     public PythonFunctions(ComputeService compute, Path work) {
         this.compute = compute;
@@ -89,6 +95,7 @@ public final class PythonFunctions implements FunctionSource {
         if (fns.functions().isEmpty()) {
             return;
         }
+        registrations.put(pack, new Registration(packDir, pythonDir, fns));
         boolean on = compute.enabled();
         Map<String, String> packageWords = new LinkedHashMap<>();
         Path manifest = null;
@@ -147,8 +154,30 @@ public final class PythonFunctions implements FunctionSource {
         poolsOfPack.put(pack, pools);
     }
 
+    /** Runs the package check again for a pack and registers its functions anew; false when the pack has none registered. */
+    public synchronized boolean recheck(String pack) {
+        Registration r = registrations.get(pack);
+        if (r == null) {
+            return false;
+        }
+        register(pack, r.packDir(), r.pythonDir(), r.fns());
+        return true;
+    }
+
+    @Override
+    public boolean clear(String ref) {
+        return rules.clear(ref);
+    }
+
+    @Override
+    public String pool(String ref) {
+        Entry e = entries.get(ref);
+        return e == null ? null : e.poolName();
+    }
+
     /** Withdraws a pack's functions and their pools. */
     public synchronized void unregister(String pack) {
+        registrations.remove(pack);
         entries.values().removeIf(e -> e.pack().equals(pack));
         Set<String> pools = poolsOfPack.remove(pack);
         if (pools != null) {
@@ -170,8 +199,9 @@ public final class PythonFunctions implements FunctionSource {
             f.inputs().forEach((n, in) -> inputs.put(n, schema(n, in.columns())));
             Map<String, String> params = new LinkedHashMap<>();
             f.params().forEach((n, p) -> params.put(n, p.type()));
+            String off = e.off() != null ? e.off() : rules.off(e.ref()).orElse(null);        // a manifest or package reason comes first
             out.add(new FunctionInfo(e.ref(), e.pack(), f.title(), f.title(), inputs, params, schema("result", f.output()), "table", f.mergeable(), f.pure(),
-                    e.off() == null ? FunctionInfo.State.AVAILABLE : FunctionInfo.State.OFF, e.off()));
+                    off == null ? FunctionInfo.State.AVAILABLE : FunctionInfo.State.OFF, off));
         }
         out.sort(java.util.Comparator.comparing(FunctionInfo::ref));
         return out;
@@ -201,6 +231,9 @@ public final class PythonFunctions implements FunctionSource {
             throw new EngineException("ENG-3006", Kind.REFUSED, c.ref() + " is not in the function catalogue");
         }
         PackFunctions.Function f = e.fn();
+        if (e.off() == null && rules.off(e.ref()).isPresent()) {
+            throw new EngineException("ENG-3006", Kind.REFUSED, e.ref() + " is off: " + rules.off(e.ref()).get());
+        }
         Map<String, Object> args = typed(f, c.params());
         for (String name : f.inputs().keySet()) {
             if (!c.inputs().containsKey(name)) {
@@ -228,15 +261,26 @@ public final class PythonFunctions implements FunctionSource {
         if (cat != null) {
             b.hostCalls(scratch -> new HostCalls(cat, c.viewer(), scratch));
         }
-        try {
-            ComputeResult r = compute.run(b.build());
-            ArrowTable t = r.tables().get("result");
-            if (t == null) {
-                throw new EngineException("ENG-9000", Kind.FAILED, c.ref() + " answered no table");
+        for (int attempt = 0;; attempt++) {
+            try {
+                ComputeResult r = compute.run(b.build());
+                rules.answered(e.ref());
+                ArrowTable t = r.tables().get("result");
+                if (t == null) {
+                    throw new EngineException("ENG-9000", Kind.FAILED, c.ref() + " answered no table");
+                }
+                return FunctionResult.ofTables(Map.of("result", EngineTables.of(t)));
+            } catch (ComputeException x) {
+                rules.failed(e.ref(), x.code(), String.valueOf(x.getMessage()), Instant.now());
+                if (attempt == 0 && rules.retry(f.pure(), x.code(), false) && rules.off(e.ref()).isEmpty()) {
+                    LOG.warn("functions: {} ended {} ({}); it is pure, so it runs once more", e.ref(), x.code().label(), x.getMessage());
+                    if (c.retried() != null) {
+                        c.retried().accept(1);
+                    }
+                    continue;
+                }
+                throw map(x);
             }
-            return FunctionResult.ofTables(Map.of("result", EngineTables.of(t)));
-        } catch (ComputeException x) {
-            throw map(x);
         }
     }
 

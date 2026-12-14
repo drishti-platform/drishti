@@ -43,6 +43,7 @@ public final class FunctionCatalogue implements Functions {
 
     private final List<FunctionSource> sources = new CopyOnWriteArrayList<>();
     private final FunctionGate gate;
+    private final FunctionStats stats = new FunctionStats();
 
     public FunctionCatalogue(FunctionGate gate) {
         this.gate = gate;
@@ -141,22 +142,60 @@ public final class FunctionCatalogue implements Functions {
             String who = c.viewer() == null ? "nobody" : c.viewer().user();
             if (c.viewer() != null) {
                 gate.audit(c.viewer(), c.ref(), "refused ENG-3008", 0);
+                stats.record(c.ref(), "refused ENG-3008", 0, Instant.now());
             }
             throw new EngineException("ENG-3008", Kind.REFUSED, who + " may not call " + c.ref());
         }
         long start = System.nanoTime();
+        int[] retried = new int[1];
+        FunctionCall run = new FunctionCall(c.ref(), c.inputs(), c.params(), c.viewer(), c.deadline(), n -> {
+            retried[0] += n;
+            if (c.retried() != null) {
+                c.retried().accept(n);
+            }
+        });
+        String again = "";
         try {
-            FunctionResult out = r.source.call(c);
-            gate.audit(c.viewer(), c.ref(), "ok", (System.nanoTime() - start) / 1_000_000);
+            FunctionResult out = r.source.call(run);
+            again = retried[0] > 0 ? " retried" : "";
+            done(c, "ok" + again, start);
             return out;
         } catch (EngineException e) {
+            again = retried[0] > 0 ? " retried" : "";
             boolean refused = e.kind() == Kind.REFUSED || e.kind() == Kind.NOT_PERMITTED;
-            gate.audit(c.viewer(), c.ref(), (refused ? "refused " : "failed ") + e.code(), (System.nanoTime() - start) / 1_000_000);
+            done(c, (refused ? "refused " : "failed ") + e.code() + again, start);
             throw e;
         } catch (RuntimeException e) {
-            gate.audit(c.viewer(), c.ref(), "failed ENG-9000", (System.nanoTime() - start) / 1_000_000);
+            again = retried[0] > 0 ? " retried" : "";
+            done(c, "failed ENG-9000" + again, start);
             throw e;
         }
+    }
+
+    /** One audit line and the counters, the same words. */
+    private void done(FunctionCall c, String outcome, long startNanos) {
+        long ms = (System.nanoTime() - startNanos) / 1_000_000;
+        gate.audit(c.viewer(), c.ref(), outcome, ms);
+        stats.record(c.ref(), outcome, ms, Instant.now());
+    }
+
+    /** What the catalogue counts per function, for every source. */
+    public FunctionStats stats() {
+        return stats;
+    }
+
+    /** Switches a function a source switched off on again; true when one did. */
+    public boolean clear(String ref) {
+        boolean any = false;
+        for (FunctionSource s : sources) {
+            any |= s.clear(ref);
+        }
+        return any;
+    }
+
+    /** The pool the function runs in, as its source names it (Admin only). */
+    public Optional<String> poolOf(String ref) {
+        return resolve(ref).map(r -> r.source.pool(ref));
     }
 
     private final class Builder implements Call {

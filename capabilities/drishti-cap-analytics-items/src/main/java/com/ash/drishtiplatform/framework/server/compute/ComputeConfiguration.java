@@ -128,12 +128,15 @@ public class ComputeConfiguration {
 
     /** The one function catalogue (engine API 0.1.6, specification 19.8): the packs' Python functions and the engines' declared functions. */
     @Bean
-    public com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue functionCatalogue(ComputeService compute, ComputeSettings settings,
+    public com.ash.drishtiplatform.framework.compute.functions.PythonFunctions pythonFunctions(ComputeService compute, ComputeSettings settings) {
+        return new com.ash.drishtiplatform.framework.compute.functions.PythonFunctions(compute, settings.root());
+    }
+
+    @Bean
+    public com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue functionCatalogue(com.ash.drishtiplatform.framework.compute.functions.PythonFunctions python,
             com.ash.drishtiplatform.framework.server.security.Entitlements entitlements, ObjectProvider<AuditLog> audit,
             com.ash.drishtiplatform.framework.packs.PackRegistry packs, ObjectProvider<com.ash.drishtiplatform.framework.enginehost.EngineHost> engines) {
         AuditLog log = audit.getIfAvailable();
-        com.ash.drishtiplatform.framework.compute.functions.PythonFunctions python = new com.ash.drishtiplatform.framework.compute.functions.PythonFunctions(
-                compute, settings.root());
         PackFunctionsWiring wiring = new PackFunctionsWiring(packs, python);
         com.ash.drishtiplatform.framework.compute.functions.FunctionGate gate = new FunctionsGate(new FunctionsGate.Rules(entitlements::isAdmin,
                 entitlements::holds, entitlements::mayPack, ref -> python.list().stream().anyMatch(x -> x.ref().equals(ref)), wiring::people),
@@ -149,6 +152,20 @@ public class ComputeConfiguration {
         }
         com.ash.drishtiplatform.framework.rachana.DrishtiRachana.addFunctions("core", new CallFunction(catalogue));
         return catalogue;
+    }
+
+    /** What Admin → Compute shows of the functions, and its two actions. */
+    @Bean
+    public com.ash.drishtiplatform.framework.compute.functions.FunctionsAdmin functionsAdmin(com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue catalogue,
+            com.ash.drishtiplatform.framework.compute.functions.PythonFunctions python) {
+        return new com.ash.drishtiplatform.framework.compute.functions.FunctionsAdmin(catalogue, python);
+    }
+
+    /** The health figure {@code functions}: a pack's functions that are off make Health DEGRADED (compute off is not a fault). */
+    @Bean
+    public com.ash.drishtiplatform.framework.compute.functions.FunctionsHealth functionsHealth(com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue catalogue,
+            ComputeService compute) {
+        return new com.ash.drishtiplatform.framework.compute.functions.FunctionsHealth(catalogue, compute, Clock.systemUTC());
     }
 
     /** The owners the permission family {@code functions:} may name: the packs that declare functions and the engines that declare some. */

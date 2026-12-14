@@ -2312,11 +2312,13 @@ Administrators only ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-worker
 
 | Method and path | What it does |
 |---|---|
-| `GET /api/v1/admin/compute` | the switch, settings origin and data folder; per pool its workers (busy, idle, starting, on other nodes), queues by class, served, crashed, recycled, failures, latency and readiness; workers busy now; recent requests; environments; approval requests with their items |
+| `GET /api/v1/admin/compute` | the switch, settings origin and data folder; per pool its workers (busy, idle, starting, on other nodes), queues by class, served, crashed, recycled, failures, latency and readiness; workers busy now; recent requests; environments; approval requests with their items; `functions`: one row per function of the catalogue (`ref`, `owner`, `source`, `version`, `pool`, `state`, `reason`, `pure`, `mergeable`, `result`, `calls`, `failures`, `retries`, `p50`, `p95`, `lastError`, `lastErrorAt`, `lastCallAt`, `switchedOff`) |
 | `POST /api/v1/approvals/compute/{id}/approve` · `/reject` | `{comment}` (the reason, required): decided in the one [Approvals](#13-approvals-apiv1approvals) queue; refused (`DRS-9202`) for the person who asked (four eyes); `compute.approval.roles` may narrow who decides |
 | `POST /api/v1/admin/compute/requests/{id}/revoke` | `{reason}`: the approval stops covering its items; connectors needing them stop |
 | `POST /api/v1/admin/compute/pools/{pool}/build` | builds the pool's approved locked environment (offline, by hash) and answers its id and log; `DRS-9202` when not approved or the build fails |
 | `POST /api/v1/admin/compute/pools/{pool}/test` | runs the sample engine on the pool as the caller: the worker that answered and the times |
+| `POST /api/v1/admin/compute/functions/clear` | `{ref, reason}`: switches a function that was switched off (three failures in a row) on again; audited as `function-clear`; `DRS-9206` when it is not switched off, `DRS-5001` without a reason |
+| `POST /api/v1/admin/compute/functions/recheck` | `{pack, reason}`: runs the pack's package check again and registers its functions anew; audited as `function-recheck`; `DRS-9206` when the pack declares no functions |
 | `POST /api/v1/admin/compute/running/{id}/cancel` | stops a waiting or running computation on this node (`DRS-9206` when it is not there) |
 
 ### 17.1 Reactive connectors

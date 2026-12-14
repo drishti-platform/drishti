@@ -80,6 +80,18 @@ final class PackFunctionsWiring implements FunctionSource {
         }
         registered.clear();
         registered.addAll(now);
+        summary();
+    }
+
+    /** One line per rebuild: how many functions there are and how many are on; one warning per function that is off, with its reason. */
+    private void summary() {
+        List<FunctionInfo> all = python.list();
+        long off = all.stream().filter(f -> f.state() == FunctionInfo.State.OFF).count();
+        if (all.isEmpty()) {
+            return;
+        }
+        LOG.info("functions: {} packs, {} functions, {} on, {} off", registered.size(), all.size(), all.size() - off, off);
+        all.stream().filter(f -> f.state() == FunctionInfo.State.OFF).forEach(f -> LOG.warn("functions: {} is off: {}", f.ref(), f.reason()));
     }
 
     @Override
@@ -97,6 +109,16 @@ final class PackFunctionsWiring implements FunctionSource {
     public FunctionResult call(FunctionCall c) throws EngineException {
         sync();
         return python.call(c);
+    }
+
+    @Override
+    public boolean clear(String ref) {
+        return python.clear(ref);
+    }
+
+    @Override
+    public String pool(String ref) {
+        return python.pool(ref);
     }
 
     /** Whether the function is declared for people ({@code people: true}). */

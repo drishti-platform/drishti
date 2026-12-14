@@ -523,6 +523,8 @@ final class Pool implements AutoCloseable {
         m.put("startFailures", startFailures.get());
         m.put("recycled", settings.recycleAfter() > 0 ? served.get() / settings.recycleAfter() : 0L);
         m.put("crashed", crashed.get());
+        m.put("exits", st.exits());
+        m.put("lastExit", st.lastExit());
         Map<String, Long> f = new LinkedHashMap<>();
         failures.forEach((k, v) -> {
             if (v.get() > 0) {

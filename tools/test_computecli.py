@@ -48,6 +48,9 @@ class FakeApi:
             return {"state": "refused" if body["params"].get("delay-ms") == 900 else "ready", "requestId": "req-1", "connector": "c", "id": "B",
                     "result": None if body["params"].get("delay-ms") == 900 else {"SUM": 6, "STAMP": {"pin": "pin-1", "engine": "java:x"}},
                     "message": "delay-ms for k is 900" if body["params"].get("delay-ms") == 900 else None}
+        if path == "/api/v1/admin/compute":
+            return {"functions": [{"ref": "compute-demo/path-sum@1", "state": "AVAILABLE", "calls": 12, "failures": 1, "p95": 7, "reason": None},
+                                  {"ref": "compute-demo/hog@1", "state": "OFF", "calls": 3, "failures": 3, "p95": 0, "reason": "switched off after 3 failures in a row"}]}
         return {"ok": True}
 
 
@@ -83,6 +86,33 @@ class ComputeCli(unittest.TestCase):
         self.assertEqual(FakeApi.calls[-1][1], "/api/v1/compute/events")
         self.assertEqual(FakeApi.calls[-1][2]["payload"], {"BOOK": "B1"})
         self.assertEqual(FakeApi.calls[-1][2]["watermark"], {"L3": 12})
+
+    def test_functions_lists_the_rows_as_a_table_or_as_json(self):
+        a = parser().parse_args(["compute", "functions", "--json"])
+        self.assertTrue(a.json and a.fn_cmd is None)
+        out = []
+        C.render_functions([{"ref": "p/f@1", "state": "OFF", "calls": 3, "failures": 3, "p95": 9, "reason": "switched off after 3"}], out.append)
+        self.assertEqual(out[0].split(), ["FUNCTION", "STATE", "CALLS", "FAILED", "P95", "MS", "REASON"])
+        self.assertEqual(out[1].split(None, 6), ["p/f@1", "off", "3", "3", "9", "switched", "off after 3"])
+        out.clear()
+        C.render_functions([], out.append)
+        self.assertEqual(out, ["No functions are declared."])
+
+    def test_functions_reads_the_overview_and_clear_and_check_send_the_reason(self):
+        a = parser().parse_args(["compute", "functions"])
+        self.assertEqual(a.func(a, []), 0)
+        self.assertEqual(FakeApi.calls[-1], ("GET", "/api/v1/admin/compute", None))
+        a = parser().parse_args(["compute", "functions", "clear", "compute-demo/hog@1", "--reason", "fixed"])
+        a.func(a, [])
+        self.assertEqual(FakeApi.calls[-1], ("POST", "/api/v1/admin/compute/functions/clear", {"ref": "compute-demo/hog@1", "reason": "fixed"}))
+        a = parser().parse_args(["compute", "functions", "check", "compute-demo", "--reason", "wheels added"])
+        a.func(a, [])
+        self.assertEqual(FakeApi.calls[-1], ("POST", "/api/v1/admin/compute/functions/recheck", {"pack": "compute-demo", "reason": "wheels added"}))
+
+    def test_a_missing_reason_is_refused_by_argparse(self):
+        for argv in (["compute", "functions", "clear", "p/f@1"], ["compute", "functions", "check", "p"]):
+            with self.assertRaises(SystemExit):
+                parser().parse_args(argv)
 
     def test_an_answer_is_printed_in_a_few_lines(self):
         out = []

@@ -447,6 +447,19 @@ public final class ComputeService implements AutoCloseable {
         return out;
     }
 
+    /** The figures of the pools whose name starts with {@code prefix} that have been made (no peers asked: for the health figure). */
+    public List<Map<String, Object>> poolStats(String prefix) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (PoolSettings p : allPools()) {
+            Pool pool = pools.get(p.name());
+            if (p.name().startsWith(prefix) && pool != null) {
+                out.add(pool.stats());
+            }
+        }
+        out.sort(java.util.Comparator.comparing(m -> String.valueOf(m.get("name"))));
+        return out;
+    }
+
     /**
      * Adds the pool of a module's Python compute (one implementation: the same {@link Pool} and workers as a site's). On a started service
      * it is live at once; before the start, it is made with the others. A name already in use is refused.

@@ -1050,6 +1050,11 @@ has typed arguments and result, a null rule, a mergeable form or the word *holis
 unit rules (a sum of two currencies is refused unless converted), masks respected, a worked example the docs test runs, and its Excel
 equivalent where one exists, so the pivot's Excel export writes a live formula. Excel and SAS names are documentation, never aliases.
 
+The host's function catalogue (a pack's Python functions and the engines' declared functions under one reference) counts every call per
+reference (calls, failures, retries, p50 and p95 of the last 512, the last error) in the catalogue itself, whatever the source. The run rules (one retry of a
+pure function after a crash; three crashes, limits or time-outs in a row switch the one function off until an administrator clears it) belong to the Python
+source, which owns the worker processes ([python/README.md of drishti-engines](https://github.com/drishti-platform/drishti-platform-engines/blob/main/python/README.md)).
+
 | Family | Examples | Runs in |
 |---|---|---|
 | Conditional aggregates | any aggregate restricted by `calc(agg, where = c)`; paths with filters `sum($.LEGS[?@.LEG_TYPE == 'FIXED'][*].NOTIONAL)` (`SUMIFS`, `COUNTIFS`) | engine |

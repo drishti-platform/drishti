@@ -5815,7 +5815,7 @@ The supervisor, the Python pools and their environments ([OPERATIONS_GUIDE.md](.
 | `compute.pools.<pool>.workers.min` | integer | `0` |  | server | kept warm | restart |  | expert |
 | `compute.pools.<pool>.workers.max` | integer | `4` | `DRISHTI_COMPUTE_SAMPLE_WORKERS` | server | as many as this node should run: configuration only, no limit in the code | restart |  | expert |
 | `compute.pools.<pool>.mode` | string | `auto` |  | server | fork on Linux (a fresh child per request), warm on Windows (reset and recycled) | restart |  | expert |
-| `compute.pools.<pool>.memory` | size | `1GB` |  | server | per worker | restart |  | expert |
+| `compute.pools.<pool>.memory` | size | `1GB` |  | server | resident private memory of one request (fork) or of a worker (warm); mapped files do not count | restart |  | expert |
 | `compute.pools.<pool>.cpu-seconds` | integer | `300` |  | server | per request | restart |  | expert |
 | `compute.pools.<pool>.recycle-after` | integer | `200` |  | server | requests, then the worker is replaced (50 in warm mode when unset) | restart |  | expert |
 | `compute.pools.<pool>.batch-share` | number | `0.25` |  | server | batch requests hold at most this share of the workers | restart |  | expert |

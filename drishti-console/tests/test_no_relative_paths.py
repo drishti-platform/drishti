@@ -242,21 +242,50 @@ MACHINE_ALLOWED: dict[str, str] = {
 }
 
 
-def machine_path_findings() -> list[str]:
-    out = []
-    for dirpath, dirs, names in _os.walk(ROOT):
+def _git_ignored(root: Path, rels: list[str]) -> set[str]:
+    """The paths among ``rels`` that git ignores (generated folders such as ``sdk/``); empty when ``root`` is not a git work tree."""
+    import subprocess
+    if not rels:
+        return set()
+    try:
+        r = subprocess.run(["git", "-C", str(root), "check-ignore", "--stdin", "-z"], input="\0".join(rels) + "\0", capture_output=True, text=True)
+    except OSError:
+        return set()
+    return set(x for x in r.stdout.split("\0") if x) if r.returncode in (0, 1) else set()
+
+
+def machine_path_findings(root: Path = ROOT) -> list[str]:
+    cands = []
+    for dirpath, dirs, names in _os.walk(root):
         dirs[:] = [d for d in dirs if d not in SKIP and not _os.path.islink(_os.path.join(dirpath, d))]
         for n in names:
             if not n.endswith(MACHINE_SUFFIXES):
                 continue
-            rel = (Path(dirpath) / n).relative_to(ROOT).as_posix()
+            rel = (Path(dirpath) / n).relative_to(root).as_posix()
             if MACHINE_SKIP.search(rel) or any(rel == k or (k.endswith('/') and rel.startswith(k)) for k in MACHINE_ALLOWED):
                 continue
-            for i, line in enumerate((Path(dirpath) / n).read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-                m = MACHINE_PATH.search(OS_LOCATION.sub("", line))
-                if m:
-                    out.append(f"{rel}:{i}: {m.group(0)}: {line.strip()[:100]}")
+            cands.append(rel)
+    ignored = _git_ignored(root, cands)   # generated, git-ignored content (sdk/) is not shipped: not scanned
+    out = []
+    for rel in cands:
+        if rel in ignored:
+            continue
+        for i, line in enumerate((root / rel).read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+            m = MACHINE_PATH.search(OS_LOCATION.sub("", line))
+            if m:
+                out.append(f"{rel}:{i}: {m.group(0)}: {line.strip()[:100]}")
     return out
+
+
+def test_a_git_ignored_file_with_a_machine_path_is_not_flagged_and_a_tracked_one_is(tmp_path):
+    import subprocess
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text("/sdk/\n")
+    (tmp_path / "sdk").mkdir()
+    (tmp_path / "sdk" / "gen.md").write_text("cd /home/someone/work\n")
+    (tmp_path / "guide.md").write_text("cd /home/someone/work\n")
+    found = machine_path_findings(tmp_path)
+    assert [f.split(":")[0] for f in found] == ["guide.md"], found
 
 
 def test_no_shipped_launcher_script_or_doc_names_a_machine_path():

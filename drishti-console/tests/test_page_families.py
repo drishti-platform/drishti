@@ -24,7 +24,7 @@ import page_families as F
 
 pytestmark = pytest.mark.static
 
-TWELVE = ["shell", "entity-view", "terminal-lists", "state-pages", "admin", "bi", "build-designer", "help", "personal", "auth-embed", "genui",
+TWELVE = ["shell", "entity-view", "terminal-lists", "state-pages", "admin", "rupaka", "build-designer", "help", "personal", "auth-embed", "genui",
           "mail"]
 
 

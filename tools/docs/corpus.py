@@ -104,7 +104,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"docs/plans/contracts/[^/]+\.md", "keep", "C", "", ""),
     (r"docs/guides/(COMMAND_CATALOG)\.md", "generate", "B", "", "tools/command_catalog.py"),
     (r"docs/guides/FUNCTIONS\.md", "generate", "B", "", "FunctionCataloguePage"),
-    (r"docs/guides/rupaka/MODELS_AND_DATASETS_FOR_REPORTS\.md", "merge", "A", GL + "rupaka/TABLES_AND_MODELS.md", ""),
+    (r"docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS\.md", "merge", "A", GL + "rupaka/TABLES_AND_MODELS.md", ""),
     (r"docs/guides/rupaka/[^/]+\.md", "keep", "A", "", ""),
     (r"docs/guides/loads/[^/]+\.md", "keep", "A", "", ""),
     (r"docs/guides/examples/pack/helpdesk/guides/helpdesk\.md", "notdoc", "A", "", ""),

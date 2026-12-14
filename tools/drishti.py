@@ -1086,6 +1086,11 @@ def cmd_settings_rename(a, extra) -> int:
     return load_module("settings_rename", "bi_names/settings_rename.py").run(a.file, a.write)
 
 
+def cmd_gate_static(a, extra) -> int:
+    """gate static [--only static|checks|docs]: the drill gate's static part in this checkout (tools/drillkit/gate_static.py)."""
+    return load_module("gate_static", "drillkit/gate_static.py").run(a.only, a.logs, a.workers)
+
+
 def cmd_docs_generate(a, extra) -> int:
     """docs generate [--check]: every documentation generator in order (tools/docs/generate.py)."""
     return load_module("docs_generate", "docs/generate.py").run(a.check, a.only)

@@ -287,6 +287,16 @@ Health is [LIFECYCLE.md](LIFECYCLE.md) section 7; an engine's row is the host's 
 has the `drishti_lifecycle_*` series of LIFECYCLE section 7 with `type=engine`, `name=<id>`, plus `drishti_lifecycle_host_refusals` (requests the
 host refused before the engine). A pack whose `uses.engines` names an engine that is not serving is degraded, not refused.
 
+### 7.7 Kept images and builds
+
+An engine's expensive input (for example a table of precomputed vectors) is built once into a kept image, a file under `<kept-dir>/<engine id>/<snapshot>/<name>-<hash>.kept`, and mapped by every session and every start after it. `drishti.engine-lib.kept-dir` is the folder (default `<DRISHTI_CACHE_ROOT or <data>/cache>/engine-images`; a cache, safe to delete whole while the server is stopped). The old default `<data>/engines/<id>/kept` is cleaned once at start: only `.part` files and image files go, every other file stays.
+
+**One build queue per host.** Every engine's builds wait for a slot in one queue, so the engines do not build together past what the machine holds. The limit is `max(1, cores / cores-per-build)`, at most `builds.max` when that is set, and `builds.force` when it is set (Health then shows a warning, `degraded`, because the memory fit is off). A build starts only when the engine's learned peak (the largest of its last 8 builds) fits in its memory room beside the builds already running. The queue is first in, first out; a head that cannot start is passed once, never twice. An interactive request that waits past its limit gets `ENG-5025` in words and keeps its place for `builds.hold-seconds`, so its retry does not start at the back; prepare, event and scheduled asks wait as long as they need. A build asked while the same image is being built waits for it.
+
+**Disk.** The files are one inventory per engine: the byte cap (`limits.disk-gb`) counts every file on disk, mapped or not; the least recently used goes first, an image in use never. `limits.disk-dates` (default 60) keeps that many business dates. All engines together are capped by `kept-max-gb` (0: half the disk), the disk budget's folder "engines (kept images)". A new image replaces the older ones of its snapshot, name and visibility only; another viewer's image stays. The snapshot word `recent-<n>` in an engine file's ask prepares the n newest dates the inputs hold, oldest first.
+
+Health `engine-images` and the engine card's `kept` block show the queue (running, waiting, the limit and why), the images, their bytes and the files deleted by reason. Metrics: `drishti.engines.builds.running|waiting|limit|completed|failed|skips|abandoned|wait.seconds|build.seconds` and, per engine, `drishti.engines.kept.disk.bytes|files|leased.bytes|pinned.bytes|deleted`.
+
 ## 8. The engines the build ships
 
 `<home>/lib/engines` of a build holds the four platform engines of drishti-platform-engines (`packaging/dist`: the execution

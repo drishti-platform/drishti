@@ -294,6 +294,7 @@ public class EngineHostController {
         r.put("stuckRequests", stuckRequests.size());
         r.put("stuckWords", stuckRequests);
         r.put("waiting", h.waiting());
+        r.put("kept", h.keptCard());                                          // its kept images, their files on disk and its builds (V1)
         r.put("problems", h.problems().stream().map(Object::toString).toList());
         return r;
     }

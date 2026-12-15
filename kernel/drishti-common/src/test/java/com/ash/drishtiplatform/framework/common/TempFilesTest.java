@@ -47,18 +47,44 @@ class TempFilesTest {
             assertThat(TempFiles.startWarning()).as("the fork got -Djava.io.tmpdir=").isNull();
             assertThat(dir).isEqualTo(base.toAbsolutePath().resolve("drishti-" + ProcessHandle.current().pid()));
             assertThat(System.getProperty("java.io.tmpdir")).isEqualTo(dir.toString());
-            assertThat(dead.resolve("spill.tmp")).exists();                                   // a left-over folder is never deleted at start
-            assertThat(TempFiles.staleFolders()).anyMatch(f -> f.endsWith("drishti-2147483646"));  // only listed
+            assertThat(dead).as("a dead process's folder is removed at start (the owner: do not litter)").doesNotExist();
+            assertThat(TempFiles.staleFolders()).isEmpty();
+            assertThat(dir.resolve(TempFiles.HOST_FILE)).as("the process folder names its host").exists();
             assertThat(lookalike).exists();
             assertThat(other).exists();
             Path f = TempFiles.createFile("x-", ".tmp");
             Files.writeString(f, "12345");
             assertThat(f.getParent()).isEqualTo(dir);
             assertThat(TempFiles.createDir("d-").getParent()).isEqualTo(dir);
-            assertThat(TempFiles.info()).containsEntry("path", dir.toString()).containsEntry("bytes", 5L + Files.size(dir.resolve(TempFiles.MARKER)));
+            assertThat(TempFiles.info()).containsEntry("path", dir.toString()).containsEntry("bytes", 5L + Files.size(dir.resolve(TempFiles.MARKER)) + Files.size(dir.resolve(TempFiles.HOST_FILE)));
             assertThat(TempFiles.start(base.toString())).as("a second start returns the same folder").isEqualTo(dir);
             TempFiles.cleanUp();
             assertThat(dir).doesNotExist();
+        } finally {
+            System.setProperty("java.io.tmpdir", before);
+            TempFiles.cleanUp();
+        }
+    }
+
+    @Test
+    void aFolderOfAnotherHostOrOfALiveProcessIsKeptAndATrimmedOneWithoutHostFileIsRemoved() throws Exception {
+        String before = System.getProperty("java.io.tmpdir");
+        try {
+            Path elsewhere = Files.createDirectories(base.resolve("drishti-2147483640"));
+            Files.writeString(elsewhere.resolve(TempFiles.MARKER), "x");
+            Files.writeString(elsewhere.resolve(TempFiles.HOST_FILE), "other-host");
+            Path alive = Files.createDirectories(base.resolve("drishti-" + ProcessHandle.current().parent().orElseThrow().pid()));
+            Files.writeString(alive.resolve(TempFiles.MARKER), "x");
+            Path plain = Files.createDirectories(base.resolve("drishti-2147483639"));              // made before V1: no host file
+            Files.writeString(plain.resolve(TempFiles.MARKER), "x");
+            Path bare = Files.createDirectories(base.resolve("drishti-2147483638"));               // no marker: untouched
+            TempFiles.start(base.toString());
+            assertThat(elsewhere).exists();
+            assertThat(alive).exists();
+            assertThat(plain).doesNotExist();
+            assertThat(bare).exists();
+            assertThat(TempFiles.staleFolders()).anyMatch(f -> f.endsWith("drishti-2147483640"));
+            TempFiles.cleanUp();
         } finally {
             System.setProperty("java.io.tmpdir", before);
             TempFiles.cleanUp();

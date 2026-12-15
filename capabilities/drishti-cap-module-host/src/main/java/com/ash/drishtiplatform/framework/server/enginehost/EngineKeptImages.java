@@ -27,7 +27,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
- * Admin, Caches: {@code engines.kept}, the engines' kept images (ENGINE_SPEC 18 rule 8): files under {@code <data>/engines/<id>/kept},
+ * Admin, Caches: {@code engines.kept}, the engines' kept images (ENGINE_SPEC 18 rule 8): files under {@code <kept-dir>/<id>} ({@code drishti.engine-lib.kept-dir}),
  * mapped read-only, keyed by the data version of their inputs (never stale, only superseded). Purge releases and deletes the images no
  * session leases; a leased one stays until its session closes.
  */

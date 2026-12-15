@@ -607,6 +607,10 @@ JSON-lines index loaded inside a cache's compute in the file connector (and the 
 Pins that need no change: Hadoop's `Shell.runCommand` and RocksDB's libc check (once, at start), Hadoop security's `LoginContext` (once),
 DuckDB, lz4 and zstd JNI calls (they do not park).
 
+### 8.7 Engine build queue
+
+The one build queue of the host ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md#77-kept-images-and-builds)) sits in front of every build of a kept image, so its cost on a build that has to wait for nothing is measured. `BuildQueueOverheadBench` (drishti-api `engine-host`, tag `load`) enters and closes one uncontended ticket 100,000 times after a warm-up of 50,000: **measured**, median of three runs on the 24-thread workstation, p50 under 1 microsecond and p99 1 microsecond; the limits are p50 of 50 microseconds and p99 of 200 microseconds. `KeptLeaseBench` (same module, tag `load`) leases and releases one mapped image 1,000,000 times with the least-recently-used stamp in the path: **measured** 1,098 ns an operation against 1,043 ns before the queue (105%; the limit is 110%). Command: `./mvnw test -pl engine-host -Dtest='KeptLeaseBench,BuildQueueOverheadBench' -Dgroups=load` in drishti-api, on a quiet machine.
+
 ## 9. Code volume by release
 
 Lines of code at each release and now, **measured** from git by `python3 tools/code_volume.py --write`, run in each release's preparation: Java under `src/main` and

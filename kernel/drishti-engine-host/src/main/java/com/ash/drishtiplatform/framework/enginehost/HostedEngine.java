@@ -171,6 +171,9 @@ public final class HostedEngine implements AutoCloseable {
     public record Slice(long floor, long ceiling, com.ash.drishtiplatform.api.engine.host.BudgetPool pool, String words) {}
     /** The engine's kept images (ENGINE_SPEC 18 rule 8): {@code <data>/engines/<id>/kept}, mapped through the kernel's FileMaps. */
     private volatile KeptImages kept;
+    /** This engine's kept files on disk, made at its first start in this process (its start scan) and kept across generations (V1). */
+    private volatile com.ash.drishtiplatform.api.engine.host.KeptDisk keptDisk;
+    private volatile com.ash.drishtiplatform.api.engine.host.BuildQueue buildQueue;
     /** The calls of the live generation (review D1): each ask that leases a session is counted; a switch-off drains them, then pins. */
     private volatile CallsInFlight calls = new CallsInFlight();
     /** Generations switched off while a call still held them: their sessions and images stay mapped until it ends (owner Q1). */
@@ -192,6 +195,7 @@ public final class HostedEngine implements AutoCloseable {
     private volatile Runnable refused;
     /** The session key of the request on this thread: the input stamps a stamp names are that session's own (never another viewer's). */
     private static final ThreadLocal<Sessions.Key> ASKING = new ThreadLocal<>();
+    private static final ThreadLocal<RequestClass> ASKING_CLASS = new ThreadLocal<>();     // the class of the request on this ask thread (a build waits as it does)
     /** A snapshot being prepared (a {@code prepare} ask running): since when, its control (the engine's stage words) and its end. */
     private record Preparing(Instant since, java.util.concurrent.atomic.AtomicReference<HostControl> control,
             java.util.concurrent.CompletableFuture<Void> done) {}
@@ -936,9 +940,17 @@ public final class HostedEngine implements AutoCloseable {
             pool.target(Math.min(sl.ceiling(), sl.pool() == null ? sl.ceiling() : sl.pool().total()));
             budget = b;
             pinnedFor = "";
-            kept = new KeptImages(settings.workRoot().getParent().resolve(id).resolve("kept"), d.id(), d.version(), ctx.descriptorHash(),
-                    com.ash.drishtiplatform.api.engine.host.Stamping.options(options), session -> keyed(pool, session), HostedEngine::map,
-                    (long) file.limits().diskGb() << 30);
+            String optionsHash = com.ash.drishtiplatform.api.engine.host.Stamping.options(options);
+            var disk = new com.ash.drishtiplatform.api.engine.host.KeptDisk.Settings((long) file.limits().diskGb() << 30, file.limits().diskDates(), Duration.ofMinutes(10));
+            var instance = KeptImages.instance(d.id(), d.version(), ctx.descriptorHash(), optionsHash);
+            if (keptDisk == null) {                                     // the first start in this process: the start scan runs
+                keptDisk = new com.ash.drishtiplatform.api.engine.host.KeptDisk(settings.keptRoot().resolve(id), instance, disk, java.time.Clock.systemUTC(), true);
+            }
+            keptDisk.settings(disk);
+            keptDisk.instance(instance);
+            kept = new KeptImages(keptDisk, d.id(), d.version(), ctx.descriptorHash(), optionsHash, session -> keyed(pool, session), HostedEngine::map, buildQueue,
+                    () -> EngineBuilds.waiter(id, ASKING_CLASS.get() == null ? RequestClass.BATCH : ASKING_CLASS.get(), openWait(ASKING_CLASS.get()),
+                            ASKING.get() == null ? "" : ASKING.get().snapshot().text()), () -> budget);
             KeptImages images = kept;
             pool.onClose(images::release);                              // a closed session's leases end with it
             ctx.kept(images);
@@ -1451,6 +1463,7 @@ public final class HostedEngine implements AutoCloseable {
         com.ash.drishtiplatform.api.engine.Session session = asking.session();
         LakeInputs.CURRENT.set(asking.control());
         ASKING.set(asking.key());
+        ASKING_CLASS.set(request.requestClass());
         ASKING_SESSION.set(session);
         boolean answered = false;
         allocWatch.begin(asking.control());
@@ -1472,6 +1485,7 @@ public final class HostedEngine implements AutoCloseable {
             throw e;
         } finally {
             askers.remove(request.id());
+            ASKING_CLASS.remove();
             ASKING.remove();
             ASKING_SESSION.remove();
             LakeInputs.CURRENT.remove();
@@ -1814,6 +1828,21 @@ public final class HostedEngine implements AutoCloseable {
         return new KeptImages.Region(m.buffer(), m::release);
     }
 
+    /** The host's build queue (set by the host before the engine starts). */
+    void buildQueue(com.ash.drishtiplatform.api.engine.host.BuildQueue q) {
+        this.buildQueue = q;
+    }
+
+    /** The engine card's {@code kept} block: its images, disk and builds. */
+    public java.util.Map<String, Object> keptCard() {
+        return EngineBuilds.card(kept, buildQueue, id);
+    }
+
+    /** This engine's kept files on disk; null before its first start. */
+    public com.ash.drishtiplatform.api.engine.host.KeptDisk keptDisk() {
+        return keptDisk;
+    }
+
     /** The kept images for Admin, Caches ({@code engines.kept}); empty when the engine has no instance. */
     public java.util.List<KeptImages.Listed> keptImages() {
         KeptImages k = kept;
@@ -1889,8 +1918,33 @@ public final class HostedEngine implements AutoCloseable {
      * snapshot shows "preparing" from the first until the last has filled the answer cache, so nobody sees it ready half prepared.
      */
     public List<Answer> runAsks(List<String> names, RequestClass c) throws EngineException {
-        List<Answer> out = new ArrayList<>(runInOrder(names.stream().filter(n -> !before(n)).toList(), c));
+        List<Answer> out = new ArrayList<>(runInOrder(names.stream().filter(n -> !before(n) && !recent(n)).toList(), c));
         out.addAll(prepareBefore(names.stream().filter(this::before).toList(), c));
+        out.addAll(prepareRecent(names.stream().filter(this::recent).toList(), c));
+        return out;
+    }
+
+    /** True when the named ask's snapshot date is {@code recent-<n>} (a pre-warm of the n newest dates). */
+    private boolean recent(String name) {
+        EngineFile.NamedAsk a = file.asks().get(name);
+        return a != null && String.valueOf(a.snapshot().get("date")).startsWith("recent-");
+    }
+
+    /** The asks of the n newest dates, newest first, each date one preparation (a nightly pre-warm: the kept images built or mapped, the answers cached). */
+    private List<Answer> prepareRecent(List<String> names, RequestClass c) throws EngineException {
+        int most = 0;
+        for (String name : names) {
+            most = Math.max(most, EngineBuilds.recentCount(id, String.valueOf(file.asks().get(name).snapshot().get("date"))));
+        }
+        int n = most;
+        List<LocalDate> dates = latestDate().map(d -> EngineBuilds.recentDates(data, EngineBuilds.dateKinds(file, binding, data), d, n)).orElse(List.of());
+        if (dates.isEmpty() && n > 0) {
+            LOG.info("engine {}: no business date held: {} not prepared", id, names);
+        }
+        List<Answer> out = new ArrayList<>();
+        for (LocalDate date : dates) {
+            out.addAll(runInOrder(names, c, date));
+        }
         return out;
     }
 
@@ -1948,10 +2002,14 @@ public final class HostedEngine implements AutoCloseable {
 
     /** {@link #runAsks}' order: consecutive prepare asks of one snapshot are one preparation. */
     private List<Answer> runInOrder(List<String> names, RequestClass c) throws EngineException {
+        return runInOrder(names, c, null);
+    }
+
+    private List<Answer> runInOrder(List<String> names, RequestClass c, LocalDate on) throws EngineException {
         List<Answer> out = new ArrayList<>();
         int i = 0;
         while (i < names.size()) {
-            Named first = named(names.get(i), c);
+            Named first = named(names.get(i), c, on);
             if (!first.ask().prepare()) {
                 out.add(ask(first.request(), first.as()));
                 i++;
@@ -1959,7 +2017,7 @@ public final class HostedEngine implements AutoCloseable {
             }
             List<Named> group = new ArrayList<>(List.of(first));       // the prepare asks of the same snapshot that follow it
             while (i + group.size() < names.size()) {
-                Named next = named(names.get(i + group.size()), c);
+                Named next = named(names.get(i + group.size()), c, on);
                 if (!next.ask().prepare() || !next.snapshot().equals(first.snapshot())) {
                     break;
                 }
@@ -1975,13 +2033,20 @@ public final class HostedEngine implements AutoCloseable {
     private record Named(EngineFile.NamedAsk ask, Ask request, Snapshot snapshot, ViewerAccess as) {}
 
     private Named named(String name, RequestClass c) throws EngineException {
+        return named(name, c, null);
+    }
+
+    /** {@code on}: the date a {@code recent-<n>} ask runs for (null: the ask's own word). */
+    private Named named(String name, RequestClass c, LocalDate on) throws EngineException {
         EngineFile.NamedAsk a = file.asks().get(name);
         if (a == null) {
             throw new EngineException("ENG-3003", Kind.REFUSED, id + " has no named ask " + name + "; its asks are " + file.asks().keySet());
         }
         Map<String, String> snap = new TreeMap<>();
         a.snapshot().forEach((k, v) -> snap.put(k, String.valueOf(v)));
-        if ("latest".equals(snap.get("date"))) {
+        if (on != null) {
+            snap.put("date", on.toString());
+        } else if ("latest".equals(snap.get("date"))) {
             snap.put("date", latestDate().map(LocalDate::toString).orElse(null));
             if (snap.get("date") == null) {
                 throw new EngineException("ENG-2001", Kind.UNAVAILABLE, id + ": no input of its data-version trigger holds a date yet");
@@ -2104,53 +2169,14 @@ public final class HostedEngine implements AutoCloseable {
         return c == RequestClass.INTERACTIVE ? Duration.ofSeconds(file.limits().openWaitSeconds()) : null;
     }
 
-    /**
-     * The business date before the newest (the snapshot {@code previous}): the newest date before {@link #latestDate()} that the same input
-     * holds (the first data-version trigger input holding a date, else any bound kind); empty when it holds one date only or cannot say.
-     */
+    /** The business date before the newest (the snapshot {@code previous}); see {@link EngineBuilds#previousDate}. */
     private Optional<LocalDate> previousDate() {
-        Optional<LocalDate> newest = latestDate();
-        if (newest.isEmpty()) {
-            return Optional.empty();
-        }
-        List<String> kinds = null;
-        for (EngineFile.Trigger t : file.triggers()) {
-            if ("data-version".equals(t.on()) && kinds == null) {
-                for (String input : t.inputs()) {
-                    InputBinder.Bound b = binding.inputs().get(input);
-                    if (b != null && b.kinds().stream().map(data::latest).anyMatch(Optional::isPresent)) {
-                        kinds = b.kinds();
-                        break;
-                    }
-                }
-            }
-        }
-        if (kinds == null) {
-            kinds = binding.inputs().values().stream().flatMap(b -> b.kinds().stream()).toList();
-        }
-        return kinds.stream().map(k -> data.dates(k).map(held -> held.lower(newest.get()))).flatMap(Optional::stream)
-                .filter(java.util.Objects::nonNull).max(java.util.Comparator.naturalOrder());
+        return EngineBuilds.previousDate(file, binding, data);
     }
 
-    /**
-     * The newest date of the snapshot {@code latest} (9.3 rule 4): the newest date the first input named by the data-version trigger holds
-     * (its primary input; an input without a date is skipped), else the newest date of any bound kind.
-     */
+    /** The newest date of the snapshot {@code latest} (9.3 rule 4); see {@link EngineBuilds#latestDate}. */
     private Optional<LocalDate> latestDate() {
-        for (EngineFile.Trigger t : file.triggers()) {
-            if ("data-version".equals(t.on())) {
-                for (String input : t.inputs()) {
-                    InputBinder.Bound b = binding.inputs().get(input);
-                    Optional<LocalDate> d = b == null ? Optional.empty() : b.kinds().stream().map(data::latest).flatMap(Optional::stream)
-                            .max(java.util.Comparator.naturalOrder());
-                    if (d.isPresent()) {
-                        return d;
-                    }
-                }
-            }
-        }
-        return binding.inputs().values().stream().flatMap(b -> b.kinds().stream()).map(data::latest).flatMap(Optional::stream)
-                .max(java.util.Comparator.naturalOrder());
+        return EngineBuilds.latestDate(file, binding, data);
     }
 
     /**

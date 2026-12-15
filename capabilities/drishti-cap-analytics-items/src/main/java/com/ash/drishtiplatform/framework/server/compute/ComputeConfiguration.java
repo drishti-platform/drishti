@@ -170,7 +170,7 @@ public class ComputeConfiguration {
 
     /** The frame service (Polars in the {@code frames} pool, or the Java engine): started once compute has started; holds no per-user state. */
     @Bean(initMethod = "start")
-    public com.ash.drishtiplatform.framework.compute.frames.FrameService frameService(ComputeService compute) {
+    public com.ash.drishtiplatform.framework.compute.frames.FrameService computeFrameService(ComputeService compute) {
         return new com.ash.drishtiplatform.framework.compute.frames.FrameService(compute);
     }
 

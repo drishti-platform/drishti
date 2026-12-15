@@ -144,6 +144,14 @@ public abstract class FaultBase extends EngineBase {
                     throw new EngineException("ENG-5010", EngineException.Kind.CANCELLED, "fault: cancelled");
                 }
             }
+            if (fault.startsWith("keep:")) {                   // V1: builds the kept image <name> (sleeping <ms> inside the builder, 8 floats a row), as an engine's book is built
+                String[] parts = fault.split(":");
+                long ms = Long.parseLong(parts[2]);
+                context().kept().build(this, parts[1], w -> {
+                    sleep(ms);
+                    w.floats("rows", 4, 4, (r, into) -> java.util.Arrays.fill(into, r));
+                });
+            }
             if (fault.startsWith("sleep:")) {
                 String[] parts = fault.split(":");
                 sleep(Long.parseLong(parts[1]));

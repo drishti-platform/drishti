@@ -60,6 +60,9 @@ public final class PythonFunctions implements FunctionSource {
     private static final Logger LOG = LoggerFactory.getLogger(PythonFunctions.class);
     private static final ObjectMapper JSON = new ObjectMapper();
     /** The engine every function pool serves. */
+    /** The call parameter that carries the function's declared {@code memory} (bytes) to the worker, which takes it as the limit of that call (the engine API's {@code memory-bytes}). */
+    static final String MEMORY_PARAM = "memory-bytes";
+
     public static final String ENGINE = "drishti_engine_python.function:FunctionEngine";
 
     private record Entry(String pack, PackFunctions.Function fn, String ref, String poolName, String off) {
@@ -271,6 +274,9 @@ public final class PythonFunctions implements FunctionSource {
         }
         ComputeRequest.Builder b = ComputeRequest.on(e.poolName(), "function", c.viewer().user())
                 .viewer(c.viewer()).engine(ENGINE).param("function", c.ref()).param("args", args).cls(RequestClass.INTERACTIVE).timeout(budget);
+        if (f.memoryBytes() > 0) {
+            b.param(MEMORY_PARAM, f.memoryBytes());      // the function's own memory: the worker kills the call above it, never above the pool's limit
+        }
         c.inputs().forEach(b::input);
         c.mapped().forEach((n, m) -> {
             b.mapped(n, m);

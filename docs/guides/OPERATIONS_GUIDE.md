@@ -2451,7 +2451,8 @@ pool (signed, one hop; an unreachable node's chunk runs here); at most twice the
 | network, processes, files | refused by an audit hook: sockets, address lookups, `subprocess`, `os.system`, `os.exec*`, `os.fork`, and writes outside the request's scratch folder | the same |
 
 The memory limit counts anonymous memory only (Linux `RssAnon + RssShmem + VmSwap`, Windows private bytes, macOS `phys_footprint`): the pages of a file a
-worker maps do not count, so a pack function may read a store far larger than its `memory`. No cgroup is used on any system. **Files the server hands to
+worker maps do not count, so a pack function may read a store far larger than its `memory`. A pack function's own `memory:` (its manifest) is the limit of that
+call when it is lower than the pool's (in both modes, the same way: the host sends it with the call); it never raises the pool's. No cgroup is used on any system. **Files the server hands to
 a pack function without a copy** (a P&L matrix file, a result passed to the next call) are opened by the worker before its sandbox closes and stay
 read-only; the answer of such a function is kept in `<data>/compute/results/<request id>/` while the server maps it and is deleted when the caller has
 done with it, and a folder a killed server left behind is removed at the next start. The mechanism and its security rules are in the engine API

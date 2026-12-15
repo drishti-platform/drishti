@@ -78,6 +78,14 @@ class PythonFunctionsRunRulesTest {
                 return _answer()
 
 
+            @function(name="hog-small", version=1)
+            def hog_small(ctx, values):
+                b = bytearray(300 << 20)
+                for i in range(0, len(b), 4096):
+                    b[i] = 1
+                return _answer()
+
+
             @function(name="hog", version=1)
             def hog(ctx, values):
                 b = bytearray(3 << 30)
@@ -109,6 +117,7 @@ class PythonFunctionsRunRulesTest {
         functions.add(fault("crash-pure", true, "128MB"));
         functions.add(fault("crash-impure", false, "128MB"));
         functions.add(fault("hog", false, "1GB"));
+        functions.add(fault("hog-small", false, "128MB"));
         py.put("functions", functions);
         manifest.put("python", py);
         String yaml = "compute:\n  enabled: true\n  pools:\n    functions:\n      engines: [" + TestCompute.VECTORS + "]\n      workers: { min: 1, max: 2 }\n      memory: 1GB\n      mode: fork\n";
@@ -235,6 +244,12 @@ class PythonFunctionsRunRulesTest {
         assertThat(catalogue.clear(ref)).isTrue();
         assertThat(catalogue.clear(ref)).isFalse();
         assertThat(catalogue.info(ref).orElseThrow().state()).isEqualTo(FunctionInfo.State.AVAILABLE);
+    }
+
+    @Test
+    void aFunctionsOwnMemoryIsTheLimitOfItsCallBelowThePoolsGigabyte() throws Exception {
+        assertThatThrownBy(() -> call("compute-demo/hog-small@1", null)).isInstanceOf(EngineException.class)
+                .hasMessageContaining("limit of 128 MB").extracting(e -> ((EngineException) e).code()).isEqualTo("PYT-2072");
     }
 
     private long served() {

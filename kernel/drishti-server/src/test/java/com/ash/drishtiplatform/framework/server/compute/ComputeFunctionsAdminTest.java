@@ -113,6 +113,6 @@ class ComputeFunctionsAdminTest {
         mvc.perform(post(RECHECK).header("Authorization", as("admin")).contentType(MediaType.APPLICATION_JSON).content("{\"pack\":\"no-such-pack\",\"reason\":\"x\"}"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.detail", containsString("no-such-pack has no functions")));
         mvc.perform(post(RECHECK).header("Authorization", as("admin")).contentType(MediaType.APPLICATION_JSON).content("{\"pack\":\"no-such-pack\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict());
     }
 }

@@ -1,0 +1,163 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.compute.frames;
+
+import com.ash.drishtiplatform.framework.compute.ComputeService;
+import com.ash.drishtiplatform.framework.compute.ComputeSettings;
+import com.ash.drishtiplatform.math.core.MathException;
+import com.ash.drishtiplatform.math.frame.Frame;
+import com.ash.drishtiplatform.math.frame.FrameEngine;
+import com.ash.drishtiplatform.math.frame.JavaFrameEngine;
+import com.ash.drishtiplatform.math.frame.LazyFrame;
+import com.ash.drishtiplatform.math.frame.Plan;
+import com.ash.drishtiplatform.math.frame.polars.PolarsFrameEngine;
+import com.ash.drishtiplatform.math.spi.MathHealth;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Which engine runs a frame plan: the Java engine of drishti-math, or Polars in the {@code frames} pool. {@code compute.frames.engine} is
+ * {@code java}, {@code polars} (a plan Polars cannot run is an error in words) or {@code auto} (Polars when it is up and can run the whole
+ * plan, else Java). Holds no per-user state: the caller's view of a source file is the {@link SourceView} function the service was made with.
+ */
+public final class FrameService {
+
+    /** The one engine of the {@code frames} pool, matched by exact string by the pool's mapped-input check. */
+    public static final String ENGINE = "drishti_engine_python.frame:PolarsFrameEngine";
+    private static final Logger LOG = LoggerFactory.getLogger(FrameService.class);
+
+    private final ComputeService compute;
+    private final ComputeSettings.FramesSettings settings;
+    private final ComputeFrameWorker worker;
+    private volatile PolarsFrameEngine polars;
+    private volatile Map<String, Object> capabilities = Map.of();
+    private volatile List<String> reasons = List.of("the frame engine has not been started");
+
+    /**
+     * @param compute the compute service
+     * @param views   the caller's view of a source file ({@link SourceView#OPEN} for files the caller owns)
+     */
+    public FrameService(ComputeService compute, Function<Path, SourceView> views) {
+        this.compute = compute;
+        this.settings = compute.settings().frames();
+        this.worker = new ComputeFrameWorker(compute, settings.pool(), views);
+    }
+
+    /** A service whose every source is open (the sources are the caller's own frames). */
+    public FrameService(ComputeService compute) {
+        this(compute, p -> SourceView.OPEN);
+    }
+
+    /** Checks Polars once when compute is on and the setting is not {@code java}: one probe request, whose words are the verdict. */
+    public synchronized void start() {
+        if ("java".equals(settings.engine())) {
+            reasons = List.of("compute.frames.engine is java");
+            return;
+        }
+        if (!compute.enabled()) {
+            reasons = List.of("compute is off (compute.enabled)");
+            return;
+        }
+        try {
+            Path inputs = Files.createDirectories(compute.settings().root().resolve("frames").resolve("in"));
+            Map<String, Object> caps = worker.probe();
+            if (caps.get("polars") == null) {
+                throw new MathException("the frame engine needs polars>=2.0,<3 in the worker's Python");
+            }
+            PolarsFrameEngine e = new PolarsFrameEngine(worker, inputs, settings.timeout(), settings.streamingAbove());
+            if (!Boolean.TRUE.equals(caps.get("int128"))) {
+                e.unsupportedOperations(strings(caps.get("unsupported")));
+            }
+            capabilities = caps;
+            polars = e;
+            worker.health(MathHealth.up());
+            reasons = List.of();
+        } catch (IOException | RuntimeException e) {
+            polars = null;
+            reasons = List.of(String.valueOf(e.getMessage()));
+            worker.health(MathHealth.down(String.valueOf(e.getMessage())));
+            LOG.warn("frames: Polars is not available ({}); frame plans run on the Java engine", e.getMessage());
+        }
+    }
+
+    /** Runs the lazy frame on the engine the setting and the plan choose. */
+    public Frame collect(LazyFrame lf) {
+        return lf.collect(choose(lf.plan()));
+    }
+
+    /** The name of the engine that would run the lazy frame: {@code java} or {@code polars}. */
+    public String engineFor(LazyFrame lf) {
+        return choose(lf.plan()).name();
+    }
+
+    public FrameEngine java() {
+        return JavaFrameEngine.INSTANCE;
+    }
+
+    public Optional<FrameEngine> polars() {
+        return Optional.ofNullable(polars);
+    }
+
+    /** The setting {@code compute.frames.engine}. */
+    public String setting() {
+        return settings.engine();
+    }
+
+    /** The worker's capabilities from the start probe (empty when Polars is not available). */
+    public Map<String, Object> capabilities() {
+        return capabilities;
+    }
+
+    /** Why Polars does not serve (empty when it does). */
+    public List<String> reasons() {
+        return reasons;
+    }
+
+    private FrameEngine choose(Plan plan) {
+        String want = settings.engine();
+        if ("java".equals(want)) {
+            return JavaFrameEngine.INSTANCE;
+        }
+        PolarsFrameEngine p = polars;
+        if ("polars".equals(want)) {
+            if (p == null) {
+                throw new MathException("compute.frames.engine is polars, but " + String.join("; ", reasons));
+            }
+            List<String> no = p.unsupported(plan);
+            if (!no.isEmpty()) {
+                throw new MathException("compute.frames.engine is polars, but " + String.join("; ", no));
+            }
+            return p;
+        }
+        return p != null && p.health().state() == MathHealth.State.UP && p.unsupported(plan).isEmpty() ? p : JavaFrameEngine.INSTANCE;
+    }
+
+    private static List<String> strings(Object o) {
+        List<String> out = new ArrayList<>();
+        if (o instanceof List<?> l) {
+            l.forEach(x -> out.add(String.valueOf(x)));
+        }
+        return out;
+    }
+}

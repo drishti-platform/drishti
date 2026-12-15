@@ -259,6 +259,8 @@
       <dependency><groupId>com.github.luben</groupId><artifactId>zstd-jni</artifactId><version>${zstd-jni.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-core</artifactId><version>${drishti.math.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-arrow</artifactId><version>${drishti.math.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-frame</artifactId><version>${drishti.math.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-frame-polars</artifactId><version>${drishti.math.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-native-openblas</artifactId><version>${drishti.math.version}</version></dependency>
       <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><version>${javacpp.version}</version></dependency>
       <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><version>${javacpp.version}</version><classifier>linux-x86_64</classifier></dependency>

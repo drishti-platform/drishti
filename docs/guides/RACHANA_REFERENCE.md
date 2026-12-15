@@ -380,7 +380,7 @@ Rachana ships typed fragment libraries: **core** (figures, records, tables, basi
 their fragments qualified, with the major:
 
 ```yaml
-rachana: 1.7
+rachana: 1.8
 sutra: record-card-example
 version: 1
 libraries: [core@1]

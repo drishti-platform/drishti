@@ -64,7 +64,8 @@ class LakeMaintenanceServiceTest {
     /**
      * The interpreter the jobs start: a one-line launcher that sets {@code LAKE_CLASSPATH} to this build's own test class path (where Lake's
      * classes are) and runs the real interpreter, so a run needs no exec jar in {@code <home>/lib}; the tools' own development switch, and what
-     * DeltaAfterMaintenanceTest does. The production code is untouched.
+     * DeltaAfterMaintenanceTest does. It also names the test's own data folder ({@code DRISHTI_DATA_DIR}): the tool's launch roots otherwise default to
+     * {@code <home>/data} of the installation it runs from and the test would write the module cache and the resolution there. The production code is untouched.
      */
     private String withLakeClasspath(String python) throws Exception {
         String cp = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
@@ -73,9 +74,9 @@ class LakeMaintenanceServiceTest {
         // the supervisor accepts only an interpreter named python, python3 or python3.N, so the launcher carries that name
         Path launcher = tmp.resolve("launcher").resolve(windows ? "python.cmd" : "python3");
         if (windows) {
-            Files.writeString(launcher, "@echo off\r\nset \"LAKE_CLASSPATH=" + cp + "\"\r\n\"" + python + "\" %*\r\n");
+            Files.writeString(launcher, "@echo off\r\nset \"LAKE_CLASSPATH=" + cp + "\"\r\nset \"DRISHTI_DATA_DIR=" + tmp.resolve("data") + "\"\r\n\"" + python + "\" %*\r\n");
         } else {
-            Files.writeString(launcher, "#!/bin/sh\nLAKE_CLASSPATH='" + cp.replace("'", "'\\''") + "'\nexport LAKE_CLASSPATH\nexec '" + python + "' \"$@\"\n");
+            Files.writeString(launcher, "#!/bin/sh\nLAKE_CLASSPATH='" + cp.replace("'", "'\\''") + "'\nDRISHTI_DATA_DIR='" + tmp.resolve("data").toString().replace("'", "'\\''") + "'\nexport LAKE_CLASSPATH DRISHTI_DATA_DIR\nexec '" + python + "' \"$@\"\n");
         }
         assertThat(launcher.toFile().setExecutable(true)).as("the launcher is executable").isTrue();
         return launcher.toString();

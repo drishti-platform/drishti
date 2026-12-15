@@ -323,7 +323,7 @@ public class HealthController {
             }
             // a figure that lists reasons it is DEGRADED (a pack's functions that are off): the whole answer is DEGRADED too
             if (v instanceof Map<?, ?> fm && fm.get("degraded") instanceof java.util.Collection<?> dg && !dg.isEmpty() && UP.equals(out.get("status"))) {
-                out.put("status", "DEGRADED");
+                out.put("status", com.ash.drishtiplatform.api.engine.Health.State.DEGRADED.name());
             }
         }
         Map<String, Object> identityPool = PoolReport.identity(identityDataSource.getIfAvailable(), identity.sqlite()).map(com.ash.drishtiplatform.api.pool.PoolStats::toMap).orElse(null);

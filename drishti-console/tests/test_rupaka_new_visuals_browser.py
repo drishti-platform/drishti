@@ -109,6 +109,7 @@ pages:
         at: { x: 0, y: 18, w: 12, h: 6 }
         wells: { rows: [trade.desk], columns: [trade.currency], values: [Notional, Avg MTM, MTM per notional, Largest notional] }
         format: { subtotals: true }
+      - { id: spreadf, type: histogram, title: Spread of trade MTM (rows), at: { x: 0, y: 24, w: 6, h: 5 }, wells: { axis: [trade.tradeId], values: [trade.mtm] }, format: { bins: 6 }, alt: Spread of the MTM of each trade }
       - { id: table, type: table, title: Desks, at: { x: 6, y: 13, w: 6, h: 5 }, wells: { columns: [trade.desk, Trades, Avg MTM, Largest notional] }, format: { totals: true } }
 """
 
@@ -224,6 +225,24 @@ def test_funnel_histogram_box_and_bubble_draw_what_the_data_says(stack, browser)
         assert b["value"][0] == min(v) and b["value"][4] == max(v)
     bubbles = option(page, "bubbles")["series"][0]
     assert bubbles["type"] == "scatter" and len(bubbles["data"]) == 3
+    clean(page)
+    page.context.close()
+
+
+def test_a_histogram_of_a_field_bins_the_rows_and_a_range_on_that_field_filters_the_other_panels(stack, browser):
+    page = opened(browser)
+    mtm = sorted(t["mtm"] for t in rows())
+    counts = option(page, "spreadf")["series"][0]["data"]                                          # a numeric field: the bins are of each trade's own figure, no error panel
+    assert len(counts) == 6 and sum(counts) == len(mtm) == 60
+    assert page.locator('[data-visual="spreadf"] .bi-vis-error').count() == 0
+    # the drag brush of this panel is the Sutra painter's (the report page's own painter stays the old one until A9a): the page asks the other panels with the range the brush sends,
+    # a range on the FIELD, which the server answers (a range on an aggregate measure was refused and left the panels blank)
+    lo, hi = mtm[0], mtm[len(mtm) // 2]
+    ask = """async ([lo, hi]) => { const B = window.Drishti.bi; const sel = { visual: 'spreadf', field: 'trade.mtm', values: [lo, hi], range: true, highlight: false };
+      const r = await B.api('POST', '/reports/' + B.id2path('file:report:nv-demo') + '/query', { page: 'main', visual: 'steps', state: { selections: [sel] } });
+      return r.rows.reduce((n, row) => n + Number(row[row.length - 1]), 0); }"""
+    kept = page.evaluate(ask, [lo, hi])
+    assert kept == sum(1 for v in mtm if lo <= v <= hi) and 0 < kept < 60                           # the other panels answer the range, no panel blank
     clean(page)
     page.context.close()
 

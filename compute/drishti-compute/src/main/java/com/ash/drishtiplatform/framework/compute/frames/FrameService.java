@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.compute.frames;
 
+import com.ash.drishtiplatform.framework.compute.ComputeRequest;
 import com.ash.drishtiplatform.framework.compute.ComputeService;
 import com.ash.drishtiplatform.framework.compute.ComputeSettings;
 import com.ash.drishtiplatform.math.core.MathException;
@@ -51,6 +52,8 @@ public final class FrameService {
     private final ComputeSettings.FramesSettings settings;
     private final ComputeFrameWorker worker;
     private volatile PolarsFrameEngine polars;
+    private volatile List<String> noInt128 = List.of();
+    private volatile Path inputs;
     private volatile Map<String, Object> capabilities = Map.of();
     private volatile List<String> reasons = List.of("the frame engine has not been started");
 
@@ -85,10 +88,9 @@ public final class FrameService {
             if (caps.get("polars") == null) {
                 throw new MathException("the frame engine needs polars>=2.0,<3 in the worker's Python");
             }
-            PolarsFrameEngine e = new PolarsFrameEngine(worker, inputs, settings.timeout(), settings.streamingAbove());
-            if (!Boolean.TRUE.equals(caps.get("int128"))) {
-                e.unsupportedOperations(strings(caps.get("unsupported")));
-            }
+            this.inputs = inputs;
+            this.noInt128 = Boolean.TRUE.equals(caps.get("int128")) ? List.of() : strings(caps.get("unsupported"));
+            PolarsFrameEngine e = engine(worker);
             capabilities = caps;
             polars = e;
             worker.health(MathHealth.up());
@@ -104,6 +106,24 @@ public final class FrameService {
     /** Runs the lazy frame on the engine the setting and the plan choose. */
     public Frame collect(LazyFrame lf) {
         return lf.collect(choose(lf.plan()));
+    }
+
+    /**
+     * Runs the lazy frame as the caller: the request to the {@code frames} pool carries the caller's viewer, so the per-user scheduling limits
+     * count the person, not the system user. The engine choice is the same as {@link #collect(LazyFrame)}; the Java engine runs in this thread.
+     */
+    public Frame collect(LazyFrame lf, ComputeRequest.Viewer viewer) {
+        FrameEngine e = choose(lf.plan());
+        if (viewer != null && e instanceof PolarsFrameEngine) {
+            e = engine(worker.forViewer(viewer));
+        }
+        return lf.collect(e);
+    }
+
+    private PolarsFrameEngine engine(ComputeFrameWorker w) {
+        PolarsFrameEngine e = new PolarsFrameEngine(w, inputs, settings.timeout(), settings.streamingAbove());
+        e.unsupportedOperations(noInt128);
+        return e;
     }
 
     /** The name of the engine that would run the lazy frame: {@code java} or {@code polars}. */

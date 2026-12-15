@@ -46,11 +46,14 @@ final class ComputeFrameWorker implements FrameWorker {
     /** The one engine of the {@code frames} pool; the pool's mapped-engine set holds this exact string (a test keeps the two equal). */
     static final String ENGINE = FrameService.ENGINE;
     private static final String CODE = "PYT-4002: ";
+    /** The viewer of a run nobody asked for: the system user {@code frames}. */
+    static final ComputeRequest.Viewer SYSTEM = new ComputeRequest.Viewer("frames", java.util.List.of(), "");
 
     private final ComputeService compute;
     private final String pool;
     private final Function<Path, SourceView> views;
-    private volatile MathHealth health = MathHealth.down("the frame engine has not been checked yet");
+    private final ComputeRequest.Viewer viewer;
+    private final java.util.concurrent.atomic.AtomicReference<MathHealth> health;
 
     /**
      * @param compute the compute service
@@ -58,23 +61,40 @@ final class ComputeFrameWorker implements FrameWorker {
      * @param views   the caller's view of each source file; {@link SourceView#OPEN} for a file that is the caller's own
      */
     ComputeFrameWorker(ComputeService compute, String pool, Function<Path, SourceView> views) {
+        this(compute, pool, views, SYSTEM, new java.util.concurrent.atomic.AtomicReference<>(MathHealth.down("the frame engine has not been checked yet")));
+    }
+
+    private ComputeFrameWorker(ComputeService compute, String pool, Function<Path, SourceView> views, ComputeRequest.Viewer viewer,
+            java.util.concurrent.atomic.AtomicReference<MathHealth> health) {
         this.compute = compute;
         this.pool = pool;
         this.views = views;
+        this.viewer = viewer;
+        this.health = health;
+    }
+
+    /** The same worker (and the same health) whose requests carry the caller's viewer, so scheduling limits count the person, not the system user. */
+    ComputeFrameWorker forViewer(ComputeRequest.Viewer v) {
+        return new ComputeFrameWorker(compute, pool, views, v, health);
     }
 
     void health(MathHealth h) {
-        this.health = h;
+        this.health.set(h);
     }
 
     @Override
     public MathHealth health() {
-        return health;
+        return health.get();
+    }
+
+    /** The request one run sends (a test reads the viewer from it). */
+    ComputeRequest.Builder requestFor(String planJson, boolean streaming, Duration timeout) {
+        return request().param("plan", planJson).param("streaming", streaming).timeout(timeout);
     }
 
     @Override
     public Answer run(String planJson, Map<String, Path> sources, boolean streaming, Duration timeout) {
-        ComputeRequest.Builder b = request().param("plan", planJson).param("streaming", streaming).timeout(timeout);
+        ComputeRequest.Builder b = requestFor(planJson, streaming, timeout);
         for (Map.Entry<String, Path> e : sources.entrySet()) {          // the caller's view, before any lease
             SourceView v = views.apply(e.getValue());
             if (v.masked()) {
@@ -115,7 +135,7 @@ final class ComputeFrameWorker implements FrameWorker {
     }
 
     private ComputeRequest.Builder request() {
-        return ComputeRequest.on(pool, "frame", "frames").engine(ENGINE).viewer(new ComputeRequest.Viewer("frames", java.util.List.of(), "")).cls(RequestClass.BATCH);
+        return ComputeRequest.on(pool, "frame", "frames").engine(ENGINE).viewer(viewer).cls(RequestClass.BATCH);
     }
 
     private static String words(ComputeException e) {

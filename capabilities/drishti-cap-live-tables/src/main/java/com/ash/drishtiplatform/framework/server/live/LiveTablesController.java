@@ -67,7 +67,7 @@ public class LiveTablesController {
     public static final String BASE = "/api/v1/rdp";
 
     private final LiveTables tables;
-    private final ProtocolHost host;
+    private volatile ProtocolHost host;
     private final ObjectMapper json;
     private final Map<String, Open> streams = new ConcurrentHashMap<>();
 
@@ -118,16 +118,33 @@ public class LiveTablesController {
         this.tables = tables;
         this.forms = forms;
         this.mnemonics = mnemonics;
-        this.host = new ProtocolHost(BASE, tables);
+        this.host = hostOver(tables);
+        this.json = json;
+    }
+
+    /** The protocol host over a provider, with the link map when the host has one. */
+    private ProtocolHost hostOver(TableProvider provider) {
+        ProtocolHost h = new ProtocolHost(BASE, provider);
         if (links != null) {
-            this.host.links(who -> {
+            h.links(who -> {
                 if (!links.ready()) {
                     throw ProtocolError.of("rdp.table.unknown", 404, "this host publishes no links: drishti.links.base names no real address");
                 }
                 return links.map(who);
             });
         }
-        this.json = json;
+        return h;
+    }
+
+    /**
+     * Table steps (PROTOCOL 6.7, {@link FrameQuery}): with a frame query the protocol host reads through it, so each table says {@code can: frame} and a query
+     * with {@code frame} is run for the caller; without one (compute off) the host is as it was and a query with {@code frame} is {@code rdp.query.unsupported}.
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void frameQuery(FrameQuery frames) {
+        if (frames != null) {
+            this.host = hostOver(frames.over(tables));
+        }
     }
 
     /**

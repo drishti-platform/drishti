@@ -53,7 +53,7 @@ class LakeFramesTest {
     @Test
     void numbersAreTheHandedOverArraysAndIntegersAreExact() {
         FakeSnapshot t = table(new double[] {10, 20, Double.NaN});
-        Frame f = LakeFrames.of(t.snapshot, DAY, java.util.List.of("ID", "PNL", "QTY", "DESK"), null);
+        Frame f = LakeFrames.of("trades", t.snapshot, DAY, java.util.List.of("ID", "PNL", "QTY", "DESK"), null);
         assertThat(f.names()).containsExactly("ID", "PNL", "QTY", "DESK");
         assertThat(f.column("ID").getString(2)).isEqualTo("t3");
         assertThat(f.column("PNL").type()).isEqualTo(DataType.FLOAT64);
@@ -70,27 +70,27 @@ class LakeFramesTest {
     @Test
     void anIntegerBeyondWhatADoubleCarriesIsRefusedWithTheColumnAndRow() {
         FakeSnapshot t = table(new double[] {10, 1.8e16, 3});
-        assertThatThrownBy(() -> LakeFrames.of(t.snapshot, DAY, java.util.List.of("QTY"), null)).isInstanceOf(MathException.class)
+        assertThatThrownBy(() -> LakeFrames.of("trades", t.snapshot, DAY, java.util.List.of("QTY"), null)).isInstanceOf(MathException.class)
                 .hasMessageContaining("column QTY row 1").hasMessageContaining("2^53");
         FakeSnapshot frac = table(new double[] {10, 2.5, 3});
-        assertThatThrownBy(() -> LakeFrames.of(frac.snapshot, DAY, java.util.List.of("QTY"), null)).isInstanceOf(MathException.class).hasMessageContaining("row 1");
+        assertThatThrownBy(() -> LakeFrames.of("trades", frac.snapshot, DAY, java.util.List.of("QTY"), null)).isInstanceOf(MathException.class).hasMessageContaining("row 1");
     }
 
     @Test
     void otherTypesAndUnknownColumnsAndMissingDatesAreRefusedInWords() {
         FakeSnapshot t = table(new double[] {1, 2, 3});
-        assertThatThrownBy(() -> LakeFrames.of(t.snapshot, DAY, java.util.List.of("BOOKED"), null)).isInstanceOf(MathException.class)
-                .hasMessageContaining("number and text columns in this release; BOOKED is DATE");
-        assertThatThrownBy(() -> LakeFrames.of(t.snapshot, DAY, java.util.List.of("NOPE"), null)).isInstanceOf(MathException.class)
+        assertThatThrownBy(() -> LakeFrames.of("trades", t.snapshot, DAY, java.util.List.of("BOOKED"), null)).isInstanceOf(MathException.class)
+                .hasMessageContaining("number and text columns in this release; BOOKED of the table trades is DATE");
+        assertThatThrownBy(() -> LakeFrames.of("trades", t.snapshot, DAY, java.util.List.of("NOPE"), null)).isInstanceOf(MathException.class)
                 .hasMessageContaining("NOPE is not a promoted column").hasMessageContaining("PNL, QTY, DESK, BOOKED");
-        assertThatThrownBy(() -> LakeFrames.of(t.snapshot, DAY.plusDays(1), java.util.List.of("PNL"), null)).isInstanceOf(MathException.class)
-                .hasMessageContaining("no rows on 2026-12-15");
+        assertThatThrownBy(() -> LakeFrames.of("trades", t.snapshot, DAY.plusDays(1), java.util.List.of("PNL"), null)).isInstanceOf(MathException.class)
+                .hasMessageContaining("table trades has no rows on 2026-12-15");
     }
 
     @Test
     void visibleRowsKeepThoseRowsInOrder() {
         FakeSnapshot t = table(new double[] {10, 20, 30});
-        Frame f = LakeFrames.of(t.snapshot, DAY, java.util.List.of("ID", "PNL"), new int[] {0, 2});
+        Frame f = LakeFrames.of("trades", t.snapshot, DAY, java.util.List.of("ID", "PNL"), new int[] {0, 2});
         assertThat(f.rows()).isEqualTo(2);
         assertThat(f.column("ID").getString(1)).isEqualTo("t3");
         assertThat(f.column("PNL").getDouble(1)).isEqualTo(4.0);
@@ -100,7 +100,7 @@ class LakeFramesTest {
     @Test
     void theTutorialSnippetPrintsItsNumbers() {
         FakeSnapshot t = table(new double[] {10, 20, 30});
-        Frame trades = LakeFrames.of(t.snapshot, DAY, java.util.List.of("PNL", "QTY"), null);
+        Frame trades = LakeFrames.of("trades", t.snapshot, DAY, java.util.List.of("PNL", "QTY"), null);
         Frame sums = LazyFrame.scan("trades", trades).groupBy("QTY").agg(Expr.col("PNL").sum().alias("PNL_SUM")).sort(SortKey.asc("QTY")).collect();
         double mean = Moments.mean(sums.column("PNL_SUM").vec());
         assertThat(sums.rows()).isEqualTo(3);

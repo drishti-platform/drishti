@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.live;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.engine.source.RowPredicate;
 import com.ash.drishtiplatform.rachana.live.spi.Authoriser;
 import com.ash.drishtiplatform.rachana.live.spi.ReaderView;
 import com.ash.drishtiplatform.rachana.table.LiveTableSpec;
@@ -58,12 +59,33 @@ public final class DrishtiAuthoriser implements Authoriser {
         /** Why they may not edit the table (the site's switches, their edit power, the kind), or null when they may. */
         String readOnly(Principal p, LiveTableSpec spec);
 
+        /**
+         * Whether masking changes values inside the columns they may see too (a masked value copied into another field is masked there), so
+         * masked columns left out are not enough. Unknown means yes: a read by columns is then not taken.
+         */
+        default boolean masksValues(Principal p) {
+            return true;
+        }
+
         /** Their roles as the declaration's {@code roles} and {@code editable-by} name them. */
         List<String> formRoles(Principal p);
     }
 
-    /** A row rule: its text and its test of the row as stored. */
-    public record RowRule(String text, Predicate<Map<String, Object>> test) {}
+    /**
+     * A row rule: its text and its test of the row as stored; {@code predicate} is the rule itself when {@code test} is a call of it (null when the
+     * rule is only a function of the row: such a rule is never read by columns).
+     */
+    public record RowRule(String text, Predicate<Map<String, Object>> test, RowPredicate predicate) {
+        public RowRule(String text, Predicate<Map<String, Object>> test) {
+            this(text, test, null);
+        }
+    }
+
+    /**
+     * What a read by columns needs of a person's view: the view itself, the kind, the rule as a predicate over columns (null: every row) and whether
+     * their view can be put on columns at all (a rule that is only a function, or masked values inside other columns, say no).
+     */
+    public record ColumnView(ReaderView view, String kind, RowPredicate rule, boolean byColumns) {}
 
     private final Function<String, LiveTableSpec> specs;
     private final Rights rights;
@@ -88,6 +110,11 @@ public final class DrishtiAuthoriser implements Authoriser {
 
     @Override
     public ReaderView view(Object caller, String table) throws Refusal {
+        return columnView(caller, table).view();
+    }
+
+    /** The person's view of a table, with what a read by columns needs of it; refused as {@link #view} refuses. */
+    public ColumnView columnView(Object caller, String table) throws Refusal {
         Principal p = principal(caller);
         LiveTableSpec spec = specs.apply(table);
         if (spec == null) {
@@ -113,7 +140,9 @@ public final class DrishtiAuthoriser implements Authoriser {
         if (no == null && editable.isEmpty()) {
             no = "no column of " + table + " is editable for " + p.user() + "'s roles";
         }
-        return new ReaderView(audience, null, masked, rule == null ? null : rule.test(), redact, editable, no);
+        ReaderView view = new ReaderView(audience, null, masked, rule == null ? null : rule.test(), redact, editable, no);
+        boolean byColumns = (rule == null || rule.predicate() != null) && (redact == null || !rights.masksValues(p));
+        return new ColumnView(view, kind, rule == null ? null : rule.predicate(), byColumns);
     }
 
     /** The columns of a declaration the roles may change: each field's {@code editable-by}, else the form's {@code roles}. */

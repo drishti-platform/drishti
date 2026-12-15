@@ -3886,19 +3886,39 @@ interpreter needs pyarrow (a named interpreter without it fails the run in words
 
 ### Frames from the lake
 
-`LakeFrames.of(snapshot, date, columns, visibleRows)` (drishti-lake-host) makes a frame of the promoted columns of one business date, so the maths and the frame engines can work on lake data without
+`LakeFrames.of(table, snapshot, date, columns, visibleRows)` (drishti-lake-host) makes a frame of the promoted columns of one business date, so the maths and the frame engines can work on lake data without
 a query. Number columns are views over the arrays the lake reader handed over (no copy); integers are converted exactly (a value that is not an integer a double carries, or is 2^53 or more, is
 refused with its column and row); text columns and the id column are strings. Dates, flags, timestamps and lists are not in this release's frames: ask for the number and text columns only. A lake null is NaN
 in a number column, null in a text column, and null in an integer column.
 
 ```java
-Frame trades = LakeFrames.of(snapshot, LocalDate.of(2026, 12, 14), List.of("PNL", "QTY"), null);
+Frame trades = LakeFrames.of("trades", snapshot, LocalDate.of(2026, 12, 14), List.of("PNL", "QTY"), null);
 Frame sums = LazyFrame.scan("trades", trades).groupBy("QTY").agg(Expr.col("PNL").sum().alias("PNL_SUM")).sort(SortKey.asc("QTY")).collect();
 double mean = Moments.mean(sums.column("PNL_SUM").vec());          // the maths reads the result's own view
 ```
 
 `LakeFrames` knows no person. The caller passes the rows the person may see as `visibleRows` (ascending row numbers; null is every row) and never asks for a column the person may not read. Frames for people
 read through the Data Protocol, which applies the masks and row rules of the reader. The frame runs on the engine `compute.frames.engine` chooses when it goes through `FrameService.collect`.
+
+### Table steps over the Data Protocol
+
+A Sutra entry written `steps: [...]` (language level 1.8, Rachana SPEC 2.16.6) is sent to the host as a plan of the frame contract in the query document (`frame: { plan, sources }`, PROTOCOL 6.7), and
+`FrameQuery` (drishti-cap-live-tables, `ComputeConfiguration.frameQuery`) runs it. `LiveTablesController.frameQuery` makes the protocol host read through `FrameQuery.over(liveTables)`, so each table's schema
+and listing say `frame` in `can`; without the bean (no compute) a table cannot run steps and the query is `rdp.query.unsupported`. The caller's rights are the provider's own: each source table is read with
+`TableProvider.rows` for the caller, so nothing outside the caller's row rule or under a mask reaches the plan; the plan is checked against those frames before it runs. The limits are `FrameQuery.Limits`
+(`wholeRows` 2,000,000, `queryMs` 10,000, `steps` 32, `pageRows` 10,000: the protocol's defaults). Test it with `FrameQueryTest` (a provider with a row rule and a masked column, a real non-admin principal)
+and, on the lake's stores, `LakeFramesStoresParityTest` (Delta and Iceberg, on disk and in memory, one answer).
+
+A source is read **by columns** when the provider can (`ColumnAccess`, implemented by `LiveColumns` for a kind's own live table; `FrameQuery.over(liveTables)` finds it): the typed arrays its store holds
+(`KindBindings.Store.columns`, one read; `project` is written over it) become the frame's columns, with no row held as a map. The caller's view is the authoriser's own (`DrishtiAuthoriser.columnView`:
+the same refusal, the same masks, the same row rule as one `RowPredicate` object); the rule is tested in one columnar pass (`RowPredicate.visible`: per row the rule's fields fill one reused row, then the
+rule's own `test`; the verdict is kept per distinct tuple of values, up to 4,096, for a rule that is only comparisons and logic, never for one with a call). A masked column is never asked of the store for
+the frame (a rule may read it for the cut). Only the columns the plan names are read when a `select` or `group_by` sits above its scan. The rows come in the order of the key's text, as the rows of the table
+do. Everything else is read as rows (the reference, and the answer must be the same): a refused viewer, a table made in code (a FORM's result, an MCP feed), a table-level condition, a store the table does not
+page from (peers, read whole), a key that is not text, masked values inside other columns (`drishti.security.mask-copies`), a live change applied for the reader over the store, or a field the store does not keep
+as a column. `FrameQuery.counters()` counts `columnar`, `rows` and `fallback.<reason>`. Tests: `RowPredicateVisibleTest` (300 seeded rules over 2,000 seeded rows: columnar = the rule's own test, memo on and
+off), `FrameQueryColumnarTest` (the same plans, five viewers, columns = forced rows) and `FrameQueryLoadTest` (the bars: a query at most 2 x (the store's read + the plan alone) for an administrator, at most 3 x for a
+rule of at most 4,096 tuples, and the heap beyond the plan's own at most 2 x the typed columns).
 
 ### Static asset names and the one namespace
 

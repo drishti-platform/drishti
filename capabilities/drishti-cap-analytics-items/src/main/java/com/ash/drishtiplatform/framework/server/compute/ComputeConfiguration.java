@@ -189,6 +189,15 @@ public class ComputeConfiguration {
         return out;
     }
 
+    /** Table steps over the Data Protocol (PROTOCOL 6.7): the live tables' protocol host runs a query's {@code frame} through the frame service for the caller. */
+    @Bean
+    public com.ash.drishtiplatform.framework.server.live.FrameQuery frameQuery(com.ash.drishtiplatform.framework.compute.frames.FrameService frames,
+            ObjectProvider<AuditLog> audit) {
+        AuditLog log = audit.getIfAvailable();
+        return new com.ash.drishtiplatform.framework.server.live.FrameQuery(frames, log == null ? null : log::record,
+                com.ash.drishtiplatform.framework.server.live.FrameQuery.Limits.DEFAULTS);
+    }
+
     /** The health figure {@code frames}: a missing or failing Polars makes Health DEGRADED when compute is on and the setting is not java. */
     @Bean
     public com.ash.drishtiplatform.framework.compute.frames.FramesHealth framesHealth(com.ash.drishtiplatform.framework.compute.frames.FrameService frames,

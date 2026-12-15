@@ -17,7 +17,6 @@ package com.ash.drishtiplatform.framework.engine.source;
 
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.ColumnSet;
-import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -75,15 +74,10 @@ final class ShapedColumns {
         List<Integer> keep = new ArrayList<>();
         String sysNative = shape.nativeName(SourceShape.SOURCE_SYSTEM);
         Object sysConstant = shape.set().get(SourceShape.SOURCE_SYSTEM);
+        java.util.BitSet visible = shape.where().visible(cs);      // the where's columnar pass: the same rule engine, one verdict per distinct tuple
         for (int i = 0; i < cs.size(); i++) {
-            if (!shape.where().all()) {
-                Map<String, Object> row = new LinkedHashMap<>();
-                for (String f : shape.where().fields()) {
-                    put(row, f, cs.value(f, i));
-                }
-                if (!shape.where().test(DataNode.of(row))) {
-                    continue;
-                }
+            if (!visible.get(i)) {
+                continue;
             }
             if (anyOff) {
                 Object s = cs.has(sysNative) ? cs.value(sysNative, i) : null;
@@ -142,20 +136,5 @@ final class ShapedColumns {
             }
         }
         return Optional.of(new ColumnSet(ids, numbers, texts, cs.businessDate(), cs.incomplete(), mixed));
-    }
-
-    /** {@code A.B} as {@code {A: {B: v}}}, so the predicate reads the path. */
-    @SuppressWarnings("unchecked")
-    private static void put(Map<String, Object> row, String path, Object v) {
-        String[] parts = path.split("\\.");
-        Map<String, Object> at = row;
-        for (int i = 0; i < parts.length - 1; i++) {
-            Object next = at.computeIfAbsent(parts[i], k -> new LinkedHashMap<String, Object>());
-            if (!(next instanceof Map<?, ?>)) {
-                return;
-            }
-            at = (Map<String, Object>) next;
-        }
-        at.put(parts[parts.length - 1], v);
     }
 }

@@ -45,13 +45,14 @@ public final class LakeFrames {
     }
 
     /**
+     * @param table       the table's name, as it appears in every refusal
      * @param snapshot    one version of the table
      * @param date        the business date to read
      * @param columns     column names: the id column or promoted columns of the table
      * @param visibleRows ascending row numbers the caller may see, or null for every row
      * @return the frame, its columns in the order asked
      */
-    public static Frame of(TableSnapshot snapshot, LocalDate date, List<String> columns, int[] visibleRows) {
+    public static Frame of(String table, TableSnapshot snapshot, LocalDate date, List<String> columns, int[] visibleRows) {
         Map<String, ColumnType> types = snapshot.columns().types();
         Map<String, String> promoted = snapshot.promoted();
         String id = snapshot.idColumn();
@@ -67,23 +68,23 @@ public final class LakeFrames {
                 }
             }
             if (path == null) {
-                throw new MathException(c + " is not a promoted column of the table; frames from the lake read promoted columns (the promoted columns are "
+                throw new MathException(c + " is not a promoted column of the table " + table + "; frames from the lake read promoted columns (the promoted columns are "
                         + String.join(", ", promoted.values()) + ")");
             }
             ColumnType t = types.get(c);
             if (t != ColumnType.DOUBLE && t != ColumnType.LONG && t != ColumnType.INT && t != ColumnType.STRING) {
-                throw new MathException("frames from the lake take number and text columns in this release; " + c + " is " + t);
+                throw new MathException("frames from the lake take number and text columns in this release; " + c + " of the table " + table + " is " + t);
             }
             asks.add(new ColumnAsk(path, c, t != ColumnType.STRING));
         }
         if (!snapshot.dates().contains(date)) {
-            throw new MathException("the table has no rows on " + date);
+            throw new MathException("the table " + table + " has no rows on " + date);
         }
         ColumnBlock block;
         try {
             block = snapshot.columns(date, asks);
         } catch (IOException e) {
-            throw new MathException("could not read the lake columns: " + e.getMessage());
+            throw new MathException("could not read the lake columns of the table " + table + ": " + e.getMessage());
         }
         Map<String, ColumnAsk> byColumn = new java.util.HashMap<>();
         asks.forEach(a -> byColumn.put(a.column(), a));

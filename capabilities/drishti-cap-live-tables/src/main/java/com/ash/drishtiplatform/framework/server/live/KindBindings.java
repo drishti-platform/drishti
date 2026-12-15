@@ -39,6 +39,15 @@ public interface KindBindings {
         /** For every record: its id and the values of {@code fields}, in one pass; false when it cannot read so. */
         boolean project(List<String> fields, Projection sink) throws Exception;
 
+        /**
+         * The same read as {@link #project}, as the typed arrays the store holds (a number column as {@code double[]}, a text column as
+         * {@code String[]}, other values as objects) with the record ids; empty when it cannot read so. One read, two shapes: {@link #project}
+         * is written over it.
+         */
+        default Optional<com.ash.drishtiplatform.api.ColumnSet> columns(List<String> fields) throws Exception {
+            return Optional.empty();
+        }
+
         /** Whether {@link #project} gives this field (a lake column); others arrive null. */
         default boolean column(String field) {
             return true;

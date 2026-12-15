@@ -50,6 +50,7 @@ class PythonFunctionsRunRulesTest {
     private static final ComputeRequest.Viewer ME = new ComputeRequest.Viewer("me", List.of("admin"), "");
     private static final String FAULTS = """
             import os
+            import time
 
             import pyarrow as pa
 
@@ -83,6 +84,7 @@ class PythonFunctionsRunRulesTest {
                 b = bytearray(300 << 20)
                 for i in range(0, len(b), 4096):
                     b[i] = 1
+                time.sleep(3)                      # the worker's parent reads the resident memory every 250 ms: it holds long enough to be seen
                 return _answer()
 
 

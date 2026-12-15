@@ -131,6 +131,7 @@ public class DrishtiLiveTables {
         DrishtiAuthoriser authoriser = new DrishtiAuthoriser(specs::get, rights(entitlements, rt, off));
         lt.authoriser(authoriser);
         AUTHORISERS.put(lt, authoriser);
+        COLUMNS.put(lt, new LiveColumns(authoriser, specs::get, bindings, snapshot -> sources.get(snapshot).isEmpty() && !McpFeeds.names(snapshot) && !sources.expired(snapshot), lt));
         com.ash.drishtiplatform.framework.identity.AuditLog a = auditLog.getIfAvailable();
         if (a != null) {
             lt.audit(e -> audit(a, e));
@@ -179,6 +180,7 @@ public class DrishtiLiveTables {
         scope.hold(() -> {                                             // their values reach the context, and so their key: they leave with it
             FOLLOWERS.remove(lt);
             AUTHORISERS.remove(lt);
+            COLUMNS.remove(lt);
             DEFAULTS.remove(lt);
             SPECS.remove(lt);
         });
@@ -308,6 +310,14 @@ public class DrishtiLiveTables {
     static boolean release(LiveTables lt, Map<String, LiveTableSpec> specs, String name) {
         specs.remove(name);
         return lt.undeclare(name);
+    }
+
+    /** The read by columns of one engine's tables (a frame query reads a plain kind table as its store's typed arrays). */
+    static final Map<LiveTables, ColumnAccess> COLUMNS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The read by columns of the engine's tables, or null when it has none. */
+    static ColumnAccess columns(LiveTables lt) {
+        return COLUMNS.get(lt);
     }
 
     /** The authoriser of one engine. */
@@ -454,7 +464,12 @@ public class DrishtiLiveTables {
 
             @Override
             public DrishtiAuthoriser.RowRule rows(com.ash.drishtiplatform.api.kernel.security.Principal p, String kind) {
-                return entitlements.rowRule(p, kind).map(r -> new DrishtiAuthoriser.RowRule(r.text(), row -> r.test(DataNode.of(row)))).orElse(null);
+                return entitlements.rowRule(p, kind).map(r -> new DrishtiAuthoriser.RowRule(r.text(), row -> r.test(DataNode.of(row)), r)).orElse(null);
+            }
+
+            @Override
+            public boolean masksValues(com.ash.drishtiplatform.api.kernel.security.Principal p) {
+                return entitlements.masksValues(p);
             }
 
             @Override
@@ -618,8 +633,13 @@ public class DrishtiLiveTables {
             }
 
             @Override
+            public Optional<com.ash.drishtiplatform.api.ColumnSet> columns(List<String> fields) throws Exception {
+                return router.columns(kind, fields, at, budget);
+            }
+
+            @Override
             public boolean project(List<String> fields, KindBindings.Projection sink) throws Exception {
-                Optional<com.ash.drishtiplatform.api.ColumnSet> cs = router.columns(kind, fields, at, budget);
+                Optional<com.ash.drishtiplatform.api.ColumnSet> cs = columns(fields);
                 if (cs.isEmpty()) {
                     return false;
                 }

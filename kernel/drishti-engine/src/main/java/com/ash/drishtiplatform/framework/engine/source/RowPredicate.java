@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.engine.source;
 
+import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.ScanRequest;
 import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
@@ -22,6 +23,10 @@ import com.ash.drishtiplatform.rachana.el.EvalContext;
 import com.ash.drishtiplatform.rachana.el.Expr;
 import com.ash.drishtiplatform.rachana.el.Values;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -45,7 +50,10 @@ import java.util.Set;
 public final class RowPredicate {
 
     /** Every row. */
-    public static final RowPredicate ALL = new RowPredicate("", "", null, Set.of(), List.of(), Map.of());
+    public static final RowPredicate ALL = new RowPredicate("", "", null, Set.of(), List.of(), Map.of(), false);
+
+    /** How many distinct tuples of a rule's field values {@link #visible} keeps a verdict for (more are evaluated directly). */
+    static final int MEMO_CAP = 4_096;
 
     /** The server's one compiler holder: the instance now (Core's functions, the engine's and a running module's), as every reader. */
     private static final LiveCompiler EL = LiveCompiler.current();
@@ -57,7 +65,12 @@ public final class RowPredicate {
     private final List<ScanRequest.Filter> pushdown;
     private final Map<String, Object> equalities;
 
-    private RowPredicate(String text, String el, Expr expr, Set<String> fields, List<ScanRequest.Filter> pushdown, Map<String, Object> equalities) {
+    /** True when the verdict depends only on the values of {@link #fields()}: a tree of comparisons, tests of null, lists, and, or, not (no function call). */
+    private final boolean memoable;
+
+    private RowPredicate(String text, String el, Expr expr, Set<String> fields, List<ScanRequest.Filter> pushdown, Map<String, Object> equalities,
+            boolean memoable) {
+        this.memoable = memoable;
         this.text = text;
         this.el = el;
         this.expr = expr;
@@ -93,7 +106,12 @@ public final class RowPredicate {
         List<ScanRequest.Filter> push = new ArrayList<>();
         Map<String, Object> eq = new java.util.LinkedHashMap<>();
         conjuncts(e, push, eq);
-        return new RowPredicate(text.strip(), el, e, Set.copyOf(fields), List.copyOf(push), java.util.Collections.unmodifiableMap(eq));
+        return new RowPredicate(text.strip(), el, e, Set.copyOf(fields), List.copyOf(push), java.util.Collections.unmodifiableMap(eq), pure(e));
+    }
+
+    /** Whether {@link #visible} may keep a verdict per distinct tuple of the field values: the rule reads fields only, through comparisons and logic. */
+    boolean memoable() {
+        return memoable;
     }
 
     /** True when every row passes. */
@@ -139,6 +157,104 @@ public final class RowPredicate {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /**
+     * The rows of a column set that pass, in one columnar pass: for each row the values of {@link #fields()} fill ONE reused row (a dotted path
+     * as nested maps) and the verdict is {@link #test}, the same rule engine as any other read. A field the set does not hold reads null. When the
+     * tree is a pure function of those values (see {@link #memoable}) the verdict is kept per distinct tuple of values (up to {@link #MEMO_CAP}
+     * tuples, then evaluated directly): a rule on desk or region costs one evaluation per desk.
+     */
+    public BitSet visible(ColumnSet cs) {
+        return visible(cs, true);
+    }
+
+    /** As {@link #visible(ColumnSet)}; {@code memo} false evaluates every row (the reference the tests compare the memo to). */
+    public BitSet visible(ColumnSet cs, boolean memo) {
+        int n = cs.size();
+        BitSet out = new BitSet(n);
+        if (expr == null) {
+            out.set(0, n);
+            return out;
+        }
+        String[] names = fields.toArray(new String[0]);
+        Map<Object, Boolean> seen = memo && memoable ? new HashMap<>() : null;
+        Map<String, Object> row = new LinkedHashMap<>();
+        Object[] vals = new Object[names.length];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < names.length; j++) {
+                vals[j] = cs.value(names[j], i);
+            }
+            Object key = null;
+            if (seen != null) {
+                key = names.length == 1 ? vals[0] : Arrays.asList(vals.clone());
+                Boolean known = seen.get(key);
+                if (known != null) {
+                    if (known) {
+                        out.set(i);
+                    }
+                    continue;
+                }
+            }
+            for (int j = 0; j < names.length; j++) {
+                put(row, names[j], vals[j]);
+            }
+            boolean ok = test(DataNode.of(row));
+            if (ok) {
+                out.set(i);
+            }
+            if (seen != null && seen.size() < MEMO_CAP) {
+                seen.put(key, ok);
+            }
+        }
+        return out;
+    }
+
+    /** {@code A.B} as {@code {A: {B: v}}}, so the predicate reads the path. */
+    @SuppressWarnings("unchecked")
+    static void put(Map<String, Object> row, String path, Object v) {
+        String[] parts = path.split("\\.");
+        Map<String, Object> at = row;
+        for (int i = 0; i < parts.length - 1; i++) {
+            Object next = at.computeIfAbsent(parts[i], k -> new LinkedHashMap<String, Object>());
+            if (!(next instanceof Map<?, ?>)) {
+                return;
+            }
+            at = (Map<String, Object>) next;
+        }
+        at.put(parts[parts.length - 1], v);
+    }
+
+    /** The parts of an expression a verdict may be remembered for: they read the row's fields and nothing else (no call, no clock, no state). */
+    private static final Set<String> PURE = Set.of("And", "Or", "Not", "Op", "In", "ListLit", "Lit", "Field", "Minus", "Neg", "RowOrRoot", "Root");
+
+    private static boolean pure(Object e) {
+        if (e == null || e instanceof String || e instanceof Number || e instanceof Boolean) {
+            return true;                                          // an attribute of a node: an operator, a name, a number
+        }
+        if (e instanceof List<?> l) {
+            return l.stream().allMatch(RowPredicate::pure);
+        }
+        if (!(e instanceof Expr) || !PURE.contains(e.getClass().getSimpleName()) || e instanceof Expr.Field f && field(f) == null) {
+            return false;
+        }
+        if (e instanceof Expr.Lit) {
+            return true;
+        }
+        if (e instanceof Record r) {
+            for (java.lang.reflect.RecordComponent c : r.getClass().getRecordComponents()) {
+                if (Expr.class.isAssignableFrom(c.getType()) || List.class.isAssignableFrom(c.getType())) {
+                    try {
+                        if (!pure(c.getAccessor().invoke(r))) {
+                            return false;
+                        }
+                    } catch (ReflectiveOperationException ex) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     @Override

@@ -2491,7 +2491,7 @@ Request `{frame: {plan, sources}, limit?}`: `plan` is a plan of the frame contra
 Each source is read as the caller: its masks and row rules apply before the plan sees a row, so a person gets the answer over what they may read. Answers `{table, version, columns, values, total}`
 (at most `limit`, default and cap 10,000 rows; `total` is the whole answer; NaN and infinities are `null`). Errors: `403 rdp.forbidden` (the plan names a masked column), `422 rdp.query.invalid` (a plan that does not
 fit its sources, a column of a type frames do not take, more than 32 nodes), `404 rdp.table.unknown`, `413 rdp.limit.rows` (a source above 2,000,000 rows), `504 rdp.limit.time` (above `queryMs`),
-`422 rdp.query.unsupported` (a table without `frame`). One audit line `frame-run` (user, tables, engine, rows, milliseconds; never a value).
+`422 rdp.query.unsupported` (a table without `frame`). The rows of a source reach the plan in the order of the table's key (a plan that needs an order sorts first). One audit line `frame-run` (user, tables, engine, rows, milliseconds; never a value).
 
 **`POST /api/v1/rdp/tables/{name}/detail`** (the live tables' `DetailForm` port; the module that holds the table answers: the lake's
 Data view for a stored kind, else the pivot engine). Request `{form, x, y, from, to, buckets, bins, filterModel, quickFilter, date}`:

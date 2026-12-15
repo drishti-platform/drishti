@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.live;
 
+import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.compute.ComputeRequest;
 import com.ash.drishtiplatform.framework.compute.frames.EngineFrames;
@@ -41,6 +42,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Consumer;
 
 /**
@@ -53,6 +55,10 @@ import java.util.function.Consumer;
  * {@link Limits#wholeRows()} rows is {@code rdp.limit.rows}; a run beyond {@link Limits#queryMs()} is {@code rdp.limit.time}. The engine is the frame service's
  * (Polars when it is up and the plan fits, else the Java engine); the answer is the same rows either way. One audit line {@code frame-run} names the user, the
  * tables, the engine, the rows and the milliseconds, never a value. The decorated provider offers {@code frame} in each table's {@code can}.
+ *
+ * <p>A source is read by columns when the provider can ({@link ColumnAccess}: a plain kind table of the live tables): the typed arrays its store holds
+ * become the frame's columns without one row held as a map, and the caller's row rule is one columnar pass over them. Whatever that cannot answer
+ * the same way is read as rows, as above: {@link #counters()} counts both and each reason for a fall back.
  */
 public final class FrameQuery {
 
@@ -68,6 +74,8 @@ public final class FrameQuery {
     private final FrameService frames;
     private final EngineFrames.Audit audit;
     private final Limits limits;
+    private final Map<String, LongAdder> counted = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile boolean rowsOnly;
     private final ExecutorService runs = Executors.newCachedThreadPool(r -> {
         Thread t = new Thread(r, "rdp-frame");
         t.setDaemon(true);
@@ -82,14 +90,40 @@ public final class FrameQuery {
 
     /** The provider the protocol host reads through: the delegate, with {@code frame} in each table's {@code can} and the frame query answered here. */
     public TableProvider over(TableProvider delegate) {
-        return new Over(delegate);
+        return new Over(delegate, delegate instanceof com.ash.drishtiplatform.rachana.live.LiveTables lt ? DrishtiLiveTables.columns(lt) : null);
+    }
+
+    /** As {@link #over(TableProvider)}, the sources read by {@code columns} where it answers. */
+    TableProvider over(TableProvider delegate, ColumnAccess columns) {
+        return new Over(delegate, columns);
+    }
+
+    /**
+     * What the sources were read by since the start: {@code columnar} and {@code rows} (sources read), and {@code fallback.<reason>} for each source that
+     * could have been read by columns and was read as rows (refused, view, table, key, live, tier, field, store).
+     */
+    public Map<String, Long> counters() {
+        Map<String, Long> out = new java.util.TreeMap<>();
+        counted.forEach((k, v) -> out.put(k, v.sum()));
+        return out;
+    }
+
+    /** Test only: every source is read as rows (the reference the columns are compared to). */
+    void rowsOnly(boolean on) {
+        this.rowsOnly = on;
+    }
+
+    private void count(String what) {
+        counted.computeIfAbsent(what, k -> new LongAdder()).increment();
     }
 
     private final class Over implements TableProvider {
         private final TableProvider d;
+        private final ColumnAccess columns;
 
-        Over(TableProvider d) {
+        Over(TableProvider d, ColumnAccess columns) {
             this.d = d;
+            this.columns = columns;
         }
 
         @Override
@@ -147,7 +181,7 @@ public final class FrameQuery {
             if (query.get("frame") == null) {
                 return d.rows(name, query, caller);
             }
-            return run(d, name, query, caller);
+            return run(d, columns, name, query, caller);
         }
 
         @Override
@@ -179,7 +213,7 @@ public final class FrameQuery {
     // ---- one run ---------------------------------------------------------------------------------------------------------
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> run(TableProvider d, String table, Map<String, Object> query, Object caller) {
+    private Map<String, Object> run(TableProvider d, ColumnAccess columns, String table, Map<String, Object> query, Object caller) {
         long start = System.nanoTime();
         Map<String, Object> f = (Map<String, Object>) query.get("frame");
         Map<String, Object> planDoc = (Map<String, Object>) f.get("plan");
@@ -201,31 +235,30 @@ public final class FrameQuery {
             }
         }
         Set<String> used = new LinkedHashSet<>(plan.sources());
-        Map<String, Frame> sources = new LinkedHashMap<>();
-        Map<String, Set<String>> blocked = new LinkedHashMap<>();
-        Map<String, String> why = new LinkedHashMap<>();
-        for (String s : used) {
+        Set<String> reads = columnsRead(planDoc.get("root"));
+        Map<String, Shape> shapes = new LinkedHashMap<>();
+        for (String s : used) {                                       // what each source is to the caller, from its schema: before any row is read
             String t = names.get(s);
             if (!d.has(t)) {
                 throw ProtocolError.of("rdp.table.unknown", 404, "the host has no table '" + t + "'", "table", t);
             }
-            Source src = read(d, t, caller);
-            sources.put(s, src.frame());
-            blocked.put(s, src.blocked());
-            why.putAll(src.why());
-        }
-        Set<String> reads = columnsRead(planDoc.get("root"));
-        for (String s : used) {
+            Shape shape = shape(d, t, caller);
+            shapes.put(s, shape);
             for (String c : reads) {
-                if (blocked.get(s).contains(c)) {
-                    String w = why.get(names.get(s) + "." + c);
+                if (shape.blocked().contains(c)) {
+                    String w = shape.why().get(t + "." + c);
                     if (w == null) {
-                        throw ProtocolError.of("rdp.forbidden", 403, "the column '" + c + "' is masked for this reader", "table", names.get(s), "column", c);
+                        throw ProtocolError.of("rdp.forbidden", 403, "the column '" + c + "' is masked for this reader", "table", t, "column", c);
                     }
-                    throw ProtocolError.of("rdp.query.invalid", 422, "the column '" + c + "' of " + names.get(s) + " is " + w + ": frames take text, integer, number and boolean columns",
-                            "table", names.get(s), "column", c);
+                    throw ProtocolError.of("rdp.query.invalid", 422, "the column '" + c + "' of " + t + " is " + w + ": frames take text, integer, number and boolean columns",
+                            "table", t, "column", c);
                 }
             }
+        }
+        Set<String> whole = scansReturningEverything(planDoc.get("root"), true, new LinkedHashSet<>());
+        Map<String, Frame> sources = new LinkedHashMap<>();
+        for (String s : used) {
+            sources.put(s, read(d, columns, names.get(s), shapes.get(s), whole.contains(s) ? null : reads, caller));
         }
         Principal who = caller instanceof Principal p ? p : new Principal("anonymous", List.of(), null);
         ComputeRequest.Viewer viewer = new ComputeRequest.Viewer(who.user(), who.roles(), "");
@@ -300,12 +333,11 @@ public final class FrameQuery {
         };
     }
 
-    /** What reading one source table as the caller gave: its frame, the columns the plan may not name, and why each (a type word, or none for a mask). */
-    private record Source(Frame frame, Set<String> blocked, Map<String, String> why) {
+    /** What one source table is to the caller: its schema, the columns that can be read, those that cannot (masked, or a type frames do not take) and why. */
+    private record Shape(TableSchema schema, List<String> keep, Set<String> blocked, Map<String, String> why) {
     }
 
-    @SuppressWarnings("unchecked")
-    private Source read(TableProvider d, String table, Object caller) {
+    private Shape shape(TableProvider d, String table, Object caller) {
         TableSchema schema = d.schema(table, caller);
         List<String> keep = new ArrayList<>();
         Set<String> blocked = new LinkedHashSet<>();
@@ -320,6 +352,102 @@ public final class FrameQuery {
                 keep.add(c.name());
             }
         }
+        return new Shape(schema, keep, blocked, why);
+    }
+
+    /**
+     * One source as a frame: by columns when the provider answers so, else as rows (the reference). By columns only the columns the plan names are read
+     * when a {@code select} or a {@code group_by} sits above its scan ({@code named}, null: the plan returns the source's columns, so all of them).
+     */
+    private Frame read(TableProvider d, ColumnAccess columns, String table, Shape shape, Set<String> named, Object caller) {
+        if (columns != null && !rowsOnly) {
+            List<String> want = shape.keep();
+            if (named != null) {
+                want = shape.keep().stream().filter(named::contains).toList();
+                want = want.isEmpty() ? shape.keep().subList(0, Math.min(1, shape.keep().size())) : want;       // a frame has the rows of at least one column
+            }
+            ColumnAccess.Result got = columns.columnsAs(table, want, caller);
+            if (got instanceof ColumnAccess.ColumnRead cr) {
+                count("columnar");
+                return frame(table, shape, want, cr);
+            }
+            count("fallback." + ((ColumnAccess.Fallback) got).reason());
+        }
+        count("rows");
+        return rows(d, table, shape, caller);
+    }
+
+    /** The frame of a read by columns: the typed arrays as the frame's columns, the rows the caller may read gathered when a rule cut them. */
+    private Frame frame(String table, Shape shape, List<String> want, ColumnAccess.ColumnRead cr) {
+        int n = cr.size();
+        if (n > limits.wholeRows()) {
+            throw ProtocolError.of("rdp.limit.rows", 413, table + " has more than " + limits.wholeRows() + " rows: a source of steps is read whole", "table", table);
+        }
+        ColumnSet cs = cr.columns();
+        int[] rows = cr.rows();
+        List<Column> cols = new ArrayList<>();
+        for (String name : want) {
+            TableSchema.Column sc = shape.schema().column(name);
+            cols.add(column(name, sc == null ? "string" : sc.type(), cs, rows, n));
+        }
+        return Frame.of(cols);
+    }
+
+    /** A column of the set as the frame's column of the schema's type: the arrays as they are where the type is theirs, else cell by cell as rows give them. */
+    private static Column column(String name, String type, ColumnSet cs, int[] rows, int n) {
+        double[] num = cs.numbers().get(name);
+        String[] txt = cs.texts().get(name);
+        if (num != null && ("number".equals(type) || "integer".equals(type))) {
+            boolean integer = "integer".equals(type);
+            boolean gather = rows != null;
+            boolean nulls = false;
+            for (int r = 0; r < n && !nulls; r++) {
+                nulls = Double.isNaN(num[gather ? rows[r] : r]);
+            }
+            if (!gather && !nulls && !integer) {
+                return Column.doubles(name, Vec.of(num));                       // the store's array itself
+            }
+            boolean[] valid = nulls ? new boolean[n] : null;
+            if (integer) {
+                long[] v = new long[n];
+                for (int r = 0; r < n; r++) {
+                    double x = num[gather ? rows[r] : r];
+                    if (valid != null) {
+                        valid[r] = !Double.isNaN(x);
+                    }
+                    v[r] = Double.isNaN(x) ? 0L : (long) x;
+                }
+                Column c = Column.longs(name, v);
+                return nulls ? c.withValidity(valid) : c;
+            }
+            double[] v = new double[n];
+            for (int r = 0; r < n; r++) {
+                double x = num[gather ? rows[r] : r];
+                if (valid != null) {
+                    valid[r] = !Double.isNaN(x);
+                }
+                v[r] = Double.isNaN(x) ? 0.0 : x;
+            }
+            Column c = Column.doubles(name, Vec.of(v));
+            return nulls ? c.withValidity(valid) : c;
+        }
+        if (txt != null && "string".equals(type)) {
+            if (rows == null) {
+                return Column.strings(name, txt);
+            }
+            String[] v = new String[n];
+            for (int r = 0; r < n; r++) {
+                v[r] = txt[rows[r]];
+            }
+            return Column.strings(name, v);
+        }
+        return column(name, type, n, r -> cs.value(name, rows == null ? r : rows[r]));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Frame rows(TableProvider d, String table, Shape shape, Object caller) {
+        TableSchema schema = shape.schema();
+        List<String> keep = shape.keep();
         List<List<Object>> all = new ArrayList<>();
         Map<String, Object> q = new LinkedHashMap<>();
         q.put("columns", keep);
@@ -348,13 +476,13 @@ public final class FrameQuery {
         for (int i = 0; i < got.size(); i++) {
             String name = got.get(i);
             TableSchema.Column sc = schema.column(name);
-            cols.add(column(name, sc == null ? "string" : sc.type(), all, i));
+            int at = i;
+            cols.add(column(name, sc == null ? "string" : sc.type(), all.size(), r -> all.get(r).get(at)));
         }
-        return new Source(Frame.of(cols), blocked, why);
+        return Frame.of(cols);
     }
 
-    private static Column column(String name, String type, List<List<Object>> rows, int at) {
-        int n = rows.size();
+    private static Column column(String name, String type, int n, java.util.function.IntFunction<Object> cell) {
         boolean[] valid = new boolean[n];
         boolean any = false;
         Column c;
@@ -362,7 +490,7 @@ public final class FrameQuery {
             case "number" -> {
                 double[] v = new double[n];
                 for (int r = 0; r < n; r++) {
-                    Object o = rows.get(r).get(at);
+                    Object o = cell.apply(r);
                     valid[r] = o != null;
                     any |= o == null;
                     v[r] = o == null ? 0.0 : o instanceof Number x ? x.doubleValue() : Double.parseDouble(String.valueOf(o));
@@ -372,7 +500,7 @@ public final class FrameQuery {
             case "integer" -> {
                 long[] v = new long[n];
                 for (int r = 0; r < n; r++) {
-                    Object o = rows.get(r).get(at);
+                    Object o = cell.apply(r);
                     valid[r] = o != null;
                     any |= o == null;
                     v[r] = o == null ? 0L : o instanceof Number x ? x.longValue() : Long.parseLong(String.valueOf(o));
@@ -382,7 +510,7 @@ public final class FrameQuery {
             case "boolean" -> {
                 boolean[] v = new boolean[n];
                 for (int r = 0; r < n; r++) {
-                    Object o = rows.get(r).get(at);
+                    Object o = cell.apply(r);
                     valid[r] = o != null;
                     any |= o == null;
                     v[r] = Boolean.TRUE.equals(o);
@@ -392,7 +520,7 @@ public final class FrameQuery {
             default -> {
                 String[] v = new String[n];
                 for (int r = 0; r < n; r++) {
-                    Object o = rows.get(r).get(at);
+                    Object o = cell.apply(r);
                     v[r] = o == null ? null : String.valueOf(o);
                 }
                 return Column.strings(name, v);
@@ -407,6 +535,25 @@ public final class FrameQuery {
     }
 
     // ---- the plan's words ------------------------------------------------------------------------------------------------
+
+    /**
+     * The sources whose scan the plan returns the columns of as they are: a scan with no {@code select} or {@code group_by} above it (these two name every
+     * column they take: the plan's names are all a source need give). Any other node passes the columns on, and what is not known to project is taken to pass.
+     */
+    private static Set<String> scansReturningEverything(Object node, boolean passes, Set<String> out) {
+        if (!(node instanceof Map<?, ?> m)) {
+            return out;
+        }
+        String op = String.valueOf(m.get("op"));
+        boolean here = passes && !op.equals("select") && !op.equals("group_by");
+        if (op.equals("scan") && here && m.get("attrs") instanceof Map<?, ?> a && a.get("source") != null) {
+            out.add(String.valueOf(a.get("source")));
+        }
+        if (m.get("inputs") instanceof List<?> in) {
+            in.forEach(i -> scansReturningEverything(i, here, out));
+        }
+        return out;
+    }
 
     /** The nodes of a plan document (a node and its inputs, recursively). */
     private static int nodes(Object node) {

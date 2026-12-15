@@ -3909,6 +3909,17 @@ and listing say `frame` in `can`; without the bean (no compute) a table cannot r
 (`wholeRows` 2,000,000, `queryMs` 10,000, `steps` 32, `pageRows` 10,000: the protocol's defaults). Test it with `FrameQueryTest` (a provider with a row rule and a masked column, a real non-admin principal)
 and, on the lake's stores, `LakeFramesStoresParityTest` (Delta and Iceberg, on disk and in memory, one answer).
 
+A source is read **by columns** when the provider can (`ColumnAccess`, implemented by `LiveColumns` for a kind's own live table; `FrameQuery.over(liveTables)` finds it): the typed arrays its store holds
+(`KindBindings.Store.columns`, one read; `project` is written over it) become the frame's columns, with no row held as a map. The caller's view is the authoriser's own (`DrishtiAuthoriser.columnView`:
+the same refusal, the same masks, the same row rule as one `RowPredicate` object); the rule is tested in one columnar pass (`RowPredicate.visible`: per row the rule's fields fill one reused row, then the
+rule's own `test`; the verdict is kept per distinct tuple of values, up to 4,096, for a rule that is only comparisons and logic, never for one with a call). A masked column is never asked of the store for
+the frame (a rule may read it for the cut). Only the columns the plan names are read when a `select` or `group_by` sits above its scan. The rows come in the order of the key's text, as the rows of the table
+do. Everything else is read as rows (the reference, and the answer must be the same): a refused viewer, a table made in code (a FORM's result, an MCP feed), a table-level condition, a store the table does not
+page from (peers, read whole), a key that is not text, masked values inside other columns (`drishti.security.mask-copies`), a live change applied for the reader over the store, or a field the store does not keep
+as a column. `FrameQuery.counters()` counts `columnar`, `rows` and `fallback.<reason>`. Tests: `RowPredicateVisibleTest` (300 seeded rules over 2,000 seeded rows: columnar = the rule's own test, memo on and
+off), `FrameQueryColumnarTest` (the same plans, five viewers, columns = forced rows) and `FrameQueryLoadTest` (the bars: a query at most 2 x (the store's read + the plan alone) for an administrator, at most 3 x for a
+rule of at most 4,096 tuples, and the heap beyond the plan's own at most 2 x the typed columns).
+
 ### Static asset names and the one namespace
 
 The console's static files, scripts and styles share pages with other libraries (vendored ones) and, embedded, with a host's own. So that

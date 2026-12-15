@@ -46,9 +46,9 @@ REASON = re.compile(r"#\s*wait-ok:\s*\S")
 BASELINE: dict[str, tuple[int, int]] = {
     "rupaka_stack.py": (1, 0), "net_stack.py": (1, 0), "test_about_browser.py": (1, 0), "test_about_hints_browser.py": (1, 0),
     "test_admin_connectors_browser.py": (2, 0), "test_admin_net_stack_browser.py": (8, 0), "test_alerts_browser.py": (2, 0),
-    "test_rupaka_browser.py": (5, 0), "test_rupaka_gov_browser.py": (1, 0), "test_rupaka_languages_browser.py": (1, 0),
+    "test_rupaka_browser.py": (5, 0), "test_rupaka_gov_browser.py": (1, 0),
     "test_rupaka_live_browser.py": (3, 0), "test_rupaka_reports_browser.py": (2, 0), "test_rupaka_runs_again_browser.py": (1, 0),
-    "test_rupaka_wave_a_browser.py": (1, 0), "test_rupaka_wave_b_browser.py": (2, 0),
+    "test_rupaka_wave_a_browser.py": (1, 0),
     "test_busy_browser.py": (1, 0), "test_colfilter_browser.py": (2, 0), "test_controls_browser.py": (1, 0),
     "test_embed_frameworks_browser.py": (1, 0), "test_help_configuration_browser.py": (2, 0),
     "test_help_hub_browser.py": (1, 0), "test_history_browser.py": (1, 0), "test_live_tabs_browser.py": (3, 0),

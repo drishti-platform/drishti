@@ -97,6 +97,20 @@ def install_env(home: str | os.PathLike[str] | None = None, **more: str) -> dict
     return env
 
 
+#: the roots the conftests export to every test process (tools/conftest.py, drishti-console/tests/conftest.py): a test's own data and temp folders
+CONFTEST_ROOTS = ("DRISHTI_DATA_DIR", "DRISHTI_TMP_DIR", "DRISHTI_MODULES_HOME", "DRISHTI_HOME", "DRISHTI_TEST_DATA_DIR_PID")
+
+
+def settings_env(**more: str) -> dict[str, str]:
+    """The environment of a command whose roots a test names in a SETTINGS FILE it wrote (``drishti.data.dir=...``): command line > environment > settings file, so the
+    roots the conftest exports would beat the file the test names (test-kit review 2026-12-15, item 5: the pack-make and lake tests). ``clean_env`` without them."""
+    env = clean_env(**more)
+    for name in CONFTEST_ROOTS:
+        if name not in more:
+            env.pop(name, None)
+    return env
+
+
 def in_drill() -> bool:
     """True when the test runs inside tools/drill.sh (it exports DRILL_COMMIT to every lane)."""
     return bool(os.environ.get("DRILL_COMMIT"))

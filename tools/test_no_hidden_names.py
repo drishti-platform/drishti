@@ -23,6 +23,9 @@ import re
 import subprocess
 import sys
 import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import testenv  # noqa: E402
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -102,7 +105,7 @@ class NoLitterInTheRepoRoot(unittest.TestCase):
             ini.write_text(f"drishti.home={ROOT.as_posix()}\ndrishti.data.dir={data.as_posix()}\n", encoding="utf-8")
             # the data folder is the settings file's: command line > environment > settings file, so the roots the test process exports
             # (tools/conftest.py gives every test its own DRISHTI_DATA_DIR) are left out, else they would beat the file this test names
-            env = {k: v for k, v in os.environ.items() if k not in ("DRISHTI_DATA_DIR", "DRISHTI_MODULES_HOME", "DRISHTI_HOME")}
+            env = testenv.settings_env()
             r = subprocess.run([sys.executable, str(ROOT / "tools" / "drishti.py"), "--settings", str(ini), "pack", "make", str(src), "--kind",
                                 "trade", "--match", "type", "--name", "tidy"], cwd=ROOT, capture_output=True, text=True, env=env)
             self.assertEqual(r.returncode, 0, r.stderr + r.stdout)

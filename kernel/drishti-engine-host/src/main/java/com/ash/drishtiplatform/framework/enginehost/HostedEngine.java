@@ -951,6 +951,7 @@ public final class HostedEngine implements AutoCloseable {
             kept = new KeptImages(keptDisk, d.id(), d.version(), ctx.descriptorHash(), optionsHash, session -> keyed(pool, session), HostedEngine::map, buildQueue,
                     () -> EngineBuilds.waiter(id, ASKING_CLASS.get() == null ? RequestClass.BATCH : ASKING_CLASS.get(), openWait(ASKING_CLASS.get()),
                             ASKING.get() == null ? "" : ASKING.get().snapshot().text()), () -> budget);
+            kept.room(keptRoom);                                        // the host's disk guard for the scratch rows of a build
             KeptImages images = kept;
             pool.onClose(images::release);                              // a closed session's leases end with it
             ctx.kept(images);
@@ -1827,6 +1828,10 @@ public final class HostedEngine implements AutoCloseable {
         com.ash.drishtiplatform.framework.common.support.FileMaps.Mapping m = com.ash.drishtiplatform.framework.common.support.FileMaps.map(ch, offset, length);
         return new KeptImages.Region(m.buffer(), m::release);
     }
+
+    /** The host's guard of the disk an image build's scratch rows grow on. */
+    private volatile KeptImages.Room keptRoom;
+    void keptRoom(KeptImages.Room r) { this.keptRoom = r; }
 
     /** The host's build queue (set by the host before the engine starts). */
     void buildQueue(com.ash.drishtiplatform.api.engine.host.BuildQueue q) {

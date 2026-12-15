@@ -36,7 +36,7 @@ import org.springframework.stereotype.Component;
 /**
  * The build queue and the kept images as metrics: {@code drishti.engines.builds.running|waiting|limit} (gauges), {@code .completed},
  * {@code .failed}, {@code .skips}, {@code .abandoned}, {@code .wait.seconds} and {@code .build.seconds} (counters), and per engine
- * {@code drishti.engines.kept.disk.bytes|files|leased.bytes|pinned.bytes} and {@code drishti.engines.kept.deleted{reason}}, refreshed every
+ * {@code drishti.engines.kept.disk.bytes|files|leased.bytes|pinned.bytes|scratch.bytes} and {@code drishti.engines.kept.deleted{reason}}, refreshed every
  * few seconds as the pool metrics are. Without a registry it does nothing.
  */
 @Component
@@ -47,6 +47,7 @@ public class EngineBuildMetrics {
     private final MultiGauge files;
     private final MultiGauge leased;
     private final MultiGauge pinned;
+    private final MultiGauge scratch;
     private final MultiGauge deleted;
     private final ScheduledExecutorService refresher;
 
@@ -54,7 +55,7 @@ public class EngineBuildMetrics {
         this.host = host;
         MeterRegistry m = registry.getIfAvailable();
         if (m == null) {
-            diskBytes = files = leased = pinned = deleted = null;
+            diskBytes = files = leased = pinned = scratch = deleted = null;
             refresher = null;
             return;
         }
@@ -70,6 +71,7 @@ public class EngineBuildMetrics {
         files = MultiGauge.builder("drishti.engines.kept.files").register(m);
         leased = MultiGauge.builder("drishti.engines.kept.leased.bytes").register(m);
         pinned = MultiGauge.builder("drishti.engines.kept.pinned.bytes").register(m);
+        scratch = MultiGauge.builder("drishti.engines.kept.scratch.bytes").description("Scratch rows of image builds running now").baseUnit("bytes").register(m);
         deleted = MultiGauge.builder("drishti.engines.kept.deleted").register(m);
         refresher = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "drishti-engine-build-metrics");
@@ -113,6 +115,7 @@ public class EngineBuildMetrics {
         List<MultiGauge.Row<?>> file = new ArrayList<>();
         List<MultiGauge.Row<?>> lease = new ArrayList<>();
         List<MultiGauge.Row<?>> pin = new ArrayList<>();
+        List<MultiGauge.Row<?>> rows = new ArrayList<>();
         List<MultiGauge.Row<?>> gone = new ArrayList<>();
         for (HostedEngine e : h.engines()) {
             if (e.keptDisk() == null) {
@@ -124,12 +127,14 @@ public class EngineBuildMetrics {
             file.add(MultiGauge.Row.of(t, card, x -> ((Number) x.get("files")).doubleValue()));
             lease.add(MultiGauge.Row.of(t, card, x -> ((Number) x.get("leasedBytes")).doubleValue()));
             pin.add(MultiGauge.Row.of(t, card, x -> ((Number) x.get("pinnedBytes")).doubleValue()));
+            rows.add(MultiGauge.Row.of(t, card, x -> ((Number) x.get("scratchBytes")).doubleValue()));
             e.keptDisk().deleted().forEach((reason, n) -> gone.add(MultiGauge.Row.of(t.and("reason", reason), n, Long::doubleValue)));
         }
         diskBytes.register(disk, true);
         files.register(file, true);
         leased.register(lease, true);
         pinned.register(pin, true);
+        scratch.register(rows, true);
         deleted.register(gone, true);
     }
 

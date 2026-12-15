@@ -611,6 +611,10 @@ DuckDB, lz4 and zstd JNI calls (they do not park).
 
 The one build queue of the host ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md#77-kept-images-and-builds)) sits in front of every build of a kept image, so its cost on a build that has to wait for nothing is measured. `BuildQueueOverheadBench` (drishti-api `engine-host`, tag `load`) enters and closes one uncontended ticket 100,000 times after a warm-up of 50,000: **measured**, median of three runs on the 24-thread workstation, p50 under 1 microsecond and p99 1 microsecond; the limits are p50 of 50 microseconds and p99 of 200 microseconds. `KeptLeaseBench` (same module, tag `load`) leases and releases one mapped image 1,000,000 times with the least-recently-used stamp in the path: **measured** 1,098 ns an operation against 1,043 ns before the queue (105%; the limit is 110%). Command: `./mvnw test -pl engine-host -Dtest='KeptLeaseBench,BuildQueueOverheadBench' -Dgroups=load` in drishti-api, on a quiet machine.
 
+### 8.8 Engine streamed build
+
+An engine's kept book is built from rows that go to the host's scratch (engine API 0.1.10) instead of the heap ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md#77-kept-images-and-builds)). Measured against the build from rows on the heap: the image is the same bytes (SHA-256 of eight golden cases and an end-to-end ask), a book of 1.36 GB of rows, ten times a 128 MB heap, builds in a JVM of `-Xmx128m`, and the engine's `KeptBuildBench` (tag `load`) compares the build time and the heap held against the heap build. The figures of the last run are in the release's benchmark table.
+
 ## 9. Code volume by release
 
 Lines of code at each release and now, **measured** from git by `python3 tools/code_volume.py --write`, run in each release's preparation: Java under `src/main` and

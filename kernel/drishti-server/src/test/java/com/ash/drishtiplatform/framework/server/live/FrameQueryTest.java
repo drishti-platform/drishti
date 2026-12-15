@@ -62,7 +62,7 @@ class FrameQueryTest {
     // ---- a provider with a caller view: bob reads desk A only and never the column "secret" ------------------------------
 
     /** A one-table provider over fixed rows, with the rights of a real non-admin reader: a row rule and a masked column. */
-    static final class Fixture implements TableProvider {
+    static class Fixture implements TableProvider {
         final List<Map<String, Object>> rows = new ArrayList<>();
         final List<String> reads = new ArrayList<>();
 

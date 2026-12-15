@@ -2378,6 +2378,57 @@ are those of sajhamcpserver's `sajha/tools/base_mcp_tool.py`: `execute(arguments
 and counts (`get_metrics`: calls, errors, last call, last error); `to_mcp_format()` is the `tools/list` entry. The client side (calling a remote server's tools, section 27.2.1) is unchanged. The mapping table of the whole
 layer is in [27.1](#271-model-providers), its 27.1.10.
 
+#### 27.2.8 Live tables from MCP streaming tools
+
+A SAJHA streaming tool (SAJHA 8.22) is not push: a call opens a subscription and returns a cursor and a first bounded result, `sajha_stream_read` gives the next one and
+`sajha_stream_close` ends it. Drishti follows such a tool as **a live table**, the third source behind the one live-table SPI (the kinds and Kafka are the other two): the
+page reads the table from the live-table routes, the state view first, then keyed changes. The host holds the subscription, never the browser, and the cursor never leaves the
+server. One upstream subscription per table is shared by every reader (opened when the first reader arrives, closed `linger` after the last); the readers' views, row rules and
+masks are the live table's own (nothing per person is held by the feed).
+
+The binding is the host's configuration, never a Sutra: a `streams:` mapping **inside the server file** of 27.2.2, and a live-table declaration that names the feed.
+
+```yaml
+# config/mcp/sajha.yaml (beside url, headers, allowed-tools)
+allowed-tools: [fx_quotes_stream, sajha_stream_read, sajha_stream_close]   # when this is not empty it lists the two shared tools too
+streams:
+  enabled: false          # default; while false no stream tool is called
+  allowed-tools: []       # exact tool names the host may follow; empty = none
+  max-feeds: 8            # live tables opened from this server since the start (an upper bound of its subscriptions)
+  poll: 2s                # read interval (a timed read; long polls are used while the server allows them)
+  linger: 60s             # a feed with no reader closes after this
+  tables:                 # feed name -> tool and fixed arguments (argument values are text)
+    fx-quotes: { tool: fx_quotes_stream, arguments: { book: G10 } }
+```
+
+```yaml
+# blotters/fx-quotes.live.yaml: the table, its key and its columns; snapshot and stream name the feed
+rachana: 1
+live-table: fx-quotes
+snapshot: mcp:fx-quotes
+stream: mcp:fx-quotes
+key: [symbol]
+columns: [{ name: symbol, type: string }, { name: last, type: number }]
+```
+
+The mapping from SAJHA to the table is Rachana's (DESIGN, "Live tables from MCP streams"), proved by the nine shared vectors: the state view is the snapshot; an event is a whole row by the
+key; a `tombstone` is a deletion; a second copy of an event is dropped; a gap (retention, a log reset) or an expired subscription reads the state view again and the readers resync; a state
+view over SAJHA's 200 rows or 32 KB is refused in words (never shown partial: narrow the feed or raise `streams.limits.max_state_rows` in SAJHA).
+
+**Off is a state, not an error.** MCP off (`drishti.mcp.enabled=false`, the shipped default), a server that is not available, `streams.enabled` false, a tool that is not on
+`streams.allowed-tools`, more feeds than `max-feeds`, or a refusal of the gateway's policy each leave the table declared and empty with its words as the paused reason (`off: ...`);
+an unreachable source is `waiting`, no answer from the server for 30 s is `stale`, a feed closed after the linger is `waiting` ("no reader") until a page reads the table again. A page shows the state as one chip (Feed waiting, Feed stale, Feed off) and `describe_data` of GenUI says it as `feed`.
+
+**Who may read.** A feed table is a live table like any other: a person opens it when a role of theirs may open the table's kind (the declaration's `kind:`, else its name; grant it in the role like any kind), and the kind's row rules and masks apply to its rows.
+
+**Who calls.** The host, as the user `mcp-feeds` with the role `mcp-feeds` and the feature `mcp-feeds`, through the same gateway as every MCP call: the policy of 27.2.3 and the audit see exactly
+that. A server that restricts roles, tools or features (`server-roles`, `tool-roles`, `server-features`) must name `mcp-feeds` where it should be allowed. The credential is the server file's
+(an `${ENV}` header); SAJHA decides what it may read. A long poll waits 15 s, and always 5 s less than the server file's `timeout` (with under 1 s of room the reads are timed ones, never a held read that the timeout would cut). The access log (`mcp` events) records a feed's opens, closes and failures, not each successful read: a feed reads every few seconds and would bury the calls of people. A feed's reason words carry up to 160 characters of SAJHA's own error text, shown to readers of the table (not to GenUI, which gets the state only): keep secrets out of a tool's error text. Drishti kinds are never served through an MCP server: a feed named like a kind is refused by a guard test.
+
+**Health.** The figure `mcp-feeds` of the Health page and endpoint (`McpFeedHealth`) is up while every feed that is on is live, degraded (one reason per feed) while one is waiting or stale; a feed that is off by configuration or closed with no reader is no fault.
+
+**Declaration checks.** A live-table declaration whose `snapshot:` or `stream:` names `mcp:<feed>` must name the same feed in both; one that names it in only one, or two different feeds, is set aside at load with these words (Admin lists it).
+
 ## 28. Write-back and approvals: switch on and run
 
 Write-back is the part of Drishti that lets people change records from forms, the command line and the API. Using it (correcting a record,

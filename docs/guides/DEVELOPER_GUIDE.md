@@ -3884,6 +3884,22 @@ Run these from the Drishti folder (the repository root, or the install folder of
 Tests that need a worker look for Python in `-Ddrishti.compute.test.python`, `DRISHTI_PYTHON`, then `python3` on the PATH, and the
 interpreter needs pyarrow (a named interpreter without it fails the run in words); without any they skip. `EnvironmentTest` also needs `pip` in that interpreter. Fork-mode tests skip on Windows.
 
+### Frames from the lake
+
+`LakeFrames.of(snapshot, date, columns, visibleRows)` (drishti-lake-host) makes a frame of the promoted columns of one business date, so the maths and the frame engines can work on lake data without
+a query. Number columns are views over the arrays the lake reader handed over (no copy); integers are converted exactly (a value that is not an integer a double carries, or is 2^53 or more, is
+refused with its column and row); text columns and the id column are strings. Dates, flags, timestamps and lists are not in this release's frames: ask for the number and text columns only. A lake null is NaN
+in a number column, null in a text column, and null in an integer column.
+
+```java
+Frame trades = LakeFrames.of(snapshot, LocalDate.of(2026, 12, 14), List.of("PNL", "QTY"), null);
+Frame sums = LazyFrame.scan("trades", trades).groupBy("QTY").agg(Expr.col("PNL").sum().alias("PNL_SUM")).sort(SortKey.asc("QTY")).collect();
+double mean = Moments.mean(sums.column("PNL_SUM").vec());          // the maths reads the result's own view
+```
+
+`LakeFrames` knows no person. The caller passes the rows the person may see as `visibleRows` (ascending row numbers; null is every row) and never asks for a column the person may not read. Frames for people
+read through the Data Protocol, which applies the masks and row rules of the reader. The frame runs on the engine `compute.frames.engine` chooses when it goes through `FrameService.collect`.
+
 ### Static asset names and the one namespace
 
 The console's static files, scripts and styles share pages with other libraries (vendored ones) and, embedded, with a host's own. So that

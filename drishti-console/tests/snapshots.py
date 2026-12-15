@@ -53,11 +53,12 @@ QUIET = ["[data-vx-timing]", "[data-xx-timing]", "[data-vx-fresh]", "[data-live-
 #: Home tiles that count the site's live state (their label stays, their figure goes), lower case
 LIVE_TILES = ["sources up", "late loads", "open alerts"]
 
-_STILL = """async ([quiet, today, repo, LIVE_TILES]) => {
+_STILL = """async ([quiet, today, repo, LIVE_TILES, servers]) => {
   // what the run, not the page, decides: the checkout's folder, the test's scratch folders and the real day's date and time, local or UTC
   // (the business date is fixed; a server stamps UTC, so after 19:00 in New York its day is tomorrow's)
   const run = [[new RegExp(repo.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'g'), '<repo>'],
                [/<repo>\\/data\\/tmp\\/drill\\/servers\\//g, '<test folder>/lane/'],   // the drill's server folders: the lane's (a pytest folder's) in the goldens
+               ...(servers ? [[new RegExp(servers.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '/', 'g'), '<test folder>/lane/']] : []),   // a registry outside the checkout (DRISHTI_SERVERS_DIR of a batch): the same words
                [/\\S*pytest-\\d+\\/(?:popen-gw\\d+\\/)?[^\\/\\s]+\\//g, '<test folder>/'],
                [new RegExp('(?:' + today + ')(?:[ T]\\\\d\\\\d:\\\\d\\\\d(?::\\\\d\\\\d)?)?', 'g'), 'today']];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -101,7 +102,7 @@ def capture(pg, masks: list[str] = (), part: str | None = None) -> bytes:
     """The page's viewport at its top as PNG, or only the element ``part`` (a page that scrolls itself to a part when it has drawn),
     still (toasts and the admin pages' live "Changed on the server" notice hidden: a connector's state moves on its own clock) with ``MASK`` and ``masks`` covered."""
     days = sorted({datetime.date.today().isoformat(), datetime.datetime.now(datetime.timezone.utc).date().isoformat()})
-    pg.evaluate(_STILL, [QUIET, "|".join(days), str(REPO), LIVE_TILES])
+    pg.evaluate(_STILL, [QUIET, "|".join(days), str(REPO), LIVE_TILES, os.environ.get("DRISHTI_SERVERS_DIR", "").rstrip("/")])
     pg.mouse.move(0, 0)
     locs = [pg.locator(s) for s in (*MASK, *masks)]
     shot = dict(animations="disabled", caret="hide", mask=locs, mask_color="#808080")

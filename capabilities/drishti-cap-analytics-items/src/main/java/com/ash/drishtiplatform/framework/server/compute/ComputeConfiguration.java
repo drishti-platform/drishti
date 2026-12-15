@@ -174,6 +174,21 @@ public class ComputeConfiguration {
         return new com.ash.drishtiplatform.framework.compute.frames.FrameService(compute);
     }
 
+    /** The host's frames for engines (engine API 0.1.11, specification 19.9): every engine's {@code context.frames()} runs through the frame service. */
+    @Bean
+    public com.ash.drishtiplatform.framework.compute.frames.EngineFrames engineFrames(com.ash.drishtiplatform.framework.compute.frames.FrameService frames,
+            ComputeService compute, ObjectProvider<AuditLog> audit, ObjectProvider<com.ash.drishtiplatform.framework.enginehost.EngineHost> engines) {
+        AuditLog log = audit.getIfAvailable();
+        com.ash.drishtiplatform.framework.compute.frames.EngineFrames out = new com.ash.drishtiplatform.framework.compute.frames.EngineFrames(frames, compute,
+                log == null ? null : log::record);
+        com.ash.drishtiplatform.framework.enginehost.EngineHost host = engines.getIfAvailable();
+        if (host != null) {
+            host.frames(h -> out.forEngine(h.id(), id -> h.viewerOf(id).map(v -> new com.ash.drishtiplatform.framework.compute.ComputeRequest.Viewer(
+                    v.actor(), List.copyOf(v.roles()), ""))));
+        }
+        return out;
+    }
+
     /** The health figure {@code frames}: a missing or failing Polars makes Health DEGRADED when compute is on and the setting is not java. */
     @Bean
     public com.ash.drishtiplatform.framework.compute.frames.FramesHealth framesHealth(com.ash.drishtiplatform.framework.compute.frames.FrameService frames,

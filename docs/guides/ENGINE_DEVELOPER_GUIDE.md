@@ -236,3 +236,25 @@ try (FunctionResult r = context.functions().function("compute-demo/path-sum@1").
 `forRequest(request)` names the request in flight (the host knows whom it runs for); a request that is not in flight is `ENG-3008`. The host owns who may call what and the audit line of
 every call; an engine on a host with no catalogue gets `Functions.NONE` (`ENG-7011`). The types and rules are SPEC section 19.8; the pack side (the manifest keys, the decorator and
 `ctx.call`) is in the Python runtime guide of the engines repository.
+
+## 12. Frames from an engine
+
+From engine API 0.1.11 `context.frames()` runs a frame plan (the plan format v1 of Drishti Math, `docs/FRAME-CONTRACT.md` there) over tables and Arrow files, and hands the answer back to be read in place. No frame type crosses the API: the plan is JSON text, data goes in as a `Table` or a `MappedInput`, the answer is a `FrameResult`. The host chooses the engine (`compute.frames.engine`: the Java engine or Polars in the `frames` pool; the answers are equal) and `FrameResult.engine()` says which ran.
+
+```java
+// the plan is built with Drishti Math's LazyFrame (or written by hand) and sent as text
+String plan = LazyFrame.scan("t", schemaFrame).groupBy("DESK").agg(Expr.col("PNL").sum().alias("PNL")).plan().toJson();
+try (FrameResult r = context.frames().plan(plan).source("t", table).forRequest(request).run()) {
+    Columns sums = r.table().columns();                          // read in place, no copy
+    try (FunctionResult f = context.functions().function("risk/top-desks@1")
+            .mapped("desks", r.mapped().get()).forRequest(request).call()) {      // the answer file is the next call's input
+        ...
+    }
+}
+```
+
+- **Sources.** A `Table` may hold float64 (`number`), int64 (`integer`), bool (`boolean`) and utf8 (`string`) columns; a date, a decimal or a list column is `ENG-3009` naming it. A file source is `MappedInput.arrowFile(path)` (one record batch; a matrix is `ENG-3009`).
+- **Before any data moves** the host reads the plan and checks it against the sources: bad JSON, an unknown operation, a missing attribute, a source the run was not given, a type or schema error are all `ENG-3009`, in the words of the frame contract. A failure while the plan runs is `ENG-9000` in words.
+- **Who may read what.** `forRequest(request)` names the person (`ENG-3008` when the request is not in flight). A file source whose physical columns include one the person has masked is refused; when the person's rows are cut by a row rule, a file source must be given as the person's row subset (`MappedInput.select(index)`), and only those rows are read. A `Table` is the engine's own copy and carries its own view.
+- **The answer** is one Arrow file the host keeps until `close()` (safe to call twice). `table().columns()` reads it in place; `mapped()` hands it on to `Functions.Call.mapped` or to another run's `source` without a copy.
+- **One audit line** per run (`frame-run`: the person, the sources by name, the engine, the rows out, the milliseconds; never a value). A host with no frames answers `Frames.NONE`: every call is `ENG-7012`. The types and rules are SPEC section 19.9.

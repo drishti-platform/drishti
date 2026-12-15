@@ -36,6 +36,7 @@
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-frame</artifactId></dependency>
     <!-- the loader, the check and the in-memory lake: DrishtiLakeCli starts them with Drishti's runtime -->
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-load</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-memory</artifactId></dependency>
@@ -44,5 +45,6 @@
     <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-tck</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><scope>test</scope></dependency>
   </dependencies>
 </project>

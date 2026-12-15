@@ -133,7 +133,7 @@ public class ComputeController {
 
     private static String reason(FunctionDecision body) {
         if (body == null || body.reason() == null || body.reason().isBlank()) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "a reason is required");
+            throw new DrishtiException(ErrorCode.COMPUTE_REFUSED, "a reason is required");   // as the approval routes: a decision without its reason is refused (409 DRS-9202)
         }
         return body.reason().strip();
     }

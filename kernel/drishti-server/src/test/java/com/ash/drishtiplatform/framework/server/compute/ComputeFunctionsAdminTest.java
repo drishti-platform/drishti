@@ -87,7 +87,7 @@ class ComputeFunctionsAdminTest {
     void clearNeedsAReasonAndAKnownSwitchedOffFunctionAndAnAdministrator() throws Exception {
         stuck.off.set(true);
         mvc.perform(post(CLEAR).header("Authorization", as("admin")).contentType(MediaType.APPLICATION_JSON).content("{\"ref\":\"" + REF + "\",\"reason\":\" \"}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("a reason is required")));
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.detail", containsString("a reason is required")));
         mvc.perform(post(CLEAR).header("Authorization", as("admin")).contentType(MediaType.APPLICATION_JSON).content("{\"ref\":\"probe-pack/none@1\",\"reason\":\"x\"}"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.detail", containsString("probe-pack/none@1 is not switched off")));
         mvc.perform(post(CLEAR).header("Authorization", as("reader")).contentType(MediaType.APPLICATION_JSON).content("{\"ref\":\"" + REF + "\",\"reason\":\"x\"}"))

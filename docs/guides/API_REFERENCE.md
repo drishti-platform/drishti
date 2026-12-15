@@ -2317,8 +2317,8 @@ Administrators only ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-worker
 | `POST /api/v1/admin/compute/requests/{id}/revoke` | `{reason}`: the approval stops covering its items; connectors needing them stop |
 | `POST /api/v1/admin/compute/pools/{pool}/build` | builds the pool's approved locked environment (offline, by hash) and answers its id and log; `DRS-9202` when not approved or the build fails |
 | `POST /api/v1/admin/compute/pools/{pool}/test` | runs the sample engine on the pool as the caller: the worker that answered and the times |
-| `POST /api/v1/admin/compute/functions/clear` | `{ref, reason}`: switches a function that was switched off (three failures in a row) on again; audited as `function-clear`; `DRS-9206` when it is not switched off, `DRS-5001` without a reason |
-| `POST /api/v1/admin/compute/functions/recheck` | `{pack, reason}`: runs the pack's package check again and registers its functions anew; audited as `function-recheck`; `DRS-9206` when the pack declares no functions |
+| `POST /api/v1/admin/compute/functions/clear` | `{ref, reason}`: switches a function that was switched off (three failures in a row) on again; audited as `function-clear`; `DRS-9206` when it is not switched off, `409 DRS-9202` without a reason (as the approval decisions) |
+| `POST /api/v1/admin/compute/functions/recheck` | `{pack, reason}`: runs the pack's package check again and registers its functions anew; audited as `function-recheck`; `DRS-9206` when the pack declares no functions, `409 DRS-9202` without a reason |
 | `POST /api/v1/admin/compute/running/{id}/cancel` | stops a waiting or running computation on this node (`DRS-9206` when it is not there) |
 
 ### 17.1 Reactive connectors

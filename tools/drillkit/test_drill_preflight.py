@@ -71,6 +71,18 @@ class Refusals(unittest.TestCase):
             self.assertIn("heavy-2", msg[0])
             self.assertEqual(F.check_heavy(d), [])
 
+    def test_a_slot_held_by_an_ancestor_of_the_drill_is_not_foreign(self):
+        # B03: drill.sh started inside a heavy.sh job refused itself ("a heavy.sh job holds heavy-1")
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "heavy-1.lock").write_text("")
+            (Path(d) / "heavy-1.owner").write_text("10 1797333550 bash drill.sh\n")
+            with open(Path(d) / "heavy-1.lock", "a") as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                self.assertEqual(F.check_heavy(d, own={5, 10, 20}), [])
+                self.assertEqual(len(F.check_heavy(d, own={5, 20})), 1)
+                self.assertEqual(len(F.check_heavy(d)), 1)
+
     def test_the_indexer_must_be_masked_and_not_running(self):
         def ctl(enabled, active):
             return lambda *a: (0, enabled if a[0] == "is-enabled" else active)

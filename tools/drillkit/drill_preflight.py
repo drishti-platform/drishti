@@ -87,8 +87,9 @@ def check_jvms(procs: dict, owner: set[int], mine: set[int]) -> list[str]:
             "The lead stops them by exact PID (the launcher never does), then runs the drill again"]
 
 
-def heavy_busy(lock_dir: str = HEAVY_LOCKS) -> list[str]:
-    """The heavy.sh slots a job holds now (a flock that cannot be taken)."""
+def heavy_busy(lock_dir: str = HEAVY_LOCKS, own: set[int] | None = None) -> list[str]:
+    """The heavy.sh slots a job holds now (a flock that cannot be taken), except the slots held by the drill's own ancestors: a drill started
+    INSIDE a heavy.sh job (the batch runner, a lane) is that job, and its slot is not a foreign one. heavy.sh writes heavy-N.owner ("<pid> ...")."""
     busy = []
     for f in sorted(Path(lock_dir).expanduser().glob("heavy-*.lock")):
         try:
@@ -96,14 +97,23 @@ def heavy_busy(lock_dir: str = HEAVY_LOCKS) -> list[str]:
                 try:
                     fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
+                    if own and _slot_owner(f) in own:
+                        continue
                     busy.append(f.stem)
         except OSError:
             continue
     return busy
 
 
-def check_heavy(lock_dir: str = HEAVY_LOCKS) -> list[str]:
-    busy = heavy_busy(lock_dir)
+def _slot_owner(lock: Path) -> int:
+    try:
+        return int(lock.with_suffix(".owner").read_text().split()[0])
+    except (OSError, ValueError, IndexError):
+        return -1
+
+
+def check_heavy(lock_dir: str = HEAVY_LOCKS, own: set[int] | None = None) -> list[str]:
+    busy = heavy_busy(lock_dir, own)
     return [f"a heavy.sh job holds {', '.join(busy)} (a lane's Maven or browser run): wait for it to end, or stop it by PID; "
             "no lane job may run beside a drill"] if busy else []
 
@@ -237,7 +247,8 @@ def run(root: Path, drill_pid: int, mask: bool, dry: bool, procs: dict | None = 
     import drill_monitor
     procs = drill_monitor.processes_full() if procs is None else procs
     owner = set(drill_monitor.owner_stack(OWNER_PORTS)[0]) if owner is None else owner
-    bad = check_jvms(procs, owner, own_tree(procs, drill_pid)) + check_heavy() + check_indexer(mask)
+    mine = own_tree(procs, drill_pid)
+    bad = check_jvms(procs, owner, mine) + check_heavy(own=mine) + check_indexer(mask)
     if bad:
         return bad
     if mask and not dry:

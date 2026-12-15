@@ -233,6 +233,9 @@ rm -rf "$LOGS/failures"; : > "$LOGS/live-failures.log"
 export DRILL_LIVE_FAILURES="$LOGS/live-failures.log" DRILL_FAILURES_DIR="$LOGS/failures"
 tail -n 0 -F "$DRILL_LIVE_FAILURES" 2>/dev/null > >(sed -u 's/^/live-failure: /') &
 LIVE_TAIL_PID=$!
+# a refusal in the pre-checks below exits before drill_cleanup's trap exists: the mirror is stopped by its PID here too (B03: a batch runner retried a refused
+# drill 20 times and left 61 tails behind); drill_cleanup replaces this trap and stops it as well
+trap '[[ -n "${LIVE_TAIL_PID:-}" ]] && kill "$LIVE_TAIL_PID" 2>/dev/null; true' EXIT
 date +%Y%m%d-%H%M%S > "$LOGS/last-start.txt"
 rm -f "$LOGS"/*.secs "$LOGS"/timings-*.json "$LOGS"/rerun-*.log "$LOGS"/console-*.txt "$LOGS"/monitor-*.csv "$LOGS"/budget-*.txt   # this run's own; durations.json and flakes.log stay
 # Every temporary file of the drill goes to a folder on disk under the data folder (git-ignored with the rest of data/), never the
@@ -257,6 +260,14 @@ PYEOF
 for v in $removed; do unset "$v"; done
 [[ -z "$removed" ]] || echo "drill: removed from the environment (the caller's product settings): $removed"
 pre_fail() { echo "drill: pre-check failed: $*" >&2; exit 1; }
+# disk guard (owner 2026-12-15, the last drill filled the disk): no drill STARTS under DRILL_START_MIN_FREE_GB (default 100) free and a running one stops itself (TERM to this
+# script, which stops its own parts) under DRILL_STOP_FREE_GB (default 40); the free space is logged at start and end. DRILL_DISK_PATH names the disk (default: the scratch folder).
+disk_free_gb() { df -BG --output=avail "${DRILL_DISK_PATH:-${DRILL_BENCH_ROOT:-$PWD}}" 2>/dev/null | tail -1 | tr -dc '0-9'; }
+if (( ! PLAN_ONLY && ! DRY )); then
+  _free=$(disk_free_gb); _free=${_free:-0}
+  (( _free >= ${DRILL_START_MIN_FREE_GB:-100} )) || pre_fail "only ${_free} GB free, under ${DRILL_START_MIN_FREE_GB:-100} GB (the drill refuses to start: clean the scratch folder, drill/clean.py)"
+  echo "drill: disk: ${_free} GB free at start"
+fi
 # Maven reads its repository from -Dmaven.repo.local, never Maven's default repository
 m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_ARGS:-}" | head -1 | cut -d= -f2-)
 [[ -n "$m2" ]] || pre_fail "no -Dmaven.repo.local in MAVEN_OPTS or DRILL_MVN_ARGS (set DRISHTI_LOCAL_MAVEN_REPO in tools/drill-i9b.env); Maven would use its default repository"
@@ -933,6 +944,8 @@ drill_cleanup() {
   [[ -n "${DRILL_INDEXER_MARK:-}" ]] && "${PY:-python3}" tools/drillkit/drill_preflight.py unmask 2>/dev/null || true   # the indexer this run masked
   [[ -n "${DRILL_SERVERS:-}" ]] && python3 tools/lane_servers.py stop "$DRILL_SERVERS" >/dev/null 2>&1 || true   # only the drill's own registry
   [[ -n "${LIVE_TAIL_PID:-}" ]] && kill "$LIVE_TAIL_PID" 2>/dev/null || true   # the live-failure mirror, by its PID
+  [[ -n "${DISK_GUARD_PID:-}" ]] && { pkill -P "$DISK_GUARD_PID" 2>/dev/null; kill "$DISK_GUARD_PID" 2>/dev/null; } || true   # the disk watchdog (its sleep child first)
+  echo "drill: disk: $(disk_free_gb) GB free at end"
   python3 tools/drillkit/lake_cache.py prune >/dev/null 2>&1 || true
   find "$DATA/tmp" -maxdepth 1 -type d -name 'stale-*' -mtime +7 -exec rm -rf {} + 2>/dev/null || true   # D3: the moved-aside server states of earlier drills, after a week
   python3 "$PLAN" merge --durations "$DURATIONS" "$LOGS"/timings-*.json 2>/dev/null || true
@@ -949,6 +962,11 @@ drill_cleanup() {
 }
 trap drill_cleanup EXIT
 trap 'echo "drill: interrupted" >&2; exit 130' INT TERM
+if (( ! PLAN_ONLY && ! DRY )); then   # the disk watchdog: this script's own child, stopped with it
+  ( while sleep "${DRILL_DISK_POLL:-30}"; do _f=$(disk_free_gb); _f=${_f:-0}
+      if (( _f < ${DRILL_STOP_FREE_GB:-40} )); then echo "drill: DISK GUARD: ${_f} GB free is under ${DRILL_STOP_FREE_GB:-40} GB: stopping the drill" >&2; kill -TERM $$; break; fi
+    done ) & DISK_GUARD_PID=$!
+fi
 
 # The tests keep the repository's config/ as they found it: each writes connector files, packs and settings to its own scratch
 # folder. What is under config/ (untracked or git-ignored) before the tests is listed; a file that appears there during the run

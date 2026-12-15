@@ -93,12 +93,27 @@ YAML_RELATIVE_VALUE = re.compile(r"^\s*[A-Za-z0-9_.\-]+:\s*(?:\./|\.\./|config/|
 SKIP = {".git", "target", "node_modules", ".venv", "data", "__pycache__", ".claude"}  # IGNORE pattern: a user's own virtual environment in the tree is never scanned
 
 
+def _ignored_dirs() -> set[Path]:
+    """What git ignores (wholly ignored folders named once: the generated sdk/, a drill's data/): not source, not scanned. A checkout without .git (the drill's
+    home copies) has no answer, so the folders git would ignore at the top (sdk/, the one place a build puts generated Java) are named here."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--directory"], cwd=ROOT, capture_output=True, text=True,
+                             timeout=60, check=True).stdout
+        return {ROOT / line.rstrip("/") for line in out.splitlines() if line}
+    except (OSError, subprocess.SubprocessError):
+        return {ROOT / "sdk"}
+
+
+_IGNORED: set[Path] = set()
+
+
 def _walk(base: Path, suffixes: tuple) -> list[str]:
     out = []
     if not base.is_dir():
         return out
     for p in base.iterdir():
-        if p.name in SKIP or p.is_symlink():
+        if p.name in SKIP or p.is_symlink() or p in _IGNORED:
             continue
         if p.is_dir():
             out += _walk(p, suffixes)
@@ -109,6 +124,8 @@ def _walk(base: Path, suffixes: tuple) -> list[str]:
 
 def _files(kind: str) -> list[str]:
     """The files the guard reads, by walking the repository (a static test starts no process): main Java, or the shipped YAML."""
+    global _IGNORED
+    _IGNORED = _ignored_dirs()
     if kind == "java":
         return sorted(f for f in _walk(ROOT, (".java",)) if "/src/main/java/" in f)
     return sorted(f for f in _walk(ROOT, (".yaml", ".yml", ".json", ".properties"))
@@ -318,3 +335,16 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_a_git_ignored_generated_folder_is_not_scanned():
+    """The SDK (sdk/, git-ignored, built by `drishti.py build sdk`) holds generated Java: the guard reads the repository's own sources only (a drill's homes leg built it
+    into the checkout and the guard then judged generated code)."""
+    made = ROOT / "sdk" / "scan-probe" / "src" / "main" / "java"
+    made.mkdir(parents=True, exist_ok=True)
+    try:
+        (made / "Probe.java").write_text('class Probe { Object p = Path.of("."); }\n', encoding="utf-8")
+        assert not any(f.startswith("sdk/") for f in _files("java"))
+    finally:
+        import shutil
+        shutil.rmtree(ROOT / "sdk", ignore_errors=True)

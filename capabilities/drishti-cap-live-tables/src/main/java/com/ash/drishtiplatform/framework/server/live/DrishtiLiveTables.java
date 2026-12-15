@@ -21,6 +21,8 @@ import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.server.edit.EditRuntime;
 import com.ash.drishtiplatform.framework.server.edit.EditableFields;
+import com.ash.drishtiplatform.framework.server.live.mcp.McpFeedHealth;
+import com.ash.drishtiplatform.framework.server.live.mcp.McpFeeds;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.rachana.SutraException;
 import com.ash.drishtiplatform.rachana.live.LiveTables;
@@ -88,7 +90,7 @@ public class DrishtiLiveTables {
             ObjectProvider<EditRuntime> edits, Entitlements entitlements, ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> auditLog,
             com.ash.drishtiplatform.rachana.format.Formats formats, com.ash.drishtiplatform.framework.packs.PackRegistry packs,
             ObjectProvider<com.ash.drishtiplatform.framework.server.switches.CommandCatalog> catalog, LiveSources sources, KindBindings bindings, Environment env,
-            com.ash.drishtiplatform.framework.common.Scope scope) {
+            com.ash.drishtiplatform.framework.common.Scope scope, McpFeeds mcp) {
         LiveTables.Options o = LiveTables.Options.DEFAULTS.withFlushMs(env.getProperty("drishti.live-sets.flush-ms", Long.class, 50L))
                 .withWindowCapacity(env.getProperty("drishti.live-sets.window-capacity", Integer.class, 5_000))
                 .withMaxSnapshotRows(env.getProperty("drishti.live-sets.default-max-rows", Integer.class, 250_000));
@@ -99,6 +101,9 @@ public class DrishtiLiveTables {
                 if (sources.expired(name)) {
                     throw LiveSources.expiredError(name);              // a search's table whose source left: never read as a kind of its name
                 }
+                if (McpFeeds.names(name)) {                        // an MCP feed (snapshot: mcp:<table>): the third source behind the same SPI
+                    return mcp.snapshot(name, keyOf(specs, name), columnsOf(specs, name));
+                }
                 // a table declared in code (a FORM's result) reads its kind as its source says: the day, whole or by columns, the members
                 return sources.get(name).<SnapshotSource>map(x -> new KindSnapshot(x.kind(), bindings, List.of(com.ash.drishtiplatform.framework.engine.search.SearchFilter.KEY),
                         x.at(), x.whole(), x.peers(), null, true)).orElseGet(() -> new KindSnapshot(name, bindings, keyOf(specs, name)));
@@ -108,6 +113,9 @@ public class DrishtiLiveTables {
             public LiveStream stream(String name) {
                 if (sources.expired(name)) {
                     throw LiveSources.expiredError(name);
+                }
+                if (McpFeeds.names(name)) {
+                    return mcp.stream(name, keyOf(specs, name), columnsOf(specs, name));
                 }
                 return sources.get(name).<LiveStream>map(x -> new KindStream(x.kind(), bindings, List.of(com.ash.drishtiplatform.framework.engine.search.SearchFilter.KEY),
                         x.peerStream())).orElseGet(() -> new KindStream(name, bindings, keyOf(specs, name), null, versionOf(specs, name)));
@@ -216,6 +224,17 @@ public class DrishtiLiveTables {
     }
 
     /** The sources of the tables declared in code (a FORM's result), by name. */
+    /** The MCP feeds of the live tables (a third source: SAJHA streaming tools through the AI layer's gateway); every feed is off unless a server file turns it on. */
+    @Bean(destroyMethod = "close")
+    public McpFeeds mcpFeeds(ObjectProvider<com.ash.drishtiplatform.ai.api.McpGateway> gateway, Environment env) {
+        return new McpFeeds(() -> gateway.getIfAvailable(), env.getProperty("drishti.mcp.enabled", Boolean.class, false));
+    }
+
+    @Bean
+    public McpFeedHealth mcpFeedHealth(McpFeeds feeds) {
+        return new McpFeedHealth(feeds);
+    }
+
     @Bean
     public LiveSources liveSources() {
         return new LiveSources();
@@ -380,6 +399,16 @@ public class DrishtiLiveTables {
             }
         }
         return null;
+    }
+
+    /** The columns of the table that reads the source (an MCP feed's rows hold exactly these). */
+    private static List<String> columnsOf(Map<String, LiveTableSpec> specs, String source) {
+        for (LiveTableSpec s : specs.values()) {
+            if (s.snapshot().equals(source)) {
+                return s.columns().stream().map(LiveTableSpec.Column::name).toList();
+            }
+        }
+        return List.of();
     }
 
     private static List<String> keyOf(Map<String, LiveTableSpec> specs, String kind) {

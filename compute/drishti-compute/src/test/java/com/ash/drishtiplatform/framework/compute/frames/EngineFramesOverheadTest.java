@@ -42,7 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * sets more) through {@code EngineContext.frames()} and through {@code collect} on the same frame. The extra is the request check, the audit line, the one result
  * file and its map: the median of the first is at most 1 ms above the second's. Written to the build log in milliseconds, never to a file.
  */
-@Tag("load")
+@Tag("kernel")
 class EngineFramesOverheadTest {
 
     @TempDir

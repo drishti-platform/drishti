@@ -52,7 +52,7 @@ import org.junit.jupiter.api.io.TempDir;
  * group-by over every row, is the engine's and is printed apart.)</li>
  * </ul>
  */
-@Tag("load")
+@Tag("kernel")
 class FrameQueryLoadTest {
 
     @TempDir

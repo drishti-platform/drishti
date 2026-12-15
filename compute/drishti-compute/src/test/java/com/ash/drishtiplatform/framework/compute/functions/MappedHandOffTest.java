@@ -37,7 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * same rows as a copied input. Mapped p50 is no slower than copied, the host heap allocated per mapped call (all JVM threads) is at most 1 MB (copied: about 41 MB), and a
  * worker's resident private memory after a mapped call is at most 32 MB above an empty call's. Run with the load tests; the figures are printed.
  */
-@Tag("load")
+@Tag("kernel")
 class MappedHandOffTest {
 
     private static final int ROWS = 10_000;

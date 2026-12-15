@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
  * of 512 MB. The source is a mapped file (the Java side holds no copy), the input passes {@code streaming-above}, so Polars' streaming engine
  * runs, and the 1,000 sums equal one Java pass over the same mapped views. Run with the load tests; the figures are printed.
  */
-@Tag("load")
+@Tag("kernel")
 class FrameStreamingTest {
 
     private static final long ROWS = 100_000_000L;

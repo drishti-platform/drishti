@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.compute;
 
+import com.ash.drishtiplatform.api.engine.MappedInput;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
 import java.nio.file.Path;
 import java.security.SecureRandom;
@@ -43,10 +44,18 @@ import java.util.Objects;
  * @param chunk which chunk of a fanned-out request this is ({@code null} for a whole request)
  * @param files named files handed over as they are ({@code in/<name>}): an Arrow stream of types the SDK's codec does not read, a Parquet
  *        file; the worker reads them with its own libraries
+ * @param hostCalls what the worker may ask of the host during the call (a pack function's {@code ctx.call}); null: nothing
+ * @param mapped host-owned files the worker maps read-only instead of receiving a copy (engine API 0.1.7); only a pack function's engine takes
+ *        them ({@link Pool} refuses them for any other engine, in words); the files stay the host's and are never moved or written
+ * @param rowSubsets the mapped inputs whose row range or index is the viewer's row-rule subset: the worker's {@code Ctx.mapped} refuses them (the
+ *        rest of the table is not handed to this caller)
+ * @param keepResults when set, the worker's {@code out/} folder is moved here (not read into tables) so that the host can map the result in
+ *        place; the caller deletes the folder when it has done with the answer ({@code ComputeResult.kept})
  */
 public record ComputeRequest(String id, String pool, String engine, String kind, Map<String, Object> params, Map<String, ArrowTable> inputs,
         Viewer viewer, RequestClass cls, Duration timeout, long seed, Chunk chunk, Map<String, byte[]> files,
-        java.util.function.Function<Path, com.ash.drishtiplatform.api.engine.Worker.HostCalls> hostCalls) {
+        java.util.function.Function<Path, com.ash.drishtiplatform.api.engine.Worker.HostCalls> hostCalls,
+        Map<String, MappedInput> mapped, Path keepResults, java.util.Set<String> rowSubsets) {
 
     /** Who asked: the user, their roles and their view signature (which masks applied); never a credential. */
     public record Viewer(String user, List<String> roles, String viewSignature) {
@@ -80,6 +89,13 @@ public record ComputeRequest(String id, String pool, String engine, String kind,
                 throw new IllegalArgumentException("an input name is letters, digits, dots, hyphens and underscores, not '" + n + "'");
             }
         }
+        rowSubsets = rowSubsets == null ? java.util.Set.of() : java.util.Set.copyOf(rowSubsets);
+        mapped = mapped == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(mapped));
+        for (String n : mapped.keySet()) {
+            if (!n.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,63}") || inputs.containsKey(n)) {
+                throw new IllegalArgumentException("a mapped input name is letters, digits, dots, hyphens and underscores, and not a copied input's, not '" + n + "'");
+            }
+        }
         files = files == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(files));
         for (String n : files.keySet()) {
             if (!n.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,63}") || inputs.containsKey(n)) {
@@ -90,13 +106,20 @@ public record ComputeRequest(String id, String pool, String engine, String kind,
         cls = cls == null ? RequestClass.INTERACTIVE : cls;
     }
 
-    /** A new correlation id: time-ordered, unique, safe as a folder name. */
     /** As before M7: a request with no host calls. */
     public ComputeRequest(String id, String pool, String engine, String kind, Map<String, Object> params, Map<String, ArrowTable> inputs, Viewer viewer,
             RequestClass cls, Duration timeout, long seed, Chunk chunk, Map<String, byte[]> files) {
-        this(id, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, chunk, files, null);
+        this(id, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, chunk, files, null, null, null, null);
     }
 
+    /** As before M8: a request with no mapped inputs and no kept results. */
+    public ComputeRequest(String id, String pool, String engine, String kind, Map<String, Object> params, Map<String, ArrowTable> inputs, Viewer viewer,
+            RequestClass cls, Duration timeout, long seed, Chunk chunk, Map<String, byte[]> files,
+            java.util.function.Function<Path, com.ash.drishtiplatform.api.engine.Worker.HostCalls> hostCalls) {
+        this(id, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, chunk, files, hostCalls, null, null, null);
+    }
+
+    /** A new correlation id: time-ordered, unique, safe as a folder name. */
     public static String newId() {
         byte[] r = new byte[6];
         RANDOM.nextBytes(r);
@@ -110,12 +133,12 @@ public record ComputeRequest(String id, String pool, String engine, String kind,
 
     /** The same request with other inputs, as chunk {@code index} of {@code of}, under a new id. */
     public ComputeRequest chunk(Map<String, ArrowTable> in, int index, int of) {
-        return new ComputeRequest(id + "-c" + index, pool, engine, kind, params, in, viewer, cls, timeout, seed, new Chunk(id, index, of), files, hostCalls);
+        return new ComputeRequest(id + "-c" + index, pool, engine, kind, params, in, viewer, cls, timeout, seed, new Chunk(id, index, of), files, hostCalls, Map.of(), null, null);
     }
 
     /** The same request under another id (a retry or a forward). */
     public ComputeRequest withId(String newId) {
-        return new ComputeRequest(newId, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, chunk, files, hostCalls);
+        return new ComputeRequest(newId, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, chunk, files, hostCalls, mapped, keepResults, rowSubsets);
     }
 
     /** Builds a request. */
@@ -132,6 +155,9 @@ public record ComputeRequest(String id, String pool, String engine, String kind,
         private Duration timeout;
         private long seed;
         private java.util.function.Function<Path, com.ash.drishtiplatform.api.engine.Worker.HostCalls> hostCalls;
+        private final Map<String, MappedInput> mapped = new LinkedHashMap<>();
+        private Path keepResults;
+        private final java.util.Set<String> rowSubsets = new java.util.LinkedHashSet<>();
 
         private Builder(String pool, String kind, Viewer viewer) {
             this.pool = pool;
@@ -196,8 +222,26 @@ public record ComputeRequest(String id, String pool, String engine, String kind,
             return this;
         }
 
+        /** A host-owned file the worker maps read-only as input {@code name} (a pack function's engine only). */
+        public Builder mapped(String name, MappedInput input) {
+            mapped.put(name, input);
+            return this;
+        }
+
+        /** Marks mapped input {@code name} as the viewer's row subset (its range or index is the viewer's row rule). */
+        public Builder rowSubset(String name) {
+            rowSubsets.add(name);
+            return this;
+        }
+
+        /** Keeps the worker's {@code out/} folder at {@code dir} (the host maps the result in place and deletes the folder when it is done). */
+        public Builder keepResults(Path dir) {
+            keepResults = dir;
+            return this;
+        }
+
         public ComputeRequest build() {
-            return new ComputeRequest(id, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, null, files, hostCalls);
+            return new ComputeRequest(id, pool, engine, kind, params, inputs, viewer, cls, timeout, seed, null, files, hostCalls, mapped, keepResults, rowSubsets);
         }
     }
 }

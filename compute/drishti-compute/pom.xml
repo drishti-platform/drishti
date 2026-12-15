@@ -42,8 +42,12 @@
     <!-- the kernel's one process launcher (Supervisor.job): the server provides both (compile in drishti-server), as it does to the engine host -->
     <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><scope>provided</scope></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host</artifactId><scope>provided</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host-arrow</artifactId><scope>provided</scope></dependency>
     <!-- BLAS: drishti-math's array seam (Java kernels always; OpenBLAS bundled for Linux and Windows x86-64 through its native module, JavaCPP, exact pin); compute.linalg keeps only the host side -->
     <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-core</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-arrow</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-frame</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-frame-polars</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-native-openblas</artifactId></dependency>
     <!-- the worker package (drishti_engine_python, pure Python, resources only) from the python engine's worker jar; the supervisor's host extracts it under <data dir>/compute/sdk/<hash>/ -->
     <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engines-python</artifactId><classifier>worker</classifier></dependency>

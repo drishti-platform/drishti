@@ -168,6 +168,19 @@ public class ComputeConfiguration {
         return new com.ash.drishtiplatform.framework.compute.functions.FunctionsHealth(catalogue, compute, Clock.systemUTC());
     }
 
+    /** The frame service (Polars in the {@code frames} pool, or the Java engine): started once compute has started; holds no per-user state. */
+    @Bean(initMethod = "start")
+    public com.ash.drishtiplatform.framework.compute.frames.FrameService frameService(ComputeService compute) {
+        return new com.ash.drishtiplatform.framework.compute.frames.FrameService(compute);
+    }
+
+    /** The health figure {@code frames}: a missing or failing Polars makes Health DEGRADED when compute is on and the setting is not java. */
+    @Bean
+    public com.ash.drishtiplatform.framework.compute.frames.FramesHealth framesHealth(com.ash.drishtiplatform.framework.compute.frames.FrameService frames,
+            ComputeService compute) {
+        return new com.ash.drishtiplatform.framework.compute.frames.FramesHealth(frames, compute);
+    }
+
     /** The owners the permission family {@code functions:} may name: the packs that declare functions and the engines that declare some. */
     @Bean
     public Object functionsPermissionFamily(com.ash.drishtiplatform.framework.server.security.RoleCatalog roles,

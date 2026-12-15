@@ -49,13 +49,34 @@ import java.util.function.UnaryOperator;
  * @param shipped the folder of shipped wheels and jars, flat ({@code <root>/shipped}): the source {@code shipped}
  * @param javaRepository a Maven repository (a folder or URL in Maven layout) for {@code java:} requirements
  * @param pools the pools, with this node's worker counts applied
+ * @param frames the frame engine's settings ({@code compute.frames}): which engine serves a frame plan, its pool, when it streams, its budget
  * @param origin where the settings came from
  */
 public record ComputeSettings(boolean enabled, String python, Path root, Path scratch, String build, List<String> approvalRoles,
         int maxInflightPerUser, int queueInteractive, int queueEvent, int queueBatch, int chunkRows, boolean fanOutPeers, long maxResultBytes,
-        Map<String, String> indexes, Path shipped, String javaRepository, Map<String, PoolSettings> pools, String origin) {
+        Map<String, String> indexes, Path shipped, String javaRepository, Map<String, PoolSettings> pools, FramesSettings frames, String origin) {
+
+    /**
+     * {@code compute.frames}: {@code engine} is {@code auto} (Polars when it is up and can run the plan, else Java), {@code java} or {@code polars};
+     * {@code pool} runs the frame engine; inputs of {@code streamingAbove} bytes or more run in Polars' streaming engine; {@code timeout} is one run's budget.
+     */
+    public record FramesSettings(String engine, String pool, long streamingAbove, Duration timeout) {
+        public FramesSettings {
+            if (!List.of("auto", "java", "polars").contains(engine)) {
+                throw new IllegalArgumentException("compute.frames.engine is auto, java or polars, not '" + engine + "'");
+            }
+            if (pool == null || pool.isBlank()) {
+                throw new IllegalArgumentException("compute.frames.pool is the name of a compute pool");
+            }
+        }
+
+        public static FramesSettings defaults() {
+            return new FramesSettings("auto", "frames", 256L << 20, Duration.ofMinutes(10));
+        }
+    }
 
     public ComputeSettings {
+        frames = frames == null ? FramesSettings.defaults() : frames;
         approvalRoles = List.copyOf(approvalRoles);
         indexes = Map.copyOf(indexes);
         pools = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(pools));
@@ -97,18 +118,18 @@ public record ComputeSettings(boolean enabled, String python, Path root, Path sc
     /** The same settings with other pools (tests, a reload). */
     public ComputeSettings withPools(Map<String, PoolSettings> p) {
         return new ComputeSettings(enabled, python, root, scratch, build, approvalRoles, maxInflightPerUser, queueInteractive, queueEvent,
-                queueBatch, chunkRows, fanOutPeers, maxResultBytes, indexes, shipped, javaRepository, p, origin);
+                queueBatch, chunkRows, fanOutPeers, maxResultBytes, indexes, shipped, javaRepository, p, frames, origin);
     }
 
     /** The same settings with this interpreter (the server resolves DRISHTI_PYTHON, the setting and drishti.python once: PythonSetting). */
     public ComputeSettings withPython(String interpreter) {
         return new ComputeSettings(enabled, interpreter, root, scratch, build, approvalRoles, maxInflightPerUser, queueInteractive, queueEvent,
-                queueBatch, chunkRows, fanOutPeers, maxResultBytes, indexes, shipped, javaRepository, pools, origin);
+                queueBatch, chunkRows, fanOutPeers, maxResultBytes, indexes, shipped, javaRepository, pools, frames, origin);
     }
 
     public ComputeSettings withEnabled(boolean on) {
         return new ComputeSettings(on, python, root, scratch, build, approvalRoles, maxInflightPerUser, queueInteractive, queueEvent,
-                queueBatch, chunkRows, fanOutPeers, maxResultBytes, indexes, shipped, javaRepository, pools, origin);
+                queueBatch, chunkRows, fanOutPeers, maxResultBytes, indexes, shipped, javaRepository, pools, frames, origin);
     }
 
     /** The defaults: off, no pools, everything under {@code <dataDir>/compute}. */
@@ -156,6 +177,9 @@ public record ComputeSettings(boolean enabled, String python, Path root, Path sc
             throw new IllegalStateException("the server cannot start: settings names that were retired are still set; rename each one:\n"
                     + "  compute.python (set in compute.yaml) is retired: use drishti.python (or DRISHTI_PYTHON), the one Python of every worker, job and check");
         }
+        ConfigValues fr = c.section("frames");
+        FramesSettings frames = new FramesSettings(fr.text("engine", "auto"), fr.text("pool", "frames"), fr.bytes("streaming-above", 256L << 20),
+                fr.duration("timeout", Duration.ofMinutes(10)));
         ConfigValues pools = c.section("pools");
         ConfigValues nodes = c.section("nodes");
         ConfigValues mine = node == null || node.isBlank() ? new ConfigValues(Map.of(), "compute.nodes", resolve) : nodes.section(node).section("pools");
@@ -173,7 +197,7 @@ public record ComputeSettings(boolean enabled, String python, Path root, Path sc
                 fan.integer("chunk-rows", 5_000, 1, 100_000_000), fan.flag("peers", true),
                 limits.bytes("max-result-bytes", 256L << 20),
                 indexes, shipped == null ? root.resolve("shipped") : Path.of(shipped).toAbsolutePath().normalize(),
-                c.text("java-repository", ""), ps, origin);
+                c.text("java-repository", ""), ps, frames, origin);
     }
 
     /** A request's default budget on a pool. */

@@ -14,7 +14,7 @@
 #
 # Compute workers (docs/guides/rupaka/README.md; the administrator's guide: docs/guides/OPERATIONS_GUIDE.md). The server reads this file at
 # start (drishti.compute.file); every key has its default, so a missing key or file means the value shown here. Off as shipped: no worker
-# starts. Everything workers write goes under <data dir>/compute/ (environments, the SDK, request scratch folders); nothing in /tmp.
+# starts. Everything workers write goes under <data dir>/compute/ (environments, the SDK, request scratch folders, and results/<request id>/ for the answer of a pack function that the host maps in place and deletes when it has done with it; leftovers of a crash are swept at start); nothing in /tmp.
 compute:
   enabled: ${DRISHTI_COMPUTE_ENABLED:false}  # run compute workers; false (as shipped) starts none
   build: manual                      # manual (Admin -> Compute -> Build) or on-approval: when an approved environment is built
@@ -28,6 +28,11 @@ compute:
     peers: true                      # also send chunks to the other Drishti*net nodes that serve the pool
   limits:
     max-result-bytes: 256MB          # the largest result table a worker may hand back
+  frames:                            # the frame engine: engine auto (Polars when it is up and can run the plan, else Java), java or polars
+    engine: auto                     # auto, java or polars
+    pool: frames                     # the pool that runs the frame engine (its one engine: drishti_engine_python.frame:PolarsFrameEngine)
+    streaming-above: 256MB           # inputs of this many bytes or more run in Polars' streaming engine
+    timeout: 10m                     # one frame run's budget
   # indexes:                         # named Python package sources (the bank's mirror); public PyPI is never used unless named here
   #   bank-pypi: { url: "https://pypi.bank.example/simple" }
   # java-repository: https://maven.bank.example/releases   # Maven layout (folder or URL) for requires.java with source: bank-maven
@@ -57,6 +62,22 @@ compute:
         max: ${DRISHTI_COMPUTE_FUNCTIONS_WORKERS:4}
       mode: auto
       memory: 1GB
+      cpu-seconds: 300
+      recycle-after: 200
+      batch-share: 0.25
+      idle-stop: 5m
+      timeout: 30s
+      timeout-batch: 10m
+    frames:                          # the frame engine (Polars): Drishti's own translator; never people's code
+      type: python
+      engines: [drishti_engine_python.frame:PolarsFrameEngine]   # this one engine only: a pool that lists it lists nothing else
+      environment: system
+      workers:
+        min: 0
+        max: ${DRISHTI_COMPUTE_FRAMES_WORKERS:2}
+      mode: auto
+      isolation: standard
+      memory: 2GB                    # resident private memory of one request or worker (mapped files do not count)
       cpu-seconds: 300
       recycle-after: 200
       batch-share: 0.25

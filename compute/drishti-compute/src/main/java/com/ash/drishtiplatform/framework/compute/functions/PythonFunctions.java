@@ -19,6 +19,7 @@ import com.ash.drishtiplatform.api.engine.EngineException;
 import com.ash.drishtiplatform.api.engine.EngineException.Kind;
 import com.ash.drishtiplatform.api.engine.FunctionInfo;
 import com.ash.drishtiplatform.api.engine.FunctionResult;
+import com.ash.drishtiplatform.api.engine.MappedInput;
 import com.ash.drishtiplatform.api.engine.TableSchema;
 import com.ash.drishtiplatform.api.engine.ColumnSchema;
 import com.ash.drishtiplatform.framework.common.support.PackFunctions;
@@ -29,6 +30,8 @@ import com.ash.drishtiplatform.framework.compute.ComputeService;
 import com.ash.drishtiplatform.framework.compute.PoolSettings;
 import com.ash.drishtiplatform.framework.compute.RequestClass;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
+import com.ash.drishtiplatform.framework.compute.worker.ReadOnly;
+import com.ash.drishtiplatform.math.arrow.MappedArrowFile;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -218,8 +221,10 @@ public final class PythonFunctions implements FunctionSource {
         columns.forEach((c, t) -> cs.add(ColumnSchema.of(c, switch (t) {
             case "int64" -> "integer";
             case "bool" -> "boolean";
-            case "utf8" -> "string";
-            default -> "number";
+            case "utf8", "dict_utf8" -> "string";
+            case "date32" -> "date";
+            case "timestamp_us_utc" -> "timestamp";
+            default -> t.startsWith("decimal128") ? "decimal" : t.startsWith("list_float64") ? "list" : "number";
         }, true)));
         return new TableSchema(name, cs, List.of(), List.of());
     }
@@ -236,7 +241,7 @@ public final class PythonFunctions implements FunctionSource {
         }
         Map<String, Object> args = typed(f, c.params());
         for (String name : f.inputs().keySet()) {
-            if (!c.inputs().containsKey(name)) {
+            if (!c.inputs().containsKey(name) && !c.mapped().containsKey(name)) {
                 throw new EngineException("ENG-3007", Kind.REFUSED, c.ref() + " needs the input " + name + " (inputs: " + String.join(", ", f.inputs().keySet()) + ")");
             }
         }
@@ -246,6 +251,16 @@ public final class PythonFunctions implements FunctionSource {
                 throw new EngineException("ENG-3007", Kind.REFUSED, c.ref() + " has no input " + name + " (inputs: " + String.join(", ", f.inputs().keySet()) + ")");
             }
             check(c.ref(), name, in, c.inputs().get(name));
+        }
+        for (Map.Entry<String, MappedInput> m : c.mapped().entrySet()) {
+            PackFunctions.Input in = f.inputs().get(m.getKey());
+            if (in == null) {
+                throw new EngineException("ENG-3007", Kind.REFUSED, c.ref() + " has no input " + m.getKey() + " (inputs: " + String.join(", ", f.inputs().keySet()) + ")");
+            }
+            if (c.inputs().containsKey(m.getKey())) {
+                throw new EngineException("ENG-3007", Kind.REFUSED, "the input " + m.getKey() + " is given twice, copied and mapped");
+            }
+            checkMapped(c.ref(), m.getKey(), in, m.getValue(), c.masked());
         }
         Duration budget = f.timeout();
         if (c.deadline() != null) {
@@ -257,19 +272,24 @@ public final class PythonFunctions implements FunctionSource {
         ComputeRequest.Builder b = ComputeRequest.on(e.poolName(), "function", c.viewer().user())
                 .viewer(c.viewer()).engine(ENGINE).param("function", c.ref()).param("args", args).cls(RequestClass.INTERACTIVE).timeout(budget);
         c.inputs().forEach(b::input);
+        c.mapped().forEach((n, m) -> {
+            b.mapped(n, m);
+            if (c.rowRule()) {
+                b.rowSubset(n);
+            }
+        });
         FunctionCatalogue cat = catalogue;
         if (cat != null) {
             b.hostCalls(scratch -> new HostCalls(cat, c.viewer(), scratch));
         }
         for (int attempt = 0;; attempt++) {
+            String id = ComputeRequest.newId();
+            Path kept = compute.resultsRoot().resolve(id);
+            b.id(id).keepResults(kept);
             try {
                 ComputeResult r = compute.run(b.build());
                 rules.answered(e.ref());
-                ArrowTable t = r.tables().get("result");
-                if (t == null) {
-                    throw new EngineException("ENG-9000", Kind.FAILED, c.ref() + " answered no table");
-                }
-                return FunctionResult.ofTables(Map.of("result", EngineTables.of(t)));
+                return mapped(c.ref(), kept, r);
             } catch (ComputeException x) {
                 rules.failed(e.ref(), x.code(), String.valueOf(x.getMessage()), Instant.now());
                 if (attempt == 0 && rules.retry(f.pure(), x.code(), false) && rules.off(e.ref()).isEmpty()) {
@@ -280,6 +300,65 @@ public final class PythonFunctions implements FunctionSource {
                     continue;
                 }
                 throw map(x);
+            }
+        }
+    }
+
+    /** The answer as the worker wrote it (one Arrow IPC file the host keeps and maps); the folder goes with {@code close()}. */
+    private static FunctionResult mapped(String ref, Path kept, ComputeResult r) throws EngineException {
+        Path file = r.kept().get("result.arrow");
+        if (file == null) {
+            deleteQuietly(kept);
+            throw new EngineException("ENG-9000", Kind.FAILED, ref + " answered no table");
+        }
+        try {
+            return new MappedFunctionResult(kept, file, MappedArrowFile.open(file));
+        } catch (RuntimeException x) {
+            deleteQuietly(kept);
+            throw new EngineException("ENG-9000", Kind.FAILED, ref + ": its result file cannot be read in place (" + x.getMessage() + ")");
+        }
+    }
+
+    private static void deleteQuietly(Path dir) {
+        try {
+            ReadOnly.delete(dir);
+        } catch (IOException e) {
+            LOG.warn("functions: the result folder {} could not be removed now ({})", dir, e.getMessage());
+        }
+    }
+
+    /**
+     * A mapped input against its declaration: the pack must declare it {@code mapped: true}, the caller's view must not mask anything (a masked
+     * view is handed over as a copy), and the file's columns must be the declared ones (read from the file's footer, nothing else is read).
+     */
+    private static void checkMapped(String ref, String name, PackFunctions.Input in, MappedInput m, boolean masked) throws EngineException {
+        if (!in.mapped()) {
+            throw new EngineException("ENG-3007", Kind.REFUSED, ref + ": the input " + name + " is not declared mapped: true, so it is handed over as a copy");
+        }
+        if (masked) {
+            throw new EngineException("ENG-3007", Kind.REFUSED, "a masked view is handed over as a copy (the input " + name + " of " + ref + ")");
+        }
+        if (m.kind() == MappedInput.Kind.MATRIX_FLOAT64) {
+            String want = "list_float64[" + m.width() + "]";
+            if (in.columns().size() != 1 || !want.equals(in.columns().get("VALUES"))) {
+                throw new EngineException("PYT-4003", Kind.REFUSED, "the matrix input " + name + " is one column VALUES of " + want + "; the function declares " + in.columns());
+            }
+            return;
+        }
+        List<MappedArrowFile.Field> have;
+        try (MappedArrowFile f = MappedArrowFile.open(m.file())) {
+            have = f.fields();
+        } catch (RuntimeException x) {
+            throw new EngineException("PYT-4003", Kind.REFUSED, "the mapped input " + name + " cannot be read in place: " + x.getMessage());
+        }
+        for (Map.Entry<String, String> col : in.columns().entrySet()) {
+            MappedArrowFile.Field got = have.stream().filter(x -> x.name().equals(col.getKey())).findFirst().orElse(null);
+            if (got == null) {
+                throw new EngineException("PYT-4003", Kind.REFUSED, "the input " + name + " has no column " + col.getKey() + " (it has "
+                        + have.stream().map(MappedArrowFile.Field::name).collect(java.util.stream.Collectors.joining(", ")) + ")");
+            }
+            if (!got.type().equals(col.getValue().replaceAll("\\s+", ""))) {
+                throw new EngineException("PYT-4003", Kind.REFUSED, "the column " + col.getKey() + " of the input " + name + " is " + got.type() + ", the function declares " + col.getValue());
             }
         }
     }
@@ -298,12 +377,13 @@ public final class PythonFunctions implements FunctionSource {
                 case INT64 -> "int64";
                 case BOOL -> "bool";
                 case UTF8 -> "utf8";
-                case FLOAT64_VECTOR -> "float64[]";
+                case FLOAT64_VECTOR -> "list_float64[" + have.width() + "]";
                 case DATE32 -> "date32";
                 case TIMESTAMP_US -> "timestamp_us_utc";
-                case DECIMAL128 -> "decimal128";
+                case DECIMAL128 -> "decimal128(" + have.width() + "," + have.scale() + ")";
             };
-            if (!word.equals(col.getValue())) {
+            String declared = col.getValue().replaceAll("\\s+", "");
+            if (!word.equals(declared) && !("utf8".equals(word) && "dict_utf8".equals(declared))) {   // a copied dictionary column arrives decoded
                 throw new EngineException("PYT-4003", Kind.REFUSED, "the column " + col.getKey() + " of the input " + name + " is " + word + ", the function declares " + col.getValue());
             }
         }

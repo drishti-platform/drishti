@@ -33,15 +33,24 @@ import java.util.Map;
  * @param queuedMs time waiting for a worker
  * @param runMs time in the worker, inputs written to result read
  * @param files named files the worker wrote under {@code out/}, as they are (a Parquet result)
+ * @param kept when the request asked to keep its results ({@code keepResults}): the file names the worker wrote to their place in the kept folder (read
+ *        in place, never copied; the caller deletes the folder); empty otherwise
  */
 public record ComputeResult(String requestId, List<Map<String, Object>> rows, Map<String, ArrowTable> tables, Map<String, Object> meta,
-        String worker, String node, long queuedMs, long runMs, Map<String, byte[]> files) {
+        String worker, String node, long queuedMs, long runMs, Map<String, byte[]> files, Map<String, java.nio.file.Path> kept) {
+
+    /** As before M8: nothing kept. */
+    public ComputeResult(String requestId, List<Map<String, Object>> rows, Map<String, ArrowTable> tables, Map<String, Object> meta, String worker,
+            String node, long queuedMs, long runMs, Map<String, byte[]> files) {
+        this(requestId, rows, tables, meta, worker, node, queuedMs, runMs, files, null);
+    }
 
     public ComputeResult {
         rows = rows == null ? List.of() : List.copyOf(rows);
         tables = tables == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(tables));
         meta = meta == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(meta));
         files = files == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(files));
+        kept = kept == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(kept));
     }
 
     public ArrowTable table(String name) {

@@ -20,8 +20,10 @@ import com.ash.drishtiplatform.api.engine.EngineException.Kind;
 import com.ash.drishtiplatform.api.engine.FunctionInfo;
 import com.ash.drishtiplatform.api.engine.FunctionResult;
 import com.ash.drishtiplatform.api.engine.Functions;
+import com.ash.drishtiplatform.api.engine.MappedInput;
 import com.ash.drishtiplatform.api.engine.Request;
 import com.ash.drishtiplatform.api.engine.Table;
+import com.ash.drishtiplatform.api.engine.Visibility;
 import com.ash.drishtiplatform.framework.compute.ComputeRequest;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
 import java.time.Instant;
@@ -146,6 +148,9 @@ public final class FunctionCatalogue implements Functions {
             }
             throw new EngineException("ENG-3008", Kind.REFUSED, who + " may not call " + c.ref());
         }
+        if (!c.mapped().isEmpty() && !"python".equals(r.source.kind())) {
+            throw new EngineException("ENG-3007", Kind.REFUSED, c.ref() + " takes no mapped inputs (only a pack function reads a host file in place)");
+        }
         long start = System.nanoTime();
         int[] retried = new int[1];
         FunctionCall run = new FunctionCall(c.ref(), c.inputs(), c.params(), c.viewer(), c.deadline(), n -> {
@@ -153,7 +158,7 @@ public final class FunctionCatalogue implements Functions {
             if (c.retried() != null) {
                 c.retried().accept(n);
             }
-        });
+        }, c.mapped(), c.masked(), c.rowRule());
         String again = "";
         try {
             FunctionResult out = r.source.call(run);
@@ -205,6 +210,8 @@ public final class FunctionCatalogue implements Functions {
         private final String engine;
         private final Map<String, Table> inputs = new LinkedHashMap<>();
         private final Map<String, Object> params = new LinkedHashMap<>();
+        private final Map<String, MappedInput> mapped = new LinkedHashMap<>();
+        private Visibility visibility;
         private Instant deadline;
 
         Builder(String ref, ComputeRequest.Viewer viewer, Function<Request, Optional<ComputeRequest.Viewer>> resolver, String engine) throws EngineException {
@@ -220,6 +227,15 @@ public final class FunctionCatalogue implements Functions {
         @Override
         public Call input(String name, Table table) {
             inputs.put(name, table);
+            return this;
+        }
+
+        @Override
+        public Call mapped(String name, MappedInput input) throws EngineException {
+            if (inputs.containsKey(name)) {
+                throw new EngineException("ENG-3007", Kind.REFUSED, "the input " + name + " is given twice, copied and mapped");
+            }
+            mapped.put(name, input);
             return this;
         }
 
@@ -242,6 +258,7 @@ public final class FunctionCatalogue implements Functions {
         public Call forRequest(Request request) {
             try {
                 viewer = resolver.apply(request).orElseThrow(() -> new IllegalStateException("not in flight"));
+                visibility = request.visibility();
             } catch (IllegalStateException e) {
                 viewer = null;
                 failed = new EngineException("ENG-3008", Kind.REFUSED, "the request " + request.id() + " is not in flight on " + engine);
@@ -267,7 +284,9 @@ public final class FunctionCatalogue implements Functions {
                     throw new EngineException("ENG-3007", Kind.REFUSED, "the input " + e.getKey() + ": " + x.getMessage());
                 }
             }
-            return FunctionCatalogue.this.call(new FunctionCall(ref, in, params, viewer, deadline));
+            boolean masked = visibility != null && !visibility.masked().isEmpty();
+            boolean rowRule = visibility != null && !visibility.rows().isEmpty();
+            return FunctionCatalogue.this.call(new FunctionCall(ref, in, params, viewer, deadline, null, mapped, masked, rowRule));
         }
     }
 

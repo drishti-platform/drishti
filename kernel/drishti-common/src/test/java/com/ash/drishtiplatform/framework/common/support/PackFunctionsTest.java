@@ -137,6 +137,48 @@ class PackFunctionsTest {
     }
 
     @Test
+    void everyTypeWordIsAcceptedInInputsAndOutputAndRefusedWhenItIsNotOne(@TempDir Path dir) throws Exception {
+        Map<String, String> cols = new LinkedHashMap<>();
+        for (String w : new String[] {"float64", "int64", "bool", "utf8", "date32", "timestamp_us_utc", "dict_utf8", "decimal128(18,4)", "decimal128( 38 , 0 )",
+                "list_float64[509]", "list_float64[100000]", "list_float64[1]"}) {
+            cols.put("C" + cols.size(), w);
+        }
+        Map<String, Object> f = good();
+        f.put("inputs", Map.of("values", Map.of("columns", cols, "rows", 10)));
+        f.put("output", Map.of("columns", cols));
+        PackFunctions pf = of(dir, f);
+        assertThat(pf.problems()).isEmpty();
+        assertThat(pf.functions().get(0).inputs().get("values").columns()).containsValues("decimal128(18,4)", "list_float64[509]", "dict_utf8");
+        int n = 0;
+        for (String bad : new String[] {"decimal128(39,2)", "decimal128(5,6)", "decimal128(0,0)", "list_float64[0]", "list_float64[100001]", "float32", "decimal"}) {
+            PackFunctions q = of(Files.createDirectories(dir.resolve("b" + n++)), with("output", Map.of("columns", Map.of("C", bad))));
+            assertThat(q.problems()).as(bad).anyMatch(p -> p.contains("is type '" + bad + "'"));
+        }
+    }
+
+    @Test
+    void aListOrDictionaryParameterIsRefusedBecauseAParameterIsAScalar(@TempDir Path dir) throws Exception {
+        for (String word : new String[] {"list_float64[3]", "dict_utf8", "date32", "decimal128(10,2)"}) {
+            PackFunctions pf = of(Files.createDirectories(dir.resolve(word.replaceAll("\\W", "_"))), with("params", Map.of("x", Map.of("type", word))));
+            assertThat(pf.problems()).as(word).anyMatch(p -> p.contains("params.x.type is '" + word + "'") && p.contains("a parameter is a scalar"));
+        }
+    }
+
+    @Test
+    void unboundedRowsNeedMappedTrueAndAMappedInputIsFlagged(@TempDir Path dir) throws Exception {
+        Map<String, Object> unbounded = new LinkedHashMap<>(Map.of("columns", Map.of("PNL", "float64"), "rows", "unbounded"));
+        PackFunctions bad = of(Files.createDirectories(dir.resolve("a")), with("inputs", Map.of("values", unbounded)));
+        assertThat(bad.problems()).anyMatch(p -> p.contains("rows: unbounded needs mapped: true"));
+        unbounded.put("mapped", true);
+        PackFunctions ok = of(Files.createDirectories(dir.resolve("b")), with("inputs", Map.of("values", unbounded)));
+        assertThat(ok.problems()).isEmpty();
+        PackFunctions.Input in = ok.functions().get(0).inputs().get("values");
+        assertThat(in.mapped()).isTrue();
+        assertThat(in.maxRows()).isEqualTo(Long.MAX_VALUE);
+        assertThat(of(Files.createDirectories(dir.resolve("c")), good()).functions().get(0).inputs().get("values").mapped()).isFalse();
+    }
+
+    @Test
     void aDuplicateNameAndVersionIsRefusedAndTheOtherFunctionStaysOn(@TempDir Path dir) throws Exception {
         @SuppressWarnings("unchecked")
         PackFunctions pf = load(pack(dir, python(good(), good(), with("version", 2))));

@@ -109,6 +109,7 @@ pages:
         at: { x: 0, y: 18, w: 12, h: 6 }
         wells: { rows: [trade.desk], columns: [trade.currency], values: [Notional, Avg MTM, MTM per notional, Largest notional] }
         format: { subtotals: true }
+      - { id: spreadf, type: histogram, title: Spread of trade MTM (rows), at: { x: 0, y: 24, w: 6, h: 5 }, wells: { axis: [trade.tradeId], values: [trade.mtm] }, format: { bins: 6 }, alt: Spread of the MTM of each trade }
       - { id: table, type: table, title: Desks, at: { x: 6, y: 13, w: 6, h: 5 }, wells: { columns: [trade.desk, Trades, Avg MTM, Largest notional] }, format: { totals: true } }
 """
 
@@ -224,6 +225,28 @@ def test_funnel_histogram_box_and_bubble_draw_what_the_data_says(stack, browser)
         assert b["value"][0] == min(v) and b["value"][4] == max(v)
     bubbles = option(page, "bubbles")["series"][0]
     assert bubbles["type"] == "scatter" and len(bubbles["data"]) == 3
+    clean(page)
+    page.context.close()
+
+
+def test_a_histogram_of_a_field_bins_the_rows_and_a_drag_over_its_bars_filters_the_other_panels(stack, browser):
+    page = opened(browser)
+    data = rows()
+    mtm = [t["mtm"] for t in data]
+    counts = option(page, "spreadf")["series"][0]["data"]                                          # a numeric field: the bins are of each trade's own figure
+    assert len(counts) == 6 and sum(counts) == len(mtm) == 60
+    foot = page.locator('[data-visual="table"] [data-total-row] [data-measure="Trades"] b')
+    assert foot.inner_text().replace(",", "") == "60"
+    box = page.locator('[data-visual="spreadf"] .bi-chart').bounding_box()
+    page.mouse.move(box["x"] + box["width"] * 0.15, box["y"] + box["height"] * 0.5)                # drag over the left bars: a range on the field, never on an aggregate
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] * 0.55, box["y"] + box["height"] * 0.5, steps=8)
+    page.mouse.up()
+    page.wait_for_function("(n) => { const b = document.querySelector('[data-visual=\"table\"] [data-total-row] [data-measure=\"Trades\"] b'); return b && b.textContent.replace(/,/g, '') !== n; }", arg="60", timeout=15000)
+    settled(page)
+    kept = int(foot.inner_text().replace(",", ""))
+    assert 0 < kept < 60                                                                           # the other panels answer the range
+    assert page.locator('[data-visual="spreadf"] .bi-vis-error, [data-visual="spread"] .bi-vis-error').count() == 0     # no blank panel: the server did not refuse the range
     clean(page)
     page.context.close()
 

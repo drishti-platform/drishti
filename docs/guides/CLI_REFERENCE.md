@@ -3480,6 +3480,8 @@ the caller's token:
   connectors' triggers (`write-back`, `live`, `data-version`, `schedule`). Administrators only; an id already processed is ignored.
 - `compute sandboxes` lists the caller's what-if sandboxes.
 - `compute reactive` shows Admin's view of the reactive connectors: kinds, engine, cache, computations and latency.
+- `compute functions [--json]` lists the functions that packs declare (administrators): one row each with its pool, state (on, or off with the words why), calls, failures, p95 and last error.
+  `compute functions clear REF --reason WHY` switches a function that was switched off on again (REF as `compute-demo/path-sum@1`); `compute functions check PACK --reason WHY` runs a pack's package check again. Both are audited with the reason ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md)).
 
 Examples:
 
@@ -3490,6 +3492,8 @@ drishti.py compute cancel <request id>
 drishti.py compute event write-back <change id> --kind <kind> --entity <id> --payload NAME=VALUE --watermark L3=12
 drishti.py compute sandboxes
 drishti.py compute reactive
+drishti.py compute functions
+drishti.py compute functions clear <pack>/<function>@<version> --reason <why>
 ```
 
 ```text

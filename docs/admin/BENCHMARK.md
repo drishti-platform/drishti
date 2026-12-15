@@ -613,7 +613,17 @@ The one build queue of the host ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES
 
 ### 8.8 Engine streamed build
 
-An engine's kept book is built from rows that go to the host's scratch (engine API 0.1.10) instead of the heap ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md#77-kept-images-and-builds)). Measured against the build from rows on the heap: the image is the same bytes (SHA-256 of eight golden cases and an end-to-end ask), a book of 1.36 GB of rows, ten times a 128 MB heap, builds in a JVM of `-Xmx128m`, and the engine's `KeptBuildBench` (tag `load`) compares the build time and the heap held against the heap build. The figures of the last run are in the release's benchmark table.
+An engine's kept book is built from rows that go to the host's scratch (engine API 0.1.10) instead of the heap ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md#77-kept-images-and-builds)). Measured against the build from rows on the heap: the image is the same bytes (SHA-256 of eight golden cases and an end-to-end ask), a book of 1.36 GB of rows, ten times a 128 MB heap, builds in a JVM of `-Xmx128m`, and the engine's `KeptBuildBench` (tag `load`, in Drishti Risk's `risk-engine-market`) compares the build time and the heap held against the heap build. **Measured** on the 24-thread workstation, interleaved with the heap build on a quiet machine: the heap held at the peak is **8.4%** of the heap build's, the build time pooled over the pairs is **108.9%** of it (the limit is 115%), and the lease on the finished image costs the same. A book of 1.36 GB of rows built in a JVM of `-Xmx128m` peaks at 8 MB of live heap.
+
+### 8.9 Frames and the mapped hand-off
+
+Three measurements of the data path to compute (tag `load`; the figures are printed by each test, **measured** on the 24-thread workstation):
+
+- **Mapped hand-off to a pack function** (`MappedHandOffTest`, drishti-compute). A 10,000 x 509 FLOAT64 matrix (41 MB) goes to a pack function on 4 workers, as a lease (the worker maps the host's file) against the same rows as a copied input. The mapped call's p50 is **6.8 ms** against **54.9 ms** copied; the host heap allocated per mapped call is at most 1 MB (about 41 MB copied), and a worker's resident private memory after a mapped call is at most 32 MB above an empty call's.
+- **A frame larger than its pool** (`FrameStreamingTest`, drishti-compute). 100,000,000 rows of two float64 columns (1.6 GB, one record batch, a mapped file) grouped by the first column in a pool of 512 MB: the 1,000 sums equal one Java pass over the same views, in about a second, with the Java heap holding 0.1 MB.
+- **A query with steps over a live table** (`FrameQueryLoadTest`, drishti-server; `-Dframes.load.rows=1000000`). The query reads each source by columns (the store is never asked for a record or a row) and holds three bars: an administrator's query takes at most twice the read plus the plan's own collect, a viewer whose row rule has at most 4,096 distinct tuples at most three times, and the heap it allocates beyond the plan's own is at most twice the bytes of the typed columns. **Measured** at 1,000,000 rows an administrator's query takes 1.3 to 1.6 times the plan's collect.
+
+Commands: `./mvnw test -pl <module> -Dtest='<Class>' -Dgroups=load` in the framework, on a quiet machine.
 
 ## 9. Code volume by release
 

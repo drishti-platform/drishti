@@ -58,13 +58,20 @@ Your own field works the same way: a module brings its data shapes, command word
 A whole application of one field is its own repository with its own documents and its own release, built on one exact release of this framework and installed into a framework
 folder with its own `tools/app.py`; none is part of this repository.
 
+**Compute that stays on the server.** Every figure is computed in Java on the server; Python is used where a person's own code or a library is the right tool, and always behind the same rules (who is asking, what they may see, an audit line):
+
+- **Functions a pack declares** (`pack.yaml`, `python: functions:`): Python functions in one catalogue with the engines' declared functions, called from a Sutra expression, a Java engine or another function, as the person asking; large inputs reach a worker as mapped files, read in place, and a function's own memory limit, retry and switch-off rules are described in the [operations guide](docs/guides/OPERATIONS_GUIDE.md) (Admin → Compute shows the table).
+- **Frames** ([Drishti Math](https://github.com/drishti-platform/drishti-math)): a table entry's `steps:` in a Sutra is run as one plan over the tables the person may read, on the Java engine or on Polars (`compute.frames.engine`), also on files larger than memory; the answer is the same on both ([developer guide](docs/guides/DEVELOPER_GUIDE.md#table-steps-over-the-data-protocol)).
+- **Kept engine builds**: an engine's kept image is built from rows that stream to disk (a build holds a small fraction of the heap it needed) and builds queue for a slot, so a second open waits and says so instead of failing ([operations guide](docs/guides/OPERATIONS_GUIDE.md), [benchmark](docs/admin/BENCHMARK.md#88-engine-streamed-build)).
+- **Live feeds from MCP tools**: a live table can follow a SAJHA streaming tool, through the same gateway, policy and audit as every MCP call; off is a state a page shows as one chip, never an error ([admin guide](docs/guides/ADMIN_GUIDE.md)).
+
 It is built from four parts:
 
 | Block | What it is |
 |---|---|
 | **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the table layer and the pivot, Explain, the cluster, audit; it is carved into capability jars under `capabilities/` and keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
 | **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides and speaks to the server through its API |
-| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). The platform engines (capacity, indicators, query and Python) are a product of their own, `drishti-engines`, and ship in `lib/engines`; an application adds its own |
+| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel, with the functions packs declare and a frame engine on Polars behind the same worker pools; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). The platform engines (capacity, indicators, query and Python) are a product of their own, `drishti-engines`, and ship in `lib/engines`; an application adds its own |
 | **Modules** | `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials, ships its own guides (shown in Help) and passes the conformance checks C1 to C18 (`tools/drishti.py module check`); module ids are lower-case letters, digits and underscores; they are written against the kernel API and built with the Module SDK (both in the drishti-api repository) ([KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md)) |
 
 One build makes several products, the **distributions**: Drishti Finance, Drishti Public Sector, Drishti All and the bare kernel.
@@ -83,7 +90,7 @@ PIVOT <GO>                                     →  any table or measure as a pi
 
 This is **Drishti**, the domain-free framework (its version is the `revision` in `.mvn/maven.config`; `pom.xml` carries the pins). It is built from products that live in their own
 repositories under [github.com/drishti-platform](https://github.com/drishti-platform): Rachana (the Sutra language), Drishti Elements (JavaScript libraries), Drishti Lake,
-Drishti Tools, Drishti API (module API, engine API and kit, HTTP spec, Python SDK), Drishti AI (optional add-on: providers, guards, MCP client, tool packs),
+Drishti Tools, Drishti Math (maths, statistics and frames), Drishti API (module API, engine API and kit, HTTP spec, Python SDK), Drishti AI (optional add-on: providers, guards, MCP client),
 Drishti Platform Engines and the GenUI sample. The index repository's
 [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) (and `platform.yaml`) is the one home of the versions that go together,
 with the applications; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md).
@@ -93,8 +100,8 @@ with the applications; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) an
 | Folder | What it holds |
 |---|---|
 | `kernel/` | the server, its identity, registry, packs and module runtime, and the engine host |
-| `capabilities/` | the server's capabilities as jars of their own: analytics, API, cluster, collaboration, entitlements, GenUI, lake access, links, live tables, model layer, module host, pivot, Rachana host |
-| `compute/` | the compute libraries: Rachana, tables, BI compute, inference |
+| `capabilities/` | the server's capabilities as jars of their own: analytics, API, cluster, collaboration, entitlements, GenUI, items, lake access, links, live tables (with the MCP feeds and frame queries), model layer, module host, pivot, Rachana host |
+| `compute/` | the compute libraries: the workers and the function catalogue (`drishti-compute`), Rachana, tables, inference |
 | `modules/` | the `.dmod` modules (external_data, market_data, news_and_events, reference_data) with their packs |
 | `plugins/` | the connector plugins, `plugins/drishti-plugin-*/` (activemq, cassandra, delta, duckdb, iceberg, iceberg-external, jdbc, kafka, mongodb, rabbitmq, redis, s3), each with its README; their jars are packed into the server jar |
 | `drishti-console/` | the web console (Python), its launchers and its tests ([README](drishti-console/README.md)) |
@@ -189,39 +196,39 @@ The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA
 
 <!-- code-volume:begin -->
 
-*Measured 2026-12-12 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
+*Measured 2026-12-15 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
 
 | Language | Lines | Files |
 |---|---|---|
-| Java, product | 336k | 1,764 |
-| Java, tests | 160k | 1,045 |
-| Python, product (console, tools, loaders, feeds) | 147k | 722 |
-| Python, tests | 119k | 727 |
-| JavaScript, product (console and its own Elements libraries) | 197k | 799 |
+| Java, product | 341k | 1,802 |
+| Java, tests | 168k | 1,104 |
+| Python, product (console, tools, loaders, feeds) | 146k | 723 |
+| Python, tests | 120k | 732 |
+| JavaScript, product (console and its own Elements libraries) | 197k | 800 |
 | JavaScript, tests | 1.0k | 10 |
 | CSS | 18k | 162 |
 | HTML (templates and pages) | 33k | 294 |
-| YAML: configuration, Sutras, data contracts | 82k | 1,001 |
+| YAML: configuration, Sutras, data contracts | 83k | 1,004 |
 | Markdown: guides, tutorials, design | 213k | 381 |
 
-About **731k lines of product code** and **281k lines of tests** (38% of the product code), with **213k lines of documentation**.
+About **735k lines of product code** and **289k lines of tests** (39% of the product code), with **213k lines of documentation**.
 
 | What | Count |
 |---|---|
-| Maven modules | 39 in 9 subject folders: `compute/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
+| Maven modules | 38 in 9 subject folders: `compute/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
 | Modules (`.dmod`) | 4: external_data, market_data, news_and_events, reference_data |
 | Lenses | 5: world, markets, publicsector, cio, oversight |
 | Functions a module declares | 85 (37 external_data, 21 market_data, 10 news_and_events, 17 reference_data); every other command word is the kernel's |
-| Console routes | 598 |
-| Server REST handlers | 702 |
+| Console routes | 599 |
+| Server REST handlers | 704 |
 | Drishti's own Elements libraries (Drishti Elements itself: vendored) | 1 libraries, 10 ES modules |
 | Domain packs | 13: external_data 7, market_data 1, news_and_events 3, reference_data 2 |
 | Sutras in the shipped packs | 87 |
-| Connectors | 13 plugins (a driver or native library each) and 9 built-in types |
+| Connectors | 12 plugins (a driver or native library each) and 11 built-in types |
 | Feeds | 13 |
 | Lake files | 6 |
-| Test files | 1,605: Java 956, console 292, browser 152, tools 199, JavaScript 6 |
-| Documents under docs/ | 305 (20 guides, 19 tutorials) |
+| Test files | 1,664: Java 1011, console 295, browser 150, tools 202, JavaScript 6 |
+| Documents under docs/ | 307 (20 guides, 19 tutorials) |
 
 <!-- code-volume:end -->
 

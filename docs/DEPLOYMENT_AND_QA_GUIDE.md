@@ -1503,6 +1503,15 @@ curl -s $B/genui/ask -H "Authorization: Bearer $TOKEN"                          
 **You should see** `200` (the same call with the read token of 9.3 is `404`); with GenUI on and no model, the second answers `404` and the console's command line offers no `ask` row. With both on, **Views → My boards** exists in the console, and `ask <question>` in the command
 line opens a generated board in place of the page (the question is sent only when you press Enter or **Ask**). A board's **Save as Sutra** only proposes: four eyes decide in Approvals.
 
+### 9.16 Compute and kept builds (optional)
+
+Two lines of **Admin → Health** prove the compute side, and each shows only where its part is on. A tester who runs a host with engines or Python packs checks them as the administrator of 9.3:
+
+- **`engine-images`** (the engine host): the kept folder with its cap and bytes, the one build queue (running, waiting, the limit and what sets it) and one block per engine. After the first open of a large book it reads *running 1*; while another build holds the slot, a second open waits and the person is told `ENG-5025`, *waiting for a build slot*, with their place; the engine stays up. [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md) has the table of what to do.
+- **`functions`** (the Python functions packs declare; `compute.enabled: true`): one row per pack, UP, or DEGRADED with one reason per function that is off. `python3 tools/drishti.py compute functions` (an administrator's token, 9.3) prints the same table; with compute off every row is UP, which is not a fault.
+
+**You should see** the server `UP` and no line of these two red; a function switched off says why in its words and **Switch on again** (or `compute functions clear <ref> --reason <why>`) restores it.
+
 ## 10. The QA checklist
 
 Tick one column per operating system tested. *Expected* is what section 9 shows.

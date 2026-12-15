@@ -3884,11 +3884,15 @@ Run these from the Drishti folder (the repository root, or the install folder of
 Tests that need a worker look for Python in `-Ddrishti.compute.test.python`, `DRISHTI_PYTHON`, then `python3` on the PATH, and the
 interpreter needs pyarrow (a named interpreter without it fails the run in words); without any they skip. `EnvironmentTest` also needs `pip` in that interpreter. Fork-mode tests skip on Windows.
 
+### Functions a pack declares
+
+A pack carries Python functions under the `python:` key of its `pack.yaml` (`functions:` with a name, version, entry, inputs, output, `pure`, `pool`, `timeout` and `memory`, and `requires:` for the packages they need). The host lists them in one catalogue with the declared functions of the hosted engines under one reference `<owner>/<name>@<version>`: a person calls a pure one from a Sutra expression with `call('<ref>', {…})`, a Java engine calls any through `context.functions()` ([ENGINE_DEVELOPER_GUIDE.md section 11](ENGINE_DEVELOPER_GUIDE.md#11-calling-catalogue-functions-from-an-engine)), and a Python function calls a Java one with `ctx.call`. Each call runs as the person it is for; compute must be on. The contract (the decorator, the manifest keys, the types, mapped inputs, the retry and switch-off rules) has one home, [the Python runtime guide of the platform engines](https://github.com/drishti-platform/drishti-platform-engines/blob/main/python/README.md#pack-functions-write-declare-call); the operator's side (the table in Admin → Compute → Functions, the figure `functions` in Health, the per-pack log, the CLI `compute functions`) is [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md) and [CLI_REFERENCE.md](CLI_REFERENCE.md#14-compute-contract-and-feed).
+
 ### Frames from the lake
 
 `LakeFrames.of(table, snapshot, date, columns, visibleRows)` (drishti-lake-host) makes a frame of the promoted columns of one business date, so the maths and the frame engines can work on lake data without
 a query. Number columns are views over the arrays the lake reader handed over (no copy); integers are converted exactly (a value that is not an integer a double carries, or is 2^53 or more, is
-refused with its column and row); text columns and the id column are strings. Dates, flags, timestamps and lists are not in this release's frames: ask for the number and text columns only. A lake null is NaN
+refused with its column and row); text columns and the id column are strings. Dates, flags, timestamps and lists are not in frames: ask for the number and text columns only. A lake null is NaN
 in a number column, null in a text column, and null in an integer column.
 
 ```java

@@ -150,7 +150,7 @@ public class ComputeConfiguration {
             host.functions(h -> catalogue.forEngine(h.id(), id -> h.viewerOf(id).map(v -> new com.ash.drishtiplatform.framework.compute.ComputeRequest.Viewer(
                     v.actor(), List.copyOf(v.roles()), ""))));
         }
-        com.ash.drishtiplatform.framework.rachana.DrishtiRachana.addFunctions("core", new CallFunction(catalogue));
+        com.ash.drishtiplatform.framework.server.modules.host.RachanaFunctions.registerPlatform("core", new CallFunction(catalogue));
         return catalogue;
     }
 

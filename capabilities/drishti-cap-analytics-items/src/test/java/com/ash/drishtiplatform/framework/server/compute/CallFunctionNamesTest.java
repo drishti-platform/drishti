@@ -57,7 +57,7 @@ class CallFunctionNamesTest {
 
     @Test
     void aSutraCompilesCallAtTheDefaultLevel() {
-        Runnable off = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.addFunctions("core", new CallFunction(null));
+        Runnable off = com.ash.drishtiplatform.framework.server.modules.host.RachanaFunctions.registerPlatform("core", new CallFunction(null));
         try {
             assertThat(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.level()).isEqualTo(com.ash.drishtiplatform.rachana.profile.Grammar.DEFAULT_LEVEL);
             assertThat(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler().compile("call('compute-demo/path-sum@1', {values: [{PNL: 1}]}, {})")).isNotNull();

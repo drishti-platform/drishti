@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
 import com.ash.drishtiplatform.framework.module.runtime.Contributions;
 
 /** A module's functions (the kernel API's {@link FunctionProvider}) as Rachana's table entries: scalars, their arguments evaluated. */
-final class RachanaFunctions {
+public final class RachanaFunctions {
 
     private RachanaFunctions() {
     }
@@ -36,7 +36,19 @@ final class RachanaFunctions {
     /** Adds the module's functions to Rachana while it is loaded; the returned action takes them out (the module named as off). */
     static Runnable register(String moduleId, FunctionProvider provider, ModuleCallGuard guard) {
         FunctionProvider module = guard.guard(moduleId, Contributions.Surface.FUNCTION, FunctionProvider.class, provider);
-        return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.addFunctions(moduleId, new com.ash.drishtiplatform.rachana.el.FunctionProvider() {
+        return add(moduleId, module, (name, body) -> guard.run(moduleId, Contributions.Surface.FUNCTION, name, body));
+    }
+
+    /**
+     * Adds the scalar functions of the platform itself (a provider of the kernel API's shape, under the name {@code owner}, e.g. {@code core}: {@code call()} of the
+     * function catalogue) to Rachana: the same entry as a module's, with no module guard, for as long as the process runs.
+     */
+    public static Runnable registerPlatform(String owner, FunctionProvider provider) {
+        return add(owner, provider, (name, body) -> body.get());
+    }
+
+    private static Runnable add(String owner, FunctionProvider module, java.util.function.BiFunction<String, java.util.function.Supplier<Object>, Object> run) {
+        return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.addFunctions(owner, new com.ash.drishtiplatform.rachana.el.FunctionProvider() {
             @Override
             public String source() {
                 return module.source();
@@ -45,8 +57,7 @@ final class RachanaFunctions {
             @Override
             public java.util.List<Provided> functions() {
                 return module.functions().stream().map(f -> new Provided(f.name(), f.minArgs(), f.maxArgs(), f.args(), "scalar",
-                        f.description(), "", (args, context) -> guard.run(moduleId, Contributions.Surface.FUNCTION, f.name(),
-                                () -> f.body().apply(plain(args))))).toList();
+                        f.description(), "", (args, context) -> run.apply(f.name(), () -> f.body().apply(plain(args))))).toList();
             }
         });
     }

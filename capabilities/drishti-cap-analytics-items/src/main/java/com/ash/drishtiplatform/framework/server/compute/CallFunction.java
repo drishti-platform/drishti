@@ -21,6 +21,7 @@ import com.ash.drishtiplatform.api.engine.FunctionInfo;
 import com.ash.drishtiplatform.api.engine.FunctionResult;
 import com.ash.drishtiplatform.api.engine.Table;
 import com.ash.drishtiplatform.api.engine.TableSchema;
+import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.compute.ComputeRequest;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
@@ -30,7 +31,6 @@ import com.ash.drishtiplatform.framework.server.net.NetCaller;
 import com.ash.drishtiplatform.rachana.RachanaCode;
 import com.ash.drishtiplatform.rachana.api.Node;
 import com.ash.drishtiplatform.rachana.el.ElException;
-import com.ash.drishtiplatform.rachana.el.FunctionProvider;
 import com.ash.drishtiplatform.rachana.el.Values;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -61,9 +61,9 @@ final class CallFunction implements FunctionProvider {
 
     @Override
     public List<Provided> functions() {
-        return List.of(new Provided("call", 1, 3, "ref, [inputs], [params]", "scalar",
-                "Calls a function of the catalogue (a pack's Python function or an engine's declared function) as the person who asks",
-                "call('compute-demo/path-sum@1', {values: $.STRIPS[*]})", (a, c) -> call(a)));
+        return List.of(new Provided("call", 1, 3, "ref, [inputs], [params]",
+                "Calls a function of the catalogue (a pack's Python function or an engine's declared function) as the person who asks, e.g. call('compute-demo/path-sum@1', {values: $.STRIPS[*]})",
+                this::call));
     }
 
     private static ElException error(String why) {

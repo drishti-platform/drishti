@@ -33,7 +33,7 @@ import com.ash.drishtiplatform.framework.compute.functions.FunctionSource;
 import com.ash.drishtiplatform.framework.server.net.NetCaller;
 import com.ash.drishtiplatform.rachana.api.Node;
 import com.ash.drishtiplatform.rachana.el.ElException;
-import com.ash.drishtiplatform.rachana.el.FunctionProvider;
+import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -97,7 +97,7 @@ class CallFunctionTest {
         AtomicReference<RuntimeException> err = new AtomicReference<>();
         NetCaller.with(new NetCaller.Caller(new Principal("me", List.of("admin")), null, "r1"), () -> {
             try {
-                out.set(provider.functions().get(0).function().apply(args, null));
+                out.set(provider.functions().get(0).body().apply(args));
             } catch (RuntimeException e) {
                 err.set(e);
             }
@@ -125,7 +125,7 @@ class CallFunctionTest {
 
     @Test
     void withoutAPersonsRequestItIsRefusedInWords() {
-        assertThatThrownBy(() -> provider.functions().get(0).function().apply(List.of("t/sum@1", values(1)), null)).isInstanceOf(ElException.class)
+        assertThatThrownBy(() -> provider.functions().get(0).body().apply(List.of("t/sum@1", values(1)))).isInstanceOf(ElException.class)
                 .hasMessageContaining("call() needs a person's request");
     }
 

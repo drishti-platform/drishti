@@ -161,4 +161,23 @@ class ComputeSettingsTest {
         assertThat(s.pool("sample").systemEnvironment()).isTrue();
         assertThat(s.queueBatch()).isEqualTo(100_000);
     }
+
+    @Test
+    void theShippedFramesPoolListsTheFrameEngineOnlyAndTheSectionIsRead() {
+        UnaryOperator<String> defaults = v -> v.replaceAll("\\$\\{[A-Z_]+:([^}]*)}", "$1");
+        ComputeSettings s = ComputeSettings.load(Path.of(TestRoots.repo(), "config", "compute", "compute.yaml"), dir, "", defaults);
+        assertThat(s.pool("frames").engines()).containsExactly("drishti_engine_python.frame:PolarsFrameEngine");
+        assertThat(s.pool("frames").isolation()).isEqualTo("standard");
+        assertThat(s.frames().engine()).isEqualTo("auto");
+        assertThat(s.frames().pool()).isEqualTo("frames");
+        assertThat(s.frames().streamingAbove()).isEqualTo(256L << 20);
+        assertThat(s.frames().timeout()).isEqualTo(Duration.ofMinutes(10));
+        assertThat(ComputeSettings.defaults(dir).frames().engine()).isEqualTo("auto");
+    }
+
+    @Test
+    void aFramesEngineThatIsNotAutoJavaOrPolarsNamesTheKey() throws Exception {
+        assertThatThrownBy(() -> ComputeSettings.parse(doc("compute:\n  frames: { engine: duckdb }\n"), dir, "", UnaryOperator.identity(), "t"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("compute.frames.engine is auto, java or polars, not 'duckdb'");
+    }
 }

@@ -40,6 +40,15 @@ class PoolMappedTest {
     }
 
     @Test
+    void thePoolMatchesTheMappedEnginesByExactStringAndTheFrameEngineIsOne() {
+        assertThat(Pool.FRAME_ENGINE).isEqualTo(com.ash.drishtiplatform.framework.compute.frames.FrameService.ENGINE);
+        assertThat(Pool.MAPPED_ENGINES).containsExactlyInAnyOrder(PythonFunctions.ENGINE, "drishti_engine_python.frame:PolarsFrameEngine");
+        for (String near : new String[] {Pool.FRAME_ENGINE + " ", Pool.FRAME_ENGINE.toUpperCase(), "drishti_engine_python.frame:PolarsFrameEngine2", "drishti_engine_python.frame"}) {
+            assertThat(Pool.MAPPED_ENGINES).doesNotContain(near);
+        }
+    }
+
+    @Test
     void aMapGivenToAnotherEngineIsRefusedInWords() throws Exception {
         assumeTrue(TestCompute.python() != null, "no Python 3.10+ with pyarrow (DRISHTI_PYTHON)");
         Path file = Files.write(dir.resolve("m.bin"), new byte[64]);
@@ -47,7 +56,7 @@ class PoolMappedTest {
         try (ComputeService svc = TestCompute.service(s, dir.resolve("config"))) {
             ComputeRequest req = ComputeRequest.on("p", "stats", "me").engine(TestCompute.VECTORS).mapped("m", MappedInput.matrix(file, 0, 4, 2)).build();
             assertThatThrownBy(() -> svc.run(req)).isInstanceOf(ComputeException.class)
-                    .hasMessageContaining("compute pool p: shared maps are given to pack functions only");
+                    .hasMessageContaining("compute pool p: shared maps are given to pack functions and the frame engine only");
             assertThat(TestCompute.scratchLeft(s)).isEmpty();
         }
     }

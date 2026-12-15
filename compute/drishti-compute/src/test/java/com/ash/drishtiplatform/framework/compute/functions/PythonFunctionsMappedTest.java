@@ -24,7 +24,6 @@ import com.ash.drishtiplatform.api.engine.EngineException;
 import com.ash.drishtiplatform.api.engine.FunctionInfo;
 import com.ash.drishtiplatform.api.engine.FunctionResult;
 import com.ash.drishtiplatform.api.engine.MappedInput;
-import com.ash.drishtiplatform.framework.compute.TestCompute;
 import com.ash.drishtiplatform.framework.compute.vector.MappedMatrix;
 import java.nio.DoubleBuffer;
 import java.nio.IntBuffer;

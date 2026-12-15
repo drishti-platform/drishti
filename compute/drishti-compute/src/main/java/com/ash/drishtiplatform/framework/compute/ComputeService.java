@@ -160,6 +160,15 @@ public final class ComputeService implements AutoCloseable {
             if (kept > 0) {
                 LOG.info("compute: removed {} kept result folder(s) left by an earlier run", kept);
             }
+            int stale = Scratch.sweep(settings.root().resolve("frames").resolve("in"));      // the frame engine's input files a crash left
+            if (stale > 0) {
+                LOG.info("compute: removed {} frame input folder(s) left by an earlier run", stale);
+            }
+            try {
+                Files.createDirectories(settings.root().resolve("frames").resolve("in"));
+            } catch (IOException e) {
+                throw new UncheckedIOException("could not create " + settings.root().resolve("frames").resolve("in"), e);
+            }
             sdk = Sdk.install(settings.sdk());
             for (PoolSettings p : allPools()) {
                 pools.put(p.name(), new Pool(p, settings, node, () -> workerSet(p), this::finished));

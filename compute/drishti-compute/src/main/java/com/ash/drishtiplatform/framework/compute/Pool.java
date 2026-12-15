@@ -60,8 +60,12 @@ final class Pool implements AutoCloseable {
     static final String E_CANCELLED = "ENG-5010";
     /** What the worker says when its child died (the supervisor's own ENG-7001, a worker process that ended, says something else). */
     private static final String CHILD_CRASHED = "the computation crashed";
-    /** The one engine that is given shared maps: the pack functions' ({@code PythonFunctions.ENGINE}; a test keeps the two equal). */
+    /** The pack functions' engine ({@code PythonFunctions.ENGINE}; a test keeps the two equal). */
     static final String FUNCTION_ENGINE = "drishti_engine_python.function:FunctionEngine";
+    /** The frame engine ({@code ComputeFrameWorker.ENGINE}; a test keeps the two equal): Drishti's own translator of the frame contract, never people's code. */
+    static final String FRAME_ENGINE = "drishti_engine_python.frame:PolarsFrameEngine";
+    /** The engines that are given shared maps; a request's engine is matched by exact string, nothing else (no prefix, no case folding). */
+    static final java.util.Set<String> MAPPED_ENGINES = java.util.Set.of(FUNCTION_ENGINE, FRAME_ENGINE);
     /** The exit code a warm worker's memory watchdog uses ({@code guard.EXIT_MEMORY}). */
     static final int EXIT_MEMORY = 86;
     /** The exit code of a worker that stopped before its first request (no pyarrow, no strict sandbox, an engine that does not load); its own words go to the log. */
@@ -409,15 +413,15 @@ final class Pool implements AutoCloseable {
     /**
      * The request's mapped inputs as the worker's leases (engine API 0.1.7): the file's real path and its identity (device, inode, size,
      * modification time in nanoseconds) as the host sees it now, so the worker, which opens the file itself, can tell it is the same one. A
-     * pack function's engine only; a file that is missing, not a regular file, or too small for its matrix is refused in words, never mapped.
+     * pack function's or the frame engine only ({@link #MAPPED_ENGINES}); a file that is missing, not a regular file, or too small for its matrix is refused in words, never mapped.
      */
     private Map<String, Object> leases(Job job, Scratch scratch) {
         ComputeRequest r = job.req;
         if (r.mapped().isEmpty()) {
             return Map.of();
         }
-        if (!FUNCTION_ENGINE.equals(r.engine())) {
-            throw new ComputeException(ComputeException.Code.REFUSED, "compute pool " + settings.name() + ": shared maps are given to pack functions only", job.id(), null);
+        if (r.engine() == null || !MAPPED_ENGINES.contains(r.engine())) {
+            throw new ComputeException(ComputeException.Code.REFUSED, "compute pool " + settings.name() + ": shared maps are given to pack functions and the frame engine only", job.id(), null);
         }
         Map<String, Object> out = new LinkedHashMap<>();
         for (Map.Entry<String, MappedInput> e : r.mapped().entrySet()) {

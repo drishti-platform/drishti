@@ -638,7 +638,7 @@ public final class McpLiveStream implements LiveStream {
             args.put("stream_id", streamId);
             args.put("cursor", cursor);
             args.put("mode", "events");
-            if (!timed) {
+            if (!timed && cfg.waitMs() > 0) {
                 held = waiters.acquire();
                 if (held) {
                     args.put("wait_ms", cfg.waitMs());

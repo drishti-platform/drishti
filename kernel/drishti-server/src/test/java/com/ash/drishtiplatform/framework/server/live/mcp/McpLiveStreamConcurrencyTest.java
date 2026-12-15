@@ -228,7 +228,7 @@ class McpLiveStreamConcurrencyTest {
         Fake fake = new Fake();
         ScheduledThreadPoolExecutor s = pool(2);
         McpLiveStream stream = new McpLiveStream(fake, config(60, 15000, 0.05), new McpLiveStream.Waiters(4), () -> 1000.0, s);
-        stream.subscribe(new Rec());
+        AutoCloseable reader = stream.subscribe(new Rec());
         assertThat(tryAcquire(fake.entered)).isTrue();
         assertThat(fake.opens.get()).isEqualTo(1);
         fake.readAnswer = () -> Map.of("gap", true, "cursor", "c");
@@ -243,7 +243,8 @@ class McpLiveStreamConcurrencyTest {
         assertThat(fake.opens.get()).as("no subscription opened after the stop").isEqualTo(1);
         assertThat(fake.closes.get()).isEqualTo(1);
         assertThat(stream.feed().state()).isNotEqualTo("live");
-        assertThat(stream.idle()).isTrue();
+        reader.close();
+        assertThat(stream.idle()).as("closed, and no reader").isTrue();
     }
 
     // (c) with McpFeeds: a close that blocks never holds up the feeds of the other tables

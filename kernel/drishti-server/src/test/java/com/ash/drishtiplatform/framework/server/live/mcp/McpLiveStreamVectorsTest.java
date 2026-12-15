@@ -83,6 +83,9 @@ class McpLiveStreamVectorsTest {
         @Override
         @SuppressWarnings("unchecked")
         public Map<String, Object> call(String tool, Map<String, Object> arguments) throws Exception {
+            if (McpLiveStream.CLOSE_TOOL.equals(tool) && (i >= script.size() || !McpLiveStream.CLOSE_TOOL.equals(script.get(i).get("tool").asText()))) {
+                return Map.of();                     // the host closes a subscription it will not use (an oversized state view): not part of the shared vectors
+            }
             assertThat(i).as("unscripted call " + tool).isLessThan(script.size());
             JsonNode step = script.get(i++);
             assertThat(tool).as("call " + i).isEqualTo(step.get("tool").asText());

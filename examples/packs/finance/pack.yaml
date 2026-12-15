@@ -36,7 +36,7 @@ mnemonics:                      # <MNEMONIC> <ID> <GO>
   LIM:  { kind: credit-limit, label: Credit limit }
   CLR:  { kind: clearing-account, label: Clearing account }
   SPEC: { kind: contract-spec, label: Contract specification }
-  IDX:  { kind: index, label: Rate index }
+  RIX:  { kind: index, label: Rate index }
   FXS:  { kind: fx-spot, label: FX spot }
   BOOK: { kind: book, label: Book }
   FIX:  { kind: fixing, label: Rate fixings (feed file) }

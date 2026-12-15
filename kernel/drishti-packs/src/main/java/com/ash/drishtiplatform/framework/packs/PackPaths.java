@@ -155,8 +155,11 @@ public final class PackPaths {
         return env instanceof org.springframework.core.env.ConfigurableEnvironment c && c.getPropertySources().contains(LiveModuleProperties.NAME);
     }
 
-    /** The last resolution found current and the snapshot version it was checked at (one comparison while nothing changes). */
-    private record Checked(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution, long version) {
+    /**
+     * The last resolution found current and the snapshot version it was checked at (one comparison while nothing changes). The memo is a static and the
+     * resolution reaches the access registry and so its context: it is held weakly, or a closed context stays reachable through it.
+     */
+    private record Checked(java.lang.ref.WeakReference<com.ash.drishtiplatform.framework.common.resolution.ConfigResolution> resolution, long version) {
     }
 
     private static volatile Checked checked;
@@ -171,13 +174,13 @@ public final class PackPaths {
             return true;                                         // no module snapshot in this process (a test of the packs alone)
         }
         Checked c = checked;
-        if (c != null && c.resolution() == r && c.version() == s.version()) {
+        if (c != null && c.resolution().get() == r && c.version() == s.version()) {
             return true;
         }
         com.ash.drishtiplatform.framework.common.resolution.ModuleHomes built = r.settings().homes();
         boolean same = (built == null ? com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.none() : built).equals(s.homes());
         if (same) {
-            checked = new Checked(r, s.version());
+            checked = new Checked(new java.lang.ref.WeakReference<>(r), s.version());
         }
         return same;
     }

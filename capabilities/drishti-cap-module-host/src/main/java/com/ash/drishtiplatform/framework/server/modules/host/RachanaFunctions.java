@@ -41,7 +41,8 @@ public final class RachanaFunctions {
 
     /**
      * Adds the scalar functions of the platform itself (a provider of the kernel API's shape, under the name {@code owner}, e.g. {@code core}: {@code call()} of the
-     * function catalogue) to Rachana: the same entry as a module's, with no module guard, for as long as the process runs.
+     * function catalogue) to Rachana: the same entry as a module's, with no module guard. The registration is process-wide: the returned action takes it out, and the caller
+     * runs it when its context closes (a bean holds it with {@code Scope.hold}), or the provider and everything it reaches stay reachable after the close.
      */
     public static Runnable registerPlatform(String owner, FunctionProvider provider) {
         return add(owner, provider, (name, body) -> body.get());

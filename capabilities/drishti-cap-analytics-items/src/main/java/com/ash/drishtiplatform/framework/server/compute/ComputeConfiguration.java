@@ -135,7 +135,8 @@ public class ComputeConfiguration {
     @Bean
     public com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue functionCatalogue(com.ash.drishtiplatform.framework.compute.functions.PythonFunctions python,
             com.ash.drishtiplatform.framework.server.security.Entitlements entitlements, ObjectProvider<AuditLog> audit,
-            com.ash.drishtiplatform.framework.packs.PackRegistry packs, ObjectProvider<com.ash.drishtiplatform.framework.enginehost.EngineHost> engines) {
+            com.ash.drishtiplatform.framework.packs.PackRegistry packs, ObjectProvider<com.ash.drishtiplatform.framework.enginehost.EngineHost> engines,
+            com.ash.drishtiplatform.framework.common.Scope scope) {
         AuditLog log = audit.getIfAvailable();
         PackFunctionsWiring wiring = new PackFunctionsWiring(packs, python);
         com.ash.drishtiplatform.framework.compute.functions.FunctionGate gate = new FunctionsGate(new FunctionsGate.Rules(entitlements::isAdmin,
@@ -150,7 +151,8 @@ public class ComputeConfiguration {
             host.functions(h -> catalogue.forEngine(h.id(), id -> h.viewerOf(id).map(v -> new com.ash.drishtiplatform.framework.compute.ComputeRequest.Viewer(
                     v.actor(), List.copyOf(v.roles()), ""))));
         }
-        com.ash.drishtiplatform.framework.server.modules.host.RachanaFunctions.registerPlatform("core", new CallFunction(catalogue));
+        // the registration is process-wide (DrishtiRachana keeps its providers in a static list): it leaves with the context, or every closed context stays reachable through it
+        scope.hold(com.ash.drishtiplatform.framework.server.modules.host.RachanaFunctions.registerPlatform("core", new CallFunction(catalogue)));
         return catalogue;
     }
 

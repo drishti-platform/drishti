@@ -78,11 +78,11 @@
   };
   /** The fields of a source in the extract's shape ({title, tables[{name, columns[]}]}): a model or a dataset through its model. */
   X.fieldsOf = function (value) {
-    if (/^(mq|dataset):/.test(value)) {
+    if (/^(mq|table|dataset):/.test(value)) {
       var ref = value.indexOf('mq:') === 0 ? value.slice(3) : value;
       return B.layer.get('fields?ref=' + encodeURIComponent(ref));
     }
-    return Promise.reject(new Error('"' + value + '" is not a model or a dataset: choose one of the sources offered'));
+    return Promise.reject(new Error('"' + value + '" is not a model or a table: choose one of the sources offered'));
   };
   function loadDatasets() {
     return X.sources().then(function (groups) { B.layer.fillSelect(dsSel, groups, '(choose a model or a dataset)'); });

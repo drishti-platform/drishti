@@ -20,6 +20,7 @@ import com.ash.drishtiplatform.framework.enginehost.EngineHost;
 import com.ash.drishtiplatform.framework.enginehost.HostedEngine;
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.MultiGauge;
 import io.micrometer.core.instrument.Tags;
@@ -50,23 +51,26 @@ public class EngineBuildMetrics {
     private final MultiGauge scratch;
     private final MultiGauge deleted;
     private final ScheduledExecutorService refresher;
+    private final MeterRegistry registry;
+    private final List<Meter> meters = new ArrayList<>();
 
     public EngineBuildMetrics(ObjectProvider<MeterRegistry> registry, ObjectProvider<EngineHost> host) {
         this.host = host;
         MeterRegistry m = registry.getIfAvailable();
+        this.registry = m;
         if (m == null) {
             diskBytes = files = leased = pinned = scratch = deleted = null;
             refresher = null;
             return;
         }
-        Gauge.builder("drishti.engines.builds.running", () -> queue("running", true)).description("Builds of kept images running now").register(m);
-        Gauge.builder("drishti.engines.builds.waiting", () -> queue("waiting", true)).description("Builds waiting for a slot").register(m);
-        Gauge.builder("drishti.engines.builds.limit", () -> queue("limit", false)).description("Builds allowed at once").register(m);
+        meters.add(Gauge.builder("drishti.engines.builds.running", () -> queue("running", true)).description("Builds of kept images running now").register(m));
+        meters.add(Gauge.builder("drishti.engines.builds.waiting", () -> queue("waiting", true)).description("Builds waiting for a slot").register(m));
+        meters.add(Gauge.builder("drishti.engines.builds.limit", () -> queue("limit", false)).description("Builds allowed at once").register(m));
         for (String c : List.of("completed", "failed", "skips", "abandoned")) {
-            FunctionCounter.builder("drishti.engines.builds." + c, this, x -> x.count(c)).description("Builds " + c + " since start").register(m);
+            meters.add(FunctionCounter.builder("drishti.engines.builds." + c, this, x -> x.count(c)).description("Builds " + c + " since start").register(m));
         }
-        FunctionCounter.builder("drishti.engines.builds.wait.seconds", this, x -> x.millis("waitMillis") / 1000.0).baseUnit("seconds").register(m);
-        FunctionCounter.builder("drishti.engines.builds.build.seconds", this, x -> x.millis("buildMillis") / 1000.0).baseUnit("seconds").register(m);
+        meters.add(FunctionCounter.builder("drishti.engines.builds.wait.seconds", this, x -> x.millis("waitMillis") / 1000.0).baseUnit("seconds").register(m));
+        meters.add(FunctionCounter.builder("drishti.engines.builds.build.seconds", this, x -> x.millis("buildMillis") / 1000.0).baseUnit("seconds").register(m));
         diskBytes = MultiGauge.builder("drishti.engines.kept.disk.bytes").register(m);
         files = MultiGauge.builder("drishti.engines.kept.files").register(m);
         leased = MultiGauge.builder("drishti.engines.kept.leased.bytes").register(m);
@@ -142,6 +146,15 @@ public class EngineBuildMetrics {
     void stop() {
         if (refresher != null) {
             refresher.shutdownNow();
+        }
+        // the registry outlives the context (a datasource's metrics keep it reachable from a static cache): the meters, whose functions reach this bean and so the context, leave with it
+        if (registry != null) {
+            meters.forEach(registry::remove);
+            meters.clear();
+            List<MultiGauge.Row<?>> none = List.of();
+            for (MultiGauge g : List.of(diskBytes, files, leased, pinned, scratch, deleted)) {
+                g.register(none, true);
+            }
         }
     }
 }

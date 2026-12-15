@@ -700,6 +700,13 @@ public class DrishtiLiveTables {
     @SuppressWarnings("unchecked")
     public static List<String> problems(LiveTableSpec spec, Predicate<String> formatKnown, Function<String, Optional<Set<String>>> contract) {
         List<String> out = new ArrayList<>();
+        boolean mcpSnapshot = McpFeeds.names(spec.snapshot());
+        boolean mcpStream = McpFeeds.names(spec.stream());
+        if (mcpSnapshot != mcpStream) {
+            out.add("an MCP feed is named by both snapshot: and stream: (mcp:<feed>); only one of them does");
+        } else if (mcpSnapshot && !spec.snapshot().equals(spec.stream())) {
+            out.add("snapshot: " + spec.snapshot() + " and stream: " + spec.stream() + " name different feeds");
+        }
         for (LiveTableSpec.Column c : spec.columns()) {
             if (c.fmt() != null && !formatKnown.test(c.fmt())) {
                 out.add("format " + c.fmt() + " is not a named format of formats.yaml");

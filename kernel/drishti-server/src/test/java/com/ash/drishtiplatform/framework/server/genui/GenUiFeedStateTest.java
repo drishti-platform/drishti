@@ -72,4 +72,12 @@ class GenUiFeedStateTest {
         Mockito.verify(gateway, Mockito.never()).callTool(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any());
         on.close();
     }
+
+    @Test
+    void aPlainTableThatSharesAFeedsNameSaysNothing() {
+        java.util.function.Function<String, GenUiData.Feed> feeds = name -> new GenUiData.Feed("live", null);
+        assertThat(GenUiLiveData.feedOf(feeds, true, "fx-quotes")).isNotNull();
+        assertThat(GenUiLiveData.feedOf(feeds, false, "fx-quotes")).as("a table that is not live").isNull();
+        assertThat(GenUiLiveData.feedOf(null, true, "fx-quotes")).isNull();
+    }
 }

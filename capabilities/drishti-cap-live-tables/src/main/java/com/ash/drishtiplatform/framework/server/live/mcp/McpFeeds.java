@@ -123,7 +123,7 @@ public final class McpFeeds implements AutoCloseable {
             String k = e.getKey();
             if (k.startsWith("streams.allowed-tools.")) {
                 allowed.add(e.getValue().strip());
-            } else if (k.startsWith("streams.tables.") && k.endsWith(".tool")) {
+            } else if (k.startsWith("streams.tables.") && k.endsWith(".tool") && !k.contains(".arguments.")) {   // an argument named "tool" is an argument
                 String name = k.substring("streams.tables.".length(), k.length() - ".tool".length());
                 tables.put(name, new Table(e.getValue().strip(), arguments(settings, "streams.tables." + name + ".arguments.")));
             }
@@ -248,6 +248,17 @@ public final class McpFeeds implements AutoCloseable {
         return out;
     }
 
+    /** The feeds this host opened that are closed with no reader (nothing is wrong with them). */
+    public synchronized Set<String> idleFeeds() {
+        Set<String> out = new java.util.TreeSet<>();
+        opened.forEach((k, v) -> {
+            if (v.stream().idle()) {
+                out.add(k);
+            }
+        });
+        return out;
+    }
+
     private final Map<String, String> reasons = new java.util.concurrent.ConcurrentHashMap<>();
 
     private synchronized String why(String source) {
@@ -259,15 +270,15 @@ public final class McpFeeds implements AutoCloseable {
         Found f = find(source);
         if (f.off != null) {
             reasons.put(source, f.off);
-            closeOf(source);
+            stopLater(closeOf(source));
             return null;
         }
-        String signature = f.server + "|" + f.table.tool() + "|" + new TreeMap<>(f.table.arguments()) + "|" + key + "|" + columns + "|" + f.streams.poll() + "|" + f.streams.linger();
+        String signature = f.server + "|" + f.table.tool() + "|" + new TreeMap<>(f.table.arguments()) + "|" + key + "|" + columns + "|" + f.streams.poll() + "|" + f.streams.linger() + "|" + f.waitMs();
         Opened o = opened.get(source);
         if (o != null && o.signature().equals(signature)) {
             return o.stream();
         }
-        closeOf(source);
+        stopLater(closeOf(source));
         long onServer = opened.values().stream().filter(x -> x.server().equals(f.server)).count();
         if (onServer >= f.streams.maxFeeds()) {
             reasons.put(source, "the host follows at most " + f.streams.maxFeeds() + " feeds from MCP server " + f.server + " (streams.max-feeds)");
@@ -275,20 +286,37 @@ public final class McpFeeds implements AutoCloseable {
         }
         reasons.remove(source);
         McpLiveStream s = new McpLiveStream(new GatewayTools(gateway, f.server), McpLiveStream.Config.of(f.table.tool(), f.table.arguments(), key, columns,
-                f.streams.poll(), f.streams.linger()), waiters, clock, scheduler);
+                f.streams.poll(), f.streams.linger(), f.waitMs()), waiters, clock, scheduler);
         opened.put(source, new Opened(signature, f.server, s));
         return s;
     }
 
-    private void closeOf(String source) {
+    /** Takes the feed out of the map (under the monitor); the caller hands it to {@link #stopLater}: closing it is a call to the server, never made under the monitor. */
+    private McpLiveStream closeOf(String source) {
         Opened old = opened.remove(source);
-        if (old != null) {
-            old.stream().stop();
+        return old == null ? null : old.stream();
+    }
+
+    private void stopLater(McpLiveStream old) {
+        if (old == null) {
+            return;
+        }
+        try {
+            scheduler.execute(old::stop);
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            // the host is shutting down: SAJHA's idle expiry closes it
         }
     }
 
     /** What a lookup found: the server, its streams mapping and the table, or why the feed is off. */
-    private record Found(String server, Streams streams, Table table, String off) {}
+    private record Found(String server, Streams streams, Table table, String off, long timeoutMs) {
+
+        /** The long poll's wait: 15 s, and always 5 s less than the server's call timeout (a held read must answer before it); with under 1 s of room the reads are timed ones (0). */
+        int waitMs() {
+            long w = Math.min(15000L, timeoutMs - 5000L);
+            return w < 1000 ? 0 : (int) w;
+        }
+    }
 
     private Found find(String source) {
         String name = source.startsWith(PREFIX) ? source.substring(PREFIX.length()) : source;
@@ -308,7 +336,7 @@ public final class McpFeeds implements AutoCloseable {
                 continue;
             }
             if (!e.usable()) {
-                return off("MCP server " + c.name() + " is not available" + (e.error() == null || e.error().isBlank() ? "" : ": " + e.error()));
+                return off("MCP server " + c.name() + " is not available");              // the registry's error words are the administrator's (Health shows the server)
             }
             if (!st.enabled()) {
                 return off("streams are off for MCP server " + c.name() + " (streams.enabled)");
@@ -321,13 +349,13 @@ public final class McpFeeds implements AutoCloseable {
                     return off("tool " + need + " is not on the allowed-tools of MCP server " + c.name());
                 }
             }
-            return new Found(c.name(), st, t, null);
+            return new Found(c.name(), st, t, null, c.timeout().toMillis());
         }
         return off("no MCP server file declares streams.tables." + name);
     }
 
     private static Found off(String why) {
-        return new Found(null, null, null, why);
+        return new Found(null, null, null, why, 0);
     }
 
     @Override

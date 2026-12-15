@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.live.mcp;
 
 import com.ash.drishtiplatform.api.engine.Health;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -27,7 +28,7 @@ import java.util.Map;
  * on is live or nothing is on; degraded, with one reason per feed, when a feed is waiting or stale; a feed that is off by configuration is not a
  * fault and is listed by {@link #describe} only. Words only: no tool, cursor or address.
  */
-public final class McpFeedHealth {
+public final class McpFeedHealth implements HealthFigures {
 
     private final McpFeeds feeds;
 
@@ -36,14 +37,34 @@ public final class McpFeedHealth {
     }
 
     public Health health() {
-        Instant now = Instant.now();
+        List<String> why = degraded();
+        return why.isEmpty() ? Health.up(Instant.now()) : Health.degraded(Instant.now(), String.join("; ", why));
+    }
+
+    /** One reason per feed that is waiting or stale; a feed closed with no reader is idle, not a fault. */
+    private List<String> degraded() {
         List<String> why = new ArrayList<>();
+        java.util.Set<String> idle = feeds.idleFeeds();
         feeds.feeds().forEach((name, f) -> {
-            if ("waiting".equals(f.state()) || "stale".equals(f.state())) {
+            if (!idle.contains(name) && ("waiting".equals(f.state()) || "stale".equals(f.state()))) {
                 why.add(name + " is " + f.state() + (f.reason() == null ? "" : ": " + f.reason()));
             }
         });
-        return why.isEmpty() ? Health.up(now) : Health.degraded(now, String.join("; ", why));
+        return why;
+    }
+
+    /** The health figure {@code mcp-feeds}: each feed's state, and {@code degraded}, the reasons (empty when all is well). */
+    @Override
+    public String key() {
+        return "mcp-feeds";
+    }
+
+    @Override
+    public Object value() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("feeds", describe());
+        m.put("degraded", degraded());
+        return m;
     }
 
     /** Each feed this host has opened: {@code {state, since?, reason?}} by its source name. */

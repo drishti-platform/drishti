@@ -81,12 +81,17 @@ class McpFeedsTest {
     static final class FakeGateway implements McpGateway {
         final List<String> calls = new CopyOnWriteArrayList<>();
         final List<CallContext> contexts = new CopyOnWriteArrayList<>();
+        final List<Map<String, Object>> arguments = new CopyOnWriteArrayList<>();
         final McpRegistry registry = Mockito.mock(McpRegistry.class);
         volatile Supplier<String> answer = () -> "{}";
         volatile LlmException refuse;
 
         FakeGateway(Map<String, String> settings, List<String> allowedTools) {
-            McpServerConfig c = new McpServerConfig("sajha", "streamable-http", true, "https://sajha.example", Map.of(), null, allowedTools, settings);
+            this(settings, allowedTools, null);
+        }
+
+        FakeGateway(Map<String, String> settings, List<String> allowedTools, java.time.Duration timeout) {
+            McpServerConfig c = new McpServerConfig("sajha", "streamable-http", true, "https://sajha.example", Map.of(), timeout, allowedTools, settings);
             Mockito.when(registry.entries()).thenReturn(List.of(new McpRegistry.Entry(c, Mockito.mock(McpClient.class), null, null)));
         }
 
@@ -106,6 +111,7 @@ class McpFeedsTest {
                 throw refuse;
             }
             contexts.add(ctx);
+            arguments.add(args);
             calls.add(tool + " " + args.get("mode") + (args.containsKey("book") ? " book=" + args.get("book") : ""));
             return new McpTypes.Result(answer.get(), false);
         }
@@ -116,10 +122,12 @@ class McpFeedsTest {
         }
     }
 
+    private volatile double skew;                                    // the test clock moves on by this many seconds
+
     private McpFeeds feeds(FakeGateway g, boolean on) {
         ScheduledExecutorService s = Executors.newScheduledThreadPool(2);
         pools.add(s);
-        return new McpFeeds(() -> g, on, () -> System.nanoTime() / 1e9, s);
+        return new McpFeeds(() -> g, on, () -> System.nanoTime() / 1e9 + skew, s);
     }
 
     private static void until(BooleanSupplier c) throws InterruptedException {
@@ -141,6 +149,10 @@ class McpFeedsTest {
         assertThat(s.tables().keySet()).containsExactly("fx-quotes", "rates");
         assertThat(s.tables().get("fx-quotes").tool()).isEqualTo("fx_quotes_stream");
         assertThat(s.tables().get("fx-quotes").arguments()).isEqualTo(Map.of("book", "G10"));
+        Map<String, String> withTool = new LinkedHashMap<>(settings("true", "fx-quotes"));
+        withTool.put("streams.tables.fx-quotes.arguments.tool", "x");                 // an argument named tool is an argument, not a feed
+        assertThat(McpFeeds.streamsOf(withTool).tables().keySet()).containsExactly("fx-quotes");
+        assertThat(McpFeeds.streamsOf(withTool).tables().get("fx-quotes").arguments()).isEqualTo(Map.of("book", "G10", "tool", "x"));
         McpFeeds.Streams none = McpFeeds.streamsOf(Map.of());
         assertThat(none.enabled()).isFalse();
         assertThat(none.allowedTools()).isEmpty();
@@ -189,6 +201,15 @@ class McpFeedsTest {
         assertThat(feeds(new FakeGateway(settings("true", "fx-quotes"), List.of()), true).feed("mcp:nope").reason()).contains("no MCP server file declares streams.tables.nope");
         assertThat(feeds(new FakeGateway(settings("true", "fx-quotes"), List.of("fx_quotes_stream")), true).feed("mcp:fx-quotes").reason()).contains("sajha_stream_read");
         assertThat(g.calls).isEmpty();
+        // a server that is not available says so, never the registry's own error text (that is the administrator's: Health shows the server)
+        McpGateway down = Mockito.mock(McpGateway.class);
+        McpRegistry reg = Mockito.mock(McpRegistry.class);
+        Mockito.when(down.registry()).thenReturn(reg);
+        McpServerConfig c = new McpServerConfig("sajha", "streamable-http", true, "https://sajha.example", Map.of(), null, List.of(), settings("true", "fx-quotes"));
+        Mockito.when(reg.entries()).thenReturn(List.of(new McpRegistry.Entry(c, null, "connect failed: 10.0.0.7 refused", null)));
+        ScheduledExecutorService sch = Executors.newScheduledThreadPool(1);
+        pools.add(sch);
+        assertThat(new McpFeeds(() -> down, true, () -> 0, sch).feed("mcp:fx-quotes").reason()).isEqualTo("MCP server sajha is not available");
     }
 
     @Test
@@ -282,5 +303,49 @@ class McpFeedsTest {
         assertThat(g.calls).as("one reader left: still open").noneMatch(c -> c.startsWith("sajha_stream_close"));
         b.close();
         until(() -> g.calls.stream().anyMatch(c -> c.startsWith("sajha_stream_close")));
+        skew = 60;                                                              // a minute on: a closed feed is not stale, and Health is not degraded for it
+        assertThat(f.feed("mcp:fx-quotes").state()).isEqualTo("waiting");
+        assertThat(f.feed("mcp:fx-quotes").reason()).startsWith("no reader");
+        assertThat(f.idleFeeds()).containsExactly("mcp:fx-quotes");
+        assertThat(new McpFeedHealth(f).health().state()).isEqualTo(com.ash.drishtiplatform.api.engine.Health.State.UP);
+        assertThat(new McpFeedHealth(f)).isInstanceOf(com.ash.drishtiplatform.api.kernel.health.HealthFigures.class);
+        assertThat(new McpFeedHealth(f).key()).isEqualTo("mcp-feeds");
+    }
+
+    @Test
+    void aStateViewTooBigIsOpenedOnceAndItsSubscriptionClosedNotReopenedEveryPoll() throws Exception {
+        Map<String, String> m = settings("true", "fx-quotes");
+        m.put("streams.poll", "50ms");
+        FakeGateway g = new FakeGateway(m, List.of());
+        g.answer = () -> "{\"stream_id\":\"big\",\"cursor\":\"c\",\"total_keys\":500,\"rows\":[]}";
+        McpFeeds f = feeds(g, true);
+        List<Object> told = new CopyOnWriteArrayList<>();
+        AutoCloseable a = f.stream("mcp:fx-quotes", KEY, COLS).subscribe(listener(told));
+        until(() -> g.calls.stream().anyMatch(c -> c.startsWith("sajha_stream_close")));
+        Thread.sleep(450);
+        assertThat(g.calls.stream().filter(c -> c.startsWith("fx_quotes_stream")).count()).as("opened once").isEqualTo(1);
+        assertThat(g.calls.stream().filter(c -> c.startsWith("sajha_stream_close")).count()).as("and closed once").isEqualTo(1);
+        assertThat(f.feed("mcp:fx-quotes").state()).isEqualTo("waiting");
+        assertThat(f.feed("mcp:fx-quotes").reason()).contains("500 keys");
+        a.close();
+    }
+
+    @Test
+    void theLongPollIsShorterThanTheServersOwnTimeout() throws Exception {
+        for (long[] c : new long[][] {{30, 15000}, {10, 5000}, {5, 0}, {6, 1000}, {7, 2000}}) {
+            FakeGateway g = new FakeGateway(settings("true", "fx-quotes"), List.of(), java.time.Duration.ofSeconds(c[0]));
+            g.answer = () -> "{\"stream_id\":\"s\",\"cursor\":\"c\",\"total_keys\":0,\"rows\":[],\"events\":[]}";
+            McpFeeds f = feeds(g, true);
+            AutoCloseable a = f.stream("mcp:fx-quotes", KEY, COLS).subscribe(listener(new CopyOnWriteArrayList<>()));
+            until(() -> g.calls.stream().anyMatch(x -> x.startsWith("sajha_stream_read")));
+            Map<String, Object> read = g.arguments.stream().filter(x -> "events".equals(x.get("mode")) && x.containsKey("stream_id")).findFirst().orElseThrow();
+            if (c[1] == 0) {
+                assertThat(read).as("timeout " + c[0] + " s: timed reads").doesNotContainKey("wait_ms");
+            } else {
+                assertThat(read.get("wait_ms")).as("timeout " + c[0] + " s").isEqualTo((int) c[1]);
+            }
+            a.close();
+            f.close();
+        }
     }
 }

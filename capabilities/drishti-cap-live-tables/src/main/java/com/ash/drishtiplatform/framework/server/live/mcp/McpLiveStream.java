@@ -93,7 +93,12 @@ public final class McpLiveStream implements LiveStream {
 
         /** The host's defaults for a tool (keyed by {@code key}; the rest as the vectors use them). */
         public static Config of(String tool, Map<String, Object> arguments, List<String> key, List<String> columns, double poll, double linger) {
-            return new Config(tool, arguments, key, columns, 200, 15000, poll, 0.25, 5.0, 30.0, 30.0, 30.0, linger);
+            return of(tool, arguments, key, columns, poll, linger, 15000);
+        }
+
+        /** As above with the long poll's wait: 0 reads timed (the server's own timeout leaves no room for a held read). */
+        public static Config of(String tool, Map<String, Object> arguments, List<String> key, List<String> columns, double poll, double linger, int waitMs) {
+            return new Config(tool, arguments, key, columns, 200, waitMs, poll, 0.25, 5.0, 30.0, 30.0, 30.0, linger);
         }
     }
 
@@ -145,6 +150,8 @@ public final class McpLiveStream implements LiveStream {
     private int epoch;
     private boolean openedOnce;
     private boolean stopped;
+    private int run;                                  // the generation of the follow: a stop and a start each move it, so an old chain or answer is told from the current one
+    private boolean lastHeld = true;                  // the last read was a held long poll (or none yet): only then is the next read due at once
     private int refs;
     private ScheduledFuture<?> tick;
     private ScheduledFuture<?> closer;
@@ -175,6 +182,11 @@ public final class McpLiveStream implements LiveStream {
             r = "no message for " + (int) (clock.getAsDouble() - lastOk) + " s";
         }
         return new Feed(s, since, r == null || r.isEmpty() ? null : r);
+    }
+
+    /** Whether the feed is closed and no page reads it (nothing is wrong with it: Health does not count it). */
+    public synchronized boolean idle() {
+        return stopped && refs == 0;
     }
 
     public synchronized int epoch() {
@@ -331,6 +343,33 @@ public final class McpLiveStream implements LiveStream {
         }
     }
 
+    /** As {@link #checkWhole}, and a subscription the answer opened is closed before the refusal (SAJHA allows few per identity; an oversized feed must not starve the others). */
+    private void checkWholeOrClose(Map<String, Object> res, int n) throws FeedException {
+        try {
+            checkWhole(res, n);
+        } catch (FeedException e) {
+            Object sid = res.get("stream_id");
+            if (sid != null && !String.valueOf(sid).isEmpty()) {
+                closeQuietly(String.valueOf(sid));
+            }
+            throw e;
+        }
+    }
+
+    /** Ends a subscription at the server, best effort (SAJHA's idle expiry is the safety net); never under the state's lock. */
+    private void closeQuietly(String sid) {
+        try {
+            tools.call(CLOSE_TOOL, Map.of("stream_id", sid));
+        } catch (Exception e) {
+            // SAJHA's idle expiry closes it
+        }
+    }
+
+    /** Whether the follow was stopped, or stopped and started again, since {@code myRun} was read (call under the monitor). */
+    private boolean gone(int myRun) {
+        return stopped || run != myRun;
+    }
+
     /** What opening the subscription gave: the rows, the stream and its cursor, and the highest sequence number seen. */
     private record Opened(List<Map<String, Object>> rows, String streamId, String cursor, long lastSeq) {}
 
@@ -343,7 +382,7 @@ public final class McpLiveStream implements LiveStream {
             args.put("mode", "state");
             res = call(cfg.tool(), args);
             items = list(res.get("rows"));
-            checkWhole(res, items.size());
+            checkWholeOrClose(res, items.size());
         } else {
             args.put("mode", "events");
             args.put("start", Map.of("last", cfg.tail()));
@@ -398,13 +437,24 @@ public final class McpLiveStream implements LiveStream {
                     return rows();
                 }
             }
+            int myRun;
+            synchronized (this) {
+                myRun = run;
+            }
             try {
                 Opened o = fetchOpen();
+                boolean dropped;
                 synchronized (this) {
-                    applyOpen(o);
-                    install(o.rows());
-                    openedOnce = true;
-                    ok();
+                    dropped = run != myRun;                  // stopped (and maybe started) while the call was out: the answer is not ours to apply
+                    if (!dropped) {
+                        applyOpen(o);
+                        install(o.rows());
+                        openedOnce = true;
+                        ok();
+                    }
+                }
+                if (dropped) {
+                    closeQuietly(o.streamId());
                 }
             } catch (FeedException e) {
                 synchronized (this) {
@@ -465,11 +515,14 @@ public final class McpLiveStream implements LiveStream {
     }
 
 
-    /** Reads the state view again (a gap or an expired cursor): a new epoch and the difference. The calls are made outside the state's lock. */
-    private Patch resync() throws FeedException {
+    /** Reads the state view again (a gap or an expired cursor): a new epoch and the difference. The calls are made outside the state's lock; null when the follow was stopped meanwhile. */
+    private Patch resync(int myRun) throws FeedException {
         String sid;
         String cur;
         synchronized (this) {
+            if (gone(myRun)) {
+                return null;
+            }
             epoch++;
             sid = streamId;
             cur = cursor;
@@ -478,8 +531,11 @@ public final class McpLiveStream implements LiveStream {
             try {
                 Map<String, Object> res = call(READ_TOOL, Map.of("stream_id", sid, "cursor", cur, "mode", "state"));
                 List<Map<String, Object>> items = list(res.get("rows"));
+                checkWholeOrClose(res, items.size());
                 synchronized (this) {
-                    checkWhole(res, items.size());
+                    if (gone(myRun)) {
+                        return null;
+                    }
                     if (res.get("cursor") != null) {
                         cursor = String.valueOf(res.get("cursor"));
                     }
@@ -500,9 +556,13 @@ public final class McpLiveStream implements LiveStream {
         }
         Opened o = fetchOpen();
         synchronized (this) {
-            applyOpen(o);
-            return diff(o.rows(), true);
+            if (!gone(myRun)) {
+                applyOpen(o);
+                return diff(o.rows(), true);
+            }
         }
+        closeQuietly(o.streamId());
+        return null;
     }
 
     private double interval() {
@@ -525,30 +585,39 @@ public final class McpLiveStream implements LiveStream {
         io.lock();
         try {
             boolean open;
+            int myRun;
             synchronized (this) {
                 if (stopped) {
                     return null;
                 }
                 open = !streamId.isEmpty();
+                myRun = run;
             }
             try {
                 if (!open) {
                     Opened o = fetchOpen();
                     synchronized (this) {
-                        applyOpen(o);
-                        ok();
-                        if (!openedOnce) {
-                            openedOnce = true;
-                            install(o.rows());
-                            return null;
+                        if (!gone(myRun)) {
+                            applyOpen(o);
+                            ok();
+                            if (!openedOnce) {
+                                openedOnce = true;
+                                install(o.rows());
+                                return null;
+                            }
+                            epoch++;
+                            return diff(o.rows(), true);
                         }
-                        epoch++;
-                        return diff(o.rows(), true);
                     }
+                    closeQuietly(o.streamId());                  // stopped while the call was out: the subscription it opened is closed, nothing applied
+                    return null;
                 }
-                return readEvents();
+                return readEvents(myRun);
             } catch (FeedException e) {
                 synchronized (this) {
+                    if (gone(myRun)) {
+                        return null;
+                    }
                     if ("too-big".equals(e.code())) {
                         set("waiting", e.getMessage());
                         throw e;
@@ -562,7 +631,7 @@ public final class McpLiveStream implements LiveStream {
         }
     }
 
-    private Patch readEvents() throws FeedException {
+    private Patch readEvents(int myRun) throws FeedException {
         Map<String, Object> args = new LinkedHashMap<>();
         boolean held = false;
         synchronized (this) {
@@ -585,6 +654,10 @@ public final class McpLiveStream implements LiveStream {
             }
         }
         synchronized (this) {
+            if (gone(myRun)) {
+                return null;                         // stopped while the read was out: the answer is dropped (and a gap in it is not read again)
+            }
+            lastHeld = held;
             if (res.get("cursor") != null) {
                 cursor = String.valueOf(res.get("cursor"));
             }
@@ -613,7 +686,7 @@ public final class McpLiveStream implements LiveStream {
                 return apply(events);
             }
         }
-        return resync();                             // the events of this answer are older than the state read; they are dropped
+        return resync(myRun);                       // the events of this answer are older than the state read; they are dropped
     }
 
     private static boolean truthy(Object o) {
@@ -669,21 +742,41 @@ public final class McpLiveStream implements LiveStream {
     public void stop() {
         String sid;
         synchronized (this) {
-            stopped = true;
-            sid = streamId;
-            streamId = "";
-            if (tick != null) {
-                tick.cancel(false);
-                tick = null;
-            }
+            sid = stopLocked();
         }
         if (!sid.isEmpty()) {
-            try {
-                tools.call(CLOSE_TOOL, Map.of("stream_id", sid));
-            } catch (Exception e) {
-                // SAJHA's idle expiry closes it
-            }
+            closeQuietly(sid);
         }
+    }
+
+    /** The close of the linger: only when no reader came back (a closer already running when a reader subscribed finds {@code refs > 0} and leaves the feed alone). */
+    private void stopIfIdle() {
+        String sid;
+        synchronized (this) {
+            closer = null;
+            if (refs > 0) {
+                return;
+            }
+            sid = stopLocked();
+        }
+        if (!sid.isEmpty()) {
+            closeQuietly(sid);
+        }
+    }
+
+    /** Under the monitor: the follow ends (its chain and any answer out are void), the state says no one reads it; the stream id to close. */
+    private String stopLocked() {
+        stopped = true;
+        run++;
+        String sid = streamId;
+        streamId = "";
+        if (tick != null) {
+            tick.cancel(false);
+            tick = null;
+        }
+        lastOk = null;
+        set("waiting", "no reader: it opens when a page reads the table");
+        return sid;
     }
 
     /** A reader subscribed: cancels a pending close and starts following. */
@@ -696,9 +789,13 @@ public final class McpLiveStream implements LiveStream {
                 closer.cancel(false);
                 closer = null;
             }
+            if (stopped) {
+                set("waiting", "opening the feed");
+            }
             stopped = false;
             if (scheduler != null && tick == null) {
-                tick = scheduler.schedule(this::poll, 0, TimeUnit.MILLISECONDS);
+                int myRun = ++run;
+                tick = scheduler.schedule(() -> poll(myRun), 0, TimeUnit.MILLISECONDS);
             }
         }
         told = "";
@@ -713,19 +810,28 @@ public final class McpLiveStream implements LiveStream {
             listeners.remove(l);
             refs = Math.max(0, refs - 1);
             if (refs == 0 && scheduler != null && cfg.linger() >= 0) {
-                closer = scheduler.schedule(this::stop, (long) (cfg.linger() * 1000), TimeUnit.MILLISECONDS);
+                closer = scheduler.schedule(this::stopIfIdle, (long) (cfg.linger() * 1000), TimeUnit.MILLISECONDS);
             }
         }
     }
 
-    /** One round of the follow, then the next one scheduled: the first round opens the stream. */
-    void poll() {
+    /** When the next round is due (seconds): at once after a held long poll, else after the poll interval (never a tight loop against the server). */
+    synchronized double nextDelay() {
+        if ("off".equals(state)) {
+            return cfg.offRetry();
+        }
+        return "waiting".equals(state) || timed || failures > 0 || cfg.waitMs() <= 0 || !lastHeld ? interval() : 0.0;
+    }
+
+    /** One round of the follow, then the next one scheduled: the first round opens the stream. A round of an older chain does nothing. */
+    void poll(int myRun) {
         double next;
         try {
             Patch p = null;
             boolean first;
+            boolean tooBig = false;
             synchronized (this) {
-                if (stopped) {
+                if (gone(myRun)) {
                     return;
                 }
                 first = streamId.isEmpty() && !openedOnce;
@@ -738,20 +844,19 @@ public final class McpLiveStream implements LiveStream {
                 }
             } catch (FeedException e) {
                 told = "";                           // too-big: the state is already waiting with words
+                tooBig = true;
             }
             if (p != null) {
                 dispatch(p);
             }
             announce(null);
-            synchronized (this) {
-                next = "off".equals(state) ? cfg.offRetry() : "waiting".equals(state) || timed || failures > 0 || cfg.waitMs() <= 0 ? interval() : 0.0;
-            }
+            next = tooBig ? cfg.offRetry() : nextDelay();
         } catch (RuntimeException e) {
             next = cfg.backoffMax();                 // a listener's failure never stops the follow
         }
         synchronized (this) {
-            if (!stopped && scheduler != null && !scheduler.isShutdown()) {
-                tick = scheduler.schedule(this::poll, (long) (next * 1000), TimeUnit.MILLISECONDS);
+            if (!gone(myRun) && scheduler != null && !scheduler.isShutdown()) {
+                tick = scheduler.schedule(() -> poll(myRun), (long) (next * 1000), TimeUnit.MILLISECONDS);
             }
         }
     }

@@ -94,7 +94,7 @@ final class GenUiLiveData implements GenUiData {
             Object description = t.about().get("description");
             out.add(new Table(t.name(), title == null ? t.name() : String.valueOf(title),
                     t.says() != null ? t.says() : description == null ? null : String.valueOf(description), t.keys().isEmpty() ? null : String.join(", ", t.keys()),
-                    t.materialize().live(), true, t.domain(), isRisk, cols, feeds == null ? null : feeds.apply(t.name())));
+                    t.materialize().live(), true, t.domain(), isRisk, cols, feedOf(feeds, t.materialize().live(), t.name())));
         }
         return out;
     }
@@ -121,5 +121,10 @@ final class GenUiLiveData implements GenUiData {
             case "integer", "decimal", "boolean", "date", "timestamp", "number" -> t;
             default -> "text";
         };
+    }
+
+    /** The feed state of a table: only for a live table (a plain table that shares a feed's name says nothing). */
+    static Feed feedOf(Function<String, Feed> feeds, boolean live, String name) {
+        return feeds == null || !live ? null : feeds.apply(name);
     }
 }

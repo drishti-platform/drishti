@@ -194,6 +194,7 @@ Rules worth knowing:
   `doc.description`, else `RGK-173`) and must pass the check again as you. A second person approves it in **Approvals** and cannot be you (`DRS-2007`): this holds whatever `drishti.governance.four-eyes` says, and the proposal's audit note is your note or "Generated view" (the question is evidence only). The saved Sutra is the board's text with `match: { kind: genui-board }` added when it has none, so it is a screen in the library and no entity page. Save is a person's step in the console: it is closed to API tokens.
   Until then only you see the board. See [ADMIN_GUIDE.md section 28](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run) for the queue.
 - The board page redraws by itself when a newer version is published (an agent's next version appears without a reload).
+- **Live tables fed from an MCP streaming tool.** `describe_data` says `live: true` for a table that follows a change stream and, for one an administrator bound to an MCP feed, `feed: {state, since}` (`live`, `waiting`, `stale`, `off`): the state only, never an event, a row or the tool behind it. A board's grid, chart or live chart over such a table shows the same state as one chip (Feed waiting, Feed stale, Feed off) while the feed is not live. The binding is the administrator's ([ADMIN_GUIDE.md section 27.2.8](ADMIN_GUIDE.md#2728-live-tables-from-mcp-streaming-tools)); a board never names a tool.
 
 ## 6. Rights, masks, and what is refused and why
 

@@ -46,9 +46,20 @@ public class GenUiConfiguration {
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiData genUiData(TablesService tables, DataViewService data, Entitlements entitlements,
-            @Value("${drishti.genui.risk-packs:}") List<String> riskPacks, com.ash.drishtiplatform.framework.server.links.EntityLinks links) {
+            @Value("${drishti.genui.risk-packs:}") List<String> riskPacks, com.ash.drishtiplatform.framework.server.links.EntityLinks links,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.live.mcp.McpFeeds> mcp) {
         Set<String> packs = Set.copyOf(riskPacks.stream().map(String::strip).filter(x -> !x.isEmpty()).toList());
-        return new GenUiLiveData(tables, data, entitlements, () -> packs, links);
+        return new GenUiLiveData(tables, data, entitlements, () -> packs, links, name -> feedOf(mcp.getIfAvailable(), name));
+    }
+
+    /** The state of the MCP feed a table is named after (D7), or null when no MCP server file declares one by that name. */
+    static GenUiData.Feed feedOf(com.ash.drishtiplatform.framework.server.live.mcp.McpFeeds feeds, String table) {
+        String source = com.ash.drishtiplatform.framework.server.live.mcp.McpFeeds.PREFIX + table;
+        if (feeds == null || !feeds.declares(source)) {
+            return null;
+        }
+        com.ash.drishtiplatform.framework.server.live.mcp.McpLiveStream.Feed f = feeds.feed(source);
+        return new GenUiData.Feed(f.state(), f.since() > 0 ? java.time.Instant.ofEpochMilli((long) (f.since() * 1000)).toString() : null);
     }
 
     @Bean

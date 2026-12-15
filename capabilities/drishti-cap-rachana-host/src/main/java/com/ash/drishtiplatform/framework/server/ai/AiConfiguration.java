@@ -83,11 +83,22 @@ public class AiConfiguration {
             }
         }, mcp.enabled(), Path.of(mcp.dir()), ms, a -> {
             AccessLog sink = accessLog.getIfAvailable();
-            if (sink != null) {
+            if (sink != null && recorded(a)) {
                 sink.record(new AccessLog.Event(Instant.now(), a.user(), "mcp", a.feature(), a.server() + "/" + a.tool(),
                         a.outcome() + " chars=" + a.argChars() + "/" + a.resultChars() + " ms=" + a.millis(), null));
             }
         }, providers.orderedStream().toList(), mcpClients.orderedStream().toList()));
+    }
+
+    /** The identity of the host's own MCP feed calls (the live tables' feeds; the same word as {@code McpFeeds.HOST_USER}, a guard test keeps the two equal). */
+    public static final String MCP_FEEDS_HOST = "mcp-feeds";
+
+    /**
+     * Whether an MCP call is written to the access log: every call, except a feed's successful read ({@code sajha_stream_read}, ok, as the host
+     * {@value #MCP_FEEDS_HOST}): a feed makes one read every few seconds, which would bury the calls of people. Opens, closes and every failure are recorded.
+     */
+    public static boolean recorded(McpGateway.AuditRecord a) {
+        return !(MCP_FEEDS_HOST.equals(a.user()) && MCP_FEEDS_HOST.equals(a.feature()) && "sajha_stream_read".equals(a.tool()) && "ok".equals(a.outcome()));
     }
 
     @Bean(destroyMethod = "")

@@ -49,6 +49,9 @@ public interface GenUiData {
         }
     }
 
+    /** The state of the feed behind a live table: {@code live | waiting | stale | off} and since when (an ISO instant), or null when not known. Words only. */
+    record Feed(String state, String since) {}
+
     /** The kind a column's values name, and the sibling column that holds the id when the column is a label (null: the column itself). */
     record Ref(String kind, String id) {}
 
@@ -64,11 +67,17 @@ public interface GenUiData {
      * @param domain  its domain ({@code trading} of {@code trading.trade_legs}), or null
      * @param risk    whether it carries risk figures (design D7: a sum of one is refused while the contracts do not carry a non-additive mark)
      * @param columns the columns the caller may see, in order
+     * @param feed    the state of the feed behind a live table (an MCP feed), or null when it has none
      */
-    record Table(String name, String title, String words, String grain, boolean live, boolean dated, String domain, boolean risk, List<Col> columns) {
+    record Table(String name, String title, String words, String grain, boolean live, boolean dated, String domain, boolean risk, List<Col> columns, Feed feed) {
 
         public Table {
             columns = columns == null ? List.of() : List.copyOf(columns);
+        }
+
+        /** A table with no feed state. */
+        public Table(String name, String title, String words, String grain, boolean live, boolean dated, String domain, boolean risk, List<Col> columns) {
+            this(name, title, words, grain, live, dated, domain, risk, columns, null);
         }
 
         /** Whether a sum of the column is refused: a figure of a risk table that its contract does not say is additive. */

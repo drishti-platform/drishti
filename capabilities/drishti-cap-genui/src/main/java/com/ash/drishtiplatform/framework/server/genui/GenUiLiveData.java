@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -43,12 +44,20 @@ final class GenUiLiveData implements GenUiData {
     private final Entitlements entitlements;
     private final Supplier<Set<String>> riskPacks;
     private final com.ash.drishtiplatform.framework.server.links.EntityLinks links;
+    private final Function<String, Feed> feeds;
 
     GenUiLiveData(TablesService tables, DataViewService data, Entitlements entitlements, Supplier<Set<String>> riskPacks) {
         this(tables, data, entitlements, riskPacks, null);
     }
 
     GenUiLiveData(TablesService tables, DataViewService data, Entitlements entitlements, Supplier<Set<String>> riskPacks, com.ash.drishtiplatform.framework.server.links.EntityLinks links) {
+        this(tables, data, entitlements, riskPacks, links, null);
+    }
+
+    /** With the state of the feed behind a table by its name (null: none known, or no feeds on this host). */
+    GenUiLiveData(TablesService tables, DataViewService data, Entitlements entitlements, Supplier<Set<String>> riskPacks, com.ash.drishtiplatform.framework.server.links.EntityLinks links,
+            Function<String, Feed> feeds) {
+        this.feeds = feeds;
         this.links = links;
         this.tables = tables;
         this.data = data;
@@ -85,7 +94,7 @@ final class GenUiLiveData implements GenUiData {
             Object description = t.about().get("description");
             out.add(new Table(t.name(), title == null ? t.name() : String.valueOf(title),
                     t.says() != null ? t.says() : description == null ? null : String.valueOf(description), t.keys().isEmpty() ? null : String.join(", ", t.keys()),
-                    t.materialize().live(), true, t.domain(), isRisk, cols));
+                    t.materialize().live(), true, t.domain(), isRisk, cols, feedOf(feeds, t.materialize().live(), t.name())));
         }
         return out;
     }
@@ -112,5 +121,10 @@ final class GenUiLiveData implements GenUiData {
             case "integer", "decimal", "boolean", "date", "timestamp", "number" -> t;
             default -> "text";
         };
+    }
+
+    /** The feed state of a table: only for a live table (a plain table that shares a feed's name says nothing). */
+    static Feed feedOf(Function<String, Feed> feeds, boolean live, String name) {
+        return feeds == null || !live ? null : feeds.apply(name);
     }
 }

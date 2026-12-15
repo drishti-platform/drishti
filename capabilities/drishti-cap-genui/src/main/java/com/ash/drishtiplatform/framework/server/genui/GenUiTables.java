@@ -142,6 +142,14 @@ public final class GenUiTables {
             }
         }
         m.put("live", t.live());
+        if (t.feed() != null) {                                  // a live table whose source has a feed: its state, never an event or a row
+            Map<String, Object> fm = new LinkedHashMap<>();
+            fm.put("state", t.feed().state());
+            if (t.feed().since() != null) {
+                fm.put("since", t.feed().since());
+            }
+            m.put("feed", fm);
+        }
         m.put("dated", t.dated());
         List<Map<String, Object>> cols = new ArrayList<>();
         for (GenUiData.Col c : t.columns()) {

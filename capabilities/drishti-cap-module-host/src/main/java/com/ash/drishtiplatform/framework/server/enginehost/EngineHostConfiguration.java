@@ -97,6 +97,28 @@ public class EngineHostConfiguration {
         return new com.ash.drishtiplatform.framework.common.support.WorkerCap(env.getProperty("drishti.python-workers-max", Integer.class, 64));
     }
 
+    /**
+     * The guard of the disk an image build's scratch rows grow on (engine API 0.1.10): the build needs about half of what it has written
+     * again (the image beside its rows) and 64 MB, and the disk must keep Drishti's own guard ({@code drishti.disk.min-free-percent} and
+     * {@code min-free-gb}) after it; refused with {@code ENG-5003} in words otherwise. Without the disk budget: the folder's free space.
+     */
+    static com.ash.drishtiplatform.api.engine.host.KeptImages.Room keptRoom(ObjectProvider<com.ash.drishtiplatform.framework.server.disk.DiskBudget> disk) {
+        return (dir, written) -> {
+            com.ash.drishtiplatform.framework.server.disk.DiskBudget budget = disk.getIfAvailable();
+            if (budget == null) {
+                com.ash.drishtiplatform.api.engine.host.KeptImages.Room.FREE_SPACE.check(dir, written);
+                return;
+            }
+            long need = written / 2 + (64L << 20);
+            if (!budget.fits(dir, need)) {
+                throw new com.ash.drishtiplatform.api.engine.EngineException("ENG-5003", com.ash.drishtiplatform.api.engine.EngineException.Kind.LIMIT,
+                        String.format(java.util.Locale.ROOT, "the kept images' disk cannot hold this build: about %.2f GB more is needed in %s and the disk's guard of %.2f GB "
+                                + "(drishti.disk.min-free-percent and drishti.disk.min-free-gb) would be passed. Free space on that disk, or purge dates in Admin > Caches, and ask again",
+                                need / (double) (1L << 30), dir, budget.guardBytes(dir) / (double) (1L << 30)), java.util.Map.of("dir", String.valueOf(dir)), null);
+            }
+        };
+    }
+
     /** The nearest existing folder at or above {@code p} (the kept folder is made when an engine first builds): the disk to measure. */
     private static Path nearest(Path p) {
         Path at = p;
@@ -125,7 +147,8 @@ public class EngineHostConfiguration {
     @Bean(destroyMethod = "close")
     public EngineHost engineHost(ConfigurableEnvironment env, Supervisor workerSupervisor, SourceRouter router, PackRegistry packs, EngineCatalogue catalogue,
             ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.caches.MemoryBudget> memory, com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap) {
+            ObjectProvider<com.ash.drishtiplatform.framework.server.caches.MemoryBudget> memory, com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap,
+            ObjectProvider<com.ash.drishtiplatform.framework.server.disk.DiskBudget> disk) {
         Path home = Roots.home();
         Path config = Path.of(env.getProperty(Roots.SITE, Roots.site()));     // the site folder: the engines' files and the licence (never the release)
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
@@ -163,6 +186,7 @@ public class EngineHostConfiguration {
             });
             return out;
         });
+        host.keptRoom(keptRoom(disk));
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
         host.workerCap(workerCap);
         host.requestAllocMb(env.getProperty("drishti.engine-lib.request-alloc-mb", Long.class, 0L));

@@ -255,6 +255,7 @@ public final class EngineHost implements AutoCloseable {
     /** The builds of kept images across every engine of this host (V1); each engine is handed it as it is made. */
     private final com.ash.drishtiplatform.api.engine.host.BuildQueue buildQueue;
     private volatile long keptLimitBytes;
+    private volatile com.ash.drishtiplatform.api.engine.host.KeptImages.Room keptRoom;
     private volatile int legacyRemoved;
 
     public EngineHost(EngineHostSettings settings, ClassLoader platform, Ports ports) {
@@ -406,6 +407,15 @@ public final class EngineHost implements AutoCloseable {
     /** The host's build queue (Admin, Health and the metrics read it). */
     public com.ash.drishtiplatform.api.engine.host.BuildQueue builds() {
         return buildQueue;
+    }
+
+    /** The guard of the disk an image build's scratch rows grow on, handed to every hosted engine (null: the free space of the folder). */
+    public void keptRoom(com.ash.drishtiplatform.api.engine.host.KeptImages.Room room) {
+        this.keptRoom = room;
+    }
+
+    public com.ash.drishtiplatform.api.engine.host.KeptImages.Room keptRoom() {
+        return keptRoom;
     }
 
     /** The most all engines' kept images take on disk together (0: none). */
@@ -622,6 +632,7 @@ public final class EngineHost implements AutoCloseable {
             }
         });
         h.buildQueue(buildQueue);
+        h.keptRoom(keptRoom);
         h.watchdog(watchdog);
         h.supervisor(ports.supervisor());
         h.workerCap(workerCap);

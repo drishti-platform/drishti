@@ -69,6 +69,8 @@ class KeptHostWiringTest {
             host.start();
             assertThat(host.builds().describe()).containsKeys("limit", "running", "waiting", "counts");
             assertThat(host.require("group-totals").keptCard()).containsKeys("builds");
+            assertThat(host.require("group-totals").keptCard()).as("the scratch rows of the builds running now (engine API 0.1.10)").containsEntry("scratchBytes", 0L);
+            assertThat(host.keptRoom()).as("no guard set: every engine takes the free space of its folder").isNull();
             host.keptLimitBytes(123);
             assertThat(host.keptLimitBytes()).isEqualTo(123);
             assertThat(host.keptBytes()).isZero();

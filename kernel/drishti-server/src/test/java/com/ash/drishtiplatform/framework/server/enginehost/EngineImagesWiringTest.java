@@ -40,7 +40,7 @@ class EngineImagesWiringTest {
     private static EngineHost host(Path root) throws Exception {
         Files.createDirectories(root.resolve("lib/engines"));
         Path config = Files.createDirectories(root.resolve("config/engines"));
-        Files.writeString(config.resolve("ccr.yaml"), "drishti:\n  engines:\n    ccr:\n      enabled: true\n");
+        Files.writeString(config.resolve("second.yaml"), "drishti:\n  engines:\n    second:\n      enabled: true\n");
         EngineHostSettings s = EngineHostSettings.of(k -> null, root, root.resolve("config"), root.resolve("data"));
         EngineHost host = new EngineHost(s, EngineImagesWiringTest.class.getClassLoader(), new EngineHost.Ports(null, KindContracts.NONE, PackUses.NONE,
                 text -> null, new Outputs(null), null, java.util.Set.of(), java.util.function.Function.identity(), id -> false, null));

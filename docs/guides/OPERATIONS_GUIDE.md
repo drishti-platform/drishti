@@ -2501,6 +2501,8 @@ the reason. Health carries the figure `functions`: one row per pack (UP, or DEGR
 the overall status is DEGRADED while compute is on and a function of a pack is off. With compute off every row is UP: that is not a fault. A function's own
 log lines go to the server's log under the logger `drishti.fn.<pack>`, so a level can be set per pack.
 
+**Engine kept images and builds.** Health carries the figure `engine-images`: the kept folder, its cap and bytes, the one build queue (running, waiting, the limit and what sets it) and one block per engine; it is DEGRADED only when `drishti.engine-lib.builds.force` is above an engine's memory fit. The meters are `drishti.engines.builds.running`, `.waiting`, `.limit`, `.completed`, `.failed`, `.skips`, `.abandoned`, `.wait.seconds`, `.build.seconds`, and per engine `drishti.engines.kept.disk.bytes`, `.files`, `.leased.bytes`, `.pinned.bytes`, `.deleted`. How the folder, caps, queue and pre-warm work: [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md#77-kept-images-and-builds).
+
 A **reactive connector** (plugin `reactive`, [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)) computes its kinds when asked, as the
 person asking, sending a Python engine's work to `engine.pool` (`engine.split` spreads one request over every worker). A Java engine runs in the
 server: Drishti's own always, any other only with `compute.in-process-java: true` after review. `GET /api/v1/admin/compute/reactive` (`drishti.py

@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.compute.functions;
 
 import com.ash.drishtiplatform.api.engine.ColumnSchema;
+import com.ash.drishtiplatform.api.engine.Columns;
 import com.ash.drishtiplatform.api.engine.Table;
 import com.ash.drishtiplatform.api.engine.TableSchema;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
@@ -34,33 +35,63 @@ public final class EngineTables {
         return new Over(t);
     }
 
-    /** The engine-API table as an Arrow table (arrays are shared, not copied, where the table is not read in place). */
+    /** The engine-API table as an Arrow table: each column is copied from the table's {@link Columns} (the mapped buffers of a table read in place, a table's arrays otherwise). */
     public static ArrowTable toArrow(Table t) {
         List<ArrowTable.Column> cols = new ArrayList<>();
+        Columns cells = t.columns();
+        int n = t.rows();
         for (ColumnSchema c : t.schema().columns()) {
+            String name = c.name();
             BitSet nulls = new BitSet();
-            for (int r = 0; r < t.rows(); r++) {
-                if (t.isNull(c.name(), r)) {
+            for (int r = 0; r < n; r++) {
+                if (t.isNull(name, r)) {
                     nulls.set(r);
                 }
             }
             switch (c.carrier()) {
-                case TEXT -> cols.add(new ArrowTable.Column(c.name(), ArrowTable.Type.UTF8, 1, t.texts(c.name()), nulls));
-                case INTEGER -> cols.add(new ArrowTable.Column(c.name(), ArrowTable.Type.INT64, 1, t.integers(c.name()), nulls));
-                case NUMBER -> cols.add(new ArrowTable.Column(c.name(), ArrowTable.Type.FLOAT64, 1, t.numbers(c.name()), nulls));
-                case FLAG -> cols.add(new ArrowTable.Column(c.name(), ArrowTable.Type.BOOL, 1, t.flags(c.name()), nulls));
+                case TEXT -> {
+                    String[] v = new String[n];
+                    for (int r = 0; r < n; r++) {
+                        v[r] = nulls.get(r) ? "" : cells.text(name, r);
+                    }
+                    cols.add(new ArrowTable.Column(name, ArrowTable.Type.UTF8, 1, v, nulls));
+                }
+                case INTEGER -> {
+                    long[] v = new long[n];
+                    cells.integers(name).duplicate().get(v);
+                    cols.add(new ArrowTable.Column(name, ArrowTable.Type.INT64, 1, v, nulls));
+                }
+                case NUMBER -> {
+                    double[] v = new double[n];
+                    cells.numbers(name).duplicate().get(v);
+                    cols.add(new ArrowTable.Column(name, ArrowTable.Type.FLOAT64, 1, v, nulls));
+                }
+                case FLAG -> {
+                    boolean[] v = new boolean[n];
+                    for (int r = 0; r < n; r++) {
+                        v[r] = cells.flag(name, r);
+                    }
+                    cols.add(new ArrowTable.Column(name, ArrowTable.Type.BOOL, 1, v, nulls));
+                }
                 case LIST -> {
-                    double[][] rows = t.lists(c.name());
+                    double[][] rows = new double[n][];
+                    for (int r = 0; r < n; r++) {
+                        if (!nulls.get(r)) {
+                            java.nio.DoubleBuffer b = cells.list(name, r);
+                            rows[r] = new double[b.remaining()];
+                            b.duplicate().get(rows[r]);
+                        }
+                    }
                     int width = rows.length == 0 || rows[0] == null ? 1 : Math.max(1, rows[0].length);
                     double[] flat = new double[rows.length * width];
                     for (int r = 0; r < rows.length; r++) {
                         if (rows[r] != null && rows[r].length == width) {
                             System.arraycopy(rows[r], 0, flat, r * width, width);
                         } else if (!nulls.get(r)) {
-                            throw new IllegalArgumentException("the list column " + c.name() + " has rows of different lengths");
+                            throw new IllegalArgumentException("the list column " + name + " has rows of different lengths");
                         }
                     }
-                    cols.add(new ArrowTable.Column(c.name(), ArrowTable.Type.FLOAT64_VECTOR, width, flat, nulls));
+                    cols.add(new ArrowTable.Column(name, ArrowTable.Type.FLOAT64_VECTOR, width, flat, nulls));
                 }
             }
         }

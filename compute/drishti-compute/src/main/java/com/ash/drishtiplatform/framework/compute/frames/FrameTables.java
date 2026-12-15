@@ -42,7 +42,7 @@ final class FrameTables {
     /** The table as a frame of the contract's four types; a {@link MathException} names the first column of another type. */
     static Frame frame(Table t) {
         boolean inPlace = t.inPlace();
-        Columns cols = inPlace ? t.columns() : null;
+        Columns cols = t.columns();                      // the cells of any table: the mapped buffers of one read in place, else views of its arrays
         List<Column> out = new ArrayList<>();
         for (ColumnSchema c : t.schema().columns()) {
             int n = t.rows();
@@ -55,34 +55,32 @@ final class FrameTables {
             Column col;
             switch (c.type()) {
                 case "number" -> {
+                    DoubleBuffer b = cols.numbers(c.name());
                     if (inPlace) {
-                        DoubleBuffer b = cols.numbers(c.name());
                         col = Column.doubles(c.name(), Vec.of(b));
                     } else {
-                        col = Column.doubles(c.name(), Vec.of(t.numbers(c.name())));
+                        double[] v = new double[n];
+                        b.duplicate().get(v);
+                        col = Column.doubles(c.name(), Vec.of(v));
                     }
                 }
                 case "integer" -> {
-                    if (inPlace) {
-                        LongBuffer b = cols.integers(c.name());
-                        long[] v = new long[n];
-                        b.duplicate().get(v);
-                        col = Column.longs(c.name(), v);
-                    } else {
-                        col = Column.longs(c.name(), t.integers(c.name()));
-                    }
+                    LongBuffer b = cols.integers(c.name());
+                    long[] v = new long[n];
+                    b.duplicate().get(v);
+                    col = Column.longs(c.name(), v);
                 }
                 case "boolean" -> {
                     boolean[] v = new boolean[n];
                     for (int r = 0; r < n; r++) {
-                        v[r] = keep[r] && (inPlace ? cols.flag(c.name(), r) : t.flags(c.name())[r]);
+                        v[r] = keep[r] && cols.flag(c.name(), r);
                     }
                     col = Column.bools(c.name(), v);
                 }
                 case "string" -> {
                     String[] v = new String[n];
                     for (int r = 0; r < n; r++) {
-                        v[r] = keep[r] ? (inPlace ? cols.text(c.name(), r) : t.texts(c.name())[r]) : null;
+                        v[r] = keep[r] ? cols.text(c.name(), r) : null;
                     }
                     col = Column.strings(c.name(), v);
                     anyNull = false;                       // the nulls are in the values

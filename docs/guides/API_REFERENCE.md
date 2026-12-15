@@ -2485,6 +2485,14 @@ Answer: `{kind, level, startRow, rowCount, rows, ...}` with `rowCount` exact for
 * **Arrow**: with `Accept: application/vnd.apache.arrow.stream` the block's `rows` are the record batch and the rest of the answer rides in
   the schema's `drishti.answer` metadata ([Arrow answers](DATA_GUIDE.md)); a block that cannot be written as Arrow is sent as JSON.
 
+**Table steps: `POST /api/v1/rdp/tables/{name}/query` with `frame`** (Data Protocol 6.7; every table's `can` has `frame`; the steps of a Sutra entry at language level 1.8 are sent this way).
+Request `{frame: {plan, sources}, limit?}`: `plan` is a plan of the frame contract (plan JSON v1: `scan`, `select`, `filter`, `with_columns`, `group_by`, `join`, `join_asof`, `sort`, `limit`,
+`concat`, `pivot`, `unpivot`), `sources` maps the names its `scan` nodes read to tables of this server. Nothing else may be given beside `frame` but `limit` and `params` (`422 rdp.query.invalid`).
+Each source is read as the caller: its masks and row rules apply before the plan sees a row, so a person gets the answer over what they may read. Answers `{table, version, columns, values, total}`
+(at most `limit`, default and cap 10,000 rows; `total` is the whole answer; NaN and infinities are `null`). Errors: `403 rdp.forbidden` (the plan names a masked column), `422 rdp.query.invalid` (a plan that does not
+fit its sources, a column of a type frames do not take, more than 32 nodes), `404 rdp.table.unknown`, `413 rdp.limit.rows` (a source above 2,000,000 rows), `504 rdp.limit.time` (above `queryMs`),
+`422 rdp.query.unsupported` (a table without `frame`). One audit line `frame-run` (user, tables, engine, rows, milliseconds; never a value).
+
 **`POST /api/v1/rdp/tables/{name}/detail`** (the live tables' `DetailForm` port; the module that holds the table answers: the lake's
 Data view for a stored kind, else the pivot engine). Request `{form, x, y, from, to, buckets, bins, filterModel, quickFilter, date}`:
 `x` a number or a date or date-time column (read as epoch milliseconds, `xType: "time"`); `from`/`to` default to the data's range

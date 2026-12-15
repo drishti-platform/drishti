@@ -3886,19 +3886,28 @@ interpreter needs pyarrow (a named interpreter without it fails the run in words
 
 ### Frames from the lake
 
-`LakeFrames.of(snapshot, date, columns, visibleRows)` (drishti-lake-host) makes a frame of the promoted columns of one business date, so the maths and the frame engines can work on lake data without
+`LakeFrames.of(table, snapshot, date, columns, visibleRows)` (drishti-lake-host) makes a frame of the promoted columns of one business date, so the maths and the frame engines can work on lake data without
 a query. Number columns are views over the arrays the lake reader handed over (no copy); integers are converted exactly (a value that is not an integer a double carries, or is 2^53 or more, is
 refused with its column and row); text columns and the id column are strings. Dates, flags, timestamps and lists are not in this release's frames: ask for the number and text columns only. A lake null is NaN
 in a number column, null in a text column, and null in an integer column.
 
 ```java
-Frame trades = LakeFrames.of(snapshot, LocalDate.of(2026, 12, 14), List.of("PNL", "QTY"), null);
+Frame trades = LakeFrames.of("trades", snapshot, LocalDate.of(2026, 12, 14), List.of("PNL", "QTY"), null);
 Frame sums = LazyFrame.scan("trades", trades).groupBy("QTY").agg(Expr.col("PNL").sum().alias("PNL_SUM")).sort(SortKey.asc("QTY")).collect();
 double mean = Moments.mean(sums.column("PNL_SUM").vec());          // the maths reads the result's own view
 ```
 
 `LakeFrames` knows no person. The caller passes the rows the person may see as `visibleRows` (ascending row numbers; null is every row) and never asks for a column the person may not read. Frames for people
 read through the Data Protocol, which applies the masks and row rules of the reader. The frame runs on the engine `compute.frames.engine` chooses when it goes through `FrameService.collect`.
+
+### Table steps over the Data Protocol
+
+A Sutra entry written `steps: [...]` (language level 1.8, Rachana SPEC 2.16.6) is sent to the host as a plan of the frame contract in the query document (`frame: { plan, sources }`, PROTOCOL 6.7), and
+`FrameQuery` (drishti-cap-live-tables, `ComputeConfiguration.frameQuery`) runs it. `LiveTablesController.frameQuery` makes the protocol host read through `FrameQuery.over(liveTables)`, so each table's schema
+and listing say `frame` in `can`; without the bean (no compute) a table cannot run steps and the query is `rdp.query.unsupported`. The caller's rights are the provider's own: each source table is read with
+`TableProvider.rows` for the caller, so nothing outside the caller's row rule or under a mask reaches the plan; the plan is checked against those frames before it runs. The limits are `FrameQuery.Limits`
+(`wholeRows` 2,000,000, `queryMs` 10,000, `steps` 32, `pageRows` 10,000: the protocol's defaults). Test it with `FrameQueryTest` (a provider with a row rule and a masked column, a real non-admin principal)
+and, on the lake's stores, `LakeFramesStoresParityTest` (Delta and Iceberg, on disk and in memory, one answer).
 
 ### Static asset names and the one namespace
 

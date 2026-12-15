@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,6 +57,8 @@ public final class FrameService {
     private volatile List<String> noInt128 = List.of();
     private volatile Path inputs;
     private volatile Map<String, Object> capabilities = Map.of();
+    /** Serialises {@link #start()}; a lock, not {@code synchronized}, because the probe blocks (Java 21 pins a virtual thread inside {@code synchronized}). */
+    private final ReentrantLock startLock = new ReentrantLock();
     private volatile List<String> reasons = List.of("the frame engine has not been started");
 
     /**
@@ -74,7 +77,16 @@ public final class FrameService {
     }
 
     /** Checks Polars once when compute is on and the setting is not {@code java}: one probe request, whose words are the verdict. */
-    public synchronized void start() {
+    public void start() {
+        startLock.lock();
+        try {
+            startImpl();
+        } finally {
+            startLock.unlock();
+        }
+    }
+
+    private void startImpl() {
         if ("java".equals(settings.engine())) {
             reasons = List.of("compute.frames.engine is java");
             return;

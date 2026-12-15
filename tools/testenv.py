@@ -26,7 +26,8 @@ import os
 import re
 from collections.abc import Mapping, MutableMapping
 
-#: harness variables: the drill sets them or a test or helper reads them as an opt-in input (never a product setting)
+#: harness variables: the drill sets them or a test or helper reads them as an opt-in input (never a product setting); the *_HOME ones name a sibling checkout
+#: (the drill's folders have no sibling layout, so the tests that need the engines' worker package, the AI examples or Rachana's sources read them)
 HARNESS_KEEP = frozenset({
     "DRISHTI_PYTHON", "DRISHTI_OTHER_PYTHON", "DRISHTI_JAVA_HOME", "DRISHTI_LAKE_CACHE", "DRISHTI_LAKE_HASH", "DRISHTI_RESOLVED_CACHE", "DRISHTI_PAGELOAD_LOG",
     "DRISHTI_LAKE_NO_BUILD", "DRISHTI_SERVERS_DIR",   # the drill: no lane builds a lake; the ONE registry of the shared servers (TEST_HARNESS 3.32)
@@ -34,7 +35,7 @@ HARNESS_KEEP = frozenset({
     "DRISHTI_CAPTURES", "DRISHTI_COUNT_TABLE", "DRISHTI_BINDING_MAP", "DRISHTI_DZ_BASE", "DRISHTI_RECIPES_OUT", "DRISHTI_WAVEC_REUSE",
     "DRISHTI_PG_URL", "DRISHTI_PG_PASSWORD", "DRISHTI_DOCTOR_PORTS", "DRISHTI_SCRATCH_PORTS", "DRISHTI_ANYWHERE_TMP", "DRISHTI_PYTEST_TMP",
     "DRISHTI_HAMMER_TOKEN", "DRISHTI_CI_TOKEN", "DRISHTI_LOADER_SECRET_1", "DRISHTI_AWS_ENV", "DRISHTI_API_REPO", "DRISHTI_EXAMPLES_JAVA_CP",
-    "DRISHTI_VAR_REG_LAKE", "DRISHTI_FLIGHT_URL", "DRISHTI_TOOLS_HOME", "DRISHTI_RISK_HOME", "DRISHTI_API_HOME", "DRISHTI_COMPUTE_FILE", "DRISHTI_CONSOLE_URL", "DRISHTI_HARNESS_SCRUBBED",
+    "DRISHTI_VAR_REG_LAKE", "DRISHTI_FLIGHT_URL", "DRISHTI_TOOLS_HOME", "DRISHTI_RISK_HOME", "DRISHTI_API_HOME", "DRISHTI_ENGINES_HOME", "DRISHTI_AI_HOME", "DRISHTI_RACHANA_HOME", "DRISHTI_COMPUTE_FILE", "DRISHTI_CONSOLE_URL", "DRISHTI_HARNESS_SCRUBBED",
 })
 HARNESS_KEEP_PREFIX = ("DRISHTI_DRILL_", "DRISHTI_LANE_", "DRISHTI_SNAPSHOT_", "DRISHTI_SWEEP_", "DRISHTI_PAGEWALK_", "DRISHTI_SHOT",
                        "DRISHTI_TEST_", "DRISHTI_LIVE_", "DRISHTI_FIRSTRUN_", "DRISHTI_BROWSER", "DRISHTI_AUDIT_", "DRISHTI_ARROW_BENCH",

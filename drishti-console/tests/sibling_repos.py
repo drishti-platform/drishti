@@ -15,7 +15,7 @@
 """The checkouts beside the framework that hold code the framework's documents still describe (i10: the API, the AI layer, the platform engines and
 the rupaka module left the framework repository). The document guards (test_docs_rot, test_docs_error_codes) look for "exists in the code" in these too.
 
-Each is found the way the other tests find it: ``DRISHTI_API_HOME`` (drishti-api), ``APP_TEST_RUPAKA`` (drishti-rupaka), else the folder of that name beside the
+Each is found the way the other tests find it: ``DRISHTI_API_HOME`` (drishti-api), ``DRISHTI_AI_HOME`` (drishti-ai), ``DRISHTI_ENGINES_HOME`` (the platform engines), ``APP_TEST_RUPAKA`` (drishti-rupaka), else the folder of that name beside the
 framework checkout. One that is not there is left out, and the guard then reports what only it could have answered."""
 from __future__ import annotations
 
@@ -31,7 +31,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def roots() -> dict[str, Path]:
     """name -> the checkout's folder, for the ones that exist."""
-    given = {"drishti-api": os.environ.get("DRISHTI_API_HOME", "").strip(), "drishti-rupaka": os.environ.get("APP_TEST_RUPAKA", "").strip()}
+    given = {"drishti-api": os.environ.get("DRISHTI_API_HOME", "").strip(), "drishti-rupaka": os.environ.get("APP_TEST_RUPAKA", "").strip(),
+             "drishti-ai": os.environ.get("DRISHTI_AI_HOME", "").strip(), "drishti-engines": os.environ.get("DRISHTI_ENGINES_HOME", "").strip()}
     found: dict[str, Path] = {}
     for name in ("drishti-api", "drishti-ai", "drishti-engines", "drishti-rupaka"):
         path = Path(given.get(name) or ROOT.parent / name).expanduser()

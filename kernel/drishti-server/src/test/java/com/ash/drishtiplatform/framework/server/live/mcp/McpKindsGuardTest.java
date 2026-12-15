@@ -47,6 +47,12 @@ class McpKindsGuardTest {
         return Path.of(TestRoots.module()).getParent().getParent();
     }
 
+    /** The Drishti AI checkout (DRISHTI_AI_HOME, else the sibling folder drishti-ai), where the shipped MCP server examples live. */
+    private static Path aiHome() {
+        String env = System.getenv("DRISHTI_AI_HOME");
+        return env != null && !env.isBlank() ? Path.of(env) : root().getParent().resolve("drishti-ai");
+    }
+
     private static String norm(String s) {
         return s.toLowerCase(Locale.ROOT).replace('_', '-');
     }
@@ -75,21 +81,28 @@ class McpKindsGuardTest {
         assertThat(kinds).as("the contracts are found").hasSizeGreaterThan(20).contains("bond");
         List<String> files = new ArrayList<>();
         List<String> bad = new ArrayList<>();
-        for (Path p : walk(root())) {
+        Path ai = aiHome();
+        List<Path> scanned = new ArrayList<>(walk(root()));
+        if (Files.isDirectory(ai.resolve("config/mcp"))) {
+            scanned.addAll(walk(ai.resolve("config/mcp")));          // the shipped examples live in the Drishti AI checkout
+        }
+        for (Path p : scanned) {
             String n = p.getFileName().toString();
             boolean mcpFile = p.getParent() != null && "mcp".equals(p.getParent().getFileName().toString()) && (n.endsWith(".yaml") || n.endsWith(".yml") || n.endsWith(".yaml.example"));
             if (!mcpFile) {
                 continue;
             }
-            files.add(root().relativize(p).toString());
+            files.add(p.startsWith(root()) ? root().relativize(p).toString() : "config/mcp/" + n);
             JsonNode tables = YAML.readTree(Files.readString(p)).path("streams").path("tables");
             tables.fieldNames().forEachRemaining(t -> {
                 if (kinds.contains(norm(t))) {
-                    bad.add(root().relativize(p) + ": streams.tables." + t + " is a Drishti kind");
+                    bad.add(p.getFileName() + ": streams.tables." + t + " is a Drishti kind");
                 }
             });
         }
-        assertThat(files).as("the shipped example is scanned").contains("config/mcp/sajha-streams.yaml.example");
+        if (Files.isDirectory(ai.resolve("config/mcp"))) {
+            assertThat(files).as("the shipped example of the Drishti AI checkout is scanned").contains("config/mcp/sajha-streams.yaml.example");
+        }
         assertThat(bad).isEmpty();
     }
 

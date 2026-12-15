@@ -47,6 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -75,6 +76,8 @@ public final class PythonFunctions implements FunctionSource {
     private final Map<String, Set<String>> poolsOfPack = new ConcurrentHashMap<>();
     private final Map<String, Registration> registrations = new ConcurrentHashMap<>();
     private final RunRules rules = new RunRules();
+    /** Serialises register, recheck and unregister; a reentrant lock, not {@code synchronized}: the registration blocks on files and the package check (Java 21 pins a virtual thread inside {@code synchronized}). */
+    private final ReentrantLock registry = new ReentrantLock();
 
     /** What a pack was registered with, kept so the package check can be run again ({@link #recheck}). */
     private record Registration(Path packDir, Path pythonDir, PackFunctions fns) {
@@ -96,7 +99,16 @@ public final class PythonFunctions implements FunctionSource {
     }
 
     /** Registers (or replaces) the functions of a pack: the manifest file, the package check, the derived pools. */
-    public synchronized void register(String pack, Path packDir, Path pythonDir, PackFunctions fns) {
+    public void register(String pack, Path packDir, Path pythonDir, PackFunctions fns) {
+        registry.lock();
+        try {
+            registerLocked(pack, packDir, pythonDir, fns);
+        } finally {
+            registry.unlock();
+        }
+    }
+
+    private void registerLocked(String pack, Path packDir, Path pythonDir, PackFunctions fns) {
         unregister(pack);
         if (fns.functions().isEmpty()) {
             return;
@@ -161,13 +173,18 @@ public final class PythonFunctions implements FunctionSource {
     }
 
     /** Runs the package check again for a pack and registers its functions anew; false when the pack has none registered. */
-    public synchronized boolean recheck(String pack) {
-        Registration r = registrations.get(pack);
-        if (r == null) {
-            return false;
+    public boolean recheck(String pack) {
+        registry.lock();
+        try {
+            Registration r = registrations.get(pack);
+            if (r == null) {
+                return false;
+            }
+            register(pack, r.packDir(), r.pythonDir(), r.fns());
+            return true;
+        } finally {
+            registry.unlock();
         }
-        register(pack, r.packDir(), r.pythonDir(), r.fns());
-        return true;
     }
 
     @Override
@@ -182,12 +199,17 @@ public final class PythonFunctions implements FunctionSource {
     }
 
     /** Withdraws a pack's functions and their pools. */
-    public synchronized void unregister(String pack) {
-        registrations.remove(pack);
-        entries.values().removeIf(e -> e.pack().equals(pack));
-        Set<String> pools = poolsOfPack.remove(pack);
-        if (pools != null) {
-            pools.forEach(compute::removeModulePool);
+    public void unregister(String pack) {
+        registry.lock();
+        try {
+            registrations.remove(pack);
+            entries.values().removeIf(e -> e.pack().equals(pack));
+            Set<String> pools = poolsOfPack.remove(pack);
+            if (pools != null) {
+                pools.forEach(compute::removeModulePool);
+            }
+        } finally {
+            registry.unlock();
         }
     }
 

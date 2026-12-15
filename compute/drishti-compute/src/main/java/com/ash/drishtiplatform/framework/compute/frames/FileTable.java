@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * A frame result as the engine API's {@link Table}: the host's Arrow file, mapped. {@link #columns()} reads the file in place (one record
- * batch; a file of several batches reads as a copy); the array accessors copy the column asked for, as for every table read in place. Valid
+ * batch; a file of several batches reads as a copy); the array accessors copy the column asked for from those cells, as for every table read in place. Valid
  * until {@link #close()}.
  */
 final class FileTable implements Table, AutoCloseable {
@@ -94,32 +94,57 @@ final class FileTable implements Table, AutoCloseable {
 
     @Override
     public String[] texts(String column) {
-        open();
-        return copy().texts(column);
+        Columns c = cells();
+        String[] out = new String[c.rows()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = c.isNull(column, i) ? null : c.text(column, i);
+        }
+        return out;
     }
 
     @Override
     public long[] integers(String column) {
-        open();
-        return copy().integers(column);
+        java.nio.LongBuffer b = cells().integers(column);
+        long[] out = new long[rows()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = b.get(i);
+        }
+        return out;
     }
 
     @Override
     public double[] numbers(String column) {
-        open();
-        return copy().numbers(column);
+        java.nio.DoubleBuffer b = cells().numbers(column);
+        double[] out = new double[rows()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = b.get(i);
+        }
+        return out;
     }
 
     @Override
     public boolean[] flags(String column) {
-        open();
-        return copy().flags(column);
+        Columns c = cells();
+        boolean[] out = new boolean[c.rows()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = c.flag(column, i);
+        }
+        return out;
     }
 
     @Override
     public double[][] lists(String column) {
-        open();
-        return copy().lists(column);
+        Columns c = cells();
+        double[][] out = new double[c.rows()][];
+        for (int i = 0; i < out.length; i++) {
+            if (!c.isNull(column, i)) {
+                java.nio.DoubleBuffer b = c.list(column, i);
+                double[] cell = new double[b.remaining()];
+                b.duplicate().get(cell);
+                out[i] = cell;
+            }
+        }
+        return out;
     }
 
     @Override
@@ -135,9 +160,14 @@ final class FileTable implements Table, AutoCloseable {
 
     @Override
     public Columns columns() {
+        return cells();
+    }
+
+    /** The cells of the file: its mapped buffers for one record batch, else the one copy of the file (read once). */
+    private Columns cells() {
         open();
         if (map.batches() != 1) {
-            return Table.super.columns();
+            return copy().columns();
         }
         List<Columns> one = MappedColumns.of(map, lease);
         return one.get(0);

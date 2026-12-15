@@ -61,7 +61,7 @@ public final class FunctionsHealth implements HealthFigures {
             boolean bad = on && !reasons.isEmpty();
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("pack", e.getKey());
-            row.put("status", bad ? "DEGRADED" : "UP");
+            row.put("status", (bad ? Health.State.DEGRADED : Health.State.UP).name());
             row.put("functions", e.getValue().size());
             row.put("on", (int) e.getValue().stream().filter(f -> f.state() == FunctionInfo.State.AVAILABLE).count());
             row.put("reasons", reasons);

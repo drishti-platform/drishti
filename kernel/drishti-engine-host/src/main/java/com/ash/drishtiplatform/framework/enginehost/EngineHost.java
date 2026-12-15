@@ -204,6 +204,16 @@ public final class EngineHost implements AutoCloseable {
 
     private volatile java.util.function.Function<HostedEngine, com.ash.drishtiplatform.api.engine.Functions> functions;
 
+    /**
+     * Gives every engine instance the host's frames as that engine sees them (engine API 0.1.11, {@code context.frames()}); before the first
+     * start. Without it an engine's {@code frames()} is {@code Frames.NONE}.
+     */
+    public void frames(java.util.function.Function<HostedEngine, com.ash.drishtiplatform.api.engine.Frames> forEngine) {
+        this.frames = forEngine;
+    }
+
+    private volatile java.util.function.Function<HostedEngine, com.ash.drishtiplatform.api.engine.Frames> frames;
+
     /** Bytes the table-file calls of all engines hold now (direct memory); 0 without table files. */
     public long tableFilesBytes() {
         TableFileWiring t = tableFiles;
@@ -629,6 +639,10 @@ public final class EngineHost implements AutoCloseable {
             java.util.function.Function<HostedEngine, com.ash.drishtiplatform.api.engine.Functions> f = functions;
             if (f != null && h.context() != null) {
                 h.context().functions(f.apply(h));                   // set before the engine's init runs (the hook is called between the two)
+            }
+            java.util.function.Function<HostedEngine, com.ash.drishtiplatform.api.engine.Frames> fr = frames;
+            if (fr != null && h.context() != null) {
+                h.context().frames(fr.apply(h));
             }
         });
         h.buildQueue(buildQueue);

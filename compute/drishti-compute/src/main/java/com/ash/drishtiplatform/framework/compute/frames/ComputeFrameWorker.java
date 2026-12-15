@@ -78,6 +78,11 @@ final class ComputeFrameWorker implements FrameWorker {
         return new ComputeFrameWorker(compute, pool, views, v, health);
     }
 
+    /** The same worker (and the same health) for one caller and the caller's view of the source files (a view is per call, never kept by the service). */
+    ComputeFrameWorker forCaller(ComputeRequest.Viewer v, Function<Path, SourceView> callerViews) {
+        return new ComputeFrameWorker(compute, pool, callerViews, v, health);
+    }
+
     void health(MathHealth h) {
         this.health.set(h);
     }

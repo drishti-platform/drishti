@@ -24,6 +24,7 @@ import com.ash.drishtiplatform.math.frame.FrameEngine;
 import com.ash.drishtiplatform.math.frame.JavaFrameEngine;
 import com.ash.drishtiplatform.math.frame.LazyFrame;
 import com.ash.drishtiplatform.math.frame.Plan;
+import com.ash.drishtiplatform.math.frame.polars.FrameWorker;
 import com.ash.drishtiplatform.math.frame.polars.PolarsFrameEngine;
 import com.ash.drishtiplatform.math.spi.MathHealth;
 import java.io.IOException;
@@ -120,10 +121,65 @@ public final class FrameService {
         return lf.collect(e);
     }
 
-    private PolarsFrameEngine engine(ComputeFrameWorker w) {
+    /**
+     * What one run answered: the frame, the engine that ran it, and, when Polars ran it, the answer's file and the call that releases its
+     * folder (null for the Java engine, whose answer is a heap frame).
+     */
+    public record Ran(Frame frame, String engine, Path file, Runnable release) {
+    }
+
+    /**
+     * Runs a plan read from JSON over sources, for one caller: the caller's viewer goes to the {@code frames} pool and {@code views} answers what the
+     * caller may see of each source FILE (decided before any lease; a heap source is written by the engine itself and is the caller's own copy). Nothing
+     * of the call is kept in the service. The engine choice is the same as {@link #collect(LazyFrame)}.
+     */
+    public Ran run(Plan plan, Map<String, Frame> sources, ComputeRequest.Viewer viewer, Function<Path, SourceView> views) {
+        FrameEngine e = choose(plan);
+        if (!(e instanceof PolarsFrameEngine)) {
+            return new Ran(e.execute(plan.optimise(), sources), e.name(), null, null);
+        }
+        Recording rec = new Recording(worker.forCaller(viewer == null ? ComputeFrameWorker.SYSTEM : viewer, views == null ? p -> SourceView.OPEN : views));
+        PolarsFrameEngine p = engine(rec);
+        Frame f = p.execute(plan.optimise(), sources);
+        FrameWorker.Answer a = rec.answer;
+        return new Ran(f, "polars", a == null ? null : a.file(), a == null ? null : a.release());
+    }
+
+    /** The files this service writes for its own copies of heap sources (their view is open: they hold what the caller already read). */
+    public Optional<Path> inputsRoot() {
+        return Optional.ofNullable(inputs);
+    }
+
+    /** A worker that remembers the answer of its one run, so the caller can find the file of a result frame. */
+    private static final class Recording implements FrameWorker {
+        private final ComputeFrameWorker inner;
+        volatile Answer answer;
+
+        Recording(ComputeFrameWorker inner) {
+            this.inner = inner;
+        }
+
+        @Override
+        public Answer run(String planJson, Map<String, Path> sources, boolean streaming, java.time.Duration timeout) {
+            answer = inner.run(planJson, sources, streaming, timeout);
+            return answer;
+        }
+
+        @Override
+        public MathHealth health() {
+            return inner.health();
+        }
+    }
+
+    private PolarsFrameEngine engine(FrameWorker w) {
         PolarsFrameEngine e = new PolarsFrameEngine(w, inputs, settings.timeout(), settings.streamingAbove());
         e.unsupportedOperations(noInt128);
         return e;
+    }
+
+    /** The name of the engine that would run the plan: {@code java} or {@code polars} (an error in words for {@code polars} when it cannot). */
+    public String engineFor(Plan plan) {
+        return choose(plan).name();
     }
 
     /** The name of the engine that would run the lazy frame: {@code java} or {@code polars}. */

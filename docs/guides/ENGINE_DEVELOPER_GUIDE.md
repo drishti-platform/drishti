@@ -239,7 +239,7 @@ every call; an engine on a host with no catalogue gets `Functions.NONE` (`ENG-70
 
 ## 12. Frames from an engine
 
-From engine API 0.1.11 `context.frames()` runs a frame plan (the plan format v1 of Drishti Math, `docs/FRAME-CONTRACT.md` there) over tables and Arrow files, and hands the answer back to be read in place. No frame type crosses the API: the plan is JSON text, data goes in as a `Table` or a `MappedInput`, the answer is a `FrameResult`. The host chooses the engine (`compute.frames.engine`: the Java engine or Polars in the `frames` pool; the answers are equal) and `FrameResult.engine()` says which ran.
+From engine API 0.1.11 `context.frames()` runs a frame plan (the plan format v1 of Drishti Math; its frame-contract page) over tables and Arrow files, and hands the answer back to be read in place. No frame type crosses the API: the plan is JSON text, data goes in as a `Table` or a `MappedInput`, the answer is a `FrameResult`. The host chooses the engine (`compute.frames.engine`: the Java engine or Polars in the `frames` pool; the answers are equal) and `FrameResult.engine()` says which ran.
 
 ```java
 // the plan is built with Drishti Math's LazyFrame (or written by hand) and sent as text

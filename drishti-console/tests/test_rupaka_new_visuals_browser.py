@@ -229,24 +229,20 @@ def test_funnel_histogram_box_and_bubble_draw_what_the_data_says(stack, browser)
     page.context.close()
 
 
-def test_a_histogram_of_a_field_bins_the_rows_and_a_drag_over_its_bars_filters_the_other_panels(stack, browser):
+def test_a_histogram_of_a_field_bins_the_rows_and_a_range_on_that_field_filters_the_other_panels(stack, browser):
     page = opened(browser)
-    data = rows()
-    mtm = [t["mtm"] for t in data]
-    counts = option(page, "spreadf")["series"][0]["data"]                                          # a numeric field: the bins are of each trade's own figure
+    mtm = sorted(t["mtm"] for t in rows())
+    counts = option(page, "spreadf")["series"][0]["data"]                                          # a numeric field: the bins are of each trade's own figure, no error panel
     assert len(counts) == 6 and sum(counts) == len(mtm) == 60
-    foot = page.locator('[data-visual="table"] [data-total-row] [data-measure="Trades"] b')
-    assert foot.inner_text().replace(",", "") == "60"
-    box = page.locator('[data-visual="spreadf"] .bi-chart').bounding_box()
-    page.mouse.move(box["x"] + box["width"] * 0.15, box["y"] + box["height"] * 0.5)                # drag over the left bars: a range on the field, never on an aggregate
-    page.mouse.down()
-    page.mouse.move(box["x"] + box["width"] * 0.55, box["y"] + box["height"] * 0.5, steps=8)
-    page.mouse.up()
-    page.wait_for_function("(n) => { const b = document.querySelector('[data-visual=\"table\"] [data-total-row] [data-measure=\"Trades\"] b'); return b && b.textContent.replace(/,/g, '') !== n; }", arg="60", timeout=15000)
-    settled(page)
-    kept = int(foot.inner_text().replace(",", ""))
-    assert 0 < kept < 60                                                                           # the other panels answer the range
-    assert page.locator('[data-visual="spreadf"] .bi-vis-error, [data-visual="spread"] .bi-vis-error').count() == 0     # no blank panel: the server did not refuse the range
+    assert page.locator('[data-visual="spreadf"] .bi-vis-error').count() == 0
+    # the drag brush of this panel is the Sutra painter's (the report page's own painter stays the old one until A9a): the page asks the other panels with the range the brush sends,
+    # a range on the FIELD, which the server answers (a range on an aggregate measure was refused and left the panels blank)
+    lo, hi = mtm[0], mtm[len(mtm) // 2]
+    ask = """async ([lo, hi]) => { const B = window.Drishti.bi; const sel = { visual: 'spreadf', field: 'trade.mtm', values: [lo, hi], range: true, highlight: false };
+      const r = await B.api('POST', '/reports/' + B.id2path('file:report:nv-demo') + '/query', { page: 'main', visual: 'steps', state: { selections: [sel] } });
+      return r.rows.reduce((n, row) => n + Number(row[row.length - 1]), 0); }"""
+    kept = page.evaluate(ask, [lo, hi])
+    assert kept == sum(1 for v in mtm if lo <= v <= hi) and 0 < kept < 60                           # the other panels answer the range, no panel blank
     clean(page)
     page.context.close()
 

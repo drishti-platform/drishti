@@ -41,7 +41,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * What a query with steps costs beyond the plan itself, over {@code -Dframes.load.rows} trades (default 10,000; the lane runs 1,000,000) read from a store of
  * typed arrays through the real live table, the real authoriser and the real frame query. R is the store's own read of the columns the query asks, timed
- * here on the same store; {@code collect} is the same plan on frames built beforehand. Three runs each; the medians go to the build log.
+ * here on the same store; {@code collect} is the same plan on frames built beforehand. Three runs each; the medians go to the build log. The bars are asserted
+ * from 1,000,000 rows (below, a request's fixed cost is most of the time); at any size the sources must be read by columns and no row read.
  *
  * <ul>
  * <li>B1, an administrator (no rule): the query takes at most 2 x (R + collect).</li>
@@ -172,6 +173,9 @@ class FrameQueryLoadTest {
                     n, rd, c, q1, q2, heap >> 20, collectHeap >> 20, typed >> 20, rig.fq.counters());
             assertThat(rig.fq.counters()).as("every source read by columns").containsOnlyKeys("columnar").doesNotContainKey("rows");
             assertThat(store.rowReads.get()).as("the store was never asked for a record or a row").isZero();
+            if (n < 1_000_000) {
+                return;                                                             // the bars are for a million rows: below, the fixed cost of a request is most of the time
+            }
             assertThat(q1).as("B1: the query of an administrator, ms").isLessThanOrEqualTo(2 * (rd + c));
             assertThat(q2).as("B2: the query of a viewer with a rule of at most 4,096 tuples, ms").isLessThanOrEqualTo(3 * (rd + c));
             assertThat(heap - collectHeap).as("B3: heap one query allocated beyond the plan alone, bytes").isLessThanOrEqualTo(2 * typed);

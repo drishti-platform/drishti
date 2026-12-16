@@ -302,7 +302,6 @@ def test_the_mask_reads_the_same_in_the_grid_and_the_cards_for_a_reader_without_
 
 def test_the_market_wall_colours_tiles_fills_the_screen_and_turns_its_pages(stack, browser):
     page = sign_in(browser)
-    page.clock.install()
     resp = page.goto(f"{CONSOLE_URL}/bi/r/{BOARD}")
     assert resp.headers["content-security-policy"].count("wasm") == 0                      # no Perspective tile: the strict policy
     page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
@@ -319,7 +318,9 @@ def test_the_market_wall_colours_tiles_fills_the_screen_and_turns_its_pages(stac
     wait_state(page, "live")
     rounds(page, 2)
     assert float(page.get_attribute('[data-tile="bonds"] .bi-card-value', "data-value")) == BONDS
-    # kiosk: the menus go, the wall fills the screen, the pages turn by themselves
+    # kiosk: the menus go, the wall fills the screen, the pages turn by themselves. The fake clock starts here, after the last wait on live data (under load it held the live
+    # round's timer back while the tiles still said live); the rotation timer is made after it, so fast_forward still turns the page
+    page.clock.install()
     page.click("[data-kiosk]")
     assert page.evaluate("document.body.classList.contains('bi-kiosk')")
     assert not page.is_visible(".tbar") and not page.is_visible(".bi-rail") and not page.is_visible("[data-title]")

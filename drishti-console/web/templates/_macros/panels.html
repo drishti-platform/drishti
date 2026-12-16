@@ -186,7 +186,7 @@
   {% if d.source %}<a class="lnk" href="{{ entity_href(d.source.kind, d.source.id) or (BASE ~ '#') }}">{{ d.source.id }}</a>{% endif %}</div>{% endif %}
 {%- endmacro %}
 
-{# data-chart on the surface: drishti-chart-panels (pinned 4.0.1) finds the chart of the Heatmap | 3D buttons by that attribute; the pin that carries the selector fix (Elements 82e76921) makes it needless, and it is harmless then #}
+{# data-chart on the surface: drishti-chart-panels (pinned 4.1.0) finds the chart of the Heatmap | 3D buttons by that attribute; the pin that carries the selector fix (Elements 82e76921) makes it needless, and it is harmless then #}
 {% macro surface(p) -%}
 {% set d = p.data %}
 <div class="surface-tools"><button type="button" class="md-btn" data-surface-view="heatmap" aria-pressed="true" title="Heatmap">

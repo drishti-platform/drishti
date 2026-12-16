@@ -3221,7 +3221,7 @@ The other chart kinds work like those of section 14: `waterfall`, `histogram`, `
 them working together, open an [example](examples/README.md) in the workbench, or the shipped Sutras: `world-economy`'s `economy` (a map, lines and bars) and
 `country-group` (controls), `market_data`'s vol surfaces. A new panel kind of your own: [Developing a panel kind](RACHANA_REFERENCE.md#developing-a-panel-kind). The Rachana language names seven more kinds
 (`grid`, `tree`, `chart`, `live`, `treemap`, `bullet`, `form`), which `sutra lint` accepts and lists in its *unknown panel kind* message; they are described in the
-vendored [Rachana panel kinds](../products/rachana/v1.8.0/docs/PANEL_KINDS.md).
+vendored [Rachana panel kinds](../products/rachana/v1.9.0/docs/PANEL_KINDS.md).
 
 ## 20. Reading other entities: `source:`
 

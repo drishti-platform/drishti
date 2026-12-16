@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## Unreleased (i11)
+## 2.9.11.i11 (2026-12-15; tag `v2.9.11.i_11`)
 
 - **The frame engines compared (M10 F4).** `FrameEnginesBench` (drishti-compute, tag `load`; `FrameBenchData` holds its data and queries) runs six frame plans over 100,000, 1,000,000 and 10,000,000 trades on the Java engine, Polars through the `frames` pool, Polars in one process (`tools/bench/frames_inproc.py`, the collect alone) and DuckDB, checks every answer equal to a relative 1e-9, and writes one JSON line per run. DuckDB's JDBC driver is a test dependency of drishti-compute. `docs/admin/BENCHMARK.md` section 8.10 holds the table of medians, the memory figures and the command; the R2 verdict is in drishti-math's FRAMES.md.
 - **`LakeMaintenanceServiceTest` runs the lake tool in its own data folder (last fix lane).** The test starts the real `tools/lake/maintapi.py`; since the launch roots follow one order (command line, environment, settings file, default) its data folder defaulted to `<home>/data` of the installation and the N-java drill part failed on the module cache and the resolution it wrote there ("the tests wrote these files under data/"). The interpreter launcher names the test's own folder in `DRISHTI_DATA_DIR`.

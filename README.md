@@ -202,17 +202,17 @@ The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA
 | Language | Lines | Files |
 |---|---|---|
 | Java, product | 341k | 1,802 |
-| Java, tests | 168k | 1,104 |
-| Python, product (console, tools, loaders, feeds) | 146k | 723 |
-| Python, tests | 120k | 732 |
-| JavaScript, product (console and its own Elements libraries) | 197k | 800 |
+| Java, tests | 169k | 1,106 |
+| Python, product (console, tools, loaders, feeds) | 145k | 722 |
+| Python, tests | 120k | 733 |
+| JavaScript, product (console and its own Elements libraries) | 42k | 216 |
 | JavaScript, tests | 1.0k | 10 |
-| CSS | 18k | 162 |
-| HTML (templates and pages) | 33k | 294 |
-| YAML: configuration, Sutras, data contracts | 83k | 1,004 |
-| Markdown: guides, tutorials, design | 213k | 381 |
+| CSS | 9.4k | 81 |
+| HTML (templates and pages) | 32k | 288 |
+| YAML: configuration, Sutras, data contracts | 82k | 1,002 |
+| Markdown: guides, tutorials, design | 166k | 291 |
 
-About **735k lines of product code** and **289k lines of tests** (39% of the product code), with **213k lines of documentation**.
+About **570k lines of product code** and **290k lines of tests** (51% of the product code), with **166k lines of documentation**.
 
 | What | Count |
 |---|---|
@@ -228,7 +228,7 @@ About **735k lines of product code** and **289k lines of tests** (39% of the pro
 | Connectors | 12 plugins (a driver or native library each) and 11 built-in types |
 | Feeds | 13 |
 | Lake files | 6 |
-| Test files | 1,664: Java 1011, console 295, browser 150, tools 202, JavaScript 6 |
+| Test files | 1,665: Java 1011, console 295, browser 150, tools 203, JavaScript 6 |
 | Documents under docs/ | 307 (20 guides, 19 tutorials) |
 
 <!-- code-volume:end -->

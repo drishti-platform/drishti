@@ -278,8 +278,8 @@ def _words() -> dict:
 
 FOREIGN = re.compile("|".join(re.escape(w) for w in _words()["foreign"]["any_case"]), re.IGNORECASE)
 FOREIGN_EXEMPT_REASONS = {p: "verbatim copy of the Rachana v1.8.0 tag; the product's own docs, not the framework's" for p in (
-    "docs/products/rachana/v1.8.0/docs/FRAGMENT_LIBRARIES.md", "docs/products/rachana/v1.8.0/docs/ROADMAP.md")}
-FOREIGN_EXEMPT_REASONS["vendor/drishti-elements/4.0.1/gallery/drishti_gallery-demos-shell.js"] = "verbatim vendored Elements v4.0.1 file"
+    "docs/products/rachana/v1.9.0/docs/FRAGMENT_LIBRARIES.md", "docs/products/rachana/v1.9.0/docs/ROADMAP.md")}
+FOREIGN_EXEMPT_REASONS["vendor/drishti-elements/4.1.0/gallery/drishti_gallery-demos-shell.js"] = "verbatim vendored Elements v4.1.0 file"
 FOREIGN_EXEMPT = {*FOREIGN_EXEMPT_REASONS, "CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py",
                  "tools/domain_foreign_words.yaml",
                  "tools/docs/merge_log_N_I9E.txt"}   # history, as the change log: the merged headings that left with the domain applications

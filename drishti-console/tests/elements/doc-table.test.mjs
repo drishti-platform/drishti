@@ -19,9 +19,9 @@
    Data tables under charts. The behaviours on a real page are tested by the renderer's browser files. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from '../../../vendor/drishti-elements/4.0.1/elements/drishti-tables/src/drishti_index.js';
-import * as C_0 from '../../../vendor/drishti-elements/4.0.1/elements/drishti-kernel/src/drishti_index.js';
-import * as C_1 from '../../../vendor/drishti-elements/4.0.1/elements/drishti-values/src/drishti_index.js';
+import * as G from '../../../vendor/drishti-elements/4.1.0/elements/drishti-tables/src/drishti_index.js';
+import * as C_0 from '../../../vendor/drishti-elements/4.1.0/elements/drishti-kernel/src/drishti_index.js';
+import * as C_1 from '../../../vendor/drishti-elements/4.1.0/elements/drishti-values/src/drishti_index.js';
 const C = { ...C_0, ...C_1 };
 
 // ---- a stand-in document: enough DOM for an element maker -------------------------------------------------------------------

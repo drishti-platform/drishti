@@ -61,26 +61,30 @@ Connecting a source, loading files, news in memory, and data out to any client. 
 | 15 | [Connect your data](15-connect-your-data.md) | a file connector in Admin → Connectors and from the command line, no password in a connector, TLS, a proxy, a pool, Test and retry | written |
 | 17 | [Data out: from a token to a pandas DataFrame](17-data-out-with-arrow-flight.md) | Arrow Flight on, a token with `data:read`, a kind in pandas, Admin → Data out | written |
 | 18 | [News held in memory only](18-news-held-in-memory.md) | `mem://news`, the replenish jobs and the warm-up, what the guard refuses, a refill, the cap and Health, back to the disk lake | written |
+| 32 | [A live table from an MCP stream](32-live-tables-from-an-mcp-stream.md) | the MCP client on, a feed bound in the server file, the live table that names it, the states of a feed, who calls and who may read, Health | written |
 
 ### Build
 
-Packs and screens, and Drishti inside your own applications.
+Packs and screens, the Python functions and frames a pack and an engine use, and Drishti inside your own applications.
 
 | # | Tutorial | You will | Status |
 |---|---|---|---|
 | 19 | [Build a pack and a screen](19-build-a-pack-and-a-screen.md) | a pack from a schema and a folder, deployed and rolled back, `pack make`; a map on a screen; save it and how it goes live | written |
 | 24 | [Customize a live page](24-customize-a-live-page.md) | the Sutra designer: Customize, Refresh, Done and Reset, Outline and Grid | written |
 | 25 | [Computed panels: a reactive connector](25-computed-panels.md) | the compute workers and the sample pack, a panel that computes, the same from the command line, a refused parameter, an event that recomputes | written |
+| 29 | [Python functions in a pack](29-python-functions-in-a-pack.md) | the compute workers on, a pack function in Admin and on the command line, its code and its declaration, a call from an expression, a refused call, a switched-off function, a function of your own | written |
+| 30 | [Frames and table steps](30-frames-and-table-steps.md) | which frame engine serves, Java or Polars, a plan, a table step over the Data Protocol as the caller, the `frame-run` audit line, the same plan from an engine | written |
 | 20 | [Embed Drishti](20-embed-drishti.md) | a host application registered, a view and a report in its page under a strict CSP, tokens and limits, search and About elements | written |
 
 ### Operate
 
-Several servers as one, with health and a rolling upgrade. The single-server production checklist (security, users, tokens, backups, memory, health, upgrade, taking something out) is section 13 of the [deployment and QA guide](../DEPLOYMENT_AND_QA_GUIDE.md).
+Several servers as one, with health and a rolling upgrade; the kept builds of the engines. The single-server production checklist (security, users, tokens, backups, memory, health, upgrade, taking something out) is section 13 of the [deployment and QA guide](../DEPLOYMENT_AND_QA_GUIDE.md).
 
 | # | Tutorial | You will | Status |
 |---|---|---|---|
 | 22 | [A cluster of three (Drishti\*net)](22-a-cluster-of-three.md) | `config/net/` with the CLI and the UI, three servers from one seed, a record only one holds, a console with several servers, who may reach which node, drain and stop a node | written |
 | 27 | [Switches and connector edits](27-switches-and-connector-edits.md) | switch an engine off and on and read its History, the layer that decides, edit a connector, reset and restore, delete one a file defines, restart | written |
+| 31 | [Kept builds and the build queue](31-kept-builds-and-the-build-queue.md) | the kept folder and its caps, the one build queue, a first open that waits for a slot, a build that streams its rows to the disk, the disk guard, a pre-warm of the newest dates | written |
 | 28 | [The phone top bar](28-the-phone-top-bar.md) | read the one-row bar on a narrow window, go to a page, pause live updates, choose a business day, the theme and search, close a sheet by finger and by key | written |
 
 ## What you need once

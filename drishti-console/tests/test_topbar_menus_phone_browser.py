@@ -108,3 +108,47 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+TRADE = "1000015"     # the demo trade the Functions page uses as the TRD example
+
+
+@pytest.mark.spread
+def test_phone_command_button_runs_a_command_and_the_desktop_line_still_does(browser, console_url):
+    """Below 640 px the command line is not in the bar: the > button opens a sheet that holds the one command form (same ids, same /go); typing
+    `TRD <id>` and Enter opens the trade; the form goes back to the bar when the sheet closes; the desktop bar's own line runs the same command."""
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    ctx.add_cookies([{"name": "drishti-device", "value": "phone", "url": console_url}])
+    page = ctx.new_page()
+    try:
+        page.goto(console_url + "/t", wait_until="load")
+        page.wait_for_selector("[data-phone-bar]", state="visible", timeout=15000)
+        btn = page.locator('[data-phone-sheet="cmd"]')
+        assert btn.get_attribute("aria-label") == "Command" and btn.bounding_box()["width"] >= 43.5 and btn.bounding_box()["height"] >= 43.5
+        assert not page.is_visible("#cmdInput")
+        btn.tap()
+        page.wait_for_selector("#tbpCmd #cmdInput", state="visible", timeout=3000)
+        assert page.evaluate("document.activeElement.id") == "cmdInput", "the input has the focus"
+        assert page.locator("#cmdInput").count() == 1 and page.locator("form.cmd").count() == 1, "one command form, never a copy"
+        page.keyboard.press("Escape")                                     # closes, and the form goes home
+        assert page.locator("#tbpCmd").is_hidden() and page.locator(".tbar-find form.cmd #cmdInput").count() == 1
+        btn.tap()
+        page.touchscreen.tap(380, 800)                                    # the scrim
+        assert page.locator("#tbpCmd").is_hidden()
+        btn.tap()
+        page.locator("#cmdInput").fill(f"TRD {TRADE}")
+        page.keyboard.press("Enter")
+        page.wait_for_url(lambda u: "/go" not in u and TRADE in u, timeout=15000)
+    finally:
+        ctx.close()
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = ctx.new_page()
+    try:
+        page.goto(console_url + "/t", wait_until="load")
+        page.wait_for_selector(".tbar-row1 #cmdInput", state="visible", timeout=15000)
+        assert not page.is_visible("[data-phone-bar]")
+        page.locator("#cmdInput").fill(f"TRD {TRADE}")
+        page.keyboard.press("Enter")
+        page.wait_for_url(lambda u: "/go" not in u and TRADE in u, timeout=15000)
+    finally:
+        ctx.close()

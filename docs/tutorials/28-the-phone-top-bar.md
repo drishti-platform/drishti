@@ -62,6 +62,8 @@ About 10 minutes.
 
 ## Step 4 · Choose a business day, the theme and search
 
+The **`>` button** beside the menu button opens the command line: the same one as on the desktop bar, with the keyboard's Go key running the command (`TRD 1000015`).
+
 **In the UI.** Tap the more button. The second sheet holds the **As of** date with **Go** and **Previous day**, one button per theme, **Search**, and your name with *My account*, *Settings* and *Sign out* (when sign-in is on). Tap **Previous day**: the page opens for the business day before the picked one (a weekend or a holiday is rolled back by the server). Open the sheet again and tap a theme: the page changes theme at once.
 
 ![The more sheet: the As of date with Go and Previous day, one button per theme, Search, and the account with My account, Settings and Sign out](img/t28-bar/03-more-sheet.jpg)

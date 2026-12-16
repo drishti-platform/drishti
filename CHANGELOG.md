@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## 2.9.11.i11.1 (unreleased)
+
+- Phone: a `>` command button in the phone top bar opens a sheet with the one command line (`TRD 1000015` and the rest), which the bar hid below 640 px.
+
 ## 2.9.11.i11 (2026-12-15; tag `v2.9.11.i_11`)
 
 - **Drill red 2 fixes.** The four framework modules' `elements:` ranges follow the Elements 4.1.0 pin (`>=4.1 <5`; the SDK archetype in drishti-api too), and `test_every_module_range_follows_the_one_version` reports a path outside the repository instead of raising. The three Elements 4.1.0 API pages missing from the offline copy (`drishti-grid-xlsx`, `drishti-chart-map`, `drishti-chart-map-zoom`) are in `product_docs.yaml`, with Help rows; the documentation census is 557. Tutorial 31 and its shot script name no product, engine or measure. The Rupaka-ON tests follow the `bi` to `rupaka` renames (script names, `--rupaka.*` settings, the two shipped economics reports).

@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window */
-/* The phone top bar's two sheets (templates/terminal/_topbar.html, static/css/drishti_phone-bar.css): the menu button opens navigation, the more
+/* The phone top bar's two sheets (templates/terminal/_topbar.html, static/css/drishti_phone-bar.css): the menu button opens navigation, the > button the command line, the more
  * button opens as-of / theme / search / account. One sheet at a time; a tap on the scrim, Escape, or a choice closes it and gives the focus back to
  * the button; Tab stays inside the open sheet; the buttons say whether they are expanded. Previous day asks the server for the day before the
  * picked one (the server rolls a weekend or holiday back). */
@@ -24,11 +24,18 @@
   if (!bar) { return; }
   var scrim = document.querySelector('[data-phone-scrim]'), open = null, opener = null;
   var FOCUS = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select, [tabindex]:not([tabindex="-1"])';
-  function sheetOf(name) { return document.getElementById(name === 'nav' ? 'tbpNav' : 'tbpMore'); }
+  function sheetOf(name) { return document.getElementById(name === 'nav' ? 'tbpNav' : name === 'cmd' ? 'tbpCmd' : 'tbpMore'); }
+  // the command sheet holds the page's ONE command form (same ids, same /go, same type-ahead): it is moved in while the sheet is open and back to its place when it closes
+  var cmdForm = document.querySelector('form.cmd[data-command]'), cmdHome = cmdForm && cmdForm.parentNode, cmdNext = cmdForm && cmdForm.nextSibling;
+  function cmdTo(sheet) {
+    if (!cmdForm) { return; }
+    if (sheet) { sheet.appendChild(cmdForm); } else if (cmdForm.parentNode !== cmdHome) { cmdHome.insertBefore(cmdForm, cmdNext && cmdNext.parentNode === cmdHome ? cmdNext : null); }
+  }
   function buttons() { return bar.querySelectorAll('[data-phone-sheet]'); }
   function close(back) {
     if (!open) { return; }
     open.hidden = true; scrim.hidden = true;
+    if (open.id === 'tbpCmd') { cmdTo(null); }
     buttons().forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
     var o = opener; open = null; opener = null;
     if (back !== false && o) { o.focus(); }
@@ -38,8 +45,9 @@
     close(false);
     if (same) { btn.focus(); return; }
     open = s; opener = btn; s.hidden = false; scrim.hidden = false;
+    if (s.id === 'tbpCmd') { cmdTo(s); }
     btn.setAttribute('aria-expanded', 'true');
-    var first = s.querySelector('.active, ' + FOCUS) || s;
+    var first = s.querySelector('.active, ' + FOCUS) || s;   // for the command sheet: the command input
     first.focus();
   }
   buttons().forEach(function (b) { b.addEventListener('click', function () { show(b); }); });

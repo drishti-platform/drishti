@@ -1144,11 +1144,12 @@ stays compact as its values change, and a panel under *More* starts ticking once
 
 ### The phone top bar
 
-At 640 pixels and below the top bar is **one slim row, 52 pixels high**: the **menu button** at the left, the **page** and its as-of line (`Views › Compare`, then `Live · 2026-12-11` or `As of 2026-12-09`) beside it, the **Live chip** and the **more button** at the right. The desktop bar is not changed.
+At 640 pixels and below the top bar is **one slim row, 52 pixels high**: the **menu button** and the **command button** (`>`) at the left, the **page** and its as-of line (`Views › Compare`, then `Live · 2026-12-11` or `As of 2026-12-09`) beside it, the **Live chip** and the **more button** at the right. The desktop bar is not changed.
 
 | Control | What it does |
 |---|---|
 | Menu button | opens the **navigation sheet**: every menu with its items in finger-sized 44 px rows, the page you are on marked |
+| Command button (`>`) | opens the **command sheet**: the same command line as on the desktop bar (type `TRD 1000015` and press Go, with the same suggestions) |
 | Page title | a link to the landing page |
 | Live chip | a link: tap to pause live updates, tap again to resume (it says *Live* or *Paused*) |
 | More button | opens the **more sheet**: the **As of** date with **Go** and **Previous day** (the server rolls a weekend or holiday back), the **theme**, **Search** and your account (My account, Settings, Sign out when sign-in is on) |

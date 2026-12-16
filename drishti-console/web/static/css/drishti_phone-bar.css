@@ -42,4 +42,11 @@
   .tbp-lab { color: var(--d-muted); font-size: var(--d-fs-12); min-width: 3.2rem; }
   .tbp-in { min-height: 44px; padding: 0 var(--d-sp-8); border: 1px solid var(--d-border); border-radius: var(--d-radius-8); background: var(--d-surface); color: var(--d-ink); font: inherit; }
   .tbp-act { min-height: 44px; padding: 0 var(--d-sp-12); border: 1px solid var(--d-border); border-radius: var(--d-radius-8); background: var(--d-surface-2); color: var(--d-ink); font: inherit; font-size: var(--d-fs-14_08); display: inline-flex; align-items: center; gap: var(--d-sp-6_4); }
+  .tbp-cmdbtn { font-size: var(--d-fs-18); font-weight: 700; color: var(--d-accent); }
+  .tbp-sheet-cmd { overflow: visible; padding: var(--d-sp-9_6) var(--d-sp-16); }
+  .tbp-sheet-cmd .cmd { max-width: none; min-width: 0; width: 100%; }
+  .tbp-sheet-cmd .cmd-box { position: relative; }
+  .tbp-sheet-cmd .cmd-input { width: 100%; min-height: 44px; font-size: var(--d-fs-16); }   /* 16 px: a phone browser does not zoom the page when the input is focused */
+  .tbp-sheet-cmd .cmd-list { width: 100%; max-height: 50dvh; overflow-y: auto; }
+  .tbp-sheet-cmd .cmd-list li { grid-template-columns: 4rem 1fr; }
 }

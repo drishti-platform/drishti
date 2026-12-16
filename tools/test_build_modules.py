@@ -28,6 +28,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "launch"))
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere
 import javacmd  # noqa: E402
 import modulesbuild  # noqa: E402
 import procs  # noqa: E402
@@ -46,7 +47,7 @@ def jar() -> Path:
         javacmd.find_java(None)
         return javacmd.server_jar()
     except Exception:  # no jar or no java in this checkout
-        pytest.skip("needs the server jar in lib/ (python tools/drishti.py build jar) and a JDK: the packer is the jar's")
+        testenv.missing("NEED server jar: lib/ holds none (python tools/drishti.py build jar) and a JDK: the packer is the jar's")
 
 
 def _module(modules: Path, mid: str = "greet", version: str = "0.1.0", text: str = "a: 1\n") -> Path:

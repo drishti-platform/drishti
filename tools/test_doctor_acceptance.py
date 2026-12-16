@@ -289,7 +289,7 @@ def _printed_offline_command(text: str) -> tuple[Path, list[list[str]]]:
     raise AssertionError("setup printed no offline pip command:\n" + text[-3000:])
 
 
-@pytest.mark.skipif(not E2E, reason="the Linux end-to-end run: DRISHTI_FIRSTRUN_E2E=1 (needs the built jar and modules; minutes)")
+@pytest.mark.skipif(not E2E, reason="NEED DRISHTI_FIRSTRUN_E2E: the Linux end-to-end run (the built jar and modules; minutes)")
 def test_e2e_first_run_on_linux():
     """The owner's way, on a fresh Python: setup checks and prints the pip command (it installs nothing); the owner runs it; setup is
     ready; a second setup changes no byte; lake demo; start all --demo; doctor --acceptance PASS; stop all. The Python is the one the owner

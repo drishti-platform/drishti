@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "launch"))
 import drishti  # noqa: E402
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere
 import javacmd  # noqa: E402
 import modulesbuild  # noqa: E402
 from procs import LaunchError  # noqa: E402
@@ -69,7 +70,7 @@ def verifier_built() -> bool:
 
 def needs_packer() -> None:
     if not verifier_built():
-        pytest.skip("needs the server jar in lib/ (python tools/drishti.py build jar) and a JDK: the packer is the jar's")
+        testenv.missing("NEED server jar: lib/ holds none (python tools/drishti.py build jar) and a JDK: the packer is the jar's")
 
 
 def pack_module(folder: Path, out: Path) -> Path:
@@ -109,7 +110,7 @@ def shipped_requirements(mid: str, tmp: Path) -> list[str]:
         elif built:
             out.append(str(built[-1]))
     if not out:
-        pytest.skip(f"{mid} requires modules with code, built by the gate (python tools/drishti.py build modules)")
+        testenv.missing(f"NEED built modules: {mid} requires modules with code, built by the gate (python tools/drishti.py build modules)")
     return out
 
 
@@ -159,7 +160,7 @@ def test_market_data_carries_its_pack_and_the_others_need_only_what_they_name():
 
 def test_every_module_with_a_java_block_is_shipped_or_listed_as_not_shipped_with_a_reason():
     if not verifier_built():
-        pytest.skip("needs the server jar in lib/ (python tools/drishti.py build jar): the modules are asked of its resolver")
+        testenv.missing("NEED server jar: lib/ holds none (python tools/drishti.py build jar): the modules are asked of its resolver")
     import resolved
     with_code = {mid for mid, m in resolved.module_list().items() if (yaml.safe_load((m.home / "module.yaml").read_text(encoding="utf-8")) or {}).get("java")}
     shipped = shipped_by_dist()

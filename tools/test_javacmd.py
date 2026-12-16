@@ -123,7 +123,7 @@ def test_j_t4_the_java_binary_name_follows_the_platform_without_running_anything
     assert javacmd.java_binary("jdk").name == "java"
 
 
-@pytest.mark.skipif(__import__("os").name != "nt", reason="the real Windows path case: the owner's Windows run executes it")
+@pytest.mark.skipif(__import__("os").name != "nt", reason="NEED Windows: the real Windows path case, the owner's Windows run executes it")
 def test_j_t4_windows_paths_a_relative_home_is_refused_and_java_exe_is_the_binary(tmp_path):
     jdk = tmp_path / "jdk"
     (jdk / "bin").mkdir(parents=True)

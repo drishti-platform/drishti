@@ -84,7 +84,7 @@ def page(holds, report=BOARD):
     return TestClient(app), app.state.backend
 
 
-@pytest.mark.skipif(not RA.installed(), reason="needs the Rupaka console part installed in the console (APP_TEST_RUPAKA)")
+@pytest.mark.skipif(not RA.installed(), reason="NEED APP_TEST_RUPAKA: the Rupaka console part installed in the console")
 def test_another_viewer_sees_the_refusal_in_words_and_no_report():
     client, server = page(holds=[])                                                      # the viewer holds no table of that name
     r = client.get("/bi/r/" + REPORT_ID)
@@ -97,7 +97,7 @@ def test_another_viewer_sees_the_refusal_in_words_and_no_report():
     assert "if (document.querySelector('[data-personal-data][data-refused]')) { return; }" in RA.asset("drishti_rupaka-report.js").read_text(encoding="utf-8")
 
 
-@pytest.mark.skipif(not RA.installed(), reason="needs the Rupaka console part installed in the console (APP_TEST_RUPAKA)")
+@pytest.mark.skipif(not RA.installed(), reason="NEED APP_TEST_RUPAKA: the Rupaka console part installed in the console")
 def test_the_owner_sees_the_mark_and_the_report():
     client, _ = page(holds=["sales"])
     r = client.get("/bi/r/" + REPORT_ID)
@@ -105,7 +105,7 @@ def test_the_owner_sees_the_mark_and_the_report():
     assert "data-refused" not in r.text and "data-report data-ready=\"\" hidden" not in r.text and 'role="status"' in r.text
 
 
-@pytest.mark.skipif(not RA.installed(), reason="needs the Rupaka console part installed in the console (APP_TEST_RUPAKA)")
+@pytest.mark.skipif(not RA.installed(), reason="NEED APP_TEST_RUPAKA: the Rupaka console part installed in the console")
 def test_a_report_with_no_personal_table_is_untouched():
     client, _ = page(holds=[], report=REPORT)
     r = client.get("/bi/r/" + REPORT_ID)

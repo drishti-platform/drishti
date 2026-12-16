@@ -68,7 +68,7 @@ def test_the_genui_sample_carries_the_same_list():
 def test_an_application_keeps_no_copy_of_the_list():
     home = os.environ.get("DRISHTI_APP_HOME")
     if not home or not Path(home).is_dir():
-        pytest.skip("no application checkout is named (DRISHTI_APP_HOME)")
+        pytest.skip("NEED DRISHTI_APP_HOME: an application checkout is not named")
     assert not list(Path(home).rglob("drishti-themes.json")), "an application reads the list from the framework's pinned Elements"
 
 

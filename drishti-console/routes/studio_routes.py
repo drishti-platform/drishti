@@ -156,11 +156,7 @@ async def _start(request: Request, me, sutra: str | None, kind: str, id_: str, e
             return await designs.copy_example(backend, ex, me, fallback)
         return await backend.designs("POST", "", me, {"kind": fallback, "sutra": designs.new_sutra(fallback)})
     if sutra and "@" not in sutra:                # a bare name (Admin, a pack's Sutras): the newest loaded version of it
-        loaded = [s for s in await backend.sutras(me) if s.get("name") == sutra.strip()]
-        if not loaded:
-            raise BackendError(404, "DRS-2003", f"no Sutra '{sutra}' is loaded")
-        newest = max(loaded, key=lambda s: int(str(s.get("version") or 0)) if str(s.get("version") or "0").isdigit() else 0)
-        sutra = f"{newest.get('name')}@{newest.get('version')}"
+        sutra = f"{sutra.strip()}@{await newest_version(backend, me, sutra)}"
     if sutra and "@" in sutra:
         name = sutra.partition("@")[0]
         known = next((s for s in await backend.sutras(me) if s.get("name") == name), None)
@@ -177,6 +173,14 @@ async def _start(request: Request, me, sutra: str | None, kind: str, id_: str, e
     if ex:
         return await designs.copy_example(backend, ex, me, fallback, scratch=True)
     return await backend.designs("POST", "", me, {"kind": kind or fallback, "sutra": designs.new_sutra(kind or fallback)})
+
+
+async def newest_version(backend, me, name: str) -> str:
+    """The newest loaded version of a Sutra by its bare name (404 DRS-2003 when none is loaded): one lookup for /studio and /sutra/view."""
+    loaded = [s for s in await backend.sutras(me) if s.get("name") == name.strip()]
+    if not loaded:
+        raise BackendError(404, "DRS-2003", f"no Sutra '{name}' is loaded")
+    return str(max(loaded, key=lambda s: int(str(s.get("version") or 0)) if str(s.get("version") or "0").isdigit() else 0).get("version"))
 
 
 @router.get("/example/{name}")

@@ -26,7 +26,7 @@ from core import about_index, asof, collab as collab_core, compare_side, control
 from core.settings import changed_at
 from core.backend import BackendError
 from core.csrf import BodyError, json_body
-from routes import api_routes, designer_routes, history_routes, phone_routes
+from routes import api_routes, designer_routes, history_routes, phone_routes, studio_routes
 from core.edition import mnemonics, words as reserved_words
 from core.packs import admin_pages
 from routes.common import ident, packs, render
@@ -243,7 +243,9 @@ async def sutra_view(request: Request, sutra: str = "", kind: str = "", id: str 
     name, _, ver = sutra.strip().partition("@")
     me, backend = ident(request), request.app.state.backend
     try:
-        if not name or not ver.isdigit():
+        if name and not ver and "@" not in sutra:      # a bare name (a pack's Sutras, Admin): the newest loaded version, as /studio takes it
+            ver = await studio_routes.newest_version(backend, me, name)
+        if not name or not (ver.isascii() and ver.isdigit()):
             raise BackendError(404, "DRS-2003", f"no Sutra '{sutra}': a Sutra is asked for as name@version")
         text = await backend.sutra_source(name, int(ver), me)
         try:

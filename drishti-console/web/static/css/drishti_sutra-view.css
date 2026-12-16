@@ -21,3 +21,12 @@
 .sv-actions { display: flex; flex-wrap: wrap; gap: var(--d-sp-8); align-items: center; }
 .sv-code { border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); min-width: 0; overflow-x: auto; }
 .sv-plain { margin: 0; padding: var(--d-sp-8); white-space: pre; }
+/* the editor's token colours from the theme, as the workbench's YAML tab has them (the editor's own defaults are unreadable on the dark theme) */
+.sv-code .CodeMirror { background: transparent; color: var(--d-ink); }
+.sv-code .CodeMirror-gutters { background: var(--d-surface); border-right: 1px solid var(--d-border); }
+.sv-code .CodeMirror-linenumber { color: var(--d-faint); }
+.sv-code .cm-s-default .cm-keyword, .sv-code .cm-s-default .cm-meta { color: var(--d-accent); } .sv-code .cm-s-default .cm-string { color: var(--d-link); }
+.sv-code .cm-s-default .cm-comment { color: var(--d-faint); font-style: italic; }
+.sv-code .cm-s-default .cm-number, .sv-code .cm-s-default .cm-atom { color: var(--d-pos); }
+.sv-code .cm-s-default .cm-variable-2 { color: var(--d-ok); } .sv-code .cm-s-default .cm-def, .sv-code .cm-s-default .cm-property { color: var(--d-warn); }
+.sv-code .cm-s-default .cm-bracket, .sv-code .cm-s-default .cm-operator { color: var(--d-muted); }

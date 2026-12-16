@@ -15,6 +15,8 @@
  */
 /* The read-only Sutra page (/sutra/view): the Sutra text in drishti-inputs' CodeEditor (YAML colouring, line numbers), read-only, and the Copy button.
    Without the editor the server's <pre> stays: plain, still readable and copyable. */
+/* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis);
 (function () {
   'use strict';
   var root = document.querySelector('[data-sutra-view]');
@@ -28,7 +30,8 @@
   }
   var btn = root.querySelector('[data-sv-copy]');
   btn.addEventListener('click', function () {
-    var done = function () { btn.lastChild.textContent = ' Copied'; setTimeout(function () { btn.lastChild.textContent = ' Copy'; }, 1200); };
-    if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done, done); } else { done(); }
+    var say = function (t) { btn.lastChild.textContent = ' ' + t; setTimeout(function () { btn.lastChild.textContent = ' Copy'; }, t === 'Copied' ? 1200 : 3500); };
+    if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { say('Copied'); }, function () { say('Select the text and copy it'); }); }
+    else { say('Select the text and copy it'); }     // plain http at a real address has no clipboard
   });
 }());

@@ -80,6 +80,9 @@ def joining_problem(status: int, text: str) -> bool:
     return status == 502 and bool(re.search(r'"code"\s*:\s*"DRS-5052"', text or "")) and "still joining" in (text or "")
 
 
+SUTRA_NAME = re.compile(r"[A-Za-z0-9._-]+")      # the Sutra name grammar (the server's): one URL path segment
+
+
 class BackendError(Exception):
     """The server answered with a problem (RFC 7807) or could not be reached."""
 
@@ -441,7 +444,9 @@ class BackendClient:
         return await self._get("/sutras", ident)
 
     async def sutra_source(self, name: str, version: int, ident=None) -> str:
-        return await self._get(f"/sutras/{name}/{version}/source", ident)
+        if not SUTRA_NAME.fullmatch(str(name)) or str(name) in (".", ".."):      # a name is one path segment: never a path, a query or a fragment
+            raise BackendError(404, "DRS-2003", f"no Sutra '{name}': a Sutra's name is letters, digits, '.', '_' and '-'")
+        return await self._get(f"/sutras/{quote(str(name), safe='')}/{int(version)}/source", ident)
 
     async def preview(self, yaml_text: str, kind: str, id_: str, ident=None, document=None) -> dict:
         body = {"yaml": yaml_text, "kind": kind, "id": id_}

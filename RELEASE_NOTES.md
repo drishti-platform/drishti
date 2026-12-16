@@ -13,6 +13,14 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i11: release notes
+
+Release date: 2026-12-15. Tag: `v2.9.11.i_11`.
+
+## Known issues
+
+- **`sum_once` / `avg_once` over a field that is not constant within its parent.** The answers are unreliable: the paths differ, and the in-memory result depends on the row order. Data where the field is constant within its parent gives correct answers. Fixed in the next release.
+
 # Drishti 2.9.11.i10b: release notes
 
 Release date: 2026-12-12. Tag: `v2.9.11.i_10b`.

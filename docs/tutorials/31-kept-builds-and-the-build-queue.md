@@ -46,7 +46,7 @@ About 25 minutes.
 
 **In the UI.** Admin → Health: the figure **engine-images** shows the kept folder with its cap and its bytes, the one build queue (running, waiting, the limit and what sets it) and one block per engine that keeps images.
 
-*(Picture pending: Admin, Health: the engine-images figure.)*
+*(screenshot filled in the heavy run: `python3 tools/docs/screenshots.py --guide keptbuilds`)*
 
 **On the command line.**
 
@@ -93,7 +93,7 @@ Open the largest book of the engine for a date that has no image yet (a page of 
 
 **In the UI.** The page says, in words, that the date is being prepared and where you are in the queue:
 
-*(Picture pending: A page waiting for a build slot.)*
+*(screenshot filled in the heavy run)*
 
 **You should see** `ENG-5025`: *preparing ... since ...: waiting for a build slot: 2nd of 3 (1 building; the limit 1 ...); ask again in a few seconds*. The engine stays up and is never marked faulted; your place is held for `hold-seconds`, so asking again
 takes it again. The figure of Step 1 shows `running` 1 and `waiting` 2. To allow more builds at once, raise `builds.max` (and check the memory fit) instead of asking faster. Prepare, event and scheduled asks wait as long as they need; only an interactive request gives up.
@@ -110,7 +110,7 @@ For an engine that keeps images this is what makes a book of 10,000 trades and 1
 
 **In the UI.** While a large build runs, open Admin → Health again: the engine's card shows `scratchBytes`, what the builds running now hold on the disk.
 
-*(Picture pending: Admin, Health: scratchBytes of a build in progress.)*
+*(screenshot filled in the heavy run)*
 
 **On the command line.**
 

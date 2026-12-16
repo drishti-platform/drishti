@@ -1,0 +1,30 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The server file of tutorial 32's pictures (docs/tutorials/32-live-tables-from-an-mcp-stream.md): SAJHA at its default address, two feeds.
+transport: streamable-http
+url: http://localhost:3002/mcp
+timeout: 30s
+headers:
+  X-API-Key: ${SAJHA_API_KEY}
+allowed-tools: [fx_quotes_stream, sajha_stream_read, sajha_stream_close]
+streams:
+  enabled: true
+  allowed-tools: [fx_quotes_stream]        # the second feed's tool is not here: that feed is off
+  max-feeds: 8
+  poll: 2s
+  linger: 60s
+  tables:
+    fx-quotes: { tool: fx_quotes_stream, arguments: { book: G10 } }
+    fx-quotes-off: { tool: fx_quotes_other, arguments: { book: G10 } }

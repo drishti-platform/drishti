@@ -122,7 +122,7 @@ sizing planner (`drishti.py admin capacity-workbook`, and **Admin → Capacity**
 
 The platform's source is in `<platform folder>\` (one folder per repository,
 [QUICKSTART_DEVELOPERS.md section 1.2](QUICKSTART_DEVELOPERS.md#12-the-code-a-bundle-or-clone_allpy)); the products install into Maven's local repository
-from their tags, in the order tools, Rachana, Lake, the API (drishti-api), Drishti AI, the platform engines, Drishti ([section 2](QUICKSTART_DEVELOPERS.md#2-build)). The three platform engine JARs of drishti-platform-engines are Java
+from their tags, in the order tools, Rachana, Lake, Drishti Math, the API (drishti-api), Drishti AI, the platform engines, Drishti ([section 2](QUICKSTART_DEVELOPERS.md#2-build)). The three platform engine JARs of drishti-platform-engines are Java
 files in `lib\engines` of the release: nothing to register or install on Windows. The linear algebra is OpenBLAS where the **server** provides it (one copy for the JVM); with no
 OpenBLAS on the machine, which is the usual case on Windows, the engines compute with Java and the results are the same. No `.exe` or DLL has to be placed for that; the engine's card (**Admin → Engines**) says `java` and why.
 Getting the release onto a Windows machine and running it: [4.2](#42-windows-from-the-release-bundle-to-a-running-server).
@@ -337,7 +337,7 @@ one have every option.
 only; every repository carries Maven as `mvnw`). The source is several repositories (and the index repository) under one folder, `<platform folder>/`
 (Windows `<platform folder>\`): download the source bundle from the index repository's release, or
 `git clone https://github.com/drishti-platform/drishti-platform.git` into that folder and run `clone_all.py --release <release>`; then
-`build_all.py --release <release>` installs the products from their tags in order (tools, Rachana, Lake, the API, Drishti AI, the platform engines) and runs the whole Drishti build and its tests (to build only the jar, `build all` below). The steps have one home,
+`build_all.py --release <release>` installs the products from their tags in order (tools, Rachana, Lake, Drishti Math, the API, Drishti AI, the platform engines) and runs the whole Drishti build and its tests (to build only the jar, `build all` below). The steps have one home,
 [QUICKSTART_DEVELOPERS.md sections 1 and 2](QUICKSTART_DEVELOPERS.md#1-get-the-code-and-set-up-the-machine); the versions that go together are in the index
 repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md). Then, in the `drishti` folder:
 
@@ -1518,7 +1518,7 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 
 | # | Check | Expected | Windows | Linux | macOS |
 |---|---|---|---|---|---|
-| 0 | The platform is built: tools, Rachana, Lake, the API (drishti-api), Drishti AI and the platform engines installed from their tags, then `build all` | `lib/drishti-server-<version>-exec.jar`, the three engine JARs in `lib/engines` and the module packages; versions as in COMPATIBILITY.md | ☐ | ☐ | ☐ |
+| 0 | The platform is built: tools, Rachana, Lake, Drishti Math, the API (drishti-api), Drishti AI and the platform engines installed from their tags, then `build all` | `lib/drishti-server-<version>-exec.jar`, the three engine JARs in `lib/engines` and the module packages; versions as in COMPATIBILITY.md | ☐ | ☐ | ☐ |
 | 1 | `java -version`, Python 3.13, `doctor` | Java 21; `doctor: all clear` | ☐ | ☐ | ☐ |
 | 2 | Windows only: nothing installed but Java and Python | no `.exe` copied; every command is `py -3.13 tools\drishti.py …`; the lake written by `--engine java` | ☐ | — | — |
 | 2a | The settings file; an older install moved aside | `lake check` under your data folder; nothing left of 4.1's list | ☐ | ☐ | ☐ |

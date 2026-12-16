@@ -141,7 +141,7 @@ chromium`); `md_to_pdf.py --check` and the other file checks of section 5 need n
 ## 2. Build
 
 The products install into `$DRISHTI_LOCAL_MAVEN_REPO` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
-`drishti.lake.version`, `drishti.api.version`, `drishti.ai.version`), in this order: **tools, Rachana, Lake, the API (drishti-api), Drishti AI, the platform engines, then Drishti** (each builds on
+`drishti.lake.version`, `drishti.math.version`, `drishti.api.version`, `drishti.ai.version`), in this order: **tools, Rachana, Lake, Drishti Math, the API (drishti-api), Drishti AI, the platform engines, then Drishti** (each builds on
 the one before). **Drishti Engines** is built from its own tag the same way (`cd <platform folder>/drishti-platform-engines/java && ./mvnw -q clean package -DskipTests`); its three engine JARs are
 files, never a Maven dependency of Drishti, and the Drishti build copies them from `<platform folder>/drishti-platform-engines` into `lib/engines` (below): **build it before Drishti**, or the
 Drishti build stops and says where it looked (`-Ddrishti.engines.home=<folder>` names another checkout, `-Ddrishti.install.skip=true` leaves `lib/engines` alone). The index repository does the Maven part:
@@ -152,7 +152,7 @@ python3 build_all.py --release <release> [--skip-tests] [--repo-local]       # W
 ```
 
 `build_all.py` checks that each repository is at the release's tag (it stops and says so if not: `clone_all.py --release <release>` puts them there), then runs
-`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-api/java`, `drishti-ai/java` and `drishti-platform-engines/java` in the order
+`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-math/java`, `drishti-api/java`, `drishti-ai/java` and `drishti-platform-engines/java` in the order
 `platform.yaml` lists (their tests included unless `--skip-tests`), and then `mvnw -B clean verify` in `drishti`: the whole Drishti suite, not `build all`. It repeats what is already built (nothing is skipped), builds neither the
 Elements bundles (Drishti vendors them, [THIN_CONSOLE_DESIGN.md](architecture/THIN_CONSOLE_DESIGN.md)) nor the Lake wheel, and does not start Drishti.
 `--repo-local` installs into `<parent>/.m2-drishti` instead of `$DRISHTI_LOCAL_MAVEN_REPO`; `--dry-run` prints the commands. For the Drishti jar and modules alone, with the products already

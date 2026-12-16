@@ -64,6 +64,7 @@ folder with its own `tools/app.py`; none is part of this repository.
 - **Frames** ([Drishti Math](https://github.com/drishti-platform/drishti-math)): a table entry's `steps:` in a Sutra is run as one plan over the tables the person may read, on the Java engine or on Polars (`compute.frames.engine`), also on files larger than memory; the answer is the same on both ([developer guide](docs/guides/DEVELOPER_GUIDE.md#table-steps-over-the-data-protocol)).
 - **Kept engine builds**: an engine's kept image is built from rows that stream to disk (a build holds a small fraction of the heap it needed) and builds queue for a slot, so a second open waits and says so instead of failing ([operations guide](docs/guides/OPERATIONS_GUIDE.md), [benchmark](docs/admin/BENCHMARK.md#88-engine-streamed-build)).
 - **Live feeds from MCP tools**: a live table can follow a SAJHA streaming tool, through the same gateway, policy and audit as every MCP call; off is a state a page shows as one chip, never an error ([admin guide](docs/guides/ADMIN_GUIDE.md)).
+- **Data out**: Arrow Flight serves tables and answers to any Arrow client, TLS always on, off as shipped (`config/engines/flight.yaml`; [integration guide](docs/guides/INTEGRATION_GUIDE.md)).
 
 It is built from four parts:
 

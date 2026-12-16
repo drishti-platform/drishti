@@ -102,7 +102,7 @@ Installing git is itself a program to place: on the QA machine use the bundle.
 
 ## 4. Build the products and the server
 
-One command builds, in order, tools, Rachana, Lake, the API, Drishti AI, the platform engines and then Drishti itself (the server jar into `drishti\lib`, the stock modules into
+One command builds, in order, tools, Rachana, Lake, Drishti Math, the API, Drishti AI, the platform engines and then Drishti itself (the server jar into `drishti\lib`, the stock modules into
 `drishti\modules`). Each repository carries Maven as `mvnw.cmd`, which fetches Maven's own ZIP once (no installer). It takes 30 to 60 minutes the first time.
 
 ```powershell

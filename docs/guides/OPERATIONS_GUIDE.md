@@ -125,7 +125,7 @@ the repository has its own (`./mvnw`, Maven 3.9.12).
 
 ### 2.2 Download and build the server
 
-Drishti builds on the products (tools, Rachana, Lake and the engine API) and copies the engine JARs of Drishti Engines into `lib/engines`, so a clone of `drishti` alone is not enough. Get the whole platform (the source zip, or
+Drishti builds on the products (tools, Rachana, Lake, Drishti Math, the API and Drishti AI) and copies the engine JARs of Drishti Engines into `lib/engines`, so a clone of `drishti` alone is not enough. Get the whole platform (the source zip, or
 `clone_all.py --release <release>`) and build it as [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) sections 1 and 2 say (the one home). Then, in the platform folder
 and in the `drishti` folder:
 

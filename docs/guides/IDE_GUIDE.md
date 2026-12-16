@@ -724,9 +724,9 @@ side by side under one folder:
 
 Open each repository root as its own project (**File, Open**): in IntelliJ link the repository's `java/pom.xml` in the Maven tool window (Drishti:
 the root `pom.xml`); in PyCharm the Python part (`python/` in Rachana and Lake, `drishti-console/` and `tools/` in Drishti) is marked as sources.
-Each project shows its own launchers in its own run-configuration folder (**Tools**, **Rachana**, **Lake**, **Engine**, **Engines**, **Elements**, **Drishti**), with the verbs
+Each project shows its own launchers in its own run-configuration folder (**Tools**, **Rachana**, **Lake**, **Engine** (the launchers of `drishti-api`), **Engines** (`drishti-platform-engines`), **Elements**, **Drishti**; `drishti-math` has no launchers: open its `java/pom.xml` and use the Maven tool window), with the verbs
 of the standard: `build all` and `test` everywhere, `install release (tag only)` where a repository publishes jars, `run ...` for programs.
-The install order is **tools, Rachana, Lake, Engine, Engines, then Drishti** (Drishti reads the engine JARs of Engines as files, section 9.6), from release tags only; run each `install release (tag only)` launcher on a checkout of the
+The install order is **tools, Rachana, Lake, Math, the API, Drishti AI, the platform engines, then Drishti** (Drishti reads the engine JARs of the platform engines as files, section 9.6), from release tags only; run each `install release (tag only)` launcher on a checkout of the
 tag, never on a branch ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build) does it in one command).
 
 ### 9.2 All repositories in one IntelliJ window
@@ -734,7 +734,7 @@ tag, never on a branch ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVEL
 To search, navigate and refactor across repositories, open Drishti and attach the others as modules of the same window:
 
 1. **File, Open** the `drishti/` folder, then **File, Project Structure, Modules, +, Import Module**: choose `drishti-tools/java/pom.xml`, then
-   `drishti-rachana/java/pom.xml`, `drishti-lake/java/pom.xml`, `drishti-api/java/pom.xml`, and `drishti-platform-engines/java/pom.xml`, each as a **Maven** project (or, in the Maven tool window, **+** and choose the pom).
+   `drishti-rachana/java/pom.xml`, `drishti-lake/java/pom.xml`, `drishti-math/java/pom.xml`, `drishti-api/java/pom.xml`, `drishti-ai/java/pom.xml` and `drishti-platform-engines/java/pom.xml`, each as a **Maven** project (or, in the Maven tool window, **+** and choose the pom).
    The engine's modules (`engine-api`, `engine-host`, `engine-tck`, ...) then appear beside Drishti's own, and a search or a rename reaches all of them.
    Elements, which has no Java, is attached with **Import Module, Create module from existing sources** on its `js/` folder.
 2. Set the one project SDK to JDK 21 (section 1.2) and **Maven, Runner, JRE: Use Project JDK**.
@@ -796,7 +796,7 @@ then run the tasks **Drishti: build demo lakes**, **Drishti: run server (demo)**
 | **JDK 21** | Linux `/usr/lib/jvm/java-21-openjdk-amd64`, macOS `/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home`, Windows `C:\jdk-21` |
 | **Python 3.13** with the libraries | your two pip commands from the wheel pack in `$DRISHTI_WHEELS` (section 2.2: `requirements.txt`, then `config/compute/locks/python.lock`, in `drishti-console`), then `tools/drishti.py setup` checks ([QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment)) |
 | **VS Code** with the extensions the workspace recommends | Extension Pack for Java (`vscjava.vscode-java-pack`), Python (`ms-python.python`, `ms-python.debugpy`, `ms-python.vscode-pylance`), YAML (`redhat.vscode-yaml`); VS Code offers them when the workspace opens |
-| The platform's other repositories, built and installed | tools, Rachana, Lake and the Engine API from their tags into `$DRISHTI_LOCAL_MAVEN_REPO`, in that order, then the platform engines (their JARs go to `lib/engines`, section 9.6) (`build_all.py --release <name>` does it) ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build)); their versions: the index repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) |
+| The platform's other repositories, built and installed | tools, Rachana, Lake, Math, the API and Drishti AI from their tags into `$DRISHTI_LOCAL_MAVEN_REPO`, in that order, then the platform engines (their JARs go to `lib/engines`, section 9.6) (`build_all.py --release <name>` does it) ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build)); their versions: the index repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) |
 
 ### 10.2 Open a repository
 

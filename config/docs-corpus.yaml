@@ -365,6 +365,8 @@ files:
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-app.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-chart-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-chart-kinds.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-chart-map-zoom.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-chart-map.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-chart-maps.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-chart-panels.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-chart-report.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -399,6 +401,7 @@ files:
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-grid-view.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-grid-window.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-grid-words.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-grid-xlsx.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-icons.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-inputs-approval.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.1.0/docs/api/drishti-inputs-code.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}

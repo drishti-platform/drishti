@@ -200,7 +200,7 @@ def test_the_catalogue_shows_only_what_the_audience_allows_and_searches_filters_
     cat.click('[data-cat-tab="reports"]')
     expect(cat.locator('[data-cat-panel]')).to_have_attribute("data-cat-shown", "reports")
     cat.select_option('[name="sort"]', "title")
-    expect(cat.locator(".bi-card h3")).to_have_text(["Desk P&L", "Liquidity daily", "Risk ladder"])   # by title (the exposure board is under Boards)
+    expect(cat.locator(".bi-card h3")).to_have_text(["Desk P&L", "Liquidity daily", "Region economics", "Risk ladder", "World economics"])   # by title (the exposure board is under Boards; the region and world economics reports are shipped by external_data, A1 S5)
     cat.fill("input[data-search]", "zzzz-nothing")
     expect(cat.locator("[data-empty]")).to_be_visible()
     # sue is a steward outside the workspace: she sees only what its audience names her in

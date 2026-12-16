@@ -53,7 +53,7 @@ def test_the_workspace_has_three_tabs_and_the_runs_panel(bi):
     for name in ("state", "source", "who", "since", "q"):
         assert f'name="{name}"' in r.text, name
     scripts = re.findall(r"/static/js/drishti_([a-z-]+)\.js", r.text)
-    assert scripts.index("bi-lib") < scripts.index("bi-runs") < scripts.index("bi-runs-tab")
+    assert scripts.index("rupaka-lib") < scripts.index("rupaka-runs") < scripts.index("rupaka-runs-tab")
     assert "drishti_rupaka-runs.css" in r.text
 
 
@@ -255,7 +255,7 @@ def test_the_query_panel_asks_sql_with_the_inline_wait_when_runs_are_on_the_page
     assert "B.ask('/sql', body, 2)" in text and "B.runs.settle(" in text
     page = RA.template("rupaka/design.html").read_text(encoding="utf-8")
     scripts = re.findall(r"/static/js/drishti_([a-z-]+)\.js", page)
-    assert scripts.index("bi-lib") < scripts.index("bi-runs") < scripts.index("bi-query-panel") and "drishti_rupaka-runs.css" in page
+    assert scripts.index("rupaka-lib") < scripts.index("rupaka-runs") < scripts.index("rupaka-query-panel") and "drishti_rupaka-runs.css" in page
 
 
 pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)

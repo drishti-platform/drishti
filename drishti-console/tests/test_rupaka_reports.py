@@ -56,7 +56,7 @@ def test_the_designer_start_and_one_draft_and_the_model_view_are_real_pages():
     for hook in ("data-undo", "data-redo", "data-check", "data-save", "data-preview"):
         assert "'" + hook + "': ''" in studio, hook
     scripts = re.findall(r"/static/js/drishti_([a-z-]+)\.js", d.text)
-    assert scripts.index("bi-design") < scripts.index("bi-design-canvas") < scripts.index("bi-design-panes") and "cm-yaml" not in scripts
+    assert scripts.index("rupaka-design") < scripts.index("rupaka-design-canvas") < scripts.index("rupaka-design-panes") and "cm-yaml" not in scripts
     assert "/static/vendor/drishti-elements/4.1.0/elements/drishti-designer/drishti_designer.js" in d.text           # the canvas, the undo history and the YAML editor are the designer kit's
 
 

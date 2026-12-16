@@ -94,7 +94,7 @@ def test_every_module_range_follows_the_one_version():
     for f in files:
         m = re.search(r"^elements:\s*['\"]?([^'\"\n#]+?)['\"]?\s*(?:#.*)?$", f.read_text(encoding="utf-8"), re.M)
         if not m or m.group(1) != want:
-            bad.append(f"{f.relative_to(ROOT)}: {m.group(1) if m else 'no elements range'}")
+            bad.append(f"{f.relative_to(ROOT) if f.is_relative_to(ROOT) else f}: {m.group(1) if m else 'no elements range'}")
     assert not bad, f"module.yaml elements range must be {want!r}:\n" + "\n".join(bad)
 
 

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Pictures of tutorial 31, Kept builds and the build queue (docs/tutorials/31-kept-builds-and-the-build-queue.md), written to docs/tutorials/img/kept-builds/.
-They need a scratch server with an engine that keeps images (the market-risk engine of Drishti Risk, installed in lib/engines). The build queue is held at one
+They need a scratch server with an engine that keeps images (an installed engine, in lib/engines). The build queue is held at one
 slot (below), and DRISHTI_SHOTS_KEPT_PAGE names the console page that opens a book on a business date nobody has opened yet (a path such as /v/...); the second and
 third pictures need it:
 

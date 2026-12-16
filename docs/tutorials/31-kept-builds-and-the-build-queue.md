@@ -29,7 +29,7 @@ About 25 minutes.
 ## Before you start
 
 - The server running ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)), signed in as an administrator; a token with administrator rights for the command line (`DRISHTI_TOKEN`).
-- An engine that keeps images. The framework hosts the engines; the one that keeps a book of scenario rows is the **market-risk** engine of Drishti Risk (its first open of a large book is the build this tutorial watches). Without such an engine, Steps 1 to 3 still show the
+- An installed engine that keeps images (its first open of a large book is the build this tutorial watches). Without such an engine, Steps 1 to 3 still show the
   queue and the folder, empty, and Steps 4 to 6 say what you would see.
 - Nothing else to install. The kept folder is a cache: safe to delete whole while the server is stopped (it is built again).
 
@@ -89,7 +89,7 @@ The queue is first in, first out; a head that cannot start is passed once, never
 
 ## Step 3 · The first open of a large book waits for a slot
 
-Open the largest book of the engine for a date that has no image yet (in Drishti Risk, a VaR page on a business date nobody has opened). While another build holds the only slot, a second open waits.
+Open the largest book of the engine for a date that has no image yet (a page of the engine on a business date nobody has opened). While another build holds the only slot, a second open waits.
 
 **In the UI.** The page says, in words, that the date is being prepared and where you are in the queue:
 
@@ -106,7 +106,7 @@ An engine that must hold a book's rows before it knows their final order asks th
 place through the host's mapper. The engine's heap holds a build's per-row bookkeeping and never the rows times their values; the image is the **same bytes** as one built from rows on the heap. The scratch file ends, and is deleted, when the builder
 returns, sealed or failed; after a hard kill the start scan removes the `.part` files by their age.
 
-For Drishti Risk's market-risk engine this is what makes a book of 10,000 trades and 17,000 scenarios (1.36 GB of rows) build in a JVM of `-Xmx128m`: it reserves 16 MB plus 1,536 bytes a position instead of the rows times their values.
+For an engine that keeps images this is what makes a book of 10,000 trades and 17,000 scenarios (1.36 GB of rows) build in a JVM of `-Xmx128m`: it reserves 16 MB plus 1,536 bytes a position instead of the rows times their values.
 
 **In the UI.** While a large build runs, open Admin → Health again: the engine's card shows `scratchBytes`, what the builds running now hold on the disk.
 
@@ -115,7 +115,7 @@ For Drishti Risk's market-risk engine this is what makes a book of 10,000 trades
 **On the command line.**
 
 ```bash
-ls -la <data folder>/cache/engine-images/market-risk/*/        # the .kept image, and while a build runs its .rows.part scratch beside it
+ls -la <data folder>/cache/engine-images/<engine id>/*/        # the .kept image, and while a build runs its .rows.part scratch beside it
 ```
 
 **You should see** the `.rows.part` file grow while the build runs and be gone when it ends, `scratchBytes` back at 0, and the image's bytes in `keptBytes`. The meter is `drishti.engines.kept.scratch.bytes{engine}`.
@@ -137,7 +137,7 @@ An ask of an engine's file can prepare the n newest dates its inputs hold, oldes
 ```yaml
 drishti:
   engines:
-    market-risk:                # the engine's file in config/engines/ (the file of your engine)
+    <engine id>:                # the engine's file in config/engines/ (the file of your engine)
       asks:
         prewarm: { prepare: true, as: system, snapshot: { date: recent-3 }, outputs: [ var-by-node ] }   # name your engine's outputs
       triggers:

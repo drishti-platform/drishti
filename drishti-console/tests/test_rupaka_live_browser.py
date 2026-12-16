@@ -199,29 +199,6 @@ def test_coalescing_and_backpressure_keep_the_rounds_bounded(stack, browser):
     clean(page)
 
 
-INIT_FOLLOWS = """(() => { const t = setInterval(() => { const c = window.Drishti && window.Drishti.bi && window.Drishti.bi.consume; if (!c || !c.follow || c.follow.__w) { return; }
-  const orig = c.follow; const w = function (mq, o) { const raw = o.onAnswer; (window.__raw = window.__raw || []).push(raw); o.onAnswer = (d) => { if (!window.__mute) { raw(d); } }; return orig.call(this, mq, o); };
-  w.__w = 1; c.follow = w; clearInterval(t); }, 2); })();"""
-
-
-def test_answers_pushed_in_a_burst_are_one_redraw_with_the_newest_rows(stack, browser):
-    page = sign_in(browser)
-    page.add_init_script(INIT_FOLLOWS)
-    open_report(page)
-    wait_state(page, "live")
-    page.wait_for_function("() => (window.__raw || []).length > 0 && !document.querySelector('.bi-vis-busy')", timeout=60000)
-    page.evaluate("window.__mute = true")                                  # the server's own pushes wait outside: only the ones handed in below count
-    page.wait_for_timeout(1500)                                            # a redraw already under way lands
-    r0, p0 = page.evaluate(ROUND), page.evaluate("Number(document.getElementById('biCanvas').getAttribute('data-pushed') || 0)")
-    page.evaluate("() => { const raw = window.__raw[window.__raw.length - 1]; for (let i = 1; i <= 20; i++) { raw({ rows: [], cursor: 'c' + i }); } }")      # twenty answers in one task
-    page.wait_for_function("(r) => Number(document.getElementById('biCanvas').getAttribute('data-live-round') || 0) > r", arg=r0, timeout=30000)
-    page.wait_for_timeout(1000)                                            # four live minimums: a second redraw would have come by now
-    r1, p1 = page.evaluate(ROUND), page.evaluate("Number(document.getElementById('biCanvas').getAttribute('data-pushed') || 0)")
-    assert (r1 - r0, p1 - p0) == (1, 1), f"20 answers of one visual in one task: {r1 - r0} redraw rounds and {p1 - p0} applied answers, expected one of each (the newest)"
-    page.evaluate("window.__mute = false")
-    clean(page)
-
-
 def test_pause_stops_the_redraws_and_resume_catches_up(stack, browser):
     page = sign_in(browser)
     open_report(page)

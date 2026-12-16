@@ -18,7 +18,7 @@ This guide needs its own scratch server: the teaching plugin (examples/connector
 a connector over its sample folder, and two connectors pointed at ports nothing listens on, so Admin -> Health shows UP and DOWN
 (reconnecting) side by side. start_servers() below replaces the shared one for this guide.
 
-    ./mvnw -o -q package -DskipTests -pl :connector -am
+    ./mvnw -o -q package -DskipTests -pl :drishti-example-dayfolder -am
     python3 tools/docs/screenshots.py --guide connectors [--only provenance]
     (DRISHTI_SHOTS_SERVER_PORT / DRISHTI_SHOTS_CONSOLE_PORT move it off :18997 / :17997 when another run holds them;
      DRISHTI_SHOTS_SERVER_JAR names a built server jar)"""
@@ -67,7 +67,7 @@ def start_servers(work: Path) -> list:
         sys.exit("build the server first (./mvnw -o package -DskipTests -pl :drishti-app -am) or pass --server-jar")
     plugin = sorted((EXAMPLE / "target").glob("drishti-example-dayfolder-*.jar"))
     if not plugin:
-        sys.exit("build the teaching plugin first: ./mvnw -o -q package -DskipTests -pl :connector -am")
+        sys.exit("build the teaching plugin first: ./mvnw -o -q package -DskipTests -pl :drishti-example-dayfolder -am")
     (work / "plugins-extra").mkdir()
     shutil.copy(plugin[-1], work / "plugins-extra")
     shutil.copytree(EXAMPLE / "sample", work / "sample")

@@ -22,10 +22,11 @@ preview of the Build page (step 5), and the control that runs a pack's package c
 from __future__ import annotations
 
 from _tut import ADMIN, OUT, SERVER_ENV as TUTORIAL_ENV, go, login  # noqa: F401
-from shotlib import Ctx, register
+from shotlib import ROOT, Ctx, register
 
 shot = register("pyfunctions", OUT / "python-functions")
-SERVER_ENV = {**TUTORIAL_ENV, "DRISHTI_COMPUTE_ENABLED": "true", "DRISHTI_PACKS": "core,market_data,world-economy,news-and-markets,compute-demo"}
+SERVER_ENV = {**TUTORIAL_ENV, "DRISHTI_COMPUTE_ENABLED": "true", "DRISHTI_PACKS": "core,market_data,world-economy,news-and-markets,compute-demo",
+              "DRISHTI_PACKS_EXTRA_DIRS": str(ROOT / "examples" / "packs")}     # the sample pack is not in the images (BUILD_GUIDE: Example packs)
 # the panel of step 5: three records of PNL summed by the function of the compute-demo pack
 SUTRA = """rachana: 1.6
 sutra: call-panel

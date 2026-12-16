@@ -46,9 +46,10 @@ The compute-demo pack is **synthetic** (a seeded random walk): nothing in it is 
 
 ## Step 1 · Switch on the compute workers and the sample pack
 
-**On the server.** Start it with the pack added and compute on (both are off as shipped):
+**On the server.** Start it from the repository folder with the pack added and compute on (both are off as shipped; the sample pack is not in the images, so `DRISHTI_PACKS_EXTRA_DIRS` names the folder that holds it):
 
 ```bash
+DRISHTI_PACKS_EXTRA_DIRS=examples/packs \
 DRISHTI_PACKS=core,market_data,world-economy,news-and-markets,compute-demo \
 DRISHTI_COMPUTE_ENABLED=true DRISHTI_PYTHON=$(command -v python3) \
   java -jar lib/drishti-server-*-exec.jar

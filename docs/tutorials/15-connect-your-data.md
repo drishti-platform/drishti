@@ -257,7 +257,7 @@ The page then shows the effective proxy, masked, and where it came from; **Test 
 **In the UI**, Admin → Connectors without a filter. **From the command line:**
 
 ```bash
-python3 tools/drishti.py connector list --origin admin
+python3 tools/drishti.py connector list          # --origin takes file, pack or application; the connectors saved in Admin show the origin admin
 ```
 
 You should see the number of connectors and, for each, its name, origin, plugin, kinds, state, the pack that uses it and its problems: the stores of the packs over the demo lakes (`market-store`, `macro-store`, `civic-store`, `centralbank-store` and the others), the feeds that are off until you switch them on, `desk-quotes` running and, if you

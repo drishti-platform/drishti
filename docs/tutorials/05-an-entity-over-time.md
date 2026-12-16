@@ -202,13 +202,13 @@ The full schema is in [DATA_ARCHITECTURE.md › History queries: an entity over 
 you check any pack (an unknown key is a warning, a bad value the error `DRS-2061`):
 
 ```bash
-python3 tools/drishti.py sutra lint modules/market_data/packs/market_data --strict
+python3 tools/drishti.py sutra lint modules/market_data/packs/market_data
 ```
 
 In the UI, a pack with a bad block shows its problem on Admin → Packs (and Health marks the pack DEGRADED) as soon as it is loaded: at the
 server's start and after a reload.
 
-**You should see:** `sutra lint` clean for a correct block; a misspelt key (`colums:`) as a warning naming it, and `headline: PRICE2`
+**You should see:** the line `ok .../pack.yaml (history:)` for a correct block (the pack's Sutras also print `DRS-2047` warnings for shown fields that have no glossary entry; `--strict` turns every warning into a failure, so add it only to a pack whose Sutras are free of them); a misspelt key (`colums:`) as a warning naming it, and `headline: PRICE2`
 (not one of `chart`) as `DRS-2061`.
 
 ## Step 7 · Export, and a link that shows the same rows

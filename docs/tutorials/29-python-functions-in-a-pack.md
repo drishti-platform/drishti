@@ -48,9 +48,10 @@ The compute-demo pack is **synthetic**: nothing in it is market data.
 
 ## Step 1 · Switch on the compute workers and the sample pack
 
-**On the server.** Start it with the pack added and compute on (both are off as shipped):
+**On the server.** Start it from the repository folder with the pack added and compute on (both are off as shipped; the sample pack is not in the images, so `DRISHTI_PACKS_EXTRA_DIRS` names the folder that holds it):
 
 ```bash
+DRISHTI_PACKS_EXTRA_DIRS=examples/packs \
 DRISHTI_PACKS=core,market_data,world-economy,news-and-markets,compute-demo \
 DRISHTI_COMPUTE_ENABLED=true DRISHTI_PYTHON=$(command -v python3) \
   java -jar lib/drishti-server-*-exec.jar
@@ -166,10 +167,9 @@ the answer is a list of records (at most 50,000), here one record:
 ```
 
 **In the UI.** Put the panel in a Sutra of a pack of yours ([tutorial 19](19-build-a-pack-and-a-screen.md) makes one; Customize of [tutorial 24](24-customize-a-live-page.md) is the designer), save it and open a page that
-uses it. The expression is checked by the same language as every other:
+uses it. The expression is checked by the same language as every other when the Sutra is linted, previewed or saved (`bi expr validate` checks the expression language only and does not know `call`, which the host adds with the function catalogue):
 
 ```bash
-python3 tools/drishti.py bi expr validate "call('compute-demo/path-sum@1', {values: [{PNL: 100}, {PNL: -250}, {PNL: 75}]})"
 python3 tools/drishti.py sutra lint <your pack folder>
 ```
 
@@ -211,7 +211,7 @@ Two rules run on every Python function, per reference and per node, in memory:
 **On the command line** (administrators; both are audited with the reason):
 
 ```bash
-python3 tools/drishti.py compute functions clear compute-demo/path-sum@1 --reason "tutorial 29"
+python3 tools/drishti.py compute functions clear compute-demo/path-sum@1 --reason "tutorial 29"    # on a function that is on it answers: not switched off (DRS-9206)
 python3 tools/drishti.py compute functions check compute-demo --reason "tutorial 29"
 ```
 

@@ -77,7 +77,7 @@ def test_why_opens_its_card_and_asks_the_one_explain(stack, page):
     drawer = _explained(page)
     assert drawer.get_attribute("data-tab") == "why"
     assert "Rates minus FX is 30" in drawer.text_content()
-    sent = [b for k, b in stack[1].asked if k == "explain"][-1]
+    sent = [b for k, b in stack[1].asked if k == "explain" and b.get("part") == "why"][-1]
     assert sent["kind"] == "pivot" and sent["measure"] == "cell" and sent["part"] == "why" and sent["view"]["source"] == "trade"
     # Open as a page: the view sent in the body rides along, and the page asks the server with it (all four parts)
     href = drawer.locator("[data-dx-page]").get_attribute("href")
@@ -145,7 +145,7 @@ def test_why_splits_by_any_field_of_the_source(stack, page):
     page.select_option("[data-pf-by]", "PRODUCT")
     page.click("[data-pf-explain]")
     _explained(page)
-    sent = [b for k, b in stack[1].asked if k == "explain"][-1]
+    sent = [b for k, b in stack[1].asked if k == "explain" and b.get("part") == "why"][-1]
     assert sent["by"] == "PRODUCT"
     assert not page.errors, page.errors
 
@@ -168,3 +168,40 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def _explain_tabs(page, stack, workbook, snapshot=False):
+    """Open the Explain drawer on Why it moved and say which tabs it shows."""
+    stack[1].workbook = workbook
+    page.evaluate("() => { const s = window.Drishti.snapshots; s.items.length = 0; }")
+    if snapshot:
+        page.evaluate("() => window.Drishti.snapshots.items.push({id: 's1', title: 'a chart', note: 'kept', at: 'now'})")
+    page.click("[data-pf-open='explain']")
+    _card(page, "explain").wait_for(state="visible")
+    page.click("[data-pf-explain]")
+    drawer = _explained(page)
+    page.wait_for_timeout(300)                                          # the workbook part is asked beside the first one
+    return drawer, drawer.locator("[data-dx-tab='workbook']").is_visible()
+
+
+def test_the_workbook_tab_shows_with_items_and_hides_when_empty(stack, page):
+    try:
+        assert _explain_tabs(page, stack, True)[1], "workbook items: the tab is shown"
+        page.reload(wait_until="load")
+        page.wait_for_selector("[data-pv-grid] .dg-cell[data-cell]")
+        drawer, shown = _explain_tabs(page, stack, False)
+        assert not shown, "no workbook items and no snapshots: the tab is hidden"
+        assert drawer.locator("[data-dx-tab='formula']").is_visible()
+        page.reload(wait_until="load")
+        page.wait_for_selector("[data-pv-grid] .dg-cell[data-cell]")
+        assert _explain_tabs(page, stack, False, snapshot=True)[1], "a kept chart snapshot keeps the tab"
+    finally:
+        stack[1].workbook = True
+
+
+def test_a_click_on_the_toolbars_export_xlsx_action_downloads_the_workbook(page):
+    """The phone sheet's Export row (drishti_phone.js) clicks this action in the grid's own toolbar path: the real grid exports its workbook."""
+    with page.expect_download() as d:
+        page.evaluate("""() => { const bar = document.querySelector('[data-pv-grid] .dg-toolbar');
+          const b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.setAttribute('data-act', 'export-xlsx'); bar.appendChild(b); b.click(); b.remove(); }""")
+    assert d.value.suggested_filename.endswith(".xlsx")

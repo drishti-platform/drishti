@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## 2.9.11.i12 (unreleased)
+
+- Phone: every grid drawn without its toolbar has an Export to Excel row under More on this page (the grid's own export action). The Explain drawer hides an empty Workbook tab (kept when a chart snapshot exists). A guard test checks that every Explain and workbook link answers.
+
 ## 2.9.11.i11.2 (2026-12-16; tag `v2.9.11.i_11.2`)
 
 - **A Sutra named on a page shows its text first.** The Sutra links of *How this view was built* and *About this page* open a read-only page, `/sutra/view?sutra=name@version[&kind=&id=]` (YAML colouring, line numbers, Copy, the record linked back, Back; an unknown or forbidden Sutra is the normal problem page), for anyone signed in, also where Build is off. Its *Open in the designer* button, shown only where design is on, goes to the existing `/studio?sutra=` flow. The renderer's `drishti_about.js` and `drishti_screen.js` point there (`integrity.json` regenerated); `sutraHref` no longer needs `designOn`.

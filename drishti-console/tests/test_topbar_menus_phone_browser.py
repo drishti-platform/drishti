@@ -136,6 +136,10 @@ def test_phone_command_button_runs_a_command_and_the_desktop_line_still_does(bro
         page.touchscreen.tap(380, 800)                                    # the scrim
         assert page.locator("#tbpCmd").is_hidden()
         btn.tap()
+        page.locator("#cmdInput").fill("TRD")                             # Tab completes a suggestion; the sheet's Tab ring must not also move the focus
+        page.wait_for_selector("#cmdList li", state="visible", timeout=5000)
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.id") == "cmdInput"
         page.locator("#cmdInput").fill(f"TRD {TRADE}")
         page.keyboard.press("Enter")
         page.wait_for_url(lambda u: "/go" not in u and TRADE in u, timeout=15000)

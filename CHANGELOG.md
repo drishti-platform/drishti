@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i11.1 (unreleased)
+## 2.9.11.i11.1 (2026-12-16; tag `v2.9.11.i_11.1`)
 
 - Phone: a `>` command button in the phone top bar opens a sheet with the one command line (`TRD 1000015` and the rest), which the bar hid below 640 px.
 

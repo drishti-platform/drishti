@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 
-/* The phone top bar (phone widths only): one 52 px row, and two sheets for navigation and for as-of / theme / search / account. Wide screens keep the
+/* The phone top bar (phone widths only): one 52 px row, and three sheets for navigation and for as-of / theme / search / account. Wide screens keep the
    desktop bar; this row and its sheets are never drawn there. Every colour is a theme token. */
 .tbar-phone, .tbp-sheet, .tbp-scrim { display: none; }
 @media (max-width: 640px) {

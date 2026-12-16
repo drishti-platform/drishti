@@ -56,7 +56,7 @@
   window.Drishti.keys.register({ id: 'phone.bar.close', keys: ['Escape'], scope: 'dialog', area: 'phone-bar', description: 'Close the menu sheet', typing: true,
     open: function () { return !!open; }, run: function () { close(); return false; } });
   function ring(e) {
-    if (!open || e.key !== 'Tab') { return; }
+    if (!open || e.key !== 'Tab' || e.defaultPrevented) { return; }
     var f = [].slice.call(open.querySelectorAll(FOCUS)).filter(function (x) { return x.getClientRects().length; }).concat([opener]);   // the sheet's controls, then its button: one ring
     var i = f.indexOf(document.activeElement);
     e.preventDefault();

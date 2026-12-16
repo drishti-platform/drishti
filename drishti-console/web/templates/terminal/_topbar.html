@@ -28,7 +28,7 @@
 {% set TIPS = {} %}
 
 <header class="tbar" role="banner">
-{# The phone bar (phone widths only, drishti_phone-bar.css): one 52 px row (menu, the page and its as-of line, Live, more); navigation and as-of / theme / search / account drop down as two sheets (static/js/drishti_phone-bar.js). The desktop bar below is unchanged. #}
+{# The phone bar (phone widths only, drishti_phone-bar.css): one 52 px row (menu, the page and its as-of line, Live, more); navigation and as-of / theme / search / account drop down as three sheets (static/js/drishti_phone-bar.js). The desktop bar below is unchanged. #}
 {% set bd0 = SH.business_date %}{% set live0 = bd0.asof == 'live' %}
 {% set here = namespace(menu='', item='') %}{% for m in MENU %}{% for col in m.columns %}{% for it in col['items'] %}{% if it.active and not here.item %}{% set here.menu = m.label %}{% set here.item = it.label %}{% endif %}{% endfor %}{% endfor %}{% endfor %}
 <div class="tbar-phone" data-phone-bar>

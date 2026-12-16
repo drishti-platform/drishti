@@ -15,6 +15,13 @@
 -->
 # Changelog
 
+## Unreleased (i12)
+
+- **Fragment libraries by module (A13).** A module manifest names the Rachana libraries it brings (`libraries: [finance@1, ...]`); the framework resolves what the installed
+  modules name (`ModuleLibraryNames`, one writer in `RachanaConfiguration`, re-resolved when a module is installed or removed) and `GenUiVisibility` decides per person who sees and
+  who is listed a library's fragments (`seesLibrary`, `listsLibrary`): the library listing, the fragment fetch, the UI kit listing and the GenUI catalogue apply it. A framework
+  library, or one from a site folder that no module names, stays everyone's. `LibraryOffer` is the facade for Rūpaka.
+
 ## 2.9.11.i11 (2026-12-15; tag `v2.9.11.i_11`)
 
 - **The frame engines compared (M10 F4).** `FrameEnginesBench` (drishti-compute, tag `load`; `FrameBenchData` holds its data and queries) runs six frame plans over 100,000, 1,000,000 and 10,000,000 trades on the Java engine, Polars through the `frames` pool, Polars in one process (`tools/bench/frames_inproc.py`, the collect alone) and DuckDB, checks every answer equal to a relative 1e-9, and writes one JSON line per run. DuckDB's JDBC driver is a test dependency of drishti-compute. `docs/admin/BENCHMARK.md` section 8.10 holds the table of medians, the memory figures and the command; the R2 verdict is in drishti-math's FRAMES.md.

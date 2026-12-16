@@ -17,12 +17,12 @@
      1. the tool icons move, lowest data-tbar-prio first, into the More menu (a real dropdown button: focusable, Enter/Space/arrows open it; the moved
         elements are the real ones, so their menus and counts keep working);
      2. only when all that can move has moved and the bar still overflows, the brand shows its short name (ui.product_short) beside the logo.
-   The person's own menu, never moved, and the phone bar (its own row) are left alone. Fitting is measured, not guessed from a width. */
+   The tools come back in front of the person's menu, in the template's order (restored by `insertBefore` the menu, never appended after it). The person's own menu, never moved, and the phone bar (its own row) are left alone. Fitting is measured, not guessed from a width. */
 (function (g) {
   'use strict';
   var doc = g.document;
   if (!doc) { return; }
-  var tools, more, panel, row, items, brand, queued = false;
+  var tools, more, panel, row, items, anchor, brand, queued = false;
 
   function overflows() {
     if (row.scrollWidth > row.clientWidth + 1) { return true; }
@@ -40,7 +40,7 @@
     queued = false;
     if (!row || row.offsetParent === null) { return; }                           /* the phone bar is showing: nothing to fit */
     brand.classList.remove('tbar-brand-short');
-    items.forEach(function (el) { tools.appendChild(el); });
+    items.forEach(function (el) { tools.insertBefore(el, anchor); });
     more.hidden = true;
     var order = items.slice().sort(function (a, b) { return (+a.getAttribute('data-tbar-prio')) - (+b.getAttribute('data-tbar-prio')); });
     var moved = 0;
@@ -77,6 +77,7 @@
     brand = row.querySelector('.tbar-brand');
     if (!more || !panel || !brand) { return; }
     items = Array.prototype.slice.call(tools.querySelectorAll(':scope > [data-tbar-prio]'));
+    anchor = items.length ? items[items.length - 1].nextElementSibling : null;    /* the person's menu: the tools are put back in front of it */
     panel.addEventListener('click', function (e) {                               /* a plain choice (a link, a theme) closes the menu; a nested menu keeps it open */
       var hit = e.target.closest('a, [data-theme-choice], .dropdown-item');
       if (hit && !hit.closest('.dropdown-menu:not(.tbar-more-panel)') && !hit.hasAttribute('data-bs-toggle')) {

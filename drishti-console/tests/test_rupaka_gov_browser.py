@@ -172,7 +172,7 @@ def test_a_steward_reviews_with_the_diff_check_and_preview_and_approves(stack, b
 def test_the_certified_badge_shows_in_the_catalogue_and_search(stack, browser):
     cat = sign_in(browser, "cat")
     cat.goto(CONSOLE_URL + "/bi/catalogue?kind=all")                                   # the All tab: every kind (the catalogue is split by kind)
-    expect(cat.locator(".bi-card")).to_have_count(5)                                    # the two tables, the two models and the report
+    expect(cat.locator(".bi-card")).to_have_count(9)                                    # the desk's two tables, two models and report, and what the modules ship: two economics reports (external_data), two themes (rupaka)
     expect(cat.locator(".bi-card").first.locator(".bi-certified")).to_be_visible()      # certified items are pinned first
     cat.select_option("[name=endorsement]", "certified")
     cards = cat.locator(".bi-card")

@@ -222,6 +222,28 @@ def test_the_more_menu_holds_the_hidden_icons_and_opens_by_keyboard(browser, sit
         ctx.close()
 
 
+_ORDER = """() => { const t = document.querySelector('[data-tbar-tools]'); const kids = [...t.children];
+  return {prio: kids.filter(e => e.hasAttribute('data-tbar-prio')).map(e => e.getAttribute('data-tbar-prio')),
+          lastIsPrio: kids[kids.length - 1].hasAttribute('data-tbar-prio'), lastHtml: kids[kids.length - 1].className}; }"""
+
+
+def test_the_tools_stay_in_front_of_the_persons_menu_in_the_templates_order(browser, site):  # noqa: F811
+    """drishti_topbar-fit.js puts the tools back in front of the person's menu (it once appended them after it: the avatar and name stood before the icons)."""
+    _, base, _ = site
+    ctx, pg = _open(browser, base, 1920)
+    try:
+        first = pg.evaluate(_ORDER)
+        assert first["prio"] and not first["lastIsPrio"], "at 1920 the last child of the tools is the person's menu, not a tool: " + first["lastHtml"]
+        for width in (900, 1920):                                # a width that fills More, then the room back
+            pg.set_viewport_size({"width": width, "height": 900})
+            _settle(pg)
+        again = pg.evaluate(_ORDER)
+        assert not again["lastIsPrio"], "after narrowing and widening the person's menu is still last: " + again["lastHtml"]
+        assert again["prio"] == first["prio"], f"the tools are back in the template's order: {first['prio']} then {again['prio']}"
+    finally:
+        ctx.close()
+
+
 def test_the_phone_bar_is_unchanged(browser, site):  # noqa: F811
     _, base, app = site
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)

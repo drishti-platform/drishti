@@ -90,6 +90,20 @@ def test_why_opens_its_card_and_asks_the_one_explain(stack, page):
     assert not page.errors, page.errors
 
 
+def test_a_link_in_the_workbook_tab_is_visibly_a_link(page):
+    """A link inside an Explain panel is underlined in the theme's link colour (it was navy with no underline and read as plain text)."""
+    page.click("[data-pf-open='explain']")
+    page.click("[data-pf-explain]")
+    drawer = _explained(page)
+    drawer.locator("[data-dx-tab='workbook']").click()
+    link = drawer.locator("a.dx-wb").first
+    link.wait_for(state="visible")
+    style = link.evaluate("e => { const c = getComputedStyle(e); return [c.textDecorationLine, c.color]; }")
+    assert "underline" in style[0], style
+    assert style[1] != page.evaluate("getComputedStyle(document.body).color"), style    # the link colour, not the body's text colour
+    assert not page.errors, page.errors
+
+
 def test_what_if_opens_its_card_and_lists_the_cells_it_changes(page):
     page.click("[data-pf-open='whatif']")
     _card(page, "whatif").wait_for(state="visible")

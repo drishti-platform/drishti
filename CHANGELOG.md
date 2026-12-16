@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## 2.9.11.i11.2 (unreleased)
+
+- **Links in the Explain panels look like links.** `.dx-links a` and `a.dx-wb` (the Workbook tab's download link) are underlined in the theme's link colour (`drishti_explain.css`); they were navy with no underline and read as plain text.
+
 ## 2.9.11.i11.1 (2026-12-16; tag `v2.9.11.i_11.1`)
 
 - Phone: a `>` command button in the phone top bar opens a sheet with the one command line (`TRD 1000015` and the rest), which the bar hid below 640 px.

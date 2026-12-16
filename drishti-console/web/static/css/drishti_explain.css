@@ -63,7 +63,7 @@ p.dx-pop-h { margin-right: var(--d-sp-18); font-size: var(--d-fs-13); }
 .dx-details a { color: var(--d-link); }
 .dx-more { margin-top: var(--d-sp-6); font-size: var(--d-fs-12); }
 .dx-links { padding-left: var(--d-sp-18); font-size: var(--d-fs-12); }
-.dx-links a { color: var(--d-link); }
+.dx-links a, a.dx-wb { color: var(--d-link); text-decoration: underline; text-underline-offset: 2px; }  /* a link in a panel looks like one */
 .dx-why-bar { display: flex; flex-wrap: wrap; gap: var(--d-sp-8); align-items: center; margin-bottom: var(--d-sp-8); font-size: var(--d-fs-12); }
 .dx-seg { display: inline-flex; border: 1px solid var(--d-border); border-radius: var(--d-radius-4); overflow: hidden; }
 .dx-segb { border: 0; background: none; color: var(--d-muted); padding: var(--d-sp-3) var(--d-sp-8); font-size: var(--d-fs-12); cursor: pointer; }

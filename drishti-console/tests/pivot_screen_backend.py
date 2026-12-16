@@ -39,7 +39,9 @@ class PivotBackend(ChartBackend):
         return {"kind": "pivot", "measure": "cell", "subject": "trade", "title": "count() of trade", "text": "30", "unit": "", "asOf": "2026-10-30",
                 "origin": "computed by the pivot engine in the server for you, from the rows you may see",
                 "why": {"available": False, "note": "Rates minus FX is 30 by DESK, member by member."},
-                "checks": [{"ok": True, "text": "the steps add up to the difference"}]}
+                "checks": [{"ok": True, "text": "the steps add up to the difference"}],
+                "workbook": {"links": [{"label": "Why it moved: every state and step as an Excel formula (.xlsx)", "href": "/m/banking/api/var/explain.xlsx?scope=BANK",
+                                        "note": "checked against the engine to the cent"}]}}
 
     async def pivot(self, method, path, ident, body=None, raw=False, **params):
         if path == "/sources":

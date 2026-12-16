@@ -482,7 +482,13 @@ public final class FrameQuery {
         return Frame.of(cols);
     }
 
-    private static Column column(String name, String type, int n, java.util.function.IntFunction<Object> cell) {
+    /** A cell as the pivot and lake paths read it: an empty or blank text is a missing value, as is null. */
+    private static Object cellOrNull(Object o) {
+        return o instanceof CharSequence t && t.toString().isBlank() ? null : o;
+    }
+
+    private static Column column(String name, String type, int n, java.util.function.IntFunction<Object> rawCell) {
+        java.util.function.IntFunction<Object> cell = r -> cellOrNull(rawCell.apply(r));
         boolean[] valid = new boolean[n];
         boolean any = false;
         Column c;
@@ -493,7 +499,7 @@ public final class FrameQuery {
                     Object o = cell.apply(r);
                     valid[r] = o != null;
                     any |= o == null;
-                    v[r] = o == null ? 0.0 : o instanceof Number x ? x.doubleValue() : Double.parseDouble(String.valueOf(o));
+                    v[r] = o == null ? 0.0 : o instanceof Number x ? x.doubleValue() : Double.parseDouble(String.valueOf(o).trim());
                 }
                 c = Column.doubles(name, Vec.of(v));
             }
@@ -503,7 +509,7 @@ public final class FrameQuery {
                     Object o = cell.apply(r);
                     valid[r] = o != null;
                     any |= o == null;
-                    v[r] = o == null ? 0L : o instanceof Number x ? x.longValue() : Long.parseLong(String.valueOf(o));
+                    v[r] = o == null ? 0L : o instanceof Number x ? x.longValue() : Long.parseLong(String.valueOf(o).trim());
                 }
                 c = Column.longs(name, v);
             }

@@ -153,8 +153,7 @@ role is refused as for any other table; nothing per person is held by the feed.
 
 **In the UI.** Admin → Health carries the figure **mcp-feeds**:
 
-![Admin, Health: the mcp-feeds figure](img/mcp-feeds/03-health-mcp-feeds.jpg)
-*(screenshot filled in the heavy run)*
+*(Picture pending: Admin, Health: the mcp-feeds figure.)*
 
 **On the command line:**
 

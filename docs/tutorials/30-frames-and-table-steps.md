@@ -47,8 +47,7 @@ About 25 minutes.
 
 **In the UI.** Admin → Health: the figure **frames** names the setting, the engine serving, the Polars version and what Polars cannot run. Admin → Compute lists the pool `frames` among the pools.
 
-![Admin, Health: the frames figure](img/frame-engines/01-health-frames.jpg)
-*(screenshot filled in the heavy run: `python3 tools/docs/screenshots.py --guide frameengines`)*
+*(Picture pending: Admin, Health: the frames figure.)*
 
 **On the command line.**
 
@@ -123,8 +122,7 @@ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H "Content-Type: appl
 
 **In the UI.** A Sutra entry written `steps: [...]` (language level 1.8) is planned by Rachana into the same plan and sent in the same query when a page shows it; Admin → Compute lists the pool whose worker runs it:
 
-![Admin, Compute: the pool frames](img/frame-engines/02-frames-pool.jpg)
-*(screenshot filled in the heavy run)*
+*(Picture pending: Admin, Compute: the pool frames.)*
 
 **You should see** `{table, version, columns, values, total}`: one row per group, the columns `GROUP_COL` and `TOTAL`, `values` at most `limit` rows (the default and the cap are 10,000) and `total` the whole answer. NaN and infinities
 are `null`. Nothing besides `frame`, `limit` and `params` may be given in such a query (`422 rdp.query.invalid`).
@@ -155,8 +153,7 @@ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H "Content-Type: appl
 
 **In the UI.** Admin → Audit log, newest first (type your own user name in the filter): the lines whose action is `frame-run`.
 
-![Admin, Audit log: the frame-run lines](img/frame-engines/03-audit-frame-run.jpg)
-*(screenshot filled in the heavy run)*
+*(Picture pending: Admin, Audit log: the frame-run lines.)*
 
 **You should see** one line for the run of Step 4: the person, the tables, the engine and the rows and milliseconds, for example `ok engine=polars rows=12 41 ms`. A refused run writes none. The line never holds a value.
 

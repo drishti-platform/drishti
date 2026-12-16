@@ -225,6 +225,28 @@ class FrameQueryTest {
         }
     }
 
+    /** An empty integer or number cell (a trade with no version) is a missing value, as the pivot and lake paths read it, not a NumberFormatException. */
+    @Test
+    void anEmptyIntegerOrNumberCellReadsAsMissing() throws Exception {
+        try (ComputeService svc = service(settings())) {
+            FrameService fs = new FrameService(svc);
+            fs.start();
+            Fixture f = new Fixture();
+            Map<String, Object> blank = new LinkedHashMap<>(f.rows.get(0));
+            blank.put("id", "t6");
+            blank.put("qty", "");
+            blank.put("pnl", " ");
+            f.rows.add(blank);
+            ProtocolHost host = new ProtocolHost("/rdp", new FrameQuery(fs, null, FrameQuery.Limits.DEFAULTS).over(f));
+            ProtocolHost.Answer q = host.handle(ADMIN, "POST", "/tables/trades/query", Map.of(), query(sumBy("qty")));
+            assertThat(q.status()).as(String.valueOf(q.body())).isEqualTo(200);
+            assertThat(body(q).get("values")).isEqualTo(List.of(List.of("A", 8L), List.of("B", 7L)));
+            ProtocolHost.Answer n = host.handle(ADMIN, "POST", "/tables/trades/query", Map.of(), query(sumBy("pnl")));
+            assertThat(n.status()).as(String.valueOf(n.body())).isEqualTo(200);
+            assertThat(body(n).get("values")).isEqualTo(List.of(List.of("A", 12.0), List.of("B", 10.0)));
+        }
+    }
+
     @Test
     void aNonAdminReadsOnlyTheRowsOfItsRuleAndAMaskedColumnIsForbidden() throws Exception {
         try (ComputeService svc = service(settings())) {

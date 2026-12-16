@@ -80,6 +80,8 @@ class ModuleHotAddRemoveTest {
     @Autowired com.ash.drishtiplatform.framework.server.placement.PlacementService placement;
     @Autowired org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.identity.SwitchLedger> ledger;
     @Autowired ModuleAccessRows accessRows;
+    @Autowired com.ash.drishtiplatform.framework.server.lifecycle.PackReloader reloader;
+    @Autowired com.ash.drishtiplatform.framework.server.lifecycle.PackOverlay overlay;
 
     private final List<String> added = new ArrayList<>();
 
@@ -383,6 +385,19 @@ class ModuleHotAddRemoveTest {
         System.setProperty("hotmod.release", "1");
         assertThat(inside.get().get(30, TimeUnit.SECONDS)).isEqualTo(200);
         System.clearProperty(ModuleSets.GRACE_SETTING);
+    }
+
+    /** The pack watcher may look while a module is added: its pack is the module's, never written into the administrator's overlay (a restart under the production profile refused a pack no layer had). */
+    @Test
+    void aModulesPackLoadedByTheWatcherIsNeverRememberedInTheOverlay() throws Exception {
+        String id = "hotwatch";
+        List<String> before = List.copyOf(overlay.added());
+        add(pkg(id, null), 200);
+        added.add(id);
+        reloader.reconcile("test", "the watcher looks", java.util.Set.of(id));        // the watcher's path: new folders are remembered
+        assertThat(overlay.added()).as("the module's pack is not the administrator's").isEqualTo(before);
+        remove(id, 200);
+        assertThat(overlay.added()).as("after the module's removal, as it was").isEqualTo(before);
     }
 
     /** Fix 2 (R4) and fix 3 (D4): a remove whose readers do not follow in time unloads nothing and is taken back, the row as it was. */

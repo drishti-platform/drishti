@@ -20,7 +20,10 @@ mode and turns its pages by itself; and a phone (390 px) shows reports and board
 
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
 import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
+import json
+import os
 import re
+import sys
 
 import pytest
 import rupaka_assets as RA
@@ -116,9 +119,31 @@ def wait_state(page, state, timeout=60000):
     page.wait_for_function("(s) => document.querySelector('.bi-live-state').getAttribute('data-live-state') === s", arg=state, timeout=timeout)
 
 
+def sq_active() -> str:
+    """The server's gauge of open standing queries (drishti.bi.sq.active), for the words of a failing wait."""
+    import urllib.request
+    sys.path.insert(0, str(S.CONSOLE))
+    from core.auth import mint_token
+    try:
+        req = urllib.request.Request(S.SERVER + "/actuator/metrics/drishti.bi.sq.active", headers={"Authorization": "Bearer " + mint_token("drishti-dev-admin", ["admin"], S.SECRET, 300)})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return str(json.loads(r.read())["measurements"][0]["value"])
+    except Exception as e:  # noqa: BLE001 - words for a failure message only
+        return f"unreadable ({e})"
+
+
+STATE = """() => { const c = document.getElementById('biCanvas'); const a = (n) => c.getAttribute(n);
+  return { round: a('data-live-round'), pushed: a('data-pushed'), busyAttr: a('data-live-busy'), now: Date.now(),
+    tiles: Array.from(document.querySelectorAll('.bi-vis')).map((v) => ({ id: v.getAttribute('data-visual') || v.getAttribute('data-tile'), busy: v.classList.contains('bi-vis-busy'),
+      chip: (v.querySelector('.bi-state-chip') || {}).textContent || null, chipState: (v.querySelector('.bi-state-chip') || { getAttribute: () => null }).getAttribute('data-state') })) }; }"""
+
+
 def rounds(page, n, timeout=60000):
     start = page.evaluate(ROUND)
-    page.wait_for_function("([start, n]) => Number(document.getElementById('biCanvas').getAttribute('data-live-round') || 0) >= start + n", arg=[start, n], timeout=timeout)
+    try:
+        page.wait_for_function("([start, n]) => Number(document.getElementById('biCanvas').getAttribute('data-live-round') || 0) >= start + n", arg=[start, n], timeout=timeout)
+    except Exception as e:  # noqa: BLE001 - the page's own words, so a red names its cause (F1 addendum)
+        raise AssertionError(f"no {n} redraw round(s) in {timeout // 1000} s from round {start}: page state {page.evaluate(STATE)}; drishti.bi.sq.active {sq_active()}; load {os.getloadavg()[0]:.1f}") from e
 
 
 def card(page, vis):
@@ -171,6 +196,29 @@ def test_coalescing_and_backpressure_keep_the_rounds_bounded(stack, browser):
     assert ticks_a_second <= 4.5, f"{ticks_a_second} redraw rounds a second: at most one every 250 ms (rupaka.live.min_interval_ms), however fast the source ticks"
     busy = page.evaluate("""async () => { let worst = 0; for (let i = 0; i < 20; i++) { worst = Math.max(worst, document.querySelectorAll('.bi-vis-busy').length); await new Promise(r => setTimeout(r, 100)); } return worst; }""")
     assert busy == 0, "a live redraw never greys a visual (quiet refresh)"
+    clean(page)
+
+
+INIT_FOLLOWS = """(() => { const t = setInterval(() => { const c = window.Drishti && window.Drishti.bi && window.Drishti.bi.consume; if (!c || !c.follow || c.follow.__w) { return; }
+  const orig = c.follow; const w = function (mq, o) { const raw = o.onAnswer; (window.__raw = window.__raw || []).push(raw); o.onAnswer = (d) => { if (!window.__mute) { raw(d); } }; return orig.call(this, mq, o); };
+  w.__w = 1; c.follow = w; clearInterval(t); }, 2); })();"""
+
+
+def test_answers_pushed_in_a_burst_are_one_redraw_with_the_newest_rows(stack, browser):
+    page = sign_in(browser)
+    page.add_init_script(INIT_FOLLOWS)
+    open_report(page)
+    wait_state(page, "live")
+    page.wait_for_function("() => (window.__raw || []).length > 0 && !document.querySelector('.bi-vis-busy')", timeout=60000)
+    page.evaluate("window.__mute = true")                                  # the server's own pushes wait outside: only the ones handed in below count
+    page.wait_for_timeout(1500)                                            # a redraw already under way lands
+    r0, p0 = page.evaluate(ROUND), page.evaluate("Number(document.getElementById('biCanvas').getAttribute('data-pushed') || 0)")
+    page.evaluate("() => { const raw = window.__raw[window.__raw.length - 1]; for (let i = 1; i <= 20; i++) { raw({ rows: [], cursor: 'c' + i }); } }")      # twenty answers in one task
+    page.wait_for_function("(r) => Number(document.getElementById('biCanvas').getAttribute('data-live-round') || 0) > r", arg=r0, timeout=30000)
+    page.wait_for_timeout(1000)                                            # four live minimums: a second redraw would have come by now
+    r1, p1 = page.evaluate(ROUND), page.evaluate("Number(document.getElementById('biCanvas').getAttribute('data-pushed') || 0)")
+    assert (r1 - r0, p1 - p0) == (1, 1), f"20 answers of one visual in one task: {r1 - r0} redraw rounds and {p1 - p0} applied answers, expected one of each (the newest)"
+    page.evaluate("window.__mute = false")
     clean(page)
 
 

@@ -58,7 +58,7 @@ import org.junit.jupiter.api.Test;
  * is not run), to 1e-9; a difference fails the test. The pool is the bench's own: 8 GB of private memory and results up to 2 GB
  * ({@code compute.limits.max-result-bytes}, the host's default is 256 MiB), the size of the largest answer at 10,000,000 rows. Runs only with {@code -Dgroups=load}, through {@code heavy.sh}, on a quiet machine.
  */
-@Tag("load")
+@Tag("kernel")
 class FrameEnginesBench {
 
     private static final com.sun.management.ThreadMXBean MX = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
@@ -111,6 +111,7 @@ class FrameEnginesBench {
     }
 
     @Test
+    @Tag("load")
     void theFourEnginesOnTheSixQueries() throws Exception {
         rows = Integer.getInteger("frames.bench.rows", 100_000);
         Path home = Path.of(System.getProperty("user.home"));

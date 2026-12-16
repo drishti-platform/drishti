@@ -179,6 +179,8 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     private final Map<String, SourcePlugin> plainAll = new java.util.concurrent.ConcurrentHashMap<>();
     /** Connectors whose failure is a lost connection (health says DOWN) rather than a start that failed. */
     private final java.util.Set<String> lost = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Set first by {@link #close()}: the retry timer starts no new pass after it. */
+    private volatile boolean closing;
     private final java.util.concurrent.atomic.AtomicLong sweeps = new java.util.concurrent.atomic.AtomicLong();
     /** The trading systems the installed source modules feed, and which are switched off (one per server). */
     private final SourceSystems systems = new SourceSystems();
@@ -373,6 +375,9 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
 
     /** One pass of the retry timer (every second): retries what is due, and every few seconds looks for connections that were lost. */
     private void sweep() {
+        if (closing) {
+            return;                                                   // close() has begun: a retry started now would write to a store being closed
+        }
         try {
             if (retry.policy().enabled()) {
                 for (String name : retry.due()) {
@@ -1625,6 +1630,13 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
 
     @Override
     public void close() {
+        closing = true;
+        scheduler.shutdown();                                         // a retry in flight finishes (its audit write is not interrupted); no new one starts
+        try {
+            scheduler.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         held.values().forEach(p -> {
             try {
                 p.close();

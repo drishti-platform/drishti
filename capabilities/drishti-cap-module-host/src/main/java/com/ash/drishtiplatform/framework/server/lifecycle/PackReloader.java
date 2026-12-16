@@ -480,9 +480,7 @@ public final class PackReloader implements AutoCloseable {
             lastRun = java.time.Instant.now().toString();
             return new Result(List.of(), List.of(), List.of(), problems, List.of());
         }
-        if (persistNew) {
-            persistLoaded(loaded, unloaded);
-        }
+        persistLoaded(persistNew ? loaded : List.of(), unloaded);   // a pack no layer has leaves the overlay whoever unloaded it; only the watcher's own loads are added
         candidates.removeIf(n -> next.containsKey(n) || !problems.containsKey(n));
         changeListeners.forEach(l -> {
             try {
@@ -804,13 +802,15 @@ public final class PackReloader implements AutoCloseable {
                 .map(String::trim).filter(s -> !s.isEmpty()).toList());
         List<String> added = new ArrayList<>(overlay.added());
         boolean change = false;
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs = dirs();   // only a pack no layer has is forgotten; a hidden sample comes back with the mode
         for (String n : loaded) {
-            if (!configured.contains(n) && !added.contains(n)) {
+            var found = dirs.packs().packs().get(n);
+            boolean ofAModule = found != null && found.layer() == com.ash.drishtiplatform.framework.common.resolution.PackResolver.Layer.MODULE;   // a module's pack goes with its module, never into the administrator's overlay
+            if (!ofAModule && !configured.contains(n) && !added.contains(n)) {
                 added.add(n);
                 change = true;
             }
         }
-        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs = dirs();   // only a pack no layer has is forgotten; a hidden sample comes back with the mode
         change |= added.removeIf(n -> unloaded.contains(n) && dirs.packDir(n) == null);
         if (change) {
             overlay.write(added);

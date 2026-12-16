@@ -26,6 +26,8 @@ import * as ChartLib_2 from '../../../vendor/drishti-elements/4.1.0/elements/dri
 import * as ChartLib_3 from '../../../vendor/drishti-elements/4.1.0/elements/drishti-chart-vega/src/drishti_index.js';
 import * as ChartLib_4 from '../../../vendor/drishti-elements/4.1.0/elements/drishti-maps/src/drishti_index.js';
 import * as ChartLib_5 from '../../../vendor/drishti-elements/4.1.0/elements/drishti-chart-maps/src/drishti_index.js';
+import '../../../vendor/drishti-elements/4.1.0/elements/drishti-chart-map/src/drishti_index.js';      // the map's draw and its zoom register themselves with the kernel's registry: this graph holds them, so no loader fetches them into the host page
+import '../../../vendor/drishti-elements/4.1.0/elements/drishti-chart-map-zoom/src/drishti_index.js';
 import * as GraphLib_0 from '../../../vendor/drishti-elements/4.1.0/elements/drishti-graph-core/src/drishti_index.js';
 import * as GraphLib_1 from '../../../vendor/drishti-elements/4.1.0/elements/drishti-graph-table/src/drishti_index.js';
 import * as EventsLib_0 from '../../../vendor/drishti-elements/4.1.0/elements/drishti-events-core/src/drishti_index.js';

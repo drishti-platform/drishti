@@ -33,6 +33,7 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import rupaka_live_stack as S  # noqa: E402
 from rupaka_live_stack import BOARD, BOND_IDS, BONDS, CONSOLE_URL, FX, PASSWORD, PAIRS, REPORT  # noqa: E402
+from rupaka_report_helpers import card_number, figure, table_rows  # noqa: E402
 
 VIOLATIONS = "window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));"
 ROUND = "() => Number(document.getElementById('biCanvas').getAttribute('data-live-round') || 0)"
@@ -147,7 +148,17 @@ def rounds(page, n, timeout=60000):
 
 
 def card(page, vis):
-    return float(page.get_attribute(f'[data-visual="{vis}"] .bi-card-value', "data-value"))
+    return card_number(page, vis)
+
+
+def tile_number(page, tile):
+    """A tile's figure: the old painter's data-value, or the Sutra metric's text."""
+    el = page.locator(f'[data-tile="{tile}"] :is(.bi-card-value, .dv-metric-value)').first
+    raw = el.get_attribute("data-value")
+    return float(raw) if raw not in (None, "") else figure(el.inner_text())
+
+
+FIGURE_JS = "(sel) => { const e = document.querySelector(sel); if (!e) { return null; } return Number((e.getAttribute('data-value') || e.textContent).replace(/,/g, '').replace(/\\u2212/g, '-').replace(/\\+/g, '')); }"
 
 
 def clean(page):
@@ -161,23 +172,23 @@ def test_the_live_report_redraws_in_place_as_the_bonds_tick_and_says_when(stack,
     page = sign_in(browser)
     open_report(page)
     wait_state(page, "live")
-    page.wait_for_selector('[data-visual="by-rating"] .bi-chart')
+    page.wait_for_selector('[data-visual="by-rating"] :is(.bi-chart, .dv-report-chart, .dv-chart)')
     assert card(page, "bonds") == BONDS
     assert re.search(r"· live( \(\w+\))?$", page.inner_text('[data-visual="bonds"] .bi-vis-foot').strip(), re.M)                 # the layer that answered
     price = card(page, "avg-price")
-    page.evaluate("document.querySelector('[data-visual=\"by-rating\"] .bi-chart').setAttribute('data-mark', 'same-element')")
-    page.evaluate("document.querySelector('[data-visual=\"avg-price\"] .bi-card-value').closest('.bi-vis').setAttribute('data-mark', 'same-frame')")
+    page.evaluate("document.querySelector('[data-visual=\"by-rating\"] :is(.bi-chart, .dv-report-chart, .dv-chart)').setAttribute('data-mark', 'same-element')")
+    page.evaluate("document.querySelector('[data-visual=\"avg-price\"] :is(.bi-card-value, .dv-metric-value)').closest('.bi-vis').setAttribute('data-mark', 'same-frame')")
     rounds(page, 3)
-    page.wait_for_function("(v) => Number(document.querySelector('[data-visual=\"avg-price\"] .bi-card-value').getAttribute('data-value')) !== v", arg=price, timeout=60000)
-    assert page.query_selector('[data-visual="by-rating"] .bi-chart[data-mark="same-element"]'), "the chart was redrawn in place, not rebuilt"
+    page.wait_for_function("([sel, v]) => (" + FIGURE_JS + ")(sel) !== v", arg=['[data-visual="avg-price"] :is(.bi-card-value, .dv-metric-value)', price], timeout=60000)
+    assert page.query_selector('[data-visual="by-rating"] :is(.bi-chart, .dv-report-chart, .dv-chart)[data-mark="same-element"]'), "the chart was redrawn in place, not rebuilt"
     assert page.query_selector('[data-visual="avg-price"][data-mark="same-frame"]')
     assert TIME.search(page.inner_text("[data-live-bar]")), page.inner_text("[data-live-bar]")
     assert "Live" in page.inner_text(".bi-live-state [data-live-text]")
     # the rolling line collects one point for each update
-    points = page.evaluate("echarts.getInstanceByDom(document.querySelector('[data-visual=\"rolling\"] .bi-chart')).getOption().series[0].data.length")
+    points = page.evaluate("echarts.getInstanceByDom(document.querySelector('[data-visual=\"rolling\"] :is(.bi-chart, .dv-report-chart, .dv-chart)')).getOption().series[0].data.length")
     assert points >= 3
-    first = page.locator('[data-visual="latest"] .dg-row .dg-cell').first                       # the table, drawn by drishti-grid
-    assert first.inner_text().strip() in BOND_IDS          # a bond the feed pushed
+    first = table_rows(page, "latest")[0][0]                                                      # the table (the Sutra painter's, or the grid's model)
+    assert first.strip() in BOND_IDS          # a bond the feed pushed
     clean(page)
 
 
@@ -304,12 +315,12 @@ def test_the_perspective_grid_and_pivot_are_drishtis_grid_under_the_strict_polic
     csp = resp.headers["content-security-policy"]
     assert "wasm" not in csp and "'unsafe-eval'" not in csp and "'unsafe-inline'" not in csp
     page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
-    page.wait_for_selector('[data-visual="all-bonds"] .dg-row', timeout=60000)                   # the table, drawn by drishti-grid
-    heads = page.locator('[data-visual="all-bonds"] .dg-hcell .dg-hlabel').all_inner_texts()
-    assert len(heads) >= 3 and int(page.locator('[data-visual="all-bonds"] [aria-rowcount]').get_attribute("aria-rowcount")) - 1 >= 20
+    page.wait_for_selector('[data-visual="all-bonds"] :is(.dg-row, table.dv-tbl tbody tr)', timeout=60000)                   # the table
+    heads = page.locator('[data-visual="all-bonds"] :is(.dg-hcell .dg-hlabel, table.dv-tbl thead th)').all_inner_texts()
+    assert len(heads) >= 3 and len(table_rows(page, "all-bonds")) >= 20
     page.goto(f"{CONSOLE_URL}/bi/r/{REPORT}/pivot")
     page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
-    page.wait_for_selector(".bi-vis .dg-row, .bi-vis tbody tr", timeout=60000)
+    page.wait_for_selector(".bi-vis :is(.dg-row, table.dv-tbl tbody tr)", timeout=60000)
     assert wasm == [], wasm
     clean(page)
 
@@ -317,8 +328,7 @@ def test_the_perspective_grid_and_pivot_are_drishtis_grid_under_the_strict_polic
 def test_the_mask_reads_the_same_in_the_grid_and_the_cards_for_a_reader_without_raw(stack, browser):
     page = sign_in(browser, "ann")
     open_report(page, REPORT, "")
-    page.wait_for_selector('[data-visual="movers"] .dg-row')
-    third = page.eval_on_selector_all('[data-visual="movers"] .dg-row', "rows => rows.map(r => r.querySelectorAll('.dg-cell')[2].textContent.trim())")
+    third = [r[2] for r in table_rows(page, "movers")]
     assert set(third) == {"•••"}
     clean(page)
 
@@ -334,7 +344,7 @@ def test_the_market_wall_colours_tiles_fills_the_screen_and_turns_its_pages(stac
     assert page.inner_text("[data-title]") == "Market wall" and page.locator("[data-pages] a").all_inner_texts() == ["Bond desk", "FX pairs"]
     tile = lambda t: page.get_attribute(f'[data-tile="{t}"]', "data-alert")                   # noqa: E731
     # the average price tile follows the board's thresholds (warn below 100, crit below 90, half a point of hysteresis); the below-par tile warns while any bond is below par
-    price = float(page.get_attribute('[data-tile="avg-price"] .bi-card-value', "data-value"))
+    price = tile_number(page, "avg-price")
     if abs(price - 100) > 0.5:
         assert tile("avg-price") == ("crit" if price < 90 else "warn" if price < 100 else ""), price
     assert tile("below-par") == "warn" and tile("bonds") == ""
@@ -342,7 +352,7 @@ def test_the_market_wall_colours_tiles_fills_the_screen_and_turns_its_pages(stac
     assert page.evaluate("getComputedStyle(document.querySelector('[data-tile=\"below-par\"]')).boxShadow") != "none"
     wait_state(page, "live")
     rounds(page, 2)
-    assert float(page.get_attribute('[data-tile="bonds"] .bi-card-value', "data-value")) == BONDS
+    assert tile_number(page, "bonds") == BONDS
     # kiosk: the menus go, the wall fills the screen, the pages turn by themselves. The fake clock starts here, after the last wait on live data (under load it held the live
     # round's timer back while the tiles still said live); the rotation timer is made after it, so fast_forward still turns the page
     page.clock.install()
@@ -365,7 +375,7 @@ def test_the_market_wall_colours_tiles_fills_the_screen_and_turns_its_pages(stac
 
 
 def card_text(page, tile):
-    return page.inner_text(f'[data-tile="{tile}"] .bi-card-value').strip().replace(",", "")
+    return page.inner_text(f'[data-tile="{tile}"] :is(.bi-card-value, .dv-metric-value)').strip().replace(",", "")
 
 
 def test_a_tile_the_reader_cannot_open_says_so_and_the_rest_still_draw(stack, browser):

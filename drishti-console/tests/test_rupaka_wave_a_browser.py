@@ -181,10 +181,10 @@ def test_a_relative_date_slicer_narrows_every_visual_by_dates_worked_out_on_the_
     page = opened(browser)
     assert card_value(page, "count") == TRADES                                                       # the default is "all": no restriction
     page.select_option('[data-visual="when"] [data-relative]', "last-1-days")                        # the day the report ends on: 8 October, 60 trades
-    page.wait_for_function("() => document.querySelector('[data-visual=\"count\"] .bi-card-value')?.textContent.trim() === '60'", timeout=30000)
+    page.wait_for_function("() => document.querySelector('[data-visual=\"count\"] :is(.bi-card-value, .dv-metric-value)')?.textContent.trim() === '60'", timeout=30000)
     assert "Last 1 days" in page.locator("[data-chip=slicer]").inner_text() or "Last day" in page.locator("[data-chip=slicer]").inner_text()
     page.select_option('[data-visual="when"] [data-relative]', "last-2-days")                        # both days
-    page.wait_for_function("() => document.querySelector('[data-visual=\"count\"] .bi-card-value')?.textContent.trim() === '120'", timeout=30000)
+    page.wait_for_function("() => document.querySelector('[data-visual=\"count\"] :is(.bi-card-value, .dv-metric-value)')?.textContent.trim() === '120'", timeout=30000)
     page.select_option('[data-visual="when"] [data-relative]', "all")
     settled(page)
     assert card_value(page, "count") == TRADES
@@ -243,7 +243,7 @@ def test_the_designer_has_a_tablet_tab_that_writes_layouts_tablet(stack, browser
 def test_an_entity_view_opens_the_drishti_view_of_the_clicked_trade_in_a_frame(stack, browser):
     page = opened(browser)
     expect(page.locator('[data-visual="one"] [data-entity="none"]')).to_have_count(1)                # nothing chosen yet: it says what to do
-    first = page.evaluate("""() => { const o = echarts.getInstanceByDom(document.querySelector('[data-visual="ids"] .bi-chart')).getOption();
+    first = page.evaluate("""() => { const o = echarts.getInstanceByDom(document.querySelector('[data-visual="ids"] :is(.bi-chart, .dv-report-chart, .dv-chart)')).getOption();
         return (o.yAxis[0].type === 'category' ? o.yAxis[0].data : o.xAxis[0].data)[0]; }""")
     from rupaka_report_helpers import click_mark
     click_mark(page, "ids", first)

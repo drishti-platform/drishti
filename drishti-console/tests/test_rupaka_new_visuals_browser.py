@@ -144,7 +144,7 @@ def rows():
     return [dict(trade(day, i), country=COUNTRY[trade(day, i)["desk"]]) for day in DAYS[-1:] for i in range(60)]          # the report's one day
 
 
-OPTION = """(vis) => { const el = document.querySelector('[data-visual="' + vis + '"] .bi-chart'); if (!el) return null;
+OPTION = """(vis) => { const el = document.querySelector('[data-visual="' + vis + '"] :is(.bi-chart, .dv-report-chart, .dv-chart)'); if (!el) return null;
   const o = echarts.getInstanceByDom(el).getOption();
   return { series: o.series.map(s => ({ type: s.type, data: (s.data || []).map(d => d && typeof d === 'object' && !Array.isArray(d) && 'value' in d ? { name: d.name, value: d.value } : d) })),
            x: o.xAxis && o.xAxis[0] ? o.xAxis[0].data : null, geo: !!(o.geo && o.geo.length) }; }"""
@@ -209,7 +209,7 @@ def test_funnel_histogram_box_and_bubble_draw_what_the_data_says(stack, browser)
     assert funnel["type"] == "funnel" and {d["name"]: d["value"] for d in funnel["data"]} == by_product
     mtm = [t["mtm"] for t in data]
     hist = option(page, "spread")
-    counts = hist["series"][0]["data"]
+    counts = [(d["value"][2] if isinstance(d["value"], list) else d["value"]) if isinstance(d, dict) else d for d in hist["series"][0]["data"]]          # a bin: a number, or {value: [from, to, count]} under the Sutra painter
     assert len(counts) == 6 and sum(counts) == len(mtm) == 60
     lo, hi = min(mtm), max(mtm)
     width = (hi - lo) / 6
@@ -253,20 +253,25 @@ def test_totals_of_measures_that_do_not_add_up_are_the_engines(stack, browser):
     overall_avg = sum(t["mtm"] for t in data) / len(data)
     ratio = sum(t["mtm"] for t in data) / sum(t["notional"] for t in data) * 1_000_000
     largest = max(t["notional"] for t in data)
-    grand = page.locator('[data-visual="matrix"] tr[data-grandtotal]')
+    matrix = page.locator('[data-visual="matrix"] table.dv-tbl')
+    grand = matrix.locator("tfoot tr.dv-total")                                                    # the Sutra matrix's grand-total line
     expect(grand).to_have_count(1)
-    cells = grand.locator("td[data-true-total]")
-    assert cells.count() >= 3                                                                      # average, ratio and largest are the engine's
-    texts = {m: grand.locator(f'td[data-measure="{m}"]').last.inner_text() for m in ("Avg MTM", "MTM per notional", "Largest notional", "Notional")}
+    measures = [t.strip() for t in matrix.locator("thead tr").last.locator("th.dv-num").all_inner_texts()]       # the measure of each figure column, per currency and then in the row total
+    cells = [c.inner_text() for c in grand.locator("td").all()]
+    assert len(measures) == len(cells) >= 8, (measures, cells)
+    texts = {m: cells[len(measures) - 1 - measures[::-1].index(m)] for m in ("Avg MTM", "MTM per notional", "Largest notional", "Notional")}     # the row-total column of each measure
     assert texts["Largest notional"].replace(",", "") == f"{largest:.0f}"                          # a maximum is not a sum
     assert texts["Notional"].replace(",", "") == f"{sum(t['notional'] for t in data):.0f}"        # a sum is
     assert abs(float(texts["MTM per notional"].replace(",", "").replace("+", "").replace("\u2212", "-")) - ratio) < 0.01
     assert abs(float(texts["Avg MTM"].replace(",", "").replace("+", "").replace("\u2212", "-")) - overall_avg) < 1
     assert "–" not in grand.inner_text()
-    foot = page.locator('[data-visual="table"] [data-total-row]')                                    # the engine's totals under the grid
+    ftable = page.locator('[data-visual="table"] table.dv-tbl')                                      # the engine's totals under the table
+    foot = ftable.locator("tfoot tr")
     expect(foot).to_have_count(1)
-    assert foot.locator('[data-measure="Largest notional"] b').inner_text().replace(",", "") == f"{largest:.0f}"
-    assert foot.locator('[data-measure="Trades"] b').inner_text().replace(",", "") == str(len(data))
+    heads = [t.strip() for t in ftable.locator("thead th").all_inner_texts()]
+    totals = foot.locator("th, td").all_inner_texts()
+    assert totals[heads.index("Largest notional")].replace(",", "") == f"{largest:.0f}"
+    assert totals[heads.index("Trades")].replace(",", "") == str(len(data))
     clean(page)
     page.context.close()
 

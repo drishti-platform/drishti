@@ -76,6 +76,7 @@ def answer(masked=()):
     return {"columns": [{"name": "trade.desk", "type": "string", "masked": False}, {"name": "MTM", "type": "decimal", "kind": "measure", "masked": "MTM" in masked}],
             "rows": rows, "rowCount": len(rows),
             "paintedBy": "old:BAR",          # the server names who paints an answer (the page obeys, and says it in words when the answer does not): the stand-in says the old painter, the answer carries no view
+            "paintedBy": "old:BAR",          # the server names who paints an answer (the page obeys, and says it in words when the answer does not): the stand-in says the old painter, the answer carries no view
             "meta": {"layer": "columns", "rollup": None, "rows": len(rows), "millis": 4.0, "cached": False, "dates": ["2026-09-30"], "tables": ["trade"],
                      "masked": list(masked), "warnings": [], "generation": 0}}
 

@@ -30,7 +30,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import rupaka_report_stack  # noqa: E402
-from rupaka_report_helpers import card_value, chart, clean, click_mark, open_report, settled, sign_in  # noqa: E402
+from rupaka_report_helpers import card_number, card_value, chart, clean, click_mark, open_report, settled, sign_in, figure, table_rows  # noqa: E402
 from rupaka_report_stack import trade  # noqa: E402
 from select_helpers import has_option
 
@@ -85,15 +85,15 @@ def test_the_overview_opens_and_every_figure_adds_up(stack, browser):
     assert card_value(page, "trades") == 60
     assert card_value(page, "notional") == sum(t["notional"] for t in rows)
     assert card_value(page, "mtm") == sum(t["mtm"] for t in rows)
-    assert float(page.locator('[data-visual="average"] .bi-card-value').get_attribute("data-value")) == pytest.approx(sum(t["mtm"] for t in rows) / 60)
+    assert card_number(page, "average") == pytest.approx(sum(t["mtm"] for t in rows) / 60)
     bar = chart(page, "by-desk")
     want = by("desk", "mtm")
     assert dict(zip(bar["categories"], bar["series"][0]["values"])) == want
     assert list(bar["series"][0]["values"]) == sorted(want.values(), reverse=True)                   # ranked by the measure, largest first
     assert chart(page, "by-date")["categories"] == [DAY]
-    table = page.locator('[data-visual="rows"] .dg-row')                                           # the table, drawn by drishti-grid
+    table = page.locator('[data-visual="rows"] table.dv-tbl tbody tr')                              # the table, drawn by the Sutra painter
     expect(table).to_have_count(3)
-    assert [r[0] for r in page.eval_on_selector_all('[data-visual="rows"] .dg-row', "rows => rows.map(r => [...r.querySelectorAll('.dg-cell')].map(c => c.textContent.trim()))")] == sorted(want)
+    assert [r[0] for r in table_rows(page, "rows")] == sorted(want)
     expect(page.locator('[data-visual="currency"] [data-slicer-value]')).to_have_count(3)
     foot = page.locator('[data-visual="by-desk"] .bi-vis-foot').inner_text()
     assert re.search(r"3 rows · [\d.]+ ms|3 rows · from the cache", foot) and "columns" in foot          # the query time and the layer are under every visual
@@ -111,7 +111,7 @@ def test_clicking_a_bar_filters_the_other_visuals_and_clearing_restores_them(sta
     assert card_value(page, "trades") == 20
     assert card_value(page, "mtm") == sum(t["mtm"] for t in fx)
     assert card_value(page, "notional") == sum(t["notional"] for t in fx)
-    expect(page.locator('[data-visual="rows"] .dg-row')).to_have_count(1)
+    expect(page.locator('[data-visual="rows"] table.dv-tbl tbody tr')).to_have_count(1)
     bar = chart(page, "by-desk")
     assert bar["series"][0]["opacity"].count(0.35) == 2 and bar["series"][0]["opacity"].count(1) == 1       # the other bars are dimmed, the chosen one is not
     page.click('[data-visual="by-desk"] [data-act="clear"]')
@@ -191,11 +191,11 @@ def test_show_the_rows_and_show_as_a_table(stack, browser):
     head += page.locator('[data-visual="by-desk"] .dg-hcell .dg-hlabel').all_inner_texts()
     assert "TRADE_ID" in " ".join(head) and "DESK" in " ".join(head) and "MTM_IN_MILLIONS" in " ".join(head)
     page.click('[data-visual="by-desk"] [data-act="rows"]')
-    page.wait_for_selector('[data-visual="by-desk"] .bi-chart')
+    page.wait_for_selector('[data-visual="by-desk"] :is(.bi-chart, .dv-report-chart, .dv-chart)')
     page.click('[data-visual="by-date"] [data-act="as-table"]')
     expect(page.locator('[data-visual="by-date"] .dg-row')).to_have_count(1)
     page.click('[data-visual="by-date"] [data-act="as-table"]')
-    page.wait_for_selector('[data-visual="by-date"] .bi-chart')
+    page.wait_for_selector('[data-visual="by-date"] :is(.bi-chart, .dv-report-chart, .dv-chart)')
     clean(page)
 
 
@@ -210,13 +210,13 @@ def test_the_page_tabs_the_matrix_with_subtotals_and_a_bookmark(stack, browser):
     donut = chart(page, "share")
     assert round(sum(donut["series"][0]["values"])) == sum(t["notional"] for t in rows)
     matrix = page.locator('[data-visual="matrix"]')
-    expect(matrix.locator("tbody tr[data-row]")).to_have_count(3)
-    total = matrix.locator("tr[data-grandtotal]")
-    assert total.locator('td[data-measure="Trades"]').first.inner_text() == "20"
-    cells = [c.inner_text().replace(",", "").replace("+", "").replace("−", "-") for c in total.locator('td[data-measure="MTM"]').all()]
+    expect(matrix.locator("table.dv-tbl tbody tr")).to_have_count(3)
+    total = matrix.locator("table.dv-tbl tfoot tr.dv-total")                                           # the Sutra matrix's grand-total line: Trades and MTM for each currency, then the row total
+    assert total.locator("td").first.inner_text() == "20"
+    cells = [figure(c.inner_text()) for c in total.locator("td").all()]
     assert int(cells[-1]) == sum(t["mtm"] for t in rows)                                                  # the grand total is the sum of the rows
     page.go_back()
-    page.wait_for_selector('[data-visual="by-desk"] .bi-chart')
+    page.wait_for_selector('[data-visual="by-desk"] :is(.bi-chart, .dv-report-chart, .dv-chart)')
     page.click("[data-bookmarks]")                                                                        # the star: one menu of the report's bookmarks
     page.click('[role=menuitemradio][data-bookmark="FX desk only"]')
     settled(page)
@@ -229,7 +229,7 @@ def test_the_keyboard_selects_a_mark_clears_it_and_switches_to_the_table(stack, 
     page = sign_in(browser, "rita")
     open_report(page, REPORT)
     settled(page)
-    page.locator('[data-visual="by-desk"] .bi-chart').focus()
+    page.locator('[data-visual="by-desk"] :is(.bi-chart, .dv-report-chart, .dv-chart)').focus()
     page.keyboard.press("ArrowDown")
     first = chart(page, "by-desk")["categories"][0]
     page.keyboard.press("Enter")
@@ -239,7 +239,7 @@ def test_the_keyboard_selects_a_mark_clears_it_and_switches_to_the_table(stack, 
     expect(page.locator('[data-chip="selection"]')).to_have_count(0)
     page.keyboard.press("t")
     page.wait_for_selector('[data-visual="by-desk"] .dg-row')
-    page.locator('[data-visual="rows"] .dg-scroll').focus()                                           # the grid by the keyboard: the first row, Enter
+    page.locator('[data-visual="rows"] .dv-tbl-scroll').focus()                                           # the grid by the keyboard: the first row, Enter
     page.keyboard.press("ArrowDown")
     page.keyboard.press("Enter")
     expect(page.locator('[data-chip="selection"]')).to_have_count(1)                                       # a table row selects too
@@ -259,7 +259,7 @@ def test_a_phone_shows_one_column_without_sideways_scroll_and_finger_sized_butto
         for el in page.locator(sel).all():
             if el.is_visible():
                 assert el.bounding_box()["height"] >= 43, (sel, el.bounding_box())
-    click_mark(page, "by-desk", "DESK-FX")
+    click_mark(page, "by-desk", "DESK-FX", tap=True)
     expect(page.locator('[data-chip="selection"]')).to_have_count(1)
     clean(page)
 
@@ -303,7 +303,7 @@ def test_designer_drag_a_field_makes_the_best_visual_and_another_field_improves_
     page.drag_and_drop('[data-field="trade.DESK"]', ".bi-dvis")                                           # a category with the measure: a bar
     page.wait_for_selector('.bi-dvis[data-type="bar"]')
     settled_design(page)
-    bar = page.evaluate("(() => { const c = echarts.getInstanceByDom(document.querySelector('.bi-dvis .bi-chart')); return c.getOption().yAxis[0].data; })()")
+    bar = page.evaluate("(() => { const c = echarts.getInstanceByDom(document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)')); return c.getOption().yAxis[0].data; })()")
     assert sorted(bar) == ["DESK-EQD", "DESK-FI", "DESK-FX"]
     assert re.search(r"\d+ ms|from the cache", page.locator(".bi-dvis .bi-vis-foot").inner_text())         # the query time is shown on the visual
     assert model(page)["pages"][0]["visuals"][0]["wells"] == {"axis": ["trade.DESK"], "values": ["MTM"]}
@@ -337,7 +337,7 @@ def test_designer_change_a_well_set_a_filter_check_save_and_reload(stack, browse
     settled_design(page)
     assert model(page)["pages"][0]["filters"] == [{"field": "trade.CURRENCY", "op": "in", "values": ["USD"]}]
     usd = [t for t in day_trades() if t["currency"] == "USD"]
-    bar = page.evaluate("(() => { const c = echarts.getInstanceByDom(document.querySelector('.bi-dvis .bi-chart')); return [c.getOption().yAxis[0].data, c.getOption().series[0].data.map(d => d.value)]; })()")
+    bar = page.evaluate("(() => { const c = echarts.getInstanceByDom(document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)')); return [c.getOption().yAxis[0].data, c.getOption().series[0].data.map(d => d.value)]; })()")
     assert dict(zip(*bar)) == by("desk", "notional", usd)                                                  # the filter reached the data
     page.click("[data-check]")
     page.wait_for_selector("[data-check-list] li")
@@ -529,8 +529,8 @@ def test_every_visual_type_draws_with_data(stack, browser):
     assert failed == [], failed
     rows = day_trades()
     desks = sorted({t["desk"] for t in rows})
-    for vis in ("bar", "column", "line", "area", "combo", "scatter", "pie", "donut", "waterfall", "treemap", "heatmap", "gauge"):
-        assert page.locator(f'[data-visual="{vis}"] .bi-chart').count() == 1, vis                 # an ECharts canvas for every chart
+    for vis in ("bar", "column", "line", "area", "combo", "scatter", "pie", "donut", "waterfall", "treemap", "heatmap"):
+        assert page.locator(f'[data-visual="{vis}"] :is(.bi-chart, .dv-report-chart, .dv-chart)').count() == 1, vis                 # an ECharts canvas for every chart
     assert sorted(chart(page, "bar")["categories"]) == desks
     col = chart(page, "column")                                                                    # one series per currency, stacked
     assert len(col["series"]) == 3 and sum(sum(v for v in s["values"] if v) for s in col["series"]) == sum(t["notional"] for t in rows)
@@ -538,15 +538,17 @@ def test_every_visual_type_draws_with_data(stack, browser):
     assert [s["type"] for s in combo["series"]] == ["bar", "line"]                                 # columns and a line on the second axis
     assert len(chart(page, "waterfall")["series"][0]["values"]) == len(desks) + 1                  # a step per desk and the total
     assert card_value(page, "card") == sum(t["mtm"] for t in rows)
-    assert float(page.locator('[data-visual="gauge"] .bi-chart').count()) == 1
+    gauge = page.locator('[data-visual="gauge"] [role=meter]')                                      # the Sutra gauge: a meter, no chart canvas
+    assert gauge.count() == 1 and gauge.get_attribute("aria-valuenow") == "60"
     assert "▲" in page.locator('[data-visual="kpi"]').inner_text() or "▼" in page.locator('[data-visual="kpi"]').inner_text()     # the KPI says how it stands against its target
-    assert page.locator('[data-visual="multi"] [role=listitem]').count() == 3
-    assert page.locator('[data-visual="table"] [aria-rowcount]').get_attribute("aria-rowcount") == "6"           # 5 rows and the heading
-    expect(page.locator('[data-visual="matrix"] tr[data-subtotal]')).to_have_count(3)                # a subtotal per desk, collapsible
-    page.click('[data-visual="matrix"] [data-group="DESK-FX"]')
-    expect(page.locator('[data-visual="matrix"] tr[data-row^="DESK-FX"]')).to_have_count(0)
-    page.click('[data-visual="matrix"] [data-group="DESK-FX"]')
-    expect(page.locator('[data-visual="matrix"] tr[data-row^="DESK-FX"]')).to_have_count(1)
+    assert page.locator('[data-visual="multi"] table.dv-tbl tbody tr').count() == 3
+    assert page.locator('[data-visual="table"] table.dv-tbl tbody tr').count() == 5                         # 5 rows (the heading is the head)
+    matrix = page.locator('[data-visual="matrix"]')
+    expect(matrix.locator("tbody tr.dv-group")).to_have_count(3)                                      # a subtotal per desk, collapsible
+    matrix.locator('button.dv-twisty[aria-label="Close DESK-FX"]').click()
+    expect(matrix.locator("tbody tr", has_text="BOOK-FX")).to_have_count(0)
+    matrix.locator('button.dv-twisty[aria-label="Open DESK-FX"]').click()
+    expect(matrix.locator("tbody tr", has_text="BOOK-FX")).to_have_count(1)
     assert page.locator('[data-visual="s-list"] [data-slicer-value]').count() == 3
     page.click('[data-visual="s-drop"] .di-ms-control')                              # drishti-inputs' multi-select over the slicer's values
     assert page.locator('[data-visual="s-drop"] [data-slicer-value]').count() == 3 and page.locator(".di-ms-pop .di-option").count() == 3
@@ -581,7 +583,7 @@ def test_designer_filters_advanced_and_top_n_the_suggestions_and_conditional_col
     settled_design(page)
     assert model(page)["pages"][0]["visuals"][0]["filters"] == [{"field": "trade.NOTIONAL", "op": "ge", "values": [3000000]}]
     big = [t for t in day_trades() if t["notional"] >= 3000000]
-    got = page.evaluate("(() => { const o = echarts.getInstanceByDom(document.querySelector('.bi-dvis .bi-chart')).getOption(); return [o.yAxis[0].data, o.series[0].data.map(d => d.value)]; })()")
+    got = page.evaluate("(() => { const o = echarts.getInstanceByDom(document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)')).getOption(); return [o.yAxis[0].data, o.series[0].data.map(d => d.value)]; })()")
     assert dict(zip(*got)) == by("desk", "mtm", big)
     # top 2 desks by notional, on the report: the pick-from-the-data list is there too
     page.click('[data-scope="report"] [data-add-filter]')
@@ -594,7 +596,7 @@ def test_designer_filters_advanced_and_top_n_the_suggestions_and_conditional_col
     page.click('[data-filter-editor] button[type=submit]')
     settled_design(page)
     assert model(page)["filters"] == [{"field": "trade.DESK", "op": "top", "n": 2, "by": "Notional", "dir": "desc"}]
-    got = page.evaluate("(() => { const o = echarts.getInstanceByDom(document.querySelector('.bi-dvis .bi-chart')).getOption(); return o.yAxis[0].data; })()")
+    got = page.evaluate("(() => { const o = echarts.getInstanceByDom(document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)')).getOption(); return o.yAxis[0].data; })()")
     top2 = sorted(by("desk", "notional").items(), key=lambda kv: -kv[1])[:2]
     assert sorted(got) == sorted(k for k, _ in top2) or sorted(got) == sorted({t["desk"] for t in big} & {k for k, _ in top2})
     # the filter is edited and removed again

@@ -17,9 +17,57 @@
 
 Release date: 2026-12-15. Tag: `v2.9.11.i_11`.
 
+*The compute and frames release.* i11 gives Python a place in packs, gives every table a way to be shaped before it is read, follows live data from SAJHA's streaming tools, and makes the engines' large builds queue, stream and keep their results on disk. Drishti Math becomes the one home of the platform's number crunching, and Rūpaka's authored folders get their final names.
+
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (this framework) | 2.9.11.i11 | `v2.9.11.i_11` |
+| Drishti API | 0.11.0 | `v0.11.0` |
+| Drishti AI (optional add-on) | 0.9.1 | `v0.9.1` |
+| Drishti Platform Engines | 0.4.0 | `v0.4.0` |
+| Drishti Math | 0.2.0 | `v0.2.0` |
+| Rachana (language level 1.8) | 1.9.0 | `v1.9.0` |
+| Drishti Elements | 4.1.0 | `v4.1.0` |
+| Drishti Lake | 0.10.0 | `v0.10.0` |
+| Drishti Tools | 1.2.0 | `v1.2.0` |
+| Drishti Risk | 0.3.0 | `v0.3.0` |
+| Drishti Rūpaka | 0.11.0 | `v0.11.0` |
+| Drishti Banking | 1.3.0 | `v1.3.0` |
+
+## What changes for users
+
+- **Python functions in a pack.** A pack declares functions under `python:`; they run in sandboxed workers and join one catalogue with the engines' own functions, callable from a Sutra as `call('<pack>/<name>@<version>', {...})`. Admin, Compute, Functions lists each with its state, calls, failures and p95; a function that fails three times in a row is switched off with its reason until an administrator switches it on again. A function's own `memory:` limit is enforced. Tutorial 29.
+- **Frames and table steps.** A frame is a table you shape (filter, group, join, sort, roll) before anything reads it. Every table accepts a frame plan in a query and answers as the caller: masks and row rules apply. The frame engine runs on the Java engine or on Polars, with equal answers; Sutras of language level 1.8 write the plan as `steps:`. Tutorial 30.
+- **Live tables from MCP streaming tools.** A live table declared with `snapshot: mcp:<feed>` and `stream: mcp:<feed>` is followed from a SAJHA streaming tool; Admin, Health shows each feed's state. Tutorial 32.
+- **Kept builds and the build queue.** All engines' builds of kept images wait in one queue per host (`ENG-5025` while a page waits for a slot), stream their rows to a scratch file instead of holding them on the heap, and share one disk-honest cap. Admin, Health shows the `engine-images` figure. Tutorial 31.
+- **Drishti Math access.** Eighteen statistics functions (`t_test`, `f_test`, `z_test` and others) are available to Sutras, each one call into Drishti Math.
+- **The top bar never cuts the brand.** The tool icons give way first (a More menu shows each moved tool's name), then the brand shows its short name.
+- **Table references.** Pickers and the notebook write `table:<name>`; stored reports, notebooks and alerts that say `dataset:<name>` are still read.
+
+## What changes for operators
+
+- **Breaking: one Python worker package, `drishti_engine_python`.** The framework's `drishti_compute` package is gone; the framework and the engine host start the same package from Platform Engines 0.4.0 (`engines-python`, its `worker` classifier jar). A pool entry in `compute.yaml` or a module manifest that names `drishti_compute.X:Y` is switched off, in words naming the replacement `drishti_engine_python.X:Y`; the server still starts. Site engines change one import line: `from drishti_engine_python import ComputeError, Engine, Result, register_cache`. **pyarrow is required** in the worker's interpreter (a bare Windows interpreter needs it installed; without it the server starts and the pool says why); `Inputs.table()` returns a `pyarrow.Table` and result tables must be `pyarrow` tables. Answers, refusals and limits are as in i10b. The compute memory limit now counts resident private memory of a request, so a limit is looser than before.
+- **Breaking: one BLAS seam.** The framework's own linear-algebra classes are deleted; Drishti Math serves them (exact pin `drishti.math.version`). Settings keep their names; `drishti.native.blas.canary-interval` is read in whole hours. Figures do not change.
+- **Rūpaka's settings are `drishti.rupaka.*`.** `drishti.bi.ai.*` and `drishti.bi.report.*` become `drishti.rupaka.ai.*` and `drishti.rupaka.report.*`; an old name is refused at start with the new one in the message, and `drishti.py settings rename` moves a settings file. The console test stacks' variables are `DRISHTI_RUPAKA_*`.
+- **Folder names.** No file or folder is called `bi`: a module's authored items are in `rupaka/` and its tables in `tables/`; the finance example pack's rate-index mnemonic `IDX` is `RIX` (`IDX` remains the index-membership command of the us-equities pack).
+- **Stores.** Aerospike and PostgreSQL are Drishti Lake stores (`plugin: aerospike`, `plugin: postgres`) loaded by the one Lake loader; the old record-per-entity layout and its loader are retired.
+- **New settings.** `drishti.engine-lib.builds.*` (the build queue), `compute.frames.*` (the frame engine), the `streams:` mapping of an MCP server file, `drishti.packs.extra-dirs` for example packs. Every one is in `docs/admin/CONFIGURATION.md`.
+- A function decision without a reason is refused as `409 DRS-9202`, like the approval decisions.
+
+## What changes for developers
+
+- **Engine API 0.11.0 (Drishti API):** `context.frames()` runs a frame plan over a table or an Arrow mapped input and answers a result read in place; engines build kept images with scratch rows under the host's disk guard; Drishti Math is the engines' fourth family library.
+- Pack functions read host files in place and answer through a mapped result.
+- `drishti.py gate static` runs the drill's static gate in a lane; `tools/gates.yaml` lists the repository's gates.
+- Applications may name Drishti Quant (Risk's `risk-quant`) for finance formulas; the kernel names none.
+
 ## Known issues
 
 - **`sum_once` / `avg_once` over a field that is not constant within its parent.** The answers are unreliable: the paths differ, and the in-memory result depends on the row order. Data where the field is constant within its parent gives correct answers. Fixed in the next release.
+
+## Upgrade steps from i10b
+
+Rebuild and reinstall every module (a module built on i10b does not load on i11). Run `drishti.py settings rename` on your settings files for the `drishti.rupaka.*` names, change any `drishti_compute.X:Y` engine in a site `compute.yaml` or manifest to `drishti_engine_python.X:Y`, install pyarrow in the worker's interpreter, and reload any Aerospike example data through the Lake loader. The release gate proves the upgrade on a copy of an i10b install.
 
 # Drishti 2.9.11.i10b: release notes
 

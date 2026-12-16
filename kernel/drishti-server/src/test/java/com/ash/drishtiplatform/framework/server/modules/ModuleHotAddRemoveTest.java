@@ -81,7 +81,6 @@ class ModuleHotAddRemoveTest {
     @Autowired org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.identity.SwitchLedger> ledger;
     @Autowired ModuleAccessRows accessRows;
     @Autowired com.ash.drishtiplatform.framework.server.lifecycle.PackReloader reloader;
-    @Autowired com.ash.drishtiplatform.framework.server.lifecycle.PackOverlay overlay;
 
     private final List<String> added = new ArrayList<>();
 
@@ -391,6 +390,7 @@ class ModuleHotAddRemoveTest {
     @Test
     void aModulesPackLoadedByTheWatcherIsNeverRememberedInTheOverlay() throws Exception {
         String id = "hotwatch";
+        var overlay = (com.ash.drishtiplatform.framework.server.lifecycle.PackOverlay) org.springframework.test.util.ReflectionTestUtils.getField(reloader, "overlay");   // the reloader's own, built by the host (no bean)
         List<String> before = List.copyOf(overlay.added());
         add(pkg(id, null), 200);
         added.add(id);

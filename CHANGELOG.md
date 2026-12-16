@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i11.2 (unreleased)
+## 2.9.11.i11.2 (2026-12-16; tag `v2.9.11.i_11.2`)
 
 - **Links in the Explain panels look like links.** `.dx-links a` and `a.dx-wb` (the Workbook tab's download link) are underlined in the theme's link colour (`drishti_explain.css`); they were navy with no underline and read as plain text.
 

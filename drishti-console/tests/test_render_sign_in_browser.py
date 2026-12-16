@@ -223,7 +223,7 @@ def _wait(url, seconds=60.0, proc=None, log=None):
     end = time.time() + seconds
     while time.time() < end:
         if proc is not None and proc.poll() is not None:
-            pytest.skip(f"{url} did not start: " + (log.read_text()[-600:] if log and log.exists() else ""))
+            pytest.fail(f"{url} did not start: " + (log.read_text()[-600:] if log and log.exists() else ""))
         try:
             urllib.request.urlopen(url, timeout=2).read(10)
             return

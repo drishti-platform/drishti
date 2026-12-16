@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased (i12)
+
+- **The report page has one painter (A3b D1).** The setting `drishti.rupaka.report.painter` is gone (the report page, the Studio and the standalone host draw with the Elements views painter); `drishti.bi.report.painter` is refused with a `none` row. Sites that set the Rupaka key simply have an unused setting.
+
 ## 2.9.11.i11.2 (2026-12-16; tag `v2.9.11.i_11.2`)
 
 - **A Sutra named on a page shows its text first.** The Sutra links of *How this view was built* and *About this page* open a read-only page, `/sutra/view?sutra=name@version[&kind=&id=]` (YAML colouring, line numbers, Copy, the record linked back, Back; an unknown or forbidden Sutra is the normal problem page), for anyone signed in, also where Build is off. Its *Open in the designer* button, shown only where design is on, goes to the existing `/studio?sutra=` flow. The renderer's `drishti_about.js` and `drishti_screen.js` point there (`integrity.json` regenerated); `sutraHref` no longer needs `designOn`.

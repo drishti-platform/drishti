@@ -117,7 +117,7 @@ def path_sum(ctx, values):
 - `@function(name, version, pure=...)` only labels the function; the worker checks that the label equals the manifest of Step 4 and switches the function off, in words, when it does not.
 - The function gets `ctx` first, then each **declared input** as a `pyarrow.Table` (read in place from the host's file) and each declared parameter as a keyword.
 - It returns a `pyarrow.Table`. Drishti keeps the declared output columns in the declared order, drops extra columns, and refuses a missing column or one of another Arrow type, naming the column (`PYT-4003`).
-- `ctx.progress(fraction, words)`, `ctx.cancelled()`, `ctx.log` (a logger named `drishti.fn.<pack>.<name>`; the server logs it under `drishti.fn.<pack>`, so a log level can be set per pack) and `ctx.call(ref, frames, **params)` (a Java function of the catalogue) are the rest of `ctx`.
+- `ctx.progress(fraction, words)`, `ctx.cancelled()`, `ctx.log` (a logger whose name is the words drishti, fn, the pack and the function joined by dots; the server logs it under the same name without the function, so a log level can be set per pack) and `ctx.call(ref, frames, **params)` (a Java function of the catalogue) are the rest of `ctx`.
 
 The package name has at least one dot in its entry (`compute_demo_fns.paths:path_sum`): a top-level `*.py` file of that folder is a Calc snippet, never a function.
 

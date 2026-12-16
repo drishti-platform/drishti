@@ -583,6 +583,7 @@ env:
   - { name: DRISHTI_SHOTS_HOST_PORT, by: tools, default: ~, sets: "screenshot tools", meaning: "The port of the embedding host page they start" }
   - { name: DRISHTI_SHOTS_SERVER_JAR, by: tools, default: ~, sets: "screenshot tools", meaning: "The server jar they run" }
   - { name: DRISHTI_SHOTS_LAKE_END, by: tools, default: ~, sets: "screenshot tools", meaning: "The last business date of the lake they build" }
+  - { name: DRISHTI_SHOTS_KEPT_PAGE, by: tools, default: ~, sets: "screenshot tools", meaning: "The console page (a path such as /v/...) that opens a book on a business date nobody has opened yet, for the kept-builds pictures" }
   - { name: DRISHTI_SHOTS_INDEX, by: tools, default: ~, sets: "screenshot tools", meaning: "Which shots of a tutorial to take" }
   - { name: DRISHTI_SHOTS_DELTA_ROOT, by: tools, default: ~, sets: "screenshot tools", meaning: "The lake they read" }
   - { name: DRISHTI_SHOTS_MODULE_REPO, by: tools, default: ~, sets: "screenshot tools", meaning: "The module repository checkout that owns the module pictures the screenshot tools refresh (default: the sibling drishti-* checkout holding them under docs/guides/img)" }

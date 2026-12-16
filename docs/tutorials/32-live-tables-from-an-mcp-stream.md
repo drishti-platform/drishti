@@ -21,7 +21,7 @@ An MCP server such as **SAJHA** can serve a *streaming tool*: a call opens a sub
 source behind the one live-table interface (the kinds and Kafka are the other two): the page reads the state view first, then keyed changes. The host holds the subscription, never the browser, and the cursor never leaves the
 server. It is **off as shipped** at three levels, and **off is a state, not an error**. In this tutorial you switch the MCP client on, bind a feed in the server's file, declare the live table that names it, open the page, read the five
 states of a feed, and see who may read and what Health says. Each step shows the UI, the command line and the YAML. The reference is [ADMIN_GUIDE.md section 27.2.8](../guides/ADMIN_GUIDE.md#2728-live-tables-from-mcp-streaming-tools)
-and the example file `config/mcp/sajha-streams.yaml.example` of the Drishti AI checkout.
+and the example file `sajha-streams.yaml.example` of the Drishti AI checkout (in the `mcp` folder of its config).
 
 ## Time to complete
 
@@ -50,7 +50,7 @@ export SAJHA_API_KEY=...                       # a SAJHA API key (Admin > API ke
 DRISHTI_AI_ENABLED=true DRISHTI_MCP_ENABLED=true java -jar lib/drishti-server-*-exec.jar
 ```
 
-**The YAML.** One file per server in the folder `drishti.mcp.dir` (`DRISHTI_MCP_DIR`, default `<config>/mcp`), watched and reloaded live. Copy `sajha.yaml.example` of the Drishti AI checkout to `config/mcp/sajha.yaml`:
+**The YAML.** One file per server in the folder `drishti.mcp.dir` (`DRISHTI_MCP_DIR`, default `<config>/mcp`), watched and reloaded live. Copy `sajha.yaml.example` of the Drishti AI checkout as `sajha.yaml` into the `mcp` folder of your config:
 
 ```yaml
 transport: streamable-http

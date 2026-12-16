@@ -72,7 +72,8 @@ public class UiKitController {
                 (com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().fromKit(b) ? fragments : packFragments).add(library.describe(b, false));
             }
         }
-        List<Map<String, Object>> libraryFragments = com.ash.drishtiplatform.framework.rachana.DrishtiLibraries.fragments(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.libraries());
+        List<Map<String, Object>> libraryFragments = com.ash.drishtiplatform.framework.rachana.DrishtiLibraries.fragments(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.libraries())
+                .stream().filter(m -> library.listsLibrary(who, m)).toList();
         List<Map<String, Object>> assets = new ArrayList<>();
         Map<String, String> urls = new LinkedHashMap<>();
         for (UiKit.Asset a : kit.assets()) {

@@ -39,6 +39,10 @@
 ## 2.9.11.i11.1 (2026-12-16; tag `v2.9.11.i_11.1`)
 
 - Phone: a `>` command button in the phone top bar opens a sheet with the one command line (`TRD 1000015` and the rest), which the bar hid below 640 px.
+- **Fragment libraries by module (A13).** A module manifest names the Rachana libraries it brings (`libraries: [finance@1, ...]`); the framework resolves what the installed
+  modules name (`ModuleLibraryNames`, one writer in `RachanaConfiguration`, re-resolved when a module is installed or removed) and `GenUiVisibility` decides per person who sees and
+  who is listed a library's fragments (`seesLibrary`, `listsLibrary`): the library listing, the fragment fetch, the UI kit listing and the GenUI catalogue apply it. A framework
+  library, or one from a site folder that no module names, stays everyone's. `LibraryOffer` is the facade for Rūpaka.
 
 ## 2.9.11.i11 (2026-12-15; tag `v2.9.11.i_11`)
 

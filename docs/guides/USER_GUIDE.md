@@ -823,6 +823,8 @@ The *How this view was built* panel answers "where did this come from?":
 | Source | `world-economy`, generation `3` | Which system the document came from, and its version counter |
 | Node | `drishti-b · forwarded from drishti-a` | Administrators only, when several servers work as one (Drishti*net): the server that built the view and how: `local`, `built here, data from <server>`, `forwarded from <server>`, or `scatter-gather from <servers>` (and any that were missing) for a page that groups records of several servers. Nobody else sees it |
 
+The Sutra's name in the *Layout* line is a link: it shows the Sutra's text, read-only with line numbers and a Copy button, and, where design is on for you, an *Open in the designer* button.
+
 The footer repeats the source and generation, and the business date when one is picked
 (`world-economy · gen 3 · as of 2026-09-29`).
 

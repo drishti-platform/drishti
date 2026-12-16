@@ -283,14 +283,14 @@ def _provenance_html(app, lens):
         ed.set_lens(None)
 
 
-def test_inside_a_lens_the_sutra_keeps_its_design_link(backend, monkeypatch):
+def test_inside_a_lens_the_sutra_keeps_its_page_link(backend, monkeypatch):
     app = _app(backend, monkeypatch)
     server_answers.follow(app, FULL_ABOUT)
     full = _provenance_html(app, None)
-    assert "data-prov-sutra" in full and "/studio?sutra=irs-vanilla%403" in full                  # the full product: the designer link
+    assert "data-prov-sutra" in full and "/sutra/view?sutra=irs-vanilla%403" in full                  # the full product: the Sutra page link
     for lens in ("world", "market", "markets"):
         inside = _provenance_html(app, lens)
-        assert "data-prov-sutra" in inside and "/studio?sutra=irs-vanilla%403" in inside, lens        # a lens hides nothing
+        assert "data-prov-sutra" in inside and "/sutra/view?sutra=irs-vanilla%403" in inside, lens        # a lens hides nothing
         assert "data-prov-source" in inside, lens
 
 

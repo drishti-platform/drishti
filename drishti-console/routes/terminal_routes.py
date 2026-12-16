@@ -235,6 +235,29 @@ async def _one_suggestion(request: Request, typed: str) -> dict | None:
     return hits[0] if len(hits) == 1 else None
 
 
+@router.get("/sutra/view")
+async def sutra_view(request: Request, sutra: str = "", kind: str = "", id: str = ""):
+    """A Sutra's text, read-only and formatted: where the Sutra links of "How this view was built" and About this page lead. For anyone signed
+    in (it is not under /studio, which an edition without Build hides); the designer button shows only where design is on. An unknown or
+    forbidden Sutra is the normal problem page."""
+    name, _, ver = sutra.strip().partition("@")
+    me, backend = ident(request), request.app.state.backend
+    try:
+        if not name or not ver.isdigit():
+            raise BackendError(404, "DRS-2003", f"no Sutra '{sutra}': a Sutra is asked for as name@version")
+        text = await backend.sutra_source(name, int(ver), me)
+        try:
+            known = next((s for s in await backend.sutras(me) if s.get("name") == name), None)
+        except BackendError:
+            known = None
+    except BackendError as e:
+        return render(request, "terminal/missing.html", status_code=e.page_status, kind="sutra", id=sutra, error=e)
+    record = {"kind": kind.strip(), "id": id.strip()} if kind.strip() and id.strip() else None
+    studio = "/studio?" + urlencode({"sutra": f"{name}@{ver}", **({"kind": record["kind"], "id": record["id"]} if record else {})})
+    return render(request, "terminal/sutra_view.html", name=name, version=int(ver), sutra_kind=(known or {}).get("kind") or "", text=text,
+                  record=record, studio=studio, screen="sutra")
+
+
 @router.get("/impact/{kind}/{id_:path}")
 async def impact(request: Request, kind: str, id_: str):
     try:

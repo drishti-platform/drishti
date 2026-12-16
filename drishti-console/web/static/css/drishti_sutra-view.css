@@ -1,0 +1,23 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+/* The read-only Sutra page (/sutra/view). Theme tokens only; one column, so it holds at 390 px. */
+.sv { max-width: 62rem; margin: 0 auto; padding: var(--d-sp-14_4) var(--d-sp-8); min-width: 0; }
+.sv-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--d-sp-5_6); overflow-wrap: anywhere; }
+.sv-ver { color: var(--d-muted); font-weight: 500; }
+.sv-kind { font-size: .75em; border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 0 var(--d-sp-5_6); color: var(--d-muted); }
+.sv-actions { display: flex; flex-wrap: wrap; gap: var(--d-sp-8); align-items: center; }
+.sv-code { border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); min-width: 0; overflow-x: auto; }
+.sv-plain { margin: 0; padding: var(--d-sp-8); white-space: pre; }

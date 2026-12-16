@@ -155,11 +155,11 @@ export class Screen {
     };
   }
 
-  /** Where a Sutra named in a view's provenance opens (the painter's links.sutra hook): the designer, with the record as its sample; only where the host turned design on. */
+  /** Where a Sutra named in a view's provenance opens (the painter's links.sutra hook): the console's read-only Sutra page (its designer button is the console's, where design is on). */
   sutraHref(name, version, ref) {
-    if (!this.o.designOn || !name) { return null; }
+    if (!name) { return null; }
     const rec = ref && ref.kind && ref.id ? '&kind=' + enc(ref.kind) + '&id=' + idPath(ref.id) : '';
-    return drishtiUrl((this.o.server || basePath()) + '/studio?sutra=' + enc(version ? name + '@' + version : name) + rec);
+    return drishtiUrl((this.o.server || basePath()) + '/sutra/view?sutra=' + enc(version ? name + '@' + version : name) + rec);
   }
 
   /** Where a connector named in a view's provenance opens (links.connector): its Admin page; only where the host turned admin on (the page answers administrators). */

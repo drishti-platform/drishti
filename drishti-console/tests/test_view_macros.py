@@ -55,7 +55,7 @@ def test_how_this_view_was_built_links_its_sutra_to_the_designer_and_its_source_
     fields = [{"label": "Layout", "text": "Sutra endur-comswap v2 + inference"}, {"label": "Fingerprint", "text": "a1b2"},
               {"label": "Source", "text": "trade-endur, gen 4"}]
     h = t.render(p={"id": "built", "kind": "provenance", "title": "How this view was built", "data": {"fields": fields}})
-    assert '<a data-prov-sutra href="/studio?sutra=endur-comswap%402"' in h and ">endur-comswap v2</a> + inference" in h
+    assert '<a data-prov-sutra href="/sutra/view?sutra=endur-comswap%402"' in h and ">endur-comswap v2</a> + inference" in h
     assert '<a data-prov-source href="/admin/connectors/trade-endur"' in h and ">trade-endur</a>, gen 4" in h
     fields[0]["text"] = "inferred from the shape of the document"
     h = t.render(p={"id": "built", "kind": "provenance", "title": "How this view was built", "data": {"fields": fields}})

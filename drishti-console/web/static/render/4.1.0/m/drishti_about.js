@@ -83,13 +83,12 @@ function layout(R, ex) {
   const items = [];
   if (l.sutra) {
     const name = l.sutra.name + ' v' + l.sutra.version;
-    items.push(h('li', null, 'Layout: Sutra ', R.designOn
-      ? link(R, '/studio?sutra=' + pyQuote(l.sutra.name + '@' + l.sutra.version) + rec, h('b', null, name), { class: 'mono', 'data-about-sutra': true, title: 'Open this Sutra in the designer, with this record as its sample' })
-      : h('b', { class: 'mono', 'data-about-sutra-name': true }, name),
+    items.push(h('li', null, 'Layout: Sutra ',
+      link(R, '/sutra/view?sutra=' + pyQuote(l.sutra.name + '@' + l.sutra.version) + rec, h('b', null, name), { class: 'mono', 'data-about-sutra': true, title: "Show this Sutra's text" }),
     l.sutra.where ? [', chosen because ', h('code', null, str(l.sutra.where)), ' held'] : ', the one that applies to this kind', ', priority ' + l.sutra.priority + '.'));
   } else { items.push(h('li', null, 'Layout: inferred from the shape of the document; no Sutra applies.')); }
   (l.candidates || []).filter((c) => !c.chosen && !(l.sutra && c.name === l.sutra.name && c.version === l.sutra.version)).forEach((c) => items.push(h('li', null, 'Not chosen: ',
-    R.designOn ? link(R, '/studio?sutra=' + pyQuote(c.name + '@' + c.version), c.name + ' v' + c.version, { class: 'mono', title: 'Open this Sutra in the designer' }) : h('span', { class: 'mono' }, c.name + ' v' + c.version),
+    link(R, '/sutra/view?sutra=' + pyQuote(c.name + '@' + c.version), c.name + ' v' + c.version, { class: 'mono', title: "Show this Sutra's text" }),
     ' (priority ' + c.priority + ')', c.where ? [', ', h('code', null, str(c.where))] : null, ': ' + (VERDICT[c.result] || str(c.result)) + '.')));
   (l.inferredPanels || []).forEach((p) => items.push(h('li', null, 'Added by inference: ', h('b', null, str(p.title || p.id)), p.reason ? ' (' + p.reason + ')' : '', '.')));
   (l.noData || []).forEach((n) => items.push(h('li', { class: 'about-warn' }, h('b', null, str(n.title || n.id)), ' shows no data',

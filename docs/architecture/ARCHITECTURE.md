@@ -1353,7 +1353,7 @@ path a promoted or dataset column holds reads that column; anything else becomes
 business date into the `cached` layer, an ad-hoc path at query time (shown by the scan estimate first; a large one refused with the
 cheaper route named; administrators see the most used ad-hoc paths with **Promote** and **Add to dataset**). **The grain comes from the
 path**: no `[*]` is the entity's grain, each `[*]` steps into a list, and the deepest list a view uses is its grain; a coarser figure in a
-finer view is counted **once per parent** (an aggregate over the distinct parents in each cell, `OncePerParent`); two lists not one inside
+finer view is counted **once per parent** (an aggregate over the distinct parents in each cell, `OncePerParent`; a parent whose children carry two different values is a data error: an empty cell with a note, a Sutra error); two lists not one inside
 the other (`HISTORY` and `FACTS`) are never crossed (refused with the reason); a filter on a list field means "any element" at the
 entity's grain and "this element" at the list's grain; masks and row rules apply per path.
 

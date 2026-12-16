@@ -15,6 +15,11 @@
 -->
 # Changelog
 
+## Unreleased (i12)
+
+- **`sum_once` and `avg_once`: a parent with two values is a data error.** On the pivot screen, in Rūpaka and in Sutras alike, a parent whose children carry two different values of the field no longer gives a wrong total (the SQL path summed every pair, the rows path took the first value it saw): the cell is empty and its note says `sum_once needs one value per parent: 2 parents carry 4 values`; a Sutra list aggregate raises an error with the same words. `count_once` is unchanged. (Analytics engine P2b.)
+- **The function catalogue says where `share_of`, `parent_of`, `sum_by`, `min_by` and `max_by` work.** They are functions of model queries and BI, not pivot values; a pivot refuses them (`QRY-1004`) and the words name `pct_of_total`. The recorder's fixture (`I10Adapter`) gains the column `CPTY_LIMIT` (derived from the counterparty, no random draw) so the two once-per-parent corpus formulas run over a field that is constant within its parent.
+
 ## 2.9.11.i11 (2026-12-15; tag `v2.9.11.i_11`)
 
 - **The frame engines compared (M10 F4).** `FrameEnginesBench` (drishti-compute, tag `load`; `FrameBenchData` holds its data and queries) runs six frame plans over 100,000, 1,000,000 and 10,000,000 trades on the Java engine, Polars through the `frames` pool, Polars in one process (`tools/bench/frames_inproc.py`, the collect alone) and DuckDB, checks every answer equal to a relative 1e-9, and writes one JSON line per run. DuckDB's JDBC driver is a test dependency of drishti-compute. `docs/admin/BENCHMARK.md` section 8.10 holds the table of medians, the memory figures and the command; the R2 verdict is in drishti-math's FRAMES.md.

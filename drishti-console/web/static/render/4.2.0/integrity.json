@@ -1,8 +1,8 @@
 {
   "bytes": {
     "css": 200097,
-    "js": 118587,
-    "js_gzip": 43903
+    "js": 118810,
+    "js_gzip": 43998
   },
   "contracts": [
     1
@@ -17,8 +17,8 @@
       "integrity": "sha384-Y34pFkZX3SGHZcr6ENcYlZiwwFeKnkuaI8EzPnu4GMZERE3jxRcjp32GixRLp+a6"
     },
     "drishti-render.d.ts": {
-      "bytes": 12068,
-      "integrity": "sha384-1jtknIVg0rxdIds/cDBgqJbAFXsvrp5vTSDjgUrT2bcHbXLEFYgn0D7Qui3Cj6QH"
+      "bytes": 12315,
+      "integrity": "sha384-ijAnKTdsN4VaI4f0Qe31Ktixxu5im3PADVflO5BK2yzI/0gUNi9qFXKRc+b0bPT3"
     },
     "drishti-render.js": {
       "bytes": 2041,
@@ -61,8 +61,8 @@
       "integrity": "sha384-cmnOH/QPYD0xLdAw2+fJQtKx6/MvGkx94zf0glRWROTb61OA+Jj/yEbpyMz6vuPM"
     },
     "m/drishti_screen.js": {
-      "bytes": 27431,
-      "integrity": "sha384-VjIPE0qflv20RoVxEFejqR3OlEcvu0TKWDaH1ijO2QR6tZkXL1TmR3daSDE6RrgL"
+      "bytes": 27654,
+      "integrity": "sha384-i9Ui6tzmawLoMbRX0MYvYwsH6PoB1+bgz8WNEOVb5q4zIUzvMOVyDqQlyzTqBp19"
     },
     "m/drishti_signin.js": {
       "bytes": 11159,

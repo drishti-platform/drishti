@@ -210,6 +210,23 @@ def test_coalescing_and_backpressure_keep_the_rounds_bounded(stack, browser):
     clean(page)
 
 
+def test_a_report_live_round_rate_stays_within_the_bound_under_a_burst(stack, browser):
+    """The re-ask round limiter (B.live.coalesce): however fast the source ticks, the rounds over 3 s stay within one per
+    data-live-min (the page's rupaka.live.min_interval_ms) plus two, and the page keeps following (it is not stuck)."""
+    page = sign_in(browser)
+    open_report(page)
+    wait_state(page, "live")
+    min_ms = int(page.evaluate("() => Number(document.getElementById('biCanvas').closest('[data-live-min]').getAttribute('data-live-min'))"))
+    first = page.evaluate(ROUND)
+    page.wait_for_function(f"() => ({ROUND})() > {first}", timeout=60000)
+    before = page.evaluate(ROUND)
+    page.wait_for_timeout(3000)
+    rounds_in_3s = page.evaluate(ROUND) - before
+    assert rounds_in_3s <= 3 * 1000 / min_ms + 2, f"{rounds_in_3s} rounds in 3 s with a {min_ms} ms interval"
+    page.wait_for_function(f"() => ({ROUND})() > {before + rounds_in_3s}", timeout=60000)      # still following: the last value is not stuck behind the limiter
+    clean(page)
+
+
 def test_the_redraw_rule_pushed_answers_draw_at_most_four_a_second_and_the_last_always_appears(stack, browser):
     """Owner rule 2026-12-16: a live redraw strategy limits the redraws a second, and every redraw draws the newest answer."""
     page = sign_in(browser)

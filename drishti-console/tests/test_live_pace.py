@@ -62,6 +62,29 @@ def test_a_fast_live_view_draws_at_most_four_times_a_second_and_ends_on_the_newe
     assert seen == sorted(seen), "an older value is never drawn after a newer one"
 
 
+def test_the_live_page_has_one_draw_path():
+    """No second path: the page draws through Drishti.pace only (base.html always loads the kernel), never straight."""
+    text = LIVE_JS.read_text(encoding="utf-8")
+    assert "window.Drishti.pace(drawWaiting" in text
+    assert "if (!window.Drishti.pace)" not in text and "draws as it always did" not in text
+    hold = text[text.index("function hold(p)"):text.index("function onFrame")]
+    assert hold.count("drawWaiting") == 1, "hold() hands the draw to the pacer and never calls it itself"
+
+
+def test_the_renderer_hands_liveMinMs_to_the_painter_and_the_painter_paces_by_it():
+    """A render option liveMinMs reaches the painter's paint options (unset: nothing changes), and the vendored painter's Patcher paces through
+    Drishti.pace by it (the 100-frames-in-a-second case runs in drishti-elements tests/elements/views-stream.test.mjs)."""
+    web = LIVE_JS.parents[1]            # web/static
+    from core import render_dist
+
+    screen = (web / "render" / render_dist.VERSION / "m" / "drishti_screen.js").read_text(encoding="utf-8")
+    assert "liveMinMs: Number(o.liveMinMs) > 0 ? Number(o.liveMinMs) : undefined" in screen
+    dts = (web / "render" / render_dist.VERSION / "drishti-render.d.ts").read_text(encoding="utf-8")
+    assert "liveMinMs?: number" in dts
+    patch = (KERNEL.parents[1] / "drishti-views-core" / "src" / "drishti_views-patch.js").read_text(encoding="utf-8")
+    assert "options.liveMinMs" in patch and "pace(" in patch
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

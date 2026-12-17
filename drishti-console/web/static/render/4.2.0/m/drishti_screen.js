@@ -141,6 +141,7 @@ export class Screen {
       messages: Object.assign({ dataTable: 'Data' }, o.messages),      // the console's words for a chart's data details
       panelLevel: o.panelLevel || undefined,        // the level of every panel title, for a host whose outline is a title h1, groups h2 and panels h3
       headingLevel: o.headingLevel || undefined,      // the level of the view's title (1: a host page whose own title is the h1 hands the page's title the h1, its panels h2)
+      liveMinMs: Number(o.liveMinMs) > 0 ? Number(o.liveMinMs) : undefined,      // the live redraw rule: at most one paint of the view's live frames per this many ms, the newest values (unset: a paint per animation frame)
       panels: Array.isArray(o.panels) ? o.panels : undefined,
       controls: o.controls === false ? false : (o.controls || undefined),      // false: a host that draws its own controls; else the painter draws them, with the values the reader had set
       host: typeof o.panelsUrl === 'function' ? { bind: (req) => this.bind(req) } : undefined,

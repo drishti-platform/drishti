@@ -152,7 +152,6 @@
   }
   function hold(p) {
     waiting.set(p.op === 'strip' ? 'strip:' + p.index : 'panel:' + p.panel.id, p);
-    if (!window.Drishti.pace) { drawWaiting(); return; }                // a page without the kernel draws as it always did
     if (!painter) { painter = window.Drishti.pace(drawWaiting, { minMs: Number(view.getAttribute('data-live-min')) || 250 }); }
     painter.push(true);
   }

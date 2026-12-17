@@ -78,6 +78,8 @@ export interface RenderOptions {
   consoleLinks?: 'event' | 'follow' | 'new-window';
   /** A link to a page outside Drishti found in the data: an event (default), followed, or a new window. */
   outsideLinks?: 'event' | 'follow' | 'new-window';
+  /** The live redraw rule for the view's live frames: at most one paint per this many milliseconds (e.g. 250), always with the newest values; a hidden page paints once when shown. Unset: a paint in every animation frame. */
+  liveMinMs?: number;
   /** Follow the view's live stream when it is live (default true). */
   live?: boolean;
   /** The painter's own tables, tabs and pivots; 'console' adds the table tools (a funnel on each column heading, Chart any table). */

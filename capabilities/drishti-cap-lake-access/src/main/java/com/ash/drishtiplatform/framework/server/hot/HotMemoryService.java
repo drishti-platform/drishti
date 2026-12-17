@@ -41,6 +41,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -83,6 +84,10 @@ public class HotMemoryService implements HotMemory {
     private final Map<String, Schedule> schedules = new ConcurrentHashMap<>();
     private final AtomicLong ids = new AtomicLong();
     private final java.util.function.Consumer<String> audit;
+    private final PageResidency residency;
+    private volatile HotHeldDates held;
+    private volatile String residentNote;
+    private volatile Instant lastRetouch;
 
     public HotMemoryService(HotConfig config, HotPaths paths, HotMapper mapper, HotInputsProvider inputs, Executor builders, Clock clock,
             java.util.function.Consumer<String> audit) {
@@ -93,6 +98,18 @@ public class HotMemoryService implements HotMemory {
         this.builders = builders;
         this.clock = clock;
         this.audit = audit;
+        this.residency = PageResidency.choose(config.residentMode());   // lock refused here, in words, when the OS or JVM forbids it
+        this.residentNote = residency.note().orElse(null);
+    }
+
+    /** The dates a target's tables hold (from the ONE version watcher); until set, no roll runs. */
+    public void heldDates(HotHeldDates held) {
+        this.held = held;
+    }
+
+    /** The resident mode in force (lock, touch or off). */
+    public String residentMode() {
+        return residency.mode();
     }
 
     HotConfig config() {
@@ -213,24 +230,136 @@ public class HotMemoryService implements HotMemory {
                 throw e;
             }
         }
-        List<Runnable> releases = new ArrayList<>();
+        List<HotMapping> maps = new java.util.concurrent.CopyOnWriteArrayList<>();
         HotMapper tracking = f -> {
             HotMapping m = mapper.map(f);
-            releases.add(m.release());
+            maps.add(m);
             return m;
         };
         HotView view = b.open(dest, tracking);
         HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
-        HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, dest, digest, Files.size(dest), view, releases, stamp);
+        HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, dest, digest, Files.size(dest), view, maps, stamp);
         fresh.lastUsedMillis = clock.millis();
         Tier pin = t.pins.get(date);
         fresh.pinned = pin != null;
+        if (pin == Tier.RESIDENT) {
+            applyTier(t, fresh, Tier.RESIDENT);
+        }
         HotEntry old = t.entries.put(date, fresh);       // the one reference swap: new requests see the new entry
         if (old != null) {
             retire(t, old, !old.file.equals(dest));
         }
         audit.accept("hot " + spec.target() + " " + date + (old == null ? " built " : " rebuilt ") + dest.getFileName() + " " + fresh.bytes + " bytes");
         return stamp;
+    }
+
+    // ---- tiers
+
+    private int residentDates(Target t) {
+        return t.spec.residentDates().orElse(config.residentDates());
+    }
+
+    private int windowDates(Target t) {
+        return Math.max(t.spec.windowDates().orElse(config.windowDates()), residentDates(t));
+    }
+
+    /**
+     * Rolls one target's window over the dates its tables hold: warms what should be hot and is not, moves tiers (the same file, no I/O),
+     * and lets dates that left the window go to ON_DISK (clean-up deletes them after the grace). Pins stay.
+     */
+    public void roll(String target) {
+        HotHeldDates h = held;
+        if (h == null || !config.enabled()) {
+            return;
+        }
+        Target t = target(target);
+        Map<LocalDate, Tier> want = HotWindow.plan(h.held(t.spec), residentDates(t), windowDates(t), t.pins);
+        want.forEach((d, tier) -> {
+            HotEntry e = t.entries.get(d);
+            if (e == null) {
+                warm(target, d).whenComplete((s, ex) -> {
+                    HotEntry n = t.entries.get(d);
+                    if (ex == null && n != null) {
+                        applyTier(t, n, tier);
+                    }
+                });
+            } else {
+                applyTier(t, e, tier);
+            }
+        });
+        for (HotEntry e : new ArrayList<>(t.entries.values())) {
+            if (!want.containsKey(e.date) && !e.pinned && t.entries.remove(e.date, e)) {
+                retire(t, e, false);
+            }
+        }
+        enforceResidentBudget();
+    }
+
+    /** MAPPED <-> RESIDENT for one entry; a refused lock leaves it MAPPED and says why. */
+    void applyTier(Target t, HotEntry e, Tier tier) {
+        if (tier == Tier.RESIDENT && residency.mode().equals("off")) {
+            return;
+        }
+        Tier now = e.tier();
+        if (tier == now) {
+            return;
+        }
+        if (tier == Tier.RESIDENT) {
+            try {
+                for (HotMapping m : e.mappings) {
+                    residency.promote(m);
+                }
+            } catch (RuntimeException ex) {
+                residentNote = ex.getMessage();
+                e.mappings.forEach(residency::demote);
+                return;
+            }
+            e.setTier(Tier.RESIDENT);
+        } else {
+            e.setTier(Tier.MAPPED);
+            e.mappings.forEach(residency::demote);
+        }
+    }
+
+    /** RESIDENT bytes above {@code resident.max-mb} demote the oldest unpinned resident dates to MAPPED. */
+    void enforceResidentBudget() {
+        long cap = config.residentMaxMb() << 20;
+        List<HotEntry> resident = new ArrayList<>();
+        targets.values().forEach(t -> t.entries.values().forEach(e -> {
+            if (e.state == HotEntry.State.RESIDENT) {
+                resident.add(e);
+            }
+        }));
+        long used = resident.stream().mapToLong(e -> e.bytes).sum();
+        resident.sort(Comparator.comparing((HotEntry e) -> e.date));          // oldest first
+        for (HotEntry e : resident) {
+            if (used <= cap) {
+                break;
+            }
+            if (!e.pinned) {
+                applyTier(target(e.target), e, Tier.MAPPED);
+                used -= e.bytes;
+                residentNote = "resident bytes above resident.max-mb (" + config.residentMaxMb() + " MB): " + e.target + " " + e.date + " is MAPPED";
+            }
+        }
+    }
+
+    /** The keeper tick (touch mode): re-reads the pages of every RESIDENT entry; the server's one scheduler calls it every {@code resident.retouch}. */
+    public void retouch() {
+        for (Target t : targets.values()) {
+            for (HotEntry e : t.entries.values()) {
+                if (e.state == HotEntry.State.RESIDENT && e.acquire()) {
+                    try {
+                        e.mappings.forEach(residency::retouch);
+                    } finally {
+                        if (e.release()) {
+                            finish(t, e);
+                        }
+                    }
+                }
+            }
+        }
+        lastRetouch = clock.instant();
     }
 
     /** Moves {@code checkedAt}; the digest, data and file stay. */
@@ -290,6 +419,7 @@ public class HotMemoryService implements HotMemory {
         HotEntry e = t.entries.get(date);
         if (e != null) {
             e.pinned = true;
+            applyTier(t, e, tier);
         }
         audit.accept("hot " + target + " " + date + " pinned " + tier);
     }
@@ -415,7 +545,7 @@ public class HotMemoryService implements HotMemory {
                     java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.ofNullable(t.lastError)));
         }
         out.sort(java.util.Comparator.comparing(HotStatus.Entry::target).thenComparing(HotStatus.Entry::date, java.util.Comparator.reverseOrder()));
-        return new HotStatus(config.residentMode(), out, ts, res, map, disk);
+        return new HotStatus(residency.mode(), out, ts, res, map, disk);
     }
 
     @Override
@@ -427,6 +557,10 @@ public class HotMemoryService implements HotMemory {
         }
         if (!Files.isWritable(paths.root())) {
             return new HotHealth(HotHealth.Level.DOWN, List.of("the hot folder " + paths.root() + " is not writable: reads go COLD"), clock.instant());
+        }
+        if (residentNote != null) {
+            level = HotHealth.Level.DEGRADED;
+            reasons.add("resident mode " + residency.mode() + " (" + residentNote + ")");
         }
         for (Target t : targets.values()) {
             if (t.lastError != null) {

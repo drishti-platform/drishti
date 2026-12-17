@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.hot;
 
+import com.ash.drishtiplatform.api.kernel.hot.HotMapping;
 import com.ash.drishtiplatform.api.kernel.hot.HotStamp;
 import com.ash.drishtiplatform.api.kernel.hot.HotView;
 import com.ash.drishtiplatform.api.kernel.hot.Tier;
@@ -34,7 +35,7 @@ final class HotEntry {
     final String digest;
     final long bytes;
     final HotView view;
-    private final List<Runnable> releases;
+    final List<HotMapping> mappings;
     volatile State state = State.MAPPED;
     volatile boolean pinned;
     volatile boolean deletePending;
@@ -42,7 +43,7 @@ final class HotEntry {
     volatile long lastUsedMillis;
     private int leases;
 
-    HotEntry(String module, String target, LocalDate date, Path file, String digest, long bytes, HotView view, List<Runnable> releases,
+    HotEntry(String module, String target, LocalDate date, Path file, String digest, long bytes, HotView view, List<HotMapping> mappings,
             HotStamp stamp) {
         this.module = module;
         this.target = target;
@@ -51,12 +52,21 @@ final class HotEntry {
         this.digest = digest;
         this.bytes = bytes;
         this.view = view;
-        this.releases = releases;
+        this.mappings = mappings;
         this.stamp = stamp;
     }
 
     Tier tier() {
-        return state == State.RESIDENT ? Tier.RESIDENT : Tier.MAPPED;
+        return state == State.RESIDENT ? Tier.RESIDENT : state == State.MAPPED || state == State.CLOSING ? Tier.MAPPED : Tier.COLD;
+    }
+
+    /** MAPPED <-> RESIDENT: the same file, the same mapping, no bytes move. False when the entry is closing or gone. */
+    synchronized boolean setTier(Tier t) {
+        if (state != State.MAPPED && state != State.RESIDENT) {
+            return false;
+        }
+        state = t == Tier.RESIDENT ? State.RESIDENT : State.MAPPED;
+        return true;
     }
 
     /** Takes a lease; false when the entry is closing or gone (the caller asks the current entry again). */
@@ -94,7 +104,7 @@ final class HotEntry {
         try {
             view.close();
         } finally {
-            releases.forEach(Runnable::run);
+            mappings.forEach(m -> m.release().run());
             state = State.ON_DISK;
         }
     }

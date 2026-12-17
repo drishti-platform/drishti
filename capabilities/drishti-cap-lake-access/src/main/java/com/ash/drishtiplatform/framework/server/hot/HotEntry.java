@@ -34,6 +34,7 @@ final class HotEntry {
     final Path file;
     final String digest;
     final long bytes;
+    final java.util.Map<String, String> dayStamps;
     final HotView view;
     final List<HotMapping> mappings;
     volatile State state = State.MAPPED;
@@ -44,7 +45,7 @@ final class HotEntry {
     private int leases;
 
     HotEntry(String module, String target, LocalDate date, Path file, String digest, long bytes, HotView view, List<HotMapping> mappings,
-            HotStamp stamp) {
+            HotStamp stamp, java.util.Map<String, String> dayStamps) {
         this.module = module;
         this.target = target;
         this.date = date;
@@ -54,6 +55,7 @@ final class HotEntry {
         this.view = view;
         this.mappings = mappings;
         this.stamp = stamp;
+        this.dayStamps = dayStamps;
     }
 
     Tier tier() {

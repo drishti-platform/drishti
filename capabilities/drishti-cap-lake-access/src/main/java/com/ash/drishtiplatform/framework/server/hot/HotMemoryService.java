@@ -68,6 +68,8 @@ public class HotMemoryService implements HotMemory {
         final List<HotEntry> onDisk = new ArrayList<>();                               // guarded by this
         final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // retired but still leased: their files are live
         volatile String lastError;
+        volatile Instant uncheckedSince;
+        volatile String checkError;
         final java.util.concurrent.atomic.AtomicInteger warmed = new java.util.concurrent.atomic.AtomicInteger();
         volatile int wanted;
         volatile LocalDate inWork;
@@ -96,6 +98,8 @@ public class HotMemoryService implements HotMemory {
     private final Set<Path> activeParts = ConcurrentHashMap.newKeySet();
     private final HotCleanup cleanup;
     private volatile Instant lastSweep = Instant.MIN;
+    private volatile Instant lastCheck = Instant.MIN;
+    private final List<java.util.function.Consumer<HotRefreshed>> refreshListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile HotHeldDates held;
     private volatile String residentNote;
     private volatile Instant lastRetouch;
@@ -291,7 +295,7 @@ public class HotMemoryService implements HotMemory {
         };
         HotView view = b.open(dest, tracking);
         HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
-        HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, dest, digest, Files.size(dest), view, maps, stamp);
+        HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, dest, digest, Files.size(dest), view, maps, stamp, in.dayStamps());
         fresh.lastUsedMillis = clock.millis();
         Tier pin = t.pins.get(date);
         fresh.pinned = pin != null;
@@ -302,7 +306,26 @@ public class HotMemoryService implements HotMemory {
         if (old != null) {
             retire(t, old, !old.file.equals(dest));
         }
-        audit.accept("hot " + spec.target() + " " + date + (old == null ? " built " : " rebuilt ") + dest.getFileName() + " " + fresh.bytes + " bytes");
+        if (old == null) {
+            audit.accept("hot " + spec.target() + " " + date + " built " + dest.getFileName() + " " + fresh.bytes + " bytes");
+        } else {
+            List<String> changed = new ArrayList<>();
+            in.dayStamps().forEach((table, v) -> {
+                if (!v.equals(old.dayStamps.get(table))) {
+                    changed.add(table);
+                }
+            });
+            audit.accept("hot " + spec.target() + " " + date + " reloaded: " + (changed.isEmpty() ? "inputs changed" : String.join(", ", changed) + " day stamp changed")
+                    + " (" + dest.getFileName() + ", " + fresh.bytes + " bytes)");
+            HotRefreshed ev = new HotRefreshed(spec.module(), spec.target(), date, stamp, changed);
+            for (java.util.function.Consumer<HotRefreshed> l : refreshListeners) {
+                try {
+                    l.accept(ev);
+                } catch (RuntimeException ignored) {
+                    // a listener never fails the refresh
+                }
+            }
+        }
         return stamp;
     }
 
@@ -453,6 +476,54 @@ public class HotMemoryService implements HotMemory {
         return m.contains("no space left") || m.contains("not enough space") || m.contains("disk full");
     }
 
+    /** Calls {@code l} after every rebuild caused by changed inputs (the {@code hot.refreshed} event). */
+    public void onRefreshed(java.util.function.Consumer<HotRefreshed> l) {
+        refreshListeners.add(l);
+    }
+
+    // ---- freshness
+
+    /**
+     * One freshness pass over one target (every {@code freshness.interval} and on load events): ask the ONE version watcher for the day stamps
+     * of each hot entry's inputs. Unchanged: {@code checkedAt} moves. Changed: only that (target, date) is rebuilt and swapped. The store cannot
+     * be reached: the entry keeps serving and the target is marked "unchecked since"; health says DEGRADED after two missed intervals.
+     */
+    public void check(String target) {
+        Target t = target(target);
+        Instant now = clock.instant();
+        String failure = null;
+        for (HotEntry e : new ArrayList<>(t.entries.values())) {
+            if (e.state != HotEntry.State.MAPPED && e.state != HotEntry.State.RESIDENT) {
+                continue;
+            }
+            try {
+                String digest = t.spec.builder().inputsDigest(inputs.inputs(t.spec, e.date));
+                if (digest.equals(e.digest)) {
+                    refreshStamp(e, now);
+                } else {
+                    warm(target, e.date);                       // single flight; only this date
+                }
+            } catch (IOException | RuntimeException ex) {
+                failure = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+            }
+        }
+        if (failure == null) {
+            t.uncheckedSince = null;
+            t.checkError = null;
+        } else {
+            if (t.uncheckedSince == null) {
+                t.uncheckedSince = now;
+            }
+            t.checkError = failure;
+        }
+    }
+
+    /** Every target (the interval tick). */
+    public void checkAll() {
+        lastCheck = clock.instant();
+        targets.keySet().forEach(this::check);
+    }
+
     /** Moves {@code checkedAt}; the digest, data and file stay. */
     HotStamp refreshStamp(HotEntry e, Instant now) {
         HotStamp o = e.stamp;
@@ -546,6 +617,9 @@ public class HotMemoryService implements HotMemory {
     /** Runs the schedules that are due (the server one scheduler calls this; there is no second timer). */
     public void tick() {
         Instant now = clock.instant();
+        if (!config.freshnessInterval().isZero() && Duration.between(lastCheck, now).compareTo(config.freshnessInterval()) >= 0) {
+            checkAll();
+        }
         if (!config.cleanupInterval().isZero() && Duration.between(lastSweep, now).compareTo(config.cleanupInterval()) >= 0) {
             sweep();
         }
@@ -664,6 +738,12 @@ public class HotMemoryService implements HotMemory {
             if (t.lastError != null) {
                 level = HotHealth.Level.DEGRADED;
                 reasons.add(t.spec.target() + ": " + t.lastError);
+            }
+            Instant since = t.uncheckedSince;
+            if (since != null && !config.freshnessInterval().isZero()
+                    && Duration.between(since, clock.instant()).compareTo(config.freshnessInterval().multipliedBy(2)) >= 0) {
+                level = HotHealth.Level.DEGRADED;
+                reasons.add(t.spec.target() + " unchecked since " + since + " (" + t.checkError + ")");
             }
         }
         return new HotHealth(level, reasons, clock.instant());

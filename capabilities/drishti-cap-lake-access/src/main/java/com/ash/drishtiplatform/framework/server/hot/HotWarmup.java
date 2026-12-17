@@ -131,6 +131,7 @@ public final class HotWarmup {
         }
         for (HotMemoryService.Target t : svc.targets().values()) {
             if (t.spec.tables().contains(table)) {
+                svc.check(t.spec.target());                       // a loaded date: rebuild only what changed (freshness), then roll the window
                 svc.roll(t.spec.target());
             }
         }

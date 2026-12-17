@@ -40,6 +40,11 @@
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-postgres</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-aerospike</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
+    <!-- the hot source entries (arrow-day-1): Arrow IPC files written with the official library, read as mapped views through the flatbuffer footer -->
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId></dependency>
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-format</artifactId></dependency>
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-core</artifactId></dependency>
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-netty</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-kit</artifactId></dependency>
     <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-junit-jupiter</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
@@ -57,4 +62,8 @@
     <!-- S3Mock in the test JVM (no Docker): the Delta Lake on S3 connector's test, DeltaOnAwsS3Test -->
     <dependency><groupId>com.adobe.testing</groupId><artifactId>s3mock</artifactId><version>${s3mock.version}</version><scope>test</scope></dependency>
   </dependencies>
+  <properties>
+    <!-- Arrow's memory module reads java.nio.Buffer.address (the server's launch flags carry it; a host without it reads cold) -->
+    <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>
+  </properties>
 </project>

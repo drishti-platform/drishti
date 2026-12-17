@@ -236,6 +236,11 @@ final class ConnectorInstance implements SourcePlugin {
     }
 
     @Override
+    public java.util.Optional<com.ash.drishtiplatform.api.BulkRead> bulk(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
+        return delegate.bulk(request);
+    }
+
+    @Override
     public java.util.Set<String> vectorColumns(String kind) {
         return delegate.vectorColumns(kind);
     }

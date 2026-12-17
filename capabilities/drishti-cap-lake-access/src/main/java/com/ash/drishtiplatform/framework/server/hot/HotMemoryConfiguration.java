@@ -42,7 +42,8 @@ public class HotMemoryConfiguration {
     /** The service, its start-up sweep run and the clock triggers armed once the targets register (they register as modules load). */
     @Bean(destroyMethod = "stop")
     public HotNode hotNode(Environment env, ObjectProvider<LoadService> loads,
-            ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates) throws IOException {
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates,
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) throws IOException {
         Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()));
         HotConfig cfg = HotConfig.from(HotKeyAliases.apply(env::getProperty, m -> org.slf4j.LoggerFactory.getLogger(HotMemoryConfiguration.class).warn(m)), data);
         List<Path> forbidden = new ArrayList<>(List.of(data.resolve("tmp"), data.resolve("cache")));
@@ -67,8 +68,12 @@ public class HotMemoryConfiguration {
         });
         org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger("drishti.hot");
         HotMemoryService svc = new HotMemoryService(cfg, paths, HotMappers.files(), (spec, date) -> {
-            throw new IOException("no day-stamp provider is wired for target " + spec.target() + " yet");   // the source plugin provides it (H7)
+            if (!(spec.builder() instanceof com.ash.drishtiplatform.api.hot.HotStamping s)) {
+                throw new IOException("target " + spec.target() + " has no day-stamp provider: its builder does not know its tables");
+            }
+            return new com.ash.drishtiplatform.api.hot.HotInputs(spec.target(), date, s.dayStamps(date), Map.of());   // a source entry: the plugin's own tables
         }, builders, java.time.Clock.systemUTC(), log::info);
+        sources.ifAvailable(r -> r.useHot(svc));                       // the source plugins lease their date entries through it (SourceContext.hot())
         HotWarmup warmup = new HotWarmup(svc, timers, java.time.Clock.systemUTC(),
                 () -> dates.getIfAvailable() == null ? java.time.ZoneId.systemDefault() : dates.getObject().zone(),
                 () -> java.util.concurrent.ThreadLocalRandom.current().nextInt(0, 61));

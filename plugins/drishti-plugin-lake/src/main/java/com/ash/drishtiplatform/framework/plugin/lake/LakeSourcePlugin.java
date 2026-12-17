@@ -78,6 +78,7 @@ public class LakeSourcePlugin implements SourcePlugin {
     final LakeDocs lakeDocs = new LakeDocs(this);
     final LakeSearch lakeSearch = new LakeSearch(this);
     final LakeBulk lakeBulk = new LakeBulk(this);
+    final LakeHot lakeHot = new LakeHot(this);
     final LakeStatus lakeStatus = new LakeStatus(this);
 
 
@@ -506,6 +507,12 @@ public class LakeSourcePlugin implements SourcePlugin {
     @Override
     public Set<String> columnar(String kind) {
         return lakeBulk.columnar(kind);
+    }
+    /** One date as views: mapped over the hot entry on a hot date (the lease closes with the answer), the default answer, from {@code columns} and {@code vectors}, otherwise. */
+    @Override
+    public Optional<com.ash.drishtiplatform.api.BulkRead> bulk(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
+        Optional<com.ash.drishtiplatform.api.BulkRead> hot = lakeHot.bulk(request);
+        return hot.isPresent() || request.mappedOnly() ? hot : SourcePlugin.super.bulk(request);
     }
     @Override
     public Set<String> vectorColumns(String kind) {

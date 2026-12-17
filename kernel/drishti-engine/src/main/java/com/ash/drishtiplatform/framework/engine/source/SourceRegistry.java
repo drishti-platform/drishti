@@ -113,6 +113,14 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
 
     /** Reads through the router, which is built after the registry: bound by {@link #attach}. */
     private final RouterReader reader = new RouterReader();
+    /** The node's hot memory for the plugins ({@link com.ash.drishtiplatform.api.SourceContext#hot()}): set once it is up, read when a plugin asks. */
+    private volatile com.ash.drishtiplatform.api.hot.HotAccess hot;
+    private final java.util.function.Supplier<com.ash.drishtiplatform.api.hot.HotAccess> hotSource = () -> hot;
+
+    /** Hands the plugins the node's hot memory (called once by the server when the hot service is built). */
+    public void useHot(com.ash.drishtiplatform.api.hot.HotAccess access) {
+        this.hot = access;
+    }
 
     static final class RouterReader implements com.ash.drishtiplatform.api.EntityReader {
         private static final java.time.Duration BUDGET = java.time.Duration.ofSeconds(20);
@@ -322,7 +330,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 Thread.ofPlatform().name("drishti-source-start-", 0).daemon(true).factory())) {
             List<Future<?>> starts = new ArrayList<>();
             for (SourcePlugin p : enabled) {
-                var ctx = new EngineSourceContext(settings.get(p), codec, scheduler, reader);
+                var ctx = new EngineSourceContext(settings.get(p), codec, scheduler, reader, hotSource);
                 starts.add(exec.submit(() -> {
                     p.start(ctx);
                     return null;
@@ -430,7 +438,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         lock.lock();
         try {
             closeQuietly(p);
-            p.start(new EngineSourceContext(own, codec, scheduler, reader));
+            p.start(new EngineSourceContext(own, codec, scheduler, reader, hotSource));
             register(p, own);
             swap(name, p);
             failures.remove(name);
@@ -821,7 +829,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         Map<String, String> own = p.own();
         try {
             m.transition(com.ash.drishtiplatform.api.lifecycle.Transition.START, actor, () -> {
-                instance.start(new EngineSourceContext(own, codec, scheduler, reader));
+                instance.start(new EngineSourceContext(own, codec, scheduler, reader, hotSource));
                 register(instance, own);
                 swap(name, instance);
             });
@@ -992,7 +1000,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 throw new IllegalStateException("a source named " + name + " is already routed");
             }
             try {
-                plugin.start(new EngineSourceContext(SourcesProperties.ordered(settings), codec, scheduler, reader));
+                plugin.start(new EngineSourceContext(SourcesProperties.ordered(settings), codec, scheduler, reader, hotSource));
             } catch (RuntimeException e) {
                 throw e;
             } catch (Exception e) {

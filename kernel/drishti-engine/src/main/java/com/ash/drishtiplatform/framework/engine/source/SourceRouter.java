@@ -1616,6 +1616,20 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
         return false;
     }
 
+    /**
+     * One date of the kind as the engine API's views ({@link com.ash.drishtiplatform.api.BulkRead}: columns and vector columns, mapped on a hot
+     * date) from the first source in routing order that answers; the reader closes it. Empty when none does.
+     */
+    public Optional<com.ash.drishtiplatform.api.BulkRead> bulk(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
+        for (SourcePlugin p : candidates(request.kind())) {
+            Optional<com.ash.drishtiplatform.api.BulkRead> b = p.bulk(request);
+            if (b.isPresent()) {
+                return b;
+            }
+        }
+        return Optional.empty();
+    }
+
     /** Column batches of the kind over a date range from the first source in routing order that answers as columns (ARCHITECTURE.md §28 6.1). */
     public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) throws Exception {
         for (SourcePlugin p : candidates(request.kind())) {

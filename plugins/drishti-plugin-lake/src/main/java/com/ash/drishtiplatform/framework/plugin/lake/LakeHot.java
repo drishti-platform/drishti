@@ -1,0 +1,183 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.plugin.lake;
+
+import com.ash.drishtiplatform.api.AsOf;
+import com.ash.drishtiplatform.api.BulkRead;
+import com.ash.drishtiplatform.api.BulkRequest;
+import com.ash.drishtiplatform.api.engine.Lease;
+import com.ash.drishtiplatform.api.hot.HotAccess;
+import com.ash.drishtiplatform.api.hot.HotLease;
+import com.ash.drishtiplatform.api.hot.HotSpec;
+import com.ash.drishtiplatform.api.hot.HotView;
+import com.ash.drishtiplatform.lake.read.TableSnapshot;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * The lake plugin's side of the node's hot memory (i12 H7): one target per table ({@code lake-<connector>-<table>}), each built by an
+ * {@link ArrowDayBuilder} from the lake read API (so the entry is the same whatever the store), leased by {@link LakeSourcePlugin#bulk}.
+ * Registration is lazy (the node's hot memory may start after the plugin) and a date that cannot be hot (a table with deletes, an
+ * effective table, a lake in memory, a time-travel read, a date over one mapping, a build that failed) is read cold, through the default
+ * answer, so a reader never sees the difference but in speed.
+ */
+final class LakeHot {
+    private final LakeSourcePlugin p;
+    private final Map<String, HotSpec> specs = new java.util.concurrent.ConcurrentHashMap<>();       // table -> its one spec (one builder)
+    private final Map<String, HotAccess> registered = new java.util.concurrent.ConcurrentHashMap<>(); // table -> the hot memory it is declared to
+
+    LakeHot(LakeSourcePlugin p) {
+        this.p = p;
+    }
+
+    static String targetOf(String connector, String kind) {
+        return "lake-" + clean(connector) + "-" + clean(kind);
+    }
+
+    private static String clean(String s) {
+        String t = s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        return t.isEmpty() ? "x" : t;
+    }
+
+    /** The hot answer, or empty when this request is read cold. */
+    Optional<BulkRead> bulk(BulkRequest r) {
+        if (p.memoryOnly || r.asOf() == null || r.asOf().knownAt() != null || !p.context.hot().isPresent()) {
+            return Optional.empty();
+        }
+        String kind = r.kind();
+        try {
+            LocalDate date = eligible(kind, r.asOf());
+            if (date == null) {
+                return Optional.empty();
+            }
+            HotAccess hot = p.context.hot().get();
+            String target = register(hot, kind);
+            HotLease lease = hot.lease(target, date);
+            boolean ok = false;
+            try {
+                if (!(lease.view(HotView.class) instanceof ArrowDayBuilder.Mapped day)) {
+                    return Optional.empty();
+                }
+                AtomicBoolean open = new AtomicBoolean(true);
+                Lease held = new Lease() {
+                    @Override
+                    public String version() {
+                        return lease.stamp().inputsDigest();
+                    }
+
+                    @Override
+                    public boolean open() {
+                        return open.get();
+                    }
+                };
+                for (String c : r.columns()) {
+                    if (!day.numberPaths().contains(c) && !day.textPaths().contains(c)) {
+                        return Optional.empty();
+                    }
+                }
+                for (String v : r.vectorColumns()) {
+                    if (!day.vectorNames().contains(v)) {
+                        return Optional.empty();
+                    }
+                }
+                Map<String, Object> vectors = new LinkedHashMap<>();
+                for (String v : r.vectorColumns()) {
+                    vectors.put(v, day.vectors(v, held));
+                }
+                BulkRead out = new BulkRead(day.columns(r.columns(), held), vectors, BulkRead.ID_COLUMN, date, null, Map.of(), lease.stamp(), () -> {
+                    open.set(false);
+                    lease.close();
+                });
+                ok = true;
+                return Optional.of(out);
+            } finally {
+                if (!ok) {
+                    lease.close();
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            LakeSourcePlugin.LOG.warn("hot {} {}: read cold ({})", kind, r.asOf().businessDate(), e.toString());
+            return Optional.empty();
+        }
+    }
+
+    /** The partition date that answers {@code asOf} when the table can be hot, else null. */
+    private LocalDate eligible(String kind, AsOf asOf) {
+        if (!p.promoted.containsKey(kind) || "effective".equals(p.modes.get(kind))) {
+            return null;
+        }
+        Optional<TableSnapshot> l = p.lakeTables.readableLayout(kind, null);
+        if (l.isEmpty() || l.get().deletes()) {
+            return null;
+        }
+        List<LocalDate> dates = p.lakeTables.candidates(kind, l.get(), asOf.businessDate());
+        return dates.isEmpty() ? null : dates.get(0);
+    }
+
+    /** Declares the table's target to {@code hot} (once per hot memory: the spec and its builder are made once and re-declared only to another node). */
+    private String register(HotAccess hot, String kind) {
+        HotSpec spec = specs.computeIfAbsent(kind, this::spec);
+        if (registered.put(kind, hot) != hot) {
+            hot.register(spec);
+        }
+        return spec.target();
+    }
+
+    private HotSpec spec(String kind) {
+        String target = targetOf(p.sourceName == null ? "lake" : p.sourceName, kind);
+        return new HotSpec(target, "lake", List.of(kind), new ArrowDayBuilder(kind, new ArrowDayBuilder.Host() {
+            @Override
+            public Map<String, String> dayStamps(LocalDate date) throws IOException {
+                TableSnapshot l = p.lakeTables.readableLayout(kind, null).orElseThrow(() -> new IOException(kind + " has no readable layout"));
+                java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
+                var key = p.lakeTables.key(kind, l, date);
+                com.ash.drishtiplatform.tools.codec.Hashes.update(md, key.dayStamp() + "|" + key.schema() + "|" + key.deletes());
+                return Map.of(kind, com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 24));
+            }
+
+            @Override
+            public ArrowDayBuilder.Day read(LocalDate date) throws IOException {
+                TableSnapshot l = p.lakeTables.readableLayout(kind, null).orElseThrow(() -> new IOException(kind + " has no readable layout"));
+                Map<String, String> cols = p.lakeTables.promotedColumns(kind, l);
+                var all = p.lakeBulk.columnSet(kind, l, date, cols);
+                Map<String, Integer> at = new HashMap<>();
+                for (int i = 0; i < all.ids().length; i++) {
+                    at.putIfAbsent(all.ids()[i], i);
+                }
+                Map<String, double[][]> vectors = new LinkedHashMap<>();
+                for (String v : p.lakeBulk.vectorColumns(kind)) {
+                    double[][] rows = new double[all.ids().length][];
+                    boolean done = p.lakeBulk.vectors(kind, v, List.of(), AsOf.of(date), (id, values, length, texts) -> {
+                        Integer to = at.get(id);
+                        if (to != null && length >= 0) {
+                            rows[to] = java.util.Arrays.copyOf(values, length);
+                        }
+                    });
+                    if (done) {
+                        vectors.put(v, rows);
+                    }
+                }
+                return new ArrowDayBuilder.Day(all.ids(), all.numbers(), all.texts(), vectors);
+            }
+        }), java.util.OptionalInt.empty(), java.util.OptionalInt.empty(), false);
+    }
+}

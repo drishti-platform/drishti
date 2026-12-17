@@ -34,7 +34,8 @@ class HotMemoryConfigurationTest {
     private HotMemoryConfiguration.HotNode node(MockEnvironment env) throws Exception {
         var f = new StaticListableBeanFactory();
         return new HotMemoryConfiguration().hotNode(env, f.getBeanProvider(com.ash.drishtiplatform.framework.server.loads.LoadService.class),
-                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class));
+                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class),
+                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.source.SourceRegistry.class));
     }
 
     @Test

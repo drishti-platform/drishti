@@ -21,7 +21,6 @@ import com.ash.drishtiplatform.api.hot.HotBuilder;
 import com.ash.drishtiplatform.api.hot.HotInputs;
 import com.ash.drishtiplatform.api.hot.HotLease;
 import com.ash.drishtiplatform.api.hot.HotMapper;
-import com.ash.drishtiplatform.api.hot.HotMapping;
 import com.ash.drishtiplatform.api.hot.HotSpec;
 import com.ash.drishtiplatform.api.hot.HotView;
 import com.ash.drishtiplatform.api.kernel.hot.DeleteResult;

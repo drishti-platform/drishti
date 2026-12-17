@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **Hot memory (i12 H7): source entries.** `ArrowDayBuilder` (format `arrow-day-1`, an Arrow IPC file written with the official library; read as `Columns` and vector views over the mapping) and `LakeHot` in the lake plugin: one target per table, built from the Lake read API (identical bytes on every store); `LakeSourcePlugin.bulk` answers a hot date with mapped views and any other date with the default answer. The node hands the plugins `SourceContext.hot()`; the day-stamp provider is the builder's. The host's vector read (`RouterKindData.vectors`, which `LakeInputs` uses) takes a hot date through `bulk`. A date over one mapping (1.9 GB), a table with deletes, an effective table, a time-travel read or a memory lake reads cold. Tests: `LakeHotBulkTest`, `RouterKindDataVectorsTest`.
+
 
 - **Hot memory (i12): eviction and budget tests; two fixes they found.** `HotEvictDeleteTest` (a leased file is never unmapped or deleted: admin delete, swap, window exit; checked in `/proc/self/maps`) and `HotDiskBudgetTest` (cap, LRU, floor, defaults, path guard). Fixes: a CLOSING entry is listed in status; a closing entry never deletes a file a newer entry of the same name uses; the byte cap never evicts an in-window file; every deletion after the last lease is one audit line.
 

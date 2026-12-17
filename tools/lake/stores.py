@@ -70,6 +70,26 @@ def parse(values: list[str] | None) -> dict[str, str]:
     return {s: each.get(s, every) for s in SYSTEMS if each.get(s, every)}
 
 
+def parse_native(values: list[str] | None) -> dict[str, str]:
+    """``--store`` values of ``lake demo`` (``endur=iceberg``, ``risk=iceberg``, ``all=iceberg``) to {name: format}. Raises ValueError."""
+    out: dict[str, str] = {}
+    for v in values or []:
+        name, sep, fmt = v.strip().lower().partition("=")
+        if not sep or not name or fmt not in STORES:
+            raise ValueError(f"--store {v}: give <system|domain|all>=<format>, the format one of {', '.join(STORES)}")
+        out[name] = fmt
+    return out
+
+
+def native_format(named: dict[str, str], domain: str, table_name: str) -> str:
+    """The format a demo table is built in: its system's (trade_<system>), else its domain's, else ``all``'s, else delta."""
+    system = table_name[len("trade_"):] if domain == DOMAIN and table_name.startswith("trade_") else None
+    for key in (system, domain, "all"):
+        if key and key in named:
+            return named[key]
+    return "delta"
+
+
 def connectors_dir(given) -> pathlib.Path:
     """The site's connector files' folder: --connectors-dir, else the resolver's (DRISHTI_CONNECTORS_DIR, else config/connectors)."""
     return pathlib.Path(given).expanduser().resolve() if given else R.current().connectors_dir

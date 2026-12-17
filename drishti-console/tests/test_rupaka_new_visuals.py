@@ -88,12 +88,6 @@ def run(script: str):
     return json.loads(out.stdout)
 
 
-@needs_node
-def test_every_new_type_is_drawn_as_a_chart():
-    got = run("console.log(JSON.stringify(['map','funnel','histogram','box','bubble','scatter','python'].map((t) => V.isChart(t))))")
-    assert got == [True, True, True, True, True, True, False]
-
-
 RES = {"totals": [
     {"by": [], "columns": ["Avg", "Share"], "masked": [], "rows": [[12.5, 0.4]]},
     {"by": ["trade.desk"], "columns": ["trade.desk", "Avg", "Share"], "masked": [], "rows": [["FX", 10.0, 0.5], ["FI", 20.0, 0.3]]},

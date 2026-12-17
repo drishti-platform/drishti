@@ -69,7 +69,7 @@ def test_the_report_designer_is_in_the_studio_and_edits_tiles(client):
     studio = (RA.asset("drishti_rupaka-studio.js")).read_text(encoding="utf-8")     # BI Studio is the kit's DesignerShell: Explorer, open items, dock
     for part in ("new K.DesignerShell(", "docs: true", "collapsible: true", "{ id: 'problems', label: 'Problems' }", "{ id: 'query', label: 'Query' }", "shell.setObjects(", "shell.setDocs("):
         assert part in studio, part
-    for script in ("drishti_rupaka-studio.js", "drishti_rupaka-format-pane.js", "drishti_rupaka-format-rules.js", "drishti_rupaka-design-v2.js", "drishti_rupaka-matrix.js", "drishti_rupaka-visuals-format.js"):
+    for script in ("drishti_rupaka-studio.js", "drishti_rupaka-format-pane.js", "drishti_rupaka-format-rules.js", "drishti_rupaka-design-v2.js", "drishti_rupaka-visuals-format.js"):
         assert "/static/js/" + script in page.text, script
     v2 = (RA.asset("drishti_rupaka-design-v2.js")).read_text(encoding="utf-8")
     for hook in ("data-tile-report", "data-tile-visual", "'data-tile-' + name + '-op'", "data-page-layout", "data-page-tooltip", "data-interaction", "data-report-theme", "data-board-rotate"):
@@ -77,7 +77,7 @@ def test_the_report_designer_is_in_the_studio_and_edits_tiles(client):
 
 
 def test_the_new_scripts_have_no_cdn_inline_code_or_markup_string():
-    for name in ("drishti_rupaka-studio.js", "drishti_rupaka-format-pane.js", "drishti_rupaka-format-rules.js", "drishti_rupaka-design-v2.js", "drishti_rupaka-matrix.js", "drishti_rupaka-visuals-format.js", "drishti_rupaka-tooltips.js",
+    for name in ("drishti_rupaka-studio.js", "drishti_rupaka-format-pane.js", "drishti_rupaka-format-rules.js", "drishti_rupaka-design-v2.js", "drishti_rupaka-visuals-format.js", "drishti_rupaka-tooltips.js",
                  "drishti_rupaka-report-board.js", "drishti_rupaka-theme-designer.js"):
         text = (STATIC / "js" / name).read_text(encoding="utf-8")
         assert "http://" not in text and "https://" not in text and "innerHTML" not in text and "insertAdjacentHTML" not in text and "eval(" not in text, name

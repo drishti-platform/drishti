@@ -47,7 +47,7 @@ what-if. In domain it sits **between the pricing engines and the people**: it co
 (ActiveViam Atoti, Opensee) and with the aggregation and reporting layers of enterprise risk systems, and it complements the trading
 platforms and pricing libraries it reads from. Outside domain it is a domain-grammar alternative to BI tools and internal-app
 builders for organisations that want one governed, on-premises, explainable view of their own data. It is young: one author, no
-reference client, no certifications; standardised-capital method and margin model are built (uncertified), while regulatory capital IMA, standardised exposure method and the XVA family are planned,
+reference client, no certifications; the standardised-capital method is built (uncertified), while regulatory capital IMA, standardised exposure method and the XVA family are planned,
 not built.
 
 ### 1.2 The five strongest differentiators
@@ -78,9 +78,8 @@ not built.
    does not price a trade. A bank without a capable upstream engine cannot use the risk side alone. (A pre-trade pricing service from
    QLRisk is planned.)
 2. **Most capital engines are planned, not built:** regulatory capital IMA, standardised exposure method, the XVA family (valuation adjustment, BA-valuation-adjustment, SA-valuation-adjustment, FVA, MVA, KVA) and
-   wrong-way risk. These are what the incumbents sell first. Standardised-capital method (the sensitivities-based method, the DRC and the RRAO) and master agreement
-   Margin model are built, with their playgrounds (the regulatory capital guide, the margin model guide), but
-   not certified, and margin model needs the bank's licensed master agreement parameter file.
+   wrong-way risk. These are what the incumbents sell first. Standardised-capital method (the sensitivities-based method, the DRC and the RRAO) is
+   built, with its playground (the regulatory capital guide), but not certified; a master agreement initial margin model is not offered.
 3. **No institutional proof:** no reference client, never deployed at a supervised institution, no SOC 2 or ISO 27001, no model
    validation pack, no regulator acceptance, one author and no support organisation.
 4. **Scale proof is single-server.** 1,000,000 positions is measured on one workstation; the three-node cluster is measured at
@@ -115,7 +114,7 @@ Drishti's own capabilities are given in two columns throughout:
 - **Today**: built, released and documented (the guides linked in the text say how).
 - **Planned**: in the agreed release plan ([the release notes](../../RELEASE_NOTES.md)), proposed and not started.
   We name the release theme, not the number, because numbers move. Done: *sensitivities and markets-pack capital* (position
-  sensitivities, standardised-capital method, margin model, the markets-pack cube: today). The themes to come, in order: *counterparty engines* (standardised exposure method, the counterparty cube, FVA, the
+  sensitivities, standardised-capital method, the markets-pack cube: today). The themes to come, in order: *counterparty engines* (standardised exposure method, the counterparty cube, FVA, the
   exposure playground); *Java 25 and performance*; *oversight* (breaches and escalation, the board pack, market-data checks);
   *regulatory reporting* (BCAR, Pillar 3 MR1/MR2, FFIEC 102, §217.212, Volcker); *native performance* (BLAS, direct lake scans);
   *XVA and wrong-way risk* (valuation adjustment, BA-valuation-adjustment, SA-valuation-adjustment, MVA, KVA, WWR); *advanced market risk* (regulatory capital IMA, pre-trade pricing through QLRisk);
@@ -165,7 +164,7 @@ Drishti columns: **T** = today, **P** = after the planned releases. Groups as in
 | Backtesting with traffic light | ● | ● | ◐ | ● | ● | ◐ | ○ | ◐ |
 | Standardised-capital method | ● (built, not certified) | ● | ● | ● | ● | ◐ | ○ | ○ |
 | Regulatory capital-IMA (ES by liquidity horizon, NMRF, PLA) | ○ | ● | ● | ● | ◐ | ○ | ○ | ○ |
-| Master agreement margin model | ◐ (built, not certified; the bank's licensed parameter file) | ● | ◐ | ● | ● | ○ | ○ | ◐ |
+| Master agreement margin model | ○ (not offered) | ○ | ◐ | ● | ● | ○ | ○ | ◐ |
 | Standardised exposure method | ○ | ● | ◐ | ● | ● | ◐ | ○ | ○ |
 | EE / exposure profile / EEPE for any scope, with netting and collateral | ● (from supplied paths) | ● | ◐ | ● | ● | ○ | ○ | ○ |
 | XVA family (valuation adjustment, DVA, FVA, MVA, KVA; BA-valuation-adjustment, SA-valuation-adjustment) | ○ | ● (aggregation of supplied paths and inputs) | ◐ | ● | ● | ○ | ○ | ○ |
@@ -385,7 +384,7 @@ These do not come from building features; each needs its own plan.
 
 | Factor | Why it decides | Drishti today | What would close it |
 |---|---|---|---|
-| **Model validation** | second-line validation must sign off any number that feeds capital or limits | the playground workbooks, data contracts and the official record help a validator | a validation pack per metric: method documents, independent test results, the master agreement unit tests for margin model and standardised exposure method when built, benchmark against a vendor on the bank's data |
+| **Model validation** | second-line validation must sign off any number that feeds capital or limits | the playground workbooks, data contracts and the official record help a validator | a validation pack per metric: method documents, independent test results, the master agreement unit tests for standardised exposure method when built, benchmark against a vendor on the bank's data |
 | **Reference client** | the first question of every bank | none | one pilot in a markets-pack department, converted into a named reference or an anonymous case with figures |
 | **SOC 2 / ISO 27001** | vendor onboarding at any regulated firm | none (the controls exist in the product: audit, entitlements, masks, CSP, no CDN; the organisation is not certified) | a company with controls and an audit; until then, on-premises deployment keeps data inside the bank, which shortens but does not skip vendor review |
 | **Support** | 24x7 for anything feeding official numbers | one author | a support partner or team; documented runbooks exist ([runbooks](../guides/OPERATIONS_GUIDE.md#201-source-down-or-slow)) |
@@ -886,7 +885,7 @@ Each item is **built** unless it says otherwise; the design is [KERNEL_AND_MODUL
 - **Ecosystem.** One substantial industry module (domain), no third-party module author, no marketplace or site repository (planned,
   phase P5), no partner network. Snowflake, Salesforce, Splunk and Grafana each run a public catalogue [S1][SP1][G1].
 - **Support.** One author; no support organisation, no SLA, no 24x5 desk of the kind MSCI states [R1].
-- **Certifications and proof.** No SOC 2 or ISO 27001, no master agreement certification for standardised-capital method or margin model, no regulator acceptance, no reference
+- **Certifications and proof.** No SOC 2 or ISO 27001, no master agreement certification for the standardised-capital method, no regulator acceptance, no reference
   client (details in [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md#13-the-five-biggest-gaps)).
 - **No SaaS.** FIS, Numerix, trading systems all offer a managed cloud service [F2][N2][M2][C3]; Drishti is self-hosted only.
 - **No pricing or market data of its own.** MARS and RiskManager bring both [B1][R1]; Drishti reads what the client's engines produce.

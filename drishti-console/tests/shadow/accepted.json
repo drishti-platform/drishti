@@ -2018,14 +2018,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:simm@1 · simm",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:snowball-swap@1 · trade",
   "date": "2026-12-04",
   "by": "owner",

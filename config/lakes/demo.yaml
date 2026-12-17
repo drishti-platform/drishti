@@ -52,13 +52,6 @@ tables:
   credit.sa-ccr: {uri: "${lake.root}/credit/sa-ccr", format: delta, contract: sa-ccr@1, id: CALC_ID}
   collateral.collateral-balance: {uri: "${lake.root}/collateral/collateral-balance", format: delta, contract: collateral-balance@1, id: BALANCE_ID}
   collateral.margin-call: {uri: "${lake.root}/collateral/margin-call", format: delta, contract: margin-call@1, id: CALL_ID}
-  collateral.simm: {uri: "${lake.root}/collateral/simm", format: delta, contract: simm@1, id: CALC_ID}
-  collateral.simm-parameters:
-    uri: "${lake.root}/collateral/simm-parameters"
-    format: delta
-    contract: simm-parameters@1
-    promote: [VERSION, EFFECTIVE_FROM]
-    id: VERSION
   risk.simulation-run:
     uri: "${lake.root}/risk/simulation-run"
     format: delta
@@ -215,7 +208,7 @@ tables:
     uri: "${lake.root}/risk/risk-factor"
     format: delta
     contract: risk-factor@1
-    promote: [RISK_FACTOR, FACTOR_TYPE, RISK_CLASS, QUALIFIER, TENOR, FRTB_BUCKET, SIMM_RISK_CLASS, SIMM_BUCKET]
+    promote: [RISK_FACTOR, FACTOR_TYPE, RISK_CLASS, QUALIFIER, TENOR, FRTB_BUCKET]
     id: RISK_FACTOR
     date: BUSINESS_DATE
   news.news-topic: {uri: "${lake.root}/news/news-topic", format: delta, contract: news-topic@1}

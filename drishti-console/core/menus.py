@@ -16,7 +16,7 @@
 and the command line's placeholder, as data (docs/guides/ADMIN_GUIDE.md › The design): each item's ``requires:`` and
 the edition's (or the person's lens's) ``menus:`` lists decide what one request shows; nothing is kept per person.
 Read again when the file changes. The lens items ("Open Drishti World", "Leave Drishti World") are added here, from the lenses the server
-offers. An engine's pages live in their task's menu (Risk: VaR, exposure, FRTB-SA, SIMM) with ``requires: engine:<id>``: drawn when the
+offers. An engine's pages live in their task's menu (Risk: VaR, exposure, FRTB-SA) with ``requires: engine:<id>``: drawn when the
 engine runs in the cluster and the person's role opens it (the catalogue's ``opens:``); :func:`engine_refused` applies the same rule to
 the engine's command words (type-ahead and command line). Switches and status: Admin -> Engines only."""
 from __future__ import annotations

@@ -23,7 +23,7 @@ import java.util.function.LongSupplier;
 
 /**
  * A {@link ComputeEngine} made of an engine's own parts: what {@code start} and {@code stop} do, what it holds and its threads' names. The
- * engine's configuration makes one bean of it (VaR, exposure, sensitivities, FRTB-SA, SIMM, the in-memory lake); its service asks
+ * engine's configuration makes one bean of it (VaR, exposure, sensitivities, FRTB-SA, the in-memory lake); its service asks
  * {@link #on(BooleanSupplier)} before any work.
  */
 public final class BasicEngine implements ComputeEngine {

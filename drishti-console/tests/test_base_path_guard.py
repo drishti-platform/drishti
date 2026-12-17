@@ -41,7 +41,7 @@ def _shown(f: Path) -> str:
 SEGMENTS = ("about", "account", "admin", "alerts", "api", "approvals", "asof", "auth", "bi", "build", "compare", "data", "datamap", "designer",
             "elements", "embed", "explain", "export", "exposure", "form", "frtb", "func", "go", "healthz", "help", "impact", "inbox", "lens",
             "live", "login", "logout", "m", "pin", "pivot", "play", "predeal", "pyodide", "readyz", "render", "reports", "review", "s", "search",
-            "servers", "share", "simm", "smat", "static", "studio", "t", "v", "var", "w", "what")
+            "servers", "share", "smat", "static", "studio", "t", "v", "var", "w", "what")
 URL = re.compile(r"^/(" + "|".join(re.escape(s) for s in SEGMENTS) + r")(?=[/?#]|$)")
 WRAPPERS = ("drishti_url", "drishtiUrl", "basePath")
 # a literal compared with a route (location's path through drishti_route(), a server answer's path): no URL is built from it

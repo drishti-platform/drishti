@@ -55,7 +55,7 @@ FORMATS = {"pct4": {"type": "number", "decimals": 4, "scale": 100, "suffix": "%"
            "pips1": {"type": "number", "decimals": 1, "sign": "always"}, "df4": {"type": "number", "decimals": 4},
            "bp1": {"type": "number", "decimals": 1, "sign": "always", "suffix": " bp"}, "price4": {"type": "number", "decimals": 4}}
 ACRONYMS = ["MTM", "PV", "NPV", "DV01", "PV01", "CS01", "IE01", "PFE", "EE", "ENE", "EPE", "EEPE", "EAD", "RWA", "CVA", "DVA", "FVA", "KVA", "VaR",
-            "ES", "SVaR", "FRTB", "SIMM", "IM", "VM", "CSA", "ISDA", "GMRA", "CCP", "LEI", "UTI", "UPI", "ISIN", "CUSIP", "FIGI", "RIC", "BIC",
+            "ES", "SVaR", "FRTB", "IM", "VM", "CSA", "ISDA", "GMRA", "CCP", "LEI", "UTI", "UPI", "ISIN", "CUSIP", "FIGI", "RIC", "BIC",
             "SSI", "UEN", "MIC", "CFI", "FpML", "KYC", "EMIR", "FX", "OIS", "RFR", "SOFR", "ESTR", "SONIA", "TONA", "USD", "EUR", "GBP", "JPY", "CHF",
             "AUD", "CAD", "MPoR", "MTA", "CLS", "ATM", "RR", "BF", "PD", "LGD", "JTD", "SA", "CCR", "SA-CCR", "SBM", "GIRR", "CSR", "NDF", "TRS"]
 # What banking field names hold, tried before the core roles (compute/drishti-inference semantics.yaml): the formats a drafted
@@ -267,8 +267,6 @@ def manifest(name: str) -> dict:
         m["roles"] = ROLES[name]
     if not m["graph"]["badges"]:
         del m["graph"]["badges"]
-    if name == "counterparty-risk":
-        add_simm_parameters(m)
     return m
 
 
@@ -280,17 +278,6 @@ def _after(d: dict, key: str, new_key: str, value) -> dict:
         if k == key:
             out[new_key] = value
     return out
-
-
-def add_simm_parameters(m: dict) -> None:
-    """SIMM's licensed parameter files (an R2 addition beside the restructuring): the kind simm-parameters beside simm, its word SIMMP,
-    served by the collateral store with the version and the date it applies from promoted."""
-    m["kinds"].insert(m["kinds"].index("simm") + 1, "simm-parameters")
-    m["mnemonics"] = _after(m["mnemonics"], "SIMM", "SIMMP", {"kind": "simm-parameters", "label": "ISDA SIMM parameter files"})
-    store = m["connectors"]["collateral-store"]
-    store["kinds"].insert(store["kinds"].index("simm") + 1, "simm-parameters")
-    store["settings"]["layout"] = {**store["settings"].get("layout", {}), "simm-parameters": {"columns": ["VERSION", "EFFECTIVE_FROM"]}}
-    m["routes"] = _after(m["routes"], "simm", "simm-parameters", "collateral-store")
 
 
 def add_var_kinds(m: dict) -> None:

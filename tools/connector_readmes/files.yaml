@@ -71,7 +71,7 @@ body: '# File connector templates
 
   | `credit/<date>/` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
 
-  | `collateral/<date>/` | `pledge-balance`, `call-notice`, `margin-model` |
+  | `collateral/<date>/` | `pledge-balance`, `call-notice` |
 
 
   ## Examples

@@ -73,7 +73,7 @@ body: '# MongoDB connector templates
 
   | `credit`, `credit_columns` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
 
-  | `collateral`, `collateral_columns` | `pledge-balance`, `call-notice`, `margin-model` |
+  | `collateral`, `collateral_columns` | `pledge-balance`, `call-notice` |
 
 
   ## Examples

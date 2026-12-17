@@ -19,7 +19,7 @@ setting cannot be asked per request:
 - ``auth``: sign-in on, the drill's common server S1 (the browser lane: each pytest worker signed in as its own seeded user; the console's
   other tests and the tools tests: token clients as their worker's user). ``open`` (sign-in off) is retired (the drill design of 2026-12-01
   08:46): every client sends a token;
-- ``in-tree``: as ``auth`` with sign-in off and the four risk routes in-tree (the Java side-by-sides, the Python *_ROUTE files: S2);
+- ``in-tree``: as ``auth`` with sign-in off and the three risk routes in-tree (the Java side-by-sides, the Python *_ROUTE files: S2);
 - ``var-all``: as ``auth`` with the VaR scenario window ``all`` (allow-listed: only a file whose subject is that window).
 
 What the profile holds, in one place:
@@ -391,8 +391,8 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         if not WINDOW_ENV:
             raise ValueError("the profile var-all needs the application whose VaR window it sets: DRISHTI_LANE_MODULE=<module id>")
         out[WINDOW_ENV] = "all"
-    if profile == "in-tree":                         # the four risk route switches (var_stack.var_server's route="in-tree")
-        out.update({k: "in-tree" for k in ("DRISHTI_VAR_ROUTE", "DRISHTI_VAR_CONSUMERS_ROUTE", "DRISHTI_EXPOSURE_ROUTE", "DRISHTI_SIMM_ROUTE")})
+    if profile == "in-tree":                         # the three risk route switches (var_stack.var_server's route="in-tree")
+        out.update({k: "in-tree" for k in ("DRISHTI_VAR_ROUTE", "DRISHTI_VAR_CONSUMERS_ROUTE", "DRISHTI_EXPOSURE_ROUTE")})
     return out
 
 

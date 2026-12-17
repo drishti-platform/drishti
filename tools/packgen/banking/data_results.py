@@ -153,7 +153,7 @@ def credit_results(trades: dict, docs: dict) -> None:
             "trades": [trade_row(t) for t in sorted(members, key=lambda t: -abs(t["mtm"]))][:MEMBER_ROWS],
             "byAsset": [{"asset": a, "mtm": round(v)} for a, v in sorted(by_asset.items(), key=lambda x: -abs(x[1]))],
             "counterparty": f"CP-{cp}", "agreement": f"AGR-{cp}-ISDA", "csa": f"CSA-{tag}", "creditLimit": f"LIM-{cp}",
-            "cvaResult": f"CVA-{tag}", "saccr": f"SACCR-{tag}", "simm": f"SIMM-{cp}",
+            "cvaResult": f"CVA-{tag}", "saccr": f"SACCR-{tag}",
             "collateralBalance": f"COLL-{tag}", "legalEntity": {"NY": "LE-NY", "LDN": "LE-LDN", "FRA": "LE-FRA", "TKY": "LE-TKY"}[ns.rsplit("-", 1)[1]],
             "nettingEnforceable": True, "_meta": {"source": "xva-engine", "generation": 1, "live": True, "walk": {"netMtm": max(1000, abs(net) // 500)}}}
         dva = round(-cva * 0.35 * rating_pd("A") / pd) if pd else 0
@@ -213,12 +213,6 @@ def credit_results(trades: dict, docs: dict) -> None:
             "utilisation": round(used / limit, 4), "status": "Within limit" if used < 0.8 * limit else "Early warning" if used < limit else "Breach",
             "buckets": buckets, "counterparty": f"CP-{cp}", "approvedBy": "Credit Risk Committee", "reviewDue": iso(N.AS_OF + timedelta(days=170)),
             "_meta": {"source": "limits-system", "generation": 1}}
-        im = round(fsum(abs(t["mtm"]) for s in sets for t in s["trades"]) * 0.08 + 1e6)
-        classes = [("Interest rate", 0.45), ("Credit qualifying", 0.12), ("Equity", 0.18), ("Commodity", 0.08), ("FX", 0.17)]
-        docs["simm"][f"SIMM-{cp}"] = {
-            "calcId": f"SIMM-{cp}", "total": im, "posted": round(im * 0.97), "received": round(im * 1.02), "version": "ISDA SIMM 2.7",
-            "riskClasses": [{"riskClass": c, "im": round(im * w)} for c, w in classes], "nettingSet": sets[0]["nettingSetId"],
-            "counterparty": f"CP-{cp}", "_meta": {"source": "margin-engine", "generation": 1}}
 
 
 SF_BY_CLASS = {"Interest rate": 0.005, "Foreign exchange": 0.04, "Credit": 0.05, "Equity": 0.32, "Commodity": 0.18}

@@ -19,4 +19,4 @@ plugin: iceberg
 description: collateral-store read from iceberg (the former application-iceberg.yaml profile)
 settings:
   lake: iceberg
-  lake-tables: collateral.collateral-balance,collateral.margin-call,collateral.simm
+  lake-tables: collateral.collateral-balance,collateral.margin-call

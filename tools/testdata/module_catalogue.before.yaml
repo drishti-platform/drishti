@@ -220,8 +220,6 @@ lake-tables:
 - climate.taxonomy-alignment
 - collateral.collateral-balance
 - collateral.margin-call
-- collateral.simm
-- collateral.simm-parameters
 - compute-demo.path-book
 - compute-demo.path-strip
 - credit.credit-limit

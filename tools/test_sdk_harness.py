@@ -68,7 +68,7 @@ def test_the_kernel_distribution_lists_no_module_and_no_pack():
 @pytest.mark.skipif(not list((ROOT / "lib").glob("drishti-server-*-exec.jar")), reason="needs the server jar in lib/ (python tools/drishti.py build jar)")
 def test_the_kernel_starts_with_no_module_at_all():
     """G16: the install of this checkout, the kernel distribution, no .dmod dropped in: it is ready, lists no module and names no domain word."""
-    code = H.main(["start-check", "--home", str(ROOT), "--distribution", "kernel", "--only-modules", "--forbid-word", "simm",
+    code = H.main(["start-check", "--home", str(ROOT), "--distribution", "kernel", "--only-modules", "--forbid-word", "frtb",
                    "--forbid-word", "counterparty"])
     assert code == 0
 

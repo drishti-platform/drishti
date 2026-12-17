@@ -67,8 +67,6 @@ tier2_measures:
     - expected shortfall
     - FRTB
     - frtb
-    - SIMM
-    - simm
     - SA-CCR
     - sa-ccr
     - CCR
@@ -98,7 +96,6 @@ tier2_measures:
     - engines.var
     - engines.exposure
     - engines.frtb-sa
-    - engines.simm
     - engines.mr-cube
     - var.route
 

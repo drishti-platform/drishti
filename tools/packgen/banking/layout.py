@@ -27,7 +27,7 @@ DOMAINS = {"reference": "Reference data: parties, organisation, calendars",
            "trading": "Trades in every product",
            "risk": "Market-risk results: VaR, stress, FRTB, P&L explain",
            "credit": "Counterparty-credit results: exposure, CVA, SA-CCR, limits",
-           "collateral": "Collateral and margin: balances, calls, SIMM"}
+           "collateral": "Collateral and margin: balances and calls"}
 
 PACKS = {
     "core": {
@@ -54,11 +54,11 @@ PACKS = {
         "kinds": {"risk": ["stress-scenario", "stress-result", "frtb-sensitivity", "pnl-explain", "trade-valuation"]}},
     "counterparty-risk": {
         "title": "Counterparty credit risk", "requires": ["trading"],
-        "description": "ISDA master agreements and CSAs, netting sets, exposure and PFE, CVA/XVA, SA-CCR, credit limits, collateral, "
-                       "margin calls and SIMM.",
+        "description": "ISDA master agreements and CSAs, netting sets, exposure and PFE, CVA/XVA, SA-CCR, credit limits, collateral "
+                       "and margin calls.",
         "kinds": {"legal": ["agreement", "csa"],
                   "credit": ["netting-set", "credit-limit", "cva", "sa-ccr"],
-                  "collateral": ["collateral-balance", "margin-call", "simm"]}},
+                  "collateral": ["collateral-balance", "margin-call"]}},
 }
 
 

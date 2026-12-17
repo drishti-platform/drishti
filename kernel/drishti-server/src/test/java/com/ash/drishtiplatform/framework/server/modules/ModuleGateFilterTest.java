@@ -41,21 +41,21 @@ class ModuleGateFilterTest {
         AccessRegistry registry = mock(AccessRegistry.class);
         when(registry.moduleOfApi(anyString())).thenReturn(Optional.of("sample"));
         when(registry.functionOfApi("/api/v1/risk/exposure/scope")).thenReturn(Optional.of("EXP"));
-        when(registry.functionOfApi("/api/v1/simm/run")).thenReturn(Optional.of("SIMM"));
+        when(registry.functionOfApi("/api/v1/risk/frtb/run")).thenReturn(Optional.of("FRSA"));
         String need = "EXP needs data: exposure-path is not bound; ask your data administrator";
         when(registry.functionOffReason("EXP")).thenReturn(Optional.of(need));
         when(registry.dataGateReason("EXP")).thenReturn(Optional.of(need));
-        when(registry.functionOffReason("SIMM")).thenReturn(Optional.of("an administrator switched it off (Admin -> Functions)"));
-        when(registry.dataGateReason("SIMM")).thenReturn(Optional.empty());
+        when(registry.functionOffReason("FRSA")).thenReturn(Optional.of("an administrator switched it off (Admin -> Functions)"));
+        when(registry.dataGateReason("FRSA")).thenReturn(Optional.empty());
         ModuleGateFilter f = new ModuleGateFilter(registry, id -> true, SUBJECT);
 
         MockHttpServletResponse exp = run(f, "/api/v1/risk/exposure/scope");
         assertThat(exp.getStatus()).isEqualTo(409);
         assertThat(exp.getContentAsString()).contains("\"code\":\"DRS-1035\"", "exposure-path is not bound", "Data bindings");
 
-        MockHttpServletResponse simm = run(f, "/api/v1/simm/run");
-        assertThat(simm.getStatus()).isEqualTo(404);
-        assertThat(simm.getContentAsString()).contains("DRS-1026");
+        MockHttpServletResponse frtb = run(f, "/api/v1/risk/frtb/run");
+        assertThat(frtb.getStatus()).isEqualTo(404);
+        assertThat(frtb.getContentAsString()).contains("DRS-1026");
     }
 
     @Test

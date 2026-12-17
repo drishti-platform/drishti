@@ -63,7 +63,7 @@ column hash `{<domain>:<kind>:<yyyyMMdd>}:cols:<g>`, the zstd dictionaries `<dom
 | `market:` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
 | `risk:` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
 | `credit:` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
-| `collateral:` | `pledge-balance`, `call-notice`, `margin-model` |
+| `collateral:` | `pledge-balance`, `call-notice` |
 
 ## Examples
 

@@ -16,7 +16,7 @@ bank's external lake needs only its path and schema in its lake file; no folder 
 each table's resolved location and whether it was configured or a fallback. The locations below are the reference installation's
 (`<data>` is the data folder); a table is not owned by a pack or a module, which only declare the names they read.
 
-130 tables in 6 lakes: 130 configured (an explicit `uri:`), 0 fallback (the lake's layout puts them).
+128 tables in 6 lakes: 128 configured (an explicit `uri:`), 0 fallback (the lake's layout puts them).
 
 ## Binding a bank's external lake
 
@@ -67,8 +67,6 @@ File `config/lakes/demo.yaml`; default format delta; root `<data>/delta/demo`.
 | `climate.taxonomy-alignment` | (no contract for this kind yet) |  |  | `<data>/delta/demo/climate/taxonomy-alignment` (configured) | delta | no connector or engine names it |
 | `collateral.collateral-balance` | (no contract for this kind yet) | `BALANCE_ID` |  | `<data>/delta/demo/collateral/collateral-balance` (configured) | delta | no connector or engine names it |
 | `collateral.margin-call` | (no contract for this kind yet) | `CALL_ID` |  | `<data>/delta/demo/collateral/margin-call` (configured) | delta | no connector or engine names it |
-| `collateral.simm` | (no contract for this kind yet) | `CALC_ID` |  | `<data>/delta/demo/collateral/simm` (configured) | delta | no connector or engine names it |
-| `collateral.simm-parameters` | (no contract for this kind yet) | `VERSION` |  | `<data>/delta/demo/collateral/simm-parameters` (configured) | delta | no connector or engine names it |
 | `compute-demo.path-book` | Path book: A book of synthetic P&L strips, and the sum of their paths computed when the page asks: by a Python engine and by its Java twin. | `BOOK_ID`; One row per path book, keyed by BOOK_ID. | `BOOK_ID`, `NAME`, `DESK`, `STRIP_COUNT`, `MEMBERS`, `PATH_ID` | `<data>/delta/demo/compute-demo/path-book` (configured) | delta | packs: compute-demo; modules: examples |
 | `compute-demo.path-strip` | P&L strip: A synthetic P&L strip of the compute-demo pack: one path vector in a path book, summed by the demo engines. | `STRIP_ID`; One row per p&l strip, keyed by STRIP_ID. | `STRIP_ID`, `BOOK_ID`, `DESK`, `INSTRUMENT`, `DAYS`, `PNL` | `<data>/delta/demo/compute-demo/path-strip` (configured) | delta | packs: compute-demo; modules: examples |
 | `credit.credit-limit` | (no contract for this kind yet) | `LIMIT_ID` |  | `<data>/delta/demo/credit/credit-limit` (configured) | delta | no connector or engine names it |

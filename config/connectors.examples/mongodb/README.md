@@ -60,7 +60,7 @@ The database holds, per domain, the collections of the [mongodb connector README
 | `market`, `market_columns` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
 | `risk`, `risk_columns` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
 | `credit`, `credit_columns` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
-| `collateral`, `collateral_columns` | `pledge-balance`, `call-notice`, `margin-model` |
+| `collateral`, `collateral_columns` | `pledge-balance`, `call-notice` |
 
 ## Examples
 

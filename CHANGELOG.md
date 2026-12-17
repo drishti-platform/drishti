@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased
+
+- **ISDA SIMM is removed from the platform (owner decision 2026-12-17).** The framework keeps no SIMM trace: the demo lake's `collateral.simm` and `collateral.simm-parameters` tables and the risk factor's `SIMM_RISK_CLASS`/`SIMM_BUCKET` promoted columns, the Iceberg example's `collateral.simm` table, the `simm` Sutra-next fixture, the banking pack generators' `simm`/`simm-parameters` kinds, `SIMM`/`SIMMP` words, data, about text and Calc snippet, the `DRISHTI_SIMM_ROUTE` test switch, the `simm` console segment and fake engine of the tests, and the domain-boundary word lists' SIMM entries are gone; tests that used SIMM as an example engine or function now use FRTB-SA.
+
 ## 2.9.11.i11.2 (2026-12-16; tag `v2.9.11.i_11.2`)
 
 - **A Sutra named on a page shows its text first.** The Sutra links of *How this view was built* and *About this page* open a read-only page, `/sutra/view?sutra=name@version[&kind=&id=]` (YAML colouring, line numbers, Copy, the record linked back, Back; an unknown or forbidden Sutra is the normal problem page), for anyone signed in, also where Build is off. Its *Open in the designer* button, shown only where design is on, goes to the existing `/studio?sutra=` flow. The renderer's `drishti_about.js` and `drishti_screen.js` point there (`integrity.json` regenerated); `sutraHref` no longer needs `designOn`.

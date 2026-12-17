@@ -19,8 +19,8 @@ engine, as the engine sees the path (``var(method, "/scope", ident, **params)``)
 from __future__ import annotations
 
 #: (the module's prefix after /api/v1, the fake's name, what the fake's path starts with)
-ROUTES = (("/risk/var", "var", ""), ("/risk/exposure", "exposure", ""), ("/risk/mr", "pivot", "/mr"), ("/risk/simm", "simm", "/simm"),
-          ("/risk/frtb", "frtb", "/frtb"), ("/risk/sensitivities", "frtb", "/sensitivities"), ("/risk/risk-factors", "frtb", "/risk-factors"))
+ROUTES = (("/risk/var", "var", ""), ("/risk/exposure", "exposure", ""), ("/risk/mr", "pivot", "/mr"), ("/risk/frtb", "frtb", "/frtb"),
+          ("/risk/sensitivities", "frtb", "/sensitivities"), ("/risk/risk-factors", "frtb", "/risk-factors"))
 
 
 def _route(path: str):
@@ -79,13 +79,13 @@ async def _stream(fns: dict, method_: str, path: str, ident, params, content, he
 
 def stream(self, method_, path, ident, *, params=None, content=None, headers=None, read_timeout=None):
     """The module API proxy's call (``BackendClient.open_stream``) of a fake backend class (``open_stream = engine_fakes.stream``): each path of
-    the module's API to the class's own ``var``, ``exposure``, ``frtb``, ``simm`` or ``pivot``, the answer made into the streamed one."""
-    fns = {n: getattr(self, n) for n in ("var", "exposure", "frtb", "simm", "pivot") if hasattr(self, n)}
+    the module's API to the class's own ``var``, ``exposure``, ``frtb`` or ``pivot``, the answer made into the streamed one."""
+    fns = {n: getattr(self, n) for n in ("var", "exposure", "frtb", "pivot") if hasattr(self, n)}
     return _stream(fns, method_, path, ident, params, content, headers)
 
 
 def patch(monkeypatch, backend, **fns) -> None:
-    """``backend.engine`` handing each module path to the fake of its engine (``var=``, ``exposure=``, ``frtb=``, ``simm=``, ``pivot=``)."""
+    """``backend.engine`` handing each module path to the fake of its engine (``var=``, ``exposure=``, ``frtb=``, ``pivot=``)."""
     async def engine(method_, path, ident, /, body=None, raw=False, accept="", timeout=None, **params):
         return await _call(fns, method_, path, ident, body, raw, accept, timeout, **params)
     monkeypatch.setattr(backend, "engine", engine, raising=False)
@@ -96,8 +96,8 @@ def patch(monkeypatch, backend, **fns) -> None:
 
 
 async def method(self, method_, path, ident, /, body=None, raw=False, accept="", timeout=None, **params):
-    """The engine call of a fake backend class: each module path to the class's own ``var``, ``exposure``, ``frtb``, ``simm`` or ``pivot``."""
-    fns = {n: getattr(self, n) for n in ("var", "exposure", "frtb", "simm", "pivot") if hasattr(self, n)}
+    """The engine call of a fake backend class: each module path to the class's own ``var``, ``exposure``, ``frtb`` or ``pivot``."""
+    fns = {n: getattr(self, n) for n in ("var", "exposure", "frtb", "pivot") if hasattr(self, n)}
     return await _call(fns, method_, path, ident, body, raw, accept, timeout, **params)
 
 

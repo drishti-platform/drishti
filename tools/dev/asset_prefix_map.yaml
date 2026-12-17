@@ -317,7 +317,6 @@ files:
   js/server-watch.js: js/drishti_server-watch.js
   js/share-reply.js: js/drishti_share-reply.js
   js/share.js: js/drishti_share.js
-  js/simm.js: js/drishti_simm.js
   js/smat-link.js: js/drishti_smat-link.js
   js/stress-window.js: js/drishti_stress-window.js
   js/studio-assist.js: js/drishti_studio-assist.js

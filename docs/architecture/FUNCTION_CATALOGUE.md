@@ -278,8 +278,8 @@ grand total and Others without a figure (an open member's total is that member, 
 
 ## 8. Finance on given flows (tier 2)
 
-Arithmetic on cash flows and rates that the data already carries; pricing a trade from market data is QLRisk's, and risk measure, ES, exposure,
-Standardised-capital method and margin model come only from their engines through `measure(...)`.
+Arithmetic on cash flows and rates that the data already carries; pricing a trade from market data is QLRisk's, and risk measure, ES, exposure and the
+standardised-capital method come only from their engines through `measure(...)`.
 
 | Function | Means | Example | Excel / SAS | Runs | Status |
 |---|---|---|---|---|---|
@@ -389,7 +389,7 @@ statistics, and MATLAB functions as the families list them.
 
 **The reasons a function is not added.** *Non-deterministic*: a figure must be the same each time it is asked for. *Spreadsheet-cell*:
 it reads a sheet's cells, addresses or workbook (Drishti has fields, paths and saved views instead). *Pricing*: instrument conventions
-and models are QLRisk's (design only until its API is stable). *Risk*: risk measure, ES, exposure, standardised-capital method, margin model come from their engines
+and models are QLRisk's (design only until its API is stable). *Risk*: risk measure, ES, exposure, standardised-capital method come from their engines
 through `measure(...)`, never a `var()` over a vector. *MX*: needs matrices, the Java 25 tier (section 10). *Locale or legacy*: a
 code-page, a national script or a function Excel keeps for compatibility with a newer one beside it. *No use*: nothing on Drishti's data
 calls for it; added on a person's request.

@@ -58,7 +58,6 @@ may still change before it ships, and the document records each change.
 |---|---|---|
 | VAR_GUIDE.md Part II | VAR (`var`), VNODE (`var-node`): both retired; also PORT, POS and DESK figures | BUILT (part 1: retirement, derived positions, official captures; part 2: memory tiering, the computed kinds and the Python engine); Part II of the risk measure guide since 2026-10-26 |
 | Regulatory capital.md | MEASURE, computed (`regulatory-capital-sa-result`); inputs SENS (`position-input`) and RFAC (`risk-factor`), every field, the bucket grids and worked records; retires regulatory capital (`regulatory-capital-sensitivity`) | BUILT: the engine, MEASURE, the playground (the regulatory capital guide); SENS and RFAC `active` with demo data; DRCI and RRAI `planned`; the computed kind and official captures are design |
-| the margin model contract | Margin model, computed per grouping and regime (`margin-model-result`) from the same SENS and RFAC; replaces margin model (`margin-model`) for the groupings with sensitivities | BUILT per grouping, collect and post, with the screen and the playground (the margin model guide): master agreement margin model 2.8+2512 structure, parameters shipped empty (the bank's licensed file by version) |
 | EXPOSURE_GUIDE.md Part II | EXP (`profile-result`; the stored `exposure-profile` retired) | BUILT (part 1: engine, API, computed kind, official results; part 2: the explorer, the what-if and its exact `paths` method in the Java engine, the CLI); Part II of the exposure guide since 2026-10-26 |
 | [BUILD_GUIDE.md Part II](../guides/rupaka/GROUPINGS_AND_ANALYTICS.md#9-the-contract-at-a-glance) | LEIG, LEIC, SIC, ECG (`lei-group`, `lei-country`, `sic-sector`, `country-group`: stored pages retired, computed under the same kinds), USEQ ratios, PXH analytics | BUILT (2026-10-26; Track B) |
 | `CONCENTRATION.md` | large exposures (new); the OSFI report once its template is supplied | PARKED (not written) |
@@ -386,7 +385,7 @@ are the contracts.
 - Tests: `drishti-console/tests/test_data_contracts.py` (one contract per
   command, valid, pages current).
 
-**The guides' data sections.** Each measure or feature guide (risk measure, exposure, standardised-capital method, margin model, the markets-pack cube, funds, groupings and
+**The guides' data sections.** Each measure or feature guide (risk measure, exposure, standardised-capital method, the markets-pack cube, funds, groupings and
 analytics, pivot) has a section listing every dataset the feature reads: what it is for, whether it is required, its sample files and one
 real record from `data/testdata`, formatted. `tools/docs/guide_data.py` writes those sections from `tools/docs/guide_data.yaml` and these
 contracts (the key, the field and required counts, the link to the pack's page); `--check` fails when a section is stale or shows a field

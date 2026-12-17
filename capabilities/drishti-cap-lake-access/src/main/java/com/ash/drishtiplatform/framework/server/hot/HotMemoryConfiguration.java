@@ -120,4 +120,10 @@ public class HotMemoryConfiguration {
         io.micrometer.core.instrument.MeterRegistry r = registry.getIfAvailable();
         return r == null ? null : new HotMetrics(hot, r).register();
     }
+
+    /** The hot memory's rows of Admin, Caches and its off-heap bytes in the memory totals (i12 H12). */
+    @Bean
+    public HotCacheReports hotCacheReports(com.ash.drishtiplatform.api.kernel.hot.HotMemory hot) {
+        return new HotCacheReports(hot);
+    }
 }

@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 LIVE_JS = Path(__file__).resolve().parents[1] / "web" / "static" / "js" / "drishti_live.js"
-KERNEL = Path(__file__).resolve().parents[2] / "vendor" / "drishti-elements" / "4.1.0" / "elements" / "drishti-kernel" / "drishti_kernel.js"
+KERNEL = Path(__file__).resolve().parents[2] / "vendor" / "drishti-elements" / "4.2.0" / "elements" / "drishti-kernel" / "drishti_kernel.js"
 
 # A DOM just big enough for drishti_live.js: one strip cell whose innerHTML writes are the draws, and the kernel's own Drishti.pace.
 HARNESS = r"""

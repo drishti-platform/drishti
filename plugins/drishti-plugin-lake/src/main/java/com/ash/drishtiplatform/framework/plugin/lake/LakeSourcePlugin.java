@@ -368,6 +368,15 @@ public class LakeSourcePlugin implements SourcePlugin {
         return memoryOnly;
     }
 
+    /** What the hot memory says is wrong now (none when the node has none or it is well). */
+    List<String> hotProblems() {
+        try {
+            return context == null || memoryOnly ? List.of() : context.hot().map(com.ash.drishtiplatform.api.hot.HotAccess::problems).orElse(List.of());
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+    }
+
     @Override
     public com.ash.drishtiplatform.api.engine.Health health() {
         return lakeStatus.health();

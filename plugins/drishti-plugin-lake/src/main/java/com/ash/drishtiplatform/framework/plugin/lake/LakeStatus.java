@@ -65,6 +65,13 @@ final class LakeStatus {
         });
         List<String> notes = new ArrayList<>();
         notes.add(engineName);
+        List<String> hotProblems = p.hotProblems();
+        if (!hotProblems.isEmpty()) {                       // the hot memory's trouble: reads go cold, the lake still serves (i12 H12)
+            List<String> all = new ArrayList<>();
+            all.add("hot memory: " + String.join("; ", hotProblems));
+            all.addAll(notes);
+            return com.ash.drishtiplatform.api.engine.Health.degraded(now, all);
+        }
         if (!notLaidOut.isEmpty()) {
             notes.add("not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
         }

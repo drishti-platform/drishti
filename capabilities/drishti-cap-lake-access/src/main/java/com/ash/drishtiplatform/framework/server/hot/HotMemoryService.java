@@ -771,6 +771,23 @@ public class HotMemoryService implements HotMemory {
         return new HotStatus(residency.mode(), out, ts, res, map, disk);
     }
 
+    /** Arrow maps memory only when {@code java.nio} is open to the unnamed module; a probe the tests replace. */
+    private volatile java.util.function.BooleanSupplier arrowOpen = () -> Object.class.getModule().isOpen("java.nio", HotMemoryService.class.getModule());
+
+    void arrowProbe(java.util.function.BooleanSupplier p) {
+        this.arrowOpen = p;
+    }
+
+    /** The reason hot reads silently go cold without the JVM option, in words (H7 finding 5). */
+    static final String ARROW_REASON = "java.base/java.nio is not open to Arrow: start the JVM with --add-opens=java.base/java.nio=ALL-UNNAMED "
+            + "(bin/ launchers and images carry it); until then the hot memory cannot map its files and every read is COLD";
+
+    @Override
+    public List<String> problems() {
+        HotHealth h = health();
+        return h.level() == HotHealth.Level.UP ? List.of() : h.reasons();
+    }
+
     @Override
     public HotHealth health() {
         List<String> reasons = new ArrayList<>();
@@ -780,6 +797,10 @@ public class HotMemoryService implements HotMemory {
         }
         if (!Files.isWritable(paths.root())) {
             return new HotHealth(HotHealth.Level.DOWN, List.of("the hot folder " + paths.root() + " is not writable: reads go COLD"), clock.instant());
+        }
+        if (config.enabled() && !arrowOpen.getAsBoolean()) {
+            level = HotHealth.Level.DEGRADED;
+            reasons.add(ARROW_REASON);
         }
         if (residentNote != null) {
             level = HotHealth.Level.DEGRADED;

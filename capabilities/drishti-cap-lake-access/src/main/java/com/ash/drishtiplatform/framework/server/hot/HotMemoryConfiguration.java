@@ -113,4 +113,11 @@ public class HotMemoryConfiguration {
     public com.ash.drishtiplatform.api.kernel.hot.HotMemory hotMemory(HotNode node) {
         return node.service();
     }
+
+    /** The hot memory's series on {@code /actuator/prometheus} when the node has a meter registry (i12 H12); targets join as modules register them. */
+    @Bean
+    public HotMetrics hotMetrics(com.ash.drishtiplatform.api.kernel.hot.HotMemory hot, ObjectProvider<io.micrometer.core.instrument.MeterRegistry> registry) {
+        io.micrometer.core.instrument.MeterRegistry r = registry.getIfAvailable();
+        return r == null ? null : new HotMetrics(hot, r).register();
+    }
 }

@@ -56,13 +56,17 @@ public class LifecycleConfiguration {
     }
 
     @Bean
-    public ModuleLifecycles moduleLifecycles(ObjectProvider<ModuleNode> node, PackLifecycles packs, SourceRegistry sources) {
+    public ModuleLifecycles moduleLifecycles(ObjectProvider<ModuleNode> node, PackLifecycles packs, SourceRegistry sources,
+            ObjectProvider<com.ash.drishtiplatform.api.kernel.hot.HotMemory> hot) {
         return new ModuleLifecycles(() -> {
             ModuleNode n = node.getIfAvailable();
             return n == null ? null : n.runtime();
         }, packs, sources, id -> {
             ModuleNode n = node.getIfAvailable();
             return n == null ? List.of() : n.entries(id);
+        }).hot((id, at) -> {
+            var hm = hot.getIfAvailable();
+            return hm == null ? null : com.ash.drishtiplatform.framework.server.hot.HotModuleHealth.of(hm, id, at);
         }).guard((id, at) -> {
             ModuleNode n = node.getIfAvailable();
             return n == null || n.guard() == null ? null : n.guard().health(id, at);

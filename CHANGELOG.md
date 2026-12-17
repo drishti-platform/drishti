@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **Hot memory health and metrics (i12 H12).** DEGRADED with a reason when `--add-opens=java.base/java.nio=ALL-UNNAMED` is missing (hot reads would silently go cold); the hot health joins each module's health (modules with targets) and the Lake plugin's; `drishti.hot.*` series per tier and target on `/actuator/prometheus`.
+
 - **Hot memory (i12 H7): source entries.** `ArrowDayBuilder` (format `arrow-day-1`, an Arrow IPC file written with the official library; read as `Columns` and vector views over the mapping) and `LakeHot` in the lake plugin: one target per table, built from the Lake read API (identical bytes on every store); `LakeSourcePlugin.bulk` answers a hot date with mapped views and any other date with the default answer. The node hands the plugins `SourceContext.hot()`; the day-stamp provider is the builder's. The host's vector read (`RouterKindData.vectors`, which `LakeInputs` uses) takes a hot date through `bulk`. A date over one mapping (1.9 GB), a table with deletes, an effective table, a time-travel read or a memory lake reads cold. Tests: `LakeHotBulkTest`, `RouterKindDataVectorsTest`.
 
 

@@ -1,0 +1,118 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.hot;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ash.drishtiplatform.api.hot.HotBuilder;
+import com.ash.drishtiplatform.api.hot.HotInputs;
+import com.ash.drishtiplatform.api.hot.HotMapper;
+import com.ash.drishtiplatform.api.hot.HotSpec;
+import com.ash.drishtiplatform.api.hot.HotView;
+import com.ash.drishtiplatform.api.kernel.hot.HotHealth;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Health and metrics of the hot memory (i12 H12): DEGRADED in words without the Arrow add-opens, per module, series per tier and target. */
+class HotHealthMetricsTest {
+
+    @TempDir
+    Path tmp;
+
+    private static final class B implements HotBuilder {
+        public String formatId() {
+            return "test-1";
+        }
+
+        public String inputsDigest(HotInputs in) {
+            return "d1";
+        }
+
+        public void build(HotInputs in, Path out) throws IOException {
+            Files.write(out, new byte[64]);
+        }
+
+        public HotView open(Path file, HotMapper mapper) {
+            return () -> { };
+        }
+    }
+
+    private HotMemoryService service(ExecutorService pool) throws IOException {
+        HotMemoryService s = new HotMemoryService(HotConfig.from(Map.<String, String>of()::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), HotMappers.files(),
+                (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool, Clock.systemUTC(), l -> { });
+        s.register(new HotSpec("var", "banking", List.of("t"), new B(), OptionalInt.empty(), OptionalInt.empty(), false));
+        s.register(new HotSpec("docs", "other", List.of("t"), new B(), OptionalInt.empty(), OptionalInt.empty(), false));
+        return s;
+    }
+
+    @Test
+    void missingAddOpensIsDegradedWithTheReasonAndSeenByTheModuleAndThePlugin() throws IOException {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            HotMemoryService s = service(pool);
+            s.arrowProbe(() -> true);
+            assertThat(s.health().reasons()).noneMatch(r -> r.contains("add-opens"));
+            assertThat(s.problems()).noneMatch(r -> r.contains("add-opens"));
+            s.arrowProbe(() -> false);
+            HotHealth h = s.health();
+            assertThat(h.level()).isEqualTo(HotHealth.Level.DEGRADED);
+            assertThat(h.reasons()).anyMatch(r -> r.contains("--add-opens=java.base/java.nio=ALL-UNNAMED") && r.contains("COLD"));
+            assertThat(s.problems()).isEqualTo(h.reasons());
+            var mh = HotModuleHealth.of(s, "banking", java.time.Instant.now());
+            assertThat(mh.state()).isEqualTo(com.ash.drishtiplatform.api.engine.Health.State.DEGRADED);
+            assertThat(mh.reasons()).anyMatch(r -> r.contains("add-opens"));
+            assertThat(HotModuleHealth.of(s, "no-targets", java.time.Instant.now())).isNull();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void metricsPerTierAndTarget() throws Exception {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            HotMemoryService s = service(pool);
+            s.arrowProbe(() -> true);
+            s.warm("var", LocalDate.of(2026, 12, 1), "").join();
+            SimpleMeterRegistry reg = new SimpleMeterRegistry();
+            HotMetrics metrics = new HotMetrics(s, reg).register();      // the gauges hold it weakly: the bean keeps it in the server
+            double before = reg.get("drishti.hot.health").gauge().value();
+            assertThat(before).isIn(0.0, 1.0);
+            assertThat(reg.get("drishti.hot.bytes").tag("tier", "disk").gauge().value()).isEqualTo(64);
+            assertThat(reg.get("drishti.hot.entries").tag("tier", "mapped").gauge().value()
+                    + reg.get("drishti.hot.entries").tag("tier", "resident").gauge().value()).isEqualTo(1);
+            assertThat(reg.get("drishti.hot.target.wanted").tag("target", "var").tag("module", "banking").gauge()).isNotNull();
+            s.arrowProbe(() -> false);
+            assertThat(reg.get("drishti.hot.health").gauge().value()).isEqualTo(1);
+            s.arrowProbe(() -> true);
+            assertThat(reg.get("drishti.hot.health").gauge().value()).isEqualTo(before);
+            metrics.refresh();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+}

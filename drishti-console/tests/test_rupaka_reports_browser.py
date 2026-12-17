@@ -540,7 +540,8 @@ def test_every_visual_type_draws_with_data(stack, browser):
     assert card_value(page, "card") == sum(t["mtm"] for t in rows)
     gauge = page.locator('[data-visual="gauge"] [role=meter]')                                      # the Sutra gauge: a meter, no chart canvas
     assert gauge.count() == 1 and gauge.get_attribute("aria-valuenow") == "60"
-    assert "▲" in page.locator('[data-visual="kpi"]').inner_text() or "▼" in page.locator('[data-visual="kpi"]').inner_text()     # the KPI says how it stands against its target
+    kpi = page.locator('[data-visual="kpi"]')                                                       # the KPI says how it stands against its target: the Sutra metric's delta (its sign) and its target line
+    assert re.fullmatch(r"[−+-]\d+(\.\d+)?%", kpi.locator(".dv-metric-delta").inner_text().strip()) and "vs target" in kpi.inner_text()
     assert page.locator('[data-visual="multi"] table.dv-tbl tbody tr').count() == 3
     assert page.locator('[data-visual="table"] table.dv-tbl tbody tr').count() == 5                         # 5 rows (the heading is the head)
     matrix = page.locator('[data-visual="matrix"]')
@@ -557,7 +558,7 @@ def test_every_visual_type_draws_with_data(stack, browser):
     page.press('[data-visual="s-range"] [data-range="from"]', "Enter")
     settled(page)
     assert card_value(page, "card") == sum(t["mtm"] for t in rows if t["notional"] >= 3000000)      # a range slicer filters like any other
-    assert page.locator('[data-visual="text"] h3.bi-text').inner_text() == "A text visual"
+    assert page.locator('[data-visual="text"] .dv-md :is(h1, h2, h3, h4, h5, h6)').inner_text() == "A text visual"       # a text of size heading is a heading of the Sutra markdown
     assert page.locator('[data-visual="image"] img').get_attribute("alt") == "The Drishti eye"
     page.click('[data-visual="button"] button')
     assert page.url.endswith("/all")

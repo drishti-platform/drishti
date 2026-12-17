@@ -78,6 +78,7 @@ class HotMemoryServiceTest {
     public static final class TextBuilder implements HotBuilder {
         final AtomicInteger builds = new AtomicInteger();
         volatile CountDownLatch gate;
+        final AtomicInteger spaceFailures = new AtomicInteger();   // the next n builds write half a file and fail with no space left
         final List<TextView> opened = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         @Override
@@ -93,6 +94,10 @@ class HotMemoryServiceTest {
         @Override
         public void build(HotInputs in, Path out) throws IOException {
             builds.incrementAndGet();
+            if (spaceFailures.getAndDecrement() > 0) {
+                Files.writeString(out, "half");
+                throw new IOException("No space left on device");
+            }
             CountDownLatch g = gate;
             if (g != null) {
                 try {

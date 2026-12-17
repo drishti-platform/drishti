@@ -108,7 +108,7 @@ public final class HotPaths {
     /** Removes empty folders below the hot folder (never the folder itself). */
     public void removeEmptyFolders() throws IOException {
         try (var s = Files.walk(root)) {
-            for (Path d : s.filter(Files::isDirectory).sorted(java.util.Comparator.reverseOrder()).toList()) {
+            for (Path d : s.filter(p -> Files.isDirectory(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)).sorted(java.util.Comparator.reverseOrder()).toList()) {
                 if (!d.equals(root) && !d.getFileName().toString().equals("building")) {
                     try (var c = Files.list(d)) {
                         if (c.findAny().isEmpty()) {

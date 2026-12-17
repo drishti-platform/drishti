@@ -38,12 +38,14 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -64,6 +66,7 @@ public class HotMemoryService implements HotMemory {
         final Map<LocalDate, CompletableFuture<HotStamp>> flights = new TreeMap<>();   // guarded by this
         final Map<LocalDate, Tier> pins = new ConcurrentHashMap<>();
         final List<HotEntry> onDisk = new ArrayList<>();                               // guarded by this
+        final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // retired but still leased: their files are live
         volatile String lastError;
 
         Target(HotSpec spec) {
@@ -85,6 +88,9 @@ public class HotMemoryService implements HotMemory {
     private final AtomicLong ids = new AtomicLong();
     private final java.util.function.Consumer<String> audit;
     private final PageResidency residency;
+    private final Set<Path> activeParts = ConcurrentHashMap.newKeySet();
+    private final HotCleanup cleanup;
+    private volatile Instant lastSweep = Instant.MIN;
     private volatile HotHeldDates held;
     private volatile String residentNote;
     private volatile Instant lastRetouch;
@@ -100,6 +106,42 @@ public class HotMemoryService implements HotMemory {
         this.audit = audit;
         this.residency = PageResidency.choose(config.residentMode());   // lock refused here, in words, when the OS or JVM forbids it
         this.residentNote = residency.note().orElse(null);
+        this.cleanup = new HotCleanup(this, HotCleanup.freeOf(paths.root()));
+    }
+
+    /** Start-up sweep (stale {@code .part} files, orphans); the server calls it once the targets are registered. */
+    public HotCleanup.Result start() {
+        lastSweep = clock.instant();
+        return cleanup.sweep(true, false);
+    }
+
+    /** One clean-up now (admin or the interval tick). */
+    public HotCleanup.Result sweep() {
+        lastSweep = clock.instant();
+        return cleanup.sweep(false, false);
+    }
+
+    Set<Path> activeParts() {
+        return activeParts;
+    }
+
+    void audit(String line) {
+        audit.accept(line);
+    }
+
+    /** True when the held dates (when known) leave this date out of the window and it is not pinned. */
+    boolean outsideWindow(Target t, LocalDate date) {
+        HotHeldDates h = held;
+        if (h == null || t.pins.containsKey(date)) {
+            return false;
+        }
+        return !HotWindow.plan(h.held(t.spec), residentDates(t), windowDates(t), Map.of()).containsKey(date);
+    }
+
+    HotEntry onDiskEntry(Target t, Path file) {
+        synchronized (t) {
+            return t.onDisk.stream().filter(e -> e.file.toAbsolutePath().normalize().equals(file)).findFirst().orElse(null);
+        }
     }
 
     /** The dates a target's tables hold (from the ONE version watcher); until set, no roll runs. */
@@ -161,6 +203,9 @@ public class HotMemoryService implements HotMemory {
             try {
                 warm(target, date).join();                // joins a build in flight; builds once when none is
             } catch (RuntimeException ex) {
+                if (ex.getCause() instanceof HotUnavailable hu) {
+                    throw hu;
+                }
                 throw new IOException("hot " + target + " " + date + ": " + (ex.getCause() == null ? ex : ex.getCause()).getMessage(), ex);
             }
         }
@@ -217,17 +262,20 @@ public class HotMemoryService implements HotMemory {
         }
         Path dest = paths.folder(spec.module(), spec.target(), date).resolve(safe(b.formatId()) + "-" + safe(digest) + ".hot");
         if (!Files.exists(dest)) {
-            Path part = paths.newPart();
             try {
-                b.build(in, part);
-                try (FileChannel ch = FileChannel.open(part, StandardOpenOption.WRITE)) {
-                    ch.force(true);
+                buildTo(b, in, dest);
+            } catch (IOException e) {
+                if (!noSpace(e)) {
+                    throw e;
                 }
-                Files.createDirectories(dest.getParent());
-                Files.move(part, dest, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException | RuntimeException e) {
-                deleteQuietly(part);
-                throw e;
+                audit.accept("hot " + spec.target() + " " + date + ": disk full, one clean-up and one retry");
+                cleanup.sweep(false, true);                   // the .part is gone; every unpinned ON_DISK file goes
+                try {
+                    buildTo(b, in, dest);
+                } catch (IOException again) {
+                    throw new HotUnavailable("hot " + spec.target() + " " + date + " cannot be built (" + again.getMessage()
+                            + "): served COLD, read through the lake", again);
+                }
             }
         }
         List<HotMapping> maps = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -362,6 +410,29 @@ public class HotMemoryService implements HotMemory {
         lastRetouch = clock.instant();
     }
 
+    private void buildTo(HotBuilder b, HotInputs in, Path dest) throws IOException {
+        Path part = paths.newPart();
+        activeParts.add(part.toAbsolutePath().normalize());
+        try {
+            b.build(in, part);
+            try (FileChannel ch = FileChannel.open(part, StandardOpenOption.WRITE)) {
+                ch.force(true);
+            }
+            Files.createDirectories(dest.getParent());
+            Files.move(part, dest, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException e) {
+            deleteQuietly(part);
+            throw e;
+        } finally {
+            activeParts.remove(part.toAbsolutePath().normalize());
+        }
+    }
+
+    private static boolean noSpace(IOException e) {
+        String m = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+        return m.contains("no space left") || m.contains("not enough space") || m.contains("disk full");
+    }
+
     /** Moves {@code checkedAt}; the digest, data and file stay. */
     HotStamp refreshStamp(HotEntry e, Instant now) {
         HotStamp o = e.stamp;
@@ -375,10 +446,13 @@ public class HotMemoryService implements HotMemory {
         e.deletePending |= deleteFile;
         if (e.retire()) {
             finish(t, e);
+        } else {
+            t.closing.add(e);
         }
     }
 
     void finish(Target t, HotEntry e) {
+        t.closing.remove(e);
         e.unmap();
         if (e.deletePending) {
             try {
@@ -452,6 +526,9 @@ public class HotMemoryService implements HotMemory {
     /** Runs the schedules that are due (the server one scheduler calls this; there is no second timer). */
     public void tick() {
         Instant now = clock.instant();
+        if (!config.cleanupInterval().isZero() && Duration.between(lastSweep, now).compareTo(config.cleanupInterval()) >= 0) {
+            sweep();
+        }
         for (Schedule s : new ArrayList<>(schedules.values())) {
             if (!s.at().isAfter(now) && schedules.remove(s.id().id()) != null) {
                 warm(s.target(), s.date()).thenRun(() -> pin(s.target(), s.date(), s.tier()));
@@ -495,6 +572,7 @@ public class HotMemoryService implements HotMemory {
                 if (e.leases() > 0) {
                     e.deletePending = true;
                     e.retire();
+                    t.closing.add(e);
                     marked++;
                 } else {
                     e.retire();

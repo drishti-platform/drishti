@@ -13,6 +13,20 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i11.3: release notes
+
+Release date: 2026-12-17. Tag: `v2.9.11.i_11.3`. A patch of i11.2: **ISDA SIMM is removed from the platform** (owner decision). The framework keeps no SIMM trace: the demo lake loses `collateral.simm` and `collateral.simm-parameters` and the risk factor's two SIMM promoted columns, the Iceberg example loses its `simm` table, and the customer decks no longer mention SIMM. No figure changes (VaR 167,372,692, ES 210,131,972 on the demo lake). The error code DRS-5333 is retired (never raised; no Drishti API release in this patch). Banking 1.4.0 requires this framework or later; Drishti Risk 0.4.0 goes with it.
+
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (this framework) | 2.9.11.i11.3 | `v2.9.11.i_11.3` |
+| Drishti Risk | 0.4.0 | `v0.4.0` |
+| Drishti Banking | 1.4.0 | `v1.4.0` |
+| Drishti Elements | 4.1.0 | `v4.1.0` |
+| Drishti Rūpaka | 0.11.0 | `v0.11.0` |
+
+Elements 4.1.1 (four comment and fixture texts) is tagged but not re-vendored here; the framework keeps vendoring 4.1.0.
+
 # Drishti 2.9.11.i11: release notes
 
 Release date: 2026-12-15. Tag: `v2.9.11.i_11`.

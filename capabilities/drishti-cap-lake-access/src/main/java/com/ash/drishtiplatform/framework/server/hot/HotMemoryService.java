@@ -68,6 +68,11 @@ public class HotMemoryService implements HotMemory {
         final List<HotEntry> onDisk = new ArrayList<>();                               // guarded by this
         final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // retired but still leased: their files are live
         volatile String lastError;
+        final java.util.concurrent.atomic.AtomicInteger warmed = new java.util.concurrent.atomic.AtomicInteger();
+        volatile int wanted;
+        volatile LocalDate inWork;
+        volatile Instant lastStart;
+        volatile Instant lastFinish;
 
         Target(HotSpec spec) {
             this.spec = spec;
@@ -315,24 +320,33 @@ public class HotMemoryService implements HotMemory {
      * Rolls one target's window over the dates its tables hold: warms what should be hot and is not, moves tiers (the same file, no I/O),
      * and lets dates that left the window go to ON_DISK (clean-up deletes them after the grace). Pins stay.
      */
-    public void roll(String target) {
+    public CompletableFuture<Void> roll(String target) {
         HotHeldDates h = held;
         if (h == null || !config.enabled()) {
-            return;
+            return CompletableFuture.completedFuture(null);
         }
         Target t = target(target);
         Map<LocalDate, Tier> want = HotWindow.plan(h.held(t.spec), residentDates(t), windowDates(t), t.pins);
-        want.forEach((d, tier) -> {
+        t.wanted = want.size();
+        t.warmed.set(0);
+        t.lastStart = clock.instant();
+        t.lastFinish = null;
+        t.inWork = want.keySet().stream().filter(d -> !t.entries.containsKey(d)).findFirst().orElse(null);   // the newest date still to build
+        List<CompletableFuture<Void>> work = new ArrayList<>();
+        want.forEach((d, tier) -> {                                 // newest first: the plan is ordered so
             HotEntry e = t.entries.get(d);
-            if (e == null) {
-                warm(target, d).whenComplete((s, ex) -> {
+            if (e != null) {
+                applyTier(t, e, tier);
+                t.warmed.incrementAndGet();
+            } else {
+                work.add(warm(target, d).handle((st, ex) -> {
                     HotEntry n = t.entries.get(d);
                     if (ex == null && n != null) {
                         applyTier(t, n, tier);
                     }
-                });
-            } else {
-                applyTier(t, e, tier);
+                    t.warmed.incrementAndGet();
+                    return null;
+                }));
             }
         });
         for (HotEntry e : new ArrayList<>(t.entries.values())) {
@@ -341,6 +355,12 @@ public class HotMemoryService implements HotMemory {
             }
         }
         enforceResidentBudget();
+        return CompletableFuture.allOf(work.toArray(new CompletableFuture<?>[0])).whenComplete((v, ex) -> {
+            enforceResidentBudget();
+            t.inWork = null;
+            t.lastFinish = clock.instant();
+            audit.accept("hot warm-up " + target + ": " + t.warmed.get() + " of " + t.wanted + " dates" + (t.lastError == null ? "" : ", last error: " + t.lastError));
+        });
     }
 
     /** MAPPED <-> RESIDENT for one entry; a refused lock leaves it MAPPED and says why. */
@@ -619,8 +639,8 @@ public class HotMemoryService implements HotMemory {
                     map += e.bytes;
                 }
             }
-            ts.add(new HotStatus.Target(t.spec.module(), t.spec.target(), (int) t.entries.size(), config.windowDates(), java.util.Optional.empty(),
-                    java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.ofNullable(t.lastError)));
+            ts.add(new HotStatus.Target(t.spec.module(), t.spec.target(), t.warmed.get(), t.wanted, java.util.Optional.ofNullable(t.inWork),
+                    java.util.Optional.ofNullable(t.lastStart), java.util.Optional.ofNullable(t.lastFinish), java.util.Optional.ofNullable(t.lastError)));
         }
         out.sort(java.util.Comparator.comparing(HotStatus.Entry::target).thenComparing(HotStatus.Entry::date, java.util.Comparator.reverseOrder()));
         return new HotStatus(residency.mode(), out, ts, res, map, disk);

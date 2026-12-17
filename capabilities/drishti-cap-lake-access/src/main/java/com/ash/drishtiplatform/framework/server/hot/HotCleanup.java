@@ -121,7 +121,7 @@ final class HotCleanup {
                         rule = "outside the window, older than the grace";
                     }
                 }
-            } else {
+            } else if (!rel.getName(0).toString().equals("state")) {   // state/ holds the warm-up's last-run date: ours, left alone
                 unknown.add(rel.toString());
             }
             if (rule != null) {

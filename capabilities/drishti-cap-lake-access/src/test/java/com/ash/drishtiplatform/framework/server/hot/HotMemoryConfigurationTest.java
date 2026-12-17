@@ -1,0 +1,70 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.hot;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.mock.env.MockEnvironment;
+
+/** The node wiring (i12 H5): settings through the environment, the folder next to the data, a refused overlap, stop. */
+class HotMemoryConfigurationTest {
+
+    @TempDir
+    Path tmp;
+
+    private HotMemoryConfiguration.HotNode node(MockEnvironment env) throws Exception {
+        var f = new StaticListableBeanFactory();
+        return new HotMemoryConfiguration().hotNode(env, f.getBeanProvider(com.ash.drishtiplatform.framework.server.loads.LoadService.class),
+                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class));
+    }
+
+    @Test
+    void defaultsLiveUnderTheDataFolderAndEveryKeyIsReadFromTheEnvironment() throws Exception {
+        MockEnvironment env = new MockEnvironment().withProperty("drishti.data.dir", tmp.toString()).withProperty("drishti.hot.resident-dates", "3")
+                .withProperty("drishti.hot.window-dates", "7").withProperty("drishti.hot.resident.mode", "touch");
+        var node = node(env);
+        try {
+            assertThat(node.service().config().dir()).isEqualTo(tmp.resolve("hot"));
+            assertThat(node.service().config().residentDates()).isEqualTo(3);
+            assertThat(node.service().config().windowDates()).isEqualTo(7);
+            assertThat(node.service().residentMode()).isEqualTo("touch");
+            assertThat(tmp.resolve("hot")).isDirectory();
+            assertThat(new HotMemoryConfiguration().hotMemory(node)).isSameAs(node.service());
+        } finally {
+            node.stop();
+        }
+        assertThat(node.timers().isShutdown()).isTrue();
+    }
+
+    @Test
+    void aHotFolderOnTheDataTmpFolderIsRefusedAtStart() throws Exception {
+        Files.createDirectories(tmp.resolve("tmp"));
+        MockEnvironment env = new MockEnvironment().withProperty("drishti.data.dir", tmp.toString()).withProperty("drishti.hot.dir", tmp.resolve("tmp").toString());
+        assertThatThrownBy(() -> node(env)).isInstanceOf(HotPathRefused.class).hasMessageContaining("overlaps");
+    }
+
+    @Test
+    void windowSmallerThanResidentIsRefusedInWords() {
+        MockEnvironment env = new MockEnvironment().withProperty("drishti.data.dir", tmp.toString()).withProperty("drishti.hot.resident-dates", "20");
+        assertThatThrownBy(() -> node(env)).hasMessageContaining("window-dates");
+    }
+}

@@ -99,7 +99,7 @@ public class LakeSourcePlugin implements SourcePlugin {
     private static final int ANNOUNCE_IDS = 10_000;
 
     /** A table date of one connector ({@code owner}): connectors may share the caches (see {@link Shared}), and kinds repeat across them. */
-    private record PartKey(String owner, String kind, long version, long at, LocalDate date) {
+    private record PartKey(String owner, String kind, LocalDate date, String dayStamp, String schema, String deletes) {
     }
 
     /** One partition in memory: documents by id, and a reverse index (referenced id to referring ids). */
@@ -124,7 +124,21 @@ public class LakeSourcePlugin implements SourcePlugin {
     private static final java.util.concurrent.atomic.AtomicLong OWNERS = new java.util.concurrent.atomic.AtomicLong();
 
     private PartKey key(String kind, TableSnapshot l, LocalDate date) {
-        return new PartKey(owner, kind, l.version(), l.committed().toEpochMilli(), date);
+        // the date's own files (an append on another date keeps this date's entries), the table's columns, and, where a snapshot carries
+        // deletion vectors or delete files (the file stamp does not see them), the version as before
+        String stamp = l.day(date).map(DayFiles::stamp).orElse("");
+        return new PartKey(owner, kind, date, stamp, schemaDigest(l), l.deletes() ? l.version() + "@" + l.committed().toEpochMilli() : "");
+    }
+
+    /** A snapshot's schema digest, kept while the snapshot is: a change of columns with no new file (a metadata-only commit) still misses. */
+    private static final com.github.benmanes.caffeine.cache.Cache<TableSnapshot, String> SCHEMAS = Caffeine.newBuilder().weakKeys().build();
+
+    private static String schemaDigest(TableSnapshot l) {
+        return SCHEMAS.get(l, s -> {
+            java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
+            com.ash.drishtiplatform.tools.codec.Hashes.update(md, s.columns() + "\n" + new java.util.TreeMap<>(s.promoted()));
+            return com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 16);
+        });
     }
 
     /**

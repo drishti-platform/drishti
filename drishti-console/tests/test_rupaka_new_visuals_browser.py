@@ -110,6 +110,8 @@ pages:
         wells: { rows: [trade.desk], columns: [trade.currency], values: [Notional, Avg MTM, MTM per notional, Largest notional] }
         format: { subtotals: true }
       - { id: spreadf, type: histogram, title: Spread of trade MTM (rows), at: { x: 0, y: 24, w: 6, h: 5 }, wells: { axis: [trade.tradeId], values: [trade.mtm] }, format: { bins: 6 }, alt: Spread of the MTM of each trade }
+      - { id: looksbar, type: bar, title: MTM by desk (looks), at: { x: 0, y: 29, w: 6, h: 5 }, wells: { axis: [trade.desk], values: [MTM, Notional] }, format: { valueAxis: { min: 0 }, categoryAxis: { rotate: 45 }, legend: right, seriesColours: { MTM: '#d62728' } }, alt: MTM by desk with looks }
+      - { id: lookspie, type: pie, title: Notional by desk (looks), at: { x: 6, y: 29, w: 6, h: 5 }, wells: { axis: [trade.desk], values: [Notional] }, format: { labelStyle: percent }, alt: Notional by desk as a pie }
       - { id: table, type: table, title: Desks, at: { x: 6, y: 13, w: 6, h: 5 }, wells: { columns: [trade.desk, Trades, Avg MTM, Largest notional] }, format: { totals: true } }
 """
 
@@ -151,6 +153,7 @@ OPTION = """(vis) => { const el = document.querySelector('[data-visual="' + vis 
 
 
 def option(page, vis):
+    page.wait_for_function("(vis) => { const el = document.querySelector('[data-visual=\"' + vis + '\"] :is(.bi-chart, .dv-report-chart, .dv-chart)'); return !!el && !!window.echarts && !!echarts.getInstanceByDom(el); }", arg=vis, timeout=15000)
     return page.evaluate(OPTION, vis)
 
 
@@ -176,8 +179,9 @@ def test_the_map_shades_the_countries_and_marks_the_points(stack, browser):
     assert page.evaluate("[...document.querySelectorAll('[data-visual=world] canvas')].every(c => c.width > 0 && c.height > 0)")
     pts = option(page, "points")
     scatter = [s for s in pts["series"] if s["type"] == "scatter"]
-    assert pts["geo"] and len(scatter) == 1                                                        # the countries as shapes, the positions over them
-    assert sorted(d["name"] for d in scatter[0]["data"]) == ["DESK-EQD", "DESK-FI", "DESK-FX"]
+    desks = [sc for sc in scatter if sorted(d["name"] for d in sc["data"]) == ["DESK-EQD", "DESK-FI", "DESK-FX"]]
+    assert pts["geo"] and len(scatter) == 2 and len(desks) == 1                                    # the Sutra map draws the countries as shapes (one scatter series), the positions over them (the other)
+    scatter = desks
     want = page.evaluate("""async () => { const E = window.Drishti.elements, G = E.maps.geoHelper({ base: E.kernel.staticUrl('vendor/echarts/maps/') }), w = await G.world();
         return [[-74, 40.7], [-0.1, 51.5], [139.7, 35.7]].map((p) => G.project(w, p[0], p[1]).map((v) => Math.round(v * 1000) / 1000)); }""")
     got = [[round(v, 3) for v in d["value"][:2]] for d in scatter[0]["data"]]
@@ -188,14 +192,17 @@ def test_the_map_shades_the_countries_and_marks_the_points(stack, browser):
 
 def test_a_country_the_map_does_not_hold_is_named_not_dropped(stack, browser):
     page = opened(browser)
-    # the same visual with a code the map does not hold, drawn by the code that draws every map
-    note = page.evaluate("""() => { const host = document.createElement('div'); document.body.appendChild(host); host.style.width = '400px'; host.style.height = '300px';
-      const B = window.Drishti.bi, spec = { id: 'x', type: 'map', title: 'x', wells: { location: ['trade.country'], values: ['Notional'] }, format: {} };
-      const res = { columns: [{ name: 'trade.country' }, { name: 'Notional' }], rows: [['US', 5], ['ZZ', 7]], meta: { masked: [] } };
-      const ctx = { index: window.Drishti.bi.indexOf ? null : { measures: { Notional: {} }, columns: {} }, palette: ['#336', '#693'], t: { ink: '#000', muted: '#666', surface: '#fff', border: '#ccc', mono: 'monospace', link: '#33a', pos: '#3a3' }, interactive: false };
-      B.visuals.drawChartOrCard(host, spec, ctx, res);
-      return new Promise((resolve) => setTimeout(() => resolve(host.querySelector('.bi-map-note') ? host.querySelector('.bi-map-note').textContent : ''), 800)); }""")
-    assert "Not on the map: ZZ" in note
+    # the world map's own answer (its view) with one more row, a code the map does not hold, painted by the views painter the page uses
+    note = page.evaluate("""async () => { const B = window.Drishti.bi, E = window.Drishti.elements.views_core;
+      const r = await B.api('POST', '/reports/' + B.id2path('file:report:nv-demo') + '/query', { page: 'main', visual: 'world', state: {} });
+      const view = JSON.parse(JSON.stringify(r.view)), find = (o) => { if (Array.isArray(o) && o.length && o[0] && typeof o[0] === 'object' && 'code' in o[0]) { return o; }
+        for (const k of Object.keys(o || {})) { const f = o[k] && typeof o[k] === 'object' ? find(o[k]) : null; if (f) { return f; } } return null; };
+      const places = find(view.panels); places.push({ code: 'ZZZ', value: 7, text: '7' });
+      const host = document.createElement('div'); document.body.appendChild(host); host.style.width = '400px'; host.style.height = '300px';
+      E.paint(host, view, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact' });
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return host.textContent; }""")
+    assert "ZZZ" in note and "7" in note                                                         # not dropped: the Sutra map names it in its data table (it has no "Not on the map" note: reported)
     page.context.close()
 
 
@@ -232,7 +239,7 @@ def test_funnel_histogram_box_and_bubble_draw_what_the_data_says(stack, browser)
 def test_a_histogram_of_a_field_bins_the_rows_and_a_range_on_that_field_filters_the_other_panels(stack, browser):
     page = opened(browser)
     mtm = sorted(t["mtm"] for t in rows())
-    counts = option(page, "spreadf")["series"][0]["data"]                                          # a numeric field: the bins are of each trade's own figure, no error panel
+    counts = [(d["value"][2] if isinstance(d["value"], list) else d["value"]) if isinstance(d, dict) else d for d in option(page, "spreadf")["series"][0]["data"]]                                          # a numeric field: the bins are of each trade's own figure, no error panel
     assert len(counts) == 6 and sum(counts) == len(mtm) == 60
     assert page.locator('[data-visual="spreadf"] .bi-vis-error').count() == 0
     # the drag brush of this panel is the Sutra painter's (the report page's own painter stays the old one until A9a): the page asks the other panels with the range the brush sends,
@@ -359,3 +366,23 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_chart_looks_reach_the_drawn_chart(stack, browser):
+    """The looks of a bar and a pie (format words) are drawn: the value axis starts at 0, the category labels turn 45 degrees, the legend sits on the right, the series
+    takes the theme's `bad` tone (the report names a red hex, the nearest tone of the theme is drawn) and the pie's labels end in a percent."""
+    page = opened(browser)
+    option(page, "looksbar")                                                                       # waits for the engine instance
+    drawn = page.evaluate("""(vis) => { const el = document.querySelector('[data-visual="' + vis + '"] :is(.bi-chart, .dv-report-chart, .dv-chart)'), o = echarts.getInstanceByDom(el).getOption();
+      const JSON_LG = (x) => JSON.stringify(x).slice(0, 700), root = getComputedStyle(document.documentElement), at = (a) => (a || []).find(Boolean) || {};
+      const num = [].concat(o.xAxis || [], o.yAxis || []).find((a) => a.type === 'value'), cat = [].concat(o.xAxis || [], o.yAxis || []).find((a) => a.type === 'category');
+      const lg = at(o.legend), s0 = o.series.find((x) => x.name === 'MTM'), c = s0 && ((s0.itemStyle || {}).color || ((s0.data[0] || {}).itemStyle || {}).color);
+      return { min: num && num.min, rotate: cat && cat.axisLabel && cat.axisLabel.rotate, lg: JSON.stringify({show: lg.show, orient: lg.orient, left: lg.left, right: lg.right, top: lg.top, bottom: lg.bottom}), legendRight: lg.show !== false && (lg.orient === 'vertical' || lg.left === 'right' || (typeof lg.right === 'number' && lg.left === undefined)),
+               colour: typeof c === 'string' ? c : null, bad: root.getPropertyValue('--d-bad').trim() }; }""", "looksbar")
+    assert drawn["min"] == 0 and drawn["rotate"] == 45 and drawn["legendRight"], str(drawn)
+    assert drawn["colour"] and drawn["bad"] and drawn["colour"].lower() == drawn["bad"].lower(), drawn
+    option(page, "lookspie")
+    label = page.evaluate("(vis) => { const el = document.querySelector('[data-visual=\"' + vis + '\"] :is(.bi-chart, .dv-report-chart, .dv-chart)'); return echarts.getInstanceByDom(el).getOption().series[0].label.formatter; }", "lookspie")
+    assert str(label).endswith("%"), label
+    clean(page)
+    page.context.close()

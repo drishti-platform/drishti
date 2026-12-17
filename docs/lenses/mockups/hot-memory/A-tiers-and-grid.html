@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+
+  A screen mock-up (hot-memory/A-tiers-and-grid.html), self-contained: system fonts, everything inline, nothing from a CDN.
+  Admin > Caches > "Hot memory" tab; see README.md beside it. Sample figures only. Dark theme by default; #light for light.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hot memory: A, tiers on top, one grid</title>
+<script>if(location.hash.indexOf('light')>=0)document.documentElement.classList.add('light');</script>
+<style>
+:root{--bg:#0e1628;--bg2:#121c33;--panel:#16213a;--panel2:#1b2744;--line:#26345a;--ink:#e7ecf5;--muted:#93a0b8;--amber:#e8a33a;--link:#7fb2ff;--ok:#5fd39a;--warn:#f2c14e;--bad:#ff7a7a;--onacc:#14100a;
+--res:#c79bff;--map:#7fb2ff;--cold:#6c7893;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+html.light{--bg:#f7f5f0;--bg2:#efebe3;--panel:#fff;--panel2:#faf8f4;--line:#e2dcd0;--ink:#172440;--muted:#55607a;--amber:#985b0a;--link:#1f5fc4;--ok:#1b784c;--warn:#8a6100;--bad:#b42323;--onacc:#fff;--res:#6b3fb5;--map:#1f5fc4;--cold:#60697e;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 var(--sans)}
+.mono{font-family:var(--mono)}.muted{color:var(--muted)}a{color:var(--link)}
+.bar{display:flex;gap:14px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}.brand{font-weight:700;letter-spacing:.12em;color:var(--amber)}
+.tabs{display:flex;gap:2px;padding:8px 12px 0;border-bottom:1px solid var(--line)}.tabs span{padding:6px 14px;border:1px solid transparent;border-radius:6px 6px 0 0;color:var(--muted)}
+.tabs span.on{background:var(--panel);border-color:var(--line);border-bottom-color:var(--panel);color:var(--ink);font-weight:600}
+.app{padding:12px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+h3{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 220px}
+.meter{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;overflow:hidden;display:flex}.meter i{display:block;height:100%}
+.res{background:var(--res)}.map{background:var(--map)}.cold{background:var(--cold)}
+.big{font-size:20px;font-weight:700}
+table{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-size:11.5px;font-weight:600;background:var(--panel2)}td.n,th.n{text-align:right}
+.pill{display:inline-block;padding:0 7px;border-radius:9px;font-size:11.5px;border:1px solid var(--line)}
+.pill.res{background:none;color:var(--res);border-color:var(--res)}.pill.map{background:none;color:var(--map);border-color:var(--map)}.pill.cold{background:none;color:var(--cold);border-color:var(--cold)}
+.pill.var{color:var(--amber);border-color:var(--amber);background:none}.pin{color:var(--amber)}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--ink)}button.pri{background:var(--amber);color:var(--onacc);border-color:var(--amber);font-weight:600}button.dng{color:var(--bad);border-color:var(--bad)}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;color:var(--ink)}
+.note{border-left:3px solid var(--amber);padding:6px 10px;background:var(--panel2);color:var(--muted);border-radius:0 6px 6px 0}
+</style>
+</head>
+<body>
+<div class="bar"><span class="brand">DRISHTI</span><span class="muted">Admin</span><span class="muted" style="margin-left:auto">ada (admin) &middot; node 18480</span></div>
+<div class="tabs"><span>Overview</span><span>Users</span><span>Modules</span><span class="on">Caches</span><span>Audit</span></div>
+<div class="tabs" style="padding-top:4px;border:0"><span>Caches by name</span><span class="on">Hot memory</span><span>Purge</span></div>
+<div class="app">
+
+<div class="row">
+ <div class="card"><h3>Resident (locked in RAM)</h3><div class="big">5 dates &middot; 1.8 GB</div><div class="meter"><i class="res" style="width:62%"></i></div><div class="muted">budget 3 GB (mode: lock) &middot; 62% used</div></div>
+ <div class="card"><h3>Mapped (page cache)</h3><div class="big">10 dates &middot; 4.3 GB</div><div class="meter"><i class="map" style="width:43%"></i></div><div class="muted">window 15 dates &middot; disk cap 10 GB &middot; 43% used</div></div>
+ <div class="card"><h3>Cold (lake)</h3><div class="big">on demand</div><div class="meter"><i class="cold" style="width:100%"></i></div><div class="muted">no copy kept; read from Delta / Iceberg</div></div>
+ <div class="card"><h3>Freshness</h3><div class="big ok">checked 4 min ago</div><div class="muted">every 15 min &middot; 1 refresh today &middot; hot folder <span class="mono">data/hot</span></div></div>
+</div>
+<div class="card">
+ <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+  <b>Entries</b><select><option>all modules</option><option>banking</option><option>lake</option></select><select><option>all targets</option><option>var</option><option>exposure</option><option>source:trades</option></select>
+  <input placeholder="date or variant" style="width:150px"><span class="muted" style="margin-left:auto">23 entries &middot; 6.1 GB</span>
+  <button class="pri">Load...</button><button>Schedule...</button><button class="dng">Delete selected</button>
+ </div>
+ <table>
+ <tr><th></th><th>Module</th><th>Target</th><th>Date</th><th>Variant</th><th>Tier</th><th class="n">Size</th><th class="n">Leases</th><th>As of</th><th>Refreshed</th><th>Checked</th><th>Pin</th><th></th></tr>
+ <tr><td><input type="checkbox"></td><td>banking</td><td class="mono">var</td><td class="mono">2026-12-16</td><td><span class="muted">base</span></td><td><span class="pill res">resident</span></td><td class="n">412 MB</td><td class="n">2</td><td class="mono">12-16 21:00</td><td>12-17 06:02</td><td class="ok">4 min ago</td><td class="pin">pinned</td><td><button>Unpin</button></td></tr>
+ <tr><td><input type="checkbox"></td><td>banking</td><td class="mono">var</td><td class="mono">2026-12-16</td><td><span class="pill var">eur</span></td><td><span class="pill map">mapped</span></td><td class="n">96 MB</td><td class="n">0</td><td class="mono">12-16 21:00</td><td>12-17 06:02</td><td class="ok">4 min ago</td><td></td><td><button>Pin</button></td></tr>
+ <tr><td><input type="checkbox"></td><td>banking</td><td class="mono">var</td><td class="mono">2026-12-16</td><td><span class="pill var">shard-3</span></td><td><span class="pill map">mapped</span></td><td class="n">71 MB</td><td class="n">0</td><td class="mono">12-16 21:00</td><td>12-17 06:02</td><td class="ok">4 min ago</td><td></td><td><button>Pin</button></td></tr>
+ <tr><td><input type="checkbox"></td><td>banking</td><td class="mono">exposure</td><td class="mono">2026-12-15</td><td><span class="muted">base</span></td><td><span class="pill res">resident</span></td><td class="n">520 MB</td><td class="n">0</td><td class="mono">12-15 21:00</td><td>12-16 06:01</td><td class="ok">4 min ago</td><td></td><td><button>Pin</button></td></tr>
+ <tr><td><input type="checkbox"></td><td>lake</td><td class="mono">source:trades</td><td class="mono">2026-11-30</td><td><span class="muted">base</span></td><td><span class="pill map">mapped</span></td><td class="n">310 MB</td><td class="n">0</td><td class="mono">11-30 22:10</td><td>12-01 06:00</td><td class="warn">19 min ago</td><td class="pin">pinned (month end)</td><td><button>Unpin</button></td></tr>
+ <tr><td><input type="checkbox"></td><td>banking</td><td class="mono">var</td><td class="mono">2026-12-02</td><td><span class="muted">base</span></td><td><span class="pill cold">cold</span></td><td class="n">-</td><td class="n">-</td><td colspan="3" class="muted">building 38% (single flight, 2 waiting)</td><td></td><td></td></tr>
+ </table>
+</div>
+<div class="row">
+ <div class="card"><h3>Scheduled</h3><table><tr><th>Id</th><th>Target</th><th>Date</th><th>Tier</th><th>At</th><th></th></tr><tr><td>S-3</td><td class="mono">var</td><td class="mono">2026-12-31</td><td><span class="pill res">resident</span></td><td class="mono">12-31 22:00Z</td><td><button>Cancel</button></td></tr></table></div>
+ <div class="card"><h3>Health</h3><span class="ok"><b>UP</b></span> &middot; hand-over lease 60 s &middot; 0 deletes pending &middot; the clean-up only ever removes files under <span class="mono">data/hot</span><div class="note" style="margin-top:8px">A pin keeps every variant of a date together. A leased entry is marked and removed when its last reader is done.</div></div>
+</div>
+</div></body></html>

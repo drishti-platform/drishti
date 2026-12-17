@@ -171,8 +171,27 @@ TABLE_ROWS = """(vis) => {
 }"""
 
 
+DG_HAS = """(vis) => !!document.querySelector('[data-visual="' + vis + '"] .dg-scroll .dg-cell')"""
+
+DG_ROWS = """async (vis) => {
+  const root = document.querySelector('[data-visual="' + vis + '"]');
+  const sc = root && root.querySelector('.dg-scroll');
+  if (!sc || !sc.querySelector('.dg-cell')) { return null; }
+  const got = new Map(), take = () => sc.querySelectorAll('.dg-rows .dg-row').forEach((r) => {
+    const cells = [...r.querySelectorAll('.dg-cell')];
+    if (cells.length) { got.set(Number(cells[0].dataset.r), cells.map((c) => c.textContent.trim())); }
+  });
+  sc.scrollTop = 0; take();
+  for (let y = 0; y < sc.scrollHeight && got.size < 5000; y += Math.max(40, sc.clientHeight - 40)) { sc.scrollTop = y; await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))); take(); }
+  sc.scrollTop = 0;
+  return [...got.keys()].sort((a, b) => a - b).map((k) => got.get(k));
+}"""
+
+
 def table_rows(page, vis):
-    """A table visual's body rows, each a list of cell texts: the Sutra painter's table (table.dv-tbl) or, for the old painter, the grid's model."""
-    page.wait_for_function("(v) => (" + TABLE_ROWS + ")(v) !== null || (" + GRID_ROWS + ")(v) !== null", arg=vis)
+    """A table visual's body rows, each a list of cell texts: the Sutra painter's table (table.dv-tbl) or its grid (every row of the grid: .dg-row of .dg-cell, read by scrolling), or the grid's model."""
+    page.wait_for_function("(v) => (" + TABLE_ROWS + ")(v) !== null || (" + DG_HAS + ")(v) || (" + GRID_ROWS + ")(v) !== null", arg=vis)
     rows = page.evaluate(TABLE_ROWS, vis)
+    if rows is None:
+        rows = page.evaluate(DG_ROWS, vis)         # the grid draws a window of its rows: every row, read by scrolling it through
     return rows if rows is not None else page.evaluate(GRID_ROWS, vis)

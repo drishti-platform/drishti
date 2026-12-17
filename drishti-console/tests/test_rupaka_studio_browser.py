@@ -147,7 +147,7 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
     assert [r["type"] for r in m["format"]["rules"]] == ["gradient", "icons"] and m["format"]["rules"][1]["apply"] == "Notional"
     designed(page)
     matrix = page.locator('[data-visual="matrix-1"]')
-    expect(matrix.locator("tr[data-subtotal]")).to_have_count(3)                    # a subtotal line per desk
+    expect(matrix.locator("tr.dv-group")).to_have_count(3)                    # a subtotal line per desk
     assert matrix.locator("td[data-cf-bg]").count() > 0 and matrix.locator("[data-cf-icon]").count() > 0
 
     # 2. the MTM chart in small multiples by currency, formatted, with a tooltip page, and leaving the matrix alone
@@ -219,7 +219,7 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     assert page.locator("[data-report]").get_attribute("data-theme-name") == "corporate"
     # the matrix: three desks, opening at the first level; Expand all opens the portfolios, Collapse all closes them; coloured and with icons
     matrix = page.locator('[data-visual="matrix-1"]')
-    expect(matrix.locator("tr[data-subtotal]")).to_have_count(3)
+    expect(matrix.locator("tr.dv-group")).to_have_count(3)
     expect(matrix.locator("tr[data-row]")).to_have_count(0)
     matrix.locator("[data-expand-all]").click()
     expect(matrix.locator("tr[data-row]")).to_have_count(len({(t["desk"], t["book"]) for t in rows}))
@@ -246,7 +246,7 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     expect(tip).to_have_count(0, timeout=60000)
     settled(page)
     assert card_value(page, "card-1") == len([t for t in rows if t["desk"] == "DESK-FX"])
-    expect(matrix.locator("tr[data-subtotal]")).to_have_count(3)
+    expect(matrix.locator("tr.dv-group")).to_have_count(3)
     # a slicer's choice holds on the other page through its sync group
     page.keyboard.press("Escape")
     page.click('[data-visual="slicer-1"] [data-slicer-value="USD"]')

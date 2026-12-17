@@ -150,7 +150,7 @@ final class HotCleanup {
         for (HotMemoryService.Target t : svc.targets().values()) {
             for (HotEntry e : t.entries.values()) {
                 total += e.bytes;
-                if (e.state == HotEntry.State.MAPPED && !e.pinned && e.leases() == 0) {
+                if (e.state == HotEntry.State.MAPPED && !e.pinned && e.leases() == 0 && svc.outsideWindow(t, e.date)) {   // an in-window file is never evicted by the cap
                     cands.add(new Cand(t, e, 1, e.lastUsedMillis));
                 }
             }

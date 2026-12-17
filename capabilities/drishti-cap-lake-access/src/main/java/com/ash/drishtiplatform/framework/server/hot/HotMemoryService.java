@@ -581,10 +581,15 @@ public class HotMemoryService implements HotMemory {
     void finish(Target t, HotEntry e) {
         t.closing.remove(e);
         e.unmap();
-        if (e.deletePending) {
+        boolean rebuilt = t.entries.values().stream().anyMatch(o -> o != e && o.file.equals(e.file));   // a new lease built the same name again: that file is live
+        if (e.deletePending && rebuilt) {
+            e.state = HotEntry.State.DELETED;
+            audit.accept("hot file kept after its last lease (a newer entry uses the same file): " + paths.root().relativize(e.file));
+        } else if (e.deletePending) {
             try {
-                paths.delete(e.file);
+                long freed = paths.delete(e.file);
                 e.state = HotEntry.State.DELETED;
+                audit.accept("hot file deleted after its last lease: " + paths.root().relativize(e.file) + " (" + freed + " bytes)");
             } catch (IOException ex) {
                 t.lastError = ex.getMessage();
             }
@@ -731,6 +736,7 @@ public class HotMemoryService implements HotMemory {
                 continue;
             }
             List<HotEntry> all = new ArrayList<>(t.entries.values());
+            all.addAll(t.closing);                                // retired but still leased: CLOSING, their files are live
             synchronized (t) {
                 all.addAll(t.onDisk);
             }

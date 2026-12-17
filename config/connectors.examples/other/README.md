@@ -182,7 +182,7 @@ apply` refuse a credential written in clear. There is no loader for these files:
   [PostgreSQL](../../../plugins/drishti-plugin-jdbc/README.md), [MongoDB](../../../plugins/drishti-plugin-mongodb/README.md),
   [Redis](../../../plugins/drishti-plugin-redis/README.md), [Aerospike](../../../plugins/drishti-plugin-lake/README.md),
   [Cassandra](../../../plugins/drishti-plugin-cassandra/README.md), [Delta Lake](../../../plugins/drishti-plugin-lake/README.md),
-  [Iceberg](../../../plugins/drishti-plugin-iceberg/README.md), [external Iceberg](../../../plugins/drishti-plugin-iceberg-external/README.md),
+  [Iceberg](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md), [external Iceberg](../../../plugins/drishti-plugin-iceberg-external/README.md),
   [S3](../../../plugins/drishti-plugin-s3/README.md), [news](../../../docs/connectors/types/news/README.md), [yfinance](../../../docs/connectors/types/yfinance/README.md).
 
 The Delta and Iceberg files here name a lake (`lake:`, `lake-tables:`); the lake itself, its root or catalog, storage and tables, is the matching

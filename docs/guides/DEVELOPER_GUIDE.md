@@ -122,7 +122,7 @@ them, so they are on its class path; each starts only when enabled or used by a 
 | `drishti-plugin-cassandra` | `cassandra` | Apache Cassandra, ScyllaDB, Astra: a keyspace per data domain, a partition per business day, generation and bucket keyed by id, `entity_days` and `kind_days` (`CassandraLayout`); `CassandraLoader` writes it, a day under a new generation | — |
 | `drishti-plugin-redis` | `redis` | Redis (standalone or Cluster): today and recent days in memory, with live updates | — |
 | `drishti-plugin-mongodb` | `mongodb` | A document per entity per business day, in a collection per data domain | — |
-| `drishti-plugin-iceberg` | `iceberg` | Apache Iceberg tables in Drishti's layout (path-based or a REST catalog), with time travel; through Drishti Lake's Iceberg reader (no Hadoop) | `drishti-lake-host` |
+| `drishti-plugin-lake` | `iceberg` | Apache Iceberg tables in Drishti's layout (path-based or a REST catalog), with time travel; through Drishti Lake's Iceberg reader (no Hadoop) | `drishti-lake-host` |
 | `drishti-plugin-iceberg-external` | `iceberg-external` | Iceberg tables other engines write, rows as documents, read-only, through Drishti Lake's Iceberg reader | `drishti-lake-host` |
 | `drishti-plugin-duckdb` | `duckdb` | Every data domain in one embedded DuckDB file | — |
 | `drishti-plugin-kafka` | `kafka` | Compacted topics of entity documents | `drishti-common` (`diskcache`) |
@@ -3187,7 +3187,7 @@ which.
 |---|---|
 | persistent indexes, id offsets, columns | `drishti-connectors`' `file` (JSON lines), `drishti-plugin-duckdb` |
 | live updates, supervisors, backoff | `drishti-plugin-kafka`, `drishti-plugin-rabbitmq` |
-| time travel (`knownAt`) | `drishti-plugin-lake`, `drishti-plugin-iceberg` |
+| time travel (`knownAt`) | `drishti-plugin-lake`, `drishti-plugin-lake` |
 | lazy connection slots and reconnecting | `drishti-plugin-jdbc` |
 | a plugin built on other kinds | the engine's `derived` source (uses `SourceContext.reader()`) |
 

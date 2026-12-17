@@ -74,11 +74,10 @@
     <dependency><groupId>com.ash.drishtiplatform.ai</groupId><artifactId>drishti-ai-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.ai</groupId><artifactId>drishti-ai</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-connectors</artifactId></dependency>
-    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-lake</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-cassandra</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-redis</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-mongodb</artifactId></dependency>
-    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-iceberg</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-lake</artifactId></dependency>
     <!-- the parallel lake loader: drishti.py lake build with engine java starts it from this jar (loader.main com.ash.drishtiplatform.lake.load.LakeLoad) -->
     <!-- the data inbox (dataload/inbox): the server keeps only its wiring (server.dataload) -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-iceberg-external</artifactId></dependency>

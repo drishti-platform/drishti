@@ -382,7 +382,7 @@ The QA profile walked end to end in the IDEs, with no terminal: [IDE_GUIDE.md â€
 Drishti runs natively on Windows 10 and 11 and Windows Server 2019 or later: no WSL, no Docker, no Hadoop. The Delta and Iceberg connectors read
 through Drishti Lake (Java's own file access for local disks, the AWS SDK for S3), so Hadoop's `winutils.exe` is never needed
 ([the Delta reader](../../plugins/drishti-plugin-lake/README.md#the-reader-drishti-lake),
-[the Iceberg reader](../../plugins/drishti-plugin-iceberg/README.md#the-reader-and-caches)). The `windows` CI job builds, tests and starts the
+[the Iceberg reader](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#the-reader-and-caches)). The `windows` CI job builds, tests and starts the
 server on `windows-latest`. No `.exe` beyond Java and Python is needed.
 
 ### 4.1 Install Java and Python
@@ -411,7 +411,7 @@ dir lib\*-exec.jar, modules\*.dmod
 ```
 
 The Delta connector's tests: `.\mvnw.cmd -q verify -pl :drishti-lake-host,plugins/drishti-plugin-lake -am`; the Iceberg ones:
-`.\mvnw.cmd -q verify -pl :drishti-lake-host,plugins/drishti-plugin-iceberg -am` (Docker tests skip). Drishti Lake's own tests run in its repository.
+`.\mvnw.cmd -q verify -pl :drishti-lake-host,plugins/drishti-plugin-lake -am` (Docker tests skip). Drishti Lake's own tests run in its repository.
 
 **Or copy** a release built elsewhere (Java bytecode is the same everywhere) into a folder such as `C:\drishti`: what goes in it is listed
 in [DEPLOYMENT_AND_QA_GUIDE.md â€º Get the release](../DEPLOYMENT_AND_QA_GUIDE.md#4-get-the-release) (the jar in `lib\`, `modules\`, `config\`,

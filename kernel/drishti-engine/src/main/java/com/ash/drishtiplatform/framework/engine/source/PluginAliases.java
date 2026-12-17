@@ -36,6 +36,9 @@ public final class PluginAliases {
         FORMAT.put("delta", "delta");
         FORMAT.put("postgres", "postgres");
         FORMAT.put("aerospike", "aerospike");
+        FORMAT.put("iceberg", "iceberg");
+        FORMAT.put("files", "files");
+        FORMAT.put("memory", "delta");   // a lake held in memory (root mem://): the Delta store over the in-memory folder; never {@code file}, the JSONL connector
     }
 
     private PluginAliases() {

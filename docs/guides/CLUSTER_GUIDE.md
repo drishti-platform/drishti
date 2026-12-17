@@ -1303,7 +1303,7 @@ lists each file): `setup-iam.sh`, `check-conditional-writes.sh`, `load-day.sh --
 `ICEBERG_TABLES_FILE`, `ICEBERG_KEEP_BUSINESS_DAYS`, `ICEBERG_EXPIRE_HOURS` (the vacuum window; `ICEBERG_ORPHAN_HOURS` is refused). A path-based table commits by a
 conditional create of its next metadata file (two writers are safe when `check-conditional-writes.sh` passes; the scripts also lock per table
 on EFS); with Glue the catalog commits and Athena and Spark see the same tables. The connector side:
-[the Iceberg connector](../../plugins/drishti-plugin-iceberg/README.md#aws-glue) and [S3 Tables](../../plugins/drishti-plugin-iceberg/README.md#aws-s3-tables).
+[the Iceberg connector](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-glue) and [S3 Tables](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-s3-tables).
 
 **Proving Glue in a sandbox account:** `cp deploy/aws/env.example deploy/aws/env` and fill in `AWS_REGION`, `AWS_ACCOUNT_ID`, `LAKE_BUCKET`
 and `ICEBERG_PREFIX`; credentials in the default chain allowed what `iam/loader-policy.json` allows plus `glue:DeleteTable`,
@@ -2261,7 +2261,7 @@ checkpoint). The connector itself is tested on S3Mock (`DeltaOnAwsS3Test`: the s
 The Iceberg twins of `deploy/aws/delta-lake/`, for the tables a deployment chooses to keep in Apache Iceberg. **Delta Lake stays the
 default**; a table is here only when `tables.example` (your copy: `ICEBERG_TABLES_FILE`) lists it. The guide, with the variables, the
 order to run them in and the IAM: [CLUSTER_GUIDE.md › Drishti on AWS: ECS, EFS and S3, section 12.12](CLUSTER_GUIDE.md#1212-iceberg-on-aws).
-The connector side: [ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-iceberg/README.md#aws-glue).
+The connector side: [ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-glue).
 
 | File | What it does |
 |---|---|
@@ -2285,7 +2285,7 @@ Every script takes `--help` and `--dry-run`, and reads `deploy/aws/env` (`--env 
 ## deploy/aws/s3-tables: the S3 Tables connector's AWS resources
 
 The AWS side of the **S3 Tables connector** (the `iceberg` plugin with `catalog: s3tables`,
-[ICEBERG_CONNECTOR.md section 20](../../plugins/drishti-plugin-iceberg/README.md#aws-s3-tables)): a table bucket, a namespace for a
+[ICEBERG_CONNECTOR.md section 20](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-s3-tables)): a table bucket, a namespace for a
 Drishti domain, and the IAM policy the server (read) and the loaders (read and write) need. Python with `boto3`, so it runs the same
 on Linux, macOS and Windows with no AWS CLI; the `.sh` and `.ps1` files only start the Python you run Drishti
 with: `drishti.python` of the settings file, else `DRISHTI_PYTHON`, else `python3` (`py -3.13` on Windows).

@@ -136,7 +136,16 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
-      - { name: format, type: "enum:delta|iceberg|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: source-name, desc: "The name the connector's documents carry as their source", group: mapping }
+      - { name: "metadata-location.*", desc: "A table named by its metadata file, read-only (metadata-location.<kind>: s3://…/v12.metadata.json)", group: connection }
+      - { name: relocate, desc: "`<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\\lake` or `C:/lake`, `\\\\fs\\share\\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\\old -> D:\\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so", group: connection }
+      - { name: vended-credentials, type: boolean, default: "true", desc: "`rest`: ask the catalog for each table's own S3 credentials (`X-Iceberg-Access-Delegation`), renewed before they expire", group: connection }
+      - { name: "catalog.*", desc: "Any Iceberg catalog property (catalog.<property>)", group: connection }
+      - { name: warehouse, desc: "REST catalog warehouse", group: connection }
+      - { name: credential, secret: true, desc: "REST catalog credential: ${ENV_VAR} or file:/path", group: connection }
+      - { name: layout-cache, type: int, desc: "Layout cache entries", group: tuning, default: "64" }
+      - { name: reverse-index, type: boolean, desc: "Build the reverse index", group: tuning, default: "true" }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
       - { name: url, desc: "The database: jdbc:postgresql://host:port/database; from the lake file's database: block", group: connection }
       - { name: schema, desc: "The schema that holds the lake's tables, its log and its segment registry; from the lake file", group: connection }
       - { name: user, desc: "Database user", group: connection }
@@ -199,7 +208,7 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
-      - { name: format, type: "enum:delta|iceberg|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
       - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
       - { name: namespace, desc: "The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file", group: connection }
       - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
@@ -256,7 +265,7 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
-      - { name: format, type: "enum:delta|iceberg|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
       - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
       - { name: namespace, desc: "The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file", group: connection }
       - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
@@ -287,7 +296,7 @@ plugins:
       - { name: source-name, desc: "The name the connector's documents carry as their source", group: mapping }
       - { name: "table.*", desc: "Per-kind table name under the namespace when it is not the kind's name (table.trade: trade_calypso)", group: mapping }
       - { name: "metadata-location.*", desc: "A table named by its metadata file, read-only (metadata-location.<kind>: s3://…/v12.metadata.json)", group: connection }
-      - { name: relocate, desc: "`<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-iceberg/README.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\\lake` or `C:/lake`, `\\\\fs\\share\\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\\old -> D:\\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so", group: connection }
+      - { name: relocate, desc: "`<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\\lake` or `C:/lake`, `\\\\fs\\share\\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\\old -> D:\\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so", group: connection }
       - { name: vended-credentials, type: boolean, default: "true", desc: "`rest`: ask the catalog for each table's own S3 credentials (`X-Iceberg-Access-Delegation`), renewed before they expire", group: connection }
       - { name: "catalog.*", desc: "Any Iceberg catalog property (catalog.<property>)", group: connection }
       - { name: warehouse, desc: "REST catalog warehouse", group: connection }
@@ -321,6 +330,11 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
+      - { name: doc-column, default: "doc", desc: "Document column", group: mapping }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
+      - { name: lake-name, desc: "Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand", group: connection }
+      - { name: warm-dates, type: int, default: "3", desc: "After start, in the background, each table's newest N dates get their id map and one document read, so the first read of a recent past date is not the slow one (cold about 5x a warm read: 40-70 ms against 10 ms on the samples, more on a large day); the warm-up reads take their own read slots, so a page never waits behind them; `0` turns it off", group: tuning }
   iceberg-external:
     tls: true
     proxy: true
@@ -413,7 +427,7 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
-      - { name: format, type: "enum:delta|iceberg|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
       - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
       - { name: catalog, desc: "`hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`)", group: connection, default: "hadoop" }
       - { name: table-bucket-arn, desc: "`s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only", group: connection }

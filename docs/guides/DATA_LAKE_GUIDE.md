@@ -1647,7 +1647,7 @@ tables:
 Catalog's Iceberg REST catalog, with **vended credentials**: the catalog hands the server each table's own temporary credentials
 (`vended-credentials: true`, the default), so the server needs no storage keys of its own. Apache Polaris, Snowflake Open Catalog, AWS
 Glue's Iceberg REST endpoint, Nessie, Lakekeeper and Gravitino are read the same way
-([ICEBERG_CONNECTOR.md section 4](../../plugins/drishti-plugin-iceberg/README.md#catalogs-and-storage)):
+([ICEBERG_CONNECTOR.md section 4](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#catalogs-and-storage)):
 
 ```yaml
 # config/lakes/uc-macro.yaml
@@ -1663,7 +1663,7 @@ tables:
 ```
 
 AWS Glue and S3 Tables through their REST endpoints with SigV4 are tested without AWS only
-([ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-iceberg/README.md#aws-glue)). Iceberg format
+([ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-glue)). Iceberg format
 version 3 is refused by name: write format version 2.
 
 **Delta features.** Delta Kernel 4.4 checks a table's protocol before reading; a reader feature it does not support is **refused by
@@ -1681,7 +1681,7 @@ name** (the table and the feature named), never read wrongly.
 
 Check a connector against the real store before it serves anyone: `drishti.py connector test <file>` tries it and says what failed, in
 words. Every setting: [DELTA_CONNECTOR.md section 14](../../plugins/drishti-plugin-lake/README.md#settings),
-[ICEBERG_CONNECTOR.md section 15](../../plugins/drishti-plugin-iceberg/README.md#settings).
+[ICEBERG_CONNECTOR.md section 15](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#settings).
 
 ### 10.2 Not supported
 
@@ -1983,7 +1983,7 @@ Drishti's Iceberg tables are standard Apache Iceberg tables, read and written to
 with no workaround: Spark, Trino, Flink, Snowflake, AWS Glue, pyiceberg and the Apache Iceberg Java library read what Drishti writes, and
 Drishti reads what they write, or refuses a table by name; it never reads one wrongly. Drishti Lake owns the Iceberg code (on
 `iceberg-core`): the loader, the read API, maintenance and the compliance tests; see its [STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/STORAGE.md) and
-[READ.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/READ.md). The connectors are [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-iceberg/README.md) and
+[READ.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/READ.md). The connectors are [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) and
 [ICEBERG_EXTERNAL_CONNECTOR.md](../../plugins/drishti-plugin-iceberg-external/README.md).
 
 ## 16. Announcing a load: expectations, late data and alerts

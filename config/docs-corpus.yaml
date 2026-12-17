@@ -532,7 +532,7 @@ files:
   - {path: 'plugins/drishti-plugin-cassandra/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-duckdb/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-iceberg-external/README.md', class: connector, lane: C}
-  - {path: 'plugins/drishti-plugin-iceberg/README.md', class: connector, lane: C}
+  - {path: 'plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-jdbc/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-kafka/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-lake/README.md', class: connector, lane: C}

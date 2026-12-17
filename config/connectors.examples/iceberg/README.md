@@ -24,7 +24,7 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-doc: plugins/drishti-plugin-iceberg/README.md
+doc: plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md
 ---
 # Iceberg connector templates
 
@@ -54,7 +54,7 @@ other domain files carry none. Delta is the default for every domain: a file her
 ## Data structure
 
 The root (or catalog) holds one Iceberg table per kind, in the layout of the
-[iceberg connector README](../../../plugins/drishti-plugin-iceberg/README.md): columns `id`, `doc`, `business_date` and the promoted
+[iceberg connector README](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md): columns `id`, `doc`, `business_date` and the promoted
 fields, partitioned by `identity(business_date)`, sorted by `id`.
 
 | Folder or namespace | Tables (one per kind) |
@@ -96,7 +96,7 @@ copy that template as `trade-endur.yaml` to replace the Delta connector of tradi
 
 ## See also
 
-- [The Iceberg connector](../../../plugins/drishti-plugin-iceberg/README.md) and the [iceberg connector README](../../../plugins/drishti-plugin-iceberg/README.md).
+- [The Iceberg connector](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) and the [iceberg connector README](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md).
 - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.
 
 The Delta and Iceberg files here name a lake (`lake:`, `lake-tables:`); the lake itself, its root or catalog, storage and tables, is the matching

@@ -74,6 +74,9 @@ settings:
 - format
 - hosts
 - namespace
+- uri
+- catalog
+- table-bucket-arn
 - tls.*
 - proxy.*
 auth: Local files need none; S3 takes s3.access-key and s3.secret-key (${ENV} or file:) or the AWS credential chain; a private CA or client certificate through tls.*; an outbound proxy through proxy.*.
@@ -174,9 +177,12 @@ A Delta connector never writes per edit: write-back keeps corrections as overlay
 | `index.reload-every` | string | `10m` | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh |
 | `index.block-cache` | int | `16` | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none |
 | `index.kinds.*` | string |  | Per-kind override of any index setting (index.kinds.<kind>.days) |
-| `format` | one of delta, iceberg, postgres, aerospike |  | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set |
+| `format` | one of delta, iceberg, files, postgres, aerospike |  | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set |
 | `hosts` | string |  | The seed hosts, host:port comma separated; from the lake file's database: block |
 | `namespace` | string |  | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file |
+| `uri` | string |  | `rest`: the catalog's URI |
+| `catalog` | string | `hadoop` | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) |
+| `table-bucket-arn` | string |  | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only |
 
 Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `union` (docs/guides/DATA_GUIDE.md section 9). It takes the shared `tls.*` settings (docs/guides/DATA_GUIDE.md section 10). It takes the shared `proxy.*` settings for an outbound HTTP proxy (DEVELOPER_GUIDE.md).
 <!-- settings:end -->
@@ -519,7 +525,7 @@ handler. It reads each footer once, prunes row groups by the predicate's statist
 class; checkpoints, time travel, deletion vectors and partition values are read as the protocol says. On S3 it uses one pooled client per
 connector, `ListObjectsV2` and ranged GETs (a small read fetches at least `s3.read-block-kb`, 1 MiB, and serves the next small reads from
 it). The reader reads local disk and S3-compatible storage only: a root with another scheme (`abfs://`, `gs://`, `hdfs://`) is refused at
-start, naming the schemes that are read. Iceberg has its own reader ([ICEBERG_CONNECTOR.md section 17](../drishti-plugin-iceberg/README.md#the-reader-and-caches)).
+start, naming the schemes that are read. Iceberg has its own reader ([ICEBERG_CONNECTOR.md section 17](ICEBERG_CONNECTOR.md#the-reader-and-caches)).
 
 ### Parquet codecs
 

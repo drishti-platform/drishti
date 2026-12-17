@@ -1738,7 +1738,7 @@ All five were decided by the product owner on 2026-10-20, before the build start
 
 ## 3. lake-iceberg: Apache Iceberg on iceberg-core, with no Hadoop
 
-Status: **built.** The engine is part of Drishti Lake ([github.com/drishti-platform/drishti-lake](https://github.com/drishti-platform/drishti-lake), which owns the loader, the guards, the archive rule `drishti_lake.archives`, `lake maintain` and the read API; versions in [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md)); Drishti keeps `plugins/drishti-plugin-iceberg`. The Iceberg protocol comes from Apache Iceberg's own
+Status: **built.** The engine is part of Drishti Lake ([github.com/drishti-platform/drishti-lake](https://github.com/drishti-platform/drishti-lake), which owns the loader, the guards, the archive rule `drishti_lake.archives`, `lake maintain` and the read API; versions in [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md)); Drishti keeps `plugins/drishti-plugin-lake`. The Iceberg protocol comes from Apache Iceberg's own
 `iceberg-core`; Drishti adds thin wrappers for file access and speed. There is one engine: nothing chooses between engines, and Hadoop is not on the run-time class path, so the connector, loader and maintenance run on Windows with no `winutils.exe`.
 
 | Layer | From where | What it does |
@@ -1795,7 +1795,7 @@ was 15.1 *Configuration* is its [section 2](../../plugins/drishti-plugin-iceberg
 `list<double>` whose elements are optional: field ids are assigned after the promoted columns, the column's then its element's. The
 writer (`ParquetDataWriter`) writes a three-level list; a null element is written as an empty element group, so it reads back as null
 (never 0). The reader's list converter (`Converters.ListConverter`) gives a `List` with the nulls in place; the connector turns it into a
-`double[]` with NaN for null ([ICEBERG_CONNECTOR.md section 18](../../plugins/drishti-plugin-iceberg/README.md#parity-with-delta-vectors-and-disk-caches)).
+`double[]` with NaN for null ([ICEBERG_CONNECTOR.md section 18](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#parity-with-delta-vectors-and-disk-caches)).
 Adding a vector column to an existing table (`Operations.addColumns`) gives the column the next id and its element the one after, and
 records the higher as `last-column-id`. Delta stays the default lake format; this is the Iceberg side of the same column.
 

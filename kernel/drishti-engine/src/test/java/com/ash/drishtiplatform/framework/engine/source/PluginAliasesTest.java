@@ -25,19 +25,26 @@ class PluginAliasesTest {
 
     @Test
     void eachAliasGivesLakeAndItsFormat() {
-        for (String a : new String[] {"delta", "postgres", "aerospike"}) {
+        for (String a : new String[] {"delta", "iceberg", "files", "postgres", "aerospike"}) {
             assertThat(PluginAliases.isAlias(a)).isTrue();
             assertThat(PluginAliases.target(a)).isEqualTo("lake");
             assertThat(PluginAliases.format(a)).contains(a);
             assertThat(PluginAliases.withFormat(a, Map.of("lake", "x"))).containsEntry("format", a).containsEntry("lake", "x");
         }
-        assertThat(PluginAliases.names()).containsExactly("delta", "postgres", "aerospike");
+        assertThat(PluginAliases.names()).containsExactly("delta", "postgres", "aerospike", "iceberg", "files", "memory");
+    }
+
+    @Test
+    void memoryIsTheDeltaStoreOverAnInMemoryLakeAndFileStaysTheJsonlConnector() {
+        assertThat(PluginAliases.target("memory")).isEqualTo("lake");
+        assertThat(PluginAliases.withFormat("memory", Map.of("lake", "x"))).containsEntry("format", "delta");
+        assertThat(PluginAliases.isAlias("file")).isFalse();
     }
 
     @Test
     void lakeAndOtherPluginsAreNotAliasesAndKeepTheirSettings() {
         Map<String, String> s = Map.of("root", "r");
-        for (String p : new String[] {"lake", "file", "jdbc", "iceberg"}) {
+        for (String p : new String[] {"lake", "file", "jdbc", "iceberg-external"}) {
             assertThat(PluginAliases.isAlias(p)).isFalse();
             assertThat(PluginAliases.target(p)).isEqualTo(p);
             assertThat(PluginAliases.format(p)).isEmpty();

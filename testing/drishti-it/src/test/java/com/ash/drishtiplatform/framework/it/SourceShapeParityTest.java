@@ -26,7 +26,6 @@ import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
 import com.ash.drishtiplatform.lake.tck.DbContainers;
 import com.ash.drishtiplatform.framework.plugin.file.FileSourcePlugin;
-import com.ash.drishtiplatform.framework.plugin.iceberg.IcebergSourcePlugin;
 import com.ash.drishtiplatform.framework.common.JsonCodec;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -94,7 +93,7 @@ class SourceShapeParityTest {
         var cfg = new LinkedHashMap<String, SourcesProperties.ConnectorSettings>();
         connectors.forEach((n, s) -> cfg.put(n, new SourcesProperties.ConnectorSettings(plugin, true, List.of("trade"), s)));
         var props = new SourcesProperties(Map.of(), null, Map.of(), Duration.ofSeconds(5), null, cfg, tmp.toString(), null, null, null);
-        SourceRegistry registry = new SourceRegistry(List.of(LakeSourcePlugin.of("delta"), LakeSourcePlugin.of("postgres"), LakeSourcePlugin.of("aerospike"), new IcebergSourcePlugin(), new FileSourcePlugin()), props,
+        SourceRegistry registry = new SourceRegistry(List.of(LakeSourcePlugin.of("delta"), LakeSourcePlugin.of("postgres"), LakeSourcePlugin.of("aerospike"), LakeSourcePlugin.of("iceberg"), new FileSourcePlugin()), props,
                 new JsonCodec());
         registry.shapeBases(List.of(tmp));
         SourceRouter router = new SourceRouter(registry, props, Executors.newVirtualThreadPerTaskExecutor());

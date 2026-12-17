@@ -75,6 +75,9 @@ settings:
 - index.block-cache
 - index.kinds.*
 - format
+- uri
+- catalog
+- table-bucket-arn
 - tls.*
 auth: The cluster login comes from the database block of the lake file (user, password-env or ${ENV}; internal, external or pki through auth-mode); TLS through database.tls and tls-name (TLS needs Aerospike Enterprise Edition).
 licence: Aerospike Java client for JDK 21 (Apache-2.0), bundled; no native library.
@@ -149,7 +152,10 @@ than the namespace's write block is rejected at load, in words. No record expire
 | `index.reload-every` | string | `10m` | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh |
 | `index.block-cache` | int | `16` | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none |
 | `index.kinds.*` | string |  | Per-kind override of any index setting (index.kinds.<kind>.days) |
-| `format` | one of delta, iceberg, postgres, aerospike |  | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set |
+| `format` | one of delta, iceberg, files, postgres, aerospike |  | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set |
+| `uri` | string |  | `rest`: the catalog's URI |
+| `catalog` | string | `hadoop` | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) |
+| `table-bucket-arn` | string |  | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only |
 
 Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `union` (docs/guides/DATA_GUIDE.md section 9). It takes the shared `tls.*` settings (docs/guides/DATA_GUIDE.md section 10).
 <!-- settings:end -->

@@ -61,7 +61,7 @@ class PluginSettingsCatalogueSyncTest {
     /** The plugin source folders (relative to the repository root); a messaging connector also runs the shared base class. */
     private static final Map<String, List<String>> SOURCES = Map.ofEntries(
             Map.entry("jdbc", List.of("plugins/drishti-plugin-jdbc")), Map.entry("duckdb", List.of("plugins/drishti-plugin-duckdb")),
-            Map.entry("lake", List.of("plugins/drishti-plugin-lake")), Map.entry("delta", List.of("plugins/drishti-plugin-lake")), Map.entry("postgres", List.of("plugins/drishti-plugin-lake")), Map.entry("iceberg", List.of("plugins/drishti-plugin-iceberg")),
+            Map.entry("lake", List.of("plugins/drishti-plugin-lake")), Map.entry("delta", List.of("plugins/drishti-plugin-lake")), Map.entry("postgres", List.of("plugins/drishti-plugin-lake")), Map.entry("iceberg", List.of("plugins/drishti-plugin-lake")),
             Map.entry("iceberg-external", List.of("plugins/drishti-plugin-iceberg-external")),
             Map.entry("aerospike", List.of("plugins/drishti-plugin-lake")), Map.entry("cassandra", List.of("plugins/drishti-plugin-cassandra")),
             Map.entry("mongodb", List.of("plugins/drishti-plugin-mongodb")),

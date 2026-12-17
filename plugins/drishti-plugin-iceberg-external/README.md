@@ -199,7 +199,7 @@ refresh (`refresh-seconds`). A folder with neither is not served and Health says
 
 Settings read beside the generated table: the catalog and storage settings (`catalog`, `root`, `uri`, `warehouse`, `credential`,
 `token`, `scope`, `oauth2-server-uri`, `prefix`, `catalog.<key>`, `metadata-location.<kind>`, `relocate`, `vended-credentials`, `s3.*`,
-`tls.*`, `proxy.*`) work exactly as [the iceberg connector's](../drishti-plugin-iceberg/README.md#catalogs-and-storage); every setting
+`tls.*`, `proxy.*`) work exactly as [the iceberg connector's](../drishti-plugin-lake/ICEBERG_CONNECTOR.md#catalogs-and-storage); every setting
 with its environment variable is in [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md#iceberg-external-tls-proxy).
 
 ## Two Iceberg connectors
@@ -249,7 +249,7 @@ refers to CP-1?*) reads those columns.
 - An **unsorted** table pays once per snapshot and day: the id columns of the day's files are read into an **id index** (id to file,
   about 60 B an id, `id-index-mb`; least-used days dropped first), and later reads open the one file. Health suggests sorting the
   table when one day's index passes `id-index-warn-rows`.
-- Footers, manifests and delete files are read once and kept ([the reader's caches](../drishti-plugin-iceberg/README.md#the-reader-and-caches)).
+- Footers, manifests and delete files are read once and kept ([the reader's caches](../drishti-plugin-lake/ICEBERG_CONNECTOR.md#the-reader-and-caches)).
 
 ## Deletes and time travel
 
@@ -307,7 +307,7 @@ python3.13 tools/drishti.py pack make --schema build/macro-mart-schemas --name m
 - First lookup of a day slow: the table is unsorted and its id index is being built; Health suggests sorting it past
   `id-index-warn-rows`.
 - Type-ahead `partial` on a table with no date: it passed `max-index-rows`.
-- Catalog, S3, TLS and proxy errors read as [the iceberg connector's](../drishti-plugin-iceberg/README.md#troubleshooting).
+- Catalog, S3, TLS and proxy errors read as [the iceberg connector's](../drishti-plugin-lake/ICEBERG_CONNECTOR.md#troubleshooting).
 
 ## How it is tested
 
@@ -320,6 +320,6 @@ pyiceberg's rows converted by the rules of [Data structure](#data-structure).
 
 ## See also
 
-- [The iceberg connector](../drishti-plugin-iceberg/README.md) (catalogs, `s3.*`, `relocate`, engines) and [Connector files](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors).
+- [The iceberg connector](../drishti-plugin-lake/ICEBERG_CONNECTOR.md) (catalogs, `s3.*`, `relocate`, engines) and [Connector files](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors).
 - [Connectors](../../docs/guides/DATA_GUIDE.md#82-which-connector) (which connector when).
 - [The connector developer's guide](../../docs/guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) (the README standard).

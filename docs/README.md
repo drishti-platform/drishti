@@ -208,7 +208,7 @@ repeat.
 | Connect your data in the short version (a connector file) | [guides/DATA_GUIDE.md section 8](guides/DATA_GUIDE.md#8-connectors) |
 | Understand the sample data every pack ships, and its live ticks | [DEMO_CONNECTOR.md](../docs/connectors/types/demo/README.md) |
 | Read your own database with your own SQL: several queries per kind | [JDBC_QUERIES.md](../plugins/drishti-plugin-jdbc/README.md#query-mode-the-queries) |
-| Serve millions of entities a day from Apache Iceberg (Snowflake, Glue, Polaris, Trino) | [ICEBERG_CONNECTOR.md](../plugins/drishti-plugin-iceberg/README.md) |
+| Serve millions of entities a day from Apache Iceberg (Snowflake, Glue, Polaris, Trino) | [ICEBERG_CONNECTOR.md](../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) |
 | Serve Iceberg tables your Spark or Snowflake pipelines already write | [ICEBERG_EXTERNAL_CONNECTOR.md](../plugins/drishti-plugin-iceberg-external/README.md) |
 | Serve a large book from one embedded DuckDB file, with no database server | [DUCKDB_CONNECTOR.md](../plugins/drishti-plugin-duckdb/README.md) |
 | Serve entities from MongoDB documents | [MONGODB_CONNECTOR.md](../plugins/drishti-plugin-mongodb/README.md) |
@@ -373,7 +373,7 @@ Every file under `docs/`, by folder. Documents marked *moved* are short pointers
 | [DEMO_CONNECTOR.md](../docs/connectors/types/demo/README.md) | you want to know what the sample connector serves, how it ticks, how packs supply samples, and how to switch it off |
 | [FILE_CONNECTOR.md](../docs/connectors/types/file/README.md) | you serve data from JSON-lines files: the layout, one file per kind per day, the index of a day, loading, sizes, measurements |
 | [DELTA_CONNECTOR.md](../plugins/drishti-plugin-lake/README.md) | you run Drishti over a large Delta Lake (a million rows a day for seven years): layout, writers, reads, memory, maintenance, measurements, and the reader (Drishti Lake's, without Hadoop) |
-| [ICEBERG_CONNECTOR.md](../plugins/drishti-plugin-iceberg/README.md) | you run Drishti over Apache Iceberg: the layout, path-based and REST catalogs, delete files, time travel, the loader and maintenance, sizing, measurements, and the reader (Drishti Lake's, without Hadoop) |
+| [ICEBERG_CONNECTOR.md](../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) | you run Drishti over Apache Iceberg: the layout, path-based and REST catalogs, delete files, time travel, the loader and maintenance, sizing, measurements, and the reader (Drishti Lake's, without Hadoop) |
 | [ICEBERG_EXTERNAL_CONNECTOR.md](../plugins/drishti-plugin-iceberg-external/README.md) | you serve Iceberg tables other engines write (Spark, Snowflake, Glue, Flink, dbt): rows as documents, ids and dates from columns or the table's metadata, every column searchable, an id index for unsorted tables, read-only |
 | [DUCKDB_CONNECTOR.md](../plugins/drishti-plugin-duckdb/README.md) | you run Drishti on one embedded DuckDB file: the layout, the loader and its file swap, the shared read-only instance, read paths, retention, sizing, memory, measurements |
 | [POSTGRES_CONNECTOR.md](../plugins/drishti-plugin-jdbc/README.md) | you run Drishti on PostgreSQL at scale: partitioned table, promoted columns, COPY loader, monthly retention, sizing, measurements |

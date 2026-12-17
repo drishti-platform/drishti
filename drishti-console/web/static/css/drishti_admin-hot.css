@@ -1,0 +1,27 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+/* Admin -> Caches -> Hot memory (i12 H11): memory bar, tier cards, filter row, tier pills */
+.adm-subtabs { display: flex; gap: var(--d-sp-9_6); margin: var(--d-sp-4_8) 0; }
+.adm-subtabs a[aria-current=page] { font-weight: 600; text-decoration: none; }
+.hot-cards { display: flex; flex-wrap: wrap; gap: var(--d-sp-9_6); margin: var(--d-sp-9_6) 0; }
+.hot-cards > .card, .hot-membar { flex: 1 1 14rem; padding: var(--d-sp-9_6); border: 1px solid var(--d-border); border-radius: var(--d-radius-8); }
+.hot-meter { display: flex; height: 0.7rem; border: 1px solid var(--d-border); border-radius: var(--d-radius-5); overflow: hidden; margin: var(--d-sp-4_8) 0; }
+.hot-meter i { display: block; height: 100%; }
+.hot-res { background: var(--d-accent); }
+.hot-map { background: color-mix(in srgb, var(--d-accent) 40%, transparent); }
+.hot-filter { display: flex; flex-wrap: wrap; gap: var(--d-sp-4_8); align-items: center; margin: var(--d-sp-9_6) 0; }
+.hot-count { margin-left: auto; }
+.hot-pin { color: var(--d-accent); }

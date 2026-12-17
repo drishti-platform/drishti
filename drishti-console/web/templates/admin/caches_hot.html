@@ -1,0 +1,80 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{% extends "base.html" %}
+{% from "admin/_cache_macros.html" import size, pct %}
+{% block title %}Hot memory · {{ PRODUCT }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_admin-caches.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_admin-hot.css?v={{ ASSET_V }}">{% endblock %}
+{% block screen %}admin{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+<div class="adm" data-hot>
+  <h1>Caches</h1>
+  {% with tab='caches' %}{% include "admin/_nav.html" %}{% endwith %}
+  <nav class="adm-subtabs" aria-label="Caches"><a href="{{ BASE }}/admin/caches">Caches by name</a><a href="{{ BASE }}/admin/caches/hot" aria-current="page">Hot memory</a></nav>
+  <p class="text-muted-d">The hot copies of business dates: resident (locked in RAM), mapped (page cache) and cold (read from the lake on demand). A pin keeps
+    every variant of a date together, exempt from the window roll and from clean-up. Delete removes hot files only, never the lake. Every action is audited.</p>
+  {% if error %}<p class="adm-warn" role="alert" data-hot-error>{{ error }}</p>{% endif %}
+  {% set st = status or {} %}{% set tot = (st.residentBytes or 0) + (st.mappedBytes or 0) %}
+  <div class="hot-membar card" data-hot-membar>
+    <h3>Memory</h3>
+    {% if budget %}<div class="hot-meter" role="img" aria-label="Resident and mapped bytes against the off-heap budget">
+      <i class="hot-res" style="width: {{ [100, (100 * (st.residentBytes or 0) / budget) | round(1)] | min }}%"></i><i class="hot-map" style="width: {{ [100, (100 * (st.mappedBytes or 0) / budget) | round(1)] | min }}%"></i></div>
+    <div class="mono">resident {{ size(st.residentBytes or 0) }} + mapped {{ size(st.mappedBytes or 0) }} of {{ size(budget) }} ({{ pct(tot, budget) }}) off-heap budget</div>
+    {% else %}<div class="hot-meter" role="img" aria-label="Resident against mapped bytes">{% if tot %}<i class="hot-res" style="width: {{ (100 * (st.residentBytes or 0) / tot) | round(1) }}%"></i><i class="hot-map" style="width: {{ (100 * (st.mappedBytes or 0) / tot) | round(1) }}%"></i>{% endif %}</div>
+    <div class="mono">resident {{ size(st.residentBytes or 0) }} + mapped {{ size(st.mappedBytes or 0) }} (no off-heap budget reported)</div>{% endif %}
+  </div>
+  <div class="hot-cards">
+    <div class="card" data-hot-tier="resident"><h3>Resident</h3><b class="big">{{ size(st.residentBytes or 0) }}</b><div class="text-muted-d">{{ counts.RESIDENT }} entries · mode {{ st.residentMode or '—' }}</div></div>
+    <div class="card" data-hot-tier="mapped"><h3>Mapped</h3><b class="big">{{ size(st.mappedBytes or 0) }}</b><div class="text-muted-d">{{ counts.MAPPED }} entries · disk {{ size(st.diskBytes or 0) }}</div></div>
+    <div class="card" data-hot-tier="cold"><h3>Cold (lake)</h3><b class="big">on demand</b><div class="text-muted-d">no copy kept; read from the lake</div></div>
+    <div class="card" data-hot-tier="fresh"><h3>Freshness</h3><b class="big">{{ newest_check or '—' }}</b><div class="text-muted-d">newest check of any entry</div></div>
+  </div>
+  <form method="get" action="{{ BASE }}/admin/caches/hot" class="hot-filter" data-hot-filter>
+    {{ admin_form('hot_filter', q=q) }}
+    <button class="btn-pill btn-ghost" type="submit">Filter</button>
+    <span class="text-muted-d hot-count">{{ entries | length }} entries</span>
+    <button type="button" class="btn-pill btn-ghost" data-hot-load>Load…</button>
+    <button type="button" class="btn-pill btn-ghost" data-hot-delete-filter title="Delete every entry matching the filter">Delete matching</button>
+  </form>
+  <p class="adm-status mono" data-hot-status role="status" aria-live="polite"></p>
+  <div class="tbl-wrap"><table class="tbl" data-hot-table>
+    <caption class="visually-hidden">Hot entries: module, target, date, variant, tier, size, leases, freshness and pin</caption>
+    <thead><tr><th scope="col">Module</th><th scope="col">Target</th><th scope="col">Date</th><th scope="col">Variant</th><th scope="col">Tier</th><th scope="col" class="num">Size</th><th scope="col" class="num">Leases</th>
+      <th scope="col">As of</th><th scope="col">Refreshed</th><th scope="col">Checked</th><th scope="col">Pin</th><th scope="col"></th></tr></thead>
+    <tbody>{% for e in entries %}<tr data-hot-row data-target="{{ e.target }}" data-date="{{ e.date }}" data-variant="{{ e.variant or '' }}" data-module="{{ e.module }}">
+      <td>{{ e.module }}</td><td class="mono">{{ e.target }}</td><td class="mono">{{ e.date }}</td><td>{{ e.variant or 'base' }}</td>
+      <td><span class="st hot-{{ (e.tier or 'cold') | lower }}">{{ (e.tier or 'cold') | lower }}</span>{% if e.state and e.state not in ('RESIDENT', 'MAPPED') %} <span class="text-muted-d">{{ e.state | lower }}</span>{% endif %}{% if e.deletePending %} <span class="t-warn">delete pending</span>{% endif %}</td>
+      <td class="num mono">{{ size(e.bytes) if e.bytes else '—' }}</td><td class="num mono">{{ e.leases }}</td>
+      <td class="mono">{{ (e.stamp.asOf if e.stamp else '') or '—' }}</td>
+      <td class="mono">{{ ((e.stamp.refreshedAt | string)[:16] | replace('T', ' ')) if e.stamp else '' }}</td>
+      <td class="mono">{{ ((e.stamp.checkedAt | string)[:16] | replace('T', ' ')) if e.stamp else '' }}</td>
+      <td>{% if e.pinned %}<span class="hot-pin">pinned</span>{% endif %}</td>
+      <td class="cache-actions">{% if e.pinned %}<button type="button" class="btn-pill btn-ghost" data-hot-act="unpin">Unpin</button>{% else %}<button type="button" class="btn-pill btn-ghost" data-hot-act="pin">Pin</button>{% endif %}
+        <button type="button" class="btn-pill btn-ghost" data-hot-act="evict"><i class="bi bi-trash" aria-hidden="true"></i> Evict</button></td></tr>
+    {% else %}<tr><td colspan="12" data-hot-empty>{% if health and health.level == 'DOWN' %}Hot memory is DOWN.{% elif not status %}Hot memory is off on this server.{% else %}No hot entries match.{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="hot-cards">
+    <div class="card" data-hot-schedules><h3>Scheduled</h3>
+      {% if schedules %}<ul>{% for s in schedules %}<li class="mono">{{ s }}</li>{% endfor %}</ul>{% else %}<span class="text-muted-d">Nothing scheduled.</span>{% endif %}</div>
+    <div class="card" data-hot-health><h3>Health</h3>
+      {% if health %}<b class="{{ 't-neg' if health.level == 'DOWN' else 't-warn' if health.level == 'DEGRADED' else '' }}">{{ health.level or '—' }}</b>
+      {% for r in (health.reasons or []) %}<div class="text-muted-d">{{ r }}</div>{% endfor %}{% else %}<span class="text-muted-d">No answer.</span>{% endif %}</div>
+  </div>
+</div>
+{% endblock %}
+{% block footer %}{% include "_footer.html" %}{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_admin-hot.js?v={{ ASSET_V }}"></script>{% endblock %}

@@ -226,8 +226,6 @@ class ChildParity(unittest.TestCase):
 
     def test_the_stores_take_append_and_hold_the_same_rows_as_delta(self):
         """B1 (replaces the refusal of --mode append): a second append adds the same rows on Iceberg, as on Delta."""
-        if not loader_available() or deltalake is None:
-            self.skipTest("needs the Iceberg loader (exec jar) and deltalake")
         got = {}
         for store in ("delta", "iceberg"):
             lake = self.dir / f"append-{store}"

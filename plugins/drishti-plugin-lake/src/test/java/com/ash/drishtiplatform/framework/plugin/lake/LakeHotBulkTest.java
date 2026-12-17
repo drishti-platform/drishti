@@ -274,4 +274,47 @@ class LakeHotBulkTest {
             assertThat(b.stamp()).as("no hot memory on the host: the default answer").isNull();
         }
     }
+
+    /** S10: a mapped file only for a worker the host launched (and only when the setting allows); everyone else gets a Flight ticket as the caller. */
+    @Test
+    void theHandoverGivesAMappedFileOnlyToAHostLaunchedWorkerAndAFlightTicketToEveryoneElse() throws Exception {
+        LakeSourcePlugin p = LakeSourceParityTest.plugin("delta");
+        SourceContext original = p.context;
+        TestHot hot = new TestHot(Files.createTempDirectory("hot-handover"));
+        com.ash.drishtiplatform.api.HandoverTickets tickets = new com.ash.drishtiplatform.api.HandoverTickets(java.time.Duration.ofSeconds(60), System::nanoTime);
+        LakeHandover h = new LakeHandover(p, tickets);
+        useHot(p, original, hot);
+        String mapped = System.getProperty("drishti.source.handover.mapped");
+        String flight = System.getProperty("drishti.source.handover.flight");
+        try {
+            System.setProperty("drishti.source.handover.mapped", "true");
+            System.setProperty("drishti.source.handover.flight", "grpc://flight.test:9");
+            tickets.hostLaunched("worker");
+            var ask = ASK.at(LakeSourceParityTest.D3);
+            var forWorker = h.handover(ask, "worker").orElseThrow();
+            assertThat(forWorker.kind()).isEqualTo(com.ash.drishtiplatform.api.Handover.Kind.MAPPED_FILE);
+            assertThat(hot.open.get()).as("the hot file is held by a lease until the ticket ends").isEqualTo(1);
+            tickets.released("worker");
+            var forOther = h.handover(ask, "analyst").orElseThrow();
+            assertThat(forOther.kind()).as("a caller the host did not launch").isEqualTo(com.ash.drishtiplatform.api.Handover.Kind.FLIGHT);
+            assertThat(forOther.location().toString()).isEqualTo("grpc://flight.test:9");
+            tickets.hostLaunched("worker");
+            System.setProperty("drishti.source.handover.mapped", "false");
+            assertThat(h.handover(ask, "worker").orElseThrow().kind()).as("mapped switched off").isEqualTo(com.ash.drishtiplatform.api.Handover.Kind.FLIGHT);
+            System.setProperty("drishti.source.handover.flight", "");
+            assertThat(h.handover(ask, "analyst")).as("no Flight endpoint and no mapped file: nothing to hand over").isEmpty();
+        } finally {
+            restore("drishti.source.handover.mapped", mapped);
+            restore("drishti.source.handover.flight", flight);
+            p.context = original;
+        }
+    }
+
+    private static void restore(String key, String value) {
+        if (value == null) {
+            System.clearProperty(key);
+        } else {
+            System.setProperty(key, value);
+        }
+    }
 }

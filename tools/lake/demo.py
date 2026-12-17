@@ -182,7 +182,12 @@ class Packs:
         return s.get("domain", pack), ((s.get("table") or {}).get(kind) or kind)
 
     def delta_connectors(self, packs) -> dict[str, tuple[str, dict]]:
-        return {name: (pack, c) for pack in packs for name, c in (self.specs[pack].get("connectors") or {}).items() if c.get("plugin") == "delta"}
+        return {name: (pack, c) for pack in packs for name, c in (self.specs[pack].get("connectors") or {}).items() if _is_delta(c.get("plugin"), c.get("settings"))}
+
+
+def _is_delta(plugin, settings) -> bool:
+    """A connector that reads Delta: the old name, or plugin: lake with format delta (or none: the default)."""
+    return plugin == "delta" or (plugin == "lake" and str((settings or {}).get("format") or "delta") == "delta")
 
 
 def _key(doc: dict, key: str) -> str:
@@ -870,7 +875,7 @@ class DemoLake:
             if e is None:
                 notes.append(f"{name}: {layered.unused.get(name) or 'no template and no file'}")
                 continue
-            if e.plugin != "delta":                              # a system stored elsewhere (lake demo-all --store calypso=iceberg)
+            if not _is_delta(e.plugin, e.settings):                              # a system stored elsewhere (lake demo-all --store calypso=iceberg)
                 notes.append(f"{name}: reads {e.plugin}, left as it is ({f})")
                 continue
             root = e.settings.get("root", DEFAULT_ROOT)

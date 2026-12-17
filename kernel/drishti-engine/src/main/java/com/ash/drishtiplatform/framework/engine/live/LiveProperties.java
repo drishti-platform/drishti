@@ -25,14 +25,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param heartbeat SSE comment interval that keeps proxies from closing idle streams
  * @param maxStreams concurrent live view streams per server; further requests are refused
  * @param window rolling window for the latency percentiles shown in the top bar
+ * @param changesQueue frames one live-table reader's stream may hold unsent; past it the stream ends with a gap frame and the reader reads again
  */
 @ConfigurationProperties("drishti.live")
-public record LiveProperties(Duration frame, Duration heartbeat, Integer maxStreams, Duration window) {
+public record LiveProperties(Duration frame, Duration heartbeat, Integer maxStreams, Duration window, Integer changesQueue) {
 
     public LiveProperties {
         frame = frame == null ? Duration.ofMillis(50) : frame;
         heartbeat = heartbeat == null ? Duration.ofSeconds(15) : heartbeat;
         maxStreams = maxStreams == null ? 20_000 : maxStreams;
         window = window == null ? Duration.ofSeconds(30) : window;
+        changesQueue = changesQueue == null || changesQueue <= 0 ? 10_000 : changesQueue;
     }
 }

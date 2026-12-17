@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **A live-table reader that stops reading no longer holds up the others.** `/api/v1/rdp/changes` writes each reader's frames from its own queue (one virtual thread per stream) instead of on the table's delivering thread, so a stalled connection delayed every other reader of the table (test `LiveTablesChangesStreamTest`). A queue past `drishti.live.changes-queue` (default 10,000 frames) is replaced by one gap frame and that stream ends; the reader reads the table again (row changes are never dropped one by one). The heartbeat and the stale mark go through the same queue.
 - **The live redraw rule: at most 4 redraws a second, always the newest answer.** `consume.follow` hands each pushed answer to the Elements kernel's `Drishti.pace`: one pending answer per followed visual, at most one draw per `rupaka.live.min_interval_ms` (default 250 ms), the last answer always drawn, a hidden tab draws the newest on return. A report page and a wall tile no longer repaint on every pushed answer (15.75 rounds a second were seen against the contract of 4). Elements re-vendored.
 - **The live redraw rule on a live Sutra page.** `drishti_live.js` (a live view's strip and panel patches) holds them, the newest per target, and draws through the same `Drishti.pace` at most once per `data-live-min` (the view's `rupaka.live.min_interval_ms`); the deleted, restored and provenance patches are never held. A page without the kernel draws as before. New test `test_live_pace.py`.
 

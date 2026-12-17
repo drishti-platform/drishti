@@ -91,7 +91,7 @@ class LiveTablesChangesStreamTest {
     }
 
     @Test
-    void aSlowReaderDoesNotDelayAnotherReader() throws Exception {      // L0b fixes
+    void aSlowReaderDoesNotDelayAnotherReader() throws Exception {
         LiveTablesAdapterTest.Bindings b = new LiveTablesAdapterTest.Bindings();
         b.docs.add(LiveTablesAdapterTest.trade("T0", 1, "B0", null));
         LiveTables lt = LiveArrowChannelTest.engine(b);
@@ -161,6 +161,32 @@ class LiveTablesChangesStreamTest {
         sse.getRequest().getAsyncContext().complete();                  // the reader has gone
         LiveArrowChannelTest.await(() -> Integer.valueOf(0).equals(lt.describe().get(0).get("readers")));
         assertThat(lt.describe().get(0)).as("a closed reader leaves no subscription").containsEntry("readers", 0);
+        lt.close();
+    }
+
+    @Test
+    void aFullQueueEndsWithAGapFrame() throws Exception {
+        LiveTablesAdapterTest.Bindings b = new LiveTablesAdapterTest.Bindings();
+        b.docs.add(LiveTablesAdapterTest.trade("T0", 1, "B0", null));
+        LiveTables lt = LiveArrowChannelTest.engine(b);
+        LiveTablesController c = new LiveTablesController(lt, null, null, null, b, LiveArrowChannelTest.JSON);
+        c.queueLimit(20);
+        Stalling stalling = new Stalling();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(c).addFilters(stalling).build();
+        Principal who = LiveArrowChannelTest.MASKED;
+        Map<String, Object> at = lt.version("trade", who);
+        MvcResult slow = mvc.perform(get("/api/v1/rdp/changes").param("table", "trade").param("after", at.get("epoch") + ":" + at.get("seq"))
+                .header("X-Slow", "1").header("Accept", "text/event-stream").requestAttr(Principal.ATTRIBUTE, who)).andReturn();
+        stalling.armed = true;
+        for (int v = 2; v <= 500; v++) {
+            b.live(LiveTablesAdapterTest.trade("T" + v, 1, "B0", null));       // a new row each: nothing to merge
+            Thread.sleep(1);
+        }
+        stalling.stall.countDown();                                     // the reader reads again
+        LiveArrowChannelTest.await(() -> text(slow).contains("gap"));
+        assertThat(text(slow)).as("the reader that fell behind is told the gap, and ends").contains("gap");
+        LiveArrowChannelTest.await(() -> Integer.valueOf(0).equals(lt.describe().get(0).get("readers")));
+        assertThat(lt.describe().get(0)).as("its subscription is given back").containsEntry("readers", 0);
         lt.close();
     }
 }

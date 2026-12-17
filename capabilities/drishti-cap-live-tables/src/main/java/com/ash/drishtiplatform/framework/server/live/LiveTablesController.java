@@ -33,7 +33,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -102,6 +101,21 @@ public class LiveTablesController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void staleSource(com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry) {
         this.registry = registry;
+    }
+
+    private volatile int queueLimit = 10_000;
+
+    /** {@code drishti.live.changes-queue}: the frames one reader's stream may hold unsent before it is ended with a gap (the reader reads again). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void liveProperties(com.ash.drishtiplatform.framework.engine.live.LiveProperties live) {
+        if (live != null) {
+            this.queueLimit = live.changesQueue();
+        }
+    }
+
+    /** A smaller queue (tests). */
+    void queueLimit(int frames) {
+        this.queueLimit = Math.max(1, frames);
     }
 
     public LiveTablesController(LiveTables tables, FormResults forms, com.ash.drishtiplatform.framework.engine.command.Mnemonics mnemonics,
@@ -264,7 +278,7 @@ public class LiveTablesController {
         FrameEncoder encoder = arrowFirst(request.getHeader("Accept")) ? new ArrowFrameEncoder(json, name, spec == null ? List.of() : spec.key())
                 : new JsonFrameEncoder(json);
         ResponseBodyEmitter emitter = new ResponseBodyEmitter(0L);
-        Stream stream = new Stream(emitter, encoder);
+        Stream stream = new Stream(emitter, encoder, queueLimit);
         String id = window == null ? null : UUID.randomUUID().toString();
         Subscription sub;
         try {
@@ -288,11 +302,13 @@ public class LiveTablesController {
         emitter.onCompletion(done);
         emitter.onTimeout(done);
         emitter.onError(e -> done.run());
+        stream.onEnd(done);
+        stream.overflow(() -> host.changes(name, "-:0", principal).get(0));   // a reader too slow to follow is told the gap and reads again
         ResponseEntity<ResponseBodyEmitter> answer = ResponseEntity.ok().contentType(MediaType.parseMediaType(encoder.mediaType()))
                 .body(emitter);
         if (!sub.recovered()) {
             stream.send(host.changes(name, "-:0", principal).get(0));   // the gap frame at the table's position
-            emitter.complete();
+            stream.finish();
             return answer;
         }
         long quiet = heartbeatMs;
@@ -301,12 +317,8 @@ public class LiveTablesController {
         Runnable staleMark = () -> tellStale(stream, kind, told);
         staleMark.run();                                              // a source already past its stale-after says so at once
         beat.set(HEARTBEATS.scheduleWithFixedDelay(() -> {
-            try {
-                staleMark.run();
-                stream.beatIfQuiet(quiet);
-            } catch (RuntimeException e) {
-                done.run();                                           // the reader has gone
-            }
+            staleMark.run();
+            stream.beatIfQuiet(quiet);
         }, Math.max(1, quiet / 3), Math.max(1, quiet / 3), java.util.concurrent.TimeUnit.MILLISECONDS));
         if (id != null) {
             streams.put(id, new Open(sub, principal.user()));
@@ -376,52 +388,112 @@ public class LiveTablesController {
     private static final MediaType ARROW = MediaType.parseMediaType(ArrowFrameEncoder.MEDIA_TYPE);
 
     /**
-     * One reader's stream: its encoder, each change written whole under one lock (frames of two changes never interleave) and handed to
-     * the emitter as one chunk. After {@link #close} nothing more is sent and the encoder has let go of its buffers.
+     * One reader's stream: its encoder and a bounded queue of the frames not yet written. {@link #send} only queues (it never waits for the
+     * reader), and one virtual thread per stream writes each frame whole, in order, as one chunk to the emitter, so a reader that stops reading
+     * holds up only itself and never the table's other readers. A queue past its limit is replaced by one gap frame and the stream ends after it
+     * (the reader reads the table again: row changes are never dropped one by one). After {@link #close} nothing more is written and the encoder
+     * has let go of its buffers.
      */
     private static final class Stream extends java.io.OutputStream {
+        private static final Object HEARTBEAT = new Object();
+        private static final Object GAP = new Object();
+        private static final Object FINISH = new Object();
+        private static final Object CLOSE = new Object();
         private final ResponseBodyEmitter emitter;
         private final FrameEncoder encoder;
-        private final ReentrantLock lock = new ReentrantLock();
-        private boolean closed;
+        private final int limit;
+        private final java.util.concurrent.LinkedBlockingDeque<Object> queue = new java.util.concurrent.LinkedBlockingDeque<>();
+        private final java.util.concurrent.atomic.AtomicInteger waiting = new java.util.concurrent.atomic.AtomicInteger();
+        private volatile boolean closed;
+        private volatile boolean ending;
+        private volatile Runnable onEnd = () -> { };
+        private volatile java.util.function.Supplier<Map<String, Object>> gap;
         private volatile long wrote = System.nanoTime();
 
-        Stream(ResponseBodyEmitter emitter, FrameEncoder encoder) {
+        Stream(ResponseBodyEmitter emitter, FrameEncoder encoder, int limit) {
             this.emitter = emitter;
             this.encoder = encoder;
+            this.limit = limit;
+            Thread.ofVirtual().name("rdp-changes-writer").start(this::drain);
         }
 
+        /** What to do when the stream ends on its own (the reader has gone, or the gap was sent): release the subscription. */
+        void onEnd(Runnable r) {
+            this.onEnd = r;
+        }
+
+        /** The frame that ends a stream whose queue overflowed. */
+        void overflow(java.util.function.Supplier<Map<String, Object>> gap) {
+            this.gap = gap;
+        }
+
+        /** Queues a frame; never waits. A full queue is replaced by the gap frame, and the stream ends after it. */
         void send(Map<String, Object> f) {
-            lock.lock();
-            try {
-                if (closed) {
-                    throw new IllegalStateException("the stream has ended");
-                }
-                encoder.write(f, this);
-                wrote = System.nanoTime();
-            } catch (IOException | IllegalStateException e) {
-                throw new IllegalStateException("the reader has gone", e);
-            } finally {
-                lock.unlock();
+            if (closed) {
+                throw new IllegalStateException("the stream has ended");
             }
-        }
-
-        /** A heartbeat when nothing has been written for {@code quietMs}; nothing after {@link #close}. */
-        void beatIfQuiet(long quietMs) {
-            if (System.nanoTime() - wrote < quietMs * 1_000_000L) {
+            if (ending) {
                 return;
             }
-            lock.lock();
+            if (waiting.get() >= limit) {
+                ending = true;
+                queue.clear();
+                waiting.set(0);
+                queue.add(GAP);                                       // read by the writer thread: the table's position is asked there, not under the table's delivery
+                queue.add(FINISH);
+                return;
+            }
+            waiting.incrementAndGet();
+            queue.add(f);
+        }
+
+        /** Ends the stream after the frames queued so far are written. */
+        void finish() {
+            queue.add(FINISH);
+        }
+
+        /** A heartbeat when nothing has been written for {@code quietMs} (and none is waiting); nothing after {@link #close}. */
+        void beatIfQuiet(long quietMs) {
+            if (closed || System.nanoTime() - wrote < quietMs * 1_000_000L || waiting.get() > 0 || !queue.isEmpty()) {
+                return;
+            }
+            queue.add(HEARTBEAT);
+        }
+
+        private void drain() {
             try {
-                if (closed) {
-                    return;
+                while (true) {
+                    Object o = queue.take();
+                    if (o == CLOSE || closed) {
+                        break;
+                    }
+                    if (o == FINISH) {
+                        emitter.complete();
+                        break;
+                    }
+                    if (o == HEARTBEAT) {
+                        encoder.heartbeat(this);
+                    } else if (o == GAP) {
+                        java.util.function.Supplier<Map<String, Object>> g = gap;
+                        if (g != null) {
+                            encoder.write(g.get(), this);
+                        }
+                    } else {
+                        waiting.decrementAndGet();
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> f = (Map<String, Object>) o;
+                        encoder.write(f, this);
+                    }
+                    wrote = System.nanoTime();
                 }
-                encoder.heartbeat(this);
-                wrote = System.nanoTime();
-            } catch (IOException | IllegalStateException e) {
-                throw new IllegalStateException("the reader has gone", e);
+            } catch (IOException | RuntimeException e) {
+                closed = true;                                        // the reader has gone
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             } finally {
-                lock.unlock();
+                closed = true;
+                encoder.close();
+                onEnd.run();
             }
         }
 
@@ -435,16 +507,13 @@ public class LiveTablesController {
             write(new byte[] {(byte) b}, 0, 1);
         }
 
+        /** Stops the stream now (it does not wait for a write in progress); the writer thread lets go of the encoder. */
         @Override
         public void close() {
-            lock.lock();
-            try {
-                if (!closed) {
-                    closed = true;
-                    encoder.close();
-                }
-            } finally {
-                lock.unlock();
+            if (!closed) {
+                closed = true;
+                queue.clear();
+                queue.add(CLOSE);
             }
         }
     }

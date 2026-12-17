@@ -33,7 +33,7 @@ class LiveStreamSlotsTest {
 
     @Test
     void concurrentRequestsNeverExceedTheCapAndSlotsReleaseOnce() throws Exception {
-        LiveStreamSlots slots = new LiveStreamSlots(new LiveProperties(Duration.ofMillis(50), null, 10, null));
+        LiveStreamSlots slots = new LiveStreamSlots(new LiveProperties(Duration.ofMillis(50), null, 10, null, null));
         CountDownLatch go = new CountDownLatch(1);
         List<Future<LiveStreamSlots.Slot>> tries = new ArrayList<>();
         try (ExecutorService pool = Executors.newFixedThreadPool(16)) {

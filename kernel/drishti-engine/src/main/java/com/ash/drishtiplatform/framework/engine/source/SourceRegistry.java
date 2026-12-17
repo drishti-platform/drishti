@@ -608,7 +608,9 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     /** A fresh instance of the connector's plugin, named and limited to its kinds. */
     private SourcePlugin instantiate(String name, SourcesProperties.ConnectorSettings c) {
         SourcePlugin proto = java.util.stream.Stream.concat(discovered.stream(), types.stream())
-                .filter(p -> p.manifest().name().equals(c.plugin())).findFirst().orElse(null);
+                .filter(p -> p.manifest().name().equals(c.plugin())).findFirst()
+                .or(() -> java.util.stream.Stream.concat(discovered.stream(), types.stream())
+                        .filter(p -> p.manifest().name().equals(PluginAliases.target(c.plugin()))).findFirst()).orElse(null);
         if (proto == null) {
             throw new NoPlugin("no plugin named '" + c.plugin() + "'");
         }
@@ -636,9 +638,18 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             // [connector.<name>] keys, the named broker's or database's section, relative files under the install folder (NamedResources)
             own = new LinkedHashMap<>(com.ash.drishtiplatform.framework.common.ConnectorSecrets.resolve(
                     com.ash.drishtiplatform.framework.common.NamedResources.connector(name, c.plugin(), c.settings())));
-            own = new LinkedHashMap<>(com.ash.drishtiplatform.lake.config.ConnectorLake.expand(name, c.plugin(), c.kinds(), own,
-                    () -> com.ash.drishtiplatform.lake.config.Lakes.current(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime()),
-                    LOG::warn));
+            java.util.function.Supplier<com.ash.drishtiplatform.lake.config.Lakes> lakes =
+                    () -> com.ash.drishtiplatform.lake.config.Lakes.current(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
+            String store = c.plugin();                      // the store whose settings the lake file expands into: an alias's, or the one lake names
+            if (PluginAliases.isAlias(c.plugin())) {
+                LOG.info("connector {}: plugin {} is an alias of lake (format {})", name, c.plugin(), PluginAliases.format(c.plugin()).orElseThrow());
+            } else if (c.plugin().equals(PluginAliases.LAKE)) {
+                store = lakeFormat(name, own, lakes);
+            }
+            own = new LinkedHashMap<>(com.ash.drishtiplatform.lake.config.ConnectorLake.expand(name, store, c.kinds(), own, lakes, LOG::warn));
+            if (!store.equals(c.plugin()) || PluginAliases.isAlias(c.plugin())) {
+                own.putIfAbsent("format", store);
+            }
         } catch (IllegalArgumentException | java.io.UncheckedIOException e) {
             throw new IllegalStateException(e.getMessage(), e);
         }
@@ -650,6 +661,29 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             own.put("source-name", name);       // documents say which connector they came from (a blank setting, as a form sends, counts as none)
         }
         return own;
+    }
+
+    /**
+     * The store of a {@code plugin: lake} connector: its {@code format} setting, else the format its lake file gives (the one format all the
+     * connector's tables share); a lake of mixed formats is refused in words.
+     */
+    private static String lakeFormat(String name, Map<String, String> own, java.util.function.Supplier<com.ash.drishtiplatform.lake.config.Lakes> lakes) {
+        String given = own.get("format");
+        if (given != null && !given.isBlank()) {
+            return given.strip();
+        }
+        String lake = own.get("lake");
+        if (lake == null || lake.isBlank()) {
+            throw new IllegalArgumentException("connector " + name + " (plugin lake) names no lake: give it lake: <name>, or format: delta|iceberg|postgres|aerospike");
+        }
+        var l = lakes.get().get(lake.strip());
+        java.util.Set<String> formats = new java.util.TreeSet<>();
+        l.tables().values().forEach(t -> formats.add(t.format()));
+        if (formats.size() > 1) {
+            throw new IllegalArgumentException("connector " + name + " names lake " + lake + ", whose tables are of several formats " + formats
+                    + ": give the connector format: <one of them> and lake-tables: for its tables");
+        }
+        return formats.isEmpty() ? l.format() : formats.iterator().next();
     }
 
     /** Makes a started plugin findable by name and by the source name its documents carry, with its freshness limit. */
@@ -834,7 +868,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
      */
     public Runnable attachType(SourcePlugin prototype) {
         String type = prototype.manifest().name();
-        if (types.stream().anyMatch(p -> p.manifest().name().equals(type)) || discovered.stream().anyMatch(p -> p.manifest().name().equals(type))) {
+        if (PluginAliases.isAlias(type) || types.stream().anyMatch(p -> p.manifest().name().equals(type)) || discovered.stream().anyMatch(p -> p.manifest().name().equals(type))) {
             throw new IllegalStateException("a connector type named " + type + " is already installed");
         }
         types.add(prototype);

@@ -123,6 +123,9 @@ public class LakeSourcePlugin implements SourcePlugin {
     private final String owner = "c" + OWNERS.incrementAndGet();
     private static final java.util.concurrent.atomic.AtomicLong OWNERS = new java.util.concurrent.atomic.AtomicLong();
 
+    /** Id maps opened from a file an earlier read (or run) wrote, for the cache report ({@code idMapsMappedFromDisk}). */
+    private final java.util.concurrent.atomic.AtomicLong mappedFromDisk = new java.util.concurrent.atomic.AtomicLong();
+
     private PartKey key(String kind, TableSnapshot l, LocalDate date) {
         // the date's own files (an append on another date keeps this date's entries), the table's columns, and, where a snapshot carries
         // deletion vectors or delete files (the file stamp does not see them), the version as before
@@ -277,6 +280,16 @@ public class LakeSourcePlugin implements SourcePlugin {
         return new PluginManifest(sourceName == null ? (format == null ? "lake" : format) : sourceName, "1.0", tables.keySet(), new SourceCapabilities(false, true, true, true));
     }
 
+    /** What the row counts of a date came from: an Iceberg table's manifests, else the files' own statistics (Delta, and the stores read as Delta). */
+    /** The store's name in the files a pivot engine reads directly ({@code delta}, {@code iceberg}). */
+    String lakeFilesFormat() {
+        return format;
+    }
+
+    private String estimateSource() {
+        return "iceberg".equals(format) ? com.ash.drishtiplatform.api.RowEstimate.ICEBERG_MANIFESTS : com.ash.drishtiplatform.api.RowEstimate.DELTA_STATS;
+    }
+
     /** The newest business date of the kind's table, from its latest layout (cached; no data read). */
     @Override
     public Optional<LocalDate> latestDate(String kind) {
@@ -349,14 +362,13 @@ public class LakeSourcePlugin implements SourcePlugin {
         this.lookbackDays = Integer.parseInt(ctx.setting("lookback-days", "10"));
         // local disk, object storage or memory, read through Drishti Lake: the rest of the connector does not know which
         String root = ctx.setting("root", "");                 // from the lake file (ConnectorLake): nothing here guesses a folder
-        if (root.isBlank()) {
-            throw new com.ash.drishtiplatform.api.PluginNotConfigured("connector " + sourceName + " names no lake: give it lake: <name> (config/lakes/<name>.yaml says where its tables are)");
-        }
+        LakeStores.requireAddress(format, sourceName, ctx);
         this.lakeName = ctx.setting("lake-name", "");
         this.domain = ctx.setting("domain", "");
         // a lake in memory (mem://, docs/architecture/DATA_ARCHITECTURE.md section 8): memory-only by contract, so nothing of it may reach a disk here either:
         // no id-map files, no document cache on disk, no index segments on disk (the memory caches still apply)
-        this.memoryOnly = com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime().memoryOnly(root);
+        this.memoryOnly = java.util.Arrays.stream(LakeStores.memorySettings(format))
+                .anyMatch(k -> com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime().memoryOnly(ctx.setting(k, "").replaceAll("/+$", "")));
         this.lake = LakeReads.open(format(), ctx.settings());
         this.discover = ctx.setting("kinds", "").isBlank();
         for (String kind : kinds(ctx.setting("kinds", ""))) {
@@ -382,7 +394,8 @@ public class LakeSourcePlugin implements SourcePlugin {
             // each table date's id map written once per table version, then memory-mapped: no heap per id, kept across restarts; the folder
             // capped (never a map in use) and, with id-map-disk.ttl, maps unused that long dropped (never the latest dates nor an open one)
             idMapDir = idMapFolder.dir();
-            sweepVersions(idMapDir);                                // what a stopped server left: old versions, half-written files, over the cap
+            sweepVersions(idMapDir);                                // what an earlier release left (a folder per table version), half-written files, over the cap
+            sweepDays(idMapDir);                                    // per date only the newest map stays
             idMapFolder.trim(null);
             idMapFolder.latestDates(this::latestDates);
             idMapFolder.schedule(ctx.scheduler(), loaders);
@@ -512,7 +525,12 @@ public class LakeSourcePlugin implements SourcePlugin {
             return Optional.empty();
         }
         if (knownAt == null) {
-            return Optional.ofNullable(join(latest.get(kind, k -> snapshot(t, com.ash.drishtiplatform.lake.spi.AsOf.LATEST))));
+            return Optional.ofNullable(join(latest.get(kind, k -> {
+                if (LakeStores.rereadsEachCycle(format)) {
+                    lake.refresh();                // the store keeps a table's current state until told: read it again each cycle
+                }
+                return snapshot(t, com.ash.drishtiplatform.lake.spi.AsOf.LATEST);
+            })));
         }
         return Optional.ofNullable(join(travelled.get(kind + "@" + knownAt.toEpochMilli(), k -> snapshot(t, com.ash.drishtiplatform.lake.spi.AsOf.time(knownAt)))));
     }
@@ -586,10 +604,13 @@ public class LakeSourcePlugin implements SourcePlugin {
     private java.util.concurrent.CompletableFuture<IdMap> loadIdMap(PartKey key, String kind, TableSnapshot l, LocalDate date) {
         return idMaps.get(key, k -> {
             long started = System.nanoTime();
-            java.nio.file.Path file = idMapDir == null ? null : idMapDir.resolve(safeName(kind)).resolve(stamp(l))
-                    .resolve((date == LocalDate.MIN ? "undated" : date.toString()) + ".idmap");
+            java.nio.file.Path file = idMapDir == null ? null : idMapDir.resolve(safeName(kind))
+                    .resolve((date == LocalDate.MIN ? "undated" : date.toString()) + "@" + diskStamp(key) + ".idmap");
             IdMap m = file == null ? null : MappedIdMap.open(file);   // written before (by this run or an earlier one)
             String how = "mapped from disk";
+            if (m != null) {
+                mappedFromDisk.incrementAndGet();
+            }
             if (m == null) {
                 try {
                     m = l.ids(date);
@@ -601,7 +622,7 @@ public class LakeSourcePlugin implements SourcePlugin {
                     try {
                         m = MappedIdMap.write(m, file);
                         how = "read, mapped to disk";
-                        pruneOtherVersions(file.getParent(), idMapFolder);
+                        pruneOtherFiles(file, idMapFolder);
                         idMapFolder.trim(file);                         // never this map, nor another in use
                     } catch (java.io.IOException | RuntimeException e) {
                         LOG.debug("{}: id map of {} {} kept in the heap: {}", sourceName, kind, date, e.toString());
@@ -613,6 +634,76 @@ public class LakeSourcePlugin implements SourcePlugin {
                     how, String.format("%,d", m.size()), fileCount(l, date), (System.nanoTime() - started) / 1_000_000);
             return m;
         });
+    }
+
+    /**
+     * The day's name on disk: its files' stamp, and, where the snapshot carries deletion vectors or delete files (the stamp does not see
+     * them), a digest of the version too. A commit of another date leaves it alone, so a map or document read before a restart serves again.
+     */
+    private static String diskStamp(PartKey k) {
+        if (k.deletes().isEmpty()) {
+            return k.dayStamp();
+        }
+        java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
+        com.ash.drishtiplatform.tools.codec.Hashes.update(md, k.deletes());
+        return k.dayStamp() + "-" + com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 8);
+    }
+
+    private static String diskStamp(TableSnapshot l, LocalDate date) {
+        return diskStamp(new PartKey("", "", date, l.day(date).map(DayFiles::stamp).orElse(""), "", l.deletes() ? l.version() + "@" + l.committed().toEpochMilli() : ""));
+    }
+
+    /**
+     * The same date's maps of other files go (a new commit of that date made them unused): a mapped one is unmapped once its readers are
+     * done, then deleted; each is dropped through {@code folder} ("replaced" on Admin -> Caches).
+     */
+    static void pruneOtherFiles(java.nio.file.Path file, com.ash.drishtiplatform.framework.common.support.IdMapFolder folder) {
+        String prefix = file.getFileName().toString();
+        prefix = prefix.substring(0, prefix.indexOf('@') + 1);
+        try (var files = java.nio.file.Files.list(file.getParent())) {
+            for (java.nio.file.Path other : files.filter(p -> !p.equals(file)).toList()) {
+                String name = other.getFileName().toString();
+                if (name.startsWith(prefix) && name.endsWith(".idmap")) {
+                    if (folder != null) {
+                        folder.drop(other, com.ash.drishtiplatform.framework.common.support.IdMapFolder.Drop.REPLACED);
+                    } else {
+                        com.ash.drishtiplatform.framework.common.support.MappedIdFile.release(other, true);
+                    }
+                }
+            }
+        } catch (java.io.IOException e) {
+            // nothing to prune
+        }
+    }
+
+    /** At start (nothing mapped yet): per kind and date only the newest map stays, by the time it was last written. */
+    static void sweepDays(java.nio.file.Path root) {
+        if (root == null || !java.nio.file.Files.isDirectory(root)) {
+            return;
+        }
+        try (var kinds = java.nio.file.Files.list(root)) {
+            for (java.nio.file.Path kind : kinds.filter(java.nio.file.Files::isDirectory).toList()) {
+                Map<String, java.nio.file.Path> newest = new java.util.HashMap<>();
+                try (var fs = java.nio.file.Files.list(kind)) {
+                    for (java.nio.file.Path f : fs.filter(p -> p.getFileName().toString().endsWith(".idmap")).toList()) {
+                        String n = f.getFileName().toString();
+                        String day = n.contains("@") ? n.substring(0, n.indexOf('@')) : n;
+                        java.nio.file.Path other = newest.get(day);
+                        if (other == null) {
+                            newest.put(day, f);
+                        } else {
+                            boolean newer = java.nio.file.Files.getLastModifiedTime(f).compareTo(java.nio.file.Files.getLastModifiedTime(other)) > 0;
+                            java.nio.file.Files.deleteIfExists(newer ? other : f);
+                            if (newer) {
+                                newest.put(day, f);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (java.io.IOException | java.io.UncheckedIOException e) {
+            // nothing to sweep
+        }
     }
 
     /** A kind's name as a folder name. */
@@ -988,7 +1079,7 @@ public class LakeSourcePlugin implements SourcePlugin {
         if (file < 0) {
             return null;
         }
-        String key = ref.kind() + "\u001f" + stamp(l) + "\u001f" + d + "\u001f" + ref.id();
+        String key = ref.kind() + "\u001f" + diskStamp(l, d) + "\u001f" + d + "\u001f" + ref.id();
         String heapKey = owner + "\u001f" + key;                // the heap cache may be shared by connectors; the disk one is this connector's
         String json = docs.getIfPresent(heapKey);
         if (json == null && diskDocs != null) {                // second tier: documents read before, on disk (also by an earlier run)
@@ -1184,7 +1275,7 @@ public class LakeSourcePlugin implements SourcePlugin {
             }
             DayFiles d = c.days().get(date);
             if (d == null) {
-                return Optional.of(new com.ash.drishtiplatform.api.RowEstimate(0, com.ash.drishtiplatform.api.RowEstimate.DELTA_STATS));
+                return Optional.of(new com.ash.drishtiplatform.api.RowEstimate(0, estimateSource()));
             }
             long rows = d.rows();
             if (d.filesUncounted() > 0) {
@@ -1193,7 +1284,7 @@ public class LakeSourcePlugin implements SourcePlugin {
                 }
                 rows += Math.round(d.bytesUncounted() / c.bytesPerRow());
             }
-            return Optional.of(new com.ash.drishtiplatform.api.RowEstimate(rows, com.ash.drishtiplatform.api.RowEstimate.DELTA_STATS));
+            return Optional.of(new com.ash.drishtiplatform.api.RowEstimate(rows, estimateSource()));
         } catch (RuntimeException e) {
             return Optional.empty();
         }
@@ -1209,6 +1300,14 @@ public class LakeSourcePlugin implements SourcePlugin {
     }
 
     /** The table's id from its Delta log, else its location: the same on every server that reads this table (Drishti*net's replicas). */
+    private static String host() {
+        try {
+            return java.net.InetAddress.getLocalHost().getHostName();
+        } catch (IOException e) {
+            return "localhost";
+        }
+    }
+
     @Override
     public Optional<String> tableIdentity(String kind) {
         TableReader t = tables.get(kind);
@@ -1216,7 +1315,13 @@ public class LakeSourcePlugin implements SourcePlugin {
             return Optional.empty();
         }
         try {
-            return Optional.of(t.identity().text());
+            com.ash.drishtiplatform.lake.read.TableIdentity u = t.identity();
+            if (u.id() != null && !u.id().isBlank()) {
+                return Optional.of(u.text());
+            }
+            String where = u.location() == null ? "" : u.location().replaceAll("/+$", "");     // no id: where it is, on this host when local
+            boolean remote = where.matches("^[a-zA-Z][a-zA-Z0-9+.-]*://.*") && !where.startsWith("file:");
+            return Optional.of("location:" + (remote ? "" : host() + ":") + where);
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
@@ -1574,6 +1679,8 @@ public class LakeSourcePlugin implements SourcePlugin {
             m.put("docsOnDiskHits", diskDocs.hits());
             m.put("docsOnDiskMisses", diskDocs.misses());
         }
+        m.put("idMapsOnDisk", idMapFolder != null);
+        m.put("idMapsMappedFromDisk", mappedFromDisk.get());
         if (idMapFolder != null) {
             m.putAll(idMapFolder.stats());
         }
@@ -1660,6 +1767,7 @@ public class LakeSourcePlugin implements SourcePlugin {
     /** A data-load signal merged into the next purge: the tables' newest versions are read again at the next read (layouts only). */
     @Override
     public void refreshVersions() {
+        lake.refresh();                      // the store reads its tables' current state again now (Iceberg keeps its table metadata until told)
         latest.synchronous().invalidateAll();
         if (discoverTables()) {              // a new table in the domain is listed at once, not at the next reindex
             loaders.execute(this::reindex);

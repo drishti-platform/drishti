@@ -56,6 +56,9 @@ final class LakeDirectFiles {
         List<String> files = new ArrayList<>();
         long bytes = 0;
         for (DataFile f : day.get().files()) {
+            if (f.format() != com.ash.drishtiplatform.lake.read.FileFormat.PARQUET) {
+                return Optional.empty();                       // a reader of the bare files reads Parquet only
+            }
             Optional<java.nio.file.Path> local = f.local();
             if (local.isEmpty()) {
                 return Optional.empty();                       // an object store: the connector reads it
@@ -72,6 +75,6 @@ final class LakeDirectFiles {
         } catch (RuntimeException e) {
             rows = -1;
         }
-        return Optional.of(new LakeFiles("delta", files, plugin.promotedColumns(kind, l.get()), l.get().idColumn(), d, bytes, rows));
+        return Optional.of(new LakeFiles(plugin.lakeFilesFormat(), files, plugin.promotedColumns(kind, l.get()), l.get().idColumn(), d, bytes, rows));
     }
 }

@@ -161,10 +161,10 @@ Check the file before you load: `drishti.py lake show` lists it as the server re
 | Key | Means |
 |---|---|
 | `lake` | the lake's name; must equal the file's name |
-| `format` | `delta` (default) or `iceberg` |
+| `format` | `delta` (default), `iceberg`, `postgres` or `aerospike`; a table may name its own `format:`, and a connector (`plugin: lake`) opens the store its tables are in (tables of two stores in one connector are refused: one connector per store) |
 | `root` | where it is: a local folder, `s3://bucket/prefix`, or `mem://<store>`. Not given: `${lake.data.dir:${drishti.data.dir}}/delta/<lake>` (`…/iceberg/<lake>` for Iceberg) |
 | `storage` | how to reach it: `region`, `endpoint`, `path-style`, `tls.*`, `proxy.*`. Credentials come from the platform (an instance or task role, a profile) or as `${ENV}` references; a secret written as a value is refused |
-| `catalog` | Iceberg only: `none` (path tables, the default), `rest`, `glue`, `s3tables`, `hadoop`, with their settings (`uri`, `warehouse`, `token: ${…}`) |
+| `catalog` | Iceberg only: `none` (path tables, the default), `rest`, `glue`, `s3tables`, `hadoop`, `jdbc` (iceberg-core's JDBC catalog: a PostgreSQL database holds the table list; `url`, `user`, `password-env` naming a variable), with their settings (`uri`, `warehouse`, `token: ${…}`) |
 | `defaults` | any table key, for every table that does not set it |
 | `tables` | the tables, each `<domain>.<table>: {…}` (below) |
 | `memory` | an in-memory lake only: `max-mb`, `chunk-kb`, `contract`, `owner`, `idle-trim-minutes` ([section 13](#13-the-in-memory-lake)) |

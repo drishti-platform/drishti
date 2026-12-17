@@ -75,6 +75,9 @@ settings:
 - format
 - hosts
 - namespace
+- uri
+- catalog
+- table-bucket-arn
 - tls.*
 auth: The database login comes from the database block of the lake file (user, password-env or ${ENV}); TLS through database.tls and tls.* (docs/guides/DATA_LAKE_GUIDE.md section 2.8).
 licence: PostgreSQL JDBC driver (BSD-2-Clause), bundled.
@@ -150,6 +153,9 @@ scanning documents. The settings below are those of the delta connector's cache 
 | `format` | one of delta, iceberg, postgres, aerospike |  | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set |
 | `hosts` | string |  | The seed hosts, host:port comma separated; from the lake file's database: block |
 | `namespace` | string |  | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file |
+| `uri` | string |  | `rest`: the catalog's URI |
+| `catalog` | string | `hadoop` | `hadoop` (path-based tables), `rest`, `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) or `jdbc` (iceberg-core's JDBC catalog: the standard `iceberg_tables` rows in a PostgreSQL database; `url`, `user`, `password-env`, `catalog-name`, `warehouse`) |
+| `table-bucket-arn` | string |  | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only |
 
 Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `union` (docs/guides/DATA_GUIDE.md section 9). It takes the shared `tls.*` settings (docs/guides/DATA_GUIDE.md section 10).
 <!-- settings:end -->

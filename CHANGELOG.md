@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **The store is per table on the read side too (storage T3).** A `plugin: lake` connector opens the store its tables are in (`ConnectorLake.expand`, Lake 0.11.0 work): a connector over an Iceberg table inside a Delta lake reads Iceberg, as the loader already wrote it; a connector over tables of two stores is refused in words ("one connector per store"). `LakeConnectorStoreOfTableTest`. The Iceberg `catalog` setting lists `jdbc` (Lake storage T2).
+
 - **One source plugin for the lake stores (S2).** `drishti-plugin-delta` is now `drishti-plugin-lake` (`LakeSourcePlugin`, `LakeSharedCaches`, `LakeDirectFiles`; package `framework.plugin.lake`); the store is the `format` setting. The PostgreSQL and Aerospike plugin classes are gone: `plugin: delta`, `postgres` and `aerospike` are aliases of `plugin: lake` (`PluginAliases`), listed in Admin as before; PostgreSQL's aggregate pushdown is a capability of the store's snapshot.
 
 ## 2.9.11.i11.2 (2026-12-16; tag `v2.9.11.i_11.2`)

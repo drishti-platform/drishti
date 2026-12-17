@@ -40,8 +40,8 @@ import java.util.stream.Stream;
  * is listed without figures and says so. Also the lake's run log and the loads of one table (its {@code _drishti-lake/runs} summaries).
  */
 final class LakeTableFigures {
-    /** The one default store (the Lake's {@code Stores.DEFAULT_FORMAT}; read from there once the lane's lake jars carry it). */
-    private static final String DEFAULT_FORMAT = "delta";
+    /** The one default store: the Lake's. */
+    private static final String DEFAULT_FORMAT = com.ash.drishtiplatform.lake.load.Stores.DEFAULT_FORMAT;
 
 
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();

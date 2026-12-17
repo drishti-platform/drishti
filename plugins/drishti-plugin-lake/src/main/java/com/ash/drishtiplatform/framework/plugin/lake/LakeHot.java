@@ -120,6 +120,41 @@ final class LakeHot {
         }
     }
 
+    /** A hot day's file, held by a lease until {@code release} runs. */
+    record MappedFile(java.nio.file.Path file, long rows, com.ash.drishtiplatform.api.hot.HotStamp stamp, Runnable release) {}
+
+    /** The hot day's mapped file for a worker the host launched (holding the entry until released), or empty when it is read cold. */
+    Optional<MappedFile> mappedFile(BulkRequest r) {
+        if (p.memoryOnly || r.asOf() == null || r.asOf().knownAt() != null || !p.context.hot().isPresent()) {
+            return Optional.empty();
+        }
+        try {
+            LocalDate date = eligible(r.kind(), r.asOf());
+            if (date == null) {
+                return Optional.empty();
+            }
+            HotAccess hot = p.context.hot().get();
+            HotLease lease = hot.lease(register(hot, r.kind()), date);
+            boolean ok = false;
+            try {
+                if (!(lease.view(HotView.class) instanceof ArrowDayBuilder.Mapped day) || day.file() == null
+                        || !day.numberPaths().containsAll(r.columns().stream().filter(c -> !day.textPaths().contains(c)).toList())
+                        || !day.vectorNames().containsAll(r.vectorColumns())) {
+                    return Optional.empty();
+                }
+                ok = true;
+                return Optional.of(new MappedFile(day.file(), day.rows(), lease.stamp(), lease::close));
+            } finally {
+                if (!ok) {
+                    lease.close();
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            LakeSourcePlugin.LOG.warn("hot {} {}: no mapped file ({})", r.kind(), r.asOf().businessDate(), e.toString());
+            return Optional.empty();
+        }
+    }
+
     /** The partition date that answers {@code asOf} when the table can be hot, else null. */
     private LocalDate eligible(String kind, AsOf asOf) {
         if (!p.promoted.containsKey(kind) || "effective".equals(p.modes.get(kind))) {

@@ -271,6 +271,11 @@ public class DataViewController {
         }
     }
 
+    /** Whether the column is masked for the person (a Flight read refuses a masked vector column by its name). */
+    public boolean masked(Principal p, String column) {
+        return entitlements.masked(p, column);
+    }
+
     /** Whether a stored dataset of this name is open to the person (a chart's level of detail asks before it reads). */
     public boolean holds(String kind) {
         if (!enabled) {

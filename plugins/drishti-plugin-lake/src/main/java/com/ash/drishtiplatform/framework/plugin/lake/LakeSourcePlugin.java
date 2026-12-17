@@ -79,6 +79,7 @@ public class LakeSourcePlugin implements SourcePlugin {
     final LakeSearch lakeSearch = new LakeSearch(this);
     final LakeBulk lakeBulk = new LakeBulk(this);
     final LakeHot lakeHot = new LakeHot(this);
+    final LakeHandover lakeHandover = new LakeHandover(this);
     final LakeStatus lakeStatus = new LakeStatus(this);
 
 
@@ -522,6 +523,10 @@ public class LakeSourcePlugin implements SourcePlugin {
     public Optional<com.ash.drishtiplatform.api.BulkRead> bulk(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
         Optional<com.ash.drishtiplatform.api.BulkRead> hot = lakeHot.bulk(request);
         return hot.isPresent() || request.mappedOnly() ? hot : SourcePlugin.super.bulk(request);
+    }
+    @Override
+    public Optional<com.ash.drishtiplatform.api.Handover> handover(com.ash.drishtiplatform.api.BulkRequest request, String caller) {
+        return lakeHandover.handover(request, caller);
     }
     @Override
     public Set<String> vectorColumns(String kind) {

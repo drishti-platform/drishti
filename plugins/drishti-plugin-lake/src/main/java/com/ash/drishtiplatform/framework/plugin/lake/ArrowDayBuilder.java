@@ -210,7 +210,7 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
     @Override
     public HotView open(Path file, HotMapper mapper) throws IOException {
         HotMapping m = mapper.map(file);
-        return new Mapped(m.buffer().duplicate().order(ByteOrder.LITTLE_ENDIAN));
+        return new Mapped(m.buffer().duplicate().order(ByteOrder.LITTLE_ENDIAN), file);
     }
 
     /** One mapped day: where each field's buffers lie in the file. */
@@ -225,8 +225,11 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
         private final List<String> textPaths = new ArrayList<>();
         private final List<String> vectorNames = new ArrayList<>();
 
-        Mapped(ByteBuffer map) throws IOException {
+        private final Path file;
+
+        Mapped(ByteBuffer map, Path file) throws IOException {
             this.map = map;
+            this.file = file;
             int size = map.limit();
             if (size < 20 || !magic(map, 0) || !magic(map, size - 6)) {
                 throw new IOException("not an Arrow file (arrow-day-1)");
@@ -271,6 +274,11 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
 
         private static boolean magic(ByteBuffer b, int at) {
             return b.get(at) == 'A' && b.get(at + 1) == 'R' && b.get(at + 2) == 'R' && b.get(at + 3) == 'O' && b.get(at + 4) == 'W' && b.get(at + 5) == '1';
+        }
+
+        /** The file this view maps (a worker the host launched maps it too). */
+        Path file() {
+            return file;
         }
 
         int rows() {

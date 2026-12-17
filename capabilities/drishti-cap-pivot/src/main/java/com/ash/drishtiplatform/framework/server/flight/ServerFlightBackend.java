@@ -154,6 +154,25 @@ public final class ServerFlightBackend implements FlightBackend {
     // ------------------------------------------------------------------------------------------------------------ reads
 
     @Override
+    public FlightRequest resolve(Caller caller, FlightRequest request) {
+        if (!request.request().isObject() || !request.request().path("ticket").isTextual()) {
+            return request;
+        }
+        try {
+            String json = com.ash.drishtiplatform.api.HandoverTickets.shared().redeem(request.request().get("ticket").asText(), principal(caller).user());
+            com.fasterxml.jackson.databind.JsonNode q = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
+            if (!q.isObject() || !q.path("kind").isTextual() || q.get("kind").asText().startsWith("mapped:")) {
+                throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "this hand-over ticket is not a Flight ticket");
+            }
+            return new FlightRequest(q.has("lake") ? FlightRequest.Form.LAKE : FlightRequest.Form.KIND, q, request.part(), request.stream(), request.resume());
+        } catch (com.ash.drishtiplatform.api.HandoverTickets.Refused e) {
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, e.getMessage());
+        } catch (java.io.IOException e) {
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "this hand-over ticket cannot be read");
+        }
+    }
+
+    @Override
     public Plan plan(Caller caller, FlightRequest request) {
         Principal p = principal(caller);
         FlightForm f = form(request);

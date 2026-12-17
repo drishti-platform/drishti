@@ -117,6 +117,7 @@ public final class DrishtiFlightProducer extends NoOpFlightProducer {
     FlightInfo info(CallContext context, FlightRequest request, FlightDescriptor descriptor, java.util.function.UnaryOperator<byte[]> ticket) {
         FlightBackend.Caller caller = caller(context);
         try {
+            request = backend.resolve(caller, request);
             FlightBackend.Plan plan = backend.plan(caller, request);
             List<FlightEndpoint> endpoints = new ArrayList<>(plan.parts().size());
             for (int p = 0; p < plan.parts().size(); p++) {
@@ -139,7 +140,7 @@ public final class DrishtiFlightProducer extends NoOpFlightProducer {
             return s.getSchema(context, descriptor);
         }
         try {
-            return new SchemaResult(backend.plan(caller, request(descriptor)).schema());
+            return new SchemaResult(backend.plan(caller, backend.resolve(caller, request(descriptor))).schema());
         } catch (FlightRefusal r) {
             throw r.toFlight();
         }

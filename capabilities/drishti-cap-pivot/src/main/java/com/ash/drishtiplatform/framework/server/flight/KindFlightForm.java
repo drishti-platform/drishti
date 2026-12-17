@@ -61,7 +61,7 @@ final class KindFlightForm implements FlightForm {
     @Override
     public FlightBackend.Plan plan(Principal p, FlightRequest r, FlightNodes nodes) {
         DataViewController.FlightSelection s = select(p, r);
-        PushedBatches empty = batches(p, s, 1, true);
+        PushedBatches empty = batches(p, s, 1, true, spec(p, r, s));
         try {
             return new FlightBackend.Plan(empty.schema(), List.of(new FlightBackend.Part(s.dataset().kind(), nodes.anyMember(), -1)), -1, -1);
         } finally {
@@ -71,7 +71,9 @@ final class KindFlightForm implements FlightForm {
 
     @Override
     public FlightBackend.BatchSource open(Principal p, FlightRequest r, int part, int batchRows) {
-        return batches(p, select(p, r), batchRows, false);
+        DataViewController.FlightSelection s = select(p, r);
+        int asked = r.request().path("batch_rows").asInt(0);
+        return batches(p, s, asked > 0 ? Math.min(asked, batchRows) : batchRows, false, spec(p, r, s));
     }
 
     @Override
@@ -90,29 +92,103 @@ final class KindFlightForm implements FlightForm {
         return out;
     }
 
+    /** What a read adds to the kind's rows: the ids it keeps (by the kind's key) and the one column sent as a vector. */
+    record Spec(Set<String> ids, String key, String vector, int width) {
+        static final Spec NONE = new Spec(null, null, null, 0);
+    }
+
     DataViewController.FlightSelection select(Principal p, FlightRequest r) {
         JsonNode q = r.request();
         if (!q.isObject() || !q.path("kind").isTextual()) {
-            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "form kind: request is {\"kind\": ..., \"date\", \"paths\", \"where\"}");
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "form kind: request is {\"kind\": ..., \"on\", \"columns\", \"where\", \"ids\", \"vectors\"}");
+        }
+        if (q.hasNonNull("known_at")) {
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "known_at: the Data view reads a day as it is now; read the day without known_at "
+                    + "(a source plugin answers known_at through the source API)");
         }
         JsonNode paths = q.has("paths") ? q.get("paths") : q.get("columns");
+        String date = q.path("on").isTextual() ? q.get("on").asText() : q.path("date").isTextual() ? q.get("date").asText() : null;
+        String kind = q.get("kind").asText();
+        List<String> columns = texts(paths);
+        List<String> where = texts(q.get("where"));
         try {
-            return data.flightSelection(p, q.get("kind").asText(), q.path("date").isTextual() ? q.get("date").asText() : null, texts(paths),
-                    texts(q.get("where")));
+            DataViewController.FlightSelection s = data.flightSelection(p, kind, date, columns, where);
+            List<String> need = new ArrayList<>(columns == null ? List.of() : columns);
+            String vector = q.path("vectors").isTextual() ? q.get("vectors").asText() : null;
+            if (vector != null) {
+                if (data.masked(p, vector)) {
+                    throw new FlightRefusal(ErrorCode.FLIGHT_SCOPE, vector + " is masked for you: a masked vector column is not sent");
+                }
+                if (columns != null && !need.contains(vector)) {
+                    need.add(vector);
+                }
+            }
+            if (q.has("ids") && s.dataset().key() != null && !s.columns().contains(s.dataset().key()) && columns != null) {
+                need.add(s.dataset().key());
+            }
+            return need.size() == (columns == null ? 0 : columns.size()) ? s : data.flightSelection(p, kind, date, need, where);
         } catch (com.ash.drishtiplatform.api.error.DrishtiException e) {
             throw FlightBackends.refusal(e);
         }
     }
 
+    /** The ids and the vector column of a request, checked against the selection (the key and the vector must be left to the person). */
+    Spec spec(Principal p, FlightRequest r, DataViewController.FlightSelection s) {
+        JsonNode q = r.request();
+        Set<String> ids = null;
+        String key = s.dataset().key();
+        if (q.has("ids")) {
+            if (key == null || !s.columns().contains(key)) {
+                throw new FlightRefusal(ErrorCode.FLIGHT_SCOPE, key == null ? s.dataset().kind() + " has no single key column: ids cannot select its rows"
+                        : "ids select by " + key + ", which is masked for you or not a column of " + s.dataset().kind());
+            }
+            ids = new java.util.HashSet<>(texts(q.get("ids")) == null ? List.of() : texts(q.get("ids")));
+        }
+        String vector = q.path("vectors").isTextual() ? q.get("vectors").asText() : null;
+        if (vector == null) {
+            return ids == null ? Spec.NONE : new Spec(ids, key, null, 0);
+        }
+        if (!s.columns().contains(vector)) {
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, vector + " is not a column of " + s.dataset().kind());
+        }
+        int[] width = {0};
+        try {
+            DataViewController.FlightSelection only = data.flightSelection(p, s.dataset().kind(), s.day() == null ? null : s.day().toString(),
+                    List.of(vector), List.of());
+            data.flightRead(p, only, row -> {
+                double[] v = row.get(vector) instanceof List<?> || row.get(vector) instanceof double[] ? PushedBatches.vector(row.get(vector),
+                        row.get(vector) instanceof List<?> l ? l.size() : ((double[]) row.get(vector)).length) : null;
+                width[0] = v == null ? 0 : v.length;
+                return width[0] == 0;
+            });
+        } catch (java.io.IOException e) {
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "the vector column " + vector + " cannot be read: " + e.getMessage());
+        } catch (com.ash.drishtiplatform.api.error.DrishtiException e) {
+            throw FlightBackends.refusal(e);
+        }
+        if (width[0] == 0) {
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, vector + " holds no vector on that date of " + s.dataset().kind());
+        }
+        return new Spec(ids, key, vector, width[0]);
+    }
+
     PushedBatches batches(Principal p, DataViewController.FlightSelection s, int batchRows, boolean planOnly) {
+        return batches(p, s, batchRows, planOnly, Spec.NONE);
+    }
+
+    PushedBatches batches(Principal p, DataViewController.FlightSelection s, int batchRows, boolean planOnly, Spec spec) {
         List<ArrowTable.Type> types = new ArrayList<>();
         for (String c : s.columns()) {
-            types.add(type(s.dataset(), c));
+            types.add(c.equals(spec.vector()) ? ArrowTable.Type.FLOAT64_VECTOR : type(s.dataset(), c));
         }
+        java.util.Map<String, Integer> widths = spec.vector() == null ? java.util.Map.of() : java.util.Map.of(spec.vector(), spec.width());
         if (planOnly) {
-            return new PushedBatches(s.columns(), types, batchRows, sink -> { });
+            return new PushedBatches(s.columns(), types, widths, batchRows, sink -> { });
         }
-        return new PushedBatches(s.columns(), types, batchRows, sink -> data.flightRead(p, s, row -> sink.row(row)));
+        Set<String> ids = spec.ids();
+        String key = spec.key();
+        return new PushedBatches(s.columns(), types, widths, batchRows, sink -> data.flightRead(p, s,
+                row -> ids == null || ids.contains(String.valueOf(row.get(key))) ? sink.row(row) : true));
     }
 
     static ArrowTable.Type type(DataViewService.Dataset d, String column) {

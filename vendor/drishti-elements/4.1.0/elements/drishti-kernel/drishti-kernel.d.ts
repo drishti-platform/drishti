@@ -52,6 +52,8 @@ export declare function copyText(win?: Window, text: string): boolean;
 export declare function fetcher(custom?: (...args: any[]) => any, win?: Record<string, any>): (...args: any[]) => any | null;
 /** A fine clock in milliseconds (performance.now where there is one, else the date). */
 export declare function now(): number;
+/** The live redraw rule: one draw per minMs (250), the newest value. */
+export declare function pace(draw: ((a0: any) => void), o?: { minMs: number }): { push: ((a0: any) => void); cancel: (() => void) };
 /** Makes an element: classes, text, attributes, data, CSSOM styles (never a style attribute), listeners and children. */
 export declare function h(doc: Document, tag: string, p?: { cls: string; text: string; attrs: Record<string, string>; data: Record<string, string>; style: Record<string, string>; on: Record<string, ((a0: Event) => void)> }, children?: ((Node | string | null))[]): HTMLElement;
 /** The plain button of drishti-core's own parts (the shell, the as-of control, the command line), which cannot use drishti-inputs' Button: a <button type="button"> made through h. */

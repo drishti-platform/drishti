@@ -166,11 +166,13 @@
   /** How long after its last change a followed visual still says Live; past it, Listening (the stream is up, the data has not moved). */
   const LIVE_FOR = 60000;
   /**
-   * Follows a model query: the server pushes its answers. o: {throttle ('1s'), deliver ('rows' | 'diff' | 'value'), staleSeconds (30), onAnswer(d), onState(state, why, info)}.
+   * Follows a model query: the server pushes its answers. o: {throttle ('1s'), deliver ('rows' | 'diff' | 'value'), staleSeconds (30), minMs (250), onAnswer(d), onState(state, why, info)}.
+   * THE live redraw rule: onAnswer is called at most once per minMs (rupaka.live.min_interval_ms) and always with the NEWEST answer (Drishti.pace, the kernel's one scheduler); older ones are dropped.
    * States: connecting, live, throttled, tick, stale, failed. @returns {close(), id()}
    */
   C.follow = function (mq, o) {
     let sq = null, off = null, closed = false, heard = Date.now(), state = 'connecting', changed = 0, again = false;
+    const paced = window.Drishti.pace((d) => { if (!closed && o.onAnswer) { o.onAnswer(d); } }, { minMs: o.minMs });
     const set = (s, why, info) => { state = s; if (o.onState) { o.onState(s, why || '', info || {}); } };
     const stale = (o.staleSeconds || 30) * 1000;
     const timer = window.setInterval(() => {
@@ -198,7 +200,7 @@
         set(r.mode === 'tick' ? 'tick' : 'quiet', '', r);                 // Live only once changes flow: subscribed and waiting is Listening
         if (!window.Drishti.Channel) { set('failed', 'the console\'s live channel did not load'); return; }
         off = window.Drishti.Channel.subscribe('mq:' + sq, {
-          answer(d) { again = false; heard = changed = Date.now(); if (state !== 'throttled') { set(d && d.mode === 'tick' ? 'tick' : 'live', '', d); } if (o.onAnswer) { o.onAnswer(d || {}); } },
+          answer(d) { again = false; heard = changed = Date.now(); if (state !== 'throttled') { set(d && d.mode === 'tick' ? 'tick' : 'live', '', d); } paced.push(d || {}); },
           status(d) { again = false; heard = Date.now(); d = d || {}; set(d.state === 'failed' ? 'failed' : d.state === 'throttled' ? 'throttled' : d.state === 'tick' || d.mode === 'tick' ? 'tick' : Date.now() - changed < LIVE_FOR ? 'live' : 'quiet', d.error || d.reason || '', d); },
           gone: lost,
           error() { set('stale', 'the connection to the console dropped; trying again'); }
@@ -206,7 +208,7 @@
       }, (e) => (FULL[e.code] ? set('full', FULL[e.code], { code: e.code }) : set('failed', C.reason(e), { code: e.code })));
     }
     subscribe();
-    return { close() { closed = true; window.clearInterval(timer); if (off) { off(); } if (sq) { drop(sq); } }, id: () => sq, state: () => state };
+    return { close() { closed = true; paced.cancel(); window.clearInterval(timer); if (off) { off(); } if (sq) { drop(sq); } }, id: () => sq, state: () => state };
   };
   /** Why a followed visual stopped, in words: the server's reason without its code, never a bare code or "stream refused". */
   C.reason = function (e) {

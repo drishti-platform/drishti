@@ -13,17 +13,17 @@
       "needs": [],
       "provides": {},
       "bundle": "elements/drishti-kernel/drishti_kernel.js",
-      "bundleBytes": 101079,
-      "bundleIntegrity": "sha384-jRQITKtCE9HaU7Yql6+NxCqJhhaXb2yBucOcsED4vmhhzMWSM/qvlHiqm3Zy7NrV",
+      "bundleBytes": 102095,
+      "bundleIntegrity": "sha384-PZMNfgrURB/WGqY8vyYyqNI9r/yz/pX8OPSBKGTll2UtGcl5YlneFAkItYYj8wVL",
       "entry": "elements/drishti-kernel/src/drishti_index.js",
       "types": "elements/drishti-kernel/drishti-kernel.d.ts",
       "css": [
         "css/drishti_tokens.css",
         "css/drishti_toast.css"
       ],
-      "files": 20,
-      "bytes": 254296,
-      "digest": "sha384-d4migcNDbxGgSJre2BHCnc0cMJEDJI59AFda2CEnJmFui4Zb0ogszLsRt6RKkoaI"
+      "files": 21,
+      "bytes": 256968,
+      "digest": "sha384-qGPoL+6vIFhP2hlSdYNzELT6ZcgQPcKVTqh6nSF9pU/OL21rCusyqc5HePcMAbiz"
     },
     "drishti-values": {
       "title": "Values and their meaning: the server's number and date formats, business dates, parsing typed numbers, the CSV writer, the filter and sort model, chips for list attributes, aggregation functions, restricted values and their notices, component states, and the as-of value",
@@ -2175,8 +2175,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "bytes": 206649,
-      "integrity": "sha384-SFqpQRYDWpKiLn2vLNE130obpQ1Ky8gdo8/mpvNinFdZokjGT0s0VlxOx/HT/Ows"
+      "bytes": 207113,
+      "integrity": "sha384-T0t1juz54CgTq1POGsYsrFLglE70kz4eTC/fHr1T32w8AHeaj1c2mtdkl/Bz/TO1"
     },
     "LICENSE": {
       "bytes": 3869,
@@ -3959,12 +3959,12 @@
       "integrity": "sha384-x/JD+pglpxb/dWWsRsyccbMgxhTbrKiGm3Tdh0MxX5RXczb2pddr3W+WaBW/vB+9"
     },
     "elements/drishti-kernel/drishti-kernel.d.ts": {
-      "bytes": 22322,
-      "integrity": "sha384-1ZMDdoa6AwJApjUHYNm8TWqVjGbuBZuU+9wxiYAxqgwRLxD0V2nVJTKzKIsLZnRb"
+      "bytes": 22528,
+      "integrity": "sha384-knPQLNiA1eW3fm3ylkSgtkd9qxFvjOlkgNuKgCmIn74l5ryTT9FxjUYxQVkrCbgI"
     },
     "elements/drishti-kernel/drishti_kernel.js": {
-      "bytes": 101079,
-      "integrity": "sha384-jRQITKtCE9HaU7Yql6+NxCqJhhaXb2yBucOcsED4vmhhzMWSM/qvlHiqm3Zy7NrV"
+      "bytes": 102095,
+      "integrity": "sha384-PZMNfgrURB/WGqY8vyYyqNI9r/yz/pX8OPSBKGTll2UtGcl5YlneFAkItYYj8wVL"
     },
     "elements/drishti-kernel/src/drishti_a11y.js": {
       "bytes": 6884,
@@ -3983,8 +3983,8 @@
       "integrity": "sha384-qyfcb5F8oAjNboiQ/jlQ3tOUau7ghsVulL1frU68615xB68BpVXcE1arWf/Z90gd"
     },
     "elements/drishti-kernel/src/drishti_index.js": {
-      "bytes": 3718,
-      "integrity": "sha384-9FZhMGztw3VsT++PrvI4u/BmJElj6xqOAv2rcL/zpMTJ8AjEmlB4c5P0Hd/Qj8YS"
+      "bytes": 3819,
+      "integrity": "sha384-zjv+5vjT1UlNIA7qfPhJxQ6rcQ2PZrwotH+UA3q3/z29hPJ5Kjl6Hw3zWmqeOumM"
     },
     "elements/drishti-kernel/src/drishti_link.js": {
       "bytes": 3259,
@@ -4001,6 +4001,10 @@
     "elements/drishti-kernel/src/drishti_overlay.js": {
       "bytes": 8011,
       "integrity": "sha384-JhUY85yu1B8okZr8eS7fMlFBVaOdlXTPBFF9YmHi+ajEaFAJJ+R3AEHVvArn7vIL"
+    },
+    "elements/drishti-kernel/src/drishti_pace.js": {
+      "bytes": 1349,
+      "integrity": "sha384-YWbOlrQ+xWt9CwaLFFT4+ZQkY9z1viRPwJG08muFTPjEwX5FEIH+3BIArMSHEy/8"
     },
     "elements/drishti-kernel/src/drishti_pointer.js": {
       "bytes": 3789,
@@ -5039,8 +5043,8 @@
       "integrity": "sha384-Ay8v+30d5wfzTEdNADDuG0jmTOBfMoWhTtSy4k04XiU8ZmuEL8BGygqTqmpyy/kF"
     },
     "gallery/drishti_catalogue.js": {
-      "bytes": 1847443,
-      "integrity": "sha384-zVB1judbjUvjtEIvVSKZBrQSbPw5k4MpqdmUJqBS1WBqYbdO09ULh+MAvw/D9CII"
+      "bytes": 1848345,
+      "integrity": "sha384-irIM0G/bmmtf/ZnviRZ76nmPQtYPU/T0LcIdTSK/C/e8AmvYwb6QtwSlxbkjlZcr"
     },
     "gallery/drishti_gallery-boot.js": {
       "bytes": 3664,
@@ -5168,7 +5172,7 @@
     },
     "gallery/drishti_libraries.html": {
       "bytes": 30144,
-      "integrity": "sha384-5FJDujuOUd/xBL126aLXY5IUNbcuyjzBwpDtKsHTur/OvpHGJvkvpI0bmvJD9Ndg"
+      "integrity": "sha384-eGeF6V0DigWgpjfoQrcwSZpvs/U74bxEuwSYOlLWyepr8zxw1IxuDGosjD8EstXX"
     },
     "gallery/drishti_minimal.html": {
       "bytes": 1140,

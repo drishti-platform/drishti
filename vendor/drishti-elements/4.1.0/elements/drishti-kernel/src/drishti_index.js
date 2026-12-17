@@ -18,11 +18,13 @@
    library it reads), the registry features add themselves to, the words hook, and the few one-line helpers more than one library needs. It imports no library.
    In a page the bundle registers it as window.Drishti.elements.kernel and runs install(): the console's URL sub-path and Drishti.elements.load. */
 import { load } from './drishti_loader.js';
+import { pace } from './drishti_pace.js';
 import { installBase } from './drishti_base.js';
 import { setTheme, chooseTheme, onThemeSaved, startTheme, themes, currentTheme } from './drishti_theme.js';
 
 export { basePath, setBase, url, routePath, installBase } from './drishti_base.js';
 export { isObject, clamp, pad, copyText, fetcher, now } from './drishti_util.js';
+export { pace } from './drishti_pace.js';
 export { h, buttonEl, escapeHtml, placeAt, placeUnder, attrAllowed, safeUrl, foreignAttrs } from './drishti_dom.js';
 export { FOCUSABLE, focusable, trapFocus, announce, rovingIndex, rovingTabindex } from './drishti_a11y.js';
 export { EventBus, createBus, bus } from './drishti_events.js';
@@ -57,6 +59,7 @@ export function install(root) {
   installBase(root);                  // window.drishti_url: the console's URL sub-path (drishti_base.js)
   D.elements = D.elements || {};
   D.elements.load = load;
+  D.pace = pace;
   D.theme = { set: setTheme, choose: chooseTheme, onThemeSaved: onThemeSaved, themes: themes, current: currentTheme };   // the ONE theme switch: hosts call this, never write data-theme
   if (root.document) { startTheme(root.document); }
 }

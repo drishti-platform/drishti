@@ -210,6 +210,35 @@ def test_coalescing_and_backpressure_keep_the_rounds_bounded(stack, browser):
     clean(page)
 
 
+def test_the_redraw_rule_pushed_answers_draw_at_most_four_a_second_and_the_last_always_appears(stack, browser):
+    """Owner rule 2026-12-16: a live redraw strategy limits the redraws a second, and every redraw draws the newest answer."""
+    page = sign_in(browser)
+    open_report(page)
+    wait_state(page, "live")
+    pushed = "() => Number(document.getElementById('biCanvas').getAttribute('data-pushed') || 0)"
+    before = page.evaluate(pushed)
+    page.wait_for_timeout(4000)
+    assert (page.evaluate(pushed) - before) / 4 <= 4.5, "the page's pushed redraws stay within the contract of 4 a second"
+    # a fast stream through the real consume.follow (its subscribe and channel replaced by stubs): 100 answers in about a second
+    drawn = page.evaluate("""async () => {
+      const B = window.Drishti.bi, C = window.Drishti.Channel, api = B.api, sub = C.subscribe, seen = [];
+      let h = null;
+      B.api = () => Promise.resolve({ subscription: 'burst', mode: 'live' });
+      C.subscribe = (topic, handlers) => { h = handlers; return () => {}; };
+      const f = B.consume.follow({}, { minMs: 250, onAnswer: (d) => seen.push(d.n), onState: () => {} });
+      await new Promise((r) => setTimeout(r, 200));
+      for (let n = 1; n <= 100; n++) { h.answer({ n }); await new Promise((r) => setTimeout(r, 10)); }
+      await new Promise((r) => setTimeout(r, 600));
+      f.close();
+      B.api = api; C.subscribe = sub;
+      return seen;
+    }""")
+    assert 2 <= len(drawn) <= 6, drawn
+    assert drawn[-1] == 100, "the final state is the newest answer"
+    assert drawn == sorted(drawn), "an older answer is never drawn after a newer one"
+    clean(page)
+
+
 def test_pause_stops_the_redraws_and_resume_catches_up(stack, browser):
     page = sign_in(browser)
     open_report(page)

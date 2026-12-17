@@ -81,4 +81,44 @@ class KafkaBrokerAbsentTest {
         assertThatThrownBy(() -> p.start(DatedSourceContract.context(s))).isInstanceOf(PluginNotConfigured.class);
         p.close();
     }
+
+    @Test
+    void theTradeBlotterSaysLiveIsOffWithNoBrokerAndItsSnapshotReadEndsInBoundedTime() throws Exception {
+        ListAppender<ILoggingEvent> log = new ListAppender<>();
+        log.start();
+        Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+        root.addAppender(log);
+        Level before = root.getLevel();
+        root.setLevel(Level.INFO);
+        KafkaSourcePlugin p = new KafkaSourcePlugin();
+        try {
+            Map<String, String> s = new HashMap<>(Map.of("bootstrap-servers", "127.0.0.1:" + closedPort(), "topics", "blotter-trades", "kind.blotter-trades", "trade",
+                    "id-field.blotter-trades", "TRADE_ID", "source-name", "trade-kafka"));
+            s.put("state.dir", state.toString());
+            p.start(DatedSourceContract.context(s));
+            Thread.sleep(1_500);
+            assertThat(p.health().livePausedOnly()).as("live is off, the connector is not down").isTrue();
+            assertThat(com.ash.drishtiplatform.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: live updates paused").doesNotStartWith("DOWN");
+            java.util.List<com.ash.drishtiplatform.api.EntityDocument> rows = new java.util.ArrayList<>();
+            long t0 = System.nanoTime();
+            Throwable said = null;
+            try {
+                p.documents("trade", com.ash.drishtiplatform.api.AsOf.LATEST, rows::add);
+            } catch (Exception e) {
+                said = e;
+            }
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            // what is guaranteed today (the topic is the snapshot, so with no broker there is nothing to serve from it): the read ends in bounded time
+            // (the client's metadata timeout, 10 s here), says it did not complete, and hands over no rows; the blotter reports it as the source's failure.
+            // Failing faster and in Drishti's own words is the blotter-on-Kafka item.
+            assertThat(said).as("a snapshot read with no broker ends with a failure, never rows made up").isNotNull();
+            assertThat(rows).isEmpty();
+            assertThat(ms).as("it ends, it does not hang").isLessThan(30_000);
+        } finally {
+            p.close();
+            root.detachAppender(log);
+            root.setLevel(before);
+        }
+        assertThat(log.list).noneMatch(e -> e.getLevel().isGreaterOrEqual(Level.ERROR) && e.getLoggerName().startsWith("com.ash.drishtiplatform.framework"));
+    }
 }

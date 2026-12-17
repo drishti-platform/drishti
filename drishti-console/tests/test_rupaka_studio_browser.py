@@ -307,6 +307,20 @@ def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     clean(page)
 
 
+def test_an_author_finds_a_fragment_previews_and_inserts_it(stack, browser):
+    """A13 (layout A): search in Fields, the card in Properties with its description and a painted preview, Insert, and the check line says there is no problem within two seconds; the page draws the fragment's rows."""
+    page = sign_in(browser, "wes", next_path=f"/bi/studio/{STATE['report']}")
+    page.wait_for_selector("#studio[data-ready=yes]", timeout=60000)
+    page.fill("[data-rs=frag-search]", "data table")
+    page.locator("[data-rs=palette] .di-nav-row", has_text="data-table").first.click()
+    expect(page.locator("[data-rs=frag-card] [data-rs=frag-description]")).not_to_be_empty()
+    page.wait_for_function("() => (document.querySelector('[data-rs=frag-preview] elements-view')?.shadowRoot?.textContent || '').trim().length > 20", timeout=15000)
+    page.locator("[data-rs=frag-insert]").click()
+    expect(page.locator("[data-rs=insert-check]")).to_contain_text("no problem found", timeout=2000)
+    page.wait_for_function("() => document.querySelector('rachana-view elements-view')?.shadowRoot?.querySelector('table') !== null", timeout=15000)
+    clean(page)
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

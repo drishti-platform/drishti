@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.hot;
 
-import com.ash.drishtiplatform.api.kernel.hot.HotStamp;
+import com.ash.drishtiplatform.api.hot.HotStamp;
 import java.time.LocalDate;
 import java.util.List;
 

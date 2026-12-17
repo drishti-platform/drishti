@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.hot;
 
-import com.ash.drishtiplatform.api.kernel.hot.HotMapping;
+import com.ash.drishtiplatform.api.hot.HotMapping;
 import java.lang.invoke.MethodHandle;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;

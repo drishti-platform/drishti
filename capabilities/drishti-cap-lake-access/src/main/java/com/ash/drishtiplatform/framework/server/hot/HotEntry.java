@@ -15,10 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.hot;
 
-import com.ash.drishtiplatform.api.kernel.hot.HotMapping;
-import com.ash.drishtiplatform.api.kernel.hot.HotStamp;
-import com.ash.drishtiplatform.api.kernel.hot.HotView;
-import com.ash.drishtiplatform.api.kernel.hot.Tier;
+import com.ash.drishtiplatform.api.hot.HotMapping;
+import com.ash.drishtiplatform.api.hot.HotStamp;
+import com.ash.drishtiplatform.api.hot.HotView;
+import com.ash.drishtiplatform.api.hot.Tier;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;

@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.hot;
 
-import com.ash.drishtiplatform.api.kernel.hot.HotInputs;
-import com.ash.drishtiplatform.api.kernel.hot.HotSpec;
+import com.ash.drishtiplatform.api.hot.HotInputs;
+import com.ash.drishtiplatform.api.hot.HotSpec;
 import java.io.IOException;
 import java.time.LocalDate;
 

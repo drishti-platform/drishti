@@ -18,10 +18,10 @@ package com.ash.drishtiplatform.framework.server.hot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.kernel.hot.HotFilter;
-import com.ash.drishtiplatform.api.kernel.hot.HotInputs;
-import com.ash.drishtiplatform.api.kernel.hot.HotMapper;
-import com.ash.drishtiplatform.api.kernel.hot.HotMapping;
-import com.ash.drishtiplatform.api.kernel.hot.HotSpec;
+import com.ash.drishtiplatform.api.hot.HotInputs;
+import com.ash.drishtiplatform.api.hot.HotMapper;
+import com.ash.drishtiplatform.api.hot.HotMapping;
+import com.ash.drishtiplatform.api.hot.HotSpec;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;

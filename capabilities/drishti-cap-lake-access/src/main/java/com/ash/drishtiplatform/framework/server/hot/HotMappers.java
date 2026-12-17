@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.hot;
 
-import com.ash.drishtiplatform.api.kernel.hot.HotMapper;
-import com.ash.drishtiplatform.api.kernel.hot.HotMapping;
+import com.ash.drishtiplatform.api.hot.HotMapper;
+import com.ash.drishtiplatform.api.hot.HotMapping;
 import com.ash.drishtiplatform.framework.common.support.FileMaps;
 import java.nio.channels.FileChannel;
 import java.nio.file.StandardOpenOption;

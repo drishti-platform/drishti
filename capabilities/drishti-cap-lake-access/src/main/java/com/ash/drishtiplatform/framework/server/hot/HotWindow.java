@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.hot;
 
-import com.ash.drishtiplatform.api.kernel.hot.Tier;
+import com.ash.drishtiplatform.api.hot.Tier;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;

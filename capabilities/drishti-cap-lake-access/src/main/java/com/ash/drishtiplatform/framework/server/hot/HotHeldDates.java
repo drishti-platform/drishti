@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.hot;
 
 import java.util.List;
 import java.time.LocalDate;
-import com.ash.drishtiplatform.api.kernel.hot.HotSpec;
+import com.ash.drishtiplatform.api.hot.HotSpec;
 
 /** The business dates a target tables hold, newest or any order (from LakeTables, the one version watcher). */
 @FunctionalInterface

@@ -83,6 +83,25 @@ class Refusals(unittest.TestCase):
                 self.assertEqual(len(F.check_heavy(d, own={5, 20})), 1)
                 self.assertEqual(len(F.check_heavy(d)), 1)
 
+    def test_a_slot_held_by_a_sibling_in_the_drills_own_unit_is_not_foreign(self):
+        # i11 drill red 1: a heavy.sh job of the same drill unit (not an ancestor) held a slot and the pre-flight refused its own drill
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            proc = Path(d) / "proc"
+            for pid, cg in ((10, "i11-drill.service"), (11, "i11-drill.service"), (12, "other.service"), (13, "session-3.scope"), (14, "session-3.scope")):
+                (proc / str(pid)).mkdir(parents=True)
+                (proc / str(pid) / "cgroup").write_text(f"0::/user.slice/user-1000.slice/user@1000.service/app.slice/{cg}\n")
+            self.assertEqual(F.unit_pids(10, str(proc)), {10, 11})
+            self.assertEqual(F.unit_pids(13, str(proc)), {13})         # a login session is every lane, not one drill
+            locks = Path(d) / "locks"
+            locks.mkdir()
+            (locks / "heavy-1.lock").write_text("")
+            (locks / "heavy-1.owner").write_text("11 1797333550 bash heavy job\n")
+            with open(locks / "heavy-1.lock", "a") as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                self.assertEqual(F.check_heavy(str(locks), own={10} | F.unit_pids(10, str(proc))), [])
+                self.assertEqual(len(F.check_heavy(str(locks), own={10})), 1)      # an ancestor-only set still refuses (the old behaviour)
+
     def test_the_indexer_must_be_masked_and_not_running(self):
         def ctl(enabled, active):
             return lambda *a: (0, enabled if a[0] == "is-enabled" else active)

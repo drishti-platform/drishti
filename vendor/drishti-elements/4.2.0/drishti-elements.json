@@ -1145,14 +1145,14 @@
       ],
       "provides": {},
       "bundle": "elements/drishti-chart-panels/drishti_chart_panels.js",
-      "bundleBytes": 31032,
-      "bundleIntegrity": "sha384-NIYcswVzsdtKa8sIyN64v7Cz2kAuyWet50GLMypjejAiCAlIZ/jxkH+6qplTbYon",
+      "bundleBytes": 32757,
+      "bundleIntegrity": "sha384-2Ob6VazFfMh9CGHamY7KYp6Qu+FrDeZSe1h4QZ3ukEDCeq4MoyhcCZ9zJUzl3Std",
       "entry": "elements/drishti-chart-panels/src/drishti_index.js",
       "types": "elements/drishti-chart-panels/drishti-chart-panels.d.ts",
       "css": [],
       "files": 6,
-      "bytes": 74346,
-      "digest": "sha384-OaYSs9FC5kT4RHxRgfcmmXqf+GR7kQi/qfbr/M/WlZzyWAzSyWuE/H1YRFnEpzhG"
+      "bytes": 78388,
+      "digest": "sha384-Wff1fmmBZuB11UAZNmVWXZjW6ZagqzFI4hc2JZ+vnQgq0fXYR20fyYsdgxFHujkE"
     },
     "drishti-maps": {
       "title": "Geography with no chart: the projections (Equal Earth, Albers, a fitted conic), the world's continents and sub-regions, the loader of the vendored Natural Earth shapes (the world and every country's first-level regions, read on demand) and the map helper a view's map panels draw with",
@@ -1219,14 +1219,14 @@
       "needs": [],
       "provides": {},
       "bundle": "elements/drishti-chart-report/drishti_chart_report.js",
-      "bundleBytes": 88079,
-      "bundleIntegrity": "sha384-sTfJl8AL5DIwhWcTXFQNq4dIusnmFFbPO8ZducJQx6Nv9ujAO81r1H6VZpf1lQcS",
+      "bundleBytes": 84724,
+      "bundleIntegrity": "sha384-IGj1TXB9kaw6Rp1Pti15dfO2/h6pOE4IwMaYhfABVMdJ7bwXhojkQR3tWXdMEDcq",
       "entry": "elements/drishti-chart-report/src/drishti_index.js",
       "types": "elements/drishti-chart-report/drishti-chart-report.d.ts",
       "css": [],
       "files": 6,
-      "bytes": 200837,
-      "digest": "sha384-RGgCrlmRsOYQIZJvzAmN56uHtXDxHyHIjTmpTT5FpU2UOpcpHjVN50a9VGrA0a4l"
+      "bytes": 193161,
+      "digest": "sha384-n7tz7RHS//GZcai+0h8FK8F+rQhqrvoA0aWwK4hiPiczIYkdElzuZZsC4QCamClO"
     },
     "drishti-chart-vega": {
       "title": "Vega-Lite translated into the chart's spec: fromVegaLite, what it refuses, and the alternative it offers",
@@ -2175,8 +2175,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "bytes": 209395,
-      "integrity": "sha384-xEnYGikmP9pA2DD7u5+8z/alI68ortvLwaM0Pu590X5+UhL/E16rSFLI8qbT91xr"
+      "bytes": 209602,
+      "integrity": "sha384-8lgt/DzJq/hDo3DDJcJljA9ho0GcYzRkND0LTVt9dRL0AslM8hKFApKsuHJ5Ktiz"
     },
     "LICENSE": {
       "bytes": 3869,
@@ -2487,48 +2487,48 @@
       "integrity": "sha384-UWQtlwVFEwhhlicZxBNXa7NZqZwqweq2Ik4pTivGM9Jwfgvk7C3PuYjxAvqXgG+R"
     },
     "elements/drishti-chart-panels/drishti-chart-panels.d.ts": {
-      "bytes": 5222,
-      "integrity": "sha384-msnUX2HFu3W0Y1k563+IRXHnmAt04VXRrLURJlf+o6zDU+Vn8J4OiFoFwZ2lYdSf"
+      "bytes": 5527,
+      "integrity": "sha384-6iR6ZZoeKPCNCowgho+bZYc62wcVHpuXQ08lzF1s+Umm2J4fx8Owhlfv5dUvT/NE"
     },
     "elements/drishti-chart-panels/drishti_chart_panels.js": {
-      "bytes": 31032,
-      "integrity": "sha384-NIYcswVzsdtKa8sIyN64v7Cz2kAuyWet50GLMypjejAiCAlIZ/jxkH+6qplTbYon"
+      "bytes": 32757,
+      "integrity": "sha384-2Ob6VazFfMh9CGHamY7KYp6Qu+FrDeZSe1h4QZ3ukEDCeq4MoyhcCZ9zJUzl3Std"
     },
     "elements/drishti-chart-panels/src/drishti_chart-panel-draw.js": {
-      "bytes": 17446,
-      "integrity": "sha384-uiSSyuykMZ4D+GiHL6J8p1PU8/odwQXgHF3t6Oxlc6QAQl+nPQ+2hqnap8arAbYy"
+      "bytes": 17462,
+      "integrity": "sha384-zxmjPYLvBzgeRFvqNT2FsdhMEwIP/HvkSPmKQGxZOQcA0KWvToCYyBtjGyNx5YPo"
     },
     "elements/drishti-chart-panels/src/drishti_chart-panels-visual.js": {
-      "bytes": 7820,
-      "integrity": "sha384-oL0e/Byxarj91YDvn5FVb1ZT47JIL8fSipP48SeeZI5Psa3+3wI3imBYesPTkw1W"
+      "bytes": 9806,
+      "integrity": "sha384-9Sk3B68ehxBfUXU5WuNAh8u5DoMRkdXQcOfrNBYpKsfrL5H5JQZ+vO0YFXL2t6z7"
     },
     "elements/drishti-chart-panels/src/drishti_chart-panels.js": {
       "bytes": 11854,
       "integrity": "sha384-Vil3eYIYbJqwUe861MEIec9Qj0GgSzCIs+yzWzhJn5GhH4IpT+Itsum3+q5EixJR"
     },
     "elements/drishti-chart-panels/src/drishti_index.js": {
-      "bytes": 972,
-      "integrity": "sha384-eYEi6tHeMe6dDxrVMLOtgTIDKww26rIK/BoijpROh5ExsPlwBTHiEz+rtULCQ0oV"
+      "bytes": 982,
+      "integrity": "sha384-YmR56gTCfmlpuT1fuPgr4RxlbB07pTqXZO0UH/QEu+YU1yUZXBraDkI4gOBAYSgS"
     },
     "elements/drishti-chart-report/drishti-chart-report.d.ts": {
-      "bytes": 11660,
-      "integrity": "sha384-nWZ2CsSNUymm7M8YTTKnI8qoE1Y/dQDKLL6id3PTiybZ+N6sEphuMK5tz20SKsDC"
+      "bytes": 11382,
+      "integrity": "sha384-e4qmZzTWXjhrMFgQ1HOXLBr73qNWw5MrN6PyH6lPEleXSeCvk6RaT4IrL4fYAKjW"
     },
     "elements/drishti-chart-report/drishti_chart_report.js": {
-      "bytes": 88079,
-      "integrity": "sha384-sTfJl8AL5DIwhWcTXFQNq4dIusnmFFbPO8ZducJQx6Nv9ujAO81r1H6VZpf1lQcS"
+      "bytes": 84724,
+      "integrity": "sha384-IGj1TXB9kaw6Rp1Pti15dfO2/h6pOE4IwMaYhfABVMdJ7bwXhojkQR3tWXdMEDcq"
     },
     "elements/drishti-chart-report/src/drishti_chart-report-kinds.js": {
-      "bytes": 54883,
-      "integrity": "sha384-KR7xk7xvILKo+dYj4P+rUTrP/hBEdHTbvnkDwsaC2K1PWv9Z54hnZk9AMUoooyS/"
+      "bytes": 52102,
+      "integrity": "sha384-NccjTBj0q7/jWYiLI6uzHiW1kpfIBUFKdSb+OR39tltON9htI4El+7xA8bhuC2k/"
     },
     "elements/drishti-chart-report/src/drishti_chart-report-panel.js": {
-      "bytes": 9138,
-      "integrity": "sha384-aYnkC2FVo2rK+H2pF47vO3HZyr2dsoYQhlPm7/lqB6zOhYCP/93wbI14h8Kyu6wj"
+      "bytes": 8954,
+      "integrity": "sha384-l+ERSSHwHTjByRPfgN/yg81e7I0b3bdAsPhy9KBqV27MzyzHWq0FcOXCbdVzu50a"
     },
     "elements/drishti-chart-report/src/drishti_chart-report.js": {
-      "bytes": 36099,
-      "integrity": "sha384-hbKmOLK3UmYhKfaf57P3Eq4HjkFRAPgR6EAmVclnebf+gCC3JJg/r8b2faFDNGvd"
+      "bytes": 35021,
+      "integrity": "sha384-P8PveWOW+gPud+elNnatzxlaf4HGbVNzli1bNiPpNg9Ze7VFCMj1vOn0p2HgQ0bd"
     },
     "elements/drishti-chart-report/src/drishti_index.js": {
       "bytes": 978,
@@ -5047,8 +5047,8 @@
       "integrity": "sha384-Ay8v+30d5wfzTEdNADDuG0jmTOBfMoWhTtSy4k04XiU8ZmuEL8BGygqTqmpyy/kF"
     },
     "gallery/drishti_catalogue.js": {
-      "bytes": 1855114,
-      "integrity": "sha384-Rrc688NjgfgFA06VFdNGXW9QDuS79IplDu+1RGK/FTD9Ek2tcQHZG9ZerMO7njnh"
+      "bytes": 1855666,
+      "integrity": "sha384-gbXNvnadfZDjFaxbifKL2iR6/VnXCx2AuG2L4+uLbtg+MnjcuwG0MzpyYI4eJkhd"
     },
     "gallery/drishti_gallery-boot.js": {
       "bytes": 3664,
@@ -5176,7 +5176,7 @@
     },
     "gallery/drishti_libraries.html": {
       "bytes": 30144,
-      "integrity": "sha384-7EctaGZcSlofCmebdOCG6hLmA8a9Lup6ym7Rp7BXXGGMDVWOcBrSZrhRQ4Lmy0Bd"
+      "integrity": "sha384-n5sS3s/KS7CmPuq7H39EfUwkUYEqvNYMLsrNMwn83zjGXWbRJz3C7rI4Ok/nqWLu"
     },
     "gallery/drishti_minimal.html": {
       "bytes": 1140,

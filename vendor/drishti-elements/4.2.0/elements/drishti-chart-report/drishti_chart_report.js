@@ -43,7 +43,7 @@
     function reportTable(res) {
       const names = res.columns.map((c) => c.name);
       const masked = new Set((res.meta && res.meta.masked) || []);
-      const reasons = (res.meta && res.meta.maskReasons) || {};            // column name to the reason word the host registered
+      const reasons = (res.meta && res.meta.maskReasons) || {};
       return { names, rows: res.rows, masked, at: (n) => names.indexOf(n), isMasked: (n) => masked.has(n),
         restricted: (n) => maskText(restrictedValue(reasons[n])) };       // "Restricted (<word>)": what a tooltip and the text alternative say
     }
@@ -220,7 +220,7 @@
         if (f.limit && typeof f.limit.value === 'number' && si === 0) {                                           // a limit line (a panel's `limit`), dashed in the loss colour, with its words
           top.markLine = { symbol: 'none', silent: true, lineStyle: { type: 'dashed', color: t.neg }, label: { position: 'insideEndTop', formatter: (f.limit.label || 'limit') + ' ' + env.compact(f.limit.value), color: t.neg, fontSize: 10 }, data: [{ yAxis: f.limit.value }] };
         }
-        if (hl) {                                                                       // the highlighted part over the faded whole
+        if (hl) {
           const hs = hl.series[si] || { values: [] };
           const vals = s.cats.map((c) => { const i = hl.seen.get(String(c)); return i == null || !hs.values ? null : hs.values[i]; });
           series.push(isLine ? { name: '__highlight', type: 'line', data: vals, smooth: !!f.smooth, symbol: 'circle', symbolSize: 6, lineStyle: { color: base, width: 3 }, itemStyle: { color: base },
@@ -231,7 +231,7 @@
       const cat = categoryAxisFormat(Object.assign({ type: 'category', data: s.labels, inverse: horizontal, name: (f.axisTitles && f.axisTitles.x) || '' }, reportAxis(t)), f);
       const val = valueAxisFormat(valueAxis(spec, env, s.series[0].measure), f);
       if (percent) { val.max = 1; val.axisLabel = Object.assign({}, val.axisLabel, { formatter: (v) => Math.round(v * 100) + '%' }); }
-      if (f.limit && typeof f.limit.value === 'number' && !percent) {                                             // the axis reaches the limit with a little room (an area still starts at zero)
+      if (f.limit && typeof f.limit.value === 'number' && !percent) {
         const L = f.limit.value;
         val.max = (v) => { const m = Math.max(v.max, L); return m + Math.abs(m - Math.min(v.min, L)) * 0.05; };
         val.min = (v) => { const m = Math.min(v.min, L); return type === 'area' && m >= 0 ? 0 : m - Math.abs(Math.max(v.max, L) - m) * 0.05; };
@@ -293,7 +293,7 @@
         tooltip: Object.assign(tipOf(spec, env), { trigger: 'axis', axisPointer: { type: 'shadow' } }) } });
       if (legendShown) { legendAt(option, f); }
       const first = parts[0];
-      const rawOf = new Map();                                              // the marks are the categories of every small chart
+      const rawOf = new Map();
       parts.forEach((s) => s.labels.forEach((l, j) => { if (!rawOf.has(l)) { rawOf.set(l, s.cats[j]); } }));
       const marks = reportMarks(first.axis, { tb, axis: first.axis, cats: allCats.map((l) => rawOf.get(l)), labels: allCats, series: [] }, env);
       const words = env.label ? env.label(split) : split;
@@ -321,51 +321,32 @@
       if (f.total) { option.title = { text: f.total, left: 'center', top: '40%', textStyle: { color: env.t.ink, fontSize: 13, fontWeight: 600 } }; }   // a donut's figure in its hole (a panel's: the server's words)
       return { option, marks: reportMarks(s.axis, s, env) };
     }
-    const CHAR_W = 6.4, LINE_H = 12;
-    function labelFit(steps, size) {
-      const width = (size && size.width) || 800, height = (size && size.height) || 360;
-      const band = Math.max(1, (width - 64) / Math.max(1, steps.length));
-      const longest = steps.reduce((m, s) => Math.max(m, String(s.text == null ? '' : s.text).length), 0) * CHAR_W;
-      if (band >= longest + 6) { return { mode: 'flat', top: 18 }; }
-      if (band >= LINE_H + 2 && longest + 10 <= height * 0.4) { return { mode: 'up', top: Math.ceil(longest) + 12 }; }
-      return { mode: 'none', top: 18 };
-    }
     function waterfall(spec, res, env) {
-      const f = spec.format || {};
-      const t = env.t;
-      const s = reportSeries(spec, res, []);
+      const f = spec.format || {}, t = env.t, s = reportSeries(spec, res, []), fit = f.fit;
       if (!s.cats.length) { return empty(); }
-      const sr = s.series[0], own = f.steps;
-      let steps = [];
-      if (own) { steps = own.map((x) => ({ label: x.label, from: x.from, to: x.to, delta: x.value, total: !!x.total, text: x.text, tone: x.tone })); } else {
-        let run = 0;
+      const sr = s.series[0];
+      let steps = f.steps, run = 0;
+      if (!steps) {
+        steps = [];
         sr.values.forEach((v, i) => { const d = typeof v === 'number' ? v : 0; steps.push({ label: s.labels[i], from: run, to: run + d, delta: d }); run += d; });
         steps.push({ label: 'Total', from: 0, to: run, delta: run, total: true });
       }
-      const fit = own ? labelFit(steps, env.size) : { mode: 'none', top: 12 }, many = own && steps.length > 6, range = {};
-      const ends = [];
-      steps.forEach((x) => { if (x.total) { ends.push(x.to); } else { ends.push(x.from, x.to); } });
-      const lo = Math.min(...(ends.length ? ends : [0])), hi = Math.max(...(ends.length ? ends : [0]));
-      if (own && lo > 0 && hi - lo < 0.5 * hi) { range.min = Math.max(0, lo - (hi - lo) * 0.6); } else if (own && hi < 0 && hi - lo < 0.5 * -lo) { range.max = Math.min(0, hi + (hi - lo) * 0.6); }
-      const colourOf = (x) => (x.tone && env.toneColour && env.toneColour(x.tone)) || (x.total ? (own ? t.muted : t.link) : x.delta >= 0 ? (own ? t.ok || t.pos : t.pos) : (own ? t.bad || t.neg : t.neg));
+      const pick = (x) => x.colour || (x.total ? t.link : x.delta >= 0 ? t.pos : t.neg), mode = fit ? fit.mode : 'none';
       const item = (params, api) => {
-        const i = api.value(0), x = steps[i], a = api.coord([i, api.value(1)]), b = api.coord([i, api.value(2)]);
-        const w = Math.min(own ? 46 : 1e9, api.size([1, 0])[0] * 0.6), top = Math.min(a[1], b[1]);
-        const kids = [{ type: 'rect', shape: { x: a[0] - w / 2, y: top, width: w, height: Math.max(1, Math.abs(a[1] - b[1])) }, style: api.style({ fill: colourOf(x) }) }];
-        if (fit.mode === 'flat') { kids.push({ type: 'text', style: { text: x.text, x: a[0], y: top - 3, textAlign: 'center', textVerticalAlign: 'bottom', fill: t.muted, font: '10px ' + t.mono } }); }
-        else if (fit.mode === 'up') { kids.push({ type: 'text', x: a[0], y: top - 3, rotation: -Math.PI / 2, style: { text: x.text, x: 0, y: 0, textAlign: 'left', textVerticalAlign: 'middle', fill: t.muted, font: '10px ' + t.mono } }); }
+        const i = api.value(0), x = steps[i], a = api.coord([i, api.value(1)]), b = api.coord([i, api.value(2)]), top = Math.min(a[1], b[1]), w = Math.min(fit ? 46 : 1e9, api.size([1, 0])[0] * 0.6), up = mode === 'up';
+        const kids = [{ type: 'rect', shape: { x: a[0] - w / 2, y: top, width: w, height: Math.max(1, Math.abs(a[1] - b[1])) }, style: api.style({ fill: pick(x) }) }];
+        if (mode !== 'none') { kids.push(Object.assign({ type: 'text', style: { text: x.text, x: up ? 0 : a[0], y: up ? 0 : top - 3, textAlign: up ? 'left' : 'center', textVerticalAlign: up ? 'middle' : 'bottom', fill: t.muted, font: '10px ' + t.mono } }, up ? { x: a[0], y: top - 3, rotation: -Math.PI / 2 } : {})); }
         return { type: 'group', children: kids };
       };
-      const axisLabel = own ? { interval: 0, rotate: many ? 30 : 0 } : {};
-      const option = reportBase(spec, env, {
+      const ax = reportAxis(t), option = reportBase(spec, env, {
         legend: false, extra: {
-          xAxis: Object.assign({ type: 'category', data: steps.map((x) => x.label) }, reportAxis(t), { axisLabel: Object.assign({}, reportAxis(t).axisLabel, axisLabel) }),
-          yAxis: Object.assign(valueAxis(spec, env, sr.measure), range),
-          tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => { const x = steps[p.value[0]]; return x.label + '\n' + (x.total ? 'Total ' : 'Change ') + (x.text !== undefined ? x.text : fmtOf(env, s.tb, sr.measure)(x.delta)) + (own && !x.total ? '\nrunning total ' + env.compact(x.to) : ''); } }),
-          series: [Object.assign({ type: 'custom', renderItem: item, data: steps.map((x, i) => [i, x.from, x.to]), encode: { x: 0, y: [1, 2] }, label: { show: !!f.labels, position: 'top' } }, own ? { clip: true } : {})]
+          xAxis: Object.assign({ type: 'category', data: steps.map((x) => x.label) }, ax, { axisLabel: Object.assign({}, ax.axisLabel, fit ? { interval: 0, rotate: fit.many ? 30 : 0 } : {}) }),
+          yAxis: Object.assign(valueAxis(spec, env, sr.measure), f.range),
+          tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => { const x = steps[p.value[0]]; return x.label + '\n' + (x.total ? 'Total ' : 'Change ') + (x.text !== undefined ? x.text : fmtOf(env, s.tb, sr.measure)(x.delta)) + (fit && !x.total ? '\nrunning total ' + env.compact(x.to) : ''); } }),
+          series: [Object.assign({ type: 'custom', renderItem: item, data: steps.map((x, i) => [i, x.from, x.to]), encode: { x: 0, y: [1, 2] }, label: { show: !!f.labels, position: 'top' } }, fit ? { clip: true } : {})]
         }
       });
-      if (own) { option.grid = Object.assign({}, option.grid, { top: fit.top, bottom: many ? 58 : 30 }); }
+      if (fit) { option.grid = Object.assign({}, option.grid, { top: fit.top, bottom: fit.many ? 58 : 30 }); }
       return { option, marks: reportMarks(s.axis, s, env) };
     }
     function treemap(spec, res, env) {
@@ -409,7 +390,7 @@
       const xf = spec.wells.axis[0], yf = spec.wells.legend[0], m = spec.wells.values[0];
       const xi = tb.at(xf), yi = tb.at(yf), mi = tb.at(m);
       if (!tb.rows.length) { return empty(); }
-      const xs = [], ys = [], rowOf = (r) => (yi >= 0 ? String(r[yi]) : '');            // without a second field the grid is one row
+      const xs = [], ys = [], rowOf = (r) => (yi >= 0 ? String(r[yi]) : '');
       tb.rows.forEach((r) => { if (xs.indexOf(String(r[xi])) < 0) { xs.push(String(r[xi])); } if (ys.indexOf(rowOf(r)) < 0) { ys.push(rowOf(r)); } });
       const vals = tb.rows.map((r) => [xs.indexOf(String(r[xi])), ys.indexOf(rowOf(r)), r[mi]]);
       const nums = vals.map((v) => v[2]).filter((v) => typeof v === 'number');
@@ -540,7 +521,7 @@
       const f = spec.format || {};
       const fi = tb.at('from');
       const bands = tb.rows.map((r) => String(r[bi]));
-      const labels = tb.rows.map((r) => (fi >= 0 && typeof r[fi] === 'number' ? env.compact(r[fi]) : String(r[bi])));          // the axis names where a bar starts; the tip says the whole band
+      const labels = tb.rows.map((r) => (fi >= 0 && typeof r[fi] === 'number' ? env.compact(r[fi]) : String(r[bi])));
       const lab = { color: t.muted, fontFamily: t.mono, fontSize: 10, hideOverlap: true };
       const option = reportBase(spec, env, {
         legend: false, extra: {
@@ -551,11 +532,9 @@
           series: [{ type: 'bar', data: tb.rows.map((r) => r[ci]), barCategoryGap: '4%', itemStyle: { color: env.palette[0] }, label: { show: !!f.labels, position: 'top', color: t.ink, fontSize: 10 } }]
         }
       });
-      const ti = tb.at('to'), n = tb.rows.length, ms = (f.markers || []).filter((m) => typeof m.value === 'number');           // a marker: a vertical line at a figure of the bins' own scale (the server's: VaR, a limit)
-      const at = (v) => { const k = Math.max(0, tb.rows.findIndex((r, i) => v < r[ti] || i === n - 1)), a = tb.rows[k][fi], w = tb.rows[k][ti] - a; return Math.max(-0.5, Math.min(n - 0.5, k - 0.5 + (w ? (v - a) / w : 0.5))); };
-      if (ms.length && fi >= 0 && ti >= 0) {
-        option.series[0].markLine = { symbol: 'none', silent: true, data: ms.map((m, i) => { const c = (env.toneColour && env.toneColour(m.tone || 'accent')) || t.link;
-          return { xAxis: at(m.value), lineStyle: { color: c, type: 'dashed', width: 1.5 }, label: { formatter: (m.label ? m.label + ' ' : '') + m.text, color: c, fontSize: 10, position: i % 2 ? 'insideEndBottom' : 'insideEndTop' } }; }) };
+      if (f.markers) {
+        option.series[0].markLine = { symbol: 'none', silent: true, data: f.markers.map((m, i) => { const c = (env.toneColour && env.toneColour(m.tone || 'accent')) || t.link;
+          return { xAxis: m.at, lineStyle: { color: c, type: 'dashed', width: 1.5 }, label: { formatter: m.text, color: c, fontSize: 10, position: i % 2 ? 'insideEndBottom' : 'insideEndTop' } }; }) };
       }
       return { option, marks: noMarks() };
     }
@@ -647,7 +626,7 @@
         return lo > hi ? null : { field: marks.field, values: [marks.items[lo].value, marks.items[hi].value], range: true, label: marks.items[lo].label + ' to ' + marks.items[hi].label };
       };
     }
-    return { "REPORT_NO_DATA": REPORT_NO_DATA, "reportTable": reportTable, "valueAxisFormat": valueAxisFormat, "categoryAxisFormat": categoryAxisFormat, "labelEvery": labelEvery, "labelPosition": labelPosition, "percentOf": percentOf, "seriesColour": seriesColour, "reportBase": reportBase, "reportAxis": reportAxis, "reportSeries": reportSeries, "reportMarks": reportMarks, "labelFit": labelFit, "outlierValues": outlierValues, "REPORT_CHART_KINDS": REPORT_CHART_KINDS, "reportOption": reportOption, "sparklineOption": sparklineOption, "reportBrush": reportBrush };
+    return { "REPORT_NO_DATA": REPORT_NO_DATA, "reportTable": reportTable, "valueAxisFormat": valueAxisFormat, "categoryAxisFormat": categoryAxisFormat, "labelEvery": labelEvery, "labelPosition": labelPosition, "percentOf": percentOf, "seriesColour": seriesColour, "reportBase": reportBase, "reportAxis": reportAxis, "reportSeries": reportSeries, "reportMarks": reportMarks, "outlierValues": outlierValues, "REPORT_CHART_KINDS": REPORT_CHART_KINDS, "reportOption": reportOption, "sparklineOption": sparklineOption, "reportBrush": reportBrush };
   })();
   /* ---- src/drishti_chart-report.js ---- */
   __m["src/drishti_chart-report.js"] = (function () {
@@ -740,7 +719,7 @@
       host.appendChild(live);
       const openMark = (m, x, y) => { if (env.interactive && env.onMark && m) { env.onMark({ visual: spec.id, field: state.marks.field, value: m.value, label: m.label }, { x, y, el: box }); } };
       const markOf = (p) => (p.name ? state.marks.byName(p.name) : null) || state.marks.items[p.seriesType === 'heatmap' || p.seriesType === 'custom' ? (p.value || [])[0] : p.dataIndex];
-      if (env.onHover) {                                                                // a tooltip page: the hovered mark, after a short pause
+      if (env.onHover) {
         chart.on('mouseover', (p) => {
           const m = markOf(p), ev = p.event && p.event.event;
           if (m) { env.onHover({ visual: spec.id, field: state.marks.field, value: m.value, label: m.label }, { x: ev ? ev.clientX : 0, y: ev ? ev.clientY : 0, el: box }); }
@@ -801,7 +780,7 @@
       return { dispose() { c.dispose(); }, resize() { c.resize(); } };
     }
     const ISO_REGION = /^([A-Za-z]{2})-[A-Za-z0-9]{1,3}$/;
-    const mapLevel = {};                                    // visual id -> the iso3 of the country its map has opened; null: the world
+    const mapLevel = {};
     function place(G, w, raw) {
       if (raw == null) { return null; }
       const s = String(raw).trim();
@@ -831,7 +810,7 @@
       const nameOf = (r) => (di >= 0 ? String(r[di]) : r[lat] + ', ' + r[lon]);
       const g = env.geo.option({ level: 'world', geo: w, t: env.t, items: [], numText: (v) => env.compact(v),
         bubbles: pts.map((r) => ({ lon: r[lon], lat: r[lat], value: Math.abs(Number(r[o.mi]) || 0), name: nameOf(r), text: o.text(r[o.mi]) })) });
-      g.series = g.series.filter((x) => x.name !== 'places');                      // the shapes alone under the points: no country is a mark here
+      g.series = g.series.filter((x) => x.name !== 'places');
       g.geo.silent = true;
       const bub = g.series.find((x) => x.name === 'bubbles');
       if (bub) { bub.itemStyle = { color: env.palette[0], opacity: 0.8 }; }
@@ -846,7 +825,7 @@
       const li = tb.at(loc);
       const drill = f.drill !== false;
       if (!(spec.id in mapLevel)) { mapLevel[spec.id] = startLevel(G, w, spec); }
-      const level = mapLevel[spec.id];                       // an iso3, or null for the world
+      const level = mapLevel[spec.id];
       const parsed = tb.rows.map((r) => ({ raw: r[li], p: place(G, w, r[li]), v: typeof r[mi] === 'number' ? r[mi] : null })).filter((x) => x.raw != null);
       const missing = parsed.filter((x) => !x.p).map((x) => String(x.raw));
       const sel = selectedOf(env, spec);
@@ -890,7 +869,7 @@
         marks.pick = (mark) => {
           if (!drill || !mark) { return false; }
           mapLevel[spec.id] = mark.iso;
-          const selects = mark.value != null && env.interactive && env.onMark;          // a selection redraws the visual itself; otherwise redraw here
+          const selects = mark.value != null && env.interactive && env.onMark;
           if (!selects) { redraw(); }
           return !selects;
         };
@@ -922,7 +901,7 @@
         if (!items.length) { host.appendChild(make(doc, 'p', clsOf(env, 'note'), { 'data-map-noregions': level }, 'No figures at region level for ' + (country ? country.name : level) + ': the location field holds countries, not their regions.')); }
       }).catch(() => {
         if (dead) { return; }
-        mapLevel[spec.id] = null;                             // a country with no region file: back to the world, and say so
+        mapLevel[spec.id] = null;
         redraw();
         host.appendChild(make(doc, 'p', clsOf(env, 'note'), { 'data-map-noregions': level }, 'No regions are available for ' + (country ? country.name : level) + '.'));
       });
@@ -1075,7 +1054,7 @@
       });
       return base;
     }
-    return { "reportNote": reportNote, "OptionChart": OptionChart, "drawOption": drawOption, "mountReport": mountReport, "drawReport": drawReport, "drawBuilt": drawBuilt, "sparkline": sparkline, "reportMap": reportMap, "pythonOption": pythonOption, "measureBarsOption": measureBarsOption, "tableChartPalette": tableChartPalette, "tableChartOption": tableChartOption, "REPORT_CHART_KINDS": __m["src/drishti_chart-report-kinds.js"].REPORT_CHART_KINDS, "REPORT_NO_DATA": __m["src/drishti_chart-report-kinds.js"].REPORT_NO_DATA, "labelFit": __m["src/drishti_chart-report-kinds.js"].labelFit, "reportTable": __m["src/drishti_chart-report-kinds.js"].reportTable, "reportSeries": __m["src/drishti_chart-report-kinds.js"].reportSeries, "reportMarks": __m["src/drishti_chart-report-kinds.js"].reportMarks, "reportOption": __m["src/drishti_chart-report-kinds.js"].reportOption, "reportBase": __m["src/drishti_chart-report-kinds.js"].reportBase, "reportAxis": __m["src/drishti_chart-report-kinds.js"].reportAxis, "reportBrush": __m["src/drishti_chart-report-kinds.js"].reportBrush, "sparklineOption": __m["src/drishti_chart-report-kinds.js"].sparklineOption, "valueAxisFormat": __m["src/drishti_chart-report-kinds.js"].valueAxisFormat, "categoryAxisFormat": __m["src/drishti_chart-report-kinds.js"].categoryAxisFormat, "labelEvery": __m["src/drishti_chart-report-kinds.js"].labelEvery, "labelPosition": __m["src/drishti_chart-report-kinds.js"].labelPosition, "percentOf": __m["src/drishti_chart-report-kinds.js"].percentOf, "seriesColour": __m["src/drishti_chart-report-kinds.js"].seriesColour };
+    return { "reportNote": reportNote, "OptionChart": OptionChart, "drawOption": drawOption, "mountReport": mountReport, "drawReport": drawReport, "drawBuilt": drawBuilt, "sparkline": sparkline, "reportMap": reportMap, "pythonOption": pythonOption, "measureBarsOption": measureBarsOption, "tableChartPalette": tableChartPalette, "tableChartOption": tableChartOption, "REPORT_CHART_KINDS": __m["src/drishti_chart-report-kinds.js"].REPORT_CHART_KINDS, "REPORT_NO_DATA": __m["src/drishti_chart-report-kinds.js"].REPORT_NO_DATA, "reportTable": __m["src/drishti_chart-report-kinds.js"].reportTable, "reportSeries": __m["src/drishti_chart-report-kinds.js"].reportSeries, "reportMarks": __m["src/drishti_chart-report-kinds.js"].reportMarks, "reportOption": __m["src/drishti_chart-report-kinds.js"].reportOption, "reportBase": __m["src/drishti_chart-report-kinds.js"].reportBase, "reportAxis": __m["src/drishti_chart-report-kinds.js"].reportAxis, "reportBrush": __m["src/drishti_chart-report-kinds.js"].reportBrush, "sparklineOption": __m["src/drishti_chart-report-kinds.js"].sparklineOption, "valueAxisFormat": __m["src/drishti_chart-report-kinds.js"].valueAxisFormat, "categoryAxisFormat": __m["src/drishti_chart-report-kinds.js"].categoryAxisFormat, "labelEvery": __m["src/drishti_chart-report-kinds.js"].labelEvery, "labelPosition": __m["src/drishti_chart-report-kinds.js"].labelPosition, "percentOf": __m["src/drishti_chart-report-kinds.js"].percentOf, "seriesColour": __m["src/drishti_chart-report-kinds.js"].seriesColour };
   })();
   /* ---- src/drishti_chart-report-panel.js ---- */
   __m["src/drishti_chart-report-panel.js"] = (function () {
@@ -1131,12 +1110,12 @@
       if (held.length) { masked.add(y[0]); if (held[0].reason) { reasons[y[0]] = held[0].reason; } }
       const meta = masked.size ? { masked: Array.from(masked), maskReasons: reasons } : {};
       const res = { columns: names.map((n) => ({ name: n })), rows: table, meta };
-      if (d.highlight && at(d.highlight) >= 0 && values.length) {              // the part of the first figure that belongs to the linked selection, over the faded whole
+      if (d.highlight && at(d.highlight) >= 0 && values.length) {
         const hi = at(d.highlight), mi = at(values[0]);
         res.highlight = { columns: res.columns, rows: table.map((r) => names.map((n, i) => (i === mi ? r[hi] : wells.secondary.indexOf(n) >= 0 || values.indexOf(n) >= 0 ? null : r[i]))), meta };
       }
       const format = { stacked: d.stack === 'sum', percent: d.stack === 'percent', axisTitles: { x: d.xLabel || '', y: d.yLabel || '' }, sort: type === 'funnel' ? 'none' : undefined, labels: type === 'funnel' || d.labels === true ? true : undefined, smooth: d.smooth === true ? true : undefined };
-      LOOKS.forEach((k) => { if (d[k] !== undefined && d[k] !== null) { format[k] = d[k]; } });         // Rachana 1.8 (SPEC 2.16.7): the looks, named as the format names them
+      LOOKS.forEach((k) => { if (d[k] !== undefined && d[k] !== null) { format[k] = d[k]; } });
       const spec = { id: o.id || 'chart', type: reportType(d), title: o.title || '', wells, format, tone: d.toneBy || undefined };
       let selected = null;
       if (d.selected && at(d.selected) >= 0 && d.x && at(d.x) >= 0) {

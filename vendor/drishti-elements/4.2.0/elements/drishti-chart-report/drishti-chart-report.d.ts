@@ -33,8 +33,6 @@ export interface ReportEnv {
 export declare const REPORT_CHART_KINDS: any;
 /** The note of a visual with no rows. */
 export declare const REPORT_NO_DATA: string;
-/** Where a waterfall's step labels go: flat above the bars, turned up, or none, from the step count and the chart's size. */
-export declare function labelFit(steps: { text: string }[], size?: { width: number; height: number }): { mode: ('flat' | 'up' | 'none'); top: number };
 /** An answer read into helpers: the index of a column by name, the rows, whether a column is masked. */
 export declare function reportTable(res: { columns: { name: string }[]; rows: any[][]; meta: Record<string, any> }): { names: string[]; rows: any[][]; masked: Set<string>; at: ((a0: string) => number); isMasked: ((a0: string) => boolean); restricted: ((a0: string) => string) };
 /** The categories, series and values of a category chart: one series per measure, or one per value of the legend field (the first measure). */

@@ -39,6 +39,18 @@ const lineOf = (type) => (d) => {
     res: table(['x'].concat(names), x.map((v, i) => [v].concat(src.map((q) => { const y = (q.values || [])[i]; return num(y) ? y : null; })))), evs };
 };
 
+/**
+ * Where a waterfall's step labels go: flat above the bars, turned up, or none, from the step count and the chart's size.
+ * @param {Array<{text: string}>} steps
+ * @param {{width: number, height: number}} [size]
+ * @returns {{mode: ('flat'|'up'|'none'), top: number}}
+ */
+export function labelFit(steps, size) {
+  const w = (size && size.width) || 800, h = (size && size.height) || 360, band = Math.max(1, (w - 64) / Math.max(1, steps.length));
+  const long = steps.reduce((m, s) => Math.max(m, String(s.text == null ? '' : s.text).length), 0) * 6.4;
+  return band >= long + 6 ? { mode: 'flat', top: 18 } : band >= 14 && long + 10 <= h * 0.4 ? { mode: 'up', top: Math.ceil(long) + 12 } : { mode: 'none', top: 18 };
+}
+
 const ADAPT = {
   line: lineOf('line'),
   area: lineOf('area'),
@@ -47,14 +59,18 @@ const ADAPT = {
     return { spec: { type: 'donut', wells: { axis: ['label'], values: ['value'] }, format: { legend: 'none', total: d.total || '', texts: Object.fromEntries(bars.map((b) => [b.label, b.text])) } },
       res: table(['label', 'value'], bars.map((b) => [b.label, Math.abs(b.value)])), evs: bars.map((b) => ({ name: b.label, at: d.bars.indexOf(b) })) };
   },
-  waterfall(d) {
-    const steps = d.steps || [];
-    return { spec: { type: 'waterfall', wells: { axis: ['label'], values: ['value'] }, format: { axisTitles: { x: '', y: d.unit || '' }, steps } },
-      res: table(['label', 'value'], steps.map((x) => [x.label, x.value])), evs: steps.map((x, i) => Object.assign({ name: x.label, at: i, s: 0, i }, ev(x), x.set ? { set: x.set } : {})) };
+  waterfall(d, env) {
+    const src = d.steps || [], t = env.t || {}, fit = labelFit(src, env.size), ends = src.flatMap((x) => (x.total ? [x.value] : [x.from, x.to])), lo = Math.min(...ends), hi = Math.max(...ends), range = {};
+    if (lo > 0 && hi - lo < 0.5 * hi) { range.min = Math.max(0, lo - (hi - lo) * 0.6); } else if (hi < 0 && hi - lo < 0.5 * -lo) { range.max = Math.min(0, hi + (hi - lo) * 0.6); }
+    const steps = src.map((x) => ({ label: x.label, from: x.from, to: x.to, delta: x.value, total: !!x.total, text: x.text, colour: (x.tone && env.toneColour(x.tone)) || (x.tone ? t.link : x.total ? t.muted : x.value < 0 ? t.bad : t.ok) }));
+    return { spec: { type: 'waterfall', wells: { axis: ['label'], values: ['value'] }, format: { axisTitles: { x: '', y: d.unit || '' }, steps, fit: Object.assign({ many: src.length > 6 }, fit), range } },
+      res: table(['label', 'value'], src.map((x) => [x.label, x.value])), evs: src.map((x, i) => Object.assign({ name: x.label, at: i, s: 0, i }, ev(x), x.set ? { set: x.set } : {})) };
   },
   histogram(d) {
-    const bins = d.bins || [];
-    return { spec: { type: 'histogram', wells: { axis: [], values: [] }, format: { axisTitles: { x: d.unit || '', y: '' }, markers: d.markers || [] } },
+    const bins = d.bins || [], n = bins.length;
+    const at = (v) => { const k = Math.max(0, bins.findIndex((b, i) => v < b.to || i === n - 1)), b = bins[k] || {}, w = b.to - b.from; return Math.max(-0.5, Math.min(n - 0.5, k - 0.5 + (w ? (v - b.from) / w : 0.5))); };   // a marker's place on the bins' category axis
+    const markers = n ? (d.markers || []).filter((m) => num(m.value)).map((m) => ({ at: at(m.value), tone: m.tone, text: (m.label ? m.label + ' ' : '') + m.text })) : [];
+    return { spec: { type: 'histogram', wells: { axis: [], values: [] }, format: { axisTitles: { x: d.unit || '', y: '' }, markers: markers.length ? markers : undefined } },
       res: table(['bin', 'count', 'from', 'to'], bins.map((b) => [b.label || String(b.from), b.count, b.from, b.to])), evs: [] };
   },
   scatter(d) {
@@ -81,12 +97,13 @@ export const VIA_REPORT = Object.freeze(Object.keys(ADAPT));
  * The visual and the answer of a console panel kind, for the report part's reportOption.
  * @param {string} kind one of VIA_REPORT
  * @param {Object} data the panel's data
+ * @param {Object} [env] panelReportEnv of the view (a waterfall's colours and the size its labels are fitted to)
  * @returns {{spec: Object, res: Object, evs: Array<Object>}} evs: per mark, in the order of the answer's rows, {name, at, s?, i?, ev?, set?, link?}
  */
-export function panelVisualOf(kind, data) {
+export function panelVisualOf(kind, data, env) {
   const a = ADAPT[kind];
   if (!a) { throw new Error('no report visual for panel kind ' + kind + ' (' + VIA_REPORT.join(', ') + ')'); }
-  const out = a(data || {});
+  const out = a(data || {}, env || {});
   out.spec = Object.assign({ id: 'panel', title: '' }, out.spec);
   return out;
 }

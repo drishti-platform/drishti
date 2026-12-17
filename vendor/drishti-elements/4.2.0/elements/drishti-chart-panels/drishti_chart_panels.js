@@ -175,6 +175,11 @@
           limit: num(d.limit) ? { value: d.limit, label: d.limitLabel } : undefined } },
         res: table(['x'].concat(names), x.map((v, i) => [v].concat(src.map((q) => { const y = (q.values || [])[i]; return num(y) ? y : null; })))), evs };
     };
+    function labelFit(steps, size) {
+      const w = (size && size.width) || 800, h = (size && size.height) || 360, band = Math.max(1, (w - 64) / Math.max(1, steps.length));
+      const long = steps.reduce((m, s) => Math.max(m, String(s.text == null ? '' : s.text).length), 0) * 6.4;
+      return band >= long + 6 ? { mode: 'flat', top: 18 } : band >= 14 && long + 10 <= h * 0.4 ? { mode: 'up', top: Math.ceil(long) + 12 } : { mode: 'none', top: 18 };
+    }
     const ADAPT = {
       line: lineOf('line'),
       area: lineOf('area'),
@@ -183,14 +188,18 @@
         return { spec: { type: 'donut', wells: { axis: ['label'], values: ['value'] }, format: { legend: 'none', total: d.total || '', texts: Object.fromEntries(bars.map((b) => [b.label, b.text])) } },
           res: table(['label', 'value'], bars.map((b) => [b.label, Math.abs(b.value)])), evs: bars.map((b) => ({ name: b.label, at: d.bars.indexOf(b) })) };
       },
-      waterfall(d) {
-        const steps = d.steps || [];
-        return { spec: { type: 'waterfall', wells: { axis: ['label'], values: ['value'] }, format: { axisTitles: { x: '', y: d.unit || '' }, steps } },
-          res: table(['label', 'value'], steps.map((x) => [x.label, x.value])), evs: steps.map((x, i) => Object.assign({ name: x.label, at: i, s: 0, i }, ev(x), x.set ? { set: x.set } : {})) };
+      waterfall(d, env) {
+        const src = d.steps || [], t = env.t || {}, fit = labelFit(src, env.size), ends = src.flatMap((x) => (x.total ? [x.value] : [x.from, x.to])), lo = Math.min(...ends), hi = Math.max(...ends), range = {};
+        if (lo > 0 && hi - lo < 0.5 * hi) { range.min = Math.max(0, lo - (hi - lo) * 0.6); } else if (hi < 0 && hi - lo < 0.5 * -lo) { range.max = Math.min(0, hi + (hi - lo) * 0.6); }
+        const steps = src.map((x) => ({ label: x.label, from: x.from, to: x.to, delta: x.value, total: !!x.total, text: x.text, colour: (x.tone && env.toneColour(x.tone)) || (x.tone ? t.link : x.total ? t.muted : x.value < 0 ? t.bad : t.ok) }));
+        return { spec: { type: 'waterfall', wells: { axis: ['label'], values: ['value'] }, format: { axisTitles: { x: '', y: d.unit || '' }, steps, fit: Object.assign({ many: src.length > 6 }, fit), range } },
+          res: table(['label', 'value'], src.map((x) => [x.label, x.value])), evs: src.map((x, i) => Object.assign({ name: x.label, at: i, s: 0, i }, ev(x), x.set ? { set: x.set } : {})) };
       },
       histogram(d) {
-        const bins = d.bins || [];
-        return { spec: { type: 'histogram', wells: { axis: [], values: [] }, format: { axisTitles: { x: d.unit || '', y: '' }, markers: d.markers || [] } },
+        const bins = d.bins || [], n = bins.length;
+        const at = (v) => { const k = Math.max(0, bins.findIndex((b, i) => v < b.to || i === n - 1)), b = bins[k] || {}, w = b.to - b.from; return Math.max(-0.5, Math.min(n - 0.5, k - 0.5 + (w ? (v - b.from) / w : 0.5))); };   // a marker's place on the bins' category axis
+        const markers = n ? (d.markers || []).filter((m) => num(m.value)).map((m) => ({ at: at(m.value), tone: m.tone, text: (m.label ? m.label + ' ' : '') + m.text })) : [];
+        return { spec: { type: 'histogram', wells: { axis: [], values: [] }, format: { axisTitles: { x: d.unit || '', y: '' }, markers: markers.length ? markers : undefined } },
           res: table(['bin', 'count', 'from', 'to'], bins.map((b) => [b.label || String(b.from), b.count, b.from, b.to])), evs: [] };
       },
       scatter(d) {
@@ -210,10 +219,10 @@
       }
     };
     const VIA_REPORT = Object.freeze(Object.keys(ADAPT));
-    function panelVisualOf(kind, data) {
+    function panelVisualOf(kind, data, env) {
       const a = ADAPT[kind];
       if (!a) { throw new Error('no report visual for panel kind ' + kind + ' (' + VIA_REPORT.join(', ') + ')'); }
-      const out = a(data || {});
+      const out = a(data || {}, env || {});
       out.spec = Object.assign({ id: 'panel', title: '' }, out.spec);
       return out;
     }
@@ -223,7 +232,7 @@
       return { size, t: tokens, palette: [t.link, t.accent, t.ok, t.neg, t.warn, t.bad, t.muted, t.ink], numFmt: () => null, label: (f) => f,
         compact: kind === 'line' || kind === 'area' ? panelLineCompact : panelCompact, fmt: (v) => (v === null || v === undefined ? '–' : num(v) ? panelCompact(v) : String(v)), toneColour: (w) => tones[w] || null };
     }
-    return { "VIA_REPORT": VIA_REPORT, "panelVisualOf": panelVisualOf, "panelReportEnv": panelReportEnv };
+    return { "labelFit": labelFit, "VIA_REPORT": VIA_REPORT, "panelVisualOf": panelVisualOf, "panelReportEnv": panelReportEnv };
   })();
   /* ---- src/drishti_chart-panel-draw.js ---- */
   __m["src/drishti_chart-panel-draw.js"] = (function () {
@@ -313,7 +322,7 @@
       async viaReport(E, el, t, kind, data) {
         try {
           if (!this.o.report) { throw new Error('no report part'); }
-          const R = await this.o.report(), v = panelVisualOf(kind, data), built = R.reportOption(v.spec, v.res, panelReportEnv(t, { width: el.clientWidth || 800, height: el.clientHeight || 360 }, kind));
+          const R = await this.o.report(), env = panelReportEnv(t, { width: el.clientWidth || 800, height: el.clientHeight || 360 }, kind), v = panelVisualOf(kind, data, env), built = R.reportOption(v.spec, v.res, env);
           if (!built || !built.option) { this.broken(E, el); return; }
           const c = E.getInstanceByDom(el) || E.init(el, null, { renderer: 'svg' });
           c.setOption(built.option, true);
@@ -429,7 +438,7 @@
   /* ---- src/drishti_index.js ---- */
   __m["src/drishti_index.js"] = (function () {
 
-    return { "PANEL_KINDS": __m["src/drishti_chart-panels.js"].PANEL_KINDS, "elementTooltips": __m["src/drishti_chart-panels.js"].elementTooltips, "escapeTip": __m["src/drishti_chart-panels.js"].escapeTip, "panelCompact": __m["src/drishti_chart-panels.js"].panelCompact, "panelLineCompact": __m["src/drishti_chart-panels.js"].panelLineCompact, "panelTokens": __m["src/drishti_chart-panels.js"].panelTokens, "panelOption": __m["src/drishti_chart-panels.js"].panelOption, "PanelCharts": __m["src/drishti_chart-panel-draw.js"].PanelCharts, "pointOf": __m["src/drishti_chart-panel-draw.js"].pointOf, "VIA_REPORT": __m["src/drishti_chart-panels-visual.js"].VIA_REPORT, "panelVisualOf": __m["src/drishti_chart-panels-visual.js"].panelVisualOf, "panelReportEnv": __m["src/drishti_chart-panels-visual.js"].panelReportEnv };
+    return { "PANEL_KINDS": __m["src/drishti_chart-panels.js"].PANEL_KINDS, "elementTooltips": __m["src/drishti_chart-panels.js"].elementTooltips, "escapeTip": __m["src/drishti_chart-panels.js"].escapeTip, "panelCompact": __m["src/drishti_chart-panels.js"].panelCompact, "panelLineCompact": __m["src/drishti_chart-panels.js"].panelLineCompact, "panelTokens": __m["src/drishti_chart-panels.js"].panelTokens, "panelOption": __m["src/drishti_chart-panels.js"].panelOption, "PanelCharts": __m["src/drishti_chart-panel-draw.js"].PanelCharts, "pointOf": __m["src/drishti_chart-panel-draw.js"].pointOf, "VIA_REPORT": __m["src/drishti_chart-panels-visual.js"].VIA_REPORT, "labelFit": __m["src/drishti_chart-panels-visual.js"].labelFit, "panelVisualOf": __m["src/drishti_chart-panels-visual.js"].panelVisualOf, "panelReportEnv": __m["src/drishti_chart-panels-visual.js"].panelReportEnv };
   })();
   return Object.freeze(Object.assign({ library: "drishti-chart-panels", version: "4.2.0" }, __m["src/drishti_index.js"]));
 });

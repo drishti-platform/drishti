@@ -51,7 +51,7 @@ export const REPORT_NO_DATA = 'No data for this selection. If you expected rows:
 export function reportTable(res) {
   const names = res.columns.map((c) => c.name);
   const masked = new Set((res.meta && res.meta.masked) || []);
-  const reasons = (res.meta && res.meta.maskReasons) || {};            // column name to the reason word the host registered
+  const reasons = (res.meta && res.meta.maskReasons) || {};
   return { names, rows: res.rows, masked, at: (n) => names.indexOf(n), isMasked: (n) => masked.has(n),
     restricted: (n) => maskText(restrictedValue(reasons[n])) };       // "Restricted (<word>)": what a tooltip and the text alternative say
 }
@@ -315,7 +315,7 @@ function category(spec, res, env) {
     if (f.limit && typeof f.limit.value === 'number' && si === 0) {                                           // a limit line (a panel's `limit`), dashed in the loss colour, with its words
       top.markLine = { symbol: 'none', silent: true, lineStyle: { type: 'dashed', color: t.neg }, label: { position: 'insideEndTop', formatter: (f.limit.label || 'limit') + ' ' + env.compact(f.limit.value), color: t.neg, fontSize: 10 }, data: [{ yAxis: f.limit.value }] };
     }
-    if (hl) {                                                                       // the highlighted part over the faded whole
+    if (hl) {
       const hs = hl.series[si] || { values: [] };
       const vals = s.cats.map((c) => { const i = hl.seen.get(String(c)); return i == null || !hs.values ? null : hs.values[i]; });
       series.push(isLine ? { name: '__highlight', type: 'line', data: vals, smooth: !!f.smooth, symbol: 'circle', symbolSize: 6, lineStyle: { color: base, width: 3 }, itemStyle: { color: base },
@@ -326,7 +326,7 @@ function category(spec, res, env) {
   const cat = categoryAxisFormat(Object.assign({ type: 'category', data: s.labels, inverse: horizontal, name: (f.axisTitles && f.axisTitles.x) || '' }, reportAxis(t)), f);
   const val = valueAxisFormat(valueAxis(spec, env, s.series[0].measure), f);
   if (percent) { val.max = 1; val.axisLabel = Object.assign({}, val.axisLabel, { formatter: (v) => Math.round(v * 100) + '%' }); }
-  if (f.limit && typeof f.limit.value === 'number' && !percent) {                                             // the axis reaches the limit with a little room (an area still starts at zero)
+  if (f.limit && typeof f.limit.value === 'number' && !percent) {
     const L = f.limit.value;
     val.max = (v) => { const m = Math.max(v.max, L); return m + Math.abs(m - Math.min(v.min, L)) * 0.05; };
     val.min = (v) => { const m = Math.min(v.min, L); return type === 'area' && m >= 0 ? 0 : m - Math.abs(Math.max(v.max, L) - m) * 0.05; };
@@ -389,7 +389,7 @@ function multiples(spec, res, env) {
     tooltip: Object.assign(tipOf(spec, env), { trigger: 'axis', axisPointer: { type: 'shadow' } }) } });
   if (legendShown) { legendAt(option, f); }
   const first = parts[0];
-  const rawOf = new Map();                                              // the marks are the categories of every small chart
+  const rawOf = new Map();
   parts.forEach((s) => s.labels.forEach((l, j) => { if (!rawOf.has(l)) { rawOf.set(l, s.cats[j]); } }));
   const marks = reportMarks(first.axis, { tb, axis: first.axis, cats: allCats.map((l) => rawOf.get(l)), labels: allCats, series: [] }, env);
   const words = env.label ? env.label(split) : split;
@@ -419,59 +419,33 @@ function pie(spec, res, env) {
   return { option, marks: reportMarks(s.axis, s, env) };
 }
 
-const CHAR_W = 6.4, LINE_H = 12;
-/**
- * Where a waterfall's step labels go: flat above the bars, turned up, or none, from the step count and the chart's size.
- * @param {Array<{text: string}>} steps
- * @param {{width: number, height: number}} [size]
- * @returns {{mode: ('flat'|'up'|'none'), top: number}}
- */
-export function labelFit(steps, size) {
-  const width = (size && size.width) || 800, height = (size && size.height) || 360;
-  const band = Math.max(1, (width - 64) / Math.max(1, steps.length));
-  const longest = steps.reduce((m, s) => Math.max(m, String(s.text == null ? '' : s.text).length), 0) * CHAR_W;
-  if (band >= longest + 6) { return { mode: 'flat', top: 18 }; }
-  if (band >= LINE_H + 2 && longest + 10 <= height * 0.4) { return { mode: 'up', top: Math.ceil(longest) + 12 }; }
-  return { mode: 'none', top: 18 };
-}
-
-/* A waterfall: the steps are the running sum of the figure, closed by a Total; or (format.steps, a panel's) the server's own steps, each with its from, to, words, tone and total flag, whose labels are fitted to env.size. */
+/* A waterfall: the running sum of the figure closed by a Total, or (format.steps and format.fit, a panel's) the server's own steps, each with its words and colour, its labels placed by fit. */
 function waterfall(spec, res, env) {
-  const f = spec.format || {};
-  const t = env.t;
-  const s = reportSeries(spec, res, []);
+  const f = spec.format || {}, t = env.t, s = reportSeries(spec, res, []), fit = f.fit;
   if (!s.cats.length) { return empty(); }
-  const sr = s.series[0], own = f.steps;
-  let steps = [];
-  if (own) { steps = own.map((x) => ({ label: x.label, from: x.from, to: x.to, delta: x.value, total: !!x.total, text: x.text, tone: x.tone })); } else {
-    let run = 0;
+  const sr = s.series[0];
+  let steps = f.steps, run = 0;
+  if (!steps) {
+    steps = [];
     sr.values.forEach((v, i) => { const d = typeof v === 'number' ? v : 0; steps.push({ label: s.labels[i], from: run, to: run + d, delta: d }); run += d; });
     steps.push({ label: 'Total', from: 0, to: run, delta: run, total: true });
   }
-  const fit = own ? labelFit(steps, env.size) : { mode: 'none', top: 12 }, many = own && steps.length > 6, range = {};
-  const ends = [];
-  steps.forEach((x) => { if (x.total) { ends.push(x.to); } else { ends.push(x.from, x.to); } });
-  const lo = Math.min(...(ends.length ? ends : [0])), hi = Math.max(...(ends.length ? ends : [0]));
-  if (own && lo > 0 && hi - lo < 0.5 * hi) { range.min = Math.max(0, lo - (hi - lo) * 0.6); } else if (own && hi < 0 && hi - lo < 0.5 * -lo) { range.max = Math.min(0, hi + (hi - lo) * 0.6); }
-  const colourOf = (x) => (x.tone && env.toneColour && env.toneColour(x.tone)) || (x.total ? (own ? t.muted : t.link) : x.delta >= 0 ? (own ? t.ok || t.pos : t.pos) : (own ? t.bad || t.neg : t.neg));
+  const pick = (x) => x.colour || (x.total ? t.link : x.delta >= 0 ? t.pos : t.neg), mode = fit ? fit.mode : 'none';
   const item = (params, api) => {
-    const i = api.value(0), x = steps[i], a = api.coord([i, api.value(1)]), b = api.coord([i, api.value(2)]);
-    const w = Math.min(own ? 46 : 1e9, api.size([1, 0])[0] * 0.6), top = Math.min(a[1], b[1]);
-    const kids = [{ type: 'rect', shape: { x: a[0] - w / 2, y: top, width: w, height: Math.max(1, Math.abs(a[1] - b[1])) }, style: api.style({ fill: colourOf(x) }) }];
-    if (fit.mode === 'flat') { kids.push({ type: 'text', style: { text: x.text, x: a[0], y: top - 3, textAlign: 'center', textVerticalAlign: 'bottom', fill: t.muted, font: '10px ' + t.mono } }); }
-    else if (fit.mode === 'up') { kids.push({ type: 'text', x: a[0], y: top - 3, rotation: -Math.PI / 2, style: { text: x.text, x: 0, y: 0, textAlign: 'left', textVerticalAlign: 'middle', fill: t.muted, font: '10px ' + t.mono } }); }
+    const i = api.value(0), x = steps[i], a = api.coord([i, api.value(1)]), b = api.coord([i, api.value(2)]), top = Math.min(a[1], b[1]), w = Math.min(fit ? 46 : 1e9, api.size([1, 0])[0] * 0.6), up = mode === 'up';
+    const kids = [{ type: 'rect', shape: { x: a[0] - w / 2, y: top, width: w, height: Math.max(1, Math.abs(a[1] - b[1])) }, style: api.style({ fill: pick(x) }) }];
+    if (mode !== 'none') { kids.push(Object.assign({ type: 'text', style: { text: x.text, x: up ? 0 : a[0], y: up ? 0 : top - 3, textAlign: up ? 'left' : 'center', textVerticalAlign: up ? 'middle' : 'bottom', fill: t.muted, font: '10px ' + t.mono } }, up ? { x: a[0], y: top - 3, rotation: -Math.PI / 2 } : {})); }
     return { type: 'group', children: kids };
   };
-  const axisLabel = own ? { interval: 0, rotate: many ? 30 : 0 } : {};
-  const option = reportBase(spec, env, {
+  const ax = reportAxis(t), option = reportBase(spec, env, {
     legend: false, extra: {
-      xAxis: Object.assign({ type: 'category', data: steps.map((x) => x.label) }, reportAxis(t), { axisLabel: Object.assign({}, reportAxis(t).axisLabel, axisLabel) }),
-      yAxis: Object.assign(valueAxis(spec, env, sr.measure), range),
-      tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => { const x = steps[p.value[0]]; return x.label + '\n' + (x.total ? 'Total ' : 'Change ') + (x.text !== undefined ? x.text : fmtOf(env, s.tb, sr.measure)(x.delta)) + (own && !x.total ? '\nrunning total ' + env.compact(x.to) : ''); } }),
-      series: [Object.assign({ type: 'custom', renderItem: item, data: steps.map((x, i) => [i, x.from, x.to]), encode: { x: 0, y: [1, 2] }, label: { show: !!f.labels, position: 'top' } }, own ? { clip: true } : {})]
+      xAxis: Object.assign({ type: 'category', data: steps.map((x) => x.label) }, ax, { axisLabel: Object.assign({}, ax.axisLabel, fit ? { interval: 0, rotate: fit.many ? 30 : 0 } : {}) }),
+      yAxis: Object.assign(valueAxis(spec, env, sr.measure), f.range),
+      tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => { const x = steps[p.value[0]]; return x.label + '\n' + (x.total ? 'Total ' : 'Change ') + (x.text !== undefined ? x.text : fmtOf(env, s.tb, sr.measure)(x.delta)) + (fit && !x.total ? '\nrunning total ' + env.compact(x.to) : ''); } }),
+      series: [Object.assign({ type: 'custom', renderItem: item, data: steps.map((x, i) => [i, x.from, x.to]), encode: { x: 0, y: [1, 2] }, label: { show: !!f.labels, position: 'top' } }, fit ? { clip: true } : {})]
     }
   });
-  if (own) { option.grid = Object.assign({}, option.grid, { top: fit.top, bottom: many ? 58 : 30 }); }
+  if (fit) { option.grid = Object.assign({}, option.grid, { top: fit.top, bottom: fit.many ? 58 : 30 }); }
   return { option, marks: reportMarks(s.axis, s, env) };
 }
 
@@ -519,7 +493,7 @@ function heatmap(spec, res, env) {
   const xf = spec.wells.axis[0], yf = spec.wells.legend[0], m = spec.wells.values[0];
   const xi = tb.at(xf), yi = tb.at(yf), mi = tb.at(m);
   if (!tb.rows.length) { return empty(); }
-  const xs = [], ys = [], rowOf = (r) => (yi >= 0 ? String(r[yi]) : '');            // without a second field the grid is one row
+  const xs = [], ys = [], rowOf = (r) => (yi >= 0 ? String(r[yi]) : '');
   tb.rows.forEach((r) => { if (xs.indexOf(String(r[xi])) < 0) { xs.push(String(r[xi])); } if (ys.indexOf(rowOf(r)) < 0) { ys.push(rowOf(r)); } });
   const vals = tb.rows.map((r) => [xs.indexOf(String(r[xi])), ys.indexOf(rowOf(r)), r[mi]]);
   const nums = vals.map((v) => v[2]).filter((v) => typeof v === 'number');
@@ -658,7 +632,7 @@ function histogram(spec, res, env) {
   const f = spec.format || {};
   const fi = tb.at('from');
   const bands = tb.rows.map((r) => String(r[bi]));
-  const labels = tb.rows.map((r) => (fi >= 0 && typeof r[fi] === 'number' ? env.compact(r[fi]) : String(r[bi])));          // the axis names where a bar starts; the tip says the whole band
+  const labels = tb.rows.map((r) => (fi >= 0 && typeof r[fi] === 'number' ? env.compact(r[fi]) : String(r[bi])));
   const lab = { color: t.muted, fontFamily: t.mono, fontSize: 10, hideOverlap: true };
   const option = reportBase(spec, env, {
     legend: false, extra: {
@@ -669,11 +643,9 @@ function histogram(spec, res, env) {
       series: [{ type: 'bar', data: tb.rows.map((r) => r[ci]), barCategoryGap: '4%', itemStyle: { color: env.palette[0] }, label: { show: !!f.labels, position: 'top', color: t.ink, fontSize: 10 } }]
     }
   });
-  const ti = tb.at('to'), n = tb.rows.length, ms = (f.markers || []).filter((m) => typeof m.value === 'number');           // a marker: a vertical line at a figure of the bins' own scale (the server's: VaR, a limit)
-  const at = (v) => { const k = Math.max(0, tb.rows.findIndex((r, i) => v < r[ti] || i === n - 1)), a = tb.rows[k][fi], w = tb.rows[k][ti] - a; return Math.max(-0.5, Math.min(n - 0.5, k - 0.5 + (w ? (v - a) / w : 0.5))); };
-  if (ms.length && fi >= 0 && ti >= 0) {
-    option.series[0].markLine = { symbol: 'none', silent: true, data: ms.map((m, i) => { const c = (env.toneColour && env.toneColour(m.tone || 'accent')) || t.link;
-      return { xAxis: at(m.value), lineStyle: { color: c, type: 'dashed', width: 1.5 }, label: { formatter: (m.label ? m.label + ' ' : '') + m.text, color: c, fontSize: 10, position: i % 2 ? 'insideEndBottom' : 'insideEndTop' } }; }) };
+  if (f.markers) {
+    option.series[0].markLine = { symbol: 'none', silent: true, data: f.markers.map((m, i) => { const c = (env.toneColour && env.toneColour(m.tone || 'accent')) || t.link;
+      return { xAxis: m.at, lineStyle: { color: c, type: 'dashed', width: 1.5 }, label: { formatter: m.text, color: c, fontSize: 10, position: i % 2 ? 'insideEndBottom' : 'insideEndTop' } }; }) };
   }
   return { option, marks: noMarks() };
 }

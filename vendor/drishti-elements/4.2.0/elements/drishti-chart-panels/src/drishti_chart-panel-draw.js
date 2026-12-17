@@ -163,7 +163,7 @@ export class PanelCharts {
   async viaReport(E, el, t, kind, data) {
     try {
       if (!this.o.report) { throw new Error('no report part'); }
-      const R = await this.o.report(), v = panelVisualOf(kind, data), built = R.reportOption(v.spec, v.res, panelReportEnv(t, { width: el.clientWidth || 800, height: el.clientHeight || 360 }, kind));
+      const R = await this.o.report(), env = panelReportEnv(t, { width: el.clientWidth || 800, height: el.clientHeight || 360 }, kind), v = panelVisualOf(kind, data, env), built = R.reportOption(v.spec, v.res, env);
       if (!built || !built.option) { this.broken(E, el); return; }
       const c = E.getInstanceByDom(el) || E.init(el, null, { renderer: 'svg' });
       c.setOption(built.option, true);

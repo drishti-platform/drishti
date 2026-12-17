@@ -17,4 +17,4 @@
    compact formats and tooltips, and PanelCharts, which draws and sizes them over ECharts. */
 export { PANEL_KINDS, elementTooltips, escapeTip, panelCompact, panelLineCompact, panelTokens, panelOption } from './drishti_chart-panels.js';
 export { PanelCharts, pointOf } from './drishti_chart-panel-draw.js';
-export { VIA_REPORT, panelVisualOf, panelReportEnv } from './drishti_chart-panels-visual.js';
+export { VIA_REPORT, labelFit, panelVisualOf, panelReportEnv } from './drishti_chart-panels-visual.js';

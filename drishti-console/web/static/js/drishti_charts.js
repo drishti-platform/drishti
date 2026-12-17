@@ -112,13 +112,14 @@
   var E0 = lib();
   var api = {
     tokens: function (root) { return E0 ? E0.panelTokens(root && root.host ? root.host : document.documentElement) : {}; },
+    labelFit: E0 ? E0.labelFit : null,
     compact: E0 ? E0.panelCompact : null
   };
   var reg = (window.Drishti.modules = window.Drishti.modules || {});
-  reg.charts = { init: init, tokens: api.tokens, compact: api.compact };
+  reg.charts = { init: init, tokens: api.tokens, labelFit: api.labelFit, compact: api.compact };
   var me = document.currentScript;
   if (!(me && me.hasAttribute('data-manual'))) {
     var page = init(document);
-    window.Drishti.charts = { draw: page.draw, update: page.update, tokens: api.tokens, compact: api.compact };   // tokens, compact: for the table chart and tests
+    window.Drishti.charts = { draw: page.draw, update: page.update, tokens: api.tokens, labelFit: api.labelFit, compact: api.compact };   // tokens..compact: for the table chart and tests: for the table chart and tests
   }
 })();

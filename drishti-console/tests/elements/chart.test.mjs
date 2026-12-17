@@ -62,7 +62,7 @@ const seriesOf = (o) => JSON.parse(JSON.stringify((o.series || []).map((s) => ({
 /** A panel kind's option: the report part's (reportOption of the panel's visual) for the kinds it draws, PanelCharts' own for candlestick and surface. */
 const optionOf = (kind, data, view) => {
   if (!C.VIA_REPORT.includes(kind)) { return C.panelOption(kind, data, TOK, SIZE, view); }
-  const v = C.panelVisualOf(kind, data), built = R.reportOption(v.spec, v.res, C.panelReportEnv(TOK, SIZE, kind));
+  const env = C.panelReportEnv(TOK, SIZE, kind), v = C.panelVisualOf(kind, data, env), built = R.reportOption(v.spec, v.res, env);
   return built && built.option ? built.option : { series: [] };               // a panel with no data: the report part draws words, PanelCharts says so
 };
 
@@ -80,7 +80,7 @@ test('panel charts: every kind builds its option, with series for the data it is
   assert.throws(() => C.panelOption('sankey', {}, TOK), /no panel chart sankey/);
   assert.throws(() => C.panelOption('graph', {}, TOK), /no panel chart graph/);              // drawn by drishti-graph now
   C.VIA_REPORT.forEach((k) => assert.throws(() => C.panelOption(k, {}, TOK), /no panel chart/, k + ' has no builder of PanelCharts\''));   // drawn by the report part, and by nothing else
-  assert.ok(R.labelFit([{ text: 'x' }], SIZE));
+  assert.ok(C.labelFit([{ text: 'x' }], SIZE));
   assert.equal(C.escapeTip('<b a="1">&'), '&lt;b a=&quot;1&quot;&gt;&amp;');
 });
 

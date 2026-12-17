@@ -65,7 +65,9 @@ export declare class PanelCharts {
 export declare function pointOf(kind: string, d: Record<string, any>, p: Record<string, any>): { ev: string; series: (string | undefined); set: (Record<string, any> | undefined) } | null;
 /** The panel kinds drawn by the report part (the others are PanelCharts' own: candlestick, graph, surface). */
 export declare const VIA_REPORT: any;
+/** Where a waterfall's step labels go: flat above the bars, turned up, or none, from the step count and the chart's size. */
+export declare function labelFit(steps: { text: string }[], size?: { width: number; height: number }): { mode: ('flat' | 'up' | 'none'); top: number };
 /** The visual and the answer of a console panel kind, for the report part's reportOption. */
-export declare function panelVisualOf(kind: string, data: Record<string, any>): { spec: Record<string, any>; res: Record<string, any>; evs: Record<string, any>[] };
+export declare function panelVisualOf(kind: string, data: Record<string, any>, env?: Record<string, any>): { spec: Record<string, any>; res: Record<string, any>; evs: Record<string, any>[] };
 /** The report part's adapter for a console panel: the view's colour tokens, palette and number words (the panel's figures are the server's text or the compact tick). */
 export declare function panelReportEnv(t: Record<string, string>, size?: { width: number; height: number }, kind?: string): Record<string, any>;

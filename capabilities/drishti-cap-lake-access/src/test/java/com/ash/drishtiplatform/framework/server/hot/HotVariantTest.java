@@ -200,6 +200,7 @@ class HotVariantTest {
         Thread.sleep(100);
         int before = s.status(HotFilter.ALL).entries().size();
         assertThat(s.sweep().deleted()).as("no byte cap").isZero();
+        s.heldDates(spec -> List.of(D0.plusDays(30)));                                       // the dates fell out of the window: the floor may take them
         s.freeSpaceProbe(() -> 1.0);                                                         // below the 10 % floor
         HotCleanup.Result r = s.sweep();
         assertThat(r.deleted()).isPositive();

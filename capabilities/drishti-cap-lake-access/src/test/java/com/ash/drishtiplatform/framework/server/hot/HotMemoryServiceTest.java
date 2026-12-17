@@ -207,7 +207,11 @@ class HotMemoryServiceTest {
         assertThat(r.deleted()).isZero();
         assertThat(file).exists();
         assertThat(v.closed).isFalse();
-        assertThat(svc.status(HotFilter.ALL).entries()).as("hidden from status once marked").isEmpty();
+        assertThat(svc.status(HotFilter.ALL).entries()).as("listed as CLOSING (hidden only from new leases)").singleElement()
+                .satisfies(e -> {
+                    assertThat(e.state()).isEqualTo("CLOSING");
+                    assertThat(e.deletePending()).isTrue();
+                });
         l.close();
         assertThat(v.closed).isTrue();
         assertThat(file).doesNotExist();

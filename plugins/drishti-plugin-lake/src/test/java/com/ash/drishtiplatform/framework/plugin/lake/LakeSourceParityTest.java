@@ -84,12 +84,12 @@ class LakeSourceParityTest {
         String id = String.format("POS-%02d", i);
         ObjectNode doc = JSON.createObjectNode().put("POS_ID", id).put("DESK", i % 2 == 0 ? "RATES" : "FX").put("QTY", 100.0 + i).put("NS", i <= 6 ? "NS-A" : "NS-B");
         if (i != 4) {
-            ArrayNode v = doc.putArray("PNL");
+            ArrayNode v = doc.putArray("SCEN");
             for (int j = 0; j < 4; j++) {
                 v.add(Float.parseFloat(vector(i, j)));
             }
         } else {
-            doc.putNull("PNL");
+            doc.putNull("SCEN");
         }
         ObjectNode l = JSON.createObjectNode().put("domain", "desk").put("kind", KIND).put("id", id).put("date", day.toString()).put("doc", doc.toString());
         l.putObject("columns").put("DESK", doc.get("DESK").asText()).put("QTY", doc.get("QTY").asDouble()).put("NS", doc.get("NS").asText());
@@ -104,7 +104,7 @@ class LakeSourceParityTest {
             Files.write(in.resolve(KIND + "." + e.getKey() + ".jsonl"), lines, StandardCharsets.UTF_8);
         }
         Path config = tmp.resolve("load-" + System.nanoTime() + ".yaml");
-        Files.writeString(config, "source:\n  files: '" + in + "/*'\n  format: loader-rows\n  promote: [DESK, QTY, NS]\n  vectors: [PNL]\ntarget:\n  format: " + format
+        Files.writeString(config, "source:\n  files: '" + in + "/*'\n  format: loader-rows\n  promote: [DESK, QTY, NS]\n  vectors: [SCEN]\ntarget:\n  format: " + format
                 + "\n  path: '" + table + "'\n  domain: desk\n  kind: " + KIND + "\n  mode: replace-date\n");
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         int code = com.ash.drishtiplatform.lake.load.LakeLoad.run(DrishtiLake.runtime(), new String[] {"--config", config.toString()},
@@ -149,7 +149,7 @@ class LakeSourceParityTest {
         load(format, table, Map.of(D1, List.of(1, 2, 3, 4)));      // POS-05 leaves the first date
         LakeSourcePlugin p = LakeSourcePlugin.of(format);
         Map<String, String> s = new HashMap<>(Map.of("root", root, "domain", "desk", "source-name", "parity-" + store, "layout.pos.columns", "DESK,QTY,NS",
-                "layout.pos.vectors", "PNL", "refresh-seconds", "3600"));
+                "layout.pos.vectors", "SCEN", "refresh-seconds", "3600"));
         s.put("id-map-disk.dir", tmp.resolve("cache-" + store + "/idmaps").toString());
         s.put("doc-disk-cache.dir", tmp.resolve("cache-" + store + "/docs").toString());
         p.start(DatedSourceContract.context(s));
@@ -204,14 +204,14 @@ class LakeSourceParityTest {
             Map<String, Object> where = new TreeMap<>();
             a.put("documents where " + d, p.documents(KIND, at, List.of(new ScanRequest.Filter("DESK", ScanRequest.Op.EQ, List.of("RATES"))), x -> where.put(x.ref().id(), "seen")) ? where : "refused");
             a.put("columns " + d, rows(p.columns(KIND, paths, at), paths));
-            a.put("reverse NS-A " + d, json(p.reverse(EntityRef.of("netting-set", "NS-A"), KIND, at).stream().map(EntityRef::id).sorted().toList()));
+            a.put("reverse NS-A " + d, json(p.reverse(EntityRef.of("group", "NS-A"), KIND, at).stream().map(EntityRef::id).sorted().toList()));
             a.put("search 'POS-0' " + d, json(p.search(KIND, "POS-0", 50, at).stream().map(h -> h.ref().id()).sorted().toList()));
             a.put("rowEstimate " + d, p.rowEstimate(KIND, d).map(r -> r.rows()).map(Object.class::cast).orElse("absent"));
             a.put("dataVersion present " + d, p.dataVersion(KIND, d).isPresent());
             Map<String, Object> vec = new TreeMap<>();
-            a.put("vectors " + d, p.vectors(KIND, "PNL", List.of("DESK"), at, (id, v, n, t) -> vec.put(id, (n < 0 ? "no vector" : java.util.Arrays.toString(java.util.Arrays.copyOf(v, n))) + (t == null ? "" : java.util.Arrays.toString(t)))) ? vec : "refused");
+            a.put("vectors " + d, p.vectors(KIND, "SCEN", List.of("DESK"), at, (id, v, n, t) -> vec.put(id, (n < 0 ? "no vector" : java.util.Arrays.toString(java.util.Arrays.copyOf(v, n))) + (t == null ? "" : java.util.Arrays.toString(t)))) ? vec : "refused");
             Map<String, Object> ranged = new TreeMap<>();
-            a.put("vectors range " + d, p.vectors(KIND, "PNL", List.of("DESK"), at, new KeyRange(List.of("DESK"), List.of("FX"), List.of("RATES")), (id, v, n, t) -> ranged.put(id, n)) ? ranged : "refused");
+            a.put("vectors range " + d, p.vectors(KIND, "SCEN", List.of("DESK"), at, new KeyRange(List.of("DESK"), List.of("FX"), List.of("RATES")), (id, v, n, t) -> ranged.put(id, n)) ? ranged : "refused");
         }
         a.put("days POS-01", json(p.days(EntityRef.of(KIND, "POS-01"), D1, D3).map(Object::toString).orElse("absent")));
         a.put("days POS-05", json(p.days(EntityRef.of(KIND, "POS-05"), D1, D3).map(Object::toString).orElse("absent")));

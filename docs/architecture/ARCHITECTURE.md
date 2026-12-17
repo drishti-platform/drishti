@@ -601,6 +601,28 @@ the heap and 0.04 ms from a segment file read with positional reads (548 KB on d
   closes each upstream server stream within seconds of the browser going away. Details in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md#1-live-updates).
 - **Latency.** The top bar's `Live, p99 N ms` is a rolling (30 s) HdrHistogram of source tick → frame built,
   published at `GET /api/v1/health/live` and as the Prometheus gauge `drishti_live_latency_p99_milliseconds`.
+- **Live data: three rate layers.** Three different jobs limit the rate of live data, and each has exactly one mechanism (never two for one job).
+  1. *Server push* (bytes on the wire): per subscription, the newest per identity. A view stream is one frame per `drishti.live.frame` (50 ms,
+     latest wins in a per-client mailbox); a standing query has its throttle per group; a live table (`/api/v1/rdp/changes`) is conflated by
+     `everyMs` (the newest row per key each interval; the console asks for `rupaka.live.min_interval_ms`). Each live-table reader is written from
+     its own bounded queue (`drishti.live.changes-queue`, 10,000 frames): a reader that stops reading holds up only itself, and one that falls
+     that far behind is sent one `gap` and the stream ends, so it reads the table again (row changes are never dropped one by one).
+  2. *Client re-ask rounds* (server round trips): Rūpaka's `B.live.coalesce`, the re-ask round limiter: never two rounds in flight, at most one
+     per `rupaka.live.min_interval_ms`. It draws nothing. (The live-grid adapter's `askEvery` for aggregates is the same job; folding the two is a
+     follow-up for the next Elements minor release.)
+  3. *Client draws* (paint cost): `Drishti.pace` of the Elements kernel only: at most one draw per `minMs`, always the newest value, a hidden
+     page draws once when shown. Reached by `consume.follow` (reports, wall tiles), the live Sutra page (`drishti_live.js`), live grids
+     (`drishti_live-feed.js`, the adapter's paint hook) and a painted view's patches (the paint option `liveMinMs`, which the client renderer
+     takes too). Unset `liveMinMs`: a paint in the next animation frame, as before.
+
+  The one interval is `rupaka.live.min_interval_ms` (console, 100 to 5000, default 250), read in one place (`core/live_rate.py`); renaming it to a
+  platform-level key goes to the breaking release. Capacity: `drishti.live.max-streams` (server-wide) and `drishti.live.max-streams-per-user`
+  (64, `429 DRS-9051`, in words) count view, monitor and live-table streams; each follows CLI > environment (`DRISHTI_LIVE_MAX_STREAMS_PER_USER`)
+  > `application.yaml` > default (docs/admin/CONFIGURATION.md).
+
+  *Wiring a blotter to Kafka: what is already guaranteed.* A blotter follows a Kafka topic through the same live-table path, so a feed at Kafka rate
+  already costs a browser at most four grid writes and four pushed frames a second per table, newest row per key; a slow browser never delays
+  another; a user cannot hold more than the per-user cap. With no broker the connector says live updates are paused (not down) and logs no error, and a blotter's snapshot read is handed on at once (the connector answers `false` while the broker is waiting or lost) so the lake's snapshot is served in well under two seconds, with live marked paused; the live deltas start when the supervisor reconnects. Nothing needs Kafka to start.
 - **Alerts and monitors.** The alert engine (`drishti-server`, `AlertEngine`) subscribes to the topics of every
   entity an enabled rule watches, evaluates each rule's Rachana-EL condition on every frame and fires on the
   false → true edge. A monitor stream holds one `ViewStream` per row and multiplexes their strip patches as `row`

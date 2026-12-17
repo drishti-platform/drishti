@@ -83,7 +83,7 @@ class KafkaBrokerAbsentTest {
     }
 
     @Test
-    void theTradeBlotterSaysLiveIsOffWithNoBrokerAndItsSnapshotReadEndsInBoundedTime() throws Exception {
+    void theTradeBlotterSaysLiveIsOffWithNoBrokerAndHandsItsSnapshotToTheLakeAtOnce() throws Exception {
         ListAppender<ILoggingEvent> log = new ListAppender<>();
         log.start();
         Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
@@ -101,19 +101,12 @@ class KafkaBrokerAbsentTest {
             assertThat(com.ash.drishtiplatform.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: live updates paused").doesNotStartWith("DOWN");
             java.util.List<com.ash.drishtiplatform.api.EntityDocument> rows = new java.util.ArrayList<>();
             long t0 = System.nanoTime();
-            Throwable said = null;
-            try {
-                p.documents("trade", com.ash.drishtiplatform.api.AsOf.LATEST, rows::add);
-            } catch (Exception e) {
-                said = e;
-            }
+            boolean listed = p.documents("trade", com.ash.drishtiplatform.api.AsOf.LATEST, rows::add);
             long ms = (System.nanoTime() - t0) / 1_000_000;
-            // what is guaranteed today (the topic is the snapshot, so with no broker there is nothing to serve from it): the read ends in bounded time
-            // (the client's metadata timeout, 10 s here), says it did not complete, and hands over no rows; the blotter reports it as the source's failure.
-            // Failing faster and in Drishti's own words is the blotter-on-Kafka item.
-            assertThat(said).as("a snapshot read with no broker ends with a failure, never rows made up").isNotNull();
+            // with no broker the connector hands the read on at once (false: the router serves the lake's snapshot); live waits, as health says
+            assertThat(listed).as("not listable now: the lake answers").isFalse();
             assertThat(rows).isEmpty();
-            assertThat(ms).as("it ends, it does not hang").isLessThan(30_000);
+            assertThat(ms).as("no 10 s metadata timeout").isLessThan(2_000);
         } finally {
             p.close();
             root.detachAppender(log);

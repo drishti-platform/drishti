@@ -47,6 +47,8 @@
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>   <!-- ReferenceScanner -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
+    <!-- the kernel's per-request row mask (RowPredicate), which LakeIsolationGuardTest applies over the plugin's shared answers -->
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId><scope>test</scope></dependency>
     <!-- the loader writes the tests' tables; the product's test roots and the TLS and proxy fixtures -->
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-load</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-files</artifactId><scope>test</scope></dependency>

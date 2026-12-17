@@ -148,7 +148,7 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
     designed(page)
     matrix = page.locator('[data-visual="matrix-1"]')
     expect(matrix.locator("tr.dv-group")).to_have_count(3)                    # a subtotal line per desk
-    assert matrix.locator("td[data-cf-bg]").count() > 0 and matrix.locator("[data-cf-icon]").count() > 0
+    assert matrix.locator(".dv-cell-heat").count() > 0 and matrix.locator(".dv-ic").count() > 0
 
     # 2. the MTM chart in small multiples by currency, formatted, with a tooltip page, and leaving the matrix alone
     add(page, "column")
@@ -217,15 +217,15 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     settled(page)
     rows = day_trades()
     assert page.locator("[data-report]").get_attribute("data-theme-name") == "corporate"
-    # the matrix: three desks, opening at the first level; Expand all opens the portfolios, Collapse all closes them; coloured and with icons
+    # the matrix: three desks, opened one level; Close all closes the portfolios, Open all opens them; coloured and with icons
     matrix = page.locator('[data-visual="matrix-1"]')
     expect(matrix.locator("tr.dv-group")).to_have_count(3)
-    expect(matrix.locator("tr[data-row]")).to_have_count(0)
-    matrix.locator("[data-expand-all]").click()
-    expect(matrix.locator("tr[data-row]")).to_have_count(len({(t["desk"], t["book"]) for t in rows}))
-    matrix.locator("[data-collapse-all]").click()
-    expect(matrix.locator("tr[data-row]")).to_have_count(0)
-    assert matrix.locator("td[data-cf-bg]").count() > 0 and matrix.locator("[data-cf-icon]").count() > 0
+    expect(matrix.locator("tbody tr:not(.dv-group)")).to_have_count(len({(t["desk"], t["book"]) for t in rows}))          # the Sutra pivot opens at least one level (Rachana: expand 1 or more), so the portfolios show; Close all shuts them
+    matrix.get_by_role("button", name="Open all").click()
+    expect(matrix.locator("tbody tr:not(.dv-group)")).to_have_count(len({(t["desk"], t["book"]) for t in rows}))
+    assert matrix.locator(".dv-cell-heat").count() > 0 and matrix.locator(".dv-ic").count() > 0          # coloured and with icons, while the portfolios show
+    matrix.get_by_role("button", name="Close all").click()
+    expect(matrix.locator("tbody tr:not(.dv-group)")).to_have_count(0)
     # the small multiples: one small chart per currency
     expect(page.locator('[data-visual="column-1"] :is(.bi-chart, .dv-report-chart, .dv-chart)[data-multiples="3"]')).to_have_count(1)
     assert card_value(page, "card-1") == len(rows)

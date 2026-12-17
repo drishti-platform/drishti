@@ -297,12 +297,13 @@ def test_designer_drag_a_field_makes_the_best_visual_and_another_field_improves_
     expect(page.locator("[data-canvas-empty]")).to_be_visible()
     page.drag_and_drop('[data-field="MTM"]', "[data-canvas-grid]", target_position={"x": 80, "y": 40})
     page.wait_for_selector('.bi-dvis[data-type="card"]')
-    page.wait_for_selector('.bi-dvis .bi-card-value')
+    page.wait_for_selector('.bi-dvis .dv-metric-value')
     assert card_value(page, "card-1") == sum(t["mtm"] for t in day_trades())                              # real data while designing
     expect(page.locator("[data-canvas-empty]")).to_be_hidden()
     page.drag_and_drop('[data-field="trade.DESK"]', ".bi-dvis")                                           # a category with the measure: a bar
     page.wait_for_selector('.bi-dvis[data-type="bar"]')
     settled_design(page)
+    page.wait_for_function("() => { const el = document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)'); return !!el && !!window.echarts && !!echarts.getInstanceByDom(el); }", timeout=30000)          # the Sutra painter draws its chart after the frame settles
     bar = page.evaluate("(() => { const c = echarts.getInstanceByDom(document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)')); return c.getOption().yAxis[0].data; })()")
     assert sorted(bar) == ["DESK-EQD", "DESK-FI", "DESK-FX"]
     assert re.search(r"\d+ ms|from the cache", page.locator(".bi-dvis .bi-vis-foot").inner_text())         # the query time is shown on the visual
@@ -337,6 +338,7 @@ def test_designer_change_a_well_set_a_filter_check_save_and_reload(stack, browse
     settled_design(page)
     assert model(page)["pages"][0]["filters"] == [{"field": "trade.CURRENCY", "op": "in", "values": ["USD"]}]
     usd = [t for t in day_trades() if t["currency"] == "USD"]
+    page.wait_for_function("() => { const el = document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)'); return !!el && !!window.echarts && !!echarts.getInstanceByDom(el); }", timeout=30000)          # the Sutra painter draws its chart after the frame settles
     bar = page.evaluate("(() => { const c = echarts.getInstanceByDom(document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)')); return [c.getOption().yAxis[0].data, c.getOption().series[0].data.map(d => d.value)]; })()")
     assert dict(zip(*bar)) == by("desk", "notional", usd)                                                  # the filter reached the data
     page.click("[data-check]")
@@ -584,6 +586,7 @@ def test_designer_filters_advanced_and_top_n_the_suggestions_and_conditional_col
     settled_design(page)
     assert model(page)["pages"][0]["visuals"][0]["filters"] == [{"field": "trade.NOTIONAL", "op": "ge", "values": [3000000]}]
     big = [t for t in day_trades() if t["notional"] >= 3000000]
+    page.wait_for_function("() => { const el = document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)'); return !!el && !!window.echarts && !!echarts.getInstanceByDom(el); }", timeout=30000)          # the Sutra painter draws its chart after the frame settles
     got = page.evaluate("(() => { const o = echarts.getInstanceByDom(document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)')).getOption(); return [o.yAxis[0].data, o.series[0].data.map(d => d.value)]; })()")
     assert dict(zip(*got)) == by("desk", "mtm", big)
     # top 2 desks by notional, on the report: the pick-from-the-data list is there too
@@ -597,6 +600,7 @@ def test_designer_filters_advanced_and_top_n_the_suggestions_and_conditional_col
     page.click('[data-filter-editor] button[type=submit]')
     settled_design(page)
     assert model(page)["filters"] == [{"field": "trade.DESK", "op": "top", "n": 2, "by": "Notional", "dir": "desc"}]
+    page.wait_for_function("() => { const el = document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)'); return !!el && !!window.echarts && !!echarts.getInstanceByDom(el); }", timeout=30000)          # the Sutra painter draws its chart after the frame settles
     got = page.evaluate("(() => { const o = echarts.getInstanceByDom(document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)')).getOption(); return o.yAxis[0].data; })()")
     top2 = sorted(by("desk", "notional").items(), key=lambda kv: -kv[1])[:2]
     assert sorted(got) == sorted(k for k, _ in top2) or sorted(got) == sorted({t["desk"] for t in big} & {k for k, _ in top2})

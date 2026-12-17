@@ -371,6 +371,19 @@ export class ViewHandle {
     if (vm.historical === true && !this.past.on) { this.past.set(true, { value: vm.asOf, actionsDisabled: true }); } else { this.past.apply(); }
   }
 
+  /** @private the datasets of a view with new rows and nothing else new: each with its rows now; null when more changed (the view is built again) */
+  freshRows(old, vm) {
+    const a = old.datasets || {}, b = vm.datasets || {}, out = [];
+    for (const n of Object.keys(b)) {
+      const ds = this.datasets && this.datasets.get(n), x = a[n], y = b[n];
+      if (JSON.stringify(x) === JSON.stringify(y)) { continue; }
+      if (!ds || !x || !ds.held || !y.values || JSON.stringify(x.fields) !== JSON.stringify(y.fields)) { return null; }
+      const f = ds.fields.map((q) => q.name);
+      out.push({ ds, def: y, rows: y.values.map((v) => { const r = {}; f.forEach((q, i) => { r[q] = v[i]; }); return r; }) });
+    }
+    return out;
+  }
+
   /**
    * @private A new ViewModel of the shape already painted (the same panels of the same kinds in the same order, and everything else the same but the
    * panels' content, the strip, the provenance and the state) is drawn into the frames in place: the chart, the table and the controls the reader holds
@@ -384,8 +397,10 @@ export class ViewHandle {
     const ids = (v) => (Array.isArray(v.panels) ? v.panels.map((p) => String(p && p.id) + ':' + String(p && p.kind)).join('\u0001') : '');
     const shape = (v) => JSON.stringify(Object.assign({}, v, { panels: null, strip: null, provenance: null, state: null, datasets: null }));          // the datasets are the panels' content (rows), not its shape
     if (ids(old) !== ids(vm) || shape(old) !== shape(vm)) { return false; }
+    const fresh = this.freshRows(old, vm);          // new rows: each dataset takes them as a reset, the panels that follow it draw them in place
+    if (!fresh) { return false; }
     this.vm = vm;
-    if (JSON.stringify(old.datasets) !== JSON.stringify(vm.datasets)) { this.datasets = datasetsOf(vm, this.dataEnv); }          // new rows for the same panels: the datasets they read are read again
+    fresh.forEach((f) => { f.ds.def = f.def; f.ds.apply({ reset: f.rows }); });
     this.state.load(vm.state);
     if (vm.maskReasons && typeof vm.maskReasons === 'object' && !Array.isArray(vm.maskReasons)) { registerMaskReasons(vm.maskReasons); }
     (Array.isArray(vm.strip) ? vm.strip : []).forEach((c, i) => this.screen.setCell(i, c));

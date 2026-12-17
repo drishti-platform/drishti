@@ -1039,6 +1039,7 @@
       draw(panel) {
         const ctx = this.ctx, doc = ctx.doc, el = this.element, state = stateOf(panel);
         const same = this.panel && this.panel.kind === panel.kind && el.getAttribute('data-state') === 'ready' && state === 'ready';
+        const follows = same && this.instance && this.instance.component && JSON.stringify(this.panel.data) === JSON.stringify(panel.data);          // a data panel reading its dataset as it did: new rows reach it through the dataset
         this.panel = panel;
         this.tag();
         this.past = !!(ctx.readOnly && ctx.readOnly());
@@ -1067,6 +1068,7 @@
         if (same && this.instance && typeof this.instance.update === 'function') {
           try { this.instance.update(panel); return; } catch (e) { this.failed(e); return; }
         }
+        if (follows) { return; }
         this.clearBody();
         const m = ctx.messages;
         if (state === 'error') {
@@ -2610,14 +2612,27 @@
         this.markPicked();
         if (vm.historical === true && !this.past.on) { this.past.set(true, { value: vm.asOf, actionsDisabled: true }); } else { this.past.apply(); }
       }
+      freshRows(old, vm) {
+        const a = old.datasets || {}, b = vm.datasets || {}, out = [];
+        for (const n of Object.keys(b)) {
+          const ds = this.datasets && this.datasets.get(n), x = a[n], y = b[n];
+          if (JSON.stringify(x) === JSON.stringify(y)) { continue; }
+          if (!ds || !x || !ds.held || !y.values || JSON.stringify(x.fields) !== JSON.stringify(y.fields)) { return null; }
+          const f = ds.fields.map((q) => q.name);
+          out.push({ ds, def: y, rows: y.values.map((v) => { const r = {}; f.forEach((q, i) => { r[q] = v[i]; }); return r; }) });
+        }
+        return out;
+      }
       repaint(vm) {
         const old = this.vm;
         if (!old || !this.layout || !this.screen || this.disposed || old.pageState || vm.pageState) { return false; }
         const ids = (v) => (Array.isArray(v.panels) ? v.panels.map((p) => String(p && p.id) + ':' + String(p && p.kind)).join('\u0001') : '');
         const shape = (v) => JSON.stringify(Object.assign({}, v, { panels: null, strip: null, provenance: null, state: null, datasets: null }));          // the datasets are the panels' content (rows), not its shape
         if (ids(old) !== ids(vm) || shape(old) !== shape(vm)) { return false; }
+        const fresh = this.freshRows(old, vm);          // new rows: each dataset takes them as a reset, the panels that follow it draw them in place
+        if (!fresh) { return false; }
         this.vm = vm;
-        if (JSON.stringify(old.datasets) !== JSON.stringify(vm.datasets)) { this.datasets = datasetsOf(vm, this.dataEnv); }          // new rows for the same panels: the datasets they read are read again
+        fresh.forEach((f) => { f.ds.def = f.def; f.ds.apply({ reset: f.rows }); });
         this.state.load(vm.state);
         if (vm.maskReasons && typeof vm.maskReasons === 'object' && !Array.isArray(vm.maskReasons)) { registerMaskReasons(vm.maskReasons); }
         (Array.isArray(vm.strip) ? vm.strip : []).forEach((c, i) => this.screen.setCell(i, c));

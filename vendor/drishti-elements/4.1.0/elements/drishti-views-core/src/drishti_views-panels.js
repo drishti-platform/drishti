@@ -134,6 +134,7 @@ export class PanelFrame {
   draw(panel) {
     const ctx = this.ctx, doc = ctx.doc, el = this.element, state = stateOf(panel);
     const same = this.panel && this.panel.kind === panel.kind && el.getAttribute('data-state') === 'ready' && state === 'ready';
+    const follows = same && this.instance && this.instance.component && JSON.stringify(this.panel.data) === JSON.stringify(panel.data);          // a data panel reading its dataset as it did: new rows reach it through the dataset
     this.panel = panel;
     this.tag();
     this.past = !!(ctx.readOnly && ctx.readOnly());
@@ -162,6 +163,7 @@ export class PanelFrame {
     if (same && this.instance && typeof this.instance.update === 'function') {
       try { this.instance.update(panel); return; } catch (e) { this.failed(e); return; }
     }
+    if (follows) { return; }
     this.clearBody();
     const m = ctx.messages;
     if (state === 'error') {

@@ -18,6 +18,7 @@
 ## Unreleased (i12)
 
 - **The live redraw rule: at most 4 redraws a second, always the newest answer.** `consume.follow` hands each pushed answer to the Elements kernel's `Drishti.pace`: one pending answer per followed visual, at most one draw per `rupaka.live.min_interval_ms` (default 250 ms), the last answer always drawn, a hidden tab draws the newest on return. A report page and a wall tile no longer repaint on every pushed answer (15.75 rounds a second were seen against the contract of 4). Elements re-vendored.
+- **The live redraw rule on a live Sutra page.** `drishti_live.js` (a live view's strip and panel patches) holds them, the newest per target, and draws through the same `Drishti.pace` at most once per `data-live-min` (the view's `rupaka.live.min_interval_ms`); the deleted, restored and provenance patches are never held. A page without the kernel draws as before. New test `test_live_pace.py`.
 
 - **The report page has one painter (A3b D1).** The setting `drishti.rupaka.report.painter` is gone (the report page, the Studio and the standalone host draw with the Elements views painter); `drishti.bi.report.painter` is refused with a `none` row. Sites that set the Rupaka key simply have an unused setting.
 

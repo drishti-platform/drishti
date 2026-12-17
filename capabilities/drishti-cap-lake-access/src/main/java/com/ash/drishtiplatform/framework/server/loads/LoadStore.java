@@ -183,6 +183,12 @@ public final class LoadStore {
      */
     public Begun begin(String pack, String kind, LocalDate date, String status, Long rows, Long rejected, String source, String batch,
             String note, Instant now, String by) {
+        return begin(pack, kind, date, status, rows, rejected, source, batch, note, now, by, null);
+    }
+
+    /** {@link #begin} with the day stamp of the date after the commit (null: none carried). */
+    public Begun begin(String pack, String kind, LocalDate date, String status, Long rows, Long rejected, String source, String batch,
+            String note, Instant now, String by, String dayStamp) {
         String suffix = content == null ? "" : "-" + Long.toString(java.util.concurrent.ThreadLocalRandom.current().nextLong(1L << 40), 36);
         return change(pack, d -> {
             String key = LoadRecord.key(pack, kind, date, batch);
@@ -197,7 +203,7 @@ public final class LoadStore {
                     && r.businessDate().equals(date) && LoadRecord.READY.equals(r.status()));
             String id = Long.toString(now.toEpochMilli(), 36) + "-" + Long.toString(++sequence, 36) + suffix;
             LoadRecord r = new LoadRecord(id, pack, kind, date, status, rows, rejected, source, batch, note, now, by, same.size() + 1, reload, null,
-                    null, 0, 0, List.of(), 0, false);
+                    null, 0, 0, List.of(), 0, false, dayStamp);
             d.loads().add(r);
             while (d.loads().size() > keep) {
                 d.loads().remove(0);

@@ -40,11 +40,11 @@ final class LakeDirectFiles {
         if ("effective".equals(plugin.modes.get(kind)) || !plugin.tables.containsKey(kind)) {
             return Optional.empty();
         }
-        Optional<TableSnapshot> l = plugin.readableLayout(kind, asOf.knownAt());
+        Optional<TableSnapshot> l = plugin.lakeTables.readableLayout(kind, asOf.knownAt());
         if (l.isEmpty() || l.get().deletes()) {
             return Optional.empty();
         }
-        List<LocalDate> dates = plugin.candidates(kind, l.get(), asOf.businessDate());
+        List<LocalDate> dates = plugin.lakeTables.candidates(kind, l.get(), asOf.businessDate());
         if (dates.isEmpty()) {
             return Optional.empty();
         }
@@ -75,6 +75,6 @@ final class LakeDirectFiles {
         } catch (RuntimeException e) {
             rows = -1;
         }
-        return Optional.of(new LakeFiles(plugin.lakeFilesFormat(), files, plugin.promotedColumns(kind, l.get()), l.get().idColumn(), d, bytes, rows));
+        return Optional.of(new LakeFiles(plugin.lakeFilesFormat(), files, plugin.lakeTables.promotedColumns(kind, l.get()), l.get().idColumn(), d, bytes, rows));
     }
 }

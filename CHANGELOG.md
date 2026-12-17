@@ -18,6 +18,7 @@
 ## Unreleased (i12)
 
 - **One source plugin for the lake stores (S2).** `drishti-plugin-delta` is now `drishti-plugin-lake` (`LakeSourcePlugin`, `LakeSharedCaches`, `LakeDirectFiles`; package `framework.plugin.lake`); the store is the `format` setting. The PostgreSQL and Aerospike plugin classes are gone: `plugin: delta`, `postgres` and `aerospike` are aliases of `plugin: lake` (`PluginAliases`), listed in Admin as before; PostgreSQL's aggregate pushdown is a capability of the store's snapshot.
+- **The one source plugin is split into parts (S3, no behaviour change).** `LakeSourcePlugin` (settings, start, close, delegation of every `SourcePlugin` method) now hands its work to package-private parts in `framework.plugin.lake`: `LakeTables` (tables, snapshots, the version watcher, dates, identity), `LakeCaches` (the shared caches, cache report, purge), `LakeIdMaps` (id maps and their disk folder sweeps), `LakeDocs` (fetch, days, documents, warm-up), `LakeSearch` (reverse, search, type-ahead), `LakeBulk` (scan, columns, vectors, lake files, row estimate), `LakeStatus` (health) and `LakeSqlTarget`. Statements, order and log words are unchanged; no test changed; every part is under 600 lines.
 
 ## 2.9.11.i11.2 (2026-12-16; tag `v2.9.11.i_11.2`)
 

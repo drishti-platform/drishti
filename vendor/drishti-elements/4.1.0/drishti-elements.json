@@ -1412,14 +1412,14 @@
         ]
       },
       "bundle": "elements/drishti-chart-map/drishti_chart_map.js",
-      "bundleBytes": 8442,
-      "bundleIntegrity": "sha384-CkkJ3YKFJxEIrPpdL/hJSIM2on+BAz2hOjaavUWBTa1BkHM5+noHQb8bX1Jpxs/g",
+      "bundleBytes": 8686,
+      "bundleIntegrity": "sha384-Tcbxq1poW4LWevIBYcYGbG/gpbp8vwhPjVEs3taeglwf+GktVx51cWypluaMkh9T",
       "entry": "elements/drishti-chart-map/src/drishti_index.js",
       "types": "elements/drishti-chart-map/drishti-chart-map.d.ts",
       "css": [],
       "files": 4,
-      "bytes": 17813,
-      "digest": "sha384-ndK6za+XaI+a4SYgjQpcKzNa7BpWG8h6xVzmxf7XmGuGi30wUw/Qf5y6diIE4r5M"
+      "bytes": 18293,
+      "digest": "sha384-1QIehuL5lnAGCc1ladKomZXJS+nlhRWueGd3ufRtheI4+kWjLjHN7S6JgnSJ+8a5"
     },
     "drishti-graph-table": {
       "title": "The graph's tables, each a drishti-grid: the selection under the canvas, the Nodes, Edges and Path tabs of the table mode, and the adjacency table (the text alternative)",
@@ -1525,14 +1525,14 @@
         ]
       },
       "bundle": "elements/drishti-chart-map-zoom/drishti_chart_map_zoom.js",
-      "bundleBytes": 4070,
-      "bundleIntegrity": "sha384-VCxFFaNZd8ONXvh4Sw8v72d4OI50dk28KVosR6DzYvJDyH1azx3AK7HczCXQOkt+",
+      "bundleBytes": 4259,
+      "bundleIntegrity": "sha384-s6J/bE5AQ1iO02vF2r+Pq6fDBLX0e8V61d9CFpMOdjLQkrfVhAF0Ki1LaObxcvJX",
       "entry": "elements/drishti-chart-map-zoom/src/drishti_index.js",
       "types": "elements/drishti-chart-map-zoom/drishti-chart-map-zoom.d.ts",
       "css": [],
       "files": 4,
-      "bytes": 9390,
-      "digest": "sha384-cm9wEwcpU2jo14CdDVYmtbEGG3FT9Ug2zwLXlShiq5D1UOLTwdDgMAA+sgjCU1Ea"
+      "bytes": 9958,
+      "digest": "sha384-B7ngnGLhgHxNzY1n4Ys088pdB9vpZWFo19PvfpcRtkk+IQUXhFWgcxPD2vp2wMKJ"
     },
     "drishti-events-core": {
       "title": "Events in the page and across tabs: topics with wildcards, publish and subscribe, request and reply, streams as async iterators, typed topics and checked kinds, routes between the page and its tabs, the frame protocol, flow control into a grid, metrics, the trace and one clock for every timer",
@@ -1783,8 +1783,8 @@
       ],
       "provides": {},
       "bundle": "elements/drishti-views-core/drishti_views_core.js",
-      "bundleBytes": 212740,
-      "bundleIntegrity": "sha384-psQQixJzUyiE4lItTgDhdJVU9HvpPx7yK+w9HBz21aQAMQ6s9OWcv/Vx0cNl1UFt",
+      "bundleBytes": 213031,
+      "bundleIntegrity": "sha384-OvwqjwdjjSynq0v6WVRs0QisPCx6TnzpAaBippROq5iiQ8B2tca7sRlxHEogr6ay",
       "entry": "elements/drishti-views-core/src/drishti_index.js",
       "types": "elements/drishti-views-core/drishti-views-core.d.ts",
       "css": [
@@ -1792,8 +1792,8 @@
         "elements/drishti-views-core/drishti_views-stream.css"
       ],
       "files": 25,
-      "bytes": 561001,
-      "digest": "sha384-i+2x2NCXEQHy3snmYY/7y3Jt4znm8MmVegH5H+eD9a8VWOjLvnSc8wq/Wg5800r9"
+      "bytes": 561579,
+      "digest": "sha384-GnDTIS0YyQLcaVYHA8WnEiGvmtQQsXnQayGXbsJ4qCW3dmJ7xnohfa7SoPj2VPZl"
     },
     "drishti-views-kinds": {
       "title": "The standard kinds of contract 1 beyond words: tables, ladders and pivots, tabs, the page kinds, charts and maps (the chart engine loaded only when a view has a chart) and the kinds that read a dataset or a flow",
@@ -2439,12 +2439,12 @@
       "integrity": "sha384-gO/nCrBmjLYtTjmGkX4+OBcpk3EkZMvSbApVEDwdPK7b/kE6QU1sUluZh/Hn15mu"
     },
     "elements/drishti-chart-map-zoom/drishti_chart_map_zoom.js": {
-      "bytes": 4070,
-      "integrity": "sha384-VCxFFaNZd8ONXvh4Sw8v72d4OI50dk28KVosR6DzYvJDyH1azx3AK7HczCXQOkt+"
+      "bytes": 4259,
+      "integrity": "sha384-s6J/bE5AQ1iO02vF2r+Pq6fDBLX0e8V61d9CFpMOdjLQkrfVhAF0Ki1LaObxcvJX"
     },
     "elements/drishti-chart-map-zoom/src/drishti_chart-map-zoom.js": {
-      "bytes": 3192,
-      "integrity": "sha384-M3yAOGXqAsmarVNRwaqeQ/oeCOF6z5nEHzP/q1DtM3ja3lG4e0Z1mBlTDb5ZZi9c"
+      "bytes": 3571,
+      "integrity": "sha384-df3kTNkx2RtTQPGdNOtsMvYkuzGm9cG0RoS/313GTRQKwop7pifEihx456QL9wrb"
     },
     "elements/drishti-chart-map-zoom/src/drishti_index.js": {
       "bytes": 696,
@@ -2455,12 +2455,12 @@
       "integrity": "sha384-eQFBqpK3kngJRsIzY2hNh7yjzsAF1PGj5gZKDIzwvke06OYRgC1sd6Jm3XLrST91"
     },
     "elements/drishti-chart-map/drishti_chart_map.js": {
-      "bytes": 8442,
-      "integrity": "sha384-CkkJ3YKFJxEIrPpdL/hJSIM2on+BAz2hOjaavUWBTa1BkHM5+noHQb8bX1Jpxs/g"
+      "bytes": 8686,
+      "integrity": "sha384-Tcbxq1poW4LWevIBYcYGbG/gpbp8vwhPjVEs3taeglwf+GktVx51cWypluaMkh9T"
     },
     "elements/drishti-chart-map/src/drishti_chart-map.js": {
-      "bytes": 7680,
-      "integrity": "sha384-4tk3NktQqocC1OQaXDRWg0QoLwEsYuzMsRbFFbqREheAuWxe+jUUJ076qGpr+UCk"
+      "bytes": 7916,
+      "integrity": "sha384-7gR7jYFV6moc3JFqHccK7KeHMcm35YA0rpi1ijxulshHlXF1xjVwPlJshnBw/UmG"
     },
     "elements/drishti-chart-map/src/drishti_index.js": {
       "bytes": 635,
@@ -4583,8 +4583,8 @@
       "integrity": "sha384-KOFGCap02hC6HqE4YI9Jr3ZSieRRUEow5ErXPCz1Yg2swsbnZwyPR9xV4ruV6I0W"
     },
     "elements/drishti-views-core/drishti_views_core.js": {
-      "bytes": 212740,
-      "integrity": "sha384-psQQixJzUyiE4lItTgDhdJVU9HvpPx7yK+w9HBz21aQAMQ6s9OWcv/Vx0cNl1UFt"
+      "bytes": 213031,
+      "integrity": "sha384-OvwqjwdjjSynq0v6WVRs0QisPCx6TnzpAaBippROq5iiQ8B2tca7sRlxHEogr6ay"
     },
     "elements/drishti-views-core/src/drishti_index.js": {
       "bytes": 4002,
@@ -4643,8 +4643,8 @@
       "integrity": "sha384-7DsEbMtPo49lfQc11Si5QIDlGVpf5PeQl8H+fdYSHlTyzStNaxJ80FYGQvxLgrRb"
     },
     "elements/drishti-views-core/src/drishti_views-paint.js": {
-      "bytes": 74732,
-      "integrity": "sha384-YGuTZWHl5STX6sFzFL6d4tT+pqE2BHP54oHVipVoxPexgWEfc+3CvfEbvPpgo/Xy"
+      "bytes": 75019,
+      "integrity": "sha384-8GAUswN2p/PpExsP+aOndF2pLQauCdDDBhhJcBi9BSKp5nCmlbE+LXHxB3zwO3An"
     },
     "elements/drishti-views-core/src/drishti_views-panels.js": {
       "bytes": 18096,
@@ -5040,7 +5040,7 @@
     },
     "gallery/drishti_catalogue.js": {
       "bytes": 1847443,
-      "integrity": "sha384-iOUJlXC4XSNkyOTieeXNJiCClo6mrStxOcUsJoQBdyAL+EwK0eq9CtKOZsarj/uq"
+      "integrity": "sha384-WrES3ITvUND3Z5qJ6Jczr5ZjQtZK4ss8P54n3a9rjFhBIBIY3LkI8eoDG2SwClXK"
     },
     "gallery/drishti_gallery-boot.js": {
       "bytes": 3664,
@@ -5168,7 +5168,7 @@
     },
     "gallery/drishti_libraries.html": {
       "bytes": 30144,
-      "integrity": "sha384-umQ2nPK/lKy7zfCz3ndLyvhtAyQ72Qm57xV54WhovdiijwXNNtwNrh005BVNtpBg"
+      "integrity": "sha384-4lgEn/MwzCocBiJb6Wezowa9YZeZGs0/ldbjb4F3Rzyr93AqQVq6Qf0rkqMBFig5"
     },
     "gallery/drishti_minimal.html": {
       "bytes": 1140,

@@ -382,9 +382,10 @@ export class ViewHandle {
     const old = this.vm;
     if (!old || !this.layout || !this.screen || this.disposed || old.pageState || vm.pageState) { return false; }
     const ids = (v) => (Array.isArray(v.panels) ? v.panels.map((p) => String(p && p.id) + ':' + String(p && p.kind)).join('\u0001') : '');
-    const shape = (v) => JSON.stringify(Object.assign({}, v, { panels: null, strip: null, provenance: null, state: null }));
+    const shape = (v) => JSON.stringify(Object.assign({}, v, { panels: null, strip: null, provenance: null, state: null, datasets: null }));          // the datasets are the panels' content (rows), not its shape
     if (ids(old) !== ids(vm) || shape(old) !== shape(vm)) { return false; }
     this.vm = vm;
+    if (JSON.stringify(old.datasets) !== JSON.stringify(vm.datasets)) { this.datasets = datasetsOf(vm, this.dataEnv); }          // new rows for the same panels: the datasets they read are read again
     this.state.load(vm.state);
     if (vm.maskReasons && typeof vm.maskReasons === 'object' && !Array.isArray(vm.maskReasons)) { registerMaskReasons(vm.maskReasons); }
     (Array.isArray(vm.strip) ? vm.strip : []).forEach((c, i) => this.screen.setCell(i, c));

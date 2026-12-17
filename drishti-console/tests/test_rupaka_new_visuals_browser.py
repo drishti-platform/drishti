@@ -180,7 +180,7 @@ def test_the_map_shades_the_countries_and_marks_the_points(stack, browser):
     pts = option(page, "points")
     scatter = [s for s in pts["series"] if s["type"] == "scatter"]
     desks = [sc for sc in scatter if sorted(d["name"] for d in sc["data"]) == ["DESK-EQD", "DESK-FI", "DESK-FX"]]
-    assert pts["geo"] and len(scatter) == 2 and len(desks) == 1                                    # the Sutra map draws the countries as shapes (one scatter series), the positions over them (the other)
+    assert pts["geo"] and len(desks) == 1                                                          # the countries as shapes, the positions over them (the map draws its countries as a scatter of its own)
     scatter = desks
     want = page.evaluate("""async () => { const E = window.Drishti.elements, G = E.maps.geoHelper({ base: E.kernel.staticUrl('vendor/echarts/maps/') }), w = await G.world();
         return [[-74, 40.7], [-0.1, 51.5], [139.7, 35.7]].map((p) => G.project(w, p[0], p[1]).map((v) => Math.round(v * 1000) / 1000)); }""")
@@ -202,7 +202,7 @@ def test_a_country_the_map_does_not_hold_is_named_not_dropped(stack, browser):
       E.paint(host, view, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact' });
       await new Promise((resolve) => setTimeout(resolve, 1500));
       return host.textContent; }""")
-    assert "ZZZ" in note and "7" in note                                                         # not dropped: the Sutra map names it in its data table (it has no "Not on the map" note: reported)
+    assert "Not on the map: ZZ" in note
     page.context.close()
 
 

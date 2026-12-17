@@ -48,9 +48,11 @@ export function drawMap(E, G, el, d, t, onLink, chartsOut, pick) {
     if (tick !== el.__tick) { return null; }
     const link = drilled ? null : d.link, shade = drilled ? Z.regionShade(d.shade, geo) : d.shade, notes = [];       // zoomed in: the country's regions, with their own shading, and the links of the world left behind
     const codeFor = (raw) => { if (isRegion) { return upper(raw); } const f = G.find(w, raw); return f ? f.iso3 : null; };
-    const items = ((shade && shade.items) || []).map((i) => { const k = codeFor(i.code); return k ? { code: k, value: i.value, text: i.text } : null; }).filter(Boolean);
+    const lost = [], items = ((shade && shade.items) || []).map((i) => { const k = codeFor(i.code); if (!k) { lost.push(String(i.code)); } return k ? { code: k, value: i.value, text: i.text } : null; }).filter(Boolean);
     const highlight = d.highlight == null || drilled ? [] : [codeFor(d.highlight)].filter(Boolean);
     if (d.highlight != null && !drilled && !highlight.length) { notes.push('Not on the map: ' + d.highlight); }
+    if (drilled && !shade) { notes.push(Z.noRegions(G.find(w, drilled) || { name: drilled })); }
+    if (lost.length) { notes.push('Not on the map: ' + [...new Set(lost)].join(', ')); }
     if (shade && shade.note) { notes.push('Not shaded: ' + shade.note); }
     if (items.length) { notes.push('Shaded by ' + ((shade && shade.label) || 'value') + (d.unit ? ' (' + d.unit + ')' : '')); }
     let clickable = null, make = null;

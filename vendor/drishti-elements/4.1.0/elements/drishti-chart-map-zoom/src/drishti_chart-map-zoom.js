@@ -57,4 +57,11 @@ export function pickPlace(pl, code) {
   if (by && code && pl.shaded.includes(code)) { pl.pick.emit({ field: by, value: code, label: pl.nameOf(code) }); }
 }
 
-provide('chart.map', 'zoom', Object.freeze({ mapCrumb, regionShade, pickPlace }));
+/**
+ * The note of a map zoomed to a country that has no shaded region: the location field holds countries, not their regions.
+ * @param {Object} country the country zoomed to ({name})
+ * @returns {string}
+ */
+export function noRegions(country) { return 'No figures at region level for ' + country.name + ': the location field holds countries, not their regions.'; }
+
+provide('chart.map', 'zoom', Object.freeze({ mapCrumb, regionShade, pickPlace, noRegions }));

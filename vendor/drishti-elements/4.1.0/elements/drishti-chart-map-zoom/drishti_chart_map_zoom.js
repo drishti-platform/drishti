@@ -56,8 +56,9 @@
       const ia = pl.pick && pl.pick.ia, by = ia && ia.as !== 'none' && ia.by != null ? [].concat(ia.by)[0] : null;
       if (by && code && pl.shaded.includes(code)) { pl.pick.emit({ field: by, value: code, label: pl.nameOf(code) }); }
     }
-    provide('chart.map', 'zoom', Object.freeze({ mapCrumb, regionShade, pickPlace }));
-    return { "mapCrumb": mapCrumb, "regionShade": regionShade, "pickPlace": pickPlace };
+    function noRegions(country) { return 'No figures at region level for ' + country.name + ': the location field holds countries, not their regions.'; }
+    provide('chart.map', 'zoom', Object.freeze({ mapCrumb, regionShade, pickPlace, noRegions }));
+    return { "mapCrumb": mapCrumb, "regionShade": regionShade, "pickPlace": pickPlace, "noRegions": noRegions };
   })();
   /* ---- src/drishti_index.js ---- */
   __m["src/drishti_index.js"] = (function () {

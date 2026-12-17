@@ -189,4 +189,24 @@ class LiveTablesChangesStreamTest {
         assertThat(lt.describe().get(0)).as("its subscription is given back").containsEntry("readers", 0);
         lt.close();
     }
+
+    @Test
+    void conflationKeepsTheNewestVersionPerKey() throws Exception {
+        LiveTablesAdapterTest.Bindings b = new LiveTablesAdapterTest.Bindings();
+        b.docs.add(LiveTablesAdapterTest.trade("T0", 1, "B0", null));
+        LiveTables lt = LiveArrowChannelTest.engine(b);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new LiveTablesController(lt, null, null, null, b, LiveArrowChannelTest.JSON)).build();
+        Principal who = LiveArrowChannelTest.MASKED;
+        Map<String, Object> at = lt.version("trade", who);
+        MvcResult sse = mvc.perform(get("/api/v1/rdp/changes").param("table", "trade").param("after", at.get("epoch") + ":" + at.get("seq"))
+                .param("everyMs", "250").header("Accept", "text/event-stream").requestAttr(Principal.ATTRIBUTE, who)).andReturn();
+        for (int v = 2; v <= 51; v++) {                                 // 50 versions of one key, well inside one interval
+            b.live(LiveTablesAdapterTest.trade("T0", v, "B0", null));
+        }
+        LiveArrowChannelTest.await(() -> text(sse).contains("\"VERSION\":51"));
+        assertThat(text(sse)).as("the newest version arrives").contains("\"VERSION\":51");
+        int told = text(sse).split("\"VERSION\":", -1).length - 1;
+        assertThat(told).as("conflated: %d of 50 versions were pushed", told).isLessThanOrEqualTo(5);
+        lt.close();
+    }
 }

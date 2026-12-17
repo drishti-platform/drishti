@@ -23,7 +23,7 @@ files:
 - market-store.yaml
 - reference-store.yaml
 - trading-store.yaml
-doc: plugins/drishti-plugin-delta/README.md
+doc: plugins/drishti-plugin-lake/README.md
 ---
 # PostgreSQL connector templates
 
@@ -90,6 +90,6 @@ The server starts the copied connector within seconds. `trading-store.yaml` is a
 
 ## See also
 
-- [The Delta, Iceberg and PostgreSQL lake plugins](../../../plugins/drishti-plugin-delta/README.md) and the [data lake guide](../../../docs/guides/DATA_LAKE_GUIDE.md).
+- [The Delta, Iceberg and PostgreSQL lake plugins](../../../plugins/drishti-plugin-lake/README.md) and the [data lake guide](../../../docs/guides/DATA_LAKE_GUIDE.md).
 - [The jdbc connector](../../../plugins/drishti-plugin-jdbc/README.md): your own SQL (query mode) and writes.
 - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.

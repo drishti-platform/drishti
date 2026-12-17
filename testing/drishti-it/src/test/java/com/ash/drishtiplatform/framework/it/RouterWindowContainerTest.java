@@ -24,8 +24,7 @@ import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.engine.source.SourcesProperties;
 import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
-import com.ash.drishtiplatform.framework.plugin.delta.AerospikeSourcePlugin;
-import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.lake.load.LakeLoad;
 import com.ash.drishtiplatform.lake.tck.DbContainers;
 import java.io.ByteArrayOutputStream;
@@ -95,7 +94,7 @@ class RouterWindowContainerTest {
         cfg.put("trade-hot", new SourcesProperties.ConnectorSettings("aerospike", true, List.of("trade"), connectors.get("trade-hot")));
         cfg.put("trade-cold", new SourcesProperties.ConnectorSettings("delta", true, List.of("trade"), connectors.get("trade-cold")));
         var props = new SourcesProperties(Map.of(), null, Map.of(), Duration.ofSeconds(5), null, cfg, tmp.toString(), null, null, null);
-        SourceRegistry registry = new SourceRegistry(List.of(new DeltaSourcePlugin(), new AerospikeSourcePlugin()), props, new JsonCodec());
+        SourceRegistry registry = new SourceRegistry(List.of(LakeSourcePlugin.of("delta"), LakeSourcePlugin.of("aerospike")), props, new JsonCodec());
         SourceRouter router = new SourceRouter(registry, props, Executors.newVirtualThreadPerTaskExecutor());
         router.bind(Map.of("trade", List.of("trade-hot", "trade-cold")));
         assertThat(note(router, RECENT)).as("the recent day is in the window").isEqualTo("aerospike-recent");

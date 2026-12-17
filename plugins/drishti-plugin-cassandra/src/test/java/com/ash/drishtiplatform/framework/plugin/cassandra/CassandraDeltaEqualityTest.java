@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.SourcePlugin;
-import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,13 +53,13 @@ class CassandraDeltaEqualityTest {
     private static final List<String> KINDS = List.of("trade", "counterparty");
     private static final com.ash.drishtiplatform.framework.common.JsonCodec CODEC = new com.ash.drishtiplatform.framework.common.JsonCodec();
     private static Path lake;
-    private static DeltaSourcePlugin delta;
+    private static LakeSourcePlugin delta;
     private static CassandraSourcePlugin cassandra;
 
     @BeforeAll
     static void bothStores() throws Exception {
         lake = Files.createTempDirectory("drishti-cassandra-eq");          // under target/tmp (surefire's java.io.tmpdir)
-        Path src = Path.of(TestRoots.module(), "..", "drishti-plugin-delta", "src", "test", "resources", "lake");
+        Path src = Path.of(TestRoots.module(), "..", "drishti-plugin-lake", "src", "test", "resources", "lake");
         try (var files = Files.walk(src)) {
             for (Path f : files.toList()) {
                 Path to = lake.resolve(src.relativize(f).toString());
@@ -70,7 +70,7 @@ class CassandraDeltaEqualityTest {
                 }
             }
         }
-        delta = new DeltaSourcePlugin();
+        delta = LakeSourcePlugin.of("delta");
         delta.start(DatedSourceContract.context(Map.of("root", lake.toString(), "domain", "desk", "mode.counterparty", "effective", "source-name", "lake")));
         // every document Delta holds, day by day, as the loader's JSON lines
         List<String> lines = new ArrayList<>();

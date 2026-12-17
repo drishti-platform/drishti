@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.SourcePlugin;
-import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.framework.plugin.iceberg.VectorLake.Pos;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import java.nio.file.Files;
@@ -60,7 +60,7 @@ class IcebergParityTest {
     }
 
     private SourcePlugin delta(Path root) throws Exception {
-        DeltaSourcePlugin p = new DeltaSourcePlugin();
+        LakeSourcePlugin p = LakeSourcePlugin.of("delta");
         Map<String, String> s = new HashMap<>(VectorLake.settings(root, "native", tmp.resolve("cache-delta")));
         s.put("source-name", "risk-delta");
         p.start(DatedSourceContract.context(s));
@@ -108,7 +108,7 @@ class IcebergParityTest {
             i.close();
         }
         // its layout says search: true: both hold the newest day's ids, as the same hits, in the same bytes
-        DeltaSourcePlugin dp = new DeltaSourcePlugin();
+        LakeSourcePlugin dp = LakeSourcePlugin.of("delta");
         Map<String, String> ds = new HashMap<>(VectorLake.settings(deltaRoot, "native", tmp.resolve("cache-delta-s")));
         ds.put("source-name", "risk-delta");
         ds.put("layout." + VectorLake.KIND + ".search", "true");

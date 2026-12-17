@@ -22,7 +22,7 @@ import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.ScanRequest;
 import com.ash.drishtiplatform.api.SourcePlugin;
-import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -90,7 +90,7 @@ class WherePushdownTest {
     }
 
     private SourcePlugin start(String format, Path root) throws Exception {
-        SourcePlugin p = format.equals("delta") ? new DeltaSourcePlugin() : new IcebergSourcePlugin();
+        SourcePlugin p = format.equals("delta") ? LakeSourcePlugin.of("delta") : new IcebergSourcePlugin();
         Map<String, String> s = new HashMap<>(Map.of("root", root.toString(), "domain", "desk", "source-name", "trades-" + format,
                 "layout.trade.columns", String.join(",", PATHS), "refresh-seconds", "3600"));
         s.put("id-map-disk.dir", tmp.resolve("cache-" + format + "/idmaps").toString());
@@ -100,7 +100,7 @@ class WherePushdownTest {
     }
 
     private static Map<String, Long> stats(SourcePlugin p) {
-        return p instanceof DeltaSourcePlugin d ? d.pushdownStats() : ((IcebergSourcePlugin) p).pushdownStats();
+        return p instanceof LakeSourcePlugin d ? d.pushdownStats() : ((IcebergSourcePlugin) p).pushdownStats();
     }
 
     /** The rows of a column read, one line each ({@code id|system|desk|notional}), in the order read. */

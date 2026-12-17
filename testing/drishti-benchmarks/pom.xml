@@ -32,7 +32,7 @@
     <!-- HistoryBench: a Delta table written with Drishti's writer, read through the engine's history service -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-delta</artifactId></dependency>
-    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-delta</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-lake</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId></dependency>
     <!-- ManyScopeBenchmark: VaR scope sums, one set at a time against MultiSums on Java and on OpenBLAS -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-compute</artifactId></dependency>

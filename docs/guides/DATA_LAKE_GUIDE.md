@@ -1623,7 +1623,7 @@ folder, and a lookup by a sorted column reads one or two files. A low-cardinalit
 When your tables already sit in a lakehouse that Databricks, Spark, Trino or Snowflake writes, Drishti reads them in place, with its
 own readers inside the server (Delta Kernel and lake-iceberg): **no Databricks cluster, Spark or warehouse is needed to read**. The
 tables need the shape of section 1 (`id`, `doc`, `business_date`, promoted columns); a Spark job that writes it is in
-[DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-delta/README.md#writing-the-lake). Each day sorted by `id` (on Databricks,
+[DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-lake/README.md#writing-the-lake). Each day sorted by `id` (on Databricks,
 `OPTIMIZE … ZORDER BY (id)` or liquid clustering on `id`) reads fastest. Drishti's lakes follow the Delta protocol's path encoding and are
 tested against delta-rs both ways; the table features each reader supports are in [section 14](#14-delta-protocol-compliance).
 
@@ -1680,7 +1680,7 @@ name** (the table and the feature named), never read wrongly.
 | Parquet codecs BROTLI, LZO | refused, naming the table, the file and the codec | rewrite as Snappy, ZSTD or LZ4_RAW |
 
 Check a connector against the real store before it serves anyone: `drishti.py connector test <file>` tries it and says what failed, in
-words. Every setting: [DELTA_CONNECTOR.md section 14](../../plugins/drishti-plugin-delta/README.md#settings),
+words. Every setting: [DELTA_CONNECTOR.md section 14](../../plugins/drishti-plugin-lake/README.md#settings),
 [ICEBERG_CONNECTOR.md section 15](../../plugins/drishti-plugin-iceberg/README.md#settings).
 
 ### 10.2 Not supported
@@ -1691,7 +1691,7 @@ Listed in [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md); what to use i
 |---|---|
 | Unity Catalog for Delta: a table found by its name `catalog.schema.table`, the catalog's credential vending and grants | read Delta by storage path (external tables), or the same table as Iceberg through Unity's REST endpoint (UniForm) |
 | Delta Sharing | none |
-| Plain tables without the `id`/`doc` shape, read directly from per-table configuration | a small job writes a Drishti-shaped copy beside the table ([DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-delta/README.md#writing-the-lake)) |
+| Plain tables without the `id`/`doc` shape, read directly from per-table configuration | a small job writes a Drishti-shaped copy beside the table ([DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-lake/README.md#writing-the-lake)) |
 
 ## 11. Archives: zip and tar
 

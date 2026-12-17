@@ -33,7 +33,7 @@ import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.engine.source.SourcesProperties;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDateProperties;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
-import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.rachana.el.ElCompiler;
 import com.ash.drishtiplatform.rachana.format.Formats;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
@@ -149,7 +149,7 @@ public final class HistoryBench {
 
     /** A Delta connector over the table and the history service over it; {@code hideDays} reads every date (the default loop). */
     private static final class Bench implements AutoCloseable {
-        final DeltaSourcePlugin delta = new DeltaSourcePlugin();
+        final LakeSourcePlugin delta = LakeSourcePlugin.of("delta");
         final HistoryService service;
 
         Bench(Path root, boolean hideDays, int cacheMb) throws Exception {

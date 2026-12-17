@@ -118,7 +118,7 @@ them, so they are on its class path; each starts only when enabled or used by a 
 |---|---|---|---|
 | `drishti-connectors` | `demo`, `file`, `rest`, `feed`, `news`, `yfinance` | The built-in light connectors: the enabled packs' `samples/` with random-walk ticks ([demo](../connectors/types/demo/README.md)); JSON or JSON Lines documents in a folder, dated by folder ([file](../connectors/types/file/README.md)); an HTTP/JSON service ([rest](../connectors/types/rest/README.md)); public feeds: NY Fed SOFR, ECB €STR and FX, US Treasury, FRED ([feed](../connectors/types/feed/README.md)); headlines for a named entity from Google News RSS ([news](../connectors/types/news/README.md)); a quote and price history from Yahoo Finance ([yfinance](../connectors/types/yfinance/README.md)) | `drishti-common` |
 | `drishti-plugin-jdbc` | `jdbc` | A database by your own SQL (query mode) and its write commands | — |
-| `drishti-plugin-delta` | `delta` | Delta Lake tables through Delta Kernel (no Spark), with time travel; through Drishti Lake's Delta reader (no Hadoop); the demo lakes and every shipped pack's store | `drishti-lake-host` |
+| `drishti-plugin-lake` | `delta` | Delta Lake tables through Delta Kernel (no Spark), with time travel; through Drishti Lake's Delta reader (no Hadoop); the demo lakes and every shipped pack's store | `drishti-lake-host` |
 | `drishti-plugin-cassandra` | `cassandra` | Apache Cassandra, ScyllaDB, Astra: a keyspace per data domain, a partition per business day, generation and bucket keyed by id, `entity_days` and `kind_days` (`CassandraLayout`); `CassandraLoader` writes it, a day under a new generation | — |
 | `drishti-plugin-redis` | `redis` | Redis (standalone or Cluster): today and recent days in memory, with live updates | — |
 | `drishti-plugin-mongodb` | `mongodb` | A document per entity per business day, in a collection per data domain | — |
@@ -705,11 +705,11 @@ Docker is not reachable:
 |---|---|
 | `drishti-identity` `PostgresIdentityStoreTest` | PostgreSQL 18 |
 | `drishti-plugin-jdbc` `PostgresTlsTest`, `PostgresReconnectTest` | PostgreSQL |
-| `drishti-plugin-delta` `AerospikeSourcePluginContainerTest` | Aerospike Community Edition |
+| `drishti-plugin-lake` `AerospikeSourcePluginContainerTest` | Aerospike Community Edition |
 | `drishti-plugin-cassandra` (every test class but `CassandraLayoutTest`) | one Cassandra 5 node shared by the module's classes, ScyllaDB for `ScyllaSourcePluginTest`, a TLS node for `CassandraTlsTest` |
 | `drishti-plugin-activemq` `ActiveMqSourcePluginTest`, `ActiveMqOutageTest` | ActiveMQ |
 | `drishti-plugin-rabbitmq` `RabbitMqSourcePluginTest`, `RabbitMqOutageTest` | RabbitMQ |
-| `drishti-plugin-delta` `DeltaOnS3Test` | an S3-compatible store |
+| `drishti-plugin-lake` `DeltaOnS3Test` | an S3-compatible store |
 
 `DeltaAfterMaintenanceTest` instead assumes `uv` is installed (it runs `drishti.py lake maintain`, Drishti Lake's upkeep) and is skipped otherwise. The Kafka
 tests use an embedded broker from `spring-kafka-test` and need no Docker. The tests never use a fixed port: Testcontainers and the
@@ -3187,7 +3187,7 @@ which.
 |---|---|
 | persistent indexes, id offsets, columns | `drishti-connectors`' `file` (JSON lines), `drishti-plugin-duckdb` |
 | live updates, supervisors, backoff | `drishti-plugin-kafka`, `drishti-plugin-rabbitmq` |
-| time travel (`knownAt`) | `drishti-plugin-delta`, `drishti-plugin-iceberg` |
+| time travel (`knownAt`) | `drishti-plugin-lake`, `drishti-plugin-iceberg` |
 | lazy connection slots and reconnecting | `drishti-plugin-jdbc` |
 | a plugin built on other kinds | the engine's `derived` source (uses `SourceContext.reader()`) |
 

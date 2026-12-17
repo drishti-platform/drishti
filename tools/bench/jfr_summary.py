@@ -40,7 +40,7 @@ STAGES = [  # (stage, frame substrings), first match from the leaf down
                    "CurrencyTotals.build")),
     ("sort", ("VarBook$Builder", "VarSpill", "Sorter", "derivePosition", "positionRow")),
     ("intake", ("VarIntake", "VarLoader.intake", "VarInputs", "VarPositions")),
-    ("read", ("org.apache.parquet", "deltalake", "DeltaTable", "DeltaSourcePlugin", "io.delta", "VarLoader.documents", "SourceRouter")),
+    ("read", ("org.apache.parquet", "deltalake", "DeltaTable", "LakeSourcePlugin", "io.delta", "VarLoader.documents", "SourceRouter")),
 ]
 VIEWS = ["allocation-by-class", "allocation-by-site", "memory-leaks-by-class", "memory-leaks-by-site", "hot-methods", "gc-pauses", "gc-cpu-time",
          "gc", "pinned-threads", "contention-by-site", "thread-cpu-load", "file-reads-by-path", "exception-count"]

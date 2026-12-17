@@ -532,7 +532,7 @@ never a stack trace at each refresh.
 ## See also
 
 - [The iceberg-external connector](../drishti-plugin-iceberg-external/README.md) for tables other engines lay out.
-- [The delta connector](../drishti-plugin-delta/README.md) (the shared design), [Connectors](../../docs/guides/DATA_GUIDE.md#82-which-connector),
+- [The delta connector](../drishti-plugin-lake/README.md) (the shared design), [Connectors](../../docs/guides/DATA_GUIDE.md#82-which-connector),
   [Connector files](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors), [TLS](../../docs/guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy) and
   [DATA_LAKE_GUIDE.md](../../docs/guides/DATA_LAKE_GUIDE.md).
 - [The connector developer's guide](../../docs/guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) (the README standard).

@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.SourcePlugin;
-import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.framework.plugin.iceberg.VectorLake.Pos;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import com.ash.drishtiplatform.lake.config.ConnectorLake;
@@ -128,7 +128,7 @@ class ExternalLakeTest {
         assertThat(is).containsEntry("root", iceTable.getParent().getParent().toString()).containsEntry("domain", "a")
                 .containsEntry("table.pnl-vector", "scn_pv_v3");
 
-        DeltaSourcePlugin d = new DeltaSourcePlugin();
+        LakeSourcePlugin d = LakeSourcePlugin.of("delta");
         d.start(DatedSourceContract.context(ds));
         IcebergSourcePlugin i = new IcebergSourcePlugin();
         i.start(DatedSourceContract.context(is));

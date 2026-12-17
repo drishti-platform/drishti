@@ -121,14 +121,14 @@ class ComputeSettingsTest {
                       sha256: %s
                       classifier: linux-x86_64
                       native: true
-                  plugins: [ { name: drishti-plugin-delta } ]
+                  plugins: [ { name: drishti-plugin-lake } ]
                   requested-by: dev1
                 """.formatted("d".repeat(64)));
         Requires r = Requires.parse(raw.get("requires"), "var-engine");
         assertThat(r.java().get(0).fileName()).isEqualTo("quantlib-java-1.36.0-drishti.1-linux-x86_64.jar");
         assertThat(Requires.requestedBy(raw.get("requires"))).isEqualTo("dev1");
         assertThat(r.items(dir)).extracting(i -> i.kind() + ":" + i.name())
-                .containsExactly("python:demo-pkg", "java:org.quantlib:quantlib-java:linux-x86_64", "plugin:drishti-plugin-delta");
+                .containsExactly("python:demo-pkg", "java:org.quantlib:quantlib-java:linux-x86_64", "plugin:drishti-plugin-lake");
         assertThatThrownBy(() -> Requires.parse(Map.of("python", Map.of("version", "3", "lock", "x")), "c")).hasMessageContaining("major.minor");
         assertThatThrownBy(() -> Requires.parse(Map.of("pip", 1), "c")).hasMessageContaining("unknown key 'pip'");
     }

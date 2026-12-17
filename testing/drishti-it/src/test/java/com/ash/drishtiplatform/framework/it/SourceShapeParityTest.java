@@ -22,9 +22,7 @@ import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.engine.source.SourcesProperties;
 import com.ash.drishtiplatform.lake.load.LakeLoad;
-import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
-import com.ash.drishtiplatform.framework.plugin.delta.AerospikeSourcePlugin;
-import com.ash.drishtiplatform.framework.plugin.delta.PostgresSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
 import com.ash.drishtiplatform.lake.tck.DbContainers;
 import com.ash.drishtiplatform.framework.plugin.file.FileSourcePlugin;
@@ -96,7 +94,7 @@ class SourceShapeParityTest {
         var cfg = new LinkedHashMap<String, SourcesProperties.ConnectorSettings>();
         connectors.forEach((n, s) -> cfg.put(n, new SourcesProperties.ConnectorSettings(plugin, true, List.of("trade"), s)));
         var props = new SourcesProperties(Map.of(), null, Map.of(), Duration.ofSeconds(5), null, cfg, tmp.toString(), null, null, null);
-        SourceRegistry registry = new SourceRegistry(List.of(new DeltaSourcePlugin(), new PostgresSourcePlugin(), new AerospikeSourcePlugin(), new IcebergSourcePlugin(), new FileSourcePlugin()), props,
+        SourceRegistry registry = new SourceRegistry(List.of(LakeSourcePlugin.of("delta"), LakeSourcePlugin.of("postgres"), LakeSourcePlugin.of("aerospike"), new IcebergSourcePlugin(), new FileSourcePlugin()), props,
                 new JsonCodec());
         registry.shapeBases(List.of(tmp));
         SourceRouter router = new SourceRouter(registry, props, Executors.newVirtualThreadPerTaskExecutor());

@@ -66,7 +66,7 @@ doc: plugins/drishti-plugin-jdbc/README.md
 Plugin `jdbc` (`plugins/drishti-plugin-jdbc`): reads your own schema as it is, with your own `SELECT` per kind (**query mode**, settings
 `query.<kind>`), and changes records through `writes:` commands. A **PostgreSQL lake**, the tables Drishti Lake's loader writes
 (`python tools/drishti.py data load --store postgres`), is not read here: it is a lake like Delta and Iceberg, read by the `postgres`
-plugin (`plugin: postgres`, `lake: <name>`; see `config/lakes.examples/postgres/` and the [lake plugin README](../drishti-plugin-delta/README.md)). The
+plugin (`plugin: postgres`, `lake: <name>`; see `config/lakes.examples/postgres/` and the [lake plugin README](../drishti-plugin-lake/README.md)). The
 former table mode (setting `table`) is gone: a connector that still sets `table` is refused at start with this pointer.
 
 ## Build and use

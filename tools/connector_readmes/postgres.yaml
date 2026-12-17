@@ -14,7 +14,7 @@
 
 # The hand-written text of config/connectors.examples/postgres/README.md; tools/connector_readmes.py writes the README from this and the folder's files (`{{files}}` is their table). Edit here, not there.
 summary: The framework's data domains (trading, reference, market) read from a PostgreSQL lake (one schema of Drishti Lake tables) through the postgres connector, written by the Lake loader.
-doc: plugins/drishti-plugin-delta/README.md
+doc: plugins/drishti-plugin-lake/README.md
 body: '# PostgreSQL connector templates
 
 
@@ -120,7 +120,7 @@ body: '# PostgreSQL connector templates
   ## See also
 
 
-  - [The Delta, Iceberg and PostgreSQL lake plugins](../../../plugins/drishti-plugin-delta/README.md) and the [data lake guide](../../../docs/guides/DATA_LAKE_GUIDE.md).
+  - [The Delta, Iceberg and PostgreSQL lake plugins](../../../plugins/drishti-plugin-lake/README.md) and the [data lake guide](../../../docs/guides/DATA_LAKE_GUIDE.md).
 
   - [The jdbc connector](../../../plugins/drishti-plugin-jdbc/README.md): your own SQL (query mode) and writes.
 

@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.SourcePlugin;
-import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import com.ash.drishtiplatform.lake.tck.s3.S3MockServer;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -139,7 +139,7 @@ class OfficialS3Test {
         long i1 = iceberg("s3://lake/iceberg-results", 1);
         long i2 = iceberg("s3://lake/iceberg-results", 2);
         assertThat(i2).as("a new snapshot").isNotEqualTo(i1);
-        Map<String, Object> fromDelta = read(new DeltaSourcePlugin(), "s3://lake/delta-results");
+        Map<String, Object> fromDelta = read(LakeSourcePlugin.of("delta"), "s3://lake/delta-results");
         Map<String, Object> fromIceberg = read(new IcebergSourcePlugin(), "s3://lake/iceberg-results");
         assertThat(fromDelta).hasSize(4).containsKeys("MGMT~BANK@2026-09-30#v1", "LL~LL-A@2026-09-30#v2");
         assertThat(fromIceberg).isEqualTo(fromDelta);

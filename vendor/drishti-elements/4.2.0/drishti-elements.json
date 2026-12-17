@@ -5047,8 +5047,8 @@
       "integrity": "sha384-Ay8v+30d5wfzTEdNADDuG0jmTOBfMoWhTtSy4k04XiU8ZmuEL8BGygqTqmpyy/kF"
     },
     "gallery/drishti_catalogue.js": {
-      "bytes": 1855666,
-      "integrity": "sha384-gbXNvnadfZDjFaxbifKL2iR6/VnXCx2AuG2L4+uLbtg+MnjcuwG0MzpyYI4eJkhd"
+      "bytes": 1855862,
+      "integrity": "sha384-/Jal/O5hXrhVc0UtCJPL/uy4s1PBwrYIEZdwqEKEtyiH454DI6TvyxifyZsmQgag"
     },
     "gallery/drishti_gallery-boot.js": {
       "bytes": 3664,
@@ -5176,7 +5176,7 @@
     },
     "gallery/drishti_libraries.html": {
       "bytes": 30144,
-      "integrity": "sha384-n5sS3s/KS7CmPuq7H39EfUwkUYEqvNYMLsrNMwn83zjGXWbRJz3C7rI4Ok/nqWLu"
+      "integrity": "sha384-SfrFVLZ/mw9UQ0ubo1v0Pkt01qq28hqjUXiWl9gnc2RqmGyOpjwYXxHZ6kApa9Kw"
     },
     "gallery/drishti_minimal.html": {
       "bytes": 1140,

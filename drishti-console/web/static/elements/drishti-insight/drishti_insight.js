@@ -491,7 +491,6 @@
         drawer.focus();
       }
       function wbHide() { var wb = drawer.querySelector('[data-dx-tab="workbook"]'); if (wb) wb.hidden = true; }     // hidden until the answer says it has content
-    
       function close() {
         if (!drawer || drawer.hidden) return;
         drawer.hidden = true;
@@ -532,19 +531,15 @@
           drawer.dataset.state = "failed";
         });
       }
-      /* the Workbook tab also hosts the chart snapshots: it is shown when the payload has workbook items, an under-construction notice, or snapshots */
       function hasWorkbook(a) {
         var w = (a && a.workbook) || {}, s = window.Drishti && window.Drishti.snapshots;
         return !!((w.links || []).length || w.underConstruction || (s && s.items && s.items.length));
       }
-    
-      /* a part's answer carries only that part: ask the workbook part (cached, the Workbook tab reuses it) and show or hide the tab */
       function syncWorkbookTab() {
         var req = S.req, wb = drawer.querySelector('[data-dx-tab="workbook"]');
         if (!wb) return;
         ask(S.req, "workbook").then(function (a) { if (req === S.req) wb.hidden = !hasWorkbook(a); }).catch(function () { /* the tab stays as it is */ });
       }
-    
       function heading(a) {
         drawer.querySelector("[data-dx-crumb]").textContent = "Explain · " + a.subject + (a.asOf ? " · " + a.asOf : "");
         drawer.querySelector("[data-dx-title]").textContent = a.title + ": " + a.text + (a.unit ? " " + a.unit : "");

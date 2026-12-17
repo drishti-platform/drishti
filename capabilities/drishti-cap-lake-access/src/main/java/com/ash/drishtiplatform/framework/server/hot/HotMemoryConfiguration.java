@@ -44,7 +44,7 @@ public class HotMemoryConfiguration {
     public HotNode hotNode(Environment env, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates) throws IOException {
         Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()));
-        HotConfig cfg = HotConfig.from(env::getProperty, data);
+        HotConfig cfg = HotConfig.from(HotKeyAliases.apply(env::getProperty, m -> org.slf4j.LoggerFactory.getLogger(HotMemoryConfiguration.class).warn(m)), data);
         List<Path> forbidden = new ArrayList<>(List.of(data.resolve("tmp"), data.resolve("cache")));
         for (Map<String, Object> t : LakeTablesController.localTables(false)) {
             Object root = t.get("root");

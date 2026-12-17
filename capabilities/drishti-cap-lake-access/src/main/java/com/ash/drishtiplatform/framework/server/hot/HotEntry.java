@@ -1,0 +1,101 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.hot;
+
+import com.ash.drishtiplatform.api.kernel.hot.HotStamp;
+import com.ash.drishtiplatform.api.kernel.hot.HotView;
+import com.ash.drishtiplatform.api.kernel.hot.Tier;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
+
+/** One hot file of one (target, date) and its life cycle (BUILDING > MAPPED <> RESIDENT > CLOSING > ON_DISK > DELETED; PINNED is a flag). */
+final class HotEntry {
+
+    enum State { BUILDING, MAPPED, RESIDENT, CLOSING, ON_DISK, DELETED }
+
+    final String module;
+    final String target;
+    final LocalDate date;
+    final Path file;
+    final String digest;
+    final long bytes;
+    final HotView view;
+    private final List<Runnable> releases;
+    volatile State state = State.MAPPED;
+    volatile boolean pinned;
+    volatile boolean deletePending;
+    volatile HotStamp stamp;
+    volatile long lastUsedMillis;
+    private int leases;
+
+    HotEntry(String module, String target, LocalDate date, Path file, String digest, long bytes, HotView view, List<Runnable> releases,
+            HotStamp stamp) {
+        this.module = module;
+        this.target = target;
+        this.date = date;
+        this.file = file;
+        this.digest = digest;
+        this.bytes = bytes;
+        this.view = view;
+        this.releases = releases;
+        this.stamp = stamp;
+    }
+
+    Tier tier() {
+        return state == State.RESIDENT ? Tier.RESIDENT : Tier.MAPPED;
+    }
+
+    /** Takes a lease; false when the entry is closing or gone (the caller asks the current entry again). */
+    synchronized boolean acquire() {
+        if (state != State.MAPPED && state != State.RESIDENT) {
+            return false;
+        }
+        leases++;
+        return true;
+    }
+
+    /** Gives a lease back; true when this was the last one of a closing entry (the caller unmaps it). */
+    synchronized boolean release() {
+        leases--;
+        return leases == 0 && state == State.CLOSING;
+    }
+
+    synchronized int leases() {
+        return leases;
+    }
+
+    /** Leaves the window: true when nobody holds it (the caller unmaps it now), else it closes on the last release. */
+    synchronized boolean retire() {
+        if (state == State.MAPPED || state == State.RESIDENT) {
+            state = State.CLOSING;
+        }
+        return leases == 0 && state == State.CLOSING;
+    }
+
+    /** Unmaps (idempotent). Only when no lease is held. */
+    synchronized void unmap() {
+        if (state == State.ON_DISK || state == State.DELETED) {
+            return;
+        }
+        try {
+            view.close();
+        } finally {
+            releases.forEach(Runnable::run);
+            state = State.ON_DISK;
+        }
+    }
+}

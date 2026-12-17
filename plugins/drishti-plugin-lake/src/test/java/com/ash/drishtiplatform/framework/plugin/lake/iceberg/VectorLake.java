@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.plugin.lake.iceberg;
 
-import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 
 
 import static org.assertj.core.api.Assertions.assertThat;

@@ -145,6 +145,9 @@ plugins:
       - { name: "pool.*", desc: "pool.size and pool.timeout-seconds: the connections the lake keeps open at most and how long a read waits for one", group: connection }
       - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
       - { name: namespace, desc: "The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file", group: connection }
+      - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
+      - { name: catalog, desc: "`hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`)", group: connection, default: "hadoop" }
+      - { name: table-bucket-arn, desc: "`s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only", group: connection }
   delta:
     tls: true
     proxy: true
@@ -199,6 +202,9 @@ plugins:
       - { name: format, type: "enum:delta|iceberg|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set", group: connection }
       - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
       - { name: namespace, desc: "The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file", group: connection }
+      - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
+      - { name: catalog, desc: "`hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`)", group: connection, default: "hadoop" }
+      - { name: table-bucket-arn, desc: "`s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only", group: connection }
   postgres:
     tls: true
     settings:
@@ -253,6 +259,9 @@ plugins:
       - { name: format, type: "enum:delta|iceberg|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set", group: connection }
       - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
       - { name: namespace, desc: "The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file", group: connection }
+      - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
+      - { name: catalog, desc: "`hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`)", group: connection, default: "hadoop" }
+      - { name: table-bucket-arn, desc: "`s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only", group: connection }
   iceberg:
     tls: true
     proxy: true
@@ -405,6 +414,9 @@ plugins:
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
       - { name: format, type: "enum:delta|iceberg|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
+      - { name: catalog, desc: "`hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`)", group: connection, default: "hadoop" }
+      - { name: table-bucket-arn, desc: "`s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only", group: connection }
   cassandra:
     tls: true
     settings:

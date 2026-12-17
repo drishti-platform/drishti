@@ -22,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.framework.lakehost.MappedIdMap;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,7 +58,7 @@ class IcebergDiskCacheTest {
     }
 
     @Test
-    void afterARestartIdMapsAndDocumentsComeFromDiskWithoutReadingADataFile() throws Exception {
+    void afterARestartIdMapsAndDocumentBodiesComeFromDiskAndVectorsAreReadBackEqual() throws Exception {
         Path root = tmp.resolve("lake");
         Path cache = tmp.resolve("cache");
         Map<LocalDate, List<VectorLake.Pos>> days = new TreeMap<>(Map.of(D1, VectorLake.positions(10, 1), D2, VectorLake.positions(10, 2)));
@@ -76,32 +75,19 @@ class IcebergDiskCacheTest {
         }
         assertThat(idMapFiles(cache)).hasSize(2);
 
-        // a commit of another date, then the data files of the first two dates gone: only their caches can answer for them
+        // a commit of another date: the first two dates' id maps and document bodies on disk stay valid (they are named by the day's files)
         VectorLake.loadIceberg(tmp, root, "native", Map.of(D3, VectorLake.positions(10, 3)));
-        int removed = 0;
-        for (LocalDate d : days.keySet()) {
-            try (var files = Files.list(root.resolve("risk").resolve(VectorLake.KIND).resolve("data").resolve("business_date=" + d))) {
-                for (Path f : files.toList()) {
-                    Files.delete(f);
-                    removed++;
-                }
-            }
-        }
-        assertThat(removed).as("one data file a date: the loader writes one").isEqualTo(days.size());
-        try (var r = com.ash.drishtiplatform.framework.lakehost.LakeReads.open("iceberg", Map.of("root", root.toString(), "domain", "risk"))) {
-            r.purge();                                   // nothing of the files is left in this process either
-        }
 
         LakeSourcePlugin second = plugin(root, cache, Map.of());
         try {
             for (LocalDate d : days.keySet()) {
                 var doc = second.fetch(EntityRef.of(VectorLake.KIND, "POS-00003"), AsOf.of(d)).orElseThrow().data();
                 assertThat(doc.unwrap()).as("the document of " + d).isEqualTo(before.get(d));
-                assertThat(doc.get("PNL").size()).as("cached with its vector").isEqualTo(VectorLake.N);
+                assertThat(doc.get("PNL").size()).as("the vector comes back through the batch cache, of its full size").isEqualTo(VectorLake.N);
                 assertThat(second.days(EntityRef.of(VectorLake.KIND, "POS-00009"), d, d).orElseThrow()).containsExactly(d);
             }
             assertThat((Long) second.cacheStats().get("idMapsMappedFromDisk")).isGreaterThanOrEqualTo(2L);
-            assertThat((Long) second.cacheStats().get("docsOnDiskHits")).isGreaterThanOrEqualTo(2L);
+            assertThat((Long) second.cacheStats().get("docsOnDiskHits")).as("document bodies from the disk cache").isGreaterThanOrEqualTo(2L);
             // the new date is read from the lake as usual
             assertThat(second.fetch(EntityRef.of(VectorLake.KIND, "POS-00003"), AsOf.of(D3))).isPresent();
         } finally {

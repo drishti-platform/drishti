@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.plugin.lake.iceberg;
 
-import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 
 /** {@link IcebergSourcePluginTest} (the dated-source contract, time travel, columns) with drishti-iceberg, the native engine. */
 class IcebergSourcePluginNativeTest extends IcebergSourcePluginTest {

@@ -578,6 +578,15 @@ public class HotMemoryService implements HotMemory {
         }
     }
 
+    /** Removes the folders a delete left empty (a date's variant folder), under the hot folder only. */
+    private void tidy() {
+        try {
+            paths.removeEmptyFolders();
+        } catch (IOException ignored) {
+            // the next clean-up removes them
+        }
+    }
+
     void finish(Target t, HotEntry e) {
         t.closing.remove(e);
         e.unmap();
@@ -590,6 +599,7 @@ public class HotMemoryService implements HotMemory {
                 long freed = paths.delete(e.file);
                 e.state = HotEntry.State.DELETED;
                 audit.accept("hot file deleted after its last lease: " + paths.root().relativize(e.file) + " (" + freed + " bytes)");
+                tidy();
             } catch (IOException ex) {
                 t.lastError = ex.getMessage();
             }
@@ -720,6 +730,7 @@ public class HotMemoryService implements HotMemory {
                 }
             }
         }
+        tidy();
         audit.accept("hot delete " + f + ": " + deleted + " removed, " + marked + " marked, " + bytes + " bytes, " + refused.size() + " refused");
         return new DeleteResult(deleted, marked, bytes, refused);
     }

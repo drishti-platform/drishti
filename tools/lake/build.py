@@ -33,8 +33,8 @@ Modes: overwrite-dates (default) replaces the business dates present in the inpu
 replaces that day only; overwrite-partitions replaces only the (date, partition values) present; append adds rows.
 
 Formats (--format): delta (the default, as every connector file of the packs reads) or iceberg: the same staged rows written into an
-Apache Iceberg table <lake>/<domain>/<table> by Drishti's Iceberg loader in the server's exec jar (only overwrite-dates; partition columns
-are kept as columns, the table is partitioned by business date; tools/lake/icebergwrite.py). Iceberg is chosen by this flag, never by
+Apache Iceberg table <lake>/<domain>/<table> by Drishti's Iceberg loader in the server's exec jar (every mode; partition columns
+are kept as columns, the table is partitioned by business date; tools/lake/loaderows.py). Iceberg is chosen by this flag, never by
 default. An Iceberg lake may be in object storage (--lake s3://bucket/prefix, or a REST catalog such as AWS Glue's through
 --iceberg-set catalog=rest --iceberg-set uri=...): the loader commits there itself (an Iceberg commit is atomic), the rows are staged in a
 local scratch folder (TMPDIR) and no run record is kept in the lake (deploy/aws/iceberg/load-day.sh keeps its own).
@@ -286,7 +286,7 @@ def _feed(a) -> str:
     a._mode_given = bool(a.mode)                         # --mode, or a .ready file's mode: (over a lake file's entry, its table's default)
     a._mode_from = "given (--mode or the .ready file)" if a.mode else "the load rules' default"
     if not a.mode:
-        a.mode = "overwrite-dates" if getattr(a, "format", "delta") == "iceberg" else "append"
+        a.mode = "append"
     if a.kind or (a.pack and pack_defaults(pathlib.Path(a.pack), None).get("kind")) or getattr(a, "_tar_table", None):
         return "files"
     names = {filedate.parse(f.name) for f in files}
@@ -415,8 +415,6 @@ def plan(a) -> dict:
             raise BuildError(f"'{col}' is a column the lake keeps itself (id, doc, business_date): choose another name")
     if len(p["partition_by"]) > 4:
         raise BuildError("at most 4 partition columns (each multiplies the folders of a date)")
-    if getattr(a, "format", "delta") == "iceberg" and a.mode != "overwrite-dates":
-        raise BuildError(f"--format iceberg replaces each business date of the input (overwrite-dates); --mode {a.mode} is Delta's only")
     return p
 
 
@@ -702,9 +700,9 @@ def _go(a, p, as_of, lake, table, summary, prog, started, say, remote_root: str 
         def tick(done, total):
             prog.update(phase="writing", partsDone=done, partsTotal=total)
         if iceberg:
-            import icebergwrite
-            res = icebergwrite.write(remote_root or lake, p["domain"], table.rstrip("/").rsplit("/", 1)[-1], by_day, names, staging, a.jar, a.java,
-                                     progress=tick, settings=getattr(a, "iceberg_set", None), types=promoted)
+            import loaderows
+            res = loaderows.write(remote_root or lake, p["domain"], table.rstrip("/").rsplit("/", 1)[-1], by_day, names, staging, a.jar, a.java,
+                                  progress=tick, settings=getattr(a, "iceberg_set", None), types=promoted, fmt=a.format, mode=a.mode)
         else:
             res = writers.write_deltalake(t, by_day, progress=tick)
         timings["writeSeconds"] = round(time.monotonic() - t1, 3)
@@ -977,7 +975,7 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
                         "target.layout.sort-by=[LEGAL_ENTITY,DESK,id]; docs/guides/CLI_REFERENCE.md section 4.13); repeatable")
     g.add_argument("--mode", choices=MODES, default=None,
                    help="append (the default: the rows are added), overwrite-dates (each business date of the input replaced) or "
-                        "overwrite-partitions; a .ready file's mode: when not given (--format iceberg: overwrite-dates, its only mode)")
+                        "overwrite-partitions; a .ready file's mode: when not given, append")
     g.add_argument("--batch-id", metavar="ID", help="an append's batch (with --engine java): recorded in each date's commit so the same batch is "
                    "never appended twice; a lake file's table with load-mode: append needs it (docs/guides/DATA_LAKE_GUIDE.md section 5.3)")
     g.add_argument("--batch-rows", type=int, default=50_000, help="most rows per batch written (default 50,000; also the most rows sorted at once)")

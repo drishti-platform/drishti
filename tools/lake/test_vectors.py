@@ -120,10 +120,41 @@ class IcebergFormatTest(unittest.TestCase):
                                                 "pnl-vector", "--key", "VECTOR_ID", "--promote", "DESK,TT_BOOK",
                                                 "--vector", "PNL", "--format", "iceberg", "-q", "--no-stamp", *extra])
 
-    def test_only_overwrite_dates(self):
-        code, summary = build.run(self.args("--mode", "append"), say=lambda *x, **k: None)
-        self.assertEqual(code, build.EXIT_FAILED)
-        self.assertIn("--format iceberg replaces each business date", summary["error"])
+    @unittest.skipUnless(iceberg_loader(), "needs Java and the server's exec jar (or LAKE_CLASSPATH)")
+    def test_append_adds_rows_and_moves_only_that_dates_day_stamp(self):
+        """B1 (replaces the refusal of --mode append): append works on Iceberg as on Delta."""
+        import pyarrow.parquet as pq
+        quiet = lambda *x, **k: None                                        # noqa: E731
+
+        def rows(table):
+            t = pq.ParquetDataset(sorted(str(f) for f in (table / "data").rglob("*.parquet")), partitioning=None).read()
+            return sorted(((r["id"], tuple(r["PNL"])) for r in t.to_pylist()), key=repr)
+
+        def stamps(summary):
+            commits = (summary.get("commit", {}).get("summary") or {}).get("commits") or []
+            return {c["date"]: c["dayStamp"] for c in commits}
+        table = self.root / "ice" / "risk" / "pnl-vector"
+        code, first = build.run(self.args("--mode", "append"), say=quiet)
+        self.assertEqual(code, 0, first)
+        before = rows(table)
+        self.assertEqual(len(before), 12)
+        code, second = build.run(self.args("--mode", "append"), say=quiet)
+        self.assertEqual(code, 0, second)
+        after = rows(table)
+        self.assertEqual(len(after), 24)                                    # first load + second load
+        self.assertEqual(after, sorted(before * 2, key=repr))               # the first load's rows unchanged
+        a, b = stamps(first), stamps(second)
+        self.assertEqual(set(a), {"2026-10-23"})
+        self.assertNotEqual(a, b)                                           # only this date's stamp moved
+        if writers.deltalake_available():                                   # the same rows as the Delta run of the same input
+            from deltalake import DeltaTable
+            d = build.build_parser().parse_args(["--from", str(self.src), "--lake", str(self.root / "dl"), "--domain", "risk", "--kind", "pnl-vector",
+                                                 "--key", "VECTOR_ID", "--promote", "DESK,TT_BOOK", "--vector", "PNL", "--engine", "deltalake",
+                                                 "--mode", "append", "-q", "--no-stamp"])
+            for _ in range(2):
+                self.assertEqual(build.run(d, say=quiet)[0], 0)
+            t = DeltaTable(str(self.root / "dl" / "risk" / "pnl-vector")).to_pyarrow_table().to_pylist()
+            self.assertEqual(after, sorted(((r["id"], tuple(r["PNL"])) for r in t), key=repr))
 
     def test_an_object_storage_lake_is_for_iceberg_only(self):
         a = build.build_parser().parse_args(["--from", str(self.src), "--lake", "s3://bucket/lake", "--domain", "risk", "--kind", "pnl-vector",

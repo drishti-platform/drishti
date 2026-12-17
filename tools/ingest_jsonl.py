@@ -37,14 +37,14 @@ counted, as lake build does; it never chooses the date.
 
 --store iceberg --lake DIR writes Apache Iceberg tables instead of Delta ones, the same rows and columns (the id, doc, business_date and the
 promoted columns of the layout), parent and child kinds alike, by Drishti's Iceberg loader in the server's exec jar (or LAKE_CLASSPATH;
---iceberg-set KEY=VALUE for its settings): each business date of the input replaces that date (overwrite-dates, the default and only mode).
+--iceberg-set KEY=VALUE for its settings): --mode append (the default) adds the rows, overwrite-dates replaces each business date of the input.
 
 --store files --root DIR writes the File connector's layout instead (no Delta dependencies): <DIR>/<domain>/<date>/<kind>.jsonl,
 one loader row per line ({"domain","kind","id","date","doc"}); overwrite-dates rewrites only the date files present, replace
 deletes the kind's dated files first, append adds lines. Serve it with DRISHTI_FILES_ROOT=DIR (a pack declares plugin: file).
 
---mode overwrite-dates (default) replaces only the business dates present in the input, so a re-run is idempotent and other
-dates are kept; append adds the rows (a re-run duplicates them); replace rewrites the whole table. --dry-run prints the
+--mode overwrite-dates replaces only the business dates present in the input, so a re-run is idempotent and other
+dates are kept; append (default) adds the rows (a re-run duplicates them); replace rewrites the whole table. --dry-run prints the
 counts and writes nothing. --batch-rows N writes at most N rows of a date per commit.
 Documents without an id and lines that are not JSON are counted and reported (file:line), never written.
 """
@@ -275,9 +275,9 @@ def write_files(root: pathlib.Path, domain: str, data: dict, mode: str, report: 
 
 
 def write_iceberg(lake, domain: str, data: dict, layouts: dict, args, report: Report, say=print) -> None:
-    """Iceberg tables: <lake>/<domain>/<kind>, rows as the Delta tables have them, written by the one Iceberg writer (tools/lake/icebergwrite.py)."""
+    """Iceberg tables: <lake>/<domain>/<kind>, rows as the Delta tables have them, written by the one Iceberg writer (tools/lake/loaderows.py)."""
     sys.path.insert(0, str(HERE / "lake"))
-    import icebergwrite
+    import loaderows
     import writers
     L = _layout()
     import tempfile
@@ -288,13 +288,13 @@ def write_iceberg(lake, domain: str, data: dict, layouts: dict, args, report: Re
         def lines(kind=kind, lay=lay, by_day=by_day):
             for day in sorted(by_day):
                 for id_, body, doc in by_day[day]:
-                    cols = {k: icebergwrite._cell(k, v, set()) for k, v in (L.promote(doc, lay).items() if lay else []) if v is not None}
+                    cols = {k: loaderows.cell(k, v, set()) for k, v in (L.promote(doc, lay).items() if lay else []) if v is not None}
                     yield json.dumps({"domain": domain, "kind": kind, "id": id_, "date": day.isoformat(), "doc": body, "columns": cols},
                                      ensure_ascii=False, separators=(",", ":")) + "\n"
         work = pathlib.Path(tempfile.mkdtemp(prefix="drishti-iceberg-"))
         try:
-            icebergwrite.write_lines(lake, domain, kind, lines(), sorted(d.isoformat() for d in by_day), work, getattr(args, "jar", None),
-                                     getattr(args, "java", None), settings=getattr(args, "iceberg_set", None))
+            loaderows.write_lines(lake, domain, kind, lines(), sorted(d.isoformat() for d in by_day), work, getattr(args, "jar", None),
+                                  getattr(args, "java", None), settings=getattr(args, "iceberg_set", None), mode=args.mode)
         except writers.WriteError as e:
             raise SystemExit(f"ingest_jsonl: {e}") from None
         finally:
@@ -330,9 +330,7 @@ def ingest(args, say=print) -> Report:
     if not args.src:
         raise SystemExit("ingest_jsonl: give --from (a folder or .jsonl file) or --watch DIR")
     if args.mode is None:
-        args.mode = "overwrite-dates" if args.store == "iceberg" else "append"
-    if args.store == "iceberg" and args.mode != "overwrite-dates":
-        raise SystemExit(f"ingest_jsonl: --store iceberg replaces each business date of the input (overwrite-dates); --mode {args.mode} is Delta's only")
+        args.mode = "append"
     children: dict = {}
     if args.pack:
         domain, layouts, keys, dates = pack_settings(args.pack, bare=args.store == "files")

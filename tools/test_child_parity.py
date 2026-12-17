@@ -224,10 +224,22 @@ class ChildParity(unittest.TestCase):
                 self.assertEqual(1000.5, row["NOTIONAL"])
                 self.assertEqual({"LEG_KEY": "T1:1", "TRADE_ID": "T1", "LEG_ID": 1, "CURRENCY": "USD", "NOTIONAL": 1000.5}, json.loads(row["doc"]))
 
-    def test_the_stores_cannot_be_asked_for_a_mode_they_do_not_have(self):
-        with self.assertRaises(SystemExit) as e:
-            self.ingest(store="iceberg", lake=self.dir / "x", mode="append")
-        self.assertIn("--store iceberg replaces each business date", str(e.exception))
+    def test_the_stores_take_append_and_hold_the_same_rows_as_delta(self):
+        """B1 (replaces the refusal of --mode append): a second append adds the same rows on Iceberg, as on Delta."""
+        if not loader_available() or deltalake is None:
+            self.skipTest("needs the Iceberg loader (exec jar) and deltalake")
+        got = {}
+        for store in ("delta", "iceberg"):
+            lake = self.dir / f"append-{store}"
+            self.ingest(store=store, lake=lake, mode="append")
+            once = [delta_rows, iceberg_rows][store == "iceberg"](lake / "deals" / "deal-leg")
+            self.ingest(store=store, lake=lake, mode="append")                                         # exit 0 (no SystemExit)
+            twice = [delta_rows, iceberg_rows][store == "iceberg"](lake / "deals" / "deal-leg")
+            key = lambda r: (str(r["id"]), r["doc"])                                                   # noqa: E731
+            self.assertEqual(2 * len(once), len(twice))                                                # rows add up
+            self.assertEqual(sorted(map(key, twice)), sorted(map(key, once * 2)))                       # earlier rows unchanged
+            got[store] = sorted(map(key, twice))
+        self.assertEqual(got["delta"], got["iceberg"])
 
 
 if __name__ == "__main__":

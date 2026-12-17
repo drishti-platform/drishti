@@ -102,8 +102,6 @@ def lake_root(w, fmt: str) -> Path:
 
 
 def ingest(w, fmt, src, as_of, mode="append", jar_path=None):
-    if fmt == "iceberg" and mode == "append":
-        mode = "overwrite-dates"                       # Iceberg replaces each business date of the input (Delta's append is Delta's only)
     a = ["data", "ingest", "--from", src, "--domain", "dm", "--kind", "tk", "--as-of", as_of, "--mode", mode, "--store", fmt]
     r = lake_root(w, fmt)
     a += ["--root", r] if fmt == "files" else ["--lake", r]
@@ -131,13 +129,11 @@ def test_ingest_adds_rows_and_delete_removes_them(fmt, work, jar):
     assert count(fmt, root) == (6, 1)
     ingest(work, fmt, jsonl(work.dir / "in" / "tk.jsonl", 4, start=100), D2, jar_path=jar)
     assert count(fmt, root) == (10, 2)
-    if fmt == "iceberg":
-        pass
     ingest(work, fmt, jsonl(work.dir / "in" / "tk.jsonl", 3, start=200), D2, mode="overwrite-dates", jar_path=jar)
     assert count(fmt, root) == (9, 2)                                     # D2 replaced, D1 kept
-    if fmt == "iceberg":                                                  # Iceberg's only mode is overwrite-dates (no replace, no append)
+    if fmt == "iceberg":                                                  # Iceberg has no whole-kind replace; its append adds a file to D1
         ingest(work, fmt, jsonl(work.dir / "in" / "tk.jsonl", 5, start=400), D1, jar_path=jar)
-        assert count(fmt, root) == (8, 2)
+        assert count(fmt, root) == (14, 3)
         remaining = (3, 1)
     else:
         ingest(work, fmt, jsonl(work.dir / "in" / "tk.jsonl", 2, start=300), D3, mode="replace", jar_path=jar)
@@ -146,7 +142,7 @@ def test_ingest_adds_rows_and_delete_removes_them(fmt, work, jar):
         assert count(fmt, root) == (7, 2)
         remaining = (2, 1)
     p = cli(work, "lake", "delete", "--lake", root, "--table", "dm/tk", "--format", fmt, "--date", D1, "--dry-run", "--no-signal", "--jar", jar)
-    assert count(fmt, root) == (7 if fmt != "iceberg" else 8, 2), "a dry run changes nothing"
+    assert count(fmt, root) == (7, 2) if fmt != "iceberg" else (14, 3), "a dry run changes nothing"
     delete(work, fmt, D1, jar_path=jar)
     assert count(fmt, root) == remaining
     delete(work, fmt, D3 if fmt != "iceberg" else D2, jar_path=jar)

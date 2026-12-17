@@ -582,8 +582,12 @@ the heap and 0.04 ms from a segment file read with positional reads (548 KB on d
   series behind a chart).
 - **Static views.** A picked business date, or a source that does not stream, gets one `view` event and the stream
   ends; no live slot is held.
-- **Capacity.** `drishti.live.max-streams` (20,000) caps view and monitor streams together; the slot is taken
-  atomically before any work. Over the cap the request is refused with `DRS-5001` ("too many live streams on this server").
+- **Capacity.** `drishti.live.max-streams` (20,000) caps view, monitor and live-table change (`/rdp/changes`) streams
+  together; the slot is taken atomically before any work. Over the cap the request is refused with `DRS-5001` ("too many live
+  streams on this server"). `drishti.live.max-streams-per-user` (64, counted per user, and per `embedApp/user` for an embedded
+  application's user) caps what one person may hold; past it the request is refused with `429 DRS-9051`, in words naming the
+  setting. The console carries 32 subscriptions per browser, so two browsers fit. CLI > environment
+  (`DRISHTI_LIVE_MAX_STREAMS_PER_USER`) > `application.yaml` > default.
 - **One channel per browser.** Browsers allow six connections per site over HTTP/1.1, shared by all its tabs, so the
   number of live connections must not grow with tabs or panes (a channel per tab froze a seventh tab, UX-01). No page
   opens its own `EventSource`: views, the alerts bell, monitors and every workspace pane subscribe through

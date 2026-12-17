@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.api;
 
+import com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.error.DrishtiException;
@@ -99,7 +100,7 @@ public class StreamController {
             @RequestAttribute(Principal.ATTRIBUTE) Principal principal, jakarta.servlet.http.HttpServletRequest request) {
         ControlValues controls = ControlValues.of(request.getParameterMap());
         entitlements.requireOpen(principal, kind);
-        LiveStreamSlots.Slot slot = slots.tryAcquire();   // taken first and atomically: concurrent requests cannot overshoot the cap
+        LiveStreamSlots.Slot slot = slots.tryAcquire(principal);   // taken first and atomically: concurrent requests cannot overshoot the cap
         if (slot == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "too many live streams on this server");
         }

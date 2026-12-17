@@ -209,4 +209,32 @@ class LiveTablesChangesStreamTest {
         assertThat(told).as("conflated: %d of 50 versions were pushed", told).isLessThanOrEqualTo(5);
         lt.close();
     }
+
+    @Test
+    void aLiveTableStreamTakesAndReturnsASlot() throws Exception {
+        LiveTablesAdapterTest.Bindings b = new LiveTablesAdapterTest.Bindings();
+        b.docs.add(LiveTablesAdapterTest.trade("T0", 1, "B0", null));
+        LiveTables lt = LiveArrowChannelTest.engine(b);
+        LiveTablesController c = new LiveTablesController(lt, null, null, null, b, LiveArrowChannelTest.JSON);
+        com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots slots = new com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots(
+                new com.ash.drishtiplatform.framework.engine.live.LiveProperties(null, null, 5, null, null, 2));
+        c.streamSlots(slots);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(c).build();
+        Principal who = LiveArrowChannelTest.MASKED;
+        Map<String, Object> at = lt.version("trade", who);
+        String after = at.get("epoch") + ":" + at.get("seq");
+        MvcResult one = mvc.perform(get("/api/v1/rdp/changes").param("table", "trade").param("after", after).header("Accept", "text/event-stream")
+                .requestAttr(Principal.ATTRIBUTE, who)).andReturn();
+        mvc.perform(get("/api/v1/rdp/changes").param("table", "trade").param("after", after).header("Accept", "text/event-stream")
+                .requestAttr(Principal.ATTRIBUTE, who)).andReturn();
+        assertThat(slots.open()).as("each open change stream holds a slot").isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> mvc.perform(get("/api/v1/rdp/changes").param("table", "trade").param("after", after)
+                .header("Accept", "text/event-stream").requestAttr(Principal.ATTRIBUTE, who)))
+                .hasRootCauseInstanceOf(com.ash.drishtiplatform.api.error.DrishtiException.class);
+        assertThat(slots.open()).as("a refused stream holds nothing").isEqualTo(2);
+        one.getRequest().getAsyncContext().complete();                  // one reader goes: its slot comes back
+        LiveArrowChannelTest.await(() -> slots.open() == 1);
+        assertThat(slots.open()).isEqualTo(1);
+        lt.close();
+    }
 }

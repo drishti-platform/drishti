@@ -104,6 +104,13 @@ public class LiveTablesController {
     }
 
     private volatile int queueLimit = 10_000;
+    private volatile com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots slots;
+
+    /** The caps on open live streams ({@code drishti.live.max-streams}, {@code max-streams-per-user}): each change stream holds one slot while it is open. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void streamSlots(com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots slots) {
+        this.slots = slots;
+    }
 
     /** {@code drishti.live.changes-queue}: the frames one reader's stream may hold unsent before it is ended with a gap (the reader reads again). */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -277,15 +284,26 @@ public class LiveTablesController {
         com.ash.drishtiplatform.rachana.table.LiveTableSpec spec = name == null ? null : DrishtiLiveTables.spec(tables, name);
         FrameEncoder encoder = arrowFirst(request.getHeader("Accept")) ? new ArrowFrameEncoder(json, name, spec == null ? List.of() : spec.key())
                 : new JsonFrameEncoder(json);
+        com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots caps = slots;
+        com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots.Slot slot = caps == null ? null : caps.tryAcquire(principal);   // before any work, atomically
+        if (caps != null && slot == null) {
+            throw new com.ash.drishtiplatform.api.error.DrishtiException(com.ash.drishtiplatform.api.error.ErrorCode.BAD_REQUEST, "too many live streams on this server");
+        }
         ResponseBodyEmitter emitter = new ResponseBodyEmitter(0L);
         Stream stream = new Stream(emitter, encoder, queueLimit);
         String id = window == null ? null : UUID.randomUUID().toString();
         Subscription sub;
         try {
             sub = host.subscribe(name, new TableProvider.Subscribe(from, b.get("filter"), every, window, top), stream::send, principal);
-        } catch (ProtocolError e) {
+        } catch (RuntimeException e) {
             stream.close();
-            return ResponseEntity.status(e.status()).contentType(MediaType.APPLICATION_JSON).body(explained(e.status(), e.body()));
+            if (slot != null) {
+                slot.release();
+            }
+            if (!(e instanceof ProtocolError)) {
+                throw e;
+            }
+            return ResponseEntity.status(((ProtocolError) e).status()).contentType(MediaType.APPLICATION_JSON).body(explained(((ProtocolError) e).status(), ((ProtocolError) e).body()));
         }
         java.util.concurrent.atomic.AtomicReference<java.util.concurrent.ScheduledFuture<?>> beat = new java.util.concurrent.atomic.AtomicReference<>();
         Runnable done = () -> {
@@ -295,6 +313,9 @@ public class LiveTablesController {
             }
             sub.close();
             stream.close();
+            if (slot != null) {
+                slot.release();                                       // idempotent: the slot goes back however the stream ends
+            }
             if (id != null) {
                 streams.remove(id);
             }

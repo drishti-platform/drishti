@@ -145,14 +145,14 @@ def pack_settings(pack: pathlib.Path, bare: bool = False) -> tuple[str, dict, di
     import packlake                                   # tools/packlake.py: a lake-form template read with the pack's lake: entries
     m = packlake.view(yaml.safe_load((pack / "pack.yaml").read_text(encoding="utf-8")) or {})
     defs = m.get("connectors") if isinstance(m.get("connectors"), dict) else {}   # a pack names its connectors and suggests them as templates
-    conns = [c for c in defs.values() if c.get("plugin") in ("delta", "file")]
+    conns = [c for c in defs.values() if c.get("plugin") in ("delta", "lake", "file")]
     if not conns and bare:
         conns = [{"plugin": "file", "settings": {}}]
     if not conns:
         raise SystemExit(f"ingest_jsonl: {pack}/pack.yaml declares no delta or file connector (generate the pack with --lake or --files-root)")
     c = conns[0]
     st = c.get("settings") or {}
-    layouts = {k: lay for k in (c.get("kinds") or []) if c.get("plugin") == "delta" and (lay := L.Layout.from_settings(st, k)) is not None}
+    layouts = {k: lay for k in (c.get("kinds") or []) if c.get("plugin") in ("delta", "lake") and (lay := L.Layout.from_settings(st, k)) is not None}
     ing = m.get("ingest") or {}
     keys = {k: v.get("key", "id") for k, v in ing.items()}
     dates = {k: v["date"] for k, v in ing.items() if v.get("date")}
@@ -170,7 +170,7 @@ def pack_stamp(pack: pathlib.Path) -> dict:
     m = packlake.view(yaml.safe_load((pack / "pack.yaml").read_text(encoding="utf-8")) or {})
     defs = m.get("connectors") if isinstance(m.get("connectors"), dict) else {}
     for name, c in defs.items():
-        if c.get("plugin") in ("delta", "file"):
+        if c.get("plugin") in ("delta", "lake", "file"):
             return lakebuild.site_set(name, c.get("settings") or {})
     return {}
 

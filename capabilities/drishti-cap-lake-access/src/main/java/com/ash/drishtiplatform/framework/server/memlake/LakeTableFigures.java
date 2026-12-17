@@ -60,7 +60,7 @@ final class LakeTableFigures {
         }
         String name = folder.getFileName().toString();
         Map<String, String> settings = Map.of("root", folder.getParent().getParent().toString(), "domain", folder.getParent().getFileName().toString());
-        try (LakeReader lake = com.ash.drishtiplatform.framework.lakehost.LakeReads.open(format == null || format.isBlank() ? "delta" : format, settings)) {
+        try (LakeReader lake = com.ash.drishtiplatform.framework.lakehost.LakeReads.open(format == null || format.isBlank() ? com.ash.drishtiplatform.lake.load.Stores.DEFAULT_FORMAT : format, settings)) {
             TableSnapshot s = lake.table(name).snapshot(AsOf.LATEST).orElse(null);
             if (s == null) {
                 out.put("error", "no " + format + " table at " + folder);
@@ -153,7 +153,7 @@ final class LakeTableFigures {
         out.put("history", history);
         out.put("protocol", protocol);
         out.put("properties", properties);
-        String fmt = format == null || format.isBlank() ? "delta" : format;
+        String fmt = format == null || format.isBlank() ? com.ash.drishtiplatform.lake.load.Stores.DEFAULT_FORMAT : format;
         protocol.put("applicable", false);
         if (location == null || location.contains("://")) {
             protocol.put("words", "the table is not on this server's local disk: its log is read where it is");

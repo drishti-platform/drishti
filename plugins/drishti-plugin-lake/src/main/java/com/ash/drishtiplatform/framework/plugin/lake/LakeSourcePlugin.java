@@ -300,9 +300,9 @@ public class LakeSourcePlugin implements SourcePlugin {
         this.docs = !set.containsKey("doc-cache-mb") ? Shared.DOCS : Caffeine.newBuilder().maximumWeight(Long.parseLong(set.get("doc-cache-mb")) * 1024 * 1024)
                 .weigher((String k, String v) -> 2 * (k.length() + v.length()) + 64).build();
         this.maxLoadRows = Integer.parseInt(ctx.setting("max-load-rows", "200000"));
-        this.docReads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("document reads of " + ctx.setting("source-name", "delta"),
+        this.docReads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("document reads of " + ctx.setting("source-name", "lake"),
                 Integer.parseInt(ctx.setting("max-concurrent-reads", "16")), Integer.parseInt(ctx.setting("max-queued-reads", "4096")));
-        this.warmReads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("warm-up reads of " + ctx.setting("source-name", "delta"), 2, 64);
+        this.warmReads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("warm-up reads of " + ctx.setting("source-name", "lake"), 2, 64);
         this.scope = new com.ash.drishtiplatform.framework.common.support.SearchScope(ctx.settings());
         ctx.settings().forEach((k, v) -> {
             if (k.startsWith("layout.") && k.endsWith(".columns")) {

@@ -201,7 +201,7 @@ def pack_defaults(pack: pathlib.Path, kind: str | None, connector: str | None = 
     m = packlake.view(yaml.safe_load((pack / "pack.yaml").read_text(encoding="utf-8")) or {})
     out: dict = {"pack": m.get("pack") or pack.name}
     defs = m.get("connectors") if isinstance(m.get("connectors"), dict) else {}
-    delta = [(n, c) for n, c in (defs or {}).items() if isinstance(c, dict) and c.get("plugin") == "delta"]
+    delta = [(n, c) for n, c in (defs or {}).items() if isinstance(c, dict) and c.get("plugin") in ("delta", "lake")]
     if connector:
         delta = [(n, c) for n, c in delta if n == connector]
         if not delta:

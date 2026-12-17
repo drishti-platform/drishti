@@ -30,7 +30,7 @@ import { isFiniteNumber as finite } from '../../drishti-kernel/src/drishti_index
 import { rangeBrush } from '../../drishti-chart-core/src/drishti_index.js';
 import { reportOption, reportBrush, reportBase, reportTable, sparklineOption, REPORT_NO_DATA } from './drishti_chart-report-kinds.js';
 
-export { REPORT_CHART_KINDS, REPORT_NO_DATA, reportTable, reportSeries, reportMarks, reportOption, reportBase, reportAxis, reportBrush, sparklineOption,
+export { REPORT_CHART_KINDS, REPORT_NO_DATA, labelFit, reportTable, reportSeries, reportMarks, reportOption, reportBase, reportAxis, reportBrush, sparklineOption,
   valueAxisFormat, categoryAxisFormat, labelEvery, labelPosition, percentOf, seriesColour } from './drishti_chart-report-kinds.js';
 
 const CLASSES = { chart: 'dc-report', empty: 'dc-report-empty', live: 'dc-sr-only', crumb: 'dc-map-crumb', up: 'dc-map-up', here: 'dc-map-here', note: 'dc-map-note' };

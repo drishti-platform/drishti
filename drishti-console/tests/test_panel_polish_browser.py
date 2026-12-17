@@ -75,7 +75,7 @@ def test_status_labels_wrap_and_never_overlap(page, tmp_path, width):
 
 def test_waterfall_labels_fit_flat_when_wide_turn_up_when_narrow_and_go_when_tiny(page, tmp_path):
     page.goto(_doc(tmp_path, "<p>x</p>", scripts=True))
-    fit = lambda n, w, h=360: page.evaluate("([n, w, h]) => window.Drishti.charts.labelFit(Array.from({length: n}, () => ({text: '+12,345,678'})), {width: w, height: h}).mode", [n, w, h])  # noqa: E731
+    fit = lambda n, w, h=360: page.evaluate("async ([n, w, h]) => (await window.Drishti.elements.kernel.load('drishti-chart-report')).labelFit(Array.from({length: n}, () => ({text: '+12,345,678'})), {width: w, height: h}).mode", [n, w, h])  # noqa: E731
     assert fit(4, 900) == "flat"
     assert fit(9, 400) == "up"
     assert fit(40, 400) == "none"

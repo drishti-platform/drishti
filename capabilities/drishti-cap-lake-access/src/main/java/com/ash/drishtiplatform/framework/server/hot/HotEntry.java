@@ -31,6 +31,7 @@ final class HotEntry {
     final String module;
     final String target;
     final LocalDate date;
+    final String variant;
     final Path file;
     final String digest;
     final long bytes;
@@ -44,11 +45,12 @@ final class HotEntry {
     volatile long lastUsedMillis;
     private int leases;
 
-    HotEntry(String module, String target, LocalDate date, Path file, String digest, long bytes, HotView view, List<HotMapping> mappings,
+    HotEntry(String module, String target, LocalDate date, String variant, Path file, String digest, long bytes, HotView view, List<HotMapping> mappings,
             HotStamp stamp, java.util.Map<String, String> dayStamps) {
         this.module = module;
         this.target = target;
         this.date = date;
+        this.variant = variant;
         this.file = file;
         this.digest = digest;
         this.bytes = bytes;
@@ -56,6 +58,10 @@ final class HotEntry {
         this.mappings = mappings;
         this.stamp = stamp;
         this.dayStamps = dayStamps;
+    }
+
+    HotMemoryService.Key key() {
+        return new HotMemoryService.Key(date, variant);
     }
 
     Tier tier() {

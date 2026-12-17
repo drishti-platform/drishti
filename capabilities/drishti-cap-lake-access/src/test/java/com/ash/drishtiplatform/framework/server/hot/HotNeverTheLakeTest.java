@@ -64,8 +64,8 @@ class HotNeverTheLakeTest {
         Files.writeString(lake.getParent().resolve("part-0.parquet"), "parquet bytes");
         hot = tmp.resolve("hot");
         pool = Executors.newFixedThreadPool(2);
-        // a disk budget of zero and a zero grace: every rule that can delete, will
-        HotConfig cfg = HotConfig.from(Map.of("drishti.hot.disk.max-gb", "0", "drishti.hot.cleanup.grace", "0")::get, tmp);
+        // a disk budget of a few bytes and a zero grace: every rule that can delete, will
+        HotConfig cfg = HotConfig.from(Map.of("drishti.hot.disk.max-gb", "0.0000000001", "drishti.hot.cleanup.grace", "0")::get, tmp);
         HotMapper mapper = f -> new HotMapping(ByteBuffer.wrap(Files.readAllBytes(f)), () -> { });
         svc = new HotMemoryService(cfg, new HotPaths(hot, List.of(tmp.resolve("lake"))), mapper,
                 (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool,

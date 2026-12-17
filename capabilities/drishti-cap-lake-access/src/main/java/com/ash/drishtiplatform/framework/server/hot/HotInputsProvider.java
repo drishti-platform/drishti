@@ -24,4 +24,10 @@ import java.time.LocalDate;
 @FunctionalInterface
 public interface HotInputsProvider {
     HotInputs inputs(HotSpec spec, LocalDate date) throws IOException;
+
+    /** The inputs of one variant: the same day stamps (they are per table and date), the variant named for the builder. */
+    default HotInputs inputs(HotSpec spec, LocalDate date, String variant) throws IOException {
+        HotInputs in = inputs(spec, date);
+        return variant.isEmpty() ? in : new HotInputs(in.target(), in.date(), variant, in.dayStamps(), in.parameters());
+    }
 }

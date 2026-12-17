@@ -103,13 +103,14 @@ final class HotCleanup {
             String rule = null;
             if (depth == 2 && rel.getName(0).toString().equals("building") && name.endsWith(".part")) {
                 rule = svc.activeParts().contains(abs) && !atStart ? null : "stale .part";
-            } else if (depth == 4 && name.endsWith(".hot")) {
+            } else if ((depth == 4 || depth == 5) && name.endsWith(".hot")) {
+                String variant = depth == 5 ? rel.getName(3).toString() : "";
                 HotMemoryService.Target t = svc.targets().get(rel.getName(1).toString());
                 LocalDate date = parse(rel.getName(2).toString());
-                if (t == null || !t.spec.module().equals(rel.getName(0).toString()) || date == null) {
+                if (t == null || !t.spec.module().equals(rel.getName(0).toString()) || date == null || !HotPaths.validVariant(variant)) {
                     unknown.add(rel.toString());
                 } else if (!live.contains(abs)) {
-                    HotEntry cur = t.entries.get(date);
+                    HotEntry cur = t.get(date, variant);
                     if (cur != null) {
                         rule = "replaced: the date has a newer file";
                     } else if (svc.outsideWindow(t, date) && ageMs(f, now) > graceMs) {
@@ -143,7 +144,7 @@ final class HotCleanup {
     /** Rule 4: under {@code disk.max-gb} and above {@code disk.min-free-pct}, least recently used first; never leased, never pinned. */
     private void budget(boolean force, int[] n, long[] bytes, List<String> refused) {
         HotConfig c = svc.config();
-        long cap = (long) (c.diskMaxGb() * (1L << 30));
+        long cap = c.diskMaxGb() <= 0 ? Long.MAX_VALUE : (long) (c.diskMaxGb() * (1L << 30));   // 0: no byte cap, the free-space floor only (ruling 5)
         List<Cand> cands = new ArrayList<>();
         long total = 0;
         for (HotMemoryService.Target t : svc.targets().values()) {
@@ -169,7 +170,7 @@ final class HotCleanup {
                 break;
             }
             if (x.rank == 1) {
-                if (!svc.targets().get(x.t.spec.target()).entries.remove(x.e.date, x.e)) {
+                if (!svc.targets().get(x.t.spec.target()).entries.remove(x.e.key(), x.e)) {
                     continue;
                 }
                 x.e.retire();

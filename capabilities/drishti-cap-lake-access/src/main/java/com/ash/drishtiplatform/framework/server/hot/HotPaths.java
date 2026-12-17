@@ -57,9 +57,22 @@ public final class HotPaths {
         return root;
     }
 
-    /** The folder of one (module, target, date). */
+    /** A variant (a currency, a shard): 1 to 32 of lower-case letters, digits and dash; {@code ""} is the base book. */
+    public static boolean validVariant(String v) {
+        return v.isEmpty() || v.matches("[a-z0-9-]{1,32}");
+    }
+
+    /** The folder of one (module, target, date), and of its variant when it has one: {@code <date>/<variant>/}. */
+    public Path folder(String module, String target, LocalDate date, String variant) {
+        if (!validVariant(variant)) {
+            throw new IllegalArgumentException("a hot variant is 1 to 32 of a-z, 0-9 and dash, not " + variant);
+        }
+        Path d = root.resolve(module).resolve(target).resolve(date.toString());
+        return variant.isEmpty() ? d : d.resolve(variant);
+    }
+
     public Path folder(String module, String target, LocalDate date) {
-        return root.resolve(module).resolve(target).resolve(date.toString());
+        return folder(module, target, date, "");
     }
 
     /** A new temporary build file under {@code building/}. */

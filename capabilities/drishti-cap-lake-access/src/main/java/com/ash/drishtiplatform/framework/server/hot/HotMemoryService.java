@@ -60,10 +60,14 @@ import java.util.concurrent.atomic.AtomicLong;
 public class HotMemoryService implements HotMemory {
 
     /** One declared target: its spec, its current entries (one per date), its builds in flight and its kept-on-disk files. */
+    /** The key of an entry: a date and its variant ({@code ""} the base book). */
+    record Key(LocalDate date, String variant) {
+    }
+
     static final class Target {
         final HotSpec spec;
-        final Map<LocalDate, HotEntry> entries = new ConcurrentHashMap<>();
-        final Map<LocalDate, CompletableFuture<HotStamp>> flights = new TreeMap<>();   // guarded by this
+        final Map<Key, HotEntry> entries = new ConcurrentHashMap<>();
+        final Map<Key, CompletableFuture<HotStamp>> flights = new java.util.HashMap<>();   // guarded by this
         final Map<LocalDate, Tier> pins = new ConcurrentHashMap<>();
         final List<HotEntry> onDisk = new ArrayList<>();                               // guarded by this
         final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // retired but still leased: their files are live
@@ -75,6 +79,19 @@ public class HotMemoryService implements HotMemory {
         volatile LocalDate inWork;
         volatile Instant lastStart;
         volatile Instant lastFinish;
+
+        HotEntry get(LocalDate d, String v) {
+            return entries.get(new Key(d, v));
+        }
+
+        /** Every variant entry of a date (window, roll, pins and tier are per date). */
+        List<HotEntry> ofDate(LocalDate d) {
+            return entries.values().stream().filter(e -> e.date.equals(d)).toList();
+        }
+
+        Set<LocalDate> dates() {
+            return entries.values().stream().map(e -> e.date).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+        }
 
         Target(HotSpec spec) {
             this.spec = spec;
@@ -96,7 +113,7 @@ public class HotMemoryService implements HotMemory {
     private final java.util.function.Consumer<String> audit;
     private final PageResidency residency;
     private final Set<Path> activeParts = ConcurrentHashMap.newKeySet();
-    private final HotCleanup cleanup;
+    private volatile HotCleanup cleanup;
     private volatile Instant lastSweep = Instant.MIN;
     private volatile Instant lastCheck = Instant.MIN;
     private final List<java.util.function.Consumer<HotRefreshed>> refreshListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -116,6 +133,11 @@ public class HotMemoryService implements HotMemory {
         this.residency = PageResidency.choose(config.residentMode());   // lock refused here, in words, when the OS or JVM forbids it
         this.residentNote = residency.note().orElse(null);
         this.cleanup = new HotCleanup(this, HotCleanup.freeOf(paths.root()));
+    }
+
+    /** Replaces the free-space probe of the disk floor (tests; the default asks the hot folder's file store). */
+    void freeSpaceProbe(java.util.function.DoubleSupplier freePct) {
+        this.cleanup = new HotCleanup(this, freePct);
     }
 
     /** Start-up sweep (stale {@code .part} files, orphans); the server calls it once the targets are registered. */
@@ -201,16 +223,16 @@ public class HotMemoryService implements HotMemory {
     // ---- reads
 
     @Override
-    public HotLease lease(String target, LocalDate date) throws IOException {
+    public HotLease lease(String target, LocalDate date, String variant) throws IOException {
         Target t = target(target);
         for (int attempt = 0; attempt < 3; attempt++) {
-            HotEntry e = t.entries.get(date);
+            HotEntry e = t.get(date, variant);
             if (e != null && e.acquire()) {
                 e.lastUsedMillis = clock.millis();
                 return new Lease(this, t, e);
             }
             try {
-                warm(target, date).join();                // joins a build in flight; builds once when none is
+                warm(target, date, variant).join();       // joins a build in flight; builds once when none is
             } catch (RuntimeException ex) {
                 if (ex.getCause() instanceof HotUnavailable hu) {
                     throw hu;
@@ -222,29 +244,33 @@ public class HotMemoryService implements HotMemory {
     }
 
     @Override
-    public CompletableFuture<HotStamp> warm(String target, LocalDate date) {
+    public CompletableFuture<HotStamp> warm(String target, LocalDate date, String variant) {
         Target t = target(target);
+        if (!HotPaths.validVariant(variant)) {
+            return CompletableFuture.failedFuture(new IllegalArgumentException("a hot variant is 1 to 32 of a-z, 0-9 and dash, not " + variant));
+        }
+        Key key = new Key(date, variant);
         CompletableFuture<HotStamp> f;
         synchronized (t) {
-            f = t.flights.get(date);
+            f = t.flights.get(key);
             if (f != null) {
                 return f;                                 // single flight: a second caller joins the first
             }
             f = new CompletableFuture<>();
-            t.flights.put(date, f);
+            t.flights.put(key, f);
         }
         CompletableFuture<HotStamp> mine = f;
         Runnable job = () -> {
             try {
-                HotStamp s = refresh(t, date);
+                HotStamp s = refresh(t, date, variant);
                 synchronized (t) {
-                    t.flights.remove(date);
+                    t.flights.remove(key);
                 }
                 t.lastError = null;
                 mine.complete(s);
             } catch (Throwable e) {
                 synchronized (t) {
-                    t.flights.remove(date);
+                    t.flights.remove(key);
                 }
                 t.lastError = e.getMessage() == null ? e.toString() : e.getMessage();
                 mine.completeExceptionally(e);
@@ -259,17 +285,17 @@ public class HotMemoryService implements HotMemory {
     }
 
     /** Builds (or reuses) the entry of one date and swaps it in. A digest that matches only moves {@code checkedAt}. */
-    private HotStamp refresh(Target t, LocalDate date) throws IOException {
+    private HotStamp refresh(Target t, LocalDate date, String variant) throws IOException {
         HotSpec spec = t.spec;
         HotBuilder b = spec.builder();
-        HotInputs in = inputs.inputs(spec, date);
+        HotInputs in = inputs.inputs(spec, date, variant);
         String digest = b.inputsDigest(in);
-        HotEntry current = t.entries.get(date);
+        HotEntry current = t.get(date, variant);
         Instant now = clock.instant();
         if (current != null && current.digest.equals(digest) && (current.state == HotEntry.State.MAPPED || current.state == HotEntry.State.RESIDENT)) {
             return refreshStamp(current, now);
         }
-        Path dest = paths.folder(spec.module(), spec.target(), date).resolve(safe(b.formatId()) + "-" + safe(digest) + ".hot");
+        Path dest = paths.folder(spec.module(), spec.target(), date, variant).resolve(safe(b.formatId()) + "-" + safe(digest) + ".hot");
         if (!Files.exists(dest)) {
             try {
                 buildTo(b, in, dest);
@@ -295,14 +321,14 @@ public class HotMemoryService implements HotMemory {
         };
         HotView view = b.open(dest, tracking);
         HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
-        HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, dest, digest, Files.size(dest), view, maps, stamp, in.dayStamps());
+        HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, variant, dest, digest, Files.size(dest), view, maps, stamp, in.dayStamps());
         fresh.lastUsedMillis = clock.millis();
         Tier pin = t.pins.get(date);
         fresh.pinned = pin != null;
         if (pin == Tier.RESIDENT) {
             applyTier(t, fresh, Tier.RESIDENT);
         }
-        HotEntry old = t.entries.put(date, fresh);       // the one reference swap: new requests see the new entry
+        HotEntry old = t.entries.put(fresh.key(), fresh);       // the one reference swap: new requests see the new entry
         if (old != null) {
             retire(t, old, !old.file.equals(dest));
         }
@@ -354,26 +380,36 @@ public class HotMemoryService implements HotMemory {
         t.warmed.set(0);
         t.lastStart = clock.instant();
         t.lastFinish = null;
-        t.inWork = want.keySet().stream().filter(d -> !t.entries.containsKey(d)).findFirst().orElse(null);   // the newest date still to build
+        t.inWork = want.keySet().stream().filter(d -> t.get(d, "") == null).findFirst().orElse(null);   // the newest date still to build
         List<CompletableFuture<Void>> work = new ArrayList<>();
         want.forEach((d, tier) -> {                                 // newest first: the plan is ordered so
-            HotEntry e = t.entries.get(d);
-            if (e != null) {
-                applyTier(t, e, tier);
-                t.warmed.incrementAndGet();
-            } else {
-                work.add(warm(target, d).handle((st, ex) -> {
-                    HotEntry n = t.entries.get(d);
-                    if (ex == null && n != null) {
-                        applyTier(t, n, tier);
+            List<String> variants = new ArrayList<>(List.of(""));
+            t.spec.builder().variants(d).stream().filter(v -> !v.isEmpty()).forEach(variants::add);
+            for (String v : variants) {
+                HotEntry e = t.get(d, v);
+                if (e != null) {
+                    applyTier(t, e, tier);
+                    if (v.isEmpty()) {
+                        t.warmed.incrementAndGet();
                     }
-                    t.warmed.incrementAndGet();
-                    return null;
-                }));
+                } else {
+                    work.add(warm(target, d, v).handle((st, ex) -> {
+                        HotEntry n = t.get(d, v);
+                        if (ex == null && n != null) {
+                            applyTier(t, n, tier);
+                        }
+                        if (v.isEmpty()) {
+                            t.warmed.incrementAndGet();
+                        }
+                        return null;
+                    }));
+                }
             }
+            // a variant built on a first lease follows its date's tier
+            t.ofDate(d).forEach(e -> applyTier(t, e, tier));
         });
         for (HotEntry e : new ArrayList<>(t.entries.values())) {
-            if (!want.containsKey(e.date) && !e.pinned && t.entries.remove(e.date, e)) {
+            if (!want.containsKey(e.date) && !e.pinned && t.entries.remove(e.key(), e)) {
                 retire(t, e, false);
             }
         }
@@ -497,11 +533,11 @@ public class HotMemoryService implements HotMemory {
                 continue;
             }
             try {
-                String digest = t.spec.builder().inputsDigest(inputs.inputs(t.spec, e.date));
+                String digest = t.spec.builder().inputsDigest(inputs.inputs(t.spec, e.date, e.variant));
                 if (digest.equals(e.digest)) {
                     refreshStamp(e, now);
                 } else {
-                    warm(target, e.date);                       // single flight; only this date
+                    warm(target, e.date, e.variant);            // single flight; only this date and variant
                 }
             } catch (IOException | RuntimeException ex) {
                 failure = ex.getMessage() == null ? ex.toString() : ex.getMessage();
@@ -581,8 +617,7 @@ public class HotMemoryService implements HotMemory {
         }
         Target t = target(target);
         t.pins.put(date, tier);
-        HotEntry e = t.entries.get(date);
-        if (e != null) {
+        for (HotEntry e : t.ofDate(date)) {                 // the variants of a date move together
             e.pinned = true;
             applyTier(t, e, tier);
         }
@@ -593,10 +628,7 @@ public class HotMemoryService implements HotMemory {
     public void unpin(String target, LocalDate date) {
         Target t = target(target);
         t.pins.remove(date);
-        HotEntry e = t.entries.get(date);
-        if (e != null) {
-            e.pinned = false;
-        }
+        t.ofDate(date).forEach(e -> e.pinned = false);
         audit.accept("hot " + target + " " + date + " unpinned");
     }
 
@@ -641,14 +673,14 @@ public class HotMemoryService implements HotMemory {
                 continue;
             }
             List<HotEntry> hit = new ArrayList<>();
-            t.entries.forEach((d, e) -> {
-                if (f.date().isEmpty() || f.date().get().equals(d)) {
+            t.entries.values().forEach(e -> {
+                if ((f.date().isEmpty() || f.date().get().equals(e.date)) && (f.variant().isEmpty() || f.variant().get().equals(e.variant))) {
                     hit.add(e);
                 }
             });
             synchronized (t) {
                 for (HotEntry e : new ArrayList<>(t.onDisk)) {
-                    if (f.date().isEmpty() || f.date().get().equals(e.date)) {
+                    if ((f.date().isEmpty() || f.date().get().equals(e.date)) && (f.variant().isEmpty() || f.variant().get().equals(e.variant))) {
                         t.onDisk.remove(e);
                         try {
                             bytes += paths.delete(e.file);
@@ -661,8 +693,10 @@ public class HotMemoryService implements HotMemory {
                 }
             }
             for (HotEntry e : hit) {
-                t.entries.remove(e.date, e);
-                t.pins.remove(e.date);
+                t.entries.remove(e.key(), e);
+                if (f.variant().isEmpty()) {
+                    t.pins.remove(e.date);
+                }
                 if (e.leases() > 0) {
                     e.deletePending = true;
                     e.retire();
@@ -701,10 +735,10 @@ public class HotMemoryService implements HotMemory {
                 all.addAll(t.onDisk);
             }
             for (HotEntry e : all) {
-                if (f.date().isPresent() && !f.date().get().equals(e.date)) {
+                if (f.date().isPresent() && !f.date().get().equals(e.date) || f.variant().isPresent() && !f.variant().get().equals(e.variant)) {
                     continue;
                 }
-                out.add(new HotStatus.Entry(e.module, e.target, e.date, e.state.name(), e.tier(), e.pinned, e.bytes, e.leases(), e.deletePending,
+                out.add(new HotStatus.Entry(e.module, e.target, e.date, e.variant, e.state.name(), e.tier(), e.pinned, e.bytes, e.leases(), e.deletePending,
                         e.stamp, paths.root().relativize(e.file).toString().replace('\\', '/')));
                 disk += e.bytes;
                 if (e.state == HotEntry.State.RESIDENT) {

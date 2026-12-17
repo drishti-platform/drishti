@@ -73,13 +73,14 @@ def answer(masked=(), visual=None):
     rows = [[d, round(1_250_000.0 * (i + 1) - 400_000 * (i % 2), 2)] for i, d in enumerate(DESKS)]
     if "MTM" in masked:
         rows = [[d, None] for d, _ in rows]
-    return {"columns": [{"name": "trade.desk", "type": "string", "masked": False}, {"name": "MTM", "type": "decimal", "kind": "measure", "masked": "MTM" in masked}],
+    cols = [{"name": "trade.desk", "type": "string", "masked": False}, {"name": "MTM", "type": "decimal", "kind": "measure", "masked": "MTM" in masked}]
+    return {"columns": cols,
             "rows": rows, "rowCount": len(rows),
-            "paintedBy": "sutra", "viewFields": {"trade_desk": "trade.desk", "MTM": "MTM"},          # the server names who paints an answer (the page obeys): the stand-in says the Sutra painter and sends its view, a bar over the rows
+            "paintedBy": "sutra", "viewFields": {"grp": cols[0]["name"], "MTM": "MTM"},          # the server names who paints an answer (the page obeys): the stand-in says the Sutra painter and sends its view, a bar over the rows
             "view": {"contract": "1.7", "title": {"id": "v1", "pill": None, "with": None}, "strip": [], "keys": [],
-                     "datasets": {"v1": {"fields": [{"name": "trade_desk", "type": "string"}, {"name": "MTM", "type": "number"}], "values": rows}},
+                     "datasets": {"v1": {"fields": [{"name": "grp", "type": "string"}, {"name": "MTM", "type": "number"}], "values": rows}},
                      "panels": [{"area": "main", "id": "v1", "kind": "chart", "title": "MTM", "empty": False, "inferred": False,
-                                 "data": {"dataset": "v1", "horizontal": True, "type": "bar", "x": "trade_desk", "y": [{"field": "MTM"}]}}]},
+                                 "data": {"dataset": "v1", "horizontal": True, "type": "bar", "x": "grp", "y": [{"field": "MTM"}]}}]},
             **({"paintedBy": "old:SLICER", "view": None, "viewFields": {}} if visual == "desk" else {}),          # a slicer is the one visual the page still draws itself
             "meta": {"layer": "columns", "rollup": None, "rows": len(rows), "millis": 4.0, "cached": False, "dates": ["2026-09-30"], "tables": ["trade"],
                      "masked": list(masked), "warnings": [], "generation": 0}}

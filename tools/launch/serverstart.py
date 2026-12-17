@@ -144,7 +144,7 @@ def jvm_flags(data: Path, heap: str, stem: str = "server", label: str = "server"
     (75%: a container); ``gc`` "zgc" chooses ZGC (the service unit and the images), else the JVM's default (G1)."""
     flags = [f"-Djava.io.tmpdir={data / 'tmp' / stem}",
              f"-XX:MaxRAMPercentage={heap.rstrip('%')}" if heap.endswith("%") else f"-Xmx{heap}",
-             *(["-XX:+UseZGC"] if gc == "zgc" else []), "-XX:MaxDirectMemorySize=256m", "-XX:TrimNativeHeapInterval=60000",
+             *(["-XX:+UseZGC"] if gc == "zgc" else []), "-XX:MaxDirectMemorySize=256m", "--add-opens=java.base/java.nio=ALL-UNNAMED", "-XX:TrimNativeHeapInterval=60000",
              "-Djdk.nio.maxCachedBufferSize=262144", "-XX:NativeMemoryTracking=summary", "-XX:+HeapDumpOnOutOfMemoryError",
              f"-XX:HeapDumpPath={data / 'dumps' / label}", f"-Xlog:gc*:file=\"{(data / 'logs' / f'gc-{stem}-%p.log').as_posix()}\":time,uptime:filecount=5,filesize=20m"]   # quoted: C: on Windows
     if workdir is not None:

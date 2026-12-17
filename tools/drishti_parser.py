@@ -370,6 +370,26 @@ def build_parser(h) -> argparse.ArgumentParser:
     sc.add_argument("--date", help="purge only this business date (YYYY-MM-DD)")
     sc.add_argument("--cluster", action="store_true", help="purge on every live member too (default: this server only)")
     sc.add_argument("--dates", metavar="NAME", help="list the business dates a cache holds")
+    # hot -------------------------------------------------------------------------------------------------
+    ht = group("hot", "The hot memory (HotMemory) over REST: status, load, pin, unpin, delete, schedules, health (administrator)")
+    for act, what in (("status", "what is hot: entries by module, target, date, variant"), ("load", "warm a date now, or at --at"),
+                      ("pin", "pin a date resident"), ("unpin", "release a pin"), ("delete", "delete hot entries (needs a filter or --all)"),
+                      ("schedules", "the scheduled loads"), ("health", "the hot memory's health")):
+        hp = add(ht, act, h.cmd_hot, f"hot {act}: {what}", [srv])
+        hp.set_defaults(hot_cmd=act)
+        if act in ("status", "delete"):
+            hp.add_argument("--module")
+            hp.add_argument("--variant")
+        if act in ("status", "load", "pin", "unpin", "delete"):
+            hp.add_argument("--target", required=act in ("load", "pin", "unpin"), help="the module's target: var, exposure, a lake table ...")
+            hp.add_argument("--date", required=act in ("load", "pin", "unpin"), help="business date (YYYY-MM-DD)")
+        if act == "load":
+            hp.add_argument("--variant")
+            hp.add_argument("--at", help="schedule the load at this instant (ISO-8601, UTC)")
+        if act in ("load", "pin"):
+            hp.add_argument("--tier", choices=["resident", "mapped"], default="resident" if act == "pin" else "mapped")
+        if act == "delete":
+            hp.add_argument("--all", action="store_true", help="delete everything hot")
     sp = sv.add_parser("packs", help="server packs list|load|unload|on|off", description="Pack management; load, unload, on and off need an administrator.")
     ps = sp.add_subparsers(dest="packs_cmd", metavar="ACTION", required=True)
     for act, what in (("list", "all packs: loaded, on, added from Admin, kinds"), ("load", "load a pack that is on disk (it takes effect at once, with no restart)"),

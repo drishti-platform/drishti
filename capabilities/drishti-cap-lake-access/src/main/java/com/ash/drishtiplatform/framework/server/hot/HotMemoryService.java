@@ -193,6 +193,11 @@ public class HotMemoryService implements HotMemory {
         return paths;
     }
 
+    /** The node's hot folder, as the one {@link HotPaths} holds it (a module that needs a scratch beside the hot files asks here, never the settings). */
+    public Path root() {
+        return paths.root();
+    }
+
     Clock clock() {
         return clock;
     }

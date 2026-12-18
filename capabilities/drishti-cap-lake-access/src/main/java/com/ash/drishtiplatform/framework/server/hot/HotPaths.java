@@ -122,7 +122,7 @@ public final class HotPaths {
     public void removeEmptyFolders() throws IOException {
         try (var s = Files.walk(root)) {
             for (Path d : s.filter(p -> Files.isDirectory(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)).sorted(java.util.Comparator.reverseOrder()).toList()) {
-                if (!d.equals(root) && !d.getFileName().toString().equals("building")) {
+                if (!d.equals(root) && !d.startsWith(root.resolve("building"))) {   // building/ is where builders make their scratch folders: never swept from under them
                     try (var c = Files.list(d)) {
                         if (c.findAny().isEmpty()) {
                             Files.delete(d);

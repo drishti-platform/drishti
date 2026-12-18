@@ -70,6 +70,7 @@ public class HotMemoryService implements HotMemory {
         final Map<Key, CompletableFuture<HotStamp>> flights = new java.util.HashMap<>();   // guarded by this
         final Map<LocalDate, Tier> pins = new ConcurrentHashMap<>();
         final List<HotEntry> onDisk = new ArrayList<>();                               // guarded by this
+        final java.util.Set<Path> claims = new java.util.HashSet<>();                  // files a refresh is about to reuse or build; guarded by this
         final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // retired but still leased: their files are live
         volatile String lastError;
         volatile Instant uncheckedSince;
@@ -301,6 +302,21 @@ public class HotMemoryService implements HotMemory {
             return refreshStamp(current, now);
         }
         Path dest = paths.folder(spec.module(), spec.target(), date, variant).resolve(safe(b.formatId()) + "-" + safe(digest) + ".hot");
+        synchronized (t) {
+            t.claims.add(dest);                              // from now a replaced entry's last reader keeps this file (see finish)
+        }
+        try {
+            return refreshTo(t, date, variant, b, in, digest, dest);
+        } finally {
+            synchronized (t) {
+                t.claims.remove(dest);
+            }
+        }
+    }
+
+    private HotStamp refreshTo(Target t, LocalDate date, String variant, HotBuilder b, HotInputs in, String digest, Path dest) throws IOException {
+        HotSpec spec = t.spec;
+        Instant now = clock.instant();
         if (!Files.exists(dest)) {
             try {
                 buildTo(b, in, dest);
@@ -351,7 +367,7 @@ public class HotMemoryService implements HotMemory {
         }
         HotEntry old = t.entries.put(fresh.key(), fresh);       // the one reference swap: new requests see the new entry
         if (old != null) {
-            retire(t, old, !old.file.equals(dest));
+            retire(t, old, true);                                  // ownership by path: finish() keeps a file another entry still holds
         }
         if (old == null) {
             audit.accept("hot " + spec.target() + " " + date + " built " + dest.getFileName() + " " + fresh.bytes + " bytes");
@@ -611,23 +627,28 @@ public class HotMemoryService implements HotMemory {
     void finish(Target t, HotEntry e) {
         t.closing.remove(e);
         e.unmap();
-        boolean rebuilt = t.entries.values().stream().anyMatch(o -> o != e && o.file.equals(e.file));   // a new lease built the same name again: that file is live
-        if (e.deletePending && rebuilt) {
-            e.state = HotEntry.State.DELETED;
-            audit.accept("hot file kept after its last lease (a newer entry uses the same file): " + paths.root().relativize(e.file));
-        } else if (e.deletePending) {
-            try {
-                long freed = paths.delete(e.file);
+        synchronized (t) {                                  // the check and the delete are one step against a refresh claiming the same file
+            boolean shared = t.claims.contains(e.file)      // a refresh is reusing or building this name now, or another entry holds it: not ours to delete
+                    || t.entries.values().stream().anyMatch(o -> o != e && o.file.equals(e.file))
+                    || t.closing.stream().anyMatch(o -> o != e && o.file.equals(e.file))
+                    || t.onDisk.stream().anyMatch(o -> o != e && o.file.equals(e.file));
+            if (shared) {
                 e.state = HotEntry.State.DELETED;
-                audit.accept("hot file deleted after its last lease: " + paths.root().relativize(e.file) + " (" + freed + " bytes)");
-                tidy();
-            } catch (IOException ex) {
-                t.lastError = ex.getMessage();
-            }
-        } else {
-            synchronized (t) {
+                audit.accept("hot file kept after its last lease (another entry uses the same file): " + paths.root().relativize(e.file));
+            } else if (e.deletePending) {
+                try {
+                    long freed = paths.delete(e.file);
+                    e.state = HotEntry.State.DELETED;
+                    audit.accept("hot file deleted after its last lease: " + paths.root().relativize(e.file) + " (" + freed + " bytes)");
+                } catch (IOException ex) {
+                    t.lastError = ex.getMessage();
+                }
+            } else {
                 t.onDisk.add(e);
             }
+        }
+        if (e.state == HotEntry.State.DELETED) {
+            tidy();
         }
     }
 

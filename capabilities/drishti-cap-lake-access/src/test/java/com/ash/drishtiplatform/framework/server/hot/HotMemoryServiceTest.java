@@ -230,6 +230,27 @@ class HotMemoryServiceTest {
     }
 
     @Test
+    void aReplacedEntryNeverDeletesTheFileTheLiveEntryOwns() throws Exception {
+        stamp.set("x".repeat(20) + "1");                              // the file name keeps 16 characters: the next digest names the same file
+        svc.warm("tvar", D).get(10, TimeUnit.SECONDS);
+        Path file = hotFile();
+        HotLease old = svc.lease("tvar", D);                          // an old reader is inside
+        stamp.set("x".repeat(20) + "2");
+        svc.warm("tvar", D).get(10, TimeUnit.SECONDS);                // refresh: the same file name, a new live entry
+        assertThat(hotFile()).isEqualTo(file);
+        old.close();                                                  // the replaced entry's last reader leaves
+        assertThat(file).as("the live entry's file is not the replaced entry's to delete").exists();
+        try (HotLease live = svc.lease("tvar", D)) {
+            assertThat(live.view(TextView.class).closed.get()).isFalse();
+            assertThat(live.view(TextView.class).text).startsWith("stamp-");
+        }
+        assertThat(file).exists();
+        DeleteResult r = svc.delete(HotFilter.ALL);                   // the live entry itself still deletes it, once
+        assertThat(r.deleted()).isEqualTo(1);
+        assertThat(file).doesNotExist();
+    }
+
+    @Test
     void swapUnderEightReadersNeverShowsAHalfUpdatedOrClosedView() throws Exception {
         svc.warm("tvar", D).get(10, TimeUnit.SECONDS);
         AtomicBoolean stop = new AtomicBoolean();

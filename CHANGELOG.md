@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **A replaced hot entry never deletes the file the live entry owns (i12 H0).** A refresh that names the same file (the name keeps 16 characters of the digest) claims it under the target's lock; the replaced entry's last reader keeps any file the live entry, a closing entry, an on-disk entry or a claiming refresh holds, and the check and the delete are one step (still only through `HotPaths`). `HotPaths.removeEmptyFolders` no longer sweeps the scratch folders under `building/`. Test: `HotMemoryServiceTest.aReplacedEntryNeverDeletesTheFileTheLiveEntryOwns`.
 - **Hot reader scopes (i12 H8-4).** Every API request runs in a hot reader scope opened by the outermost request filter
   (`RequestsInFlight`; a streamed answer's scope ends with the stream), every Flight snapshot stream in its own (bound around each batch,
   ended by the stream's close, a client cancel included), every reactive Java compute request in its own; a connector read for a

@@ -275,6 +275,12 @@ class LakeHotBulkTest {
         }
     }
 
+    @Test
+    void theStatusOfAMemoryLakeSaysTheHotMemoryDoesNotManageIt() throws Exception {
+        assertThat(LakeSourceParityTest.plugin("memory").health().reasons()).contains("memory lake: not managed");
+        assertThat(LakeSourceParityTest.plugin("delta").health().reasons()).doesNotContain("memory lake: not managed");
+    }
+
     /** S10: a mapped file only for a worker the host launched (and only when the setting allows); everyone else gets a Flight ticket as the caller. */
     @Test
     void theHandoverGivesAMappedFileOnlyToAHostLaunchedWorkerAndAFlightTicketToEveryoneElse() throws Exception {

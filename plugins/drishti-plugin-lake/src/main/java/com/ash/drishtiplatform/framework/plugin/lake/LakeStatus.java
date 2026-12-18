@@ -22,6 +22,9 @@ import java.util.List;
 
 /** LakeStatus: the health of {@link LakeSourcePlugin}, moved out of it without change of behaviour (i12 S3). */
 final class LakeStatus {
+    /** What the status says of a lake held in memory: it reads cold (it is in memory already) and the hot memory keeps nothing of it. */
+    static final String MEMORY_NOT_MANAGED = "memory lake: not managed";
+
     final LakeSourcePlugin p;
 
     LakeStatus(LakeSourcePlugin p) {
@@ -65,6 +68,9 @@ final class LakeStatus {
         });
         List<String> notes = new ArrayList<>();
         notes.add(engineName);
+        if (p.memoryOnly) {                                 // a lake in memory reads cold by design: the hot memory does not manage it (i12 H7-4)
+            notes.add(MEMORY_NOT_MANAGED);
+        }
         List<String> hotProblems = p.hotProblems();
         if (!hotProblems.isEmpty()) {                       // the hot memory's trouble: reads go cold, the lake still serves (i12 H12)
             List<String> all = new ArrayList<>();

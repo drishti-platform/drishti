@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **A memory lake says it is not managed (i12 H7-4).** A lake in `mem://` reads cold by design; its connector status now carries "memory lake: not managed" instead of saying nothing.
+
 - **`DRS-5611`, the end of a mapped hand-over (i12 S7).** Redeeming a mapped-file ticket through Flight (which releases the host's hold) answered `DRS-5603` like a real refusal; it now has its own code, and the hand-over answer carries it as `releaseCode`.
 
 - **No mapping is released under a reader (i12 H8, Fable batch 3).** `HotEntry.unmap()` released the file's mappings right after `view.close()`, while a module matrix only defers its unmap when a reader is inside: a reader inside could touch freed memory. The entry now releases from `HotView.closeThen`, so the release runs when the last reader leaves.

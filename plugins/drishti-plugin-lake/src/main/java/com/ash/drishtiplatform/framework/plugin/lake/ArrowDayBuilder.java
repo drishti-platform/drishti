@@ -23,7 +23,6 @@ import com.ash.drishtiplatform.api.engine.VectorViews;
 import com.ash.drishtiplatform.api.hot.HotBuilder;
 import com.ash.drishtiplatform.api.hot.HotInputs;
 import com.ash.drishtiplatform.api.hot.HotMapper;
-import com.ash.drishtiplatform.api.hot.HotMapping;
 import com.ash.drishtiplatform.api.hot.HotStamping;
 import com.ash.drishtiplatform.api.hot.HotView;
 import java.io.IOException;
@@ -34,6 +33,7 @@ import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
@@ -68,11 +68,14 @@ import org.apache.arrow.flatbuf.Type;
  * {@code v:<name>} (a fixed-size list of float8, the vector padded with zeros to the widest, a null list is a missing vector) with
  * {@code l:<name>} (int32, each row's own length, {@code -1} for a missing vector).
  *
- * <p>A mapping is one {@link ByteBuffer}: a date over {@link #MAX_BYTES} is refused at build, and the node serves it cold.
+ * <p>Every buffer of a column is mapped on its own ({@code HotMapper.map(file, offset, length)}, at most {@link #MAX_BYTES} each: a Java
+ * ByteBuffer is int-sized), so a file of any size maps as long as each column fits. A column with a buffer over the cap is not mapped: the
+ * node reads it cold, and {@link Mapped#coldNotes()} names it in the hot status and health. Every buffer starts on an 8-byte boundary (what
+ * the official Arrow library writes); the reader asserts it.
  */
 final class ArrowDayBuilder implements HotBuilder, HotStamping {
     static final String FORMAT = "arrow-day-1";
-    /** The most one mapped file holds (a Java ByteBuffer is int-sized). */
+    /** The most one mapping holds (a Java ByteBuffer is int-sized). */
     static final long MAX_BYTES = 1_900L << 20;
 
     /** What a build writes: the rows of one date, every column the same length. Vectors are aligned to {@code ids}; a null row is a missing vector. */
@@ -88,10 +91,17 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
 
     private final Host host;
     private final String table;
+    private final long cap;
 
     ArrowDayBuilder(String table, Host host) {
+        this(table, host, MAX_BYTES);
+    }
+
+    /** As above with the most one mapping holds ({@code cap} is a test's small value). */
+    ArrowDayBuilder(String table, Host host, long cap) {
         this.table = table;
         this.host = host;
+        this.cap = cap;
     }
 
     @Override
@@ -117,22 +127,17 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
     @Override
     public void build(HotInputs in, Path out) throws IOException {
         Day d = host.read(in.date());
-        long estimate = 64L * d.ids().length;
-        for (double[] n : d.numbers().values()) {
-            estimate += 8L * n.length;
-        }
         Map<String, Integer> widths = new LinkedHashMap<>();
         for (Map.Entry<String, double[][]> v : d.vectors().entrySet()) {
             int w = 0;
             for (double[] r : v.getValue()) {
                 w = r == null ? w : Math.max(w, r.length);
             }
+            if ((long) w * d.ids().length > Integer.MAX_VALUE) {
+                throw new IOException("the " + table + " vector column " + v.getKey() + " of " + in.date() + " holds " + (long) w * d.ids().length
+                        + " values: more than one Arrow vector holds; it is read cold");
+            }
             widths.put(v.getKey(), w);
-            estimate += 8L * w * d.ids().length;
-        }
-        if (estimate > MAX_BYTES) {
-            throw new IOException("the " + table + " date " + in.date() + " is about " + (estimate >> 20) + " MB: more than one mapped file holds ("
-                    + (MAX_BYTES >> 20) + " MB); it is read cold");
         }
         int n = d.ids().length;
         FieldType f8 = FieldType.nullable(new ArrowType.FloatingPoint(FloatingPointPrecision.DOUBLE));
@@ -209,59 +214,89 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
 
     @Override
     public HotView open(Path file, HotMapper mapper) throws IOException {
-        HotMapping m = mapper.map(file);
-        return new Mapped(m.buffer().duplicate().order(ByteOrder.LITTLE_ENDIAN), file);
+        return new Mapped(mapper, file, cap);
     }
 
-    /** One mapped day: where each field's buffers lie in the file. */
+    /** One mapped day: each column's buffers, mapped one by one. */
     static final class Mapped implements HotView {
-        private record Spot(String name, byte type, int rowsOrWidth, int[] buf) {      // buf: offset,length pairs, in file order
+        /** {@code bufs}: validity, values or offsets, data (by position as Arrow lays them out); null where not needed or empty. */
+        private record Spot(String name, byte type, int rowsOrWidth, ByteBuffer[] bufs) {
         }
 
-        private final ByteBuffer map;
         private final int rows;
         private final Map<String, Spot> fields = new LinkedHashMap<>();
         private final List<String> numberPaths = new ArrayList<>();
         private final List<String> textPaths = new ArrayList<>();
         private final List<String> vectorNames = new ArrayList<>();
+        private final List<String> coldNotes = new ArrayList<>();
 
         private final Path file;
 
-        Mapped(ByteBuffer map, Path file) throws IOException {
-            this.map = map;
+        Mapped(HotMapper mapper, Path file, long cap) throws IOException {
             this.file = file;
-            int size = map.limit();
-            if (size < 20 || !magic(map, 0) || !magic(map, size - 6)) {
+            long size = Files.size(file);
+            if (size < 20) {
                 throw new IOException("not an Arrow file (arrow-day-1)");
             }
-            int footerLen = map.getInt(size - 10);
-            ByteBuffer fb = map.slice(size - 10 - footerLen, footerLen).order(ByteOrder.LITTLE_ENDIAN);
-            Footer footer = Footer.getRootAsFooter(fb);
+            ByteBuffer tail = part(mapper, file, size - 10, 10, cap);
+            if (!magic(part(mapper, file, 0, 6, cap), 0) || !magic(tail, 4)) {
+                throw new IOException("not an Arrow file (arrow-day-1)");
+            }
+            int footerLen = tail.getInt(0);
+            if (footerLen <= 0 || footerLen > size - 20) {
+                throw new IOException("not an Arrow file (arrow-day-1): footer of " + footerLen + " bytes");
+            }
+            Footer footer = Footer.getRootAsFooter(part(mapper, file, size - 10 - footerLen, footerLen, cap));
             if (footer.recordBatchesLength() != 1) {
                 throw new IOException("arrow-day-1 holds one record batch, this file has " + footer.recordBatchesLength());
             }
             long at = footer.recordBatches(0).offset();
             int metaLen = footer.recordBatches(0).metaDataLength();
-            int msgLen = map.getInt((int) at + 4);
-            Message msg = Message.getRootAsMessage(map.slice((int) at + 8, msgLen).order(ByteOrder.LITTLE_ENDIAN));
+            ByteBuffer meta = part(mapper, file, at, metaLen, cap);
+            Message msg = Message.getRootAsMessage(meta.slice(8, meta.getInt(4)).order(ByteOrder.LITTLE_ENDIAN));
             RecordBatch rb = (RecordBatch) msg.header(new RecordBatch());
             rows = (int) rb.length();
             long body = at + metaLen;
             org.apache.arrow.flatbuf.Schema schema = footer.schema();
             int b = 0;
+            java.util.Set<String> coldColumns = new java.util.HashSet<>();
             for (int f = 0; f < schema.fieldsLength(); f++) {
                 org.apache.arrow.flatbuf.Field fld = schema.fields(f);
                 byte type = fld.typeType();
                 int count = type == Type.Utf8 ? 3 : type == Type.FixedSizeList ? 3 : 2;
-                int[] spots = new int[count * 2];
-                for (int k = 0; k < count; k++) {
-                    spots[2 * k] = (int) (body + rb.buffers(b + k).offset());
-                    spots[2 * k + 1] = (int) rb.buffers(b + k).length();
+                String name = fld.name();
+                // the buffers a reader uses: text validity + offsets + data; a number its values; a vector's list its item values
+                boolean[] want = type == Type.Utf8 ? new boolean[] {true, true, true} : type == Type.FixedSizeList ? new boolean[] {false, false, true}
+                        : new boolean[] {false, true};
+                ByteBuffer[] bufs = new ByteBuffer[count];
+                String cold = null;
+                for (int k = 0; k < count && cold == null; k++) {
+                    long off = body + rb.buffers(b + k).offset();
+                    long len = rb.buffers(b + k).length();
+                    if (!want[k] || len == 0) {
+                        continue;
+                    }
+                    if (off % 8 != 0) {
+                        throw new IOException("arrow-day-1 buffers start on 8-byte boundaries; column " + name + " buffer " + k + " starts at " + off);
+                    }
+                    if (len > cap) {
+                        cold = "column " + name.substring(2) + " buffer is " + (len >> 20) + " MB: more than one mapping holds (" + (cap >> 20)
+                                + " MB), so reads of it are COLD";
+                    } else {
+                        bufs[k] = part(mapper, file, off, len, cap);
+                    }
                 }
                 b += count;
                 int width = type == Type.FixedSizeList ? ((org.apache.arrow.flatbuf.FixedSizeList) fld.type(new org.apache.arrow.flatbuf.FixedSizeList())).listSize() : 0;
-                String name = fld.name();
-                fields.put(name, new Spot(name, type, width, spots));
+                if (cold != null) {
+                    if ("$id".equals(name)) {
+                        throw new IOException("the id " + cold);
+                    }
+                    coldNotes.add(cold);
+                    coldColumns.add(name.substring(2));
+                    continue;
+                }
+                fields.put(name, new Spot(name, type, width, bufs));
                 if (name.startsWith("n:")) {
                     numberPaths.add(name.substring(2));
                 } else if (name.startsWith("t:")) {
@@ -270,6 +305,28 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
                     vectorNames.add(name.substring(2));
                 }
             }
+            for (String c : coldColumns) {                  // a vector's lengths and values go together
+                for (String prefix : List.of("n:", "t:", "v:", "l:")) {
+                    fields.remove(prefix + c);
+                }
+                numberPaths.remove(c);
+                textPaths.remove(c);
+                vectorNames.remove(c);
+            }
+        }
+
+        /** One section of the file, mapped on its own (never over {@code cap}). */
+        private static ByteBuffer part(HotMapper mapper, Path file, long offset, long length, long cap) throws IOException {
+            if (length > cap) {
+                throw new IOException("a section of " + length + " bytes of " + file.getFileName() + " is more than one mapping holds (" + cap + ")");
+            }
+            return mapper.map(file, offset, length).buffer().order(ByteOrder.LITTLE_ENDIAN);
+        }
+
+        /** The columns read cold, in words (a column buffer over one mapping): shown in the hot status and health. */
+        @Override
+        public List<String> coldNotes() {
+            return List.copyOf(coldNotes);
         }
 
         private static boolean magic(ByteBuffer b, int at) {
@@ -297,8 +354,17 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
             return vectorNames;
         }
 
-        private ByteBuffer slice(int off, int len) {
-            return map.slice(off, len).order(ByteOrder.LITTLE_ENDIAN);
+        private static final ByteBuffer EMPTY = ByteBuffer.allocate(0).order(ByteOrder.LITTLE_ENDIAN);
+
+        /** Buffer {@code i} of the column ({@code len} bytes of it); empty when the column has no rows. */
+        private static ByteBuffer buf(Spot s, int i, int len) {
+            ByteBuffer b = s.bufs[i];
+            return b == null ? EMPTY : b.slice(0, len).order(ByteOrder.LITTLE_ENDIAN);
+        }
+
+        private static ByteBuffer buf(Spot s, int i) {
+            ByteBuffer b = s.bufs[i];
+            return b == null ? EMPTY : b;
         }
 
         /** The requested columns and the ids as the engine API's {@link Columns}, over the mapped bytes; {@code lease} bounds their use. */
@@ -351,7 +417,7 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
                 @Override
                 public DoubleBuffer numbers(String column) {
                     Spot s = of(column, Carrier.NUMBER);
-                    return slice(s.buf[2], rows * 8).asDoubleBuffer().asReadOnlyBuffer();
+                    return buf(s, 1, rows * 8).asDoubleBuffer().asReadOnlyBuffer();
                 }
 
                 @Override
@@ -366,10 +432,10 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
                     if (invalid(s, row)) {
                         return null;
                     }
-                    int from = map.getInt(s.buf[2] + 4 * row);
-                    int to = map.getInt(s.buf[2] + 4 * (row + 1));
+                    int from = buf(s, 1).getInt(4 * row);
+                    int to = buf(s, 1).getInt(4 * (row + 1));
                     byte[] bytes = new byte[to - from];                 // one value, a few bytes: not a column copy
-                    map.get(s.buf[4] + from, bytes);
+                    buf(s, 2).get(from, bytes);
                     return new String(bytes, StandardCharsets.UTF_8);
                 }
 
@@ -382,13 +448,13 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
                 public boolean isNull(String column, int row) {
                     Spot s = of(column, carrier(column));
                     java.util.Objects.checkIndex(row, rows);
-                    return s.type == Type.Utf8 ? invalid(s, row) : Double.isNaN(map.getDouble(s.buf[2] + 8 * row));
+                    return s.type == Type.Utf8 ? invalid(s, row) : Double.isNaN(buf(s, 1).getDouble(8 * row));
                 }
             };
         }
 
         private boolean invalid(Spot s, int row) {
-            return s.buf[1] != 0 && (map.get(s.buf[0] + (row >> 3)) & (1 << (row & 7))) == 0;     // no validity bytes: every row is set
+            return s.bufs[0] != null && (s.bufs[0].get(row >> 3) & (1 << (row & 7))) == 0;     // no validity bytes: every row is set
         }
 
         /** One vector column as a double view over the mapped bytes. */
@@ -400,8 +466,8 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
             }
             int width = s.rowsOrWidth;
             // the list's own validity is buffer 0, the item's validity 1, the item values 2
-            DoubleBuffer all = slice(s.buf[4], rows * width * 8).asDoubleBuffer();
-            IntBuffer lengths = slice(l.buf[2], rows * 4).asIntBuffer();
+            DoubleBuffer all = buf(s, 2, rows * width * 8).asDoubleBuffer();
+            IntBuffer lengths = buf(l, 1, rows * 4).asIntBuffer();
             return VectorViews.doubles(width == 0 ? List.of() : List.of(all), width, lengths, lease);
         }
 

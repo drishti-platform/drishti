@@ -786,7 +786,7 @@ public class HotMemoryService implements HotMemory {
                 }
             }
             ts.add(new HotStatus.Target(t.spec.module(), t.spec.target(), t.warmed.get(), t.wanted, java.util.Optional.ofNullable(t.inWork),
-                    java.util.Optional.ofNullable(t.lastStart), java.util.Optional.ofNullable(t.lastFinish), java.util.Optional.ofNullable(t.lastError)));
+                    java.util.Optional.ofNullable(t.lastStart), java.util.Optional.ofNullable(t.lastFinish), java.util.Optional.ofNullable(withColdNotes(t, t.lastError))));
         }
         out.sort(java.util.Comparator.comparing(HotStatus.Entry::target).thenComparing(HotStatus.Entry::date, java.util.Comparator.reverseOrder()));
         return new HotStatus(residency.mode(), out, ts, res, map, disk);
@@ -807,6 +807,26 @@ public class HotMemoryService implements HotMemory {
     public List<String> problems() {
         HotHealth h = health();
         return h.level() == HotHealth.Level.UP ? List.of() : h.reasons();
+    }
+
+    /** What the open entries of a target read cold (a column over one mapping), one line per date: never silent (H7). */
+    private static List<String> coldNotes(Target t) {
+        List<String> out = new ArrayList<>();
+        for (HotEntry e : t.entries.values()) {
+            for (String n : e.view.coldNotes()) {
+                out.add(e.date + ": " + n);
+            }
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    private static String withColdNotes(Target t, String lastError) {
+        List<String> notes = coldNotes(t);
+        if (notes.isEmpty()) {
+            return lastError;
+        }
+        return (lastError == null ? "" : lastError + "; ") + String.join("; ", notes);
     }
 
     @Override
@@ -831,6 +851,10 @@ public class HotMemoryService implements HotMemory {
             if (t.lastError != null) {
                 level = HotHealth.Level.DEGRADED;
                 reasons.add(t.spec.target() + ": " + t.lastError);
+            }
+            for (String note : coldNotes(t)) {
+                level = HotHealth.Level.DEGRADED;
+                reasons.add(t.spec.target() + ": " + note);
             }
             Instant since = t.uncheckedSince;
             if (since != null && !config.freshnessInterval().isZero()

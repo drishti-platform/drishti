@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **A file of any size maps; one column over the cap reads cold, named (i12 H7-2).** `arrow-day-1` maps every column buffer on its own (`HotMapper.map(file, offset, length)`, each under 1.9 GB), so a date is no longer refused for its total size. A column with a buffer over the cap is read cold and `HotView.coldNotes()` names it: the hot status target's last error and the health reasons (DEGRADED) say which date and column. The reader asserts the 8-byte buffer alignment. Tests: `ArrowDayBuilderMapTest`, `HotHealthMetricsTest`, `LakeHotBulkTest`.
+
 - **A memory lake says it is not managed (i12 H7-4).** A lake in `mem://` reads cold by design; its connector status now carries "memory lake: not managed" instead of saying nothing.
 
 - **`DRS-5611`, the end of a mapped hand-over (i12 S7).** Redeeming a mapped-file ticket through Flight (which releases the host's hold) answered `DRS-5603` like a real refusal; it now has its own code, and the hand-over answer carries it as `releaseCode`.

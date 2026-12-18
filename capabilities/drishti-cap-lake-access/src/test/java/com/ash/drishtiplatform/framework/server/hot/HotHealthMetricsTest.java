@@ -43,7 +43,7 @@ class HotHealthMetricsTest {
     @TempDir
     Path tmp;
 
-    private static final class B implements HotBuilder {
+    private static class B implements HotBuilder {
         public String formatId() {
             return "test-1";
         }
@@ -86,6 +86,40 @@ class HotHealthMetricsTest {
             assertThat(mh.state()).isEqualTo(com.ash.drishtiplatform.api.engine.Health.State.DEGRADED);
             assertThat(mh.reasons()).anyMatch(r -> r.contains("add-opens"));
             assertThat(HotModuleHealth.of(s, "no-targets", java.time.Instant.now())).isNull();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void aColumnReadColdIsNamedInStatusAndHealth() throws Exception {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            HotMemoryService s = service(pool);
+            s.arrowProbe(() -> true);
+            s.register(new HotSpec("cols", "other", List.of("t"), new B() {
+                @Override
+                public HotView open(Path file, HotMapper mapper) {
+                    return new HotView() {
+                        @Override
+                        public void close() {
+                        }
+
+                        @Override
+                        public List<String> coldNotes() {
+                            return List.of("column doc buffer is 9 MB: more than one mapping holds (1 MB), so reads of it are COLD");
+                        }
+                    };
+                }
+            }, OptionalInt.empty(), OptionalInt.empty(), false));
+            assertThat(s.health().reasons()).noneMatch(r -> r.contains("column doc"));
+            s.warm("cols", LocalDate.of(2026, 12, 1), "").join();
+            HotHealth h = s.health();
+            assertThat(h.level()).isEqualTo(HotHealth.Level.DEGRADED);
+            assertThat(h.reasons()).anyMatch(r -> r.startsWith("cols: 2026-12-01: column doc buffer is 9 MB") && r.contains("COLD"));
+            var status = s.status(new com.ash.drishtiplatform.api.kernel.hot.HotFilter(java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty()));
+            assertThat(status.targets()).filteredOn(t -> t.target().equals("cols")).singleElement()
+                    .satisfies(t -> assertThat(t.lastError()).hasValueSatisfying(e -> assertThat(e).contains("column doc").contains("COLD")));
         } finally {
             pool.shutdownNow();
         }

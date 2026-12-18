@@ -100,6 +100,25 @@ class HotCleanupTest {
         }
     }
 
+    /**
+     * i12 H8-4 gate risk: a hot root from before the whole-digest naming holds {@code <format>-<16 characters>.hot} files; no digest names them
+     * now, so they would sit on disk uncounted by the budget. The start sweep deletes them (counted, audited); other names stay as before.
+     */
+    @Test
+    void theStartSweepDeletesFilesNamedByTheOldSixteenCharacterDigest() throws Exception {
+        HotMemoryService s = service(Map.of());
+        held.set(List.of(day(16)));
+        Path old = Files.createDirectories(dateFolder(16)).resolve("text-0123456789abcdef.hot");
+        Files.writeString(old, "stamp-1");
+        Path now = dateFolder(16).resolve("text-" + "0123456789abcdef".repeat(4) + ".hot");
+        Files.writeString(now, "stamp-1");                               // the new naming: its 64 characters end in a 16-character run, preceded by no hyphen
+        HotCleanup.Result r = s.start();
+        assertThat(r.deleted()).isEqualTo(1);
+        assertThat(old).doesNotExist();
+        assertThat(now).exists();
+        assertThat(audit).anyMatch(a -> a.contains("legacy name") && a.contains("text-0123456789abcdef.hot"));
+    }
+
     @Test
     void theStartSweepDeletesOnlyPartFilesAndReportsUnknownNames() throws Exception {
         HotMemoryService s = service(Map.of());

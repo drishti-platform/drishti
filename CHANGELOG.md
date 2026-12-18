@@ -33,6 +33,8 @@
   the Home facts computation (a future that outlives its request; each fact's virtual thread carries it), the pivot rollup check and the
   pivot cluster fan-out (each task carries the request's scope) read hot books in scopes named by the day, never a person. At the end of
   a drill every lane server's `drishti.hot.unscoped-reads` must be 0 (`tools/lane_servers.py stop` asks before it stops each server and fails).
+  The start-up clean-up deletes hot files named by the old 16-character digest (`<format>-<16 characters>.hot`, from before files carried
+  the whole digest): no digest names them, so they were never reused and sat on disk outside every budget.
 
 - **A file of any size maps; one column over the cap reads cold, named (i12 H7-2).** `arrow-day-1` maps every column buffer on its own (`HotMapper.map(file, offset, length)`, each under 1.9 GB), so a date is no longer refused for its total size. A column with a buffer over the cap is read cold and `HotView.coldNotes()` names it: the hot status target's last error and the health reasons (DEGRADED) say which date and column. The reader asserts the 8-byte buffer alignment. Tests: `ArrowDayBuilderMapTest`, `HotHealthMetricsTest`, `LakeHotBulkTest`.
 

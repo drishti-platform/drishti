@@ -42,6 +42,9 @@ final class HotCleanup {
     record Result(int deleted, long bytes, List<String> refused, List<String> unknown) {
     }
 
+    /** A hot file named before the whole-digest naming ({@code <format>-<16 characters>.hot}): no digest names it any more, so it is never reused. */
+    private static final java.util.regex.Pattern LEGACY_NAME = java.util.regex.Pattern.compile(".+-[A-Za-z0-9]{16}\\.hot");
+
     private final HotMemoryService svc;
     private final DoubleSupplier freePct;
 
@@ -111,7 +114,9 @@ final class HotCleanup {
                     unknown.add(rel.toString());
                 } else if (!live.contains(abs)) {
                     HotEntry cur = t.get(date, variant);
-                    if (cur != null) {
+                    if (atStart && LEGACY_NAME.matcher(name).matches()) {
+                        rule = "legacy name: a 16-character digest, never reused since files carry the whole digest";
+                    } else if (cur != null) {
                         rule = "replaced: the date has a newer file";
                     } else if (svc.outsideWindow(t, date) && ageMs(f, now) > graceMs) {
                         rule = "outside the window, older than the grace";

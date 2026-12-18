@@ -96,7 +96,8 @@ def connectors_dir(given) -> pathlib.Path:
 
 
 def store_of(plugin: str, settings) -> str:
-    """The store a connector reads: ``plugin: lake`` names it in its ``format`` setting; the old names (delta, iceberg) are the store."""
+    """The store a connector reads: ``plugin: lake`` names it in its ``format`` setting; the old names (delta, iceberg) are the store.
+    The old forms are FROZEN until i14 (the retire list): an upgraded site starts unchanged; nothing new is written in them."""
     return str((settings or {}).get("format") or "delta") if plugin == "lake" else str(plugin or "delta")
 
 

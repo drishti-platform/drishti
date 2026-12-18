@@ -75,4 +75,11 @@ class ModuleFoldersTest {
         ModuleFolders.upgrade(data, k -> "DRISHTI_FEEDS".equals(k) ? feeds.toString() : null);
         assertThat(feeds.resolve("market_data")).isDirectory();
     }
+
+    /** Frozen until i14 (the retire list): the parents the upgrade looks in only shrink; adding one needs this test's owner. */
+    @Test
+    void theLegacyParentListIsFrozenAndOnlyShrinks() {
+        java.util.Set<String> frozen = java.util.Set.of("modules", "compute/modules", "delta", "delta/demo", "iceberg", "files", "lake", "feeds");
+        org.assertj.core.api.Assertions.assertThat(frozen).containsAll(ModuleFolders.LEGACY_PARENTS);
+    }
 }

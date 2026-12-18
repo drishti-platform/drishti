@@ -75,7 +75,7 @@ class HotMemoryServiceTest {
     }
 
     /** Writes the stamp of the input into the file; counts builds; can be held back by a latch. */
-    public static final class TextBuilder implements HotBuilder {
+    public static class TextBuilder implements HotBuilder {
         final AtomicInteger builds = new AtomicInteger();
         volatile CountDownLatch gate;
         final AtomicInteger spaceFailures = new AtomicInteger();   // the next n builds write half a file and fail with no space left
@@ -346,6 +346,42 @@ class HotMemoryServiceTest {
             assertThat(s.count()).isZero();
         }
         assertThat(svc.health().reasons()).anyMatch(r -> r.contains("bad:"));
+    }
+
+    @Test
+    void aSectionMappingIsHeldByTheEntryAndReleasedWithIt() throws Exception {
+        AtomicInteger sections = new AtomicInteger();
+        AtomicInteger released = new AtomicInteger();
+        HotMapper counting = new HotMapper() {
+            @Override
+            public HotMapping map(Path f) throws IOException {
+                return new HotMapping(java.nio.ByteBuffer.wrap(Files.readAllBytes(f)), released::incrementAndGet);
+            }
+
+            @Override
+            public HotMapping map(Path f, long offset, long length) throws IOException {
+                sections.incrementAndGet();
+                byte[] all = Files.readAllBytes(f);
+                return new HotMapping(java.nio.ByteBuffer.wrap(all, (int) offset, (int) length).slice(), released::incrementAndGet);
+            }
+        };
+        HotMemoryService own = new HotMemoryService(HotConfig.from(k -> null, tmp), new HotPaths(tmp.resolve("hot2"), List.of(lake)), counting,
+                (spec, date) -> new HotInputs(spec.target(), date, Map.of("t", "1"), Map.of()), pool, clock, audit::add);
+        own.register(new HotSpec("sect", "banking", List.of("trading.scenario-pv"), new TextBuilder() {
+            @Override
+            public HotView open(Path file, HotMapper mapper) throws IOException {
+                HotMapping a = mapper.map(file, 0, 5);          // "stamp"
+                HotMapping b = mapper.map(file, 6, 1);          // "1"
+                return new TextView(StandardCharsets.UTF_8.decode(a.buffer().duplicate()) + "+" + StandardCharsets.UTF_8.decode(b.buffer().duplicate()));
+            }
+        }, OptionalInt.empty(), OptionalInt.empty(), false));
+        try (HotLease l = own.lease("sect", D)) {
+            assertThat(l.view(TextView.class).text).isEqualTo("stamp+1");
+            assertThat(sections).hasValue(2);
+            assertThat(released).hasValue(0);
+        }
+        own.delete(HotFilter.ALL);
+        assertThat(released).as("both section mappings released with the entry").hasValue(2);
     }
 
     private Path hotFile() throws IOException {

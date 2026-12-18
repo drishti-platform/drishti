@@ -314,12 +314,28 @@ public class HotMemoryService implements HotMemory {
             }
         }
         List<HotMapping> maps = new java.util.concurrent.CopyOnWriteArrayList<>();
-        HotMapper tracking = f -> {
-            HotMapping m = mapper.map(f);
-            maps.add(m);
-            return m;
+        HotMapper tracking = new HotMapper() {
+            @Override
+            public HotMapping map(Path f) throws IOException {
+                HotMapping m = mapper.map(f);
+                maps.add(m);
+                return m;
+            }
+
+            @Override
+            public HotMapping map(Path f, long offset, long length) throws IOException {
+                HotMapping m = mapper.map(f, offset, length);
+                maps.add(m);
+                return m;
+            }
         };
-        HotView view = b.open(dest, tracking);
+        HotView view;
+        try {
+            view = b.open(dest, tracking);
+        } catch (IOException | RuntimeException e) {
+            maps.forEach(m -> m.release().run());                   // a builder that fails to open leaves no mapping behind
+            throw e;
+        }
         HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
         HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, variant, dest, digest, Files.size(dest), view, maps, stamp, in.dayStamps());
         fresh.lastUsedMillis = clock.millis();

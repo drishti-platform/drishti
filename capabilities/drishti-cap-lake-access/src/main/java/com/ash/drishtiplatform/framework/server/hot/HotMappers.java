@@ -27,10 +27,21 @@ public final class HotMappers {
     }
 
     public static HotMapper files() {
-        return file -> {
-            try (FileChannel ch = FileChannel.open(file, StandardOpenOption.READ)) {
-                FileMaps.Mapping m = FileMaps.map(ch, 0, ch.size());
-                return new HotMapping(m.buffer(), m::release);
+        return new HotMapper() {
+            @Override
+            public HotMapping map(java.nio.file.Path file) throws java.io.IOException {
+                try (FileChannel ch = FileChannel.open(file, StandardOpenOption.READ)) {
+                    FileMaps.Mapping m = FileMaps.map(ch, 0, ch.size());
+                    return new HotMapping(m.buffer(), m::release);
+                }
+            }
+
+            @Override
+            public HotMapping map(java.nio.file.Path file, long offset, long length) throws java.io.IOException {
+                try (FileChannel ch = FileChannel.open(file, StandardOpenOption.READ)) {
+                    FileMaps.Mapping m = FileMaps.map(ch, offset, length);
+                    return new HotMapping(m.buffer(), m::release);
+                }
             }
         };
     }

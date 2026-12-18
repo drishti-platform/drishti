@@ -40,8 +40,8 @@ promoted columns of the layout), parent and child kinds alike, by Drishti's Iceb
 --iceberg-set KEY=VALUE for its settings): --mode append (the default) adds the rows, overwrite-dates replaces each business date of the input.
 
 --store files --root DIR writes the File connector's layout instead (no Delta dependencies): <DIR>/<domain>/<date>/<kind>.jsonl,
-one loader row per line ({"domain","kind","id","date","doc"}); overwrite-dates rewrites only the date files present, replace
-deletes the kind's dated files first, append adds lines. Serve it with DRISHTI_FILES_ROOT=DIR (a pack declares plugin: file).
+one loader row per line ({"domain","kind","id","date","doc"}); overwrite-dates rewrites only the date files present, append adds lines.
+Serve it with DRISHTI_FILES_ROOT=DIR (a pack declares plugin: file).
 
 --mode overwrite-dates replaces only the business dates present in the input, so a re-run is idempotent and other
 dates are kept; append (default) adds the rows (a re-run duplicates them); replace rewrites the whole table. --dry-run prints the
@@ -68,7 +68,15 @@ import childkinds as CK  # noqa: E402  (a parent's array of objects as rows of i
 import lakewheel  # noqa: F401  (the drishti-lake wheel on the path: tools/lake/lakewheel.py)
 from drishti_lake import filedate  # noqa: E402  (the table and business date in a file's name, the Java loader's FileDates)
 
-MODES = ("overwrite-dates", "append", "replace")
+MODES = ("overwrite-dates", "append")
+
+
+def _mode(word: str) -> str:
+    """A load mode: replace (the whole table) is not one on any store."""
+    if word not in MODES:
+        raise argparse.ArgumentTypeError(f"--mode {word} is not a load mode: use overwrite-dates, append or overwrite-partitions (this tool writes the first two)"
+                                         if word == "replace" else f"invalid mode {word!r}: use one of {', '.join(MODES)}")
+    return word
 
 
 def _layout():
@@ -232,15 +240,12 @@ def write(lake: pathlib.Path, domain: str, data: dict[str, dict[date, list]], la
         table = lakeconfig.locate(lake, domain, kind)
         lay = layouts.get(kind) or None
         by_day = data[kind]
-        first = True
         for day in sorted(by_day):
             rows = sorted(by_day[day], key=lambda r: r[0])
             for i in range(0, len(rows), batch):
                 chunk = rows[i:i + batch]
                 if mode == "append":
                     m = "append"
-                elif mode == "replace":
-                    m, first = ("overwrite" if first else "append"), False
                 else:       # overwrite-dates: the first chunk of a date replaces it (the table is created if need be)
                     m = "overwrite-partition" if i == 0 and L.table_types(table) is not None else "append"
                 L.write_days(table, {day: chunk}, lay, m) if m != "overwrite-partition" else L.write_partition(table, day, chunk, lay, m)
@@ -253,9 +258,6 @@ def write_files(root: pathlib.Path, domain: str, data: dict, mode: str, report: 
     itself and moved into place, so a running server never reads half a file."""
     import os
     for kind in sorted(data):
-        if mode == "replace":
-            for old in lakeconfig.locate_path(root, domain).glob(f"*/{kind}.jsonl"):
-                old.unlink()
         for day in sorted(data[kind]):
             rows = sorted(data[kind][day], key=lambda r: r[0])
             target = lakeconfig.locate_path(root, domain) / day.isoformat() / f"{kind}.jsonl"
@@ -399,8 +401,8 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
     p.add_argument("--jar", help="--store iceberg: the drishti-server exec jar (default: the newest in <home>/lib)")
     p.add_argument("--java", help="--store iceberg: the java binary")
     p.add_argument("--root", type=pathlib.Path, help="the files root (DRISHTI_FILES_ROOT) for --store files")
-    p.add_argument("--mode", choices=MODES, help="append (the default: the documents are added), overwrite-dates (each business date of the "
-                                                 "input replaced) or replace (the whole kind rewritten)")
+    p.add_argument("--mode", type=_mode, help="append (the default: the documents are added), overwrite-dates (each business date of the "
+                                                 "input replaced); whole-table replace is not a load mode")
     p.add_argument("--as-of", help="YYYY-MM-DD: the business date of every document (over a file's .ready business-date and its name's date; "
                                    "without any, the business today); a document's own date field never decides (docs/guides/DATA_LAKE_GUIDE.md)")
     p.add_argument("--date-from", choices=filedate.DATE_FROM, default="auto",

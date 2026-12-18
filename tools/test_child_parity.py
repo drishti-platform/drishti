@@ -168,12 +168,12 @@ class ChildParity(unittest.TestCase):
         """Every store this machine can write: the files store, Delta by the Python loader and by lake build, Iceberg by both and the
         parallel loader (Delta and Iceberg)."""
         root = self.dir / "files"
-        self.ingest(store="files", root=root, mode="replace")
+        self.ingest(store="files", root=root, mode="overwrite-dates")
         self.stores["files"] = (file_rows(root, "deals", "deal"), file_rows(root, "deals", "deal-leg"))
         if deltalake is None:
             return
         lake = self.dir / "delta-ingest"
-        self.ingest(store="delta", lake=lake, mode="replace")
+        self.ingest(store="delta", lake=lake, mode="overwrite-dates")
         self.stores["delta (data ingest)"] = (delta_rows(lake / "deals" / "deal"), delta_rows(lake / "deals" / "deal-leg"))
         lake, summary = self.build("delta-build", "--engine", "deltalake")
         self.assertEqual({"deal-leg": 5}, {k: v["accepted"] for k, v in summary["children"].items()})

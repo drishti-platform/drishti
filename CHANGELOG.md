@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **No mapping is released under a reader (i12 H8, Fable batch 3).** `HotEntry.unmap()` released the file's mappings right after `view.close()`, while a module matrix only defers its unmap when a reader is inside: a reader inside could touch freed memory. The entry now releases from `HotView.closeThen`, so the release runs when the last reader leaves.
+
 - **Hand-over tickets over HTTP (i12 S7).** `POST /api/v1/sources/{kind}/handover` with `{on, columns, vectors}` issues the ticket (a mapped file for a worker the host launched, otherwise a Flight ticket served as the caller): bound to the calling user, redeemed once, 60 s; the caller must be allowed to open the kind; a kind no source serves, a missing date and a source that cannot hand over are refused in words. A token may ask (reads, writes nothing). The route inventory and token-scope guards now also list the hot admin routes.
 
 - **`replace-date` is the one word (i12).** The Upload form, `dataload ready --mode`, the feed loaders' `.ready` files and the Data Lake guide write `replace-date`; `replace` in a `.ready` file is read as an old word with one WARN line (refused from i14).

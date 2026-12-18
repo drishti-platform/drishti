@@ -110,9 +110,9 @@ final class HotEntry {
             return;
         }
         try {
-            view.close();
+            // the mappings go only once the view reports no reader inside (a view may defer its unmap to the last reader leaving)
+            view.closeThen(() -> mappings.forEach(m -> m.release().run()));
         } finally {
-            mappings.forEach(m -> m.release().run());
             state = State.ON_DISK;
         }
     }

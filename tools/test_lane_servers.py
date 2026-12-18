@@ -390,3 +390,40 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def _metrics_server(body: str):
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            data = body.encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+@pytest.mark.parametrize("value,verdict", [("0.0", 0), ("3.0", 1)])
+def test_the_stop_fails_when_a_server_ends_with_unscoped_hot_reads(tmp_path, monkeypatch, value, verdict):
+    """i12 H8-4 drill check: drishti.hot.unscoped-reads must be 0 on every server at the end."""
+    srv = _metrics_server(f"# HELP x\ndrishti_hot_unscoped_reads {value}\n")
+    p = subprocess.Popen(["sleep", "300"], start_new_session=True)
+    d = tmp_path / "k"
+    d.mkdir()
+    (d / "state.json").write_text(json.dumps({"pids": [p.pid], "url": f"http://127.0.0.1:{srv.server_port}"}))
+    monkeypatch.setattr(lane_servers, "UNSCOPED_AT_STOP", [])
+    try:
+        assert lane_servers.main(["stop", str(tmp_path)]) == verdict
+        assert _gone(p.pid)
+    finally:
+        srv.shutdown()
+        with_reap(p.pid)

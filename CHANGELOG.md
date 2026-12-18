@@ -29,6 +29,11 @@
   scope is refused (set in every test JVM by the parent pom and in drill servers); off, it is counted (`drishti.hot.unscoped-reads`), warned
   once per call site, and the hot memory health is DEGRADED.
 
+- **Background work opens its own reader scope; the drill fails on an unscoped read (i12 H8-4 gate).** The home snapshot (timer thread),
+  the Home facts computation (a future that outlives its request; each fact's virtual thread carries it), the pivot rollup check and the
+  pivot cluster fan-out (each task carries the request's scope) read hot books in scopes named by the day, never a person. At the end of
+  a drill every lane server's `drishti.hot.unscoped-reads` must be 0 (`tools/lane_servers.py stop` asks before it stops each server and fails).
+
 - **A file of any size maps; one column over the cap reads cold, named (i12 H7-2).** `arrow-day-1` maps every column buffer on its own (`HotMapper.map(file, offset, length)`, each under 1.9 GB), so a date is no longer refused for its total size. A column with a buffer over the cap is read cold and `HotView.coldNotes()` names it: the hot status target's last error and the health reasons (DEGRADED) say which date and column. The reader asserts the 8-byte buffer alignment. Tests: `ArrowDayBuilderMapTest`, `HotHealthMetricsTest`, `LakeHotBulkTest`.
 
 - **A memory lake says it is not managed (i12 H7-4).** A lake in `mem://` reads cold by design; its connector status now carries "memory lake: not managed" instead of saying nothing.

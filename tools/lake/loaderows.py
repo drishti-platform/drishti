@@ -58,7 +58,7 @@ def load(rows, root, domain: str, table: str, workdir: pathlib.Path, fmt: str = 
     tls.*, pool.* (postgres), tls-name, accept-ap-risk (aerospike); the ``root`` is ``postgresql://host:port/database/schema`` or ``aerospike://host:port/namespace``, which carries the url or the hosts). Raises LoadError with the loader's last line when it fails (a date that did not commit is
     unchanged)."""
     if mode == "replace":
-        raise LoadError("--mode replace (the whole table) is not a load mode: use overwrite-dates, append or overwrite-partitions")
+        raise LoadError("--mode replace (the whole table) is not a load mode: use replace-date, append or overwrite-partitions")
     base = javaload.command(jar, java)
     if not base:
         raise LoadError("the Iceberg, PostgreSQL and Aerospike writer is Drishti Lake's loader: it needs the server's exec jar (python tools/drishti.py build jar; "

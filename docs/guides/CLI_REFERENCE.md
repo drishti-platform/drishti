@@ -2194,7 +2194,7 @@ target:
   lake: s3://acme-lake/delta
   domain: market
   kind: ir-curve                          # the table s3://acme-lake/delta/market/ir-curve
-  mode: replace                           # the date replaced on a re-run (append is the default)
+  mode: replace-date                          # the date replaced on a re-run (append is the default)
   storage-options: {region: us-east-1}
   layout: {sort-by: [CURRENCY, id], file-size-mb: 256, shard-aligned: true}
 parallel: {writers: 16}

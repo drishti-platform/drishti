@@ -12,7 +12,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent)]
 import ingest_jsonl  # noqa: E402
 import loaderows  # noqa: E402
 
-WORDS = "--mode replace (the whole table) is not a load mode: use overwrite-dates, append or overwrite-partitions"
+WORDS = "--mode replace (the whole table) is not a load mode: use replace-date, append or overwrite-partitions"
 
 
 @pytest.mark.parametrize("fmt", ["delta", "iceberg", "files", "postgres", "aerospike"])
@@ -23,6 +23,6 @@ def test_the_loader_refuses_a_whole_table_replace_for_every_store_in_the_same_wo
 
 
 def test_the_ingest_tool_refuses_it_naming_the_modes():
-    with pytest.raises(argparse.ArgumentTypeError, match="is not a load mode: use overwrite-dates, append or overwrite-partitions"):
+    with pytest.raises(argparse.ArgumentTypeError, match="is not a load mode: use replace-date, append or overwrite-partitions"):
         ingest_jsonl._mode("replace")
     assert ingest_jsonl._mode("append") == "append"

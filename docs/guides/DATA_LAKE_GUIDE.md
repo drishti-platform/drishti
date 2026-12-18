@@ -616,7 +616,7 @@ and their rows checked in the lake; they are checked in under [examples/lake-pus
    system) and renamed in when complete: one atomic rename, so the inbox never sees half a file.
 2. **The `.ready` file last**, the same way, with `sha256:` and `rows:` of what you wrote: a file cut short is refused before anything is
    written. The inbox also waits until both are unchanged for `stable-seconds` (30).
-3. **`mode: replace`** for a day you may send again: a re-run replaces that business date in one commit, never doubles it.
+3. **`mode: replace-date`** for a day you may send again: a re-run replaces that business date in one commit, never doubles it.
 
 **Name the file `<table>.<YYYY-MM-DD>.jsonl.gz`** (the business date in the name), or give `table:` and `business-date:` in the `.ready`
 file. The table is a pack's kind or, with `connector:`, one of its tables: where a kind has several tables,
@@ -644,7 +644,7 @@ pack: world-economy
 kind: economy
 connector: macro-store
 lake: examplelake
-mode: replace
+mode: replace-date
 sha256: ef759f8486980a5b311b5efdf90ea575be65655412b28e983963b61dfb4139c6
 rows: 164
 ```
@@ -675,7 +675,7 @@ A tar:     push_inbox.py --inbox ... --tar eod-2026-11-06 --part economy:2026-11
                --folders economy=world-economy,macro_indicator=world-economy --lake examplelake
 
 The data file is written in <dataload>/staging/ and renamed into the inbox when complete (one atomic rename); its .ready file,
-with the SHA-256 and the row count, is written LAST, the same way. A re-run of a day is safe with --mode replace."""
+with the SHA-256 and the row count, is written LAST, the same way. A re-run of a day is safe with mode: replace-date."""
 from __future__ import annotations
 
 import argparse
@@ -948,10 +948,10 @@ java -Xmx4g -Dloader.main=com.ash.drishtiplatform.framework.lakehost.DrishtiLake
 - **Order:** a cycle takes every ready, stable file at that moment, oldest first, and loads the files of one table together; files that
   become ready during a run wait for the next cycle (`interval`, 10 minutes; **Load now** starts one at once). Send a table's dates in
   order when a later date depends on an earlier one.
-- **Idempotent:** `mode: replace` (and the ledger, which skips a file whose SHA-256 was already loaded) make a re-run safe.
+- **Idempotent:** `mode: replace-date` (and the ledger, which skips a file whose SHA-256 was already loaded) make a re-run safe.
 - **Throughput:** the loader runs as its own process (`loader-heap`, 4g) on every core; a cycle can be bounded with `max-files` and
   `max-gb`; keep the inbox and the lake on local or fast shared storage; exclude them from real-time antivirus scanning.
-- **Several files for one date:** `mode: replace` removes every row of the date in the table, so a date made of several files must be loaded either **together in one tar** (one replace, all or nothing) or with
+- **Several files for one date:** `mode: replace-date` removes every row of the date in the table, so a date made of several files must be loaded either **together in one tar** (one replace, all or nothing) or with
   **`mode: append`**, never one replace after another. The Upload page (section 3.5) warns, naming the rows, and needs a tick.
 - **Hold and release:** `hold: true` keeps a pair waiting (shown as *held*) until you remove the key, for example until the upstream run is
   signed off.
@@ -990,7 +990,7 @@ checks use. Only **Create a new table** (which needs `drishti.dataload.new-table
 
 A refusal blocks Push; the checks run again on the server when you push.
 
-**Replacing a date that already has rows.** `mode: replace` removes **every** row of that date in that table, whichever file sent it. A date can be several files, so when the table already holds rows for the date the page says how many, per system,
+**Replacing a date that already has rows.** `mode: replace-date` removes **every** row of that date in that table, whichever file sent it. A date can be several files, so when the table already holds rows for the date the page says how many, per system,
 and offers the two right ways: load the date's files **together in one tar** (one replace, all or nothing), or use **append**. **Push stays off until you tick** that this file really takes the place of those rows. On the command line this is `--yes-replace`.
 
 **5. Push.** The data file is moved into `inbox/` first and its `.ready` last, each appearing whole or not at all, so the loader never sees a half-written pair; a file of the same name already waiting is refused and never overwritten. The push is audited: who, the file, its SHA-256, the `.ready` text. In a cluster
@@ -1055,7 +1055,7 @@ business-date: 2026-11-06    # every row's business date (YYYY-MM-DD), the parti
                              #   business today (New York calendar). Refused for a tar: a tar's folders name their dates. Section 5.2
 #
 # --- How it loads ------------------------------------------------------------------------------------------------------------------------------
-mode: replace                # replace: the file's business date(s) replaced in one commit, so a re-run is safe; append: rows added.
+mode: replace-date                # replace: the file's business date(s) replaced in one commit, so a re-run is safe; append: rows added.
                              #   Default: the lake entry's load-mode (replace in the shipped lake files), else drishti.dataload.default-mode (append)
 key: ECONOMY_ID                # the id field. Default: the lake entry's id:, else the kind's key (the pack's ingest key, else the key: of
                              #   the kind's data contract), else a field named id. A table created by its first load takes it as its id:
@@ -1116,7 +1116,7 @@ inbox/indicators.ready
 lake: examplelake
 table: macro-indicator
 business-date: 2026-11-06
-mode: replace
+mode: replace-date
 sha256: 5e1e6523226a718f836f725d58650af2de53973add4a7733622e3fe5fb6df266
 rows: 26
 ```

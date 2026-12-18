@@ -86,6 +86,14 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
         registry.attach(this);
     }
 
+    /**
+     * The read pool, carrying the asking thread's hot reader scope onto the worker (i12 H8-4): an open hot book a connector reads for a
+     * request is counted on the request, given back when it ends.
+     */
+    private java.util.concurrent.Executor carrying() {
+        return r -> executor.execute(com.ash.drishtiplatform.api.hot.HotScope.carry(r));
+    }
+
     /** The kinds the sources name in their manifests (a source that serves any kind names none). */
     public java.util.Set<String> declaredKinds() {
         java.util.Set<String> out = new java.util.TreeSet<>();
@@ -468,7 +476,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
             return f != null && f.isDone();
         };
         CompletableFuture<EntityDocument> read = CompletableFuture.supplyAsync(() -> com.ash.drishtiplatform.framework.common.support.ReadDeadline.within(deadline, gone,
-                () -> fb == null ? readFirst(ref, candidates, asOf, asking) : readWithPeers(ref, candidates, asOf, asking, fb, peers)), executor);
+                () -> fb == null ? readFirst(ref, candidates, asOf, asking) : readWithPeers(ref, candidates, asOf, asking, fb, peers)), carrying());
         self.set(read);
         if (fb == null || peerTimeout.compareTo(timeout) <= 0) {
             read.orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS);
@@ -964,7 +972,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
                         p.listingProblem(kind).ifPresent(why -> failures.add(name, why));
                     }
                     return hits;
-                }, executor).exceptionally(e -> {
+                }, carrying()).exceptionally(e -> {
                     failures.add(name, SourceFailure.reason(e, budget));
                     return List.of();
                 }));
@@ -1367,7 +1375,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
                     } catch (Exception e) {
                         throw new CompletionException(e);
                     }
-                }, executor).orTimeout(left, TimeUnit.NANOSECONDS).join();
+                }, carrying()).orTimeout(left, TimeUnit.NANOSECONDS).join();
                 if (got.isPresent()) {
                     if (got.get().incomplete() != null) {
                         failures.add(p.manifest().name(), got.get().incomplete());   // some entities are missing: partial, and why
@@ -1403,7 +1411,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
             } catch (Exception e) {
                 throw new CompletionException(e);
             }
-        }, executor).orTimeout(leftNanos, TimeUnit.NANOSECONDS)).toList();
+        }, carrying()).orTimeout(leftNanos, TimeUnit.NANOSECONDS)).toList();
         List<com.ash.drishtiplatform.api.ColumnSet> sets = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             try {

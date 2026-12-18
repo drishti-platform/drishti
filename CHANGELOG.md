@@ -17,6 +17,15 @@
 
 ## Unreleased (i12)
 
+- **Hot reader scopes (i12 H8-4).** Every API request runs in a hot reader scope opened by the outermost request filter
+  (`RequestsInFlight`; a streamed answer's scope ends with the stream), every Flight snapshot stream in its own (bound around each batch,
+  ended by the stream's close, a client cancel included), every reactive Java compute request in its own; a connector read for a
+  request carries the request's scope onto its worker. An open hot book read in the scope is counted as its reader and given back when
+  the scope ends; a retired book is released by its last reader, never by a timer. Admin > Caches > Hot memory and `status` show per
+  entry the readers and the oldest reader's scope and age. New key `drishti.hot.strict-scopes` (default false): on, a hot book read with no
+  scope is refused (set in every test JVM by the parent pom and in drill servers); off, it is counted (`drishti.hot.unscoped-reads`), warned
+  once per call site, and the hot memory health is DEGRADED.
+
 - **A file of any size maps; one column over the cap reads cold, named (i12 H7-2).** `arrow-day-1` maps every column buffer on its own (`HotMapper.map(file, offset, length)`, each under 1.9 GB), so a date is no longer refused for its total size. A column with a buffer over the cap is read cold and `HotView.coldNotes()` names it: the hot status target's last error and the health reasons (DEGRADED) say which date and column. The reader asserts the 8-byte buffer alignment. Tests: `ArrowDayBuilderMapTest`, `HotHealthMetricsTest`, `LakeHotBulkTest`.
 
 - **A memory lake says it is not managed (i12 H7-4).** A lake in `mem://` reads cold by design; its connector status now carries "memory lake: not managed" instead of saying nothing.

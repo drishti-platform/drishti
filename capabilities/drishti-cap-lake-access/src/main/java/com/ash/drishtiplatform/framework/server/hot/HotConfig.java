@@ -25,7 +25,8 @@ import java.util.function.Function;
  */
 public record HotConfig(boolean enabled, Path dir, int residentDates, int windowDates, String residentMode, long residentMaxMb,
         Duration retouch, double diskMaxGb, int diskMinFreePct, Duration cleanupGrace, Duration cleanupInterval, String warmupAt,
-        String warmupZone, boolean warmupAfterLoad, int warmupThreads, Duration freshnessInterval, boolean keepOnShutdown) {
+        String warmupZone, boolean warmupAfterLoad, int warmupThreads, Duration freshnessInterval, boolean keepOnShutdown,
+        boolean strictScopes) {
 
     public static final String PREFIX = "drishti.hot.";
 
@@ -52,7 +53,8 @@ public record HotConfig(boolean enabled, Path dir, int residentDates, int window
                 Double.parseDouble(str(get, "disk.max-gb", "50")), (int) num(get, "disk.min-free-pct", 10),
                 duration(str(get, "cleanup.grace", "1d")), duration(str(get, "cleanup.interval", "1h")),
                 str(get, "warmup.at", "06:00"), str(get, "warmup.zone", ""), bool(get, "warmup.after-load", true),
-                (int) num(get, "warmup.threads", 2), duration(str(get, "freshness.interval", "15m")), bool(get, "keep-on-shutdown", true));
+                (int) num(get, "warmup.threads", 2), duration(str(get, "freshness.interval", "15m")), bool(get, "keep-on-shutdown", true),
+                bool(get, "strict-scopes", false));
     }
 
     /** The per-target override {@code drishti.hot.target.<name>.<key>}, else the value given. */

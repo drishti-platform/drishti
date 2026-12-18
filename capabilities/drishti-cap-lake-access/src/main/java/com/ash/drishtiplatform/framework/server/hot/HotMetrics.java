@@ -35,6 +35,7 @@ import java.util.function.ToDoubleFunction;
  *   <li>{@code drishti.hot.entries} and {@code drishti.hot.bytes}, tag {@code tier} (the entry's tier) and {@code tier=disk} (every file on disk);</li>
  *   <li>{@code drishti.hot.leases} (open leases), {@code drishti.hot.pinned} (pinned entries), {@code drishti.hot.delete.pending};</li>
  *   <li>{@code drishti.hot.target.warmed} and {@code .wanted}, tags {@code module} and {@code target};</li>
+ *   <li>{@code drishti.hot.unscoped-reads}: hot reads made with no reader scope (H8-4; the health is DEGRADED while above 0);</li>
  *   <li>{@code drishti.hot.health}: 0 up, 1 degraded, 3 down (as {@code drishti.lifecycle.health}).</li>
  * </ul>
  */
@@ -78,6 +79,8 @@ public final class HotMetrics {
         gauge("drishti.hot.bytes", Tags.of("tier", "disk"), "bytes of every hot file on disk", s -> s.diskBytes());
         gauge("drishti.hot.leases", Tags.empty(), "open leases", s -> s.entries().stream().mapToLong(HotStatus.Entry::leases).sum());
         gauge("drishti.hot.pinned", Tags.empty(), "pinned entries", s -> s.entries().stream().filter(HotStatus.Entry::pinned).count());
+        Gauge.builder("drishti.hot.unscoped-reads", com.ash.drishtiplatform.api.hot.HotScope::unscopedReads)
+                .description("hot reads made with no reader scope (drishti.hot.strict-scopes off)").register(registry);
         gauge("drishti.hot.delete.pending", Tags.empty(), "entries whose delete waits for the last lease", s -> s.entries().stream().filter(HotStatus.Entry::deletePending).count());
         if (seen.add("health")) {
             Gauge.builder("drishti.hot.health", hot, h -> severity(h.health().level())).description("0 up, 1 degraded, 3 down").register(registry);

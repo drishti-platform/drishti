@@ -188,11 +188,54 @@ public final class ServerFlightBackend implements FlightBackend {
     public BatchSource open(Caller caller, FlightRequest request, int part) {
         Principal p = principal(caller);
         FlightForm f = form(request);
+        // the stream's hot reader scope (i12 H8-4): bound around the form's open and every next(), ended by close() (end, error, cancel)
+        com.ash.drishtiplatform.api.hot.HotScope hs = com.ash.drishtiplatform.api.hot.HotScope.open("flight " + request.form().name().toLowerCase(java.util.Locale.ROOT)
+                + " part " + part);
+        boolean handed = false;
         try {
             scope(caller, p, f, request);
-            return f.open(p, request, part, batchRows);
+            BatchSource src = f.open(p, request, part, batchRows);
+            com.ash.drishtiplatform.api.hot.HotScope stream = hs.detach();
+            handed = true;
+            return new ScopedSource(src, stream);
         } catch (DrishtiException e) {
             throw FlightBackends.refusal(e);
+        } finally {
+            if (!handed) {
+                hs.close();
+            }
+        }
+    }
+
+    /** A form's batches read inside the stream's reader scope; the scope ends when the stream is closed. */
+    static final class ScopedSource implements BatchSource {
+        private final BatchSource src;
+        private final com.ash.drishtiplatform.api.hot.HotScope scope;
+
+        ScopedSource(BatchSource src, com.ash.drishtiplatform.api.hot.HotScope scope) {
+            this.src = src;
+            this.scope = scope;
+        }
+
+        @Override
+        public org.apache.arrow.vector.types.pojo.Schema schema() {
+            return src.schema();
+        }
+
+        @Override
+        public boolean next(org.apache.arrow.vector.VectorSchemaRoot root) {
+            try (com.ash.drishtiplatform.api.hot.HotScope.Binding bound = scope.bind()) {
+                return src.next(root);
+            }
+        }
+
+        @Override
+        public void close() {
+            try {
+                src.close();
+            } finally {
+                scope.close();
+            }
         }
     }
 

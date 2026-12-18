@@ -776,8 +776,10 @@ public class HotMemoryService implements HotMemory {
                 if (f.date().isPresent() && !f.date().get().equals(e.date) || f.variant().isPresent() && !f.variant().get().equals(e.variant)) {
                     continue;
                 }
+                List<com.ash.drishtiplatform.api.hot.HotScope.Reader> rs = com.ash.drishtiplatform.api.hot.HotScope.readers(e.view);
                 out.add(new HotStatus.Entry(e.module, e.target, e.date, e.variant, e.state.name(), e.tier(), e.pinned, e.bytes, e.leases(), e.deletePending,
-                        e.stamp, paths.root().relativize(e.file).toString().replace('\\', '/')));
+                        e.stamp, paths.root().relativize(e.file).toString().replace('\\', '/'), rs.size(), rs.isEmpty() ? "" : rs.get(0).scope(),
+                        rs.isEmpty() ? 0 : Math.max(0, Duration.between(rs.get(0).since(), clock.instant()).toMillis())));
                 disk += e.bytes;
                 if (e.state == HotEntry.State.RESIDENT) {
                     res += e.bytes;
@@ -846,6 +848,12 @@ public class HotMemoryService implements HotMemory {
         if (residentNote != null) {
             level = HotHealth.Level.DEGRADED;
             reasons.add("resident mode " + residency.mode() + " (" + residentNote + ")");
+        }
+        long unscoped = com.ash.drishtiplatform.api.hot.HotScope.unscopedReads();
+        if (unscoped > 0) {
+            level = HotHealth.Level.DEGRADED;
+            reasons.add(unscoped + " hot reads with no reader scope (drishti.hot.unscoped-reads; the server log names each call site): such a "
+                    + "reader is not counted, so its book may be released under it");
         }
         for (Target t : targets.values()) {
             if (t.lastError != null) {

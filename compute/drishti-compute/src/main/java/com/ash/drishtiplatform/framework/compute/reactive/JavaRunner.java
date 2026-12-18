@@ -139,7 +139,9 @@ public final class JavaRunner implements EngineRunner {
     public Running start(EngineRequest request, EngineInputs inputs, RequestClass cls, Duration budget, EngineProgress progress) {
         CompletableFuture<EngineResult> f = new CompletableFuture<>();
         Thread t = Thread.ofVirtual().name("reactive-java-" + request.requestId()).unstarted(() -> {
-            try {
+            // one compute request, one hot reader scope (i12 H8-4): the open books it reads are given back when it ends
+            try (com.ash.drishtiplatform.api.hot.HotScope scope = com.ash.drishtiplatform.api.hot.HotScope.open("reactive " + request.kind() + " "
+                    + request.requestId())) {
                 f.complete(engine.compute(request, inputs, progress));
             } catch (EngineException e) {
                 f.completeExceptionally(new ComputeException(ComputeException.Code.ENGINE, e.getMessage(), request.requestId(), null));

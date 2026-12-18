@@ -46,6 +46,10 @@ public class HotMemoryConfiguration {
             ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) throws IOException {
         Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()));
         HotConfig cfg = HotConfig.from(HotKeyAliases.apply(env::getProperty, m -> org.slf4j.LoggerFactory.getLogger(HotMemoryConfiguration.class).warn(m)), data);
+        // a hot read with no reader scope (H8-4): refused when strict (tests, drills), else counted, one WARN per call site, health DEGRADED
+        com.ash.drishtiplatform.api.hot.HotScope.strict(cfg.strictScopes());
+        com.ash.drishtiplatform.api.hot.HotScope.onUnscoped(w -> org.slf4j.LoggerFactory.getLogger("drishti.hot").warn(
+                "a hot book is read with no reader scope (not counted; drishti.hot.unscoped-reads): {}", w));
         List<Path> forbidden = new ArrayList<>(List.of(data.resolve("tmp"), data.resolve("cache")));
         for (Map<String, Object> t : LakeTablesController.localTables(false)) {
             Object root = t.get("root");

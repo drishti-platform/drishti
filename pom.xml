@@ -415,6 +415,8 @@
                  (com.ash.drishtiplatform.lake.tck.TestRoots, Drishti Lake's test kit) -->
             <lake.repo.root>${maven.multiModuleProjectDirectory}</lake.repo.root>
             <lake.module.root>${project.basedir}</lake.module.root>
+            <!-- a hot book read with no reader scope is refused in every test JVM (i12 H8-4; the server default is false: counted and warned) -->
+            <drishti.hot.strict-scopes>true</drishti.hot.strict-scopes>
           </systemPropertyVariables>
         </configuration>
         <executions>

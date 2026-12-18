@@ -177,6 +177,8 @@ fi
 # python3 on the PATH; the drill makes no environment and names none
 PY="${DRISHTI_PYTHON:-python3}"
 export DRISHTI_PYTHON="$PY"      # the lanes (Java ITs, PackagedServer, the servers the tests start) use this one interpreter too
+# every server the drill starts refuses a hot book read with no reader scope (drishti.hot.strict-scopes, i12 H8-4; the test JVMs set it in the pom)
+export DRISHTI_HOT_STRICT_SCOPES=true
 if ! command -v "$PY" >/dev/null; then
   echo "drill: no Python at $PY: set DRISHTI_PYTHON to a Python with drishti-console/requirements-test.txt installed" >&2
   exit 1

@@ -58,6 +58,8 @@ none	capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framewor
 delegated	capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/SearchController.java	gate in a called service: prove in the i10 matrix test
 gated	capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/SessionController.java	
 delegated	capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/SettingsController.java	gate in a called service: prove in the i10 matrix test
+gated	capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/HotAdminController.java	
+gated	capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/SourceHandoverController.java	
 gated	capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/SharedWorkspaceController.java	
 gated	capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/StreamController.java	
 gated	capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/StudioController.java	

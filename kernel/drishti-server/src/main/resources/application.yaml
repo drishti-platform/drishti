@@ -433,6 +433,7 @@ drishti:
       - /api/v1/pivot/blocks             # the grid's server rows (sort, filter, group, window) answered by the engine as the caller: reads, writes nothing
       - /api/v1/pivot/chart              # a pivot as a chart: the same answer thinned for the visual, computed as the caller, written nowhere (audited)
       - /api/v1/sources/inspect          # the shape of a file in a source root, as the caller's root access allows: reads, writes nothing
+      - /api/v1/sources/*/handover       # a hand-over ticket for a bulk read (bound to the caller, one use, 60 s): the data is read later as the caller, nothing is written
       - /api/v1/calc/stats/*             # one risk statistic over the numbers in the body (hhi, kupiec...): computes, writes nothing
       - /api/v1/explain                  # Explain any number with a body (a pivot cell's view): computed as the caller, written nowhere
       - /api/v1/tables/editor/check      # the table and model editors (rupaka/TABLES_AND_MODELS.md section 11): checks, previews and proposals that store nothing
@@ -682,6 +683,10 @@ drishti:
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)
+      - POST /api/v1/admin/hot/load        # hot memory admin (load, pin, unpin, evict): an administrator in the console or the CLI, never a token
+      - POST /api/v1/admin/hot/pin
+      - POST /api/v1/admin/hot/unpin
+      - DELETE /api/v1/admin/hot
       - POST /api/v1/homes/admin/reload     # Role Homes: read the Home files again (an administrator in the console)
       - POST /api/v1/bi/python/cell      # a Notebook cell: code a person writes, run on the compute pool from the console only
       - POST /api/v1/bi/python/steps     # a Transform's step-by-step run: an author in the console

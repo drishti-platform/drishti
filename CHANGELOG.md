@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased (i12)
+
+- **A module's Python is declared by `python:`, its engines are JARs.** `python:` keeps `version`, `path`, `wheels`, `requires` and `host-requires` (the `PY` check is unchanged); `python.engines` and `python.pool` (the module worker pool `m-<id>`) are the OLD form: optional, frozen, read with one log line ("old form, removed in i14: ship an engine JAR"), and `python.pool` without `python.engines` is refused (V1), naming `engines/<id>.yaml`. A `python:` section without engines makes no pool. A module ships its engine JARs in `engines/*.jar`, named in `module.yaml` `engines: {jars: [...]}` (a JAR not named, or named and missing, is refused; an engine both in `python.engines` and in a JAR is refused in words); `module pack --jar` places a given JAR in `engines/` by that name (as it does `java.jars`), and the packer packs from `engines/` only the top-level `*.yaml` and `*.jar` (the Maven project that builds the JAR is `engines/<project>/` and stays out). The module layout, KERNEL_AND_MODULES.md (sections 3.2, 3.3, 4.6), the developer guide and ENGINES_IN_DRISHTI.md say so.
+
 ## 2.9.11.i11.3 (2026-12-17; tag `v2.9.11.i_11.3`)
 
 - **ISDA SIMM is removed from the platform (owner decision 2026-12-17).** The framework keeps no SIMM trace: the demo lake's `collateral.simm` and `collateral.simm-parameters` tables and the risk factor's `SIMM_RISK_CLASS`/`SIMM_BUCKET` promoted columns, the Iceberg example's `collateral.simm` table, the `simm` Sutra-next fixture, the banking pack generators' `simm`/`simm-parameters` kinds, `SIMM`/`SIMMP` words, data, about text and Calc snippet, the `DRISHTI_SIMM_ROUTE` test switch, the `simm` console segment and fake engine of the tests, and the domain-boundary word lists' SIMM entries are gone; tests that used SIMM as an example engine or function now use FRTB-SA. The customer decks (Design and Evidence, VaR Engine) no longer mention SIMM. The framework's error code DRS-5333 is retired (never raised; no Drishti API release in this patch).

@@ -153,6 +153,23 @@ public final class ModuleVerifier {
                 throw new ModuleRefusedException("V2", label + ": " + String.join("; ", bad));
             }
         });
+        m.python().ifPresent(py -> {
+            String both = py.bothWays(label, files);
+            if (both != null) {
+                throw new ModuleRefusedException("V1", both);
+            }
+        });
+        List<String> engineJars = m.engineJars();
+        for (String f : files) {
+            if (f.startsWith("engines/") && f.indexOf('/', 8) < 0 && f.toLowerCase(Locale.ROOT).endsWith(".jar") && !engineJars.contains(f.substring(8))) {
+                throw new ModuleRefusedException("V1", label + ": " + f + " is in the package but module.yaml does not name it (`engines: {jars: [" + f.substring(8) + "]}`)");
+            }
+        }
+        for (String j : engineJars) {
+            if (!Files.isRegularFile(c.dir().resolve("engines").resolve(j).normalize())) {
+                throw new ModuleRefusedException("V1", label + ": `engines.jars` names " + j + ", which is not in engines/");
+            }
+        }
         List<String> jars = m.java() == null ? List.of() : m.java().classPath();
         for (String f : files) {
             if ((f.startsWith("java/") || f.startsWith("lib/")) && f.toLowerCase(Locale.ROOT).endsWith(".jar") && !jars.contains(f)) {

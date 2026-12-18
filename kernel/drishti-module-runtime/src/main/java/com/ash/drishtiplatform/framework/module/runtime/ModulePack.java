@@ -55,7 +55,7 @@ import java.util.zip.ZipInputStream;
  * line per entry ({@code module.yaml} included, the trust files not). Every entry carries the time 1980-01-01 00:00 and the mode 0644.
  *
  * <p>What goes in ({@link ModuleLayout}, the one list): the names of its {@code content} at the module's top, as they are; from {@code java/}
- * only the jars directly in it; what only builds the module and anything else at the top is left out, the strays said in words.
+ * only the jars directly in it, from {@code engines/} only the top-level {@code *.yaml} and {@code *.jar}; what only builds the module and anything else at the top is left out, the strays said in words.
  * {@code __pycache__} folders and {@code .pyc} files are never packed. A {@code content.yaml} brings in content from elsewhere in the
  * repository ({@code copy: [{from, to, leave-out}]}), trims the module's own folders ({@code trim: [{path, leave-out}]}) and names the files a
  * licence keeps out ({@code restricted: [{path, reason}]}). A module whose {@code module.yaml} names a {@code kernel-internals:} file is a
@@ -250,6 +250,15 @@ public final class ModulePack {
                     }
                     continue;
                 }
+                if (n.equals("engines")) {                                               // the engine settings and the engine JARs; the project that builds them stays out
+                    for (Path j : sortedChildren(p)) {
+                        String jn = name(j);
+                        if (!isDir(j) && (jn.endsWith(".yaml") || jn.endsWith(".jar"))) {
+                            entries.put("engines/" + jn, new FileSource(j));
+                        }
+                    }
+                    continue;
+                }
                 walk(p, n, Set.of(), entries);
             } else if (!n.endsWith(".pyc")) {
                 entries.put(n, new FileSource(p));
@@ -418,48 +427,68 @@ public final class ModulePack {
         }
     }
 
-    /** The module's jars by the names module.yaml gives (java.jars into java/, java.lib into lib/); every named jar must be there. */
+    /**
+     * The module's jars by the names module.yaml gives (java.jars into java/, java.lib into lib/, engines.jars into engines/); every named jar must
+     * be there. A jar given without a name goes to the module's own first jar of java/ (or, with no java: part, the first of engines/): whatever
+     * the build called it; a second unnamed one is refused.
+     */
     @SuppressWarnings("unchecked")
     private static void placeJars(Map<String, Object> m, List<Path> jars, Map<String, Source> entries) {
         Object java = m.get("java");
-        if (blank(java) || java instanceof Map<?, ?> jm && jm.isEmpty()) {
+        boolean hasJava = !(blank(java) || java instanceof Map<?, ?> jm && jm.isEmpty());
+        Object eng = m.get("engines");
+        boolean hasEngines = eng instanceof Map<?, ?> em && !em.isEmpty();
+        if (!hasJava && !hasEngines) {
             if (!jars.isEmpty()) {
-                throw new PackException(m.get("id") + ": jars are given but module.yaml has no java: section");
+                throw new PackException(m.get("id") + ": jars are given but module.yaml has no java: section and no engines: section");
             }
             return;
         }
-        Map<String, Object> j = (Map<String, Object>) java;
-        List<String> names = list(j, "jars").stream().map(String::valueOf).toList();
-        List<String> libs = list(j, "lib").stream().map(String::valueOf).toList();
-        if (names.isEmpty()) {
-            throw new PackException("java.jars must name at least one jar, the project's own first (third-party jars go in java.lib)");
-        }
-        for (String n : concat(names, libs)) {
-            if (n.contains("..") || n.contains("\\") || !n.endsWith(".jar") || n.contains("/")) {
-                throw new PackException("java: " + n + " is not a jar name (java.jars: file names in java/, java.lib: file names in lib/)");
+        List<String> names = List.of();
+        List<String> libs = List.of();
+        if (hasJava) {
+            Map<String, Object> j = (Map<String, Object>) java;
+            names = list(j, "jars").stream().map(String::valueOf).toList();
+            libs = list(j, "lib").stream().map(String::valueOf).toList();
+            if (names.isEmpty()) {
+                throw new PackException("java.jars must name at least one jar, the project's own first (third-party jars go in java.lib)");
             }
         }
+        List<String> engineNames = hasEngines ? list((Map<String, Object>) eng, "jars").stream().map(String::valueOf).toList() : List.of();
+        if (hasEngines && engineNames.isEmpty()) {
+            throw new PackException("engines.jars must name at least one jar (the engine JARs the module ships in engines/)");
+        }
+        for (String n : concat(concat(names, libs), engineNames)) {
+            if (n.contains("..") || n.contains("\\") || !n.endsWith(".jar") || n.contains("/")) {
+                throw new PackException(n + " is not a jar name (java.jars: file names in java/, java.lib: file names in lib/, engines.jars: file names in engines/)");
+            }
+        }
+        String own = hasJava ? "java/" + names.get(0) : "engines/" + engineNames.get(0);
         boolean ownPlaced = false;
         for (Path jar : jars) {
             if (!Files.isRegularFile(jar)) {
                 throw new PackException(jar + " is not a file");
             }
             String n = name(jar);
-            if (names.contains(n)) {
+            if (engineNames.contains(n)) {
+                entries.put("engines/" + n, new FileSource(jar));
+                ownPlaced |= !hasJava && n.equals(engineNames.get(0));
+            } else if (names.contains(n)) {
                 entries.put("java/" + n, new FileSource(jar));
                 ownPlaced |= n.equals(names.get(0));
             } else if (libs.contains(n)) {
                 entries.put("lib/" + n, new FileSource(jar));
             } else if (!ownPlaced) {
-                entries.put("java/" + names.get(0), new FileSource(jar));             // the module's own jar, whatever the build called it
+                entries.put(own, new FileSource(jar));                                    // the module's own jar, whatever the build called it
                 ownPlaced = true;
             } else {
-                throw new PackException(m.get("id") + ": " + n + " is given but module.yaml names it in neither java.jars nor java.lib");
+                throw new PackException(m.get("id") + ": " + n + " is given but module.yaml names it in neither java.jars nor java.lib" + (hasEngines ? " nor engines.jars" : ""));
             }
         }
         List<String> rels = new ArrayList<>();
         names.forEach(n -> rels.add("java/" + n));
         libs.forEach(n -> rels.add("lib/" + n));
+        engineNames.forEach(n -> rels.add("engines/" + n));
         for (String rel : rels) {
             if (!entries.containsKey(rel)) {
                 throw new PackException(m.get("id") + ": module.yaml names " + rel + ", which is neither in the folder nor given (--jar)");
@@ -618,7 +647,7 @@ public final class ModulePack {
         all.addAll(now.keySet());
         List<String> out = new ArrayList<>();
         for (String n : all) {
-            boolean built = (n.startsWith("java/") || n.startsWith("lib/")) && n.endsWith(".jar");      // the build's, not the source's
+            boolean built = (n.startsWith("java/") || n.startsWith("lib/") || n.startsWith("engines/")) && n.endsWith(".jar");      // the build's, not the source's
             if (!built && !java.util.Objects.equals(held.get(n), now.get(n))) {
                 out.add(n);
             }

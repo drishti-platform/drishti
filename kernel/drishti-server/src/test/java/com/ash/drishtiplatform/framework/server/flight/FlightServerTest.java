@@ -254,7 +254,11 @@ class FlightServerTest {
             var vec = JsonNodeFactory.instance.objectNode().put("kind", "trade").put("vectors", "dv01");
             assertThat(refusal(c, auth, request(vec))).contains("dv01").contains("masked");
             var late = JsonNodeFactory.instance.objectNode().put("kind", "trade").put("known_at", "2026-01-01T00:00:00Z");
-            assertThat(refusal(c, auth, request(late))).contains("known_at");
+            // the test store is not dated: it holds only current rows, so a read as known at an instant gives them (the source contract);
+            // a dated store without time travel is refused in words (SourceRouterHistoryTest), one with it answers as of the instant
+            assertThat(read(c, auth, request(late))).isEqualTo(read(c, auth, request(JsonNodeFactory.instance.objectNode().put("kind", "trade"))));
+            var bad = JsonNodeFactory.instance.objectNode().put("kind", "trade").put("known_at", "yesterday");
+            assertThat(refusal(c, auth, request(bad))).contains("known_at").contains("not an instant");
         }
     }
 

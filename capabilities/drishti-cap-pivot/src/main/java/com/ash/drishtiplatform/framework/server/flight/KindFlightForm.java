@@ -102,10 +102,7 @@ final class KindFlightForm implements FlightForm {
         if (!q.isObject() || !q.path("kind").isTextual()) {
             throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "form kind: request is {\"kind\": ..., \"on\", \"columns\", \"where\", \"ids\", \"vectors\"}");
         }
-        if (q.hasNonNull("known_at")) {
-            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "known_at: the Data view reads a day as it is now; read the day without known_at "
-                    + "(a source plugin answers known_at through the source API)");
-        }
+        java.time.Instant knownAt = knownAt(q);
         JsonNode paths = q.has("paths") ? q.get("paths") : q.get("columns");
         String date = q.path("on").isTextual() ? q.get("on").asText() : q.path("date").isTextual() ? q.get("date").asText() : null;
         String kind = q.get("kind").asText();
@@ -126,7 +123,7 @@ final class KindFlightForm implements FlightForm {
             if (q.has("ids") && s.dataset().key() != null && !s.columns().contains(s.dataset().key()) && columns != null) {
                 need.add(s.dataset().key());
             }
-            return need.size() == (columns == null ? 0 : columns.size()) ? s : data.flightSelection(p, kind, date, need, where);
+            return data.atKnownTime(need.size() == (columns == null ? 0 : columns.size()) ? s : data.flightSelection(p, kind, date, need, where), knownAt);
         } catch (com.ash.drishtiplatform.api.error.DrishtiException e) {
             throw FlightBackends.refusal(e);
         }
@@ -153,8 +150,8 @@ final class KindFlightForm implements FlightForm {
         }
         int[] width = {0};
         try {
-            DataViewController.FlightSelection only = data.flightSelection(p, s.dataset().kind(), s.day() == null ? null : s.day().toString(),
-                    List.of(vector), List.of());
+            DataViewController.FlightSelection only = data.atKnownTime(data.flightSelection(p, s.dataset().kind(),
+                    s.day() == null ? null : s.day().toString(), List.of(vector), List.of()), s.knownAt());
             data.flightRead(p, only, row -> {
                 double[] v = row.get(vector) instanceof List<?> || row.get(vector) instanceof double[] ? PushedBatches.vector(row.get(vector),
                         row.get(vector) instanceof List<?> l ? l.size() : ((double[]) row.get(vector)).length) : null;
@@ -208,6 +205,19 @@ final class KindFlightForm implements FlightForm {
             }
         }
         return ArrowTable.Type.UTF8;
+    }
+
+    /** The request's {@code known_at}: an ISO-8601 instant ({@code 2026-01-01T00:00:00Z}), or null when absent; anything else is refused in words. */
+    static java.time.Instant knownAt(JsonNode q) {
+        if (!q.hasNonNull("known_at")) {
+            return null;
+        }
+        String text = q.get("known_at").asText().trim();
+        try {
+            return java.time.Instant.parse(text);
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "known_at '" + text + "' is not an instant: use ISO-8601, e.g. 2026-01-01T00:00:00Z");
+        }
     }
 
     static List<String> texts(JsonNode n) {

@@ -205,7 +205,21 @@ public class DataViewController {
     // ---- Arrow Flight (docs/guides/INTEGRATION_GUIDE.md): the same checks as a download, the rows to the caller's sink ---------------------
 
     /** What a Flight read of a kind will send: the dataset, the day, the selection and the columns chosen for this person. */
-    public record FlightSelection(DataViewService.Dataset dataset, LocalDate day, DataSelection selection, List<String> columns) {}
+    public record FlightSelection(DataViewService.Dataset dataset, LocalDate day, DataSelection selection, List<String> columns, java.time.Instant knownAt) {
+        public FlightSelection(DataViewService.Dataset dataset, LocalDate day, DataSelection selection, List<String> columns) {
+            this(dataset, day, selection, columns, null);
+        }
+
+    }
+
+    /** The selection as the data was known at {@code at} (null: now); refused in words (DRS-1007) when a source of the kind keeps no earlier versions. */
+    public FlightSelection atKnownTime(FlightSelection s, java.time.Instant at) {
+        if (at == null) {
+            return s;
+        }
+        data.requireKnownAt(s.dataset(), s.day(), at);
+        return new FlightSelection(s.dataset(), s.day(), s.selection(), s.columns(), at);
+    }
 
     /** The selection of a Flight read, checked as a download is (the dataset open to the person, internal only, the columns, the masks). */
     public FlightSelection flightSelection(Principal p, String kind, String date, List<String> columns, List<String> where) {
@@ -225,7 +239,7 @@ public class DataViewController {
         long[] sent = {0};
         String outcome = "incomplete";
         try {
-            DataViewService.Walk w = data.walk(s.dataset(), s.day(), s.selection(), s.columns(), entitlements.masks(p) ? entitlements.redactor(p) : null,
+            DataViewService.Walk w = data.walk(s.dataset(), s.day(), s.knownAt(), s.selection(), s.columns(), entitlements.masks(p) ? entitlements.redactor(p) : null,
                     true, 0, row -> {
                         sent[0]++;
                         return sink.row(row);
@@ -233,7 +247,8 @@ public class DataViewController {
             outcome = w.stopped() ? "stopped" : "complete";
             return w;
         } finally {
-            audit.record(p.user(), "data.flight", kind, "date=" + (s.day() == null ? "current" : s.day()) + "; columns=" + String.join(",", s.columns())
+            audit.record(p.user(), "data.flight", kind, "date=" + (s.day() == null ? "current" : s.day()) + (s.knownAt() == null ? "" : "; known_at=" + s.knownAt())
+                    + "; columns=" + String.join(",", s.columns())
                     + "; where=" + (memoryOnly ? s.selection().lines().size() + " condition(s)"
                             : String.join(" AND ", s.selection().lines().stream().map(DataSelection.Line::text).toList()))
                     + "; rows=" + sent[0] + "; " + outcome + (memoryOnly ? "; memory-only data" : ""));

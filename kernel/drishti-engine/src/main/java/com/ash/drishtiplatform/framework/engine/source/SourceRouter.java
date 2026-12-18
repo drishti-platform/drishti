@@ -1211,6 +1211,23 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
     }
 
     /**
+     * Refuses in words (DRS-1007) a whole-kind read "as known at" an instant when a source it would read keeps no earlier versions; nothing
+     * when every such source answers it (Delta, Iceberg) or the read has no {@code knownAt}.
+     */
+    public void requireTimeTravel(String kind, AsOf asOf) {
+        if (asOf.knownAt() == null) {
+            return;
+        }
+        for (SourcePlugin p : wholeKindSources(kind, asOf)) {
+            if (refusesKnownAt(p, asOf, coverage(p, kind, asOf))) {
+                String name = p.manifest().name();
+                throw new SourceFailure(ErrorCode.NO_TIME_TRAVEL, name, NO_VERSIONS,
+                        name + " " + NO_VERSIONS + "; " + kind + " was asked for as known at " + asOf.knownAt(), null);
+            }
+        }
+    }
+
+    /**
      * Every document of the kind on the date, each source read in one pass ({@link SourcePlugin#documents}), one source
      * after the other on the caller's thread (a background job: it takes none of the read slots of single reads). False,
      * having given nothing, when the first source cannot read so; a later one that cannot is an {@link IllegalStateException}

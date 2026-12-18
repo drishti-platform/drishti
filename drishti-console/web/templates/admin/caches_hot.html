@@ -37,6 +37,7 @@
     {% else %}<div class="hot-meter" role="img" aria-label="Resident against mapped bytes">{% if tot %}<i class="hot-res" style="width: {{ (100 * (st.residentBytes or 0) / tot) | round(1) }}%"></i><i class="hot-map" style="width: {{ (100 * (st.mappedBytes or 0) / tot) | round(1) }}%"></i>{% endif %}</div>
     <div class="mono">resident {{ size(st.residentBytes or 0) }} + mapped {{ size(st.mappedBytes or 0) }} (no off-heap budget reported)</div>{% endif %}
   </div>
+  {% if budgets %}<p class="text-muted-d mono" data-hot-budgets>drishti.hot budgets: resident {{ size(budgets.residentMaxBytes or 0) }} · disk {{ budgets.diskMaxGb or 'no cap' }} GB · keep {{ budgets.diskMinFreePct }}% free</p>{% endif %}
   <div class="hot-cards">
     <div class="card" data-hot-tier="resident"><h3>Resident</h3><b class="big">{{ size(st.residentBytes or 0) }}</b><div class="text-muted-d">{{ counts.RESIDENT }} entries · mode {{ st.residentMode or '—' }}</div></div>
     <div class="card" data-hot-tier="mapped"><h3>Mapped</h3><b class="big">{{ size(st.mappedBytes or 0) }}</b><div class="text-muted-d">{{ counts.MAPPED }} entries · disk {{ size(st.diskBytes or 0) }}</div></div>
@@ -49,6 +50,11 @@
     <span class="text-muted-d hot-count">{{ entries | length }} entries</span>
     <button type="button" class="btn-pill btn-ghost" data-hot-load>Load…</button>
     <button type="button" class="btn-pill btn-ghost" data-hot-delete-filter title="Delete every entry matching the filter">Delete matching</button>
+  </form>
+  <form class="hot-filter" data-hot-load-form hidden>
+    {{ admin_form('hot_load') }}
+    <button type="button" class="btn-pill" data-hot-load-go>Load</button>
+    <button type="button" class="btn-pill btn-ghost" data-hot-load-cancel>Cancel</button>
   </form>
   <p class="adm-status mono" data-hot-status role="status" aria-live="polite"></p>
   <div class="tbl-wrap"><table class="tbl" data-hot-table>

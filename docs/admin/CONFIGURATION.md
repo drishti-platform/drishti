@@ -6095,6 +6095,26 @@ The site's brand for pages built with the Drishti UI kit (`drishti.ui-kit.dir`).
 
 One YAML per provider in `config/ai/` and per MCP server in `config/mcp/`, for the server (`drishti.ai.dir`, `drishti.mcp.dir`) and the console (`ai.dir`, `mcp.dir`); the folders are looked at every few seconds, so a changed file needs no restart. Every key a shipped example (`*.yaml.example`) uses ([ADMIN_GUIDE.md › Model providers](../guides/ADMIN_GUIDE.md#271-model-providers), [ADMIN_GUIDE.md › The MCP client](../guides/ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy)).
 
+### Old hot memory keys
+
+The per-module hot-file keys were replaced by the one `drishti.hot.*` set. While the window lasts a *mapped* old key still takes effect (the server logs a warning naming the new key); an *ignored* key has no effect, because the hot memory does the job itself. The retired keys stop being read in the release named.
+
+| Old key | Old environment variable | What happens | New key | Removed in | Note |
+|---|---|---|---|---|---|
+| `drishti.var.tier.max-disk-gb` | `DRISHTI_VAR_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | i14 | summed with the exposure key when both are positive |
+| `drishti.ccr.exposure.max-disk-gb` | `DRISHTI_EXPOSURE_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | i14 | summed with the VaR key when both are positive |
+| `drishti.var.tier.keep-on-shutdown` | `DRISHTI_VAR_KEEP_HOT_FILES` | mapped | `drishti.hot.keep-on-shutdown` | i14 | true if either old key is true |
+| `drishti.ccr.exposure.keep-on-shutdown` | `DRISHTI_EXPOSURE_KEEP_HOT_FILES` | mapped | `drishti.hot.keep-on-shutdown` | i14 | true if either old key is true |
+| `drishti.var.tier.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | i14 | the disk is bounded by bytes, not by a count of dates |
+| `drishti.ccr.exposure.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | i14 | the disk is bounded by bytes, not by a count of dates |
+| `drishti.module.banking.var.hot-dates` |  | mapped | `drishti.hot.window-dates` | i14 | the larger of the VaR and exposure values, raised to resident-dates if lower |
+| `drishti.ccr.exposure.hot-dates` | `DRISHTI_EXPOSURE_HOT_DATES` | mapped | `drishti.hot.window-dates` | i14 | the larger of the VaR and exposure values, raised to resident-dates if lower |
+| `drishti.var.tier.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | a leased file stays mapped until its last reader is done |
+| `drishti.ccr.exposure.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | a leased file stays mapped until its last reader is done |
+| `drishti.ccr.exposure.version-check` | `DRISHTI_EXPOSURE_VERSION_CHECK` | ignored (logged) | `drishti.hot.freshness.interval` | i14 | day stamps are compared by the hot memory |
+| `drishti.var.tier.dir` | `DRISHTI_VAR_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | i14 | one hot folder for every module; old folders are removed by default only |
+| `drishti.ccr.exposure.hot-folder` | `DRISHTI_EXPOSURE_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | i14 | one hot folder for every module; old folders are removed by default only |
+
 ### Environment variable index
 
 Every environment variable a source names (`${NAME:default}`) or the code reads, and what it sets. Any server key can also be set by Spring's relaxed name (`DRISHTI_HISTORY_MAXDAYS` is `drishti.history.max-days`) and any console key by `DRISHTI_CONSOLE__SECTION__KEY` ([Two kinds of environment variable](#two-kinds-of-environment-variable)).

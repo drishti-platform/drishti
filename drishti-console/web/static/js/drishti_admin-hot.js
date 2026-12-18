@@ -46,10 +46,15 @@
       return;
     }
     if (e.target.closest('[data-hot-load]')) {
-      var t = window.prompt('Target to load (for example var):'); if (!t) { return; }
-      var d = window.prompt('Business date (YYYY-MM-DD):'); if (!d) { return; }
-      var v = window.prompt('Variant (empty for base):') || '';
-      call('POST', 'load', { target: t, date: d, variant: v }, function (r) { return 'Loading ' + r.target + ' ' + r.date + ' (' + r.state + ').'; });
+      var lf = root.querySelector('[data-hot-load-form]'); lf.hidden = !lf.hidden;
+      return;
+    }
+    if (e.target.closest('[data-hot-load-cancel]')) { root.querySelector('[data-hot-load-form]').hidden = true; return; }
+    if (e.target.closest('[data-hot-load-go]')) {
+      var lf2 = root.querySelector('[data-hot-load-form]'), g = function (k) { var el = lf2.elements[k]; return el ? el.value.trim() : ''; };
+      if (!g('target') || !g('date')) { status.textContent = 'Name the target and the business date to load.'; return; }
+      call('POST', 'load', { target: g('target'), date: g('date'), variant: g('variant'), at: g('at') }, function (r) {
+        return r.scheduled ? 'Scheduled ' + r.target + ' ' + r.date + ' at ' + r.at + ' (' + r.scheduled + ').' : 'Loading ' + r.target + ' ' + r.date + ' (' + r.state + ').'; });
       return;
     }
     if (e.target.closest('[data-hot-delete-filter]')) {

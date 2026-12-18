@@ -640,6 +640,30 @@ def _table(rows: list[Row]) -> list[str]:
     return out
 
 
+_HOT_ALIASES = ROOT / "capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotKeyAliases.java"
+
+
+def hot_alias_lines() -> list[str]:
+    """The old hot-memory keys as table rows, read from HotKeyAliases.java (the one list the server applies: ``markdownRows()`` writes the
+    same cells): old key, environment variable, mapped or ignored, the new key, the release that removes it, the note."""
+    src = _HOT_ALIASES.read_text(encoding="utf-8")
+    consts = {"REMOVED_IN": re.search(r'REMOVED_IN = "([^"]+)"', src).group(1)}
+    prefix = "drishti.hot."
+    for name, val in re.findall(r'(\w+) = HotConfig\.PREFIX \+ "([^"]+)"', src):
+        consts[name] = prefix + val
+    def val(tok: str) -> str:
+        tok = tok.strip()
+        m = re.fullmatch(r'HotConfig\.PREFIX \+ "([^"]+)"', tok)
+        if m:
+            return prefix + m.group(1)
+        return tok[1:-1] if tok.startswith('"') else consts[tok]
+    out = []
+    for m in re.finditer(r'new Alias\(("[^"]+"), (null|"[^"]+"), Kind\.(\w+), ([^,]+?(?: \+ "[^"]+")?), (\w+), ("[^"]*")\)', src):
+        old, env, kind, new, rel, note = m.groups()
+        out.append(f"| `{val(old)}` | " + ("" if env == "null" else f"`{val(env)}`") + f" | {'mapped' if kind == 'MAP' else 'ignored (logged)'} | `{val(new)}` | {val(rel)} | {val(note)} |")
+    return out
+
+
 def render(rows: list[Row], env: list[dict]) -> str:
     counts = {a.id: sum(1 for r in rows if r.area == a.id) for a in AREAS}
     out = [BEGIN, "", "## Every setting", "",
@@ -670,6 +694,12 @@ def render(rows: list[Row], env: list[dict]) -> str:
             if g:
                 out += [f"#### {g if ('`' in g or ' ' in g) else _code(g)}", ""]
             out += _table(rs) + [""]
+    aliases = hot_alias_lines()
+    out += ["### Old hot memory keys", "",
+            "The per-module hot-file keys were replaced by the one `drishti.hot.*` set. While the window lasts a *mapped* old key still "
+            "takes effect (the server logs a warning naming the new key); an *ignored* key has no effect, because the hot memory does the "
+            "job itself. The retired keys stop being read in the release named.", "",
+            "| Old key | Old environment variable | What happens | New key | Removed in | Note |", "|---|---|---|---|---|---|"] + aliases + [""]
     out += ["### Environment variable index", "",
             "Every environment variable a source names (`${NAME:default}`) or the code reads, and what it sets. Any server key can also be "
             "set by Spring's relaxed name (`DRISHTI_HISTORY_MAXDAYS` is `drishti.history.max-days`) and any console key by "

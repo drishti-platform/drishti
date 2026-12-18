@@ -25,6 +25,8 @@ import com.ash.drishtiplatform.api.kernel.hot.HotStatus;
 import com.ash.drishtiplatform.api.kernel.hot.ScheduleId;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.identity.UserService;
+import com.ash.drishtiplatform.framework.server.hot.HotConfig;
+import com.ash.drishtiplatform.framework.server.hot.HotKeyAliases;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -55,6 +57,13 @@ public class HotAdminController {
     private final Entitlements entitlements;
     private final UserService users;
 
+    private org.springframework.core.env.Environment env;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setEnvironment(org.springframework.core.env.Environment env) {
+        this.env = env;
+    }
+
     public HotAdminController(HotMemory hot, Entitlements entitlements, UserService users) {
         this.hot = hot;
         this.entitlements = entitlements;
@@ -68,6 +77,22 @@ public class HotAdminController {
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
         return hot.status(filter(module, target, date, variant));
+    }
+
+    /** The {@code drishti.hot.*} budgets the memory bar is drawn against: resident bytes, the disk cap (GB, 0 = none) and the free-space floor. */
+    @GetMapping("/budgets")
+    public Map<String, Object> budgets(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        entitlements.requireAdmin(p);
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (env == null) {
+            return out;
+        }
+        HotConfig c = HotConfig.from(HotKeyAliases.apply(env::getProperty, m -> { }),
+                java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data())));
+        out.put("residentMaxBytes", c.residentMaxMb() << 20);
+        out.put("diskMaxGb", c.diskMaxGb());
+        out.put("diskMinFreePct", c.diskMinFreePct());
+        return out;
     }
 
     /** UP / DEGRADED / DOWN with the reasons in words. */

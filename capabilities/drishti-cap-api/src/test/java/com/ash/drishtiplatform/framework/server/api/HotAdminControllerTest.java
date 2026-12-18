@@ -113,4 +113,16 @@ class HotAdminControllerTest {
         assertThatThrownBy(() -> c.pin("nope", "2026-12-01", "mapped", admin)).isInstanceOf(DrishtiException.class).hasMessageContaining("no target");
         Mockito.verify(users, Mockito.never()).recordAudit(Mockito.eq("ada"), Mockito.eq("hot-pinned"), Mockito.eq("nope"), Mockito.anyString());
     }
+
+    @Test
+    void budgetsAreTheHotSettingsInBytes() {
+        org.springframework.mock.env.MockEnvironment env = new org.springframework.mock.env.MockEnvironment()
+                .withProperty("drishti.hot.resident.max-mb", "512").withProperty("drishti.hot.disk.max-gb", "20").withProperty("drishti.hot.disk.min-free-pct", "15");
+        c.setEnvironment(env);
+        Map<String, Object> b = c.budgets(admin);
+        assertThat(b.get("residentMaxBytes")).isEqualTo(512L << 20);
+        assertThat(b.get("diskMaxGb")).isEqualTo(20.0);
+        assertThat(b.get("diskMinFreePct")).isEqualTo(15);
+        assertThatThrownBy(() -> c.budgets(analyst)).isInstanceOf(DrishtiException.class);
+    }
 }

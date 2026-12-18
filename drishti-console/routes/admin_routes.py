@@ -865,11 +865,19 @@ async def caches_hot(request: Request, module: str = "", target: str = "", date:
             budget = max([(p.get("limitBytes") or 0) for p in ((caches or {}).get("memory") or {}).get("offHeap", []) if "mapped" in (p.get("pool") or "")] or [0])
         except BackendError:
             pass
+    budgets = {}
+    if status is not None:
+        try:   # the drishti.hot.* budgets (resident bytes, disk max-gb, min-free-pct); an older server has no such route
+            budgets = await be.admin("GET", "/hot/budgets", me) or {}
+        except BackendError:
+            pass
+        if not budget and budgets:    # no cache-budget pool reported: draw against the hot budgets themselves
+            budget = (budgets.get("residentMaxBytes") or 0) + int((budgets.get("diskMaxGb") or 0) * (1 << 30))
     entries = (status or {}).get("entries") or []
     counts = {t: sum(1 for e in entries if e.get("tier") == t) for t in ("RESIDENT", "MAPPED")}
     checks = sorted(str((e.get("stamp") or {}).get("checkedAt") or "") for e in entries)
     newest = (checks[-1][:16].replace("T", " ") if checks and checks[-1] else "")
-    return render(request, "admin/caches_hot.html", status=status, entries=entries, health=health, schedules=schedules, budget=budget,
+    return render(request, "admin/caches_hot.html", status=status, entries=entries, health=health, schedules=schedules, budget=budget, budgets=budgets,
                   counts=counts, newest_check=newest, q=q, error=error)
 
 

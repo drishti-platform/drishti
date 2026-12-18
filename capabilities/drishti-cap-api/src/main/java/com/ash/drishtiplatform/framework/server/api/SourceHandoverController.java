@@ -77,7 +77,11 @@ public class SourceHandoverController {
             try {
                 var h = p.handover(request, principal.user());
                 if (h.isPresent()) {
-                    return h.get();
+                    Handover got = h.get();
+                    // a mapped ticket redeemed through Flight ends with its own code: the hand-over says which, so no client matches words
+                    return got.kind() == Handover.Kind.MAPPED_FILE && got.releaseCode() == null
+                            ? new Handover(got.kind(), got.location(), got.ticket(), got.rows(), got.stamp(), ErrorCode.FLIGHT_TICKET_RELEASED.code())
+                            : got;
                 }
             } catch (DrishtiException e) {
                 throw e;

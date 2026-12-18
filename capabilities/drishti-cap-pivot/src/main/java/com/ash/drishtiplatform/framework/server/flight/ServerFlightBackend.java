@@ -162,7 +162,7 @@ public final class ServerFlightBackend implements FlightBackend {
             String json = com.ash.drishtiplatform.api.HandoverTickets.shared().redeem(request.request().get("ticket").asText(), principal(caller).user());
             com.fasterxml.jackson.databind.JsonNode q = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
             if (!q.isObject() || !q.path("kind").isTextual() || q.get("kind").asText().startsWith("mapped:")) {
-                throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "this hand-over ticket is not a Flight ticket");
+                throw new FlightRefusal(ErrorCode.FLIGHT_TICKET_RELEASED, "this hand-over ticket is a mapped file, not a Flight ticket: its hold is released");
             }
             return new FlightRequest(q.has("lake") ? FlightRequest.Form.LAKE : FlightRequest.Form.KIND, q, request.part(), request.stream(), request.resume());
         } catch (com.ash.drishtiplatform.api.HandoverTickets.Refused e) {

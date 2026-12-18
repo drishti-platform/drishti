@@ -59,9 +59,19 @@ class SourceHandoverControllerTest {
             asked.set(r);
             return Optional.of(new Handover(Handover.Kind.FLIGHT, URI.create("grpc://host:1"), tickets.issue(caller, "{\"kind\":\"" + r.kind() + "\"}", null), -1, null));
         });
+        SourcePlugin mapped = Mockito.mock(SourcePlugin.class);
+        Mockito.when(mapped.handover(Mockito.any(), Mockito.any())).thenAnswer(i ->
+                Optional.of(new Handover(Handover.Kind.MAPPED_FILE, URI.create("file:///x.arrow"), tickets.issue(i.getArgument(1), "{\"kind\":\"mapped:x\"}", null), 3, null)));
+        Mockito.when(router.readers("mapped")).thenReturn(List.of(mapped));
         Mockito.when(router.readers("trade")).thenReturn(List.of(lake));
         Mockito.when(router.readers("nothing")).thenReturn(List.of());
         c = new SourceHandoverController(router, entitlements);
+    }
+
+    @Test
+    void aMappedHandoverNamesTheCodeOfItsReleaseAndAFlightOneNamesNone() {
+        assertThat(c.issue("mapped", new SourceHandoverController.Ask("2026-12-01", List.of("id"), null), ada).releaseCode()).isEqualTo("DRS-5611");
+        assertThat(c.issue("trade", new SourceHandoverController.Ask("2026-12-01", List.of("id"), null), ada).releaseCode()).isNull();
     }
 
     @Test

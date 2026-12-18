@@ -277,6 +277,22 @@ class FlightServerTest {
     }
 
     @Test
+    void redeemingAMappedTicketThroughFlightEndsWithItsOwnCodeAndReleasesTheHold() throws Exception {
+        String mine = token("lena", Set.of("trades-only"), List.of("data:read"));
+        var q = JsonNodeFactory.instance.objectNode().put("kind", "mapped:trade");
+        var book = com.ash.drishtiplatform.api.HandoverTickets.shared();
+        try (BufferAllocator a = ArrowMemory.child("flight-server-test", 0); FlightClient c = connect(a)) {
+            CallOption lena = c.authenticateBasicToken("lena", mine).orElseThrow();
+            java.util.concurrent.atomic.AtomicInteger released = new java.util.concurrent.atomic.AtomicInteger();
+            String ticket = book.issue("lena", q.toString(), released::incrementAndGet);
+            var byTicket = JsonNodeFactory.instance.objectNode().put("ticket", ticket);
+            String words = refusal(c, lena, request(byTicket));
+            assertThat(words).contains("DRS-5611").doesNotContain("DRS-5603");
+            assertThat(released.get()).as("the host's hold was released").isEqualTo(1);
+        }
+    }
+
+    @Test
     void kindFormSendsVectorsAsFixedSizeList() {
         var rows = List.<java.util.Map<String, Object>>of(java.util.Map.of("id", "a", "pnl", List.of(1.0, 2.0, 3.0)),
                 java.util.Map.of("id", "b", "pnl", new double[] {4.0, 5.0, 6.0}), java.util.Map.of("id", "c", "pnl", List.of(1.0)));

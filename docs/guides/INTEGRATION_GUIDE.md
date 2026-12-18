@@ -1259,6 +1259,7 @@ cursor value. Scope: `data:read` or `data:read:<lake>`.
 | `DRS-5608` | UNAVAILABLE | no node of a part answered (the Python client), or the part is not here |
 | `DRS-5609` | NOT_FOUND | a resume point older than the node can send from |
 | `DRS-5610` | CANCELLED | an administrator stopped the stream |
+| `DRS-5611` | INVALID_ARGUMENT | a mapped-file hand-over ticket was redeemed through Flight: its hold is released (the normal end of a mapped hand-over, which the Python client expects) |
 | `DRS-9506` | UNAVAILABLE | busy protection: the read did not start |
 
 The message is `DRS-nnnn: <words>`; the status metadata carries `drishti-code`.

@@ -301,7 +301,7 @@ public class HotMemoryService implements HotMemory {
         if (current != null && current.digest.equals(digest) && (current.state == HotEntry.State.MAPPED || current.state == HotEntry.State.RESIDENT)) {
             return refreshStamp(current, now);
         }
-        Path dest = paths.folder(spec.module(), spec.target(), date, variant).resolve(safe(b.formatId()) + "-" + safe(digest) + ".hot");
+        Path dest = paths.folder(spec.module(), spec.target(), date, variant).resolve(safe(b.formatId()) + "-" + fullDigestName(digest) + ".hot");
         synchronized (t) {
             t.claims.add(dest);                              // from now a replaced entry's last reader keeps this file (see finish)
         }
@@ -649,6 +649,16 @@ public class HotMemoryService implements HotMemory {
         }
         if (e.state == HotEntry.State.DELETED) {
             tidy();
+        }
+    }
+
+    /** The file name carries the whole digest (as its SHA-256), so a file is reused only for exactly the same digest. */
+    private static String fullDigestName(String digest) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(digest.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(h);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 

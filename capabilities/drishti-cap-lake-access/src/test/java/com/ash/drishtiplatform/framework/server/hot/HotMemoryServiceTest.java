@@ -230,24 +230,25 @@ class HotMemoryServiceTest {
     }
 
     @Test
-    void aReplacedEntryNeverDeletesTheFileTheLiveEntryOwns() throws Exception {
-        stamp.set("x".repeat(20) + "1");                              // the file name keeps 16 characters: the next digest names the same file
+    void aSamePrefixDifferentDigestIsNeverReused() throws Exception {
+        stamp.set("x".repeat(20) + "1");                              // the two digests share their first 16 characters
         svc.warm("tvar", D).get(10, TimeUnit.SECONDS);
         Path file = hotFile();
         HotLease old = svc.lease("tvar", D);                          // an old reader is inside
         stamp.set("x".repeat(20) + "2");
-        svc.warm("tvar", D).get(10, TimeUnit.SECONDS);                // refresh: the same file name, a new live entry
-        assertThat(hotFile()).isEqualTo(file);
+        svc.warm("tvar", D).get(10, TimeUnit.SECONDS);                // refresh: a distinct file, built fresh
+        assertThat(builder.builds).hasValue(2);
+        try (var s = Files.walk(svc.paths().root())) {
+            assertThat(s.filter(p -> p.toString().endsWith(".hot")).count()).isEqualTo(2);
+        }
         old.close();                                                  // the replaced entry's last reader leaves
-        assertThat(file).as("the live entry's file is not the replaced entry's to delete").exists();
+        assertThat(file).as("the replaced entry's own file goes with its last reader").doesNotExist();
         try (HotLease live = svc.lease("tvar", D)) {
             assertThat(live.view(TextView.class).closed.get()).isFalse();
-            assertThat(live.view(TextView.class).text).startsWith("stamp-");
+            assertThat(live.view(TextView.class).text).isEqualTo("stamp-" + "x".repeat(20) + "2");
         }
-        assertThat(file).exists();
-        DeleteResult r = svc.delete(HotFilter.ALL);                   // the live entry itself still deletes it, once
+        DeleteResult r = svc.delete(HotFilter.ALL);
         assertThat(r.deleted()).isEqualTo(1);
-        assertThat(file).doesNotExist();
     }
 
     @Test

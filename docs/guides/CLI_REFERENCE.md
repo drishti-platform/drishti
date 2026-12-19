@@ -2026,6 +2026,11 @@ the snapshot it writes is real data from Yahoo Finance and Google News, for inte
 A nightly `lake build` from cron or a systemd timer, safe re-runs and what a scheduler does with each exit code are in
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md).
 
+`tools/lake/stack_parity.py` proves that the one source plugin gives the same data over both stores: the same demo load is built into
+Delta and into Iceberg (`lake demo --store all=iceberg`), a server is started over each, and every table and business date is compared by
+its row count and the SHA-256 of its sorted rows (with `--var`, a module's risk answer is compared bit for bit, and against the last release's with
+`--baseline`). Exit 0 means the checksums are equal; the first difference is printed and the run stops there.
+
 ### 7.11 lake publish: a built day into a Delta table in S3
 
 `lake build` writes tables on local disk or a network file system (EFS) only: its lock, its staging and Drishti's Java writer are
@@ -2394,6 +2399,22 @@ purge is safe at any time; it needs an administrator and is written to the audit
 ```bash
 python3 tools/drishti.py server caches purge macro-groupings
 python3 tools/drishti.py server caches purge <name> --date 2026-09-29 --cluster
+```
+
+### `hot`: the hot memory from a terminal
+
+`hot` is **Admin → Caches → Hot memory** over REST (`/api/v1/admin/hot`); it needs an administrator and every change is written to the
+audit log. `hot status` lists what is hot, one line per entry: module, target, business date, variant, tier (resident or mapped) and size,
+filtered by `--module`, `--target`, `--date` and `--variant`. `hot load --target T --date D` warms a date now (`--variant`, and
+`--tier resident|mapped` to choose the tier), or at the instant given by `--at` (ISO-8601, UTC). `hot pin --target T --date D` keeps a
+date resident and `hot unpin` releases the pin. `hot delete` removes entries and needs a filter or `--all`. `hot schedules` lists the
+scheduled loads and `hot health` prints the hot memory's health (the same as the Health page). `--json` prints the server's document.
+
+```bash
+python3 tools/drishti.py hot status --module <module> --date 2026-12-17
+python3 tools/drishti.py hot load --target <target> --date 2026-12-17 --tier resident
+python3 tools/drishti.py hot pin --target <target> --date 2026-12-17
+python3 tools/drishti.py hot delete --target <target> --date 2026-12-10
 ```
 
 ### `admin capacity`: Admin → Capacity from a terminal

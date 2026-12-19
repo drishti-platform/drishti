@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **Static gate green for the memory lane (i12).** The plugin lists name the one `lake` plugin (README, CONFIGURATION, DEVELOPER_GUIDE) and `delta` and `iceberg` have type READMEs as plugin names; API_REFERENCE lists the hot, hand-over, Studio libraries and theme sample routes; CLI_REFERENCE documents `hot` and `stack_parity.py`; the `.ready` examples say `replace-date`; the hot tab draws its memory bar with `progress` elements and no generic class; the DEPLOYMENT_AND_QA_GUIDE PDF, the docs corpus and CONFIGURATION are regenerated.
 - **Hot memory tab: keyboard and tests (i12 H-b, H11).** In Admin > Caches > Hot memory, **Load...** puts focus in the form, Enter in a field loads, Escape closes the form and returns focus to the button. The budgets line (from `/api/v1/admin/hot/budgets`), the Load form with its **Schedule at** field, the keyboard path and a 375 px phone (light and terminal themes, no sideways scroll) are covered by `tests/test_admin_hot_browser.py` (4). The Hot-tab paragraph is in OPERATIONS_GUIDE (to sit at the end of section 7.7 once the hot docs merge).
 - **Store guides (i12 S-d, T10a).** `docs/guides/STORAGE.md` is the landing page: the stores side by side (Delta, Iceberg, PostgreSQL, Aerospike, files, memory), how to choose, the operations on every store in the UI, on the command line and in YAML, switching a stack's store, and row retention. One guide per store in `docs/guides/stores/` (`delta`, `iceberg`, `postgresql`, `aerospike`, `files`, `memory`, plus `locations` for local disk, S3 and memory), each on the same twelve headings. Moved out of DATA_LAKE_GUIDE.md (which keeps short pointers so its section numbers stay): section 2.7 (row retention), 2.8 and 2.9 (PostgreSQL and Aerospike lakes), 13 (the in-memory lake), 14 and 15 (Delta and Iceberg compliance); the links in the other guides, the connector pages and the tutorials point to the new homes, and `tools/docs/moved.yaml` records the moves. ICEBERG_CONNECTOR.md stays with the plugin as the second connector page.
 
@@ -6509,7 +6510,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   `catalog: s3tables` and one setting, `table-bucket-arn`; the S3 Tables Iceberg REST endpoint, SigV4 under `s3tables`, the region,
   the warehouse, the REST prefix and the namespace follow from the ARN (`S3Tables` in drishti-iceberg), kinds are read as S3 Tables
   names (`pnl-vector` is `pnl_vector`), the native engine only, idle until the ARN is set; the loaders and `iceberg-external` take the
-  same settings ([ICEBERG_CONNECTOR.md section 20](plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#catalogs-and-storage)). Delta Lake on S3: the
+  same settings ([ICEBERG_CONNECTOR.md section 20](plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-s3-tables)). Delta Lake on S3: the
   `delta` connector with `root: s3://<bucket>/<prefix>` and credentials from the AWS default chain
   ([DELTA_CONNECTOR.md section 17](plugins/drishti-plugin-lake/README.md#delta-lake-on-aws-s3)). Templates in
   `config/connectors.examples/s3tables/` and `delta-s3/` (`risk-store.yaml`, `trade-endur.yaml`, each folder with its README). Tool

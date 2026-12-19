@@ -21,7 +21,7 @@ A tar:     push_inbox.py --inbox ... --tar eod-2026-11-06 --part economy:2026-11
                --folders economy=world-economy,macro_indicator=world-economy --lake examplelake
 
 The data file is written in <dataload>/staging/ and renamed into the inbox when complete (one atomic rename); its .ready file,
-with the SHA-256 and the row count, is written LAST, the same way. A re-run of a day is safe with --mode replace."""
+with the SHA-256 and the row count, is written LAST, the same way. A re-run of a day is safe with --mode replace-date."""
 from __future__ import annotations
 
 import argparse
@@ -117,7 +117,7 @@ def main() -> int:
     ap.add_argument("--folders", help="table=pack,... for --tar")
     ap.add_argument("--lake"), ap.add_argument("--pack"), ap.add_argument("--kind"), ap.add_argument("--connector")
     ap.add_argument("--key", help="the id field (default: the lake entry's id:, else the kind's key from its pack: ECONOMY_ID)")
-    ap.add_argument("--mode", default="replace", choices=["replace", "append"])
+    ap.add_argument("--mode", default="replace-date", choices=["replace-date", "append"])
     ap.add_argument("--hold", action="store_true", help="the inbox waits until hold is removed from the .ready file")
     a = ap.parse_args()
     a.inbox.mkdir(parents=True, exist_ok=True)

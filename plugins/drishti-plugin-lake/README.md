@@ -14,7 +14,7 @@
   See the LICENSE file in the root of this repository for the full terms.
 -->
 ---
-connector: delta
+connector: lake
 category: plugin
 summary: Reads dated kinds from a Delta Lake on local disk or S3, one table per kind partitioned by business day, without ever loading a day whole.
 capabilities:
@@ -71,7 +71,22 @@ settings:
 - index.reload-every
 - index.block-cache
 - index.kinds.*
+- source-name
+- metadata-location.*
+- relocate
+- vended-credentials
+- catalog.*
+- warehouse
+- credential
+- layout-cache
+- reverse-index
 - format
+- url
+- schema
+- user
+- password
+- password-env
+- pool.*
 - hosts
 - namespace
 - uri
@@ -177,7 +192,22 @@ A Delta connector never writes per edit: write-back keeps corrections as overlay
 | `index.reload-every` | string | `10m` | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh |
 | `index.block-cache` | int | `16` | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none |
 | `index.kinds.*` | string |  | Per-kind override of any index setting (index.kinds.<kind>.days) |
+| `source-name` | string |  | The name the connector's documents carry as their source |
+| `metadata-location.*` | string |  | A table named by its metadata file, read-only (metadata-location.<kind>: s3://…/v12.metadata.json) |
+| `relocate` | string |  | `<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\lake` or `C:/lake`, `\\fs\share\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\old -> D:\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so |
+| `vended-credentials` | boolean | `true` | `rest`: ask the catalog for each table's own S3 credentials (`X-Iceberg-Access-Delegation`), renewed before they expire |
+| `catalog.*` | string |  | Any Iceberg catalog property (catalog.<property>) |
+| `warehouse` | string |  | REST catalog warehouse |
+| `credential` | string |  | REST catalog credential: ${ENV_VAR} or file:/path (secret: give `${ENV_VAR}` or `file:/path`, never the value) |
+| `layout-cache` | int | `64` | Layout cache entries |
+| `reverse-index` | boolean | `true` | Build the reverse index |
 | `format` | one of delta, iceberg, files, postgres, aerospike |  | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set |
+| `url` | string |  | The database: jdbc:postgresql://host:port/database; from the lake file's database: block |
+| `schema` | string |  | The schema that holds the lake's tables, its log and its segment registry; from the lake file |
+| `user` | string |  | Database user |
+| `password` | string |  | Database password: ${ENV_VAR} or file:/path (secret: give `${ENV_VAR}` or `file:/path`, never the value) |
+| `password-env` | string |  | The NAME of an environment variable that holds the password |
+| `pool.*` | string |  | pool.size and pool.timeout-seconds: the connections the lake keeps open at most and how long a read waits for one |
 | `hosts` | string |  | The seed hosts, host:port comma separated; from the lake file's database: block |
 | `namespace` | string |  | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file |
 | `uri` | string |  | `rest`: the catalog's URI |

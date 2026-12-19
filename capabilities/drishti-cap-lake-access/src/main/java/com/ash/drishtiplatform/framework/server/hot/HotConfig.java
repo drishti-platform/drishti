@@ -22,6 +22,10 @@ import java.util.function.Function;
 /**
  * The hot-memory settings (docs/admin/CONFIGURATION.md, {@code drishti.hot.*}). Read through the server one settings resolver (the
  * Spring environment: command line, then environment variable, then settings file, then the default here), so precedence is its, not ours.
+ * The keys with their defaults: {@code drishti.hot.enabled} true, {@code drishti.hot.dir} (hot folder under the data home),
+ * {@code drishti.hot.resident-dates} 5, {@code drishti.hot.window-dates} 15, {@code drishti.hot.keep-on-shutdown} true,
+ * {@code drishti.hot.cleanup.grace} 1d, {@code drishti.hot.cleanup.interval} 1h, {@code drishti.hot.freshness.interval} 15m,
+ * {@code drishti.hot.disk.max-gb} 50, {@code drishti.hot.disk.min-free-pct} 10, {@code drishti.hot.strict-scopes} false.
  */
 public record HotConfig(boolean enabled, Path dir, int residentDates, int windowDates, String residentMode, long residentMaxMb,
         Duration retouch, double diskMaxGb, int diskMinFreePct, Duration cleanupGrace, Duration cleanupInterval, String warmupAt,

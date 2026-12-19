@@ -29,20 +29,20 @@
     every variant of a date together, exempt from the window roll and from clean-up. Delete removes hot files only, never the lake. Every action is audited.</p>
   {% if error %}<p class="adm-warn" role="alert" data-hot-error>{{ error }}</p>{% endif %}
   {% set st = status or {} %}{% set tot = (st.residentBytes or 0) + (st.mappedBytes or 0) %}
-  <div class="hot-membar card" data-hot-membar>
+  <div class="hot-membar" data-hot-membar>
     <h3>Memory</h3>
-    {% if budget %}<div class="hot-meter" role="img" aria-label="Resident and mapped bytes against the off-heap budget">
-      <i class="hot-res" style="width: {{ [100, (100 * (st.residentBytes or 0) / budget) | round(1)] | min }}%"></i><i class="hot-map" style="width: {{ [100, (100 * (st.mappedBytes or 0) / budget) | round(1)] | min }}%"></i></div>
+    {% if budget %}<div class="hot-meter" role="group" aria-label="Resident and mapped bytes against the off-heap budget">
+      <progress class="hot-res" max="100" value="{{ [100, (100 * (st.residentBytes or 0) / budget) | round(1)] | min }}" aria-label="Resident against the budget"></progress><progress class="hot-map" max="100" value="{{ [100, (100 * (st.mappedBytes or 0) / budget) | round(1)] | min }}" aria-label="Mapped against the budget"></progress></div>
     <div class="mono">resident {{ size(st.residentBytes or 0) }} + mapped {{ size(st.mappedBytes or 0) }} of {{ size(budget) }} ({{ pct(tot, budget) }}) off-heap budget</div>
-    {% else %}<div class="hot-meter" role="img" aria-label="Resident against mapped bytes">{% if tot %}<i class="hot-res" style="width: {{ (100 * (st.residentBytes or 0) / tot) | round(1) }}%"></i><i class="hot-map" style="width: {{ (100 * (st.mappedBytes or 0) / tot) | round(1) }}%"></i>{% endif %}</div>
+    {% else %}<div class="hot-meter" role="group" aria-label="Resident against mapped bytes">{% if tot %}<progress class="hot-res" max="100" value="{{ (100 * (st.residentBytes or 0) / tot) | round(1) }}" aria-label="Resident share"></progress><progress class="hot-map" max="100" value="{{ (100 * (st.mappedBytes or 0) / tot) | round(1) }}" aria-label="Mapped share"></progress>{% endif %}</div>
     <div class="mono">resident {{ size(st.residentBytes or 0) }} + mapped {{ size(st.mappedBytes or 0) }} (no off-heap budget reported)</div>{% endif %}
   </div>
   {% if budgets %}<p class="text-muted-d mono" data-hot-budgets>drishti.hot budgets: resident {{ size(budgets.residentMaxBytes or 0) }} · disk {{ budgets.diskMaxGb or 'no cap' }} GB · keep {{ budgets.diskMinFreePct }}% free</p>{% endif %}
   <div class="hot-cards">
-    <div class="card" data-hot-tier="resident"><h3>Resident</h3><b class="big">{{ size(st.residentBytes or 0) }}</b><div class="text-muted-d">{{ counts.RESIDENT }} entries · mode {{ st.residentMode or '—' }}</div></div>
-    <div class="card" data-hot-tier="mapped"><h3>Mapped</h3><b class="big">{{ size(st.mappedBytes or 0) }}</b><div class="text-muted-d">{{ counts.MAPPED }} entries · disk {{ size(st.diskBytes or 0) }}</div></div>
-    <div class="card" data-hot-tier="cold"><h3>Cold (lake)</h3><b class="big">on demand</b><div class="text-muted-d">no copy kept; read from the lake</div></div>
-    <div class="card" data-hot-tier="fresh"><h3>Freshness</h3><b class="big">{{ newest_check or '—' }}</b><div class="text-muted-d">newest check of any entry</div></div>
+    <div class="hot-card" data-hot-tier="resident"><h3>Resident</h3><b class="big">{{ size(st.residentBytes or 0) }}</b><div class="text-muted-d">{{ counts.RESIDENT }} entries · mode {{ st.residentMode or '—' }}</div></div>
+    <div class="hot-card" data-hot-tier="mapped"><h3>Mapped</h3><b class="big">{{ size(st.mappedBytes or 0) }}</b><div class="text-muted-d">{{ counts.MAPPED }} entries · disk {{ size(st.diskBytes or 0) }}</div></div>
+    <div class="hot-card" data-hot-tier="cold"><h3>Cold (lake)</h3><b class="big">on demand</b><div class="text-muted-d">no copy kept; read from the lake</div></div>
+    <div class="hot-card" data-hot-tier="fresh"><h3>Freshness</h3><b class="big">{{ newest_check or '—' }}</b><div class="text-muted-d">newest check of any entry</div></div>
   </div>
   <form method="get" action="{{ BASE }}/admin/caches/hot" class="hot-filter" data-hot-filter>
     {{ admin_form('hot_filter', q=q) }}
@@ -75,9 +75,9 @@
     {% else %}<tr><td colspan="13" data-hot-empty>{% if health and health.level == 'DOWN' %}Hot memory is DOWN.{% elif not status %}Hot memory is off on this server.{% else %}No hot entries match.{% endif %}</td></tr>{% endfor %}</tbody>
   </table></div>
   <div class="hot-cards">
-    <div class="card" data-hot-schedules><h3>Scheduled</h3>
+    <div class="hot-card" data-hot-schedules><h3>Scheduled</h3>
       {% if schedules %}<ul>{% for s in schedules %}<li class="mono">{{ s }}</li>{% endfor %}</ul>{% else %}<span class="text-muted-d">Nothing scheduled.</span>{% endif %}</div>
-    <div class="card" data-hot-health><h3>Health</h3>
+    <div class="hot-card" data-hot-health><h3>Health</h3>
       {% if health %}<b class="{{ 't-neg' if health.level == 'DOWN' else 't-warn' if health.level == 'DEGRADED' else '' }}">{{ health.level or '—' }}</b>
       {% for r in (health.reasons or []) %}<div class="text-muted-d">{{ r }}</div>{% endfor %}{% else %}<span class="text-muted-d">No answer.</span>{% endif %}</div>
   </div>

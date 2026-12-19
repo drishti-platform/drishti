@@ -121,7 +121,7 @@ def hot_filter(*, q: dict, **_) -> Markup:
 
 def hot_load(**_) -> Markup:
     """Admin › Caches › Hot memory's Load form: target, business date, variant and, to schedule it, the instant to run at."""
-    props = {"target": K.text("Target", "target", mono=True, placeholder="var"), "date": K.date("Business date", "date"),
+    props = {"target": K.text("Target", "target", mono=True, placeholder="the module's target"), "date": K.date("Business date", "date"),
              "variant": K.text("Variant (empty for base)", "variant", mono=True),
              "at": K.text("Schedule at (optional, UTC instant)", "at", mono=True, placeholder="2026-12-31T22:00:00Z")}
     return K.host(K.schema(props, required=["target", "date"]), {"target": "", "variant": "", "at": ""}, attrs={"data-hot-load-fields": ""},
@@ -358,7 +358,7 @@ def embedding_new(*, emb: dict | None = None, **_) -> Markup:
         "name": K.text("Name", "name", maxLength=100, placeholder="Client CRM"),
         "id": K.text("Id (lower case letters, digits, hyphens)", "id", mono=True, maxLength=32, pattern="[a-z][a-z0-9\\-]{1,31}",
                      patternMessage="a lower-case letter, then letters, digits or hyphens (2 to 32)", placeholder="client-crm"),
-        "origins": K.area("Origins, one per line (scheme, host, optional port; no path)", "origins", rows=3, mono=True, placeholder="https://crm.bank.example",
+        "origins": K.area("Origins, one per line (scheme, host, optional port; no path)", "origins", rows=3, mono=True, placeholder="https://crm.corp.example",
                           description="https://*.suffix is allowed." if emb.get("allowWildcardOrigins") else None),
         "auth": K.radios("How the application signs in", "auth", [("secret", "Client secret (made now, shown once)"),
                                                                   ("key", "Public key: a JWK set; the application signs its requests"), ("both", "Both")],
@@ -371,7 +371,7 @@ def embedding_new(*, emb: dict | None = None, **_) -> Markup:
         "callsPerMinute": K.number("Calls per minute", "callsPerMinute", integer=True, minimum=1),
         "userCallsPerMinute": K.number("Calls per user per minute", "userCallsPerMinute", integer=True, minimum=1),
         "tokenSeconds": K.number(f"Token life (seconds, 30–{token_max})", "tokenSeconds", integer=True, minimum=30, maximum=token_max),
-        "contact": K.text("Contact (optional)", "contact", maxLength=200, placeholder="crm-team@bank.example"),
+        "contact": K.text("Contact (optional)", "contact", maxLength=200, placeholder="crm-team@corp.example"),
     }
     value = {"auth": "secret", "scope": scopes[:1], "callsPerMinute": emb.get("callsPerMinute") or 600,
              "userCallsPerMinute": emb.get("userCallsPerMinute") or 60, "tokenSeconds": min(300, token_max)}

@@ -240,8 +240,11 @@ class Server:
         raise SystemExit(f"the server over {name} did not start in 10 minutes: see {d / 'logs' / 'server.log'}")
 
     def raw(self, path: str, timeout: float = 1800) -> bytes:
-        with urllib.request.urlopen(urllib.request.Request(self.base + path), timeout=timeout) as r:
-            return r.read()
+        try:
+            with urllib.request.urlopen(urllib.request.Request(self.base + path), timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"{path}: HTTP {e.code} {e.reason}") from e
 
     def get(self, path: str):
         return json.loads(self.raw(path))

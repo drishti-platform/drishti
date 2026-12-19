@@ -131,6 +131,32 @@ def test_a_failed_build_leaves_nothing(tmp_path, monkeypatch):
     assert not [d for d in base.iterdir() if d.is_dir()]
 
 
+def test_an_in_place_build_runs_in_the_final_folder_and_a_failure_leaves_nothing(tmp_path, monkeypatch):
+    """An Iceberg lake names its files by absolute path: it is built where it stays, never in <name>.building renamed afterwards."""
+    r = _repo(tmp_path)
+    monkeypatch.setenv("DRISHTI_LAKE_CACHE", str(tmp_path / "cache"))
+    seen = []
+
+    def build(work: Path) -> None:
+        seen.append(work)
+        (work / "x").write_text(str(work))
+
+    a = lake_cache.cached("n", build, r, in_place=True)
+    assert seen == [a] and not a.name.endswith(".building") and (a / "x").read_text() == str(a) and (a / lake_cache.DONE).is_file()
+    assert lake_cache.cached("n", build, r, in_place=True) == a and len(seen) == 1
+
+    def fail(work: Path) -> None:
+        (work / "half").write_text("1")
+        raise RuntimeError("no")
+
+    try:
+        lake_cache.cached("m", fail, r, in_place=True)
+    except RuntimeError:
+        pass
+    base = lake_cache.cache_root(r) / lake_cache.source_hash(r)
+    assert [d.name for d in base.iterdir() if d.is_dir()] == [a.name]
+
+
 def test_prune_keeps_the_newest(tmp_path, monkeypatch):
     monkeypatch.setenv("DRISHTI_LAKE_CACHE", str(tmp_path / "c"))
     for i, n in enumerate(("a", "b", "c", "d")):

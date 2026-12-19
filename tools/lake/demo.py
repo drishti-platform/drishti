@@ -901,6 +901,9 @@ class DemoLake:
             if ice_all:                                                          # --store all=iceberg: every connector of the lake (the source systems' trade-<system> too) reads the Iceberg store
                 notes.append(self.iceberg_reader(name, f, t.owner if (t := templates.get(name)) else f"pack {pack}", ice))
                 continue
+            if self.database_lake():                                              # a postgres or aerospike lake has no folder: a root: override would send the connector to one
+                notes.append(f"{name}: reads the database lake {self.lake_name} through its template (no root written)")
+                continue
             text = f.read_text(encoding="utf-8") if f.is_file() else None
             e = layered.find(name)
             if e is None:
@@ -929,6 +932,13 @@ class DemoLake:
             f.write_text(new, encoding="utf-8")
             notes.append(f"{name}: now reads {self.lake} (was {root})")
         return notes
+
+    def database_lake(self) -> bool:
+        """Whether the lake file this build runs on (``LAKE_LAKES_DIR``, else config/lakes) is a database lake: a ``database:`` block, no root."""
+        import yaml
+        folder = pathlib.Path(os.environ.get("LAKE_LAKES_DIR") or ROOT / "config" / "lakes")
+        f = folder / f"{self.lake_name}.yaml"
+        return f.is_file() and bool((yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("database"))
 
     def iceberg_reader(self, name: str, f: pathlib.Path, owner: str, ice: pathlib.Path) -> str:
         return write_iceberg_connector(name, f, owner, ice)

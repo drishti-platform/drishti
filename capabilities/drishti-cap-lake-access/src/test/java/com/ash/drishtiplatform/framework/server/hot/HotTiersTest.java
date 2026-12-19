@@ -202,12 +202,17 @@ class HotTiersTest {
     @Test
     void lockIsUsedOrRefusedInWordsNeverSilentlyWeakened() throws Exception {
         PageResidency.Lock probe = PageResidency.Lock.probe();
-        if (probe.refusal != null) {
+        boolean here = probe.refusal == null && LockLimit.tooLow(LockLimit.ofThisProcess(), 1024).isEmpty();      // this machine's own answer, through the service
+        if (!here) {
             assertThatThrownBy(() -> service("lock", 1024)).isInstanceOf(IllegalStateException.class).hasMessageContaining("cannot be used");
             assertThat(service("auto", 1024).residentMode()).isEqualTo("touch");
             assertThat(service("auto", 1024).health().reasons()).anyMatch(r -> r.contains("lock not used"));
         } else {
             assertThat(service("auto", 1024).residentMode()).isEqualTo("lock");
+        }
+        if (probe.refusal == null) {                                        // and the lock itself, whatever this machine's limit is
+            assertThat(PageResidency.choose("auto", 1024, java.util.OptionalLong.of(LockLimit.NO_LIMIT)).mode()).isEqualTo("lock");
+            assertThat(PageResidency.choose("lock", 1024, java.util.OptionalLong.of(LockLimit.NO_LIMIT)).mode()).isEqualTo("lock");
         }
     }
 

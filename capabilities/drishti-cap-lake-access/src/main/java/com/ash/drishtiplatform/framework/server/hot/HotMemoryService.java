@@ -137,7 +137,7 @@ public class HotMemoryService implements HotMemory {
         this.builders = builders;
         this.clock = clock;
         this.audit = audit;
-        this.residency = PageResidency.choose(config.residentMode());   // lock refused here, in words, when the OS or JVM forbids it
+        this.residency = PageResidency.choose(config.residentMode(), config.residentMaxMb());   // lock refused here, in words, when the JVM or the limit forbids it
         this.cleanup = new HotCleanup(this, HotCleanup.freeOf(paths.root()));
     }
 

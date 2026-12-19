@@ -44,20 +44,30 @@ interface PageResidency {
     /** Re-reads the pages (touch) so the OS keeps them; a no-op for lock. */
     long retouch(HotMapping m);
 
-    /** The mode for a setting {@code auto|lock|touch|off}; {@code lock} refused in words when this JVM or OS cannot (never silently weakened). */
-    static PageResidency choose(String setting) {
-        Lock lock = Lock.probe();
+    /**
+     * The mode for a setting {@code auto|lock|touch|off} on this machine. The lock must be able to hold {@code maxMb} ({@code resident.max-mb}): where this
+     * JVM, the OS or the process's limit forbids it, {@code lock} is refused in words (never silently weakened) and {@code auto} is touch with the reason.
+     */
+    static PageResidency choose(String setting, long maxMb) {
+        return choose(setting, maxMb, LockLimit.ofThisProcess());
+    }
+
+    static PageResidency choose(String setting, long maxMb, java.util.OptionalLong lockable) {
         return switch (setting) {
             case "off" -> new Off();
             case "touch" -> new Touch(Optional.empty());
-            case "lock" -> {
-                if (lock.refusal != null) {
-                    throw new IllegalStateException("drishti.hot.resident.mode=lock cannot be used: " + lock.refusal
-                            + " (use auto or touch, or raise the limit: ulimit -l / the container IPC_LOCK capability)");
+            default -> {
+                Lock lock = Lock.probe();
+                String why = lock.refusal != null ? lock.refusal : LockLimit.tooLow(lockable, maxMb).orElse(null);
+                if (why == null) {
+                    yield lock;
                 }
-                yield lock;
+                if (setting.equals("lock")) {
+                    throw new IllegalStateException("drishti.hot.resident.mode=lock cannot be used: " + why + " (use auto or touch, or raise the limit to at least"
+                            + " resident.max-mb: LimitMEMLOCK= in the systemd unit, --ulimit memlock= in Docker, or the capability CAP_IPC_LOCK)");
+                }
+                yield new Touch(Optional.of("lock not used: " + why));
             }
-            default -> lock.refusal == null ? lock : new Touch(Optional.of("lock not used: " + lock.refusal));
         };
     }
 

@@ -12,9 +12,10 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The console reaches the pinned Drishti API wheel on its own (core/__init__.py through tools/sdkwheel.py): a bare start with no
-PYTHONPATH, no DRISHTI_API_HOME and ``drishti_sdk`` hidden from site-packages still imports it, from ``lib/wheels``; without the hook it
-would not. Every console entry point outside ``core`` imports ``core`` before ``drishti_sdk``."""
+"""The console's start reaches the pinned Drishti API wheel on its own (run_drishti_web.py loads tools/sdkwheel.py before any core
+import): a bare start with no PYTHONPATH, no DRISHTI_API_HOME and ``drishti_sdk`` hidden from site-packages still imports it, from
+``lib/wheels``; without the hook it would not. The hook lives only in the start script: no file of core/, routes/ or plugins/ names sdkwheel,
+wheelpin or the pin (the console boundary, tools/console_boundary.py, keeps its baseline)."""
 from __future__ import annotations
 
 import os
@@ -57,7 +58,7 @@ def _pinned_wheel() -> str:
 
 
 def test_a_bare_start_imports_drishti_sdk_from_the_pinned_wheel():
-    r = _run("import core.app\nimport run_drishti_web\nimport drishti_sdk\nprint(drishti_sdk.__file__)\n")
+    r = _run("import run_drishti_web\nimport drishti_sdk\nprint(drishti_sdk.__file__)\n")
     assert r.returncode == 0, r.stderr[-2000:]
     assert r.stdout.strip().startswith(_pinned_wheel() + os.sep), r.stdout
 
@@ -68,20 +69,19 @@ def test_without_the_hook_drishti_sdk_is_not_there():
     assert r.returncode != 0 and "drishti_sdk" in r.stderr
 
 
-def test_every_entry_point_outside_core_imports_core_before_drishti_sdk():
-    late = []
-    for f in sorted(CONSOLE.rglob("*.py")):
-        rel = f.relative_to(CONSOLE).as_posix()
-        if rel.startswith(("core/", "tests/", "web/")) or "/node_modules/" in rel or "__pycache__" in rel:
-            continue
-        text = f.read_text(encoding="utf-8", errors="ignore")
-        sdk = re.search(r"^\s*(from|import)\s+drishti_sdk\b", text, re.M)
-        if not sdk:
-            continue
-        core = re.search(r"^\s*(import core\b|from core\b)", text, re.M)
-        if core is None or core.start() > sdk.start():
-            late.append(rel)
-    assert late == [], f"import core (the pinned wheel, core/__init__.py) before drishti_sdk in: {late}"
+def test_the_hook_is_the_start_scripts_alone_and_runs_before_core():
+    named = []
+    for folder in ("core", "routes", "plugins"):
+        for f in sorted((CONSOLE / folder).rglob("*.py")):
+            text = f.read_text(encoding="utf-8", errors="ignore")
+            if re.search(r"\b(sdkwheel|wheelpin)\b|api-wheel\.pin", text):        # the hook's names (tools/ itself: the baselined R1 rows)
+                named.append(f.relative_to(CONSOLE).as_posix())
+    assert named == [], f"the pinned-wheel hook is run_drishti_web.py's alone; these name sdkwheel, wheelpin or the pin: {named}"
+    start = (CONSOLE / "run_drishti_web.py").read_text(encoding="utf-8")
+    hook = re.search(r'^_tool_file\("sdkwheel\.py", "sdkwheel"\)', start, re.M)
+    first_core = re.search(r"^\s*(from core\b|import core\b)", start, re.M)
+    assert hook is not None, "run_drishti_web.py calls _tool_file(\"sdkwheel.py\", \"sdkwheel\") at module level"
+    assert first_core is None or hook.start() < first_core.start(), "the hook runs before the start script's first core import"
 
 
 # --- test tags (tools/test_tags.py) ---

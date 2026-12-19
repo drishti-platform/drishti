@@ -32,7 +32,23 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import core  # noqa: E402,F401  (FIRST: the pinned Drishti API wheel on the path, core/__init__.py through tools/sdkwheel.py)
+
+
+def _tool_file(rel: str, name: str):
+    """``tools/<rel>`` of this install loaded as module ``name`` (the one place the console's start loads a tool file), or None when this
+    install has no tools/ (an image that installed its libraries)."""
+    path = HERE.parent / "tools" / rel
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_tool_file("sdkwheel.py", "sdkwheel")   # FIRST, before any core import: the pinned Drishti API wheel on the path (tools/sdkwheel.py; nothing installed)
+
 #: the libraries without which the console cannot start (import name: distribution); the full list is checked by drishti.py setup
 NEEDS = {"fastapi": "fastapi", "uvicorn": "uvicorn", "httpx": "httpx", "yaml": "pyyaml", "jinja2": "jinja2", "drishti_lake": "drishti-lake",
          "drishti_sdk": "drishti-client"}
@@ -143,13 +159,7 @@ def drop_settings(argv: list[str]) -> list[str]:
 
 def devsecrets():
     """tools/launch/devsecrets.py of this install (the one place the development secrets are spelled), or None when it is not here."""
-    path = HERE.parent / "tools" / "launch" / "devsecrets.py"
-    if not path.is_file():
-        return None
-    spec = importlib.util.spec_from_file_location("drishti_devsecrets", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _tool_file("launch/devsecrets.py", "drishti_devsecrets")
 
 
 def bare_defaults(argv: list[str], env: dict, home: Path | None = None) -> tuple[list[str], list[str]]:

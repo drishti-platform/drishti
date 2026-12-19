@@ -437,7 +437,7 @@ or the scheduled task's env-file.
 permissions), or a second settings file (`secrets.ini`) given last: never into `config/` or git ([7.4](#74-the-secrets-in-an-env-file)).
 
 **6 · The libraries**, which you install into the Python Drishti runs with (a dedicated Python 3.13, never a virtual environment). `requirements.txt` installs Drishti Lake's Python wheel from `/opt/drishti/lib/wheels` (Windows `C:\drishti\lib\wheels`): the exact
-wheel `lib/lake-wheel.pin` names (Lake ref, version, SHA-256). The source zip and the wheel pack carry that wheel (no build step for you); `python tools/lake/lakewheel.py` checks it (exit 0 and `(ok)`). Only a git clone builds it, with uv ([QUICKSTART_DEVELOPERS.md section 2](QUICKSTART_DEVELOPERS.md#2-build)). Install the two pip commands of [1.6](#16-the-settings-file-and-drishtipy-setup) from the wheel pack unzipped into `$DRISHTI_WHEELS`, and let setup check them:
+wheel `lib/lake-wheel.pin` names (Lake ref, version, SHA-256), and the Drishti API's Python wheel (`drishti-client`: the SDK the console and the tools read settings and the version with) the same way from `lib/api-wheel.pin`. The source zip and the wheel pack carry both wheels (no build step for you); `python tools/lake/lakewheel.py` and `python tools/sdkwheel.py` check them (exit 0 and `(ok)`). Only a git clone builds it, with uv ([QUICKSTART_DEVELOPERS.md section 2](QUICKSTART_DEVELOPERS.md#2-build)). Install the two pip commands of [1.6](#16-the-settings-file-and-drishtipy-setup) from the wheel pack unzipped into `$DRISHTI_WHEELS`, and let setup check them:
 
 ```bash
 cd /opt/drishti/drishti-console && python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt
@@ -500,7 +500,7 @@ the jar into `<drishti>/lib` (removing an older server jar there) and the packag
 | `modules/` | the modules (market data, reference data, external data and news and events): their packs, connector templates, Sutras and help. The server refuses to start without this folder |
 | `config/` | the kernel's packs, the lakes, the module switches, lenses, engines, tables, BI files and the example settings files (`config/settings.examples/`): the site's configuration |
 | `drishti-console/` | the console's code and `requirements.txt` (the libraries go into the machine's Python: `setup`) |
-| `lib/lake-wheel.pin`, `lib/wheels/` | the pin of Drishti Lake's Python wheel (ref, version, SHA-256) and the wheel itself, which `requirements.txt` installs |
+| `lib/lake-wheel.pin`, `lib/api-wheel.pin`, `lib/wheels/` | the pins of Drishti Lake's and the Drishti API's Python wheels (ref, version, SHA-256) and the two wheels themselves, which `requirements.txt` installs |
 | `tools/` | `drishti.py` (every command: setup, build, start, stop, status, lake, …) and what it runs |
 | `data/testdata/` | the committed test data the demo lake is built from (`.jsonl.gz`) |
 | `docs/`, `LICENSE`, `CHANGELOG.md`, `RELEASE_NOTES.md`, `THIRD-PARTY-NOTICES.md` | shown by the console's Help |

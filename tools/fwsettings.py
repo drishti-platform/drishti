@@ -12,32 +12,23 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The optional settings file, Python side: the same file and rules as the Java ``SettingsFile`` (Drishti Tools, `tools-settings`).
-
-``--settings /absolute/path/drishti.ini[,/absolute/path/secrets.ini]`` on a tool's command line (``-Ddrishti.settings.file=`` for a JVM).
-The paths are never discovered: no environment search, no home folder, no working folder; a relative path is refused and a missing file is
-an error. Format: one ``key=value`` per line; blank lines and lines starting with ``#`` or ``;`` are comments; a section whose name has a
-dot (``[lake.demo]``) is a namespace that prefixes its keys (``root=`` is ``lake.demo.root``), a section without a dot (``[roots]``) is a
-label whose keys are full names. A later file beats an earlier one; an explicit argument or ``-D`` beats every file; the files beat the
-defaults. Standard library only."""
+"""The framework's own settings helpers, on top of the Drishti API's SDK (``drishti_sdk.settings``: the file format, profiles, the server's
+address, the layers of one install; ``drishti_sdk._launcher``: ``--settings``, ``--profile``, the retired names and the trust rule of the
+launch roots). What is here is what only the framework's tools need: the launch roots a tool puts into its environment
+(:func:`apply_roots`), the list-valued roots (:func:`folder_list`), the one list of profile names, the server a tool talks to
+(:func:`named_server`), ``-Ddrishti.settings.file`` for a JVM, the dated folder setup moves old files into, and the checkout test
+(:func:`other_home`). The SDK's names are imported from the SDK where they are used, never re-exported here. Standard library only."""
 from __future__ import annotations
 
-import importlib.util
+import sys
 from pathlib import Path
 
-# the format itself, one reader for the console and the tools: drishti-console/core/settings_ini.py (standard library only)
-_SPEC = importlib.util.spec_from_file_location("drishti_settings_ini", Path(__file__).resolve().parents[1] / "drishti-console" / "core" / "settings_ini.py")
-_INI = importlib.util.module_from_spec(_SPEC)
-_SPEC.loader.exec_module(_INI)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sdkwheel  # noqa: E402,F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk import _launcher  # noqa: E402
+from drishti_sdk.settings import PROPERTY, SettingsError, files, home_value, read_all, server_url  # noqa: E402
 
-PROPERTY = _INI.PROPERTY
 FLAG = "-D" + PROPERTY + "="
-SettingsError = _INI.SettingsError
-check, files, read, read_all = _INI.check, _INI.files, _INI.read, _INI.read_all
-profile_path, pop_profile, with_profiles, home_value = _INI.profile_path, _INI.pop_profile, _INI.with_profiles, _INI.home_value
-server_url = _INI.server_url
-retired_env, NO_DEFAULT_TARGET, RETIRED_ENV = _INI.retired_env, _INI.NO_DEFAULT_TARGET, _INI.RETIRED_ENV
-names_home = _INI.names_home   # the one test of "this settings file is this checkout's" (the tools and the console)
 
 #: the one list of profile names (shared with the server, built into its jar, and the console), under an install's home
 PROFILE_NAMES = Path("config") / "profiles" / "profile-names.json"
@@ -103,8 +94,6 @@ def folder_list(value: str, key: str = "drishti.modules.home", check: bool = Tru
 
 #: the launch roots a Python tool reads from its environment (DRISHTI_HOME, DRISHTI_DATA_DIR, DRISHTI_MODULES_HOME, DRISHTI_LIB_PATH)
 ROOTS = ("drishti.home", "drishti.data.dir", "drishti.modules.home", "drishti.lib.path")
-#: every DRISHTI_* variable that names a folder, the test of "outside this checkout" and the trust rule: one copy, the console's reader
-ROOT_VARS, inside, foreign_vars, drop_foreign_vars = _INI.ROOT_VARS, _INI.inside, _INI.foreign_vars, _INI.drop_foreign_vars
 #: the environment values a settings file replaced: {variable: the old value}; none now (the environment beats the file), kept for the setup report
 REPLACED: dict[str, str] = {}
 
@@ -176,7 +165,7 @@ def apply_roots(entries: dict[str, str], environ=None) -> list[str]:
 
 def pop_option(argv: list[str]) -> tuple[list[str], str | None]:
     """``argv`` without ``--settings <path>`` / ``--settings=<path>`` and the path (None when absent); the paths are validated."""
-    rest, path = _INI.pop_option(argv)
+    rest, path = _launcher.pop_option(argv)
     if path is not None:
         files(path)
     return rest, path

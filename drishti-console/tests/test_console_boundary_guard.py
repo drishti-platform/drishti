@@ -50,8 +50,7 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
     ("core/config.py", "outside"): (1, "the install root (drishti.home) the console's own settings file and profiles are found under; its own configuration"),
     ("core/config.py", "env-root"): (2, "SHARED: the one settings file's drishti.home / drishti.data.dir, read as the console's own setting values (never to open a server file)"),
     ("core/production.py", "outside"): (2, "the install root: the one list of profile names (config/profiles/profile-names.json, shared with the server and the upgrade check, beside the profiles config.py reads) and the release folder the site folder must lie outside; reads no server file"),
-    ("core/settings_ini.py", "outside"): (1, "names the tools/drishti.py command the setup line prints (text), reads nothing of the server"),
-    ("core/settings_ini.py", "env-root"): (1, "the list of variables the trust rule drops when they name a folder outside the install; reads no folder"),
+    ("core/setup_hint.py", "outside"): (1, "names the tools/drishti.py command the setup line prints (text), reads nothing of the server"),
     ("core/tmpdir.py", "outside"): (2, "the console's temp base under <data>/tmp/console when unset: its own scratch folder, never a server one"),
     ("core/tmpdir.py", "env-root"): (1, "the data folder only anchors the console's own <data>/tmp/console folder"),
     ("core/app.py", "env-root"): (2, "the same: <data>/console, the console's own subfolder; and DRISHTI_HOME anchors plugins.dirs' ${drishti.home} "

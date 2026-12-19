@@ -228,22 +228,27 @@ def test_notebook_runs_against_the_demo_lake(nb, server, monkeypatch):
         assert ns["k"] >= 1
 
 
-def test_direct_lake_notebook_runs(monkeypatch):
-    for m in NEEDS["09"]:
-        pytest.importorskip(m)
+@pytest.fixture(scope="module")
+def direct_lake_root(tmp_path_factory) -> Path:
+    """The lake the direct-read notebook reads: DRISHTI_DELTA_ROOT, else the owner's demo lake when it holds macro/economy, else the shared
+    cached demo lake of the saved test data (built here, in set-up, timed by tools/testlimits.py's set-up limit, not the test's 60 s)."""
     root = Path(os.environ.get("DRISHTI_DELTA_ROOT") or REPO / "data" / "delta" / "demo")
-    if not (root / "macro" / "economy").is_dir():
-        # no lake of the owner's stack on this machine (a drill's checkout has none): the cached demo lake of the saved test data, read only
-        try:
-            from var_stack import shared_cache_folder
-            root = shared_cache_folder() / "delta"
-        except RuntimeError as e:
-            testenv.missing(f"the demo lake is not on disk at {root} and could not be built: {e}")
+    if (root / "macro" / "economy").is_dir():
+        return root
+    # no lake of the owner's stack on this machine (a drill's checkout has none): the cached demo lake of the saved test data, read only
+    from var_stack import shared_folder
+    root = shared_folder(tmp_path_factory) / "delta"
     if not (root / "macro" / "economy").is_dir():
         testenv.missing(f"the demo lake is not on disk at {root}")
+    return root
+
+
+def test_direct_lake_notebook_runs(direct_lake_root, monkeypatch):
+    for m in NEEDS["09"]:
+        pytest.importorskip(m)
     # the notebook reads the lake where the lake file's root says; another test's server fixture sets DRISHTI_DATA_DIR to a folder of its own,
     # so the root checked above is handed over: the test and the notebook read the same lake
-    monkeypatch.setenv("DRISHTI_DELTA_ROOT", str(root))
+    monkeypatch.setenv("DRISHTI_DELTA_ROOT", str(direct_lake_root))
     ns = _run_notebook(PY / "09_direct_lake_read.ipynb", monkeypatch)
     assert ns["rows"].num_rows > 0
 

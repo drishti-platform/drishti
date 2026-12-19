@@ -46,6 +46,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -54,6 +55,7 @@ import org.junit.jupiter.api.io.TempDir;
  * it EXISTS, its entry is CLOSING and hidden from new leases, readers in flight finish with correct numbers; after the last lease closes the file is
  * unmapped (checked in {@code /proc/self/maps}), deleted, and one audit line says so. Real file mappings ({@link HotMappers}) and real files of 64 KB.
  */
+@Tag("kernel")
 class HotEvictDeleteTest {
 
     static final LocalDate D = LocalDate.of(2026, 12, 16);

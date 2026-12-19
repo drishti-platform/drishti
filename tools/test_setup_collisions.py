@@ -37,7 +37,9 @@ import envsetup  # noqa: E402
 import javacmd  # noqa: E402
 import launchers  # noqa: E402
 import pylibs  # noqa: E402
-import settingsfile as sf  # noqa: E402
+import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk import _launcher as launch_rules
+import fwsettings
 
 
 def ns(tmp: Path, **kw) -> argparse.Namespace:
@@ -151,12 +153,12 @@ def test_the_python_resolver_has_the_java_order(tmp_path):
     assert r["data"][1] == "DRISHTI_DATA_DIR" and r["modules"][1] == "DRISHTI_MODULES_HOME"
     assert javacmd.launch_roots(None, None, {}, {})["data"] == (ROOT.resolve() / "data", "<home>/data")
     environ = dict(env)
-    sf.apply_roots(keys, environ)
+    fwsettings.apply_roots(keys, environ)
     assert environ["DRISHTI_DATA_DIR"] == env["DRISHTI_DATA_DIR"] and environ["DRISHTI_HOME"] == env["DRISHTI_HOME"]   # kept: the environment beats the file
     empty: dict = {}
-    sf.apply_roots(keys, empty)
+    fwsettings.apply_roots(keys, empty)
     assert empty["DRISHTI_DATA_DIR"] == keys["drishti.data.dir"] and empty["DRISHTI_HOME"] == keys["drishti.home"]   # the file fills the gap
-    sf.REPLACED.clear()
+    fwsettings.REPLACED.clear()
 
 
 def test_an_explicit_data_dir_wins_and_is_recorded(tmp_path, capsys):
@@ -178,9 +180,9 @@ def test_an_explicit_data_dir_wins_and_is_recorded(tmp_path, capsys):
 
 def test_windows_shaped_paths(tmp_path):
     home = r"C:\Users\First Last\IdeaProjects\drishti-platform\drishti"
-    assert sf.inside(r"c:/users/first last/IdeaProjects/drishti-platform/drishti/data", home, ntpath)
-    assert not sf.inside(r"C:\Users\First Last\IdeaProjects\drishti-platform\drishti-orig\data", home, ntpath)
-    assert not sf.inside(r"D:\x", home, ntpath) and sf.inside(home + "\\", home, ntpath)
+    assert launch_rules.inside(r"c:/users/first last/IdeaProjects/drishti-platform/drishti/data", home, ntpath)
+    assert not launch_rules.inside(r"C:\Users\First Last\IdeaProjects\drishti-platform\drishti-orig\data", home, ntpath)
+    assert not launch_rules.inside(r"D:\x", home, ntpath) and launch_rules.inside(home + "\\", home, ntpath)
     ini = tmp_path / "dev.ini"
     ini.write_text("drishti.home=C:/Users/First Last/IdeaProjects/drishti-orig\ndrishti.data.dir=C:/Users/First Last/IdeaProjects/drishti-orig/data\n",
                    encoding="utf-8")
@@ -192,7 +194,7 @@ def test_windows_shaped_paths(tmp_path):
     assert envsetup.ini_collision(ini, home, "E:\\y", ntpath) == ["drishti.data.dir=D:/x, not the --data-dir E:\\y"]
     ini.write_text("drishti.data.dir=D:/x\n", encoding="utf-8")
     assert envsetup.ini_collision(ini, home, None, ntpath) == ["drishti.data.dir=D:/x"], "no drishti.home and a root outside: moved"
-    assert sf.foreign_vars({"DRISHTI_DATA_DIR": r"C:\Users\First Last\drishti-orig\data", "DRISHTI_HOME": home}, home, ntpath) == [
+    assert launch_rules.foreign_vars({"DRISHTI_DATA_DIR": r"C:\Users\First Last\drishti-orig\data", "DRISHTI_HOME": home}, home, ntpath) == [
         ("DRISHTI_DATA_DIR", r"C:\Users\First Last\drishti-orig\data")]
 
 

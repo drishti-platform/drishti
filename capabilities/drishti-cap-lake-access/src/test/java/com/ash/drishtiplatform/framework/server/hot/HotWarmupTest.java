@@ -43,10 +43,12 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The warm-up triggers (i12 H5): the clock in the business zone with a jitter, after a load, at start, a missed run, progress, joining. */
+@Tag("kernel")
 class HotWarmupTest {
 
     static final ZoneId NY = ZoneId.of("America/New_York");

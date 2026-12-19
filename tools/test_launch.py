@@ -167,8 +167,9 @@ def test_a_list_of_modules_folders_passes_whole(tmp_path):
     r = javacmd.launch_roots(None, None, env_of(DRISHTI_MODULES_HOME=f"{fw},{app}"), {})
     assert r["modules"][1] == "DRISHTI_MODULES_HOME" and javacmd.modules_value(r) == f"{fw},{app}"
     assert javacmd.modules_value(javacmd.launch_roots(None, None, env_of(), {})) == str(ROOT.resolve() / "modules")      # one folder: as before
-    import settingsfile
-    with pytest.raises(settingsfile.SettingsError, match="relative path"):
+    import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+    from drishti_sdk import settings as drishti_settings
+    with pytest.raises(drishti_settings.SettingsError, match="relative path"):
         javacmd.launch_roots(None, None, env_of(), {"drishti.modules.home": f"{fw},app/modules"})
 
 

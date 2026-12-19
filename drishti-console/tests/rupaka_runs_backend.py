@@ -86,6 +86,30 @@ def answer(masked=(), visual=None):
                      "masked": list(masked), "warnings": [], "generation": 0}}
 
 
+def page_view(page, body):
+    """The page route's controls row (POST /bi/reports/{id}/pages/{page}/view with panels: [], as the Java PageViews answers it): the Overview page's desk
+    slicer as a multi-select control; the slicers' state is the given state.slicers with the reader's control values over it."""
+    body = body or {}
+    given = dict(((body.get("state") or {}).get("slicers")) or {})
+    ctl = body.get("controls") or {}
+    if "overview_desk" in ctl:
+        picked = [v for v in str(ctl["overview_desk"]).split(",") if v]
+        if picked:
+            given["desk"] = picked
+        else:
+            given.pop("desk", None)
+    view = {"ref": {"kind": "report", "id": f"desk-pnl/{page}"}, "title": {"id": page}, "strip": [], "panels": [], "keys": [], "timings": {}, "contract": "1.7"}
+    ids = {}
+    if page == "overview":
+        c = {"id": "overview_desk", "kind": "multi-select", "label": "Desk", "placement": "strip", "options": [{"value": d, "label": d} for d in DESKS],
+             "required": False, "remember": False, "range": False, "reads": [], "truncated": False, "page": "overview"}
+        if given.get("desk"):
+            c["values"] = list(given["desk"])
+        view["controls"] = [c]
+        ids = {"desk": "overview_desk"}
+    return {"report": REPORT_ID, "page": page, "view": view, "answers": {}, "errors": {}, "slicers": given, "controlIds": ids}
+
+
 def iso(t: float | None) -> str | None:
     return None if t is None else time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
 
@@ -313,6 +337,8 @@ class RunsBackend(BiBackend):
             return CATALOGUE
         if path == f"/reports/{REPORT_ID}/query":
             return answer(visual=(body or {}).get("visual"))
+        if path.startswith(f"/reports/{REPORT_ID}/pages/") and path.endswith("/view"):
+            return page_view(path.split("/pages/")[1][:-len("/view")], body)
         if path in ("/workspaces/me", "/workspaces/u-ash-0000"):
             return {"id": "u-ash-0000", "name": "My workspace", "description": "", "personal": True, "shipped": False, "owner": self.user, "reviewRequired": False, "role": "admin", "members": []}
         if path in ("/workspaces/me/items", "/workspaces/u-ash-0000/items"):

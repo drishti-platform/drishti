@@ -25,8 +25,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "drishti-console"))
-from core import product_version  # noqa: E402
+from drishti_sdk import version as product_version  # noqa: E402  (the Drishti API's SDK, installed from the pinned wheel)
 
 # a file that records history or a measurement made on a past build, never what this build is
 HISTORY = {"CHANGELOG.md", "RELEASE_NOTES.md", ".mvn/maven.config", "drishti-console/tests/test_one_version.py"}
@@ -56,12 +55,16 @@ def version() -> str:
 
 
 def test_the_tag_is_the_versions():
-    assert product_version.tag_of("2.9.11.i5") == "v2.9.11.i_5"
-    assert product_version.tag_of("2.9.11.i7a") == "v2.9.11.i_7a"
-    assert product_version.tag_of("2.9.11.g") == "v2.9.11.g"
-    assert product_version.tag_of("3.0.0") == "v3.0.0"
     tool = ROOT / "tools" / "version.py"
-    good = subprocess.run([sys.executable, str(tool), "--check", product_version.tag_of(version())], capture_output=True)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("drishti_version_tool", tool)
+    vt = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vt)                   # the release tool: the tag spelling is the framework's, not the SDK's
+    assert vt.tag_of("2.9.11.i5") == "v2.9.11.i_5"
+    assert vt.tag_of("2.9.11.i7a") == "v2.9.11.i_7a"
+    assert vt.tag_of("2.9.11.g") == "v2.9.11.g"
+    assert vt.tag_of("3.0.0") == "v3.0.0"
+    good = subprocess.run([sys.executable, str(tool), "--check", vt.tag_of(version())], capture_output=True)
     assert good.returncode == 0, good.stderr
     bad = subprocess.run([sys.executable, str(tool), "--check", "v0.0.1"], capture_output=True)
     assert bad.returncode == 1

@@ -34,10 +34,12 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Health and metrics of the hot memory (i12 H12): DEGRADED in words without the Arrow add-opens, per module, series per tier and target. */
+@Tag("kernel")
 class HotHealthMetricsTest {
 
     @TempDir

@@ -20,6 +20,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as C from '../../../vendor/drishti-elements/4.2.0/elements/drishti-chart-panels/src/drishti_index.js';
+import * as R from '../../../vendor/drishti-elements/4.2.0/elements/drishti-chart-report/src/drishti_index.js';
 import { EventBus } from '../../../vendor/drishti-elements/4.2.0/elements/drishti-kernel/src/drishti_index.js';
 import * as fs from 'node:fs';
 import { ROOT as ELEMENTS_ROOT } from './pin.mjs';
@@ -58,18 +59,27 @@ const CASES = showcase.panels.filter((p) => CHART_KINDS.has(p.kind)).map((p) => 
 const seriesOf = (o) => JSON.parse(JSON.stringify((o.series || []).map((s) => ({ type: s.type, name: s.name == null ? '' : String(s.name), data: s.data || null })),
   (k, v) => (typeof v === 'function' || k === 'bar' ? undefined : v)));   // Elements 3.2 hands a donut's slice its own bar record (the click's evidence): not a point of the series
 
+/** A panel kind's option: the report part's (reportOption of the panel's visual) for the kinds it draws, PanelCharts' own for candlestick and surface. */
+const optionOf = (kind, data, view) => {
+  if (!C.VIA_REPORT.includes(kind)) { return C.panelOption(kind, data, TOK, SIZE, view); }
+  const env = C.panelReportEnv(TOK, SIZE, kind), v = C.panelVisualOf(kind, data, env), built = R.reportOption(v.spec, v.res, env);
+  return built && built.option ? built.option : { series: [] };               // a panel with no data: the report part draws words, PanelCharts says so
+};
+
 test('panel charts: every kind builds its option, with series for the data it is given', () => {
   assert.ok(CASES.length >= 20);
   assert.deepEqual([...C.PANEL_KINDS], ['line', 'area', 'waterfall', 'histogram', 'scatter', 'candlestick', 'graph', 'donut', 'surface', 'map', 'treemap']);
+  assert.deepEqual([...C.VIA_REPORT].sort(), ['area', 'donut', 'histogram', 'line', 'scatter', 'treemap', 'waterfall']);   // the one option builder: the report part
   for (const c of CASES) {
     const views = c.kind === 'surface' ? ['heatmap', '3d'] : [undefined];
     for (const v of views) {
-      const mine = C.panelOption(c.kind, c.data, TOK, SIZE, v);
-      assert.deepEqual(seriesOf(mine), seriesOf(C.panelOption(c.kind, JSON.parse(JSON.stringify(c.data)), TOK, SIZE, v)), c.kind + (v ? ' ' + v : ''));   // the same data, the same series
+      const mine = optionOf(c.kind, c.data, v);
+      assert.deepEqual(seriesOf(mine), seriesOf(optionOf(c.kind, JSON.parse(JSON.stringify(c.data)), v)), c.kind + (v ? ' ' + v : ''));   // the same data, the same series
     }
   }
   assert.throws(() => C.panelOption('sankey', {}, TOK), /no panel chart sankey/);
   assert.throws(() => C.panelOption('graph', {}, TOK), /no panel chart graph/);              // drawn by drishti-graph now
+  C.VIA_REPORT.forEach((k) => assert.throws(() => C.panelOption(k, {}, TOK), /no panel chart/, k + ' has no builder of PanelCharts\''));   // drawn by the report part, and by nothing else
   assert.ok(C.labelFit([{ text: 'x' }], SIZE));
   assert.equal(C.escapeTip('<b a="1">&'), '&lt;b a=&quot;1&quot;&gt;&amp;');
 });
@@ -107,11 +117,11 @@ test('panel charts: tokens are read from the view, and the manager draws, links,
   const root = { ownerDocument: { defaultView: win }, querySelectorAll: () => els, querySelector: () => null, host: null, firstElementChild: null,
     addEventListener: (n, f) => { listeners[n] = f; }, removeEventListener: (n) => { delete listeners[n]; } };
   const opened = [];
-  const pc = new C.PanelCharts(root, { engine: () => Promise.resolve(engine), tokensFrom: () => fakeEl, onLink: (l, el) => opened.push([l, el.id]) });
+  const pc = new C.PanelCharts(root, { engine: () => Promise.resolve(engine), report: () => Promise.resolve(R), tokensFrom: () => fakeEl, onLink: (l, el) => opened.push([l, el.id]) });
   await pc.draw();
   assert.equal(made[0].renderer, 'svg');
-  assert.deepEqual(seriesOf(made[0].option), seriesOf(C.panelOption('scatter', els[0].__drishti.data, t, { width: 600, height: 280 })));
-  clicks.a({ data: { point: { link: { kind: 'book', id: 'B1' } } } });
+  assert.deepEqual(seriesOf(made[0].option), seriesOf(R.reportOption(C.panelVisualOf('scatter', els[0].__drishti.data).spec, C.panelVisualOf('scatter', els[0].__drishti.data).res, C.panelReportEnv(t, { width: 600, height: 280 }, 'scatter')).option));
+  clicks.a({ name: 'g1', seriesIndex: 0, dataIndex: 0 });
   assert.deepEqual(opened, [[{ kind: 'book', id: 'B1' }, 'a']]);
   assert.equal(els[1].textContent, 'No data available');
   assert.equal(els[1].className, 'pnl-empty');

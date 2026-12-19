@@ -93,6 +93,7 @@
         return window.drishtiGeo ? Promise.resolve(window.drishtiGeo) : Promise.reject(new Error('drishti-maps is not loaded'));   // the frozen embed v1 loads drishti_geomap.js instead (it goes with that embed)
       },
       graph: function () { var G = window.Drishti.elements.graph_core; return G ? Promise.resolve(G) : window.Drishti.elements.kernel.load('drishti-graph-core'); },   // a graph panel: drishti-graph-core (the page's, or loaded when a view has one)
+      report: function () { var R = window.Drishti.elements.chart_report; return R ? Promise.resolve(R) : window.Drishti.elements.kernel.load('drishti-chart-report'); },   // the one option builder of a donut, treemap, scatter, histogram, waterfall, line or area panel: drishti-chart-report (loaded by the first such panel; the loader skips the ECharts the page has)
       onLink: function (link, el) { open(el, link, options); },
       onPlaces: places
     });
@@ -119,6 +120,6 @@
   var me = document.currentScript;
   if (!(me && me.hasAttribute('data-manual'))) {
     var page = init(document);
-    window.Drishti.charts = { draw: page.draw, update: page.update, tokens: api.tokens, labelFit: api.labelFit, compact: api.compact };   // tokens..compact: for the table chart and tests
+    window.Drishti.charts = { draw: page.draw, update: page.update, tokens: api.tokens, labelFit: api.labelFit, compact: api.compact };   // tokens..compact: for the table chart and tests: for the table chart and tests
   }
 })();

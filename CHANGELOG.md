@@ -17,6 +17,9 @@
 
 ## Unreleased (i12)
 
+- **Ask has a direct profile for a small local model (Sutra S3 d).** `drishti.genui.ask.profile` (`auto`, `tools`, `direct`): the server finds the caller's tables and the matching fragments, the model writes one answer held to the per-request answer schema (Rachana `AnswerSchema`, `response_format: json_schema`, optional `drishti.genui.ask.direct.seed`), the server's check judges it, a refused answer goes back with code, range, expected and fix, at most three answers, then the plain table. `DECLINED:` / `ASK:` at the start of the reasoning end the question in words (read by Rachana's `AnswerSchema.read`, the evaluation's reader too). The card is a file (`drishti.genui.ask.direct.card`); without one the direct profile answers *switched off*. `auto` takes the direct profile for a model with `json-schema` and no `tool-calls`. Tests: `GenUiAskDirectTest`, `GenUiAskDirectBootTest`.
+- **`POST /api/v1/ai/chat` builds the AI layer's request with no answer schema and no seed** (Drishti AI's `ChatRequest` gained both): the call means what it did before. Test: `AiControllerRequestTest`.
+- **One chart path (A9a, in progress): the console's donut, treemap, scatter, histogram, waterfall, line and area panels are drawn by drishti-chart-report's one option builder.** `drishti_charts.js` gives `PanelCharts` the `report` hook (drishti-chart-report, loaded by the first such panel; the loader skips the ECharts the page already has), the client renderer's module graph carries the report part, and Elements 4.2.0 is re-vendored with the adapter (`panelVisualOf`) and the report part's new formats (a donut's centre, a panel's own words of a figure, a histogram's markers, a waterfall's own steps and label fit, a line's limit, mark, step, right axis and point series). The map, candlestick, graph and surface stay with `PanelCharts`.
 - **Fragment libraries by module (A13).** A module manifest names the Rachana libraries it brings (`libraries: [finance@1, ...]`); the framework resolves what the installed
   modules name (`ModuleLibraryNames`, one writer in `RachanaConfiguration`, re-resolved when a module is installed or removed) and `GenUiVisibility` decides per person who sees and
   who is listed a library's fragments (`seesLibrary`, `listsLibrary`): the library listing, the fragment fetch, the UI kit listing and the GenUI catalogue apply it. A framework
@@ -109,6 +112,10 @@
 ## 2.9.11.i11.1 (2026-12-16; tag `v2.9.11.i_11.1`)
 
 - Phone: a `>` command button in the phone top bar opens a sheet with the one command line (`TRD 1000015` and the rest), which the bar hid below 640 px.
+- **Fragment libraries by module (A13).** A module manifest names the Rachana libraries it brings (`libraries: [finance@1, ...]`); the framework resolves what the installed
+  modules name (`ModuleLibraryNames`, one writer in `RachanaConfiguration`, re-resolved when a module is installed or removed) and `GenUiVisibility` decides per person who sees and
+  who is listed a library's fragments (`seesLibrary`, `listsLibrary`): the library listing, the fragment fetch, the UI kit listing and the GenUI catalogue apply it. A framework
+  library, or one from a site folder that no module names, stays everyone's. `LibraryOffer` is the facade for Rūpaka.
 
 ## 2.9.11.i11 (2026-12-15; tag `v2.9.11.i_11`)
 

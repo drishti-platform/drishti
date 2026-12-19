@@ -3076,7 +3076,7 @@
             this.panelCharts = new C.PanelCharts(this.host, { engine: () => this.engine(),
               tokensFrom: () => this.root, onLink: (l) => this.openLink(l), onPlaces: (el, places, note) => { if (typeof el.__dvPlaces === 'function') { el.__dvPlaces(places, note); } },
               interactOf: (el) => { const pn = el.closest('[data-panel]'), p = pn && this.panelOf(pn.getAttribute('data-panel')); return p ? p.interact : null; },
-              onPoint: (m, el) => { const pn = el.closest('[data-panel]'); this.emit('point', Object.assign({ panel: pn ? pn.getAttribute('data-panel') : null }, m)); }, geo: typeof o.geo === 'function' ? o.geo : () => this.geoHelper(), gl: typeof o.gl === 'function' ? o.gl : () => this.gl3d(), graph: () => this.library('drishti-graph-core') });
+              onPoint: (m, el) => { const pn = el.closest('[data-panel]'); this.emit('point', Object.assign({ panel: pn ? pn.getAttribute('data-panel') : null }, m)); }, geo: typeof o.geo === 'function' ? o.geo : () => this.geoHelper(), gl: typeof o.gl === 'function' ? o.gl : () => this.gl3d(), graph: () => this.library('drishti-graph-core'), report: () => this.library('drishti-chart-report') });
             return this.panelCharts;
           });
         }

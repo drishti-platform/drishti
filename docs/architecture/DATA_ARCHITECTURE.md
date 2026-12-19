@@ -3188,7 +3188,7 @@ changed by the lake file.
 ## 9. The in-memory lake: Delta tables that never touch a disk
 
 Some feeds may not, by contract, be saved on a disk. How it is used, every setting and troubleshooting:
-[DATA_LAKE_GUIDE.md section 13](../guides/DATA_LAKE_GUIDE.md#13-the-in-memory-lake); a worked example is
+[the in-memory store](../guides/stores/memory.md); a worked example is
 [tutorial 16, Part D](../tutorials/18-news-held-in-memory.md).
 
 ### 9.1 The idea
@@ -3277,7 +3277,7 @@ A connector whose root is `mem://` is **memory-only**, and so is everything comp
 lake on disk, the connectors' disk caches, scheduled reports, e-mail and share items carrying rows, BI runs' stored results, DuckDB's
 spill and an outside AI provider are refused or switched off; **a user's download** is allowed, streamed from memory with no temporary
 file and audited; another node gets answers over Drishti\*net only; logs and audit hold ids and counts, never values. The table of every
-sink is in [DATA_LAKE_GUIDE.md 13.6](../guides/DATA_LAKE_GUIDE.md#136-never-on-disk-what-is-refused-and-what-is-allowed).
+sink is in [the in-memory store](../guides/stores/memory.md#4-credentials-and-security).
 
 - **BI** queries such a table through the server's Arrow reads, not DuckDB's own Delta reader (which needs files on a disk), with DuckDB's
   `temp_directory` off.
@@ -3553,7 +3553,7 @@ rows/s, about 92 µs of CPU a row over decompress, parse and write. Scaled to 2.
 | `ThroughputTest` | the measurements above, BYTE_STREAM_SPLIT and ZSTD on the vector column, the manifest's key order, a 24 MB budget and a `-Xmx192m` JVM giving the identical table |
 | `CodecsTest` | Python's float repr and string escapes, multi-member gzip and a corrupt CRC, globs, sort keys, the pack's layout, the configuration's checks |
 | `tools/lake/test_javaload.py` | the build's options as the loader's configuration, secrets kept out of the file, when `auto` picks the loader |
-| `tools/lake/test_delta_interop.py` | the loader's Delta tables against the other Delta readers and writers both ways, with 47 partition values that need escaping, and the features each reader reads ([DATA_LAKE_GUIDE.md section 14](../guides/DATA_LAKE_GUIDE.md#14-delta-protocol-compliance)) |
+| `tools/lake/test_delta_interop.py` | the loader's Delta tables against the other Delta readers and writers both ways, with 47 partition values that need escaping, and the features each reader reads ([the Delta store](../guides/stores/delta.md#9-features-and-limits)) |
 | `ShardSortedLayoutTest` (Iceberg plugin) | relayout leaves a sort-by table in its order |
 
 ### 10.12 Open

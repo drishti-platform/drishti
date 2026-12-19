@@ -22,7 +22,7 @@ their own data (here the economy, macro-indicator and labour-market tables of th
 The hands-on walk-through of the same, every step in the UI, on the command line and in YAML, is
 tutorial 16, Part A, Load your own data into a new lake. Connecting a source that is
 not a lake (a database, a file folder, Kafka) is the [data guide](DATA_GUIDE.md); telling Drishti that an outside job has loaded data is
-its section 1. The in-memory lake (feeds that may never touch a disk) is [section 13](#13-the-in-memory-lake).
+its section 1. The stores side by side, and one guide for each (Delta, Iceberg, PostgreSQL, Aerospike, files, memory, locations), are [STORAGE.md](STORAGE.md); the in-memory lake (feeds that may never touch a disk) is [its guide](stores/memory.md).
 
 Every example below uses the world-economy pack's kinds (`ECONOMY_ID`, `INCOME_NAME`, `REGION_NAME`, `ISO3`); outputs marked
 *captured* were produced on a scratch data folder.
@@ -41,9 +41,9 @@ Every example below uses the world-economy pack's kinds (`ECONOMY_ID`, `INCOME_N
 10. [Connecting to an existing lakehouse (Databricks, Unity Catalog)](#10-connecting-to-an-existing-lakehouse-databricks-unity-catalog)
 11. [Archives: zip and tar](#11-archives-zip-and-tar)
 12. [Other lakes and packs](#12-other-lakes-and-packs)
-13. [The in-memory lake](#13-the-in-memory-lake)
-14. [Delta protocol compliance](#14-delta-protocol-compliance)
-15. [Iceberg spec compliance](#15-iceberg-spec-compliance)
+13. [The in-memory lake](#13-the-in-memory-lake) (moved to its store guide)
+14. [Delta protocol compliance](#14-delta-protocol-compliance) (moved)
+15. [Iceberg spec compliance](#15-iceberg-spec-compliance) (moved)
 16. [Announcing a load: expectations, late data and alerts](#16-announcing-a-load-expectations-late-data-and-alerts)
 
 ## 1. What a lake is
@@ -92,7 +92,7 @@ answers, equal to the cent (tutorial 16, Part E). An Iceberg table of this layou
 business date alone.
 
 **In memory.** A lake whose root is `mem://<store>` lives in the server's memory under a hard cap, for feeds that may never be written
-to disk: [section 13](#13-the-in-memory-lake).
+to disk: [the in-memory store](stores/memory.md).
 
 **Where the files are read from.** `config/lakes/` (the system property `lake.lakes.dir` or `LAKE_LAKES_DIR` say otherwise). The
 demo lake's file also ships inside the server, so a server started in another folder, a container or a cluster node knows it; a
@@ -161,13 +161,14 @@ Check the file before you load: `drishti.py lake show` lists it as the server re
 | Key | Means |
 |---|---|
 | `lake` | the lake's name; must equal the file's name |
-| `format` | `delta` (default), `iceberg`, `postgres` or `aerospike`; a table may name its own `format:`, and a connector (`plugin: lake`) opens the store its tables are in (tables of two stores in one connector are refused: one connector per store) |
+| `format` | `delta` (default), `iceberg`, `files`, `postgres` or `aerospike` ([STORAGE.md](STORAGE.md)); a table may name its own `format:`, and a connector (`plugin: lake`) opens the store its tables are in (tables of two stores in one connector are refused: one connector per store) |
 | `root` | where it is: a local folder, `s3://bucket/prefix`, or `mem://<store>`. Not given: `${lake.data.dir:${drishti.data.dir}}/delta/<lake>` (`…/iceberg/<lake>` for Iceberg) |
 | `storage` | how to reach it: `region`, `endpoint`, `path-style`, `tls.*`, `proxy.*`. Credentials come from the platform (an instance or task role, a profile) or as `${ENV}` references; a secret written as a value is refused |
 | `catalog` | Iceberg only: `none` (path tables, the default), `rest`, `glue`, `s3tables`, `hadoop`, `jdbc` (iceberg-core's JDBC catalog: a PostgreSQL database holds the table list; `url`, `user`, `password-env` naming a variable), with their settings (`uri`, `warehouse`, `token: ${…}`) |
 | `defaults` | any table key, for every table that does not set it |
 | `tables` | the tables, each `<domain>.<table>: {…}` (below) |
-| `memory` | an in-memory lake only: `max-mb`, `chunk-kb`, `contract`, `owner`, `idle-trim-minutes` ([section 13](#13-the-in-memory-lake)) |
+| `memory` | an in-memory lake only: `max-mb`, `chunk-kb`, `contract`, `owner`, `idle-trim-minutes` ([the in-memory store](stores/memory.md)) |
+| `database` | a `postgres` or `aerospike` lake only: the connection ([PostgreSQL](stores/postgresql.md), [Aerospike](stores/aerospike.md)) |
 | `description` | free text, shown on Admin → Lakes |
 
 Values may name environment variables or server settings: `${NAME}`, `${NAME:default}`, nested
@@ -318,74 +319,17 @@ guards that refuse a run that would delete too much are in Lake's [LOADER.md, Ma
 file's keys that set them are in [STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/STORAGE.md#the-lake-file). A maintenance key it does not know is said in the run's log,
 never guessed.
 
-### 2.7 Row retention: the same option in memory, Delta, Iceberg and files
+### 2.7 Row retention
 
-A table can drop rows for their age, not only whole business dates. The option is one block, `retention:`, and it means the same in all four stores
-(the in-memory lake of section 13, a Delta table, an Iceberg table and a files store); a table's scalar `retention: 7y` (section 2.6) is
-unchanged, and a block may carry both (`dates: 7y`):
-
-```yaml
-tables:
-  macro.economy:
-    retention:
-      ttl: 8h                # rows older than this are dropped (500ms, 30s, 15m, 8h, 1d)
-      on: UPDATED_AT         # the field the age is read from: a promoted column or a document field (a time, a date, epoch seconds or milliseconds)
-      max-rows: 100000       # then at most this many rows are kept, the newest by the same age
-```
-
-| Rule | Detail |
-|---|---|
-| The age | The field `on`. Without `on`: the column `arrived_at` (a memory table aged by arrival writes it), else the row's business date. A row whose age cannot be read is never dropped |
-| `ttl`, `max-rows` | Rows older than `ttl` go; of the rest the newest `max-rows` stay, and rows tied at the cut all stay. Either alone is fine |
-| Absent | No limit; nothing changes |
-| Who applies it | One rule, one class (`RowRetention`), so the four stores leave the same rows. A parity test loads the same rows into all four with the same block and compares what is left, and reads the Delta result with delta-rs |
-| When | On the store's own upkeep, never a second scheduler |
-
-| Store | Where it runs | What it does |
-|---|---|---|
-| Memory | the compaction (section 13.5) | the rewrite leaves out the dropped rows |
-| Delta | `drishti.py lake maintain` (a step before compaction and vacuum; Admin → Lakes → Maintain, its schedules) | each business date holding a dropped row is rewritten without it, one Delta commit per date (a date left empty has its files removed); the files the commit stopped using are removed by the table's vacuum (`maintenance.vacuum`). Any Delta reader sees the result, and delta-rs and Spark read it |
-| Iceberg | the same run (`lake maintain --format iceberg`, with `--ttl --on --max-rows`) | each day holding a dropped row is replaced by one Iceberg commit (a day left empty: its partition is deleted); the old files go when snapshot expiry (`maintenance.expire-snapshots`) says |
-| Files | the same run for a maintenance lake of `format: files` (`<root>/<domain>/<date>/<kind>.jsonl`) | each affected day file is rewritten through a temporary file moved into place, so a running server never reads half a day |
-
-Where the block is written: a lake file's table entry (the table's own), or `row-retention:` in the maintenance file's lake or table settings
-(`lakes[].tables.<domain>/<table>`), the table's own over the lake's. A domain's floor (section 2.6) is kept: a ttl under
-the kept years is raised to them and a `max-rows` is not applied. `drishti.py lake maintain --dry-run` counts the rows a run would drop per date.
-A Delta or files run reads the table's rows to judge them, so its memory is about the table's size (an Iceberg run keeps only each row's age in memory and spills the rewrite); a table too large for that is better trimmed by `retention: 520d` (whole dates). Admin → Lakes shows a memory table's retention and the rows it dropped, and a durable table's page the rows it keeps. A memory table that is also
-bound to a durable table keeps its own retention in each place: the memory table's ttl trims the memory only, and the durable table keeps what its
-own block says (none by default).
+Moved: one option for every store, in [STORAGE.md, Row retention](STORAGE.md#row-retention).
 
 ### 2.8 A PostgreSQL lake
 
-A lake can be one schema of a PostgreSQL database instead of a folder: `format: postgres` and a `database:` block (`url`, `schema`, `user`, `password-env`,
-`tls`, `pool`), no `root`, `storage` or `catalog`. The example is `config/lakes.examples/postgres/postgres.yaml`; the connector files of
-`config/connectors.examples/postgres/` read it with `plugin: postgres`, `lake: postgres` and `lake-tables`, and its answers are the Delta and Iceberg answers on the same
-rows. A table is one table `<domain>__<table>` partitioned by `business_date`; the schema also holds the commit log, the segment registry and the
-log's checkpoints (Drishti Lake's PostgreSQL guide and `GUIDE.md` give the layout and the commit rules). It is loaded by the one loader, like any lake:
-
-```
-python tools/drishti.py data load --store postgres postgresql://db.internal:5432/drishti/lake_drishti --user drishti --password-env DRISHTI_PG_PASSWORD
-```
-
-(`--set tls.enabled=true` and the other `database:` keys follow the same form), or `target.format: postgres` in a load file; a lake file that names the table
-supplies the connection. The `jdbc` connector stays for your own SQL (query mode) and for writes.
+Moved: [the PostgreSQL store](stores/postgresql.md).
 
 ### 2.9 An Aerospike lake
 
-A lake can be one namespace of an Aerospike server (Community Edition is enough): `format: aerospike` and a `database:` block (`hosts`, `namespace`,
-`user`, `password-env`, `tls`, `tls-name`, `auth-mode`, `accept-ap-risk`), no `root`, `storage` or `catalog`. The example is
-`config/lakes.examples/aerospike/aerospike.yaml`; the connector files of `config/connectors.examples/aerospike/` read it with `plugin: aerospike`,
-`lake: aerospike` and `lake-tables`, and its answers are the Delta and Iceberg answers on the same rows (every store keeps a table the Delta way: segments listed by an append-only commit log). A table is the set `<domain>__<table>`, a
-record per row; the namespace also holds the commit log, the segment registry and the checkpoints (Drishti Lake's `GUIDE.md` gives the layout, the commit
-rules and the consistency rule: a cluster of several nodes in the default AP mode is refused unless `accept-ap-risk: true`). No record expires: row
-retention (`retention:` in the lake file) is the one way a row leaves a table. It is loaded by the one loader, like any lake:
-
-```
-python tools/drishti.py data load --store aerospike aerospike://as1.internal:3000/risk --user drishti --password-env DRISHTI_AEROSPIKE_PASSWORD
-```
-
-(`--set tls.enabled=true` and the other `database:` keys follow the same form), or `target.format: aerospike` in a load file. The recent days can live
-in Aerospike and the years in Delta: give the two connectors to one kind and the source router reads the first that holds the day.
+Moved: [the Aerospike store](stores/aerospike.md).
 
 ## 3. Loading, three ways
 
@@ -1749,250 +1693,15 @@ load mode), read-only; a lake file the reader refuses is shown as the refusal. T
 
 ## 13. The in-memory lake
 
-Some feeds may not, by contract, be saved on a disk. Drishti holds them in an **in-memory lake**: ordinary Delta tables (a `_delta_log`
-and Parquet files) whose files live in the server's memory, off the Java heap, under a hard cap. A server job, the **replenish job**,
-fills each table from its feed; every page, search, BI dataset and Export data read it exactly as they read a lake on a disk; a guard
-refuses every way the data could reach a disk. Only a user's download leaves the server. How it is built:
-[DATA_ARCHITECTURE.md section 9](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk); a
-worked example: [tutorial 18](../tutorials/18-news-held-in-memory.md).
-
-### 13.1 How it works
-
-```
- feed (URL, file, connector) ──► replenish job ──► lake writer ──► mem://<store>/<table>   (Delta: _delta_log + Parquet, zstd)
-                                     (server)                              │ off-heap chunks, hard cap
- pages, search, BI, Export data ◄── Delta connector (root: mem://<store>) ◄──┘
-```
-
-- A **memory store** (`mem://<store>`) is one pool of memory with its own cap: files are lists of fixed-size chunks taken from the pool
-  and given back the moment a file is deleted, so the cap is exact.
-- A **memory table** is a Delta table at `mem://<store>/<folder>`; a run of its job is one Delta commit, so a reader sees the whole run
-  or none of it, and a read in progress finishes on the version it started on.
-- A **restart empties** the stores, by design. The jobs refill them at start, in warm-up order; meanwhile the connector's health says
-  *held in memory only and is empty now* rather than a blank.
-
-### 13.2 Setting up a memory-only feed
-
-Three files. The store is a lake like any other: its own lake file, its root `mem://<store>`, its cap and contract under `memory:`:
-
-```yaml
-# config/lakes/news.yaml (config/lakes.examples/memory/news.yaml)
-lake: news
-root: mem://news
-memory:
-  max-mb: 256                 # the hard cap
-  chunk-kb: 64                # small tables: every file holds at least one chunk
-  contract: VX-2026-07        # shown on every refusal and on Admin -> Lakes
-tables:                       # the tables sit at mem://news/<kind>
-  news.news-topic: {path: news-topic}
-  news.listed-company: {path: listed-company}
-  news.news: {path: news}
-  news.quote: {path: quote}
-```
-
-The connector reads it like any lake:
-
-```yaml
-# config/connectors/news-store.yaml (config/connectors.examples/memory/news-store.yaml)
-plugin: delta
-settings:
-  lake: news
-  lake-tables: news.news-topic,news.listed-company,news.news,news.quote
-```
-
-The tables' replenish jobs live in the in-memory lake's engine file `config/engines/memory-lake.yaml`: the settings are in the file; the switch
-`drishti.engines.memory-lake.enabled` is off as shipped, and turning it on in Admin → Engines records a ledger entry (then restart, since the stores'
-caps size the direct memory at start; [ADMIN_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)). The settings can also be in
-`application.local.yaml` or the environment:
-
-```yaml
-# config/examples/in-memory-lake.yaml
-drishti:
-  lake:
-    memory:
-      tables:
-        - name: news
-          store: news
-          source: { url: "https://feeds.example.com/news.jsonl", headers: { Authorization: "Bearer ${VENDOR_TOKEN}" } }
-          key: [NEWS_ID]
-          every: 15m
-          warm-up: 1
-          pin: true
-```
-
-Restart the server with the shipped start scripts (they raise the JVM's direct-memory limit by the stores' caps, 13.7), then check it:
-
-```bash
-python3 tools/drishti.py lake memory status
-python3 tools/drishti.py lake memory jobs --table news
-```
-
-UI: **Admin → Lakes** lists the store (cap, use, contract) and each table (state, bytes, rows, version, last and next refill). Switching
-back: remove the files and restart; the pack's own connector reads the disk lake again.
-
-### 13.3 Replenish jobs: sources, modes, when they run
-
-| Source (`source:`) | What the job reads |
-|---|---|
-| `url` (and `headers`) | an HTTP(S) feed answering JSON Lines or one JSON array; headers name secrets as `${ENV}` |
-| `file` | a JSON Lines file, plain or `.jsonl.gz` |
-| `connector` and `kind` | every document of a kind from any connector that can list them (Kafka's topic state, JDBC, files, the vendor feeds) |
-| `connector`, `kind` and `ids` or `ids-from` | a connector that computes a document when asked (the news connector), entity by entity: `ids: [NEWS-Apple]`, or `ids-from: listed-company.NEWS_ID` (that field of every row of another memory table) |
-
-A connector whose own lake is in memory is never a source.
-
-**Rows.** Each document becomes a row: `id` from `key` (fields joined with `|`), `doc` the document, `business_date` from
-`business-date` (`today`, a date, or `field:AS_OF`: the first ten characters of a field), and the `columns` promoted beside it, sorted
-by `sort-by` (the key when empty) before they are written.
-
-| Mode | A run | Use for |
-|---|---|---|
-| `replace` (default) | is the whole table: one commit removes every earlier file and adds the new | snapshots: prices, reference lists |
-| `append` | adds its rows | ticks, events |
-| `merge` | replaces rows by key on the dates the run touches | a feed of changes |
-
-**When.** `every: 15m` (or `30s`, `1h`), or `cron: "0 0/15 * * * *"`; on the source's signal (`signal: true`, the default: a file's time
-or size, a connector's last update, checked every 10 s); at start in `warm-up` order; 30 s after an eviction; and on demand
-(`drishti.py lake memory refill <table>`, audited). One run of a table at a time; `job-threads` tables at once. Every run is recorded in
-memory (when, why, `ok` / `failed` / `refused`, rows, bytes, the version, the time taken), without any value of the data.
-
-### 13.4 The hard cap and the eviction ladder
-
-`max-mb` is a hard limit. When a write needs room the store frees memory in this order and stops as soon as there is enough:
-
-1. **Old versions** past `keep-versions` (2 by default: the current and the one a reader may still be on).
-2. **Whole tables, least recently read first**: never a pinned table (`pin: true`), never the table being written. A table goes whole;
-   it becomes *evicted, refill queued*, and its pages say so.
-3. **Refuse the write.** The commit fails, the table stays whole at its previous version; the run records *refused: the store is full*;
-   Health turns amber.
-
-### 13.5 Automated compaction
-
-After every commit and every `every-seconds`, each store's tables are scored by the memory a rewrite would save, and the best is
-rewritten as one commit: more small files (below `small-file-mb`) than dates are merged per date; replaced rows past `dead-rows` are
-dropped (merge mode); after `resort-after` appends the table is rewritten sorted by `sort-by`. A rewrite starts only when `headroom-mb`
-(at most a quarter of the store) plus the table's size is free under the cap, so compaction never causes an eviction; `idle-only: true`
-keeps it to quiet periods. Admin → Lakes shows the memory saved today and in total.
-
-### 13.6 Never on disk: what is refused and what is allowed
-
-A connector whose root is `mem://` is **memory-only**, and so is what is read from it. One check sits in front of every place Drishti
-writes:
-
-| Where Drishti writes | Memory-only data |
-|---|---|
-| The connector's disk caches: documents (RocksDB), id-map files, index segments | **off** for that connector, whatever its settings |
-| A scheduled report (`/me/reports`) | **refused** (`DRS-5219`) when saved and when run |
-| A share's picture, its e-mail, a note copying the page's values | **refused** (`DRS-5219`); a share as a link is allowed |
-| A BI run's stored result | not stored: the definition is kept, the rows are recomputed when opened |
-| DuckDB's temporary spill | **off** on a server with memory stores (a query past `memory-limit` fails instead of spilling) |
-| Ask about this page (an outside AI provider) | **refused** (`DRS-5219`) |
-| **A user's download** (Export data) | **allowed**: streamed from memory with no temporary file, audited (the audit line keeps the selection's shape, not its values) |
-| Another node of the cluster | answers over Drishti\*net only (13.8) |
-| Logs and audit | ids and counts only |
-
-A refusal says why, in words: *"This report uses news data held in memory only (contract VX-2026-07); it cannot be delivered by a
-scheduled report. Only a download by you may leave the server."*
-
-### 13.7 Memory, the JVM and the host
-
-- **Direct memory.** The stores live in direct buffers. The JVM's limit must be 256 MB (the server's own I/O) plus the stores' caps.
-  `tools/drishti.py start server` computes it from the configuration (`tools/lake/memory_caps.py`); the Docker image and the ECS
-  entrypoint take `DRISHTI_LAKE_MEMORY_MB` (the caps added up); a systemd unit or a run configuration adds
-  `-XX:MaxDirectMemorySize=<256 + caps>m` after the existing flag (the later one wins). Admin → Health turns **red** when the running
-  limit is below it.
-- **Memory is given back.** A deleted or evicted file's chunks return to the pool at once; free chunks are released to the operating
-  system after `idle-trim-minutes` of quiet, and at once when a cap is lowered.
-- **Host checks** (Admin → Health, *In-memory lake*): no swap (or encrypted swap), no heap dump on out-of-memory unless to a RAM disk, no
-  JFR recording at launch, the temporary folder on a RAM disk. Each is amber when not met.
-- **Sizing.** Memory per table is close to its Parquet size with zstd, plus at most one partly filled chunk per file. Small tables want small chunks
-  (`chunk-kb: 64`).
-
-### 13.8 A cluster: the owner node binds the pack
-
-A memory store is owned by one node, which fills it and serves the pack whose connectors read it; the others reach the pack through
-Drishti\*net as they reach any pack a peer holds, and keep nothing of it.
-
-```yaml
-# config/net/node.yaml on the owner
-memory-stores: [news]
-```
-
-On the other nodes a store not named in their `memory-stores` is not loaded, its tables show as *held by its owner node*, the kinds are
-not offered in their digest, and a request for them is forwarded to the owner. Without `memory-stores`, each store's `owner:` setting
-(true by default) decides.
-
-### 13.9 What an administrator sees
-
-| Where | What |
-|---|---|
-| Admin → Lakes (`GET /api/v1/admin/lakes/memory`) | each store: cap, used, allocated, contract, refusals; each table: state in words, bytes in memory, the files' bytes, the decoded bytes and their ratio, rows, version, last and next refill, pinned, evictions, refusals, compactions, memory saved |
-| `drishti.py lake memory status` / `jobs` / `refill` | the same from the terminal; `--json` for scripts |
-| Admin → Health, *In-memory lake* | amber: a store over 85% of its cap, a refused write, a host check; red: a pinned table empty after warm-up, the direct-memory limit below the caps |
-| Admin → Health, *Busy protection* | a gauge per memory store (its use against its cap) |
-| Admin → Caches, memory budget | the stores as the off-heap pool `memory-lake` |
-
-### 13.10 Every setting
-
-The store's own keys (`max-mb`, `chunk-kb`, `contract`, `owner`, `idle-trim-minutes`) are in its lake file's `memory:` block (section
-2.2). The jobs and compaction are under `drishti.lake.memory` (environment `DRISHTI_LAKE_MEMORY_…`; command line
-`--drishti.lake.memory.…`); the full table is in [CONFIGURATION.md](../admin/CONFIGURATION.md).
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `max-mb` | 0 | the hard cap; 0 holds nothing |
-| `chunk-kb` | 1024 | the chunk size (64 for stores of small tables) |
-| `contract` | | shown on every refusal and on Admin → Lakes |
-| `owner` | true | this node owns the store (node.yaml `memory-stores` wins when set) |
-| `idle-trim-minutes` | 10 | free chunks go back to the operating system after this much quiet |
-| `tables[].name`, `.store`, `.folder` | | the table, its store, its folder (the name) |
-| `tables[].source` | | `url` (+ `headers`), `file`, `connector` + `kind` (+ `ids` or `ids-from`) |
-| `tables[].mode` | replace | `replace`, `append`, `merge` |
-| `tables[].key`, `.sort-by` | | the id's fields; the sort (the key) |
-| `tables[].business-date` | today | `today`, a date, `field:<NAME>` |
-| `tables[].columns` | | fields promoted beside the document |
-| `tables[].every`, `.cron`, `.signal`, `.warm-up` | , , true, | when it runs |
-| `tables[].pin`, `.keep-versions`, `.codec` | false, 2, zstd | never evicted; versions kept; `zstd`, `lz4`, `snappy` |
-| `tables[].retention` | none | the rows' age limit and cap, applied by the compaction (the one upkeep): `{ttl: 8h, on: UPDATED_AT, max-rows: 100000}`; the rule, and the same option for Delta, Iceberg and files, is section 2.7. Admin → Lakes shows each table's retention and the rows it dropped. A table that also has a durable copy keeps that copy's own retention (none by default): the TTL trims the memory only |
-| `history-keep`, `job-threads` | 50, 2 | runs kept per table; jobs at once |
-| `compaction.*` | enabled, 30 s idle, 512 MB headroom, 8 MB small files, 0.2 dead rows, 20 appends, 60 s | 13.5 |
-
-**A memory table's layout** is the Delta connector's: `id` (string, the key), `doc` (string, the document as JSON), `business_date`
-(date, the partition), one string column per `columns` entry; Parquet with zstd level 3 (`codec: snappy` gives byte-equal files to the
-disk lake's), row groups of 256 KB, a checkpoint every 10 commits. The pack's data contracts describe the documents; holding them in
-memory changes nothing in them. The Iceberg engine reads and writes through the same store (`warehouse: mem://<store>/…`); the replenish
-jobs write Delta.
-
-### 13.11 Troubleshooting the in-memory lake
-
-| What you see | Why, and what to do |
-|---|---|
-| `UP: mem://news is held in memory only and is empty now` | the warm-up has not reached it, or its job failed: `drishti.py lake memory jobs --table <t>` gives the reason |
-| a run `refused: the store is full` | raise `max-mb` (and restart, so the launcher raises the direct-memory limit), unpin a table, or lower `keep-versions` |
-| Health red, *direct-memory limit* | the server was started without the caps in `-XX:MaxDirectMemorySize`: use the shipped scripts or add the flag |
-| `DRS-5219` on a report, a share, an Ask | as the contract asks; download the rows from Export data instead |
-| a table *evicted, a refill is queued* | the store needed room for another table; pin the tables that must stay |
-| a run `failed: … connector cannot list its documents` | that connector computes documents when asked: give `ids` or `ids-from`, or read its feed by `url` |
+Moved: [the in-memory store](stores/memory.md).
 
 ## 14. Delta protocol compliance
 
-Drishti's Delta tables are plain [Delta Lake protocol](https://github.com/delta-io/delta/blob/master/PROTOCOL.md) tables: Spark,
-Databricks, delta-rs and any Delta Kernel reader open them as they are, and Drishti reads the tables those engines write. No Drishti-only
-file, field or naming rule is involved. Drishti writes, reads and maintains Delta only through **Drishti Lake**, which owns the protocol
-code (Delta Kernel), the partition-path rules, the table features, the maintenance in protocol terms and the interoperability tests
-both ways; they are described in its [STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/STORAGE.md) and its design,
-[DRISHTI_LAKE_DESIGN.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/design/DRISHTI_LAKE_DESIGN.md). Drishti's side
-(the lake files, the catalog, the one runtime of the process) is in
-[DATA_ARCHITECTURE.md sections 8–10](../architecture/DATA_ARCHITECTURE.md#8-the-lake-file-one-description-of-every-lake).
+Moved: [the Delta store, features and limits](stores/delta.md#9-features-and-limits).
 
 ## 15. Iceberg spec compliance
 
-Drishti's Iceberg tables are standard Apache Iceberg tables, read and written to the [Iceberg table spec](https://iceberg.apache.org/spec/)
-with no workaround: Spark, Trino, Flink, Snowflake, AWS Glue, pyiceberg and the Apache Iceberg Java library read what Drishti writes, and
-Drishti reads what they write, or refuses a table by name; it never reads one wrongly. Drishti Lake owns the Iceberg code (on
-`iceberg-core`): the loader, the read API, maintenance and the compliance tests; see its [STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/STORAGE.md) and
-[READ.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/READ.md). The connectors are [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) and
-[ICEBERG_EXTERNAL_CONNECTOR.md](../../plugins/drishti-plugin-iceberg-external/README.md).
+Moved: [the Iceberg store, features and limits](stores/iceberg.md#9-features-and-limits).
 
 ## 16. Announcing a load: expectations, late data and alerts
 

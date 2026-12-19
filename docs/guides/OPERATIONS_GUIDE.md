@@ -1018,7 +1018,7 @@ python tools/drishti.py data load --store aerospike aerospike://localhost:3000/t
 ```
 
 Size the namespace for rows × days kept (`asinfo -v sets/test/<set>`). A cluster of several nodes in the default AP mode is refused unless the
-lake file says `accept-ap-risk: true` ([data lake guide, section 2.9](DATA_LAKE_GUIDE.md#29-an-aerospike-lake)). Drishti's memory does not grow
+lake file says `accept-ap-risk: true` ([the Aerospike store](stores/aerospike.md)). Drishti's memory does not grow
 with the days kept.
 
 ### 7.4 Public feeds
@@ -1056,7 +1056,7 @@ The data inbox ([DATA_GUIDE.md](DATA_GUIDE.md#7-the-data-inbox-drop-files-and-th
 ### 7.6 The in-memory lake: memory-only feeds
 
 Feeds that may not be saved on a disk are held in memory stores (`drishti.lake.memory.*`, the engine `memory-lake`; set one up with
-[DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#13-the-in-memory-lake)):
+[the in-memory store](stores/memory.md)):
 
 | Task | How |
 |---|---|
@@ -1068,7 +1068,7 @@ Feeds that may not be saved on a disk are held in memory stores (`drishti.lake.m
 | A store is full | Health amber, the run `refused`, the table at its previous version: raise `max-mb` (restart), unpin tables, or lower `keep-versions` |
 | Health red | a pinned table empty after the warm-up (see `jobs`), or the direct-memory limit below the caps |
 | The host | no swap (or encrypted swap), no heap dump unless to a RAM disk, no JFR at launch, the temporary folder on a RAM disk: each a host check on Health |
-| A cluster | `memory-stores: [<store>]` in the owner's `config/net/node.yaml`; the other nodes forward ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#138-a-cluster-the-owner-node-binds-the-pack)) |
+| A cluster | `memory-stores: [<store>]` in the owner's `config/net/node.yaml`; the other nodes forward ([the in-memory store](stores/memory.md#2-where-it-can-live)) |
 
 Nothing of a memory-only connector is written to the data folder; a scheduled report, a share's picture or e-mail and an Ask about its pages are
 refused (`DRS-5219`); DuckDB does not spill on such a server; logs and audit carry ids and counts only. A user's download from Export data is the

@@ -294,7 +294,7 @@ python3.13 tools/drishti.py pack make --schema build/macro-mart-schemas --name m
   in front of them works.
 - **Format version 3, encrypted tables, ORC and Avro data files** are refused by name; branches and tags other than `main` are not read.
   Data file paths are opened as written (a Spark or pyiceberg folder `g=a%2Fb` is that folder); every partition transform is pruned.
-  Feature by feature: [DATA_LAKE_GUIDE.md section 15](../../docs/guides/DATA_LAKE_GUIDE.md#15-iceberg-spec-compliance).
+  Feature by feature: [the Iceberg store](../../docs/guides/stores/iceberg.md#9-features-and-limits).
 - **Effective kinds are not read as columns** (each entity's latest row would have to be resolved across days).
 
 ## Troubleshooting

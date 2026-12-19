@@ -310,7 +310,7 @@ public record DmodManifest(int format, String id, String version, String title, 
             return;
         }
         if (!(m.get("libraries") instanceof List<?> l)) {
-            throw new ModuleRefusedException("V1", label + ": `libraries` is a list of fragment library names, such as [finance@1, genomics]");
+            throw new ModuleRefusedException("V1", label + ": `libraries` is a list of fragment library names, such as [finance@1, liquidity]");
         }
         for (Object o : l) {
             if (!(o instanceof String x) || !LIBRARY_NAME.matcher(x).matches()) {

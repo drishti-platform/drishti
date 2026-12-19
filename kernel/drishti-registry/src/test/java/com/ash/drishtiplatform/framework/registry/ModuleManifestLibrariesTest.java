@@ -43,8 +43,8 @@ class ModuleManifestLibrariesTest {
 
     @Test
     void namesLoseTheirMajorAndKeepTheirOrder() {
-        assertThat(ModuleManifest.of(Map.of("id", "m", "libraries", List.of("market-risk@1", "genomics")), true, "test").libraries())
-                .containsExactly("market-risk", "genomics");
+        assertThat(ModuleManifest.of(Map.of("id", "m", "libraries", List.of("finance@1", "liquidity")), true, "test").libraries())
+                .containsExactly("finance", "liquidity");
     }
 
     @Test

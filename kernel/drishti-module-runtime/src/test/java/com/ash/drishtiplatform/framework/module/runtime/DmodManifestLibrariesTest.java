@@ -51,7 +51,7 @@ class DmodManifestLibrariesTest {
     @Test
     void librariesIsAKnownFieldKeptAsRead() {
         assertThat(DmodManifest.FIELDS).contains("libraries");
-        assertThat(read("libraries: [finance@1, genomics]\n").section("libraries")).isEqualTo(java.util.List.of("finance@1", "genomics"));
+        assertThat(read("libraries: [finance@1, liquidity]\n").section("libraries")).isEqualTo(java.util.List.of("finance@1", "liquidity"));
     }
 
     @Test

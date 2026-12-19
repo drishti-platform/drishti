@@ -39,7 +39,7 @@ class LibraryOfferTest {
 
     @BeforeEach
     void resolve() {
-        DrishtiRachana.libraries(DrishtiLibraries.of(LibraryProperties.defaults(), List.of("market-risk", "finance")));
+        DrishtiRachana.libraries(DrishtiLibraries.of(LibraryProperties.defaults(), List.of("finance", "regulatory")));
     }
 
     @AfterEach
@@ -68,7 +68,7 @@ class LibraryOfferTest {
 
     @Test
     void namesAreSortedAndFollowTheRule() {
-        assertThat(offer().names(who("ana"))).containsExactly("ai", "core", "finance", "market-risk", "ops");
+        assertThat(offer().names(who("ana"))).containsExactly("ai", "core", "finance", "ops", "regulatory");
         assertThat(offer().names(who("bob"))).containsExactly("ai", "core", "ops");
     }
 
@@ -81,8 +81,8 @@ class LibraryOfferTest {
 
     @Test
     void problemsListsAModuleNamedNameThatDoesNotResolve() {
-        assertThat(offer("finance", "market-risk").problems()).isEmpty();
-        assertThat(offer("finance", "nope", "market-risk", "liquidity").problems()).containsExactly("liquidity", "nope");
+        assertThat(offer("finance", "regulatory").problems()).isEmpty();
+        assertThat(offer("finance", "nope", "regulatory", "liquidity").problems()).containsExactly("liquidity", "nope");
         assertThat(new LibraryOffer(new GenUiVisibility(fake), null).problems()).isEmpty();
     }
 }

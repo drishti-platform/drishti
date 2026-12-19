@@ -188,11 +188,11 @@ class DrishtiLibrariesTest {
     /** A13: an installed module may name a library the framework does not offer on its own; what resolves is not what is offered. */
     @Test
     void aModuleNamedLibraryResolvesAndAnotherBundledOneDoesNot() {
-        var set = DrishtiLibraries.of(LibraryProperties.defaults(), List.of("market-risk"));
-        for (String n : List.of("core", "ai", "ops", "market-risk")) {
+        var set = DrishtiLibraries.of(LibraryProperties.defaults(), List.of("finance"));
+        for (String n : List.of("core", "ai", "ops", "finance")) {
             assertThat(set.resolver().resolve(n, "")).as(n).isPresent();
         }
-        assertThat(set.resolver().resolve("finance", "")).isEmpty();
+        assertThat(set.resolver().resolve("regulatory", "")).isEmpty();
     }
 
     @Test

@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A13 (R2, E1): the four listers of a library fragment apply the one rule. A person not entitled to the module that names {@code market-risk}
+ * A13 (R2, E1): the four listers of a library fragment apply the one rule. A person not entitled to the module that names {@code finance}
  * finds no such fragment in the library listing, by name, in the UI kit listing or in the GenUI catalogue; an entitled person finds all.
  * A library from a site folder that no module names is everyone's.
  */
@@ -53,7 +53,7 @@ class LibraryListersTest {
 
     @BeforeEach
     void resolve() {
-        DrishtiRachana.libraries(DrishtiLibraries.of(LibraryProperties.defaults(), List.of("market-risk")));
+        DrishtiRachana.libraries(DrishtiLibraries.of(LibraryProperties.defaults(), List.of("finance")));
     }
 
     @AfterEach
@@ -76,14 +76,14 @@ class LibraryListersTest {
 
     @Test
     void theLibraryListingFollowsTheRule() {
-        assertThat(refs(library().library(false, who("bob")), "fragments")).noneMatch(r -> r.startsWith("market-risk/")).anyMatch(r -> r.startsWith("core/"));
-        assertThat(refs(library().library(false, who("ana")), "fragments")).anyMatch(r -> r.startsWith("market-risk/")).anyMatch(r -> r.startsWith("core/"));
+        assertThat(refs(library().library(false, who("bob")), "fragments")).noneMatch(r -> r.startsWith("finance/")).anyMatch(r -> r.startsWith("core/"));
+        assertThat(refs(library().library(false, who("ana")), "fragments")).anyMatch(r -> r.startsWith("finance/")).anyMatch(r -> r.startsWith("core/"));
     }
 
     @Test
     void aFragmentByNameIsNotFoundForAPersonNotEntitled() {
-        assertThatThrownBy(() -> library().fragment("market-risk/var-trend-chart", 1, who("bob"))).isInstanceOf(DrishtiException.class);
-        assertThat(library().fragment("market-risk/var-trend-chart", 1, who("ana"))).containsEntry("ref", "market-risk/var-trend-chart@1");
+        assertThatThrownBy(() -> library().fragment("finance/allocation-donut", 1, who("bob"))).isInstanceOf(DrishtiException.class);
+        assertThat(library().fragment("finance/allocation-donut", 1, who("ana"))).containsEntry("ref", "finance/allocation-donut@1");
         assertThat(library().fragment("core/data-table", 1, who("bob"))).containsEntry("ref", "core/data-table@1");
     }
 
@@ -91,8 +91,8 @@ class LibraryListersTest {
     void theUiKitListingFollowsTheRule() {
         UiKit kit = mock(UiKit.class);
         UiKitController c = new UiKitController(kit, library());
-        assertThat(refs(c.summary(who("bob")), "libraryFragments")).noneMatch(r -> r.startsWith("market-risk/")).anyMatch(r -> r.startsWith("core/"));
-        assertThat(refs(c.summary(who("ana")), "libraryFragments")).anyMatch(r -> r.startsWith("market-risk/"));
+        assertThat(refs(c.summary(who("bob")), "libraryFragments")).noneMatch(r -> r.startsWith("finance/")).anyMatch(r -> r.startsWith("core/"));
+        assertThat(refs(c.summary(who("ana")), "libraryFragments")).anyMatch(r -> r.startsWith("finance/"));
     }
 
     @SuppressWarnings("unchecked")
@@ -104,29 +104,29 @@ class LibraryListersTest {
     void theGenUiCatalogueSearchAndGetFollowTheRule() {
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(pk -> null));
         GenUiVisibility v = new GenUiVisibility(fake);
-        GenUiCatalogue.Query q = GenUiCatalogue.Query.of(Map.of("query", "var trend limit", "limit", 50));
-        assertThat(libs(catalogue.search(q, v.of(who("bob"))))).doesNotContain("market-risk");
-        assertThat(libs(catalogue.search(q, v.of(who("ana"))))).contains("market-risk");
-        assertThat(catalogue.get("market-risk", "var-trend-chart", null, null, v.ofCall(who("bob")))).isEmpty();
-        assertThat(catalogue.get("market-risk", "var-trend-chart", null, null, v.ofCall(who("ana")))).isPresent();
+        GenUiCatalogue.Query q = GenUiCatalogue.Query.of(Map.of("query", "allocation donut weights", "limit", 50));
+        assertThat(libs(catalogue.search(q, v.of(who("bob"))))).doesNotContain("finance");
+        assertThat(libs(catalogue.search(q, v.of(who("ana"))))).contains("finance");
+        assertThat(catalogue.get("finance", "allocation-donut", null, null, v.ofCall(who("bob")))).isEmpty();
+        assertThat(catalogue.get("finance", "allocation-donut", null, null, v.ofCall(who("ana")))).isPresent();
         // a call by an entitled person who has the module switched off in their own Drishti still finds it, the listing does not
         fake.active = java.util.Set.of();
-        assertThat(catalogue.get("market-risk", "var-trend-chart", null, null, v.ofCall(who("ana")))).isPresent();
-        assertThat(libs(catalogue.search(q, v.of(who("ana"))))).doesNotContain("market-risk");
+        assertThat(catalogue.get("finance", "allocation-donut", null, null, v.ofCall(who("ana")))).isPresent();
+        assertThat(libs(catalogue.search(q, v.of(who("ana"))))).doesNotContain("finance");
     }
 
     /** E1: a folder library that no module names is listed and fetched by an ordinary user. */
     @Test
     void aFolderLibraryNoModuleNamesIsListedAndFetchedByAnOrdinaryUser() throws Exception {
-        Path folder = Files.createDirectories(dir.resolve("libs/market-risk"));
-        var mr = DrishtiLibraries.of(LibraryProperties.defaults(), List.of("market-risk")).resolver().resolve("market-risk", "").orElseThrow();
+        Path folder = Files.createDirectories(dir.resolve("libs/finance"));
+        var mr = DrishtiLibraries.of(LibraryProperties.defaults(), List.of("finance")).resolver().resolve("finance", "").orElseThrow();
         for (var f : mr.files().entrySet()) {
             Path to = folder.resolve(f.getKey());
             Files.createDirectories(to.getParent());
             Files.write(to, f.getValue());
         }
         LibraryProperties props = new LibraryProperties(true, List.of(dir.resolve("libs").toString()), null, List.of());
-        DrishtiRachana.libraries(DrishtiLibraries.of(props, List.of()));                     // no module names it; market-risk is not a bundled name
+        DrishtiRachana.libraries(DrishtiLibraries.of(props, List.of()));                     // no module names it; finance is not a bundled name
         GenUiVisibilityLibrariesTest.Fake open = new GenUiVisibilityLibrariesTest.Fake() {
             @Override
             public List<String> modulesOfLibrary(String library) {
@@ -134,7 +134,7 @@ class LibraryListersTest {
             }
         };
         SutraLibraryController c = new SutraLibraryController(mock(SutraRegistry.class), new GenUiVisibility(open));
-        assertThat(refs(c.library(false, who("bob")), "fragments")).anyMatch(r -> r.startsWith("market-risk/"));
-        assertThat(c.fragment("market-risk/var-trend-chart", 1, who("bob"))).containsEntry("ref", "market-risk/var-trend-chart@1");
+        assertThat(refs(c.library(false, who("bob")), "fragments")).anyMatch(r -> r.startsWith("finance/"));
+        assertThat(c.fragment("finance/allocation-donut", 1, who("bob"))).containsEntry("ref", "finance/allocation-donut@1");
     }
 }

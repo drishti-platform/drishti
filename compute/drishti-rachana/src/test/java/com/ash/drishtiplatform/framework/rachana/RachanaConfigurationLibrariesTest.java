@@ -69,23 +69,23 @@ class RachanaConfigurationLibrariesTest {
 
     @Test
     void theNamesTheModulesListResolveAtStart() {
-        try (LibraryResolution r = new LibraryResolution(LibraryProperties.defaults(), new Names("market-risk"))) {
-            assertThat(resolves("market-risk")).isTrue();
-            assertThat(resolves("finance")).isFalse();
+        try (LibraryResolution r = new LibraryResolution(LibraryProperties.defaults(), new Names("finance"))) {
+            assertThat(resolves("finance")).isTrue();
+            assertThat(resolves("regulatory")).isFalse();
         }
     }
 
     @Test
     void aChangedNameSetIsResolvedAgainAndTheSameSetKeepsTheInstance() {
-        Names n = new Names("market-risk");
+        Names n = new Names("finance");
         try (LibraryResolution r = new LibraryResolution(LibraryProperties.defaults(), n)) {
             var first = DrishtiRachana.libraries();
             n.fire();
             assertThat(DrishtiRachana.libraries()).isSameAs(first);
-            n.names = List.of("market-risk", "finance");
+            n.names = List.of("finance", "regulatory");
             n.fire();
             assertThat(DrishtiRachana.libraries()).isNotSameAs(first);
-            assertThat(resolves("finance")).isTrue();
+            assertThat(resolves("regulatory")).isTrue();
         }
     }
 
@@ -102,14 +102,14 @@ class RachanaConfigurationLibrariesTest {
         java.nio.file.Path lock = dir.resolve("rachana.lock");
         java.nio.file.Files.writeString(lock, "lock: 1\n");
         LibraryProperties props = new LibraryProperties(true, List.of(), lock.toString(), List.of());
-        Names n = new Names("market-risk");
+        Names n = new Names("finance");
         try (LibraryResolution r = new LibraryResolution(props, n)) {
             var kept = DrishtiRachana.libraries();
             java.nio.file.Files.delete(lock);                                       // the next resolve throws: the lock file is gone
-            n.names = List.of("finance");
+            n.names = List.of("regulatory");
             n.fire();                                                               // never escapes into the registry's refresh
             assertThat(DrishtiRachana.libraries()).isSameAs(kept);
-            assertThat(resolves("finance")).isFalse();
+            assertThat(resolves("regulatory")).isFalse();
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> new LibraryResolution(props, null)).isInstanceOf(IllegalStateException.class);
             assertThat(DrishtiRachana.libraries()).isSameAs(kept);
         }
@@ -117,20 +117,20 @@ class RachanaConfigurationLibrariesTest {
 
     @Test
     void theListenerIsClosedWithTheHolderAndOneChangeAfterThatWritesNothing() {
-        Names n = new Names("market-risk");
+        Names n = new Names("finance");
         LibraryResolution r = new LibraryResolution(LibraryProperties.defaults(), n);
         assertThat(n.listeners).hasSize(1);
         r.close();
         assertThat(n.listeners).isEmpty();
         var set = DrishtiRachana.libraries();
-        n.names = List.of("finance");
+        n.names = List.of("regulatory");
         n.fire();
         assertThat(DrishtiRachana.libraries()).isSameAs(set);
     }
 
     @Test
     void twoListenersFiringAtOnceLeaveTheSetOfTheLastNames() throws Exception {
-        Names n = new Names("market-risk");
+        Names n = new Names("regulatory");
         try (LibraryResolution r = new LibraryResolution(LibraryProperties.defaults(), n)) {
             for (int round = 0; round < 50; round++) {
                 List<String> a = round % 2 == 0 ? List.of("finance") : List.of("liquidity");
@@ -160,7 +160,7 @@ class RachanaConfigurationLibrariesTest {
 
     @Test
     void aCompileStartedBeforeAReResolveFinishesWithoutError() {
-        Names n = new Names("market-risk");
+        Names n = new Names("finance");
         try (LibraryResolution r = new LibraryResolution(LibraryProperties.defaults(), n)) {
             var parser = DrishtiRachana.parser();                                   // the instance this request took
             n.names = List.of();

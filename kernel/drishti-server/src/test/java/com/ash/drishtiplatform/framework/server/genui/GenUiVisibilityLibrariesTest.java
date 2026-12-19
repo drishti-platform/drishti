@@ -38,9 +38,9 @@ import org.junit.jupiter.api.Test;
 class GenUiVisibilityLibrariesTest {
 
     static final Set<String> BUNDLED = Set.of("core", "ai", "ops");
-    static final List<String> MODULE_LIBRARIES = List.of("finance", "market-risk", "credit-risk", "liquidity", "treasury", "regulatory");
+    static final List<String> MODULE_LIBRARIES = List.of("finance", "credit-risk", "liquidity", "treasury", "regulatory");
 
-    /** A fake platform: the {@code sample} module names the six libraries; the switches are the test's. */
+    /** A fake platform: the {@code sample} module names the five libraries; the switches are the test's. */
     static class Fake implements GenUiVisibility.Access {
         volatile boolean sampleOn = true;
         volatile Set<String> entitled = Set.of("ana");
@@ -100,10 +100,10 @@ class GenUiVisibilityLibrariesTest {
     }
 
     private static final List<String> EVERYONE = List.of("ai", "core", "ops");
-    private static final List<String> ALL = List.of("ai", "core", "credit-risk", "finance", "liquidity", "market-risk", "ops", "regulatory", "treasury");
+    private static final List<String> ALL = List.of("ai", "core", "credit-risk", "finance", "liquidity", "ops", "regulatory", "treasury");
 
     @Test
-    void anEntitledPersonSeesAndIsListedTheSixPlusTheFrameworkOnes() {
+    void anEntitledPersonSeesAndIsListedTheFivePlusTheFrameworkOnes() {
         GenUiVisibility v = new GenUiVisibility(new Fake());
         assertThat(seen(v, "ana")).isEqualTo(ALL);
         assertThat(listed(v, "ana")).isEqualTo(ALL);
@@ -141,8 +141,8 @@ class GenUiVisibilityLibrariesTest {
         Fake f = new Fake();
         f.active = Set.of();                         // the person switched the module off in their own Drishti
         GenUiVisibility v = new GenUiVisibility(f);
-        assertThat(v.seesLibrary(who("ana"), "market-risk")).isTrue();
-        assertThat(v.listsLibrary(who("ana"), "market-risk")).isFalse();
+        assertThat(v.seesLibrary(who("ana"), "regulatory")).isTrue();
+        assertThat(v.listsLibrary(who("ana"), "regulatory")).isFalse();
         assertThat(listed(v, "ana")).isEqualTo(EVERYONE);
     }
 
@@ -166,7 +166,7 @@ class GenUiVisibilityLibrariesTest {
                 for (int i = 0; i < 200; i++) {
                     boolean ana = (n + i) % 2 == 0;
                     Principal p = who(ana ? "ana" : "bob");
-                    if (v.seesLibrary(p, "market-risk") != ana || v.listsLibrary(p, "finance") != ana || !v.seesLibrary(p, "core")) {
+                    if (v.seesLibrary(p, "regulatory") != ana || v.listsLibrary(p, "finance") != ana || !v.seesLibrary(p, "core")) {
                         wrong.set(true);
                     }
                 }

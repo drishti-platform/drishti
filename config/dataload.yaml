@@ -55,4 +55,4 @@ dataload:
 #   date-field  the rows' own date field (only counted when it differs from the file's date)
 #   key         the field that holds each row's id (default: the pack's ingest.<kind>.key)
 #   lake        the lake root, over drishti.dataload.lake
-#   format      delta (default) or iceberg
+#   format      delta (default), iceberg, files, postgres or aerospike

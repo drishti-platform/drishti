@@ -34,7 +34,7 @@ drishti:
     lake: ${DRISHTI_DATALOAD_LAKE:demo}   # the lake (config/lakes/<lake>.yaml, docs/guides/DATA_LAKE_GUIDE.md) the tables are written to; a kind the lake file lacks gets its pack's recommended entry copied there first (a rule's lake: wins for its files; a folder is the old form, read with one warning)
     rules-file: ${DRISHTI_DATALOAD_RULES:${drishti.config.dir}/dataload.yaml}   # the routing rules: a file-name pattern to a pack and kind, read again every cycle
     nice: true                       # run the loader at a lower priority (nice 10) where the system has nice; never on Windows
-    default-mode: append             # a file's load mode when its .ready file says none: append (the rows are added) or replace (each business date of the file replaced)
+    default-mode: append             # a file's load mode when its .ready file says none: append (the rows are added) or replace-date (each business date of the file replaced)
     new-tables: false                # whether a file may create a table no pack has (its .ready file's new-table: true and pack:); false: such a file goes to failed/ with the known tables
     upload:                          # Admin -> Data loads -> Upload and drishti.py dataload ready
       max-gb: 10                     # the largest file taken by upload; a larger one is copied into inbox/ and picked from there

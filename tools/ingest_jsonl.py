@@ -226,11 +226,16 @@ def collect(args, keys, dates, report: Report, children: dict | None = None) -> 
         if kv is SG.MISSING or kv is None:
             report.no_key[kind] = report.no_key.get(kind, 0) + 1
             continue
-        out.setdefault(kind, {}).setdefault(day, []).append((str(kv), json.dumps(doc), doc))
+        out.setdefault(kind, {}).setdefault(day, []).append((str(kv), _doc_json(doc), doc))
         for ch in (children or {}).get(kind, ()):          # its child kinds' rows, under the same business date
             for row in CK.explode(doc, ch):
-                out.setdefault(ch.kind, {}).setdefault(day, []).append((str(row[ch.key]), json.dumps(row), row))
+                out.setdefault(ch.kind, {}).setdefault(day, []).append((str(row[ch.key]), _doc_json(row), row))
     return out
+
+
+def _doc_json(doc) -> str:
+    """The one serialisation of a document column on every store: compact, non-ASCII kept (the same text the Java loader and Iceberg write)."""
+    return json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
 
 
 def write(lake: pathlib.Path, domain: str, data: dict[str, dict[date, list]], layouts: dict, mode: str, batch: int,

@@ -71,7 +71,7 @@ class Container:
 
     def __init__(self, store: str, docker=subprocess.run):
         self.store, self.docker, self.id = store, docker, ""
-        name = f"drishti-store-stack-{store}-{os.getpid()}"
+        name = f"{os.environ.get('STORE_STACK_CONTAINER_PREFIX', 'drishti-store-stack')}-{store}-{os.getpid()}"    # a lane names its containers (STORE_STACK_CONTAINER_PREFIX)
         if store == "postgres":
             argv = ["docker", "run", "-d", "--rm", "--name", name, "-p", "127.0.0.1::5432", "-e", f"POSTGRES_USER={PG_USER}",
                     "-e", f"POSTGRES_PASSWORD={PG_PASSWORD}", "-e", f"POSTGRES_DB={PG_DB}", PG_IMAGE]

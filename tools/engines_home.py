@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Where the drishti-platform-engines checkout is: ONE named root, ``DRISHTI_ENGINES_HOME`` (env var), else the sibling folder
-``drishti-platform-engines`` beside this repository, else ``drishti-engines``. The Python worker package (``drishti_engine_python``) is read
+``drishti-platform-engines`` beside this repository (the folder is named after the repository). The Python worker package (``drishti_engine_python``) is read
 from ``<home>/python/worker/src``. With none found it fails in words. The same rule as tools/api_home.py. Standard library only."""
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]              # tools/ -> the drishti repository
-SIBLINGS = ("drishti-platform-engines", "drishti-engines")
+SIBLINGS = ("drishti-platform-engines",)
 
 
 def home() -> Path:

@@ -83,6 +83,8 @@ The platform lives in one folder, every repository a sibling of the index reposi
     drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-api/  drishti-ai/  drishti-platform-engines/
 ```
 
+(the engines folder is named after the repository, `drishti-platform-engines`)
+
 **A. From the source bundle** (no git needed): download the bundle ZIP from the index repository's release and unpack it into
 `<platform folder>/`. It holds every repository at the tags that go together, with `build_all.py`; the pinned Lake wheel is already in it, in `drishti/lib/wheels/` (only a git clone builds it, section 2).
 

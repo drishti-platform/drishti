@@ -198,7 +198,7 @@ pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getat
 
 
 def test_build_names_the_maven_repository_and_the_engines_folder(tmp_path):
-    """--maven-repo / DRISHTI_LOCAL_MAVEN_REPO become -Dmaven.repo.local (never a silent ~/.m2); the engines folder is found under either name."""
+    """--maven-repo / DRISHTI_LOCAL_MAVEN_REPO become -Dmaven.repo.local (never a silent ~/.m2); the engines folder is the sibling drishti-platform-engines."""
     import os
     m2 = tmp_path / "m2"
     r = run("build", "modules", "--dry-run", "--maven-repo", str(m2))
@@ -214,10 +214,8 @@ def test_build_names_the_maven_repository_and_the_engines_folder(tmp_path):
     home = tmp_path / "home" / "drishti"
     home.mkdir(parents=True)
     assert modulesbuild.engines_properties(home, None, {}) == []
-    (tmp_path / "home" / "drishti-engines").mkdir()
-    assert modulesbuild.engines_properties(home, None, {}) == ["-Ddrishti.engines.dir=drishti-engines"]
     (tmp_path / "home" / "drishti-platform-engines").mkdir()
-    assert modulesbuild.engines_properties(home, None, {}) == []
+    assert modulesbuild.engines_properties(home, None, {}) == []      # the pom default is this folder: nothing to pass
     explicit = tmp_path / "elsewhere"
     explicit.mkdir()
     assert modulesbuild.engines_properties(home, None, {"DRISHTI_ENGINES_HOME": str(explicit)}) == [f"-Ddrishti.engines.home={explicit}"]

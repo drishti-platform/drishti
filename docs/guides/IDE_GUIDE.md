@@ -718,6 +718,8 @@ side by side under one folder:
     drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-api/  drishti-platform-engines/
 ```
 
+(the engines folder is named after the repository, `drishti-platform-engines`)
+
 `drishti-api` is the engine API and its kit; `drishti-platform-engines` holds the platform engines (`capacity`, `indicators`, `python`) ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 
 ### 9.1 One window per repository, the usual way

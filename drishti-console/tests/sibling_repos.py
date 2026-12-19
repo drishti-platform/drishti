@@ -32,9 +32,9 @@ ROOT = Path(__file__).resolve().parents[2]
 def roots() -> dict[str, Path]:
     """name -> the checkout's folder, for the ones that exist."""
     given = {"drishti-api": os.environ.get("DRISHTI_API_HOME", "").strip(), "drishti-rupaka": os.environ.get("APP_TEST_RUPAKA", "").strip(),
-             "drishti-ai": os.environ.get("DRISHTI_AI_HOME", "").strip(), "drishti-engines": os.environ.get("DRISHTI_ENGINES_HOME", "").strip()}
+             "drishti-ai": os.environ.get("DRISHTI_AI_HOME", "").strip(), "drishti-platform-engines": os.environ.get("DRISHTI_ENGINES_HOME", "").strip()}
     found: dict[str, Path] = {}
-    for name in ("drishti-api", "drishti-ai", "drishti-engines", "drishti-rupaka"):
+    for name in ("drishti-api", "drishti-ai", "drishti-platform-engines", "drishti-rupaka"):
         path = Path(given.get(name) or ROOT.parent / name).expanduser()
         if (path / ".git").exists():
             found[name] = path

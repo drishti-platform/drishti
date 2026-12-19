@@ -1125,7 +1125,7 @@ drishti:
 | `connectors-watch` | `auto` | How the folder is watched. `auto`: file events, falling back to polling; `poll`: polling only; `off`: the files are read at start only (a change then needs a restart). |
 | `connectors-poll` | `5s` | How often the files are looked at: the fallback when file events are unavailable, and a safety net beside them. |
 | `connectors-drain` | `3s` | A connector being restarted or stopped stays open this long so that reads in flight finish. |
-| `connectors.<name>.plugin` | required (**deprecated**: put the connector in `connectors-dir`) | A named instance of a plugin (`delta`, `jdbc`, `file`, `rest`, `kafka`, `aerospike`, `cassandra`, `redis`, `mongodb`, `iceberg`, `iceberg-external`, `duckdb`, `activemq`, `rabbitmq`, `s3`, `feed`, `news`, `yfinance`). Run a plugin as often as you like. |
+| `connectors.<name>.plugin` | required (**deprecated**: put the connector in `connectors-dir`) | A named instance of a plugin (`lake`, `jdbc`, `file`, `rest`, `kafka`, `aerospike`, `cassandra`, `redis`, `mongodb`, `iceberg-external`, `duckdb`, `activemq`, `rabbitmq`, `s3`, `feed`, `news`, `yfinance`). Run a plugin as often as you like. |
 | `connectors.<name>.enabled` | `true` | Switch one connector off without deleting it. |
 | `connectors.<name>.kinds` | what the plugin reports | Restrict or declare the kinds it serves. |
 | `connectors.<name>.settings.*` | per plugin | Settings for this instance. `source-name` defaults to the connector's name. |
@@ -6160,34 +6160,34 @@ One YAML per provider in `config/ai/` and per MCP server in `config/mcp/`, for t
 
 The hot memory ([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates)) keeps the newest business dates of the lake tables, and each module's own files (a risk module's measures), as one mapped file per date. The keys are read by `HotConfig` with their defaults in code, so they are rows of this table and not of `application.yaml`; set them in `application.local.yaml`, the environment (the key in upper case with `_`: `drishti.hot.window-dates` is `DRISHTI_HOT_WINDOW_DATES`) or on the command line. A key an old release used is in [Old hot memory keys](#old-hot-memory-keys).
 
-| Key | Type | Default | Env var | Meaning | Restart or live | Tier |
-|---|---|---|---|---|---|---|
-| `drishti.hot.enabled` | boolean | `true` | `DRISHTI_HOT_ENABLED` | off: every read is COLD (read through the lake); modules still work and the hot admin pages say so. | restart | admin |
-| `drishti.hot.dir` | path | `<data folder>/hot` | `DRISHTI_HOT_DIR` | the hot folder, resolved to an absolute path and logged at start. It must not be, contain or lie inside a lake root, the data tmp folder or the id-map folder (the server refuses to start otherwise). Only files under it are ever deleted. | restart | admin |
-| `drishti.hot.resident-dates` | int | `5` | `DRISHTI_HOT_RESIDENT_DATES` | K: the newest business dates a target's tables HOLD that are kept RESIDENT. | restart | admin |
-| `drishti.hot.window-dates` | int | `15` | `DRISHTI_HOT_WINDOW_DATES` | N: the newest held dates kept hot (RESIDENT plus MAPPED, so 10 mapped by default); must be at least `resident-dates`. Older dates are COLD. | restart | admin |
-| `drishti.hot.resident.mode` | enum | `auto` | `DRISHTI_HOT_RESIDENT_MODE` | `auto` (lock where the JVM and the OS allow it, else touch), `lock` (mlock; refused at start in words when Java 21 or the OS limit forbids it), `touch` (pre-touch at promotion, re-touch on a timer) or `off` (RESIDENT behaves as MAPPED). Health names the mode in force. | restart | admin |
-| `drishti.hot.resident.max-mb` | int | a quarter of the machine's RAM, at least 256 | `DRISHTI_HOT_RESIDENT_MAX_MB` | the most RESIDENT bytes on this node; above it the oldest unpinned resident date is demoted to MAPPED and health is DEGRADED with the numbers. | restart | admin |
-| `drishti.hot.resident.retouch` | duration | `60s` | `DRISHTI_HOT_RESIDENT_RETOUCH` | `touch` mode: how often the keeper re-reads the resident pages and measures how many are still in RAM (under 90 per cent is DEGRADED). | restart | admin |
-| `drishti.hot.disk.max-gb` | number | `50` | `DRISHTI_HOT_DISK_MAX_GB` | the most the hot folder may hold (GB); `0` means no byte cap (the free-space floor still applies). The least recently used files go first. | restart | admin |
-| `drishti.hot.disk.min-free-pct` | int | `10` | `DRISHTI_HOT_DISK_MIN_FREE_PCT` | the free-space floor of the hot folder's disk (per cent). | restart | admin |
-| `drishti.hot.cleanup.grace` | duration | `1d` | `DRISHTI_HOT_CLEANUP_GRACE` | age after which a file of a date outside the window is deleted (unless pinned or leased). | restart | admin |
-| `drishti.hot.cleanup.interval` | duration | `1h` | `DRISHTI_HOT_CLEANUP_INTERVAL` | how often the clean-up sweep runs (it also runs at start). | restart | admin |
-| `drishti.hot.warmup.at` | time | `06:00` | `DRISHTI_HOT_WARMUP_AT` | the daily warm-up time (local time of `warmup.zone`, plus up to 60 s of random delay per node); empty turns the clock trigger off. | restart | admin |
-| `drishti.hot.warmup.zone` | zone | empty: the business calendar's zone | `DRISHTI_HOT_WARMUP_ZONE` | the zone of `warmup.at`. | restart | admin |
-| `drishti.hot.warmup.after-load` | boolean | `true` | `DRISHTI_HOT_WARMUP_AFTER_LOAD` | warm the dates of a table when its load is ready. | restart | admin |
-| `drishti.hot.warmup.threads` | int | `2` | `DRISHTI_HOT_WARMUP_THREADS` | how many entries warm-up builds at once (minimum-priority threads). | restart | admin |
-| `drishti.hot.freshness.interval` | duration | `15m` | `DRISHTI_HOT_FRESHNESS_INTERVAL` | how often every hot entry's day stamps are compared with the store's; `0` leaves only the load events. A changed entry is rebuilt and swapped; health is DEGRADED after two missed checks. | restart | admin |
-| `drishti.hot.keep-on-shutdown` | boolean | `true` | `DRISHTI_HOT_KEEP_ON_SHUTDOWN` | keep hot files across a restart; a file is reused only when its digest still matches. | restart | admin |
-| `drishti.hot.strict-scopes` | boolean | `false` | `DRISHTI_HOT_STRICT_SCOPES` | on: a hot book read with no reader scope is refused; off: it is counted (`drishti.hot.unscoped-reads`), warned once per call site, and health is DEGRADED. Tests and drill servers run with it on. | restart | admin |
+| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
+|---|---|---|---|---|---|---|---|---|
+| `drishti.hot.enabled` | boolean | `true` | `DRISHTI_HOT_ENABLED` | server (each node its own) | off: every read is COLD (read through the lake); modules still work and the hot admin pages say so. | restart |  | admin |
+| `drishti.hot.dir` | path | `<data folder>/hot` | `DRISHTI_HOT_DIR` | server (each node its own) | the hot folder, resolved to an absolute path and logged at start. It must not be, contain or lie inside a lake root, the data tmp folder or the id-map folder (the server refuses to start otherwise). Only files under it are ever deleted. | restart |  | admin |
+| `drishti.hot.resident-dates` | int | `5` | `DRISHTI_HOT_RESIDENT_DATES` | server (each node its own) | K: the newest business dates a target's tables HOLD that are kept RESIDENT. | restart |  | admin |
+| `drishti.hot.window-dates` | int | `15` | `DRISHTI_HOT_WINDOW_DATES` | server (each node its own) | N: the newest held dates kept hot (RESIDENT plus MAPPED, so 10 mapped by default); must be at least `resident-dates`. Older dates are COLD. | restart |  | admin |
+| `drishti.hot.resident.mode` | enum | `auto` | `DRISHTI_HOT_RESIDENT_MODE` | server (each node its own) | `auto` (lock where the JVM and the OS allow it, else touch), `lock` (mlock; refused at start in words when Java 21 or the OS limit forbids it), `touch` (pre-touch at promotion, re-touch on a timer) or `off` (RESIDENT behaves as MAPPED). Health names the mode in force. | restart |  | admin |
+| `drishti.hot.resident.max-mb` | int | a quarter of the machine's RAM, at least 256 | `DRISHTI_HOT_RESIDENT_MAX_MB` | server (each node its own) | the most RESIDENT bytes on this node; above it the oldest unpinned resident date is demoted to MAPPED and health is DEGRADED with the numbers. | restart |  | admin |
+| `drishti.hot.resident.retouch` | duration | `60s` | `DRISHTI_HOT_RESIDENT_RETOUCH` | server (each node its own) | `touch` mode: how often the keeper re-reads the resident pages and measures how many are still in RAM (under 90 per cent is DEGRADED). | restart |  | admin |
+| `drishti.hot.disk.max-gb` | number | `50` | `DRISHTI_HOT_DISK_MAX_GB` | server (each node its own) | the most the hot folder may hold (GB); `0` means no byte cap (the free-space floor still applies). The least recently used files go first. | restart |  | admin |
+| `drishti.hot.disk.min-free-pct` | int | `10` | `DRISHTI_HOT_DISK_MIN_FREE_PCT` | server (each node its own) | the free-space floor of the hot folder's disk (per cent). | restart |  | admin |
+| `drishti.hot.cleanup.grace` | duration | `1d` | `DRISHTI_HOT_CLEANUP_GRACE` | server (each node its own) | age after which a file of a date outside the window is deleted (unless pinned or leased). | restart |  | admin |
+| `drishti.hot.cleanup.interval` | duration | `1h` | `DRISHTI_HOT_CLEANUP_INTERVAL` | server (each node its own) | how often the clean-up sweep runs (it also runs at start). | restart |  | admin |
+| `drishti.hot.warmup.at` | time | `06:00` | `DRISHTI_HOT_WARMUP_AT` | server (each node its own) | the daily warm-up time (local time of `warmup.zone`, plus up to 60 s of random delay per node); empty turns the clock trigger off. | restart |  | admin |
+| `drishti.hot.warmup.zone` | zone | empty: the business calendar's zone | `DRISHTI_HOT_WARMUP_ZONE` | server (each node its own) | the zone of `warmup.at`. | restart |  | admin |
+| `drishti.hot.warmup.after-load` | boolean | `true` | `DRISHTI_HOT_WARMUP_AFTER_LOAD` | server (each node its own) | warm the dates of a table when its load is ready. | restart |  | admin |
+| `drishti.hot.warmup.threads` | int | `2` | `DRISHTI_HOT_WARMUP_THREADS` | server (each node its own) | how many entries warm-up builds at once (minimum-priority threads). | restart |  | admin |
+| `drishti.hot.freshness.interval` | duration | `15m` | `DRISHTI_HOT_FRESHNESS_INTERVAL` | server (each node its own) | how often every hot entry's day stamps are compared with the store's; `0` leaves only the load events. A changed entry is rebuilt and swapped; health is DEGRADED after two missed checks. | restart |  | admin |
+| `drishti.hot.keep-on-shutdown` | boolean | `true` | `DRISHTI_HOT_KEEP_ON_SHUTDOWN` | server (each node its own) | keep hot files across a restart; a file is reused only when its digest still matches. | restart |  | admin |
+| `drishti.hot.strict-scopes` | boolean | `false` | `DRISHTI_HOT_STRICT_SCOPES` | server (each node its own) | on: a hot book read with no reader scope is refused; off: it is counted (`drishti.hot.unscoped-reads`), warned once per call site, and health is DEGRADED. Tests and drill servers run with it on. | restart |  | admin |
 
 The hand-over settings of the one lake source plugin (the data a Python or Flight worker is given, [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md)):
 
-| Key | Type | Default | Meaning | Tier |
-|---|---|---|---|---|
-| `drishti.source.handover.flight` | string | empty | the Arrow Flight endpoint a worker is handed a ticket for (for example `grpc://host:port`); empty: no Flight hand-over. | admin |
-| `drishti.source.handover.mapped` | boolean | `false` | true: a worker the host launched on the same machine may be given the mapped hot file of a date that is hot (and is not a time-travel read); otherwise a Flight ticket. | admin |
-| `drishti.source.handover.ttl-seconds` | int | `60` | how long a hand-over ticket stays valid; it is bound to the caller and redeemed once. | admin |
+| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
+|---|---|---|---|---|---|---|---|---|
+| `drishti.source.handover.flight` | string | empty |  | server (a Java system property, -D) | the Arrow Flight endpoint a worker is handed a ticket for (for example `grpc://host:port`); empty: no Flight hand-over. | restart |  | admin |
+| `drishti.source.handover.mapped` | boolean | `false` |  | server (a Java system property, -D) | true: a worker the host launched on the same machine may be given the mapped hot file of a date that is hot (and is not a time-travel read); otherwise a Flight ticket. | restart |  | admin |
+| `drishti.source.handover.ttl-seconds` | int | `60` |  | server (a Java system property, -D) | how long a hand-over ticket stays valid; it is bound to the caller and redeemed once. | restart |  | admin |
 
 ### Old hot memory keys
 

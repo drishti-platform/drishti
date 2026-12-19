@@ -15,7 +15,7 @@
 -->
 # The Iceberg store
 
-Operator guide to a Drishti lake kept as Apache Iceberg tables. The landing page with the other stores is [STORAGE.md](../STORAGE.md); the connector reference (every setting, caches, tuning) is [ICEBERG_CONNECTOR.md](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md).
+Operator guide to a Drishti lake kept as Apache Iceberg tables. The landing page with the other stores is [the stores landing page](README.md); the connector reference (every setting, caches, tuning) is [ICEBERG_CONNECTOR.md](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md).
 
 ## Contents
 
@@ -91,7 +91,7 @@ uses the JVM's truststore. `tls.verify-hostname: false` is not supported for Ice
 
 ## 5. Load, read, delete, undo, retention
 
-The operations are the same words on every store ([STORAGE.md](../STORAGE.md#the-operations-on-every-store)). On Iceberg:
+The operations are the same words on every store ([the stores landing page](README.md#the-operations-on-every-store)). On Iceberg:
 
 | Do | UI | CLI | YAML |
 |---|---|---|---|
@@ -103,7 +103,7 @@ The operations are the same words on every store ([STORAGE.md](../STORAGE.md#the
 A load writes each day sorted by id, as one overwrite of its partition; vector fields become `list<double>` columns, and a vector that is
 not a list of numbers is a reject (the row is not loaded, the others are). A catalog or object store is set with `--iceberg-set key=value`
 (or `target.iceberg` in a load file). To switch a whole stack's store, change `format` and reload from the source files
-([STORAGE.md, switching a stack](../STORAGE.md#switching-a-stacks-store)); `python3 tools/drishti.py lake demo-all --store all=iceberg` builds the demo that way.
+([the stores landing page, switching a stack](README.md#switching-a-stacks-store)); `python3 tools/drishti.py lake demo-all --store all=iceberg` builds the demo that way.
 
 ## 6. Maintenance
 
@@ -156,7 +156,7 @@ The symptom table (unreachable root or catalog, no tables, not laid out, `partia
 
 ## 12. Related guides and the parity-kit cases
 
-[STORAGE.md](../STORAGE.md) · [locations](locations.md) · [ICEBERG_CONNECTOR.md](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) (the connector) ·
+[the stores landing page](README.md) · [locations](locations.md) · [ICEBERG_CONNECTOR.md](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) (the connector) ·
 [the iceberg-external connector](../../../plugins/drishti-plugin-iceberg-external/README.md) (tables other engines lay out) ·
 [DATA_LAKE_GUIDE.md section 10](../DATA_LAKE_GUIDE.md#10-connecting-to-an-existing-lakehouse-databricks-unity-catalog) (Unity Catalog, Polaris) ·
 [CLUSTER_GUIDE.md](../CLUSTER_GUIDE.md#1212-iceberg-on-aws). Drishti Lake's parity kit

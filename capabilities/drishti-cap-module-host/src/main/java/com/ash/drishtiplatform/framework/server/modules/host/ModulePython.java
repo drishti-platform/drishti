@@ -44,7 +44,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A module's Python compute in the kernel's worker pool (KERNEL_AND_MODULES.md section 3.3, {@code python:}): one implementation, the compute
+ * A module's OLD-form Python compute in the kernel's worker pool (KERNEL_AND_MODULES.md section 3.3, {@code python.engines}: frozen, removed in
+ * i14; a module's engines are engine JARs, installed by the engine host, and with none named here no pool is made but the host check below still runs): one implementation, the compute
  * service's own pools and workers, never a second worker mechanism. On load the module's vendored wheels are unpacked into
  * {@code <data>/compute/modules/<id>/site} (no network, pure Python only) and a pool {@code m-<id>} is added whose workers see the SDK, that
  * folder and the module's package folders and nothing else, so two modules cannot clash; the reactive connector or a compute request names
@@ -144,6 +145,9 @@ final class ModulePython {
         if (part.isEmpty() || module.candidate() == null || module.candidate().dir() == null) {
             return Optional.empty();
         }
+        if (part.get().engines().isEmpty()) {                                    // the way of a new module: its engines are JARs (the engine host installs them); no pool, only the host check
+            return Optional.empty();
+        }
         ComputeService c = compute.get();
         if (c == null) {
             LOG.warn("module {}: it ships Python compute, but this server has no compute service", module.id());
@@ -154,6 +158,7 @@ final class ModulePython {
             return Optional.empty();
         }
         PythonPart py = part.get();
+        LOG.info(PythonPart.oldFormNote(module.id()));
         Path dir = module.candidate().dir().toAbsolutePath().normalize();
         String id = module.id();
         String pool = PythonPart.poolName(id);

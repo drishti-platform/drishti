@@ -15,7 +15,7 @@
 -->
 # The PostgreSQL store
 
-Operator guide to a Drishti lake kept in one schema of a PostgreSQL database. The landing page with the other stores is [STORAGE.md](../STORAGE.md).
+Operator guide to a Drishti lake kept in one schema of a PostgreSQL database. The landing page with the other stores is [the stores landing page](README.md).
 
 ## Contents
 
@@ -146,6 +146,6 @@ and last runs. Watch the database's own connections and long transactions.
 
 ## 12. Related guides and the parity-kit cases
 
-[STORAGE.md](../STORAGE.md) · [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) · [the PostgreSQL connector type](../../connectors/types/postgres/README.md) ·
+[the stores landing page](README.md) · [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) · [the PostgreSQL connector type](../../connectors/types/postgres/README.md) ·
 [CLI_REFERENCE.md section 15](../CLI_REFERENCE.md#15-store-loaders-data-load). Drishti Lake's guide ([GUIDE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/GUIDE.md)) gives the layout and the
 commit rules; its parity kit ([TCK.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/TCK.md)) runs every case on a pinned PostgreSQL container and compares the answers with Delta's.

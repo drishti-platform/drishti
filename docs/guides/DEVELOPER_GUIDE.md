@@ -358,13 +358,15 @@ built, so the list is the only trust there is.
 ### 1.6d A module written in Python
 
 The module's manifest has a `python:` part ([KERNEL_AND_MODULES.md section 4.6](../architecture/KERNEL_AND_MODULES.md#46-python-compute)): `path:` (package folders),
-`wheels:` (a folder of vendored wheels), `requires:` (each needs its wheel), `engines:` (`module:Class` entry points), `host-requires:` and `pool:`. The kernel runs it in a
-supervised worker pool `m-<id>` (no network, no pip at install, one door `PythonRuns`). **Vendored libraries are pure-Python wheels** (`py3-none-any`); a native or compiled file in
+`wheels:` (a folder of vendored wheels), `requires:` (each needs its wheel) and `host-requires:`. **Its engines are engine JARs**: the Maven project `engines/<project>/` (the generated worker-shell
+classes and the package under `engine-code/`) builds one JAR, `module pack --jar` places it as `engines/<name>.jar` (named in `engines: {jars: [<name>.jar]}` of module.yaml), and each engine's
+settings are `engines/<id>.yaml` (for example `engines/my_engine_py.yaml`). `engines:` (`module:Class` entry points) and `pool:` under `python:` are the old form: read, frozen, removed in
+i14; `pool:` without `engines:` is refused, and an engine in both ways is refused. A module's Python runs in supervised workers (no network, no pip at install, one door `PythonRuns`). **Vendored libraries are pure-Python wheels** (`py3-none-any`); a native or compiled file in
 the Python folders or a wheel is refused (V2, C9). A library that is native (numpy, pandas, polars, scipy) is not vendored: the module names it in `host-requires:` as a condition
 (`scipy: ">=1.13"`) and the node's own Python, `drishti.python`, must already have it. At every start the kernel checks each name on every node where the module's compute part is
 placed; a miss refuses the module **on that node** with one sentence that carries the exact `pip install` command, which the kernel prints and never runs
-(`python3 tools/drishti.py doctor` and `setup` print the same row per installed module, from `tools/hostlibs.py`). The module's pool then gets the node Python's site-packages after
-its own, and the kernel caps the threads of native libraries from `python.pool.threads` (default 1).
+(`python3 tools/drishti.py doctor` and `setup` print the same row per installed module, from `tools/hostlibs.py`). In the old form the module's pool then gets the node Python's site-packages after
+its own, and the kernel caps the threads of native libraries from `python.pool.threads` (default 1); an engine JAR's worker has its own options in `engines/<id>.yaml`.
 
 ### 1.6e The seams a module fills
 
@@ -3575,7 +3577,8 @@ the kernel's compute pools. What is supported:
   the kinds it computes, the inputs it reads, triggers): [the reactive connector](../connectors/types/reactive/README.md); a whole worked
   run is [tutorial 25, step 1](../tutorials/25-computed-panels.md#step-1--switch-on-the-compute-workers-and-the-sample-pack).
   The kinds it computes are then read like any other, and a module reads them through its needs.
-- **A module carries its Python.** The manifest's `python:` section ships the engine inside the `.dmod`, with everything it needs; the
+- **A module carries its Python.** A Python engine of a new module is an engine JAR in the `.dmod` (section 1.6d); the old form below (`python.engines`) is frozen and
+  removed in i14. The `python:` section ships the engine inside the `.dmod`, with everything it needs; the
   kernel installs it when the module loads and withdraws it when the module unloads, so a site configures no pool for it:
 
   ```yaml

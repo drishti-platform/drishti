@@ -15,7 +15,7 @@
 -->
 # The files store
 
-Operator guide to a Drishti lake kept as plain JSON Lines day files with a commit log. The landing page with the other stores is [STORAGE.md](../STORAGE.md).
+Operator guide to a Drishti lake kept as plain JSON Lines day files with a commit log. The landing page with the other stores is [the stores landing page](README.md).
 
 ## Contents
 
@@ -127,5 +127,5 @@ folders on disk.
 
 ## 12. Related guides and the parity-kit cases
 
-[STORAGE.md](../STORAGE.md) · [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) · [CLI_REFERENCE.md, data ingest](../CLI_REFERENCE.md#data-ingest-your-json-lines-into-a-lake-or-files). Drishti
+[the stores landing page](README.md) · [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) · [CLI_REFERENCE.md, data ingest](../CLI_REFERENCE.md#data-ingest-your-json-lines-into-a-lake-or-files). Drishti
 Lake's parity kit ([TCK.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/TCK.md)) runs the cases that apply to plain files; some are named for the stores that have a protocol.

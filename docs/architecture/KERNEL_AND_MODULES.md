@@ -392,9 +392,9 @@ may publish only events under its own id (`<module>.*`).
 ├── reports/                          regulatory report definitions
 ├── java/                             its jars, each project in java/<project>/ (own class loader, the kernel API only)
 ├── lib/                              its third-party jars
-├── python/                           its Python package(s) for the kernel's pool, and python/module-python.yaml
+├── python/                           its Python package(s) (python.path), the wheels it vendors and python.host-requires; its engines are JARs in engines/ (python.engines and python.pool are the old form, removed in i14)
 ├── cli/                              its command-line groups (cli/<name>.py), read by tools/drishti.py
-├── engines/                          engine catalogue entries and defaults
+├── engines/                          the settings of each engine it ships (engines/<id>.yaml) and the engine JARs (engines/*.jar, named in module.yaml engines.jars); the Maven project that builds them is engines/<project>/ and is not packed
 ├── lakes/                            its lake forms: tables only, no location
 ├── rupaka/                           reports, boards, notebooks, python, themes (Rūpaka items)
 ├── tables/                           tables and models (<domain>/<name>.table.yaml, .model.yaml)
@@ -434,7 +434,8 @@ the registry (other kernel parts ask the registry). Every field:
 | `provides.kinds` | no | kinds it owns (defined in its packs), by pack |
 | `java` | no | `jars:` (in `java/`), `entry:` the `DrishtiModule` class, `spring:` its auto-configuration, `exports:` packages other modules may *not* see (default none), `native:` true when a jar bundles native code |
 | `compute` | no | its engines (ids, words, pools, switches) |
-| `python` | no | `version:` (the least Python), `path:` (package folders, default `python`), `wheels:` (the vendored wheels folder, default `python/wheels`), `requires:` (each needs a pure-Python wheel in it), `engines:` (`module:Class` entry points), `host-requires:` (libraries the node's own Python must already have: name to a condition of `>= > == < <=` joined by commas; never installed, never also in `requires:`), `pool:` (the module's pool settings; `threads:` caps the threads of native libraries in a worker, default 1). Built: section 4.6 |
+| `python` | no | the module's Python declaration: `version:` (the least Python), `path:` (package folders, default `python`), `wheels:` (the vendored wheels folder, default `python/wheels`), `requires:` (each needs a pure-Python wheel in it), `host-requires:` (libraries the node's own Python must already have: name to a condition of `>= > == < <=` joined by commas; never installed, never also in `requires:`). `engines:` (`module:Class` entry points) and `pool:` (the pool's settings; `threads:` caps the native-library threads) are the OLD form: optional, frozen, read with one log line, removed in i14; `pool:` without `engines:` is refused. Built: section 4.6 |
+| `engines` | no | `jars:` the engine JARs the module ships, file names in `engines/` (each engine's settings are its `engines/<id>.yaml`; the Maven project that builds the JAR is `engines/<project>/` and is not packed; `module pack --jar` places the built JAR as `engines/<name>`); a JAR not named, or named and missing, is refused; an engine both here and in `python.engines` is refused |
 | `packs` | no | its packs (folders under `packs/`) and which are on by default |
 | `data` | no | `needs:` file (`data/needs.yaml`, section 5); `sources:` a list of `public`, `customer`, `synthetic` |
 | `api` | no | `prefix:` (its REST namespace), `tokens:` |
@@ -897,7 +898,7 @@ prefix.
 - The module's `python/` packages are made importable **only in that module's runs**: a run submitted by `sample` gets
   `<module>/python` prepended to its sandbox's import path; another module's runs never see it. The kernel's `drishti_kernel` package and
   the locked libraries are shared.
-- **Built: the module's Python runs in the kernel's compute pool.** On load the module's vendored wheels are unpacked into
+- **Built (the old form, `python.engines`: frozen, removed in i14): the module's Python runs in the kernel's compute pool.** On load the module's vendored wheels are unpacked into
   `<data>/compute/modules/<id>/site` and a pool `m-<id>` joins the compute service (`ComputeService.addModulePool`, the same `Pool` and
   workers as a site's pool: one implementation); its workers' path is the SDK, that folder and the module's `python:` `path:` folders, so
   modules cannot clash. The reactive connector and compute requests name the pool. On unload the pool is withdrawn (`PYTHON_ITEM`, step 4)
@@ -920,7 +921,11 @@ prefix.
   (`--host-site` of the worker); a module that declares none keeps the closed path. **Native-library threads are capped by the kernel** from `python.pool.threads`
   (default 1): the worker sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` and `POLARS_MAX_THREADS` before any engine imports a
   library (`--threads`). `resources.memory-mb` is the worker's memory limit unless the pool names `memory`. A pool a site writes in `compute.yaml` is not capped unless it sets `threads`.
-- A module's Python items are its `python.engines` entry points; BI python visuals and Python measures registered through `PythonRuns`
+- **A module's Python engines are engine JARs** (`engines/<project>/` builds one, shipped as `engines/*.jar` and named in `engines.jars`; its settings are `engines/<id>.yaml`):
+  the engine host installs them with the module, through its one scan, and the worker shell runs the module's Python package from the JAR. `python.engines` and `python.pool`
+  (the pool `m-<id>` above) are the old form: still read, frozen, one log line ("old form, removed in i14: ship an engine JAR"); `python.pool` without `python.engines` is refused
+  (V1) naming `engines/<id>.yaml`; an engine named in `python.engines` and shipped in a JAR is refused (V1) in words. A `python:` section with no `engines:` makes no pool: the
+  `host-requires` check (`PY`) and the verifier's folder, wheel and native-code rules are unchanged. BI python visuals and Python measures registered through `PythonRuns`
   stay design (shown in Build with the module's name).
 
 ### 4.7 The console part (loaded by the Drishti Console)

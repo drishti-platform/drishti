@@ -187,7 +187,7 @@ repeat.
 | Choose a theme (ten, three of them Terminal hues) | [USER_GUIDE.md › Themes](guides/USER_GUIDE.md#themes) |
 | Serve millions of entities a day for years from Delta Lake | [DELTA_CONNECTOR.md](../plugins/drishti-plugin-lake/README.md) |
 | Run the server on Windows, or see how the Delta reader works | [OPERATIONS_GUIDE.md: Windows](guides/OPERATIONS_GUIDE.md#4-drishti-on-windows), [DELTA_CONNECTOR.md › The reader](../plugins/drishti-plugin-lake/README.md#the-reader-drishti-lake) |
-| Choose where the lake lives (Delta, Iceberg, PostgreSQL, Aerospike, files, memory; local disk, S3), compare the stores, switch a stack | [STORAGE.md](guides/STORAGE.md) |
+| Choose where the lake lives (Delta, Iceberg, PostgreSQL, Aerospike, files, memory; local disk, S3), compare the stores, switch a stack | [stores/README.md](guides/stores/README.md) |
 | Serve millions of entities a day from Aerospike, with recent history there and years in Delta Lake | [The Aerospike store](guides/stores/aerospike.md) |
 | Read from Apache Cassandra, ScyllaDB or DataStax Astra: the table layout, the loader, days that appear whole | [CASSANDRA_CONNECTOR.md](../plugins/drishti-plugin-cassandra/README.md) |
 | Serve millions of entities a day from PostgreSQL | [POSTGRES_CONNECTOR.md](../plugins/drishti-plugin-jdbc/README.md) |
@@ -381,7 +381,7 @@ Every file under `docs/`, by folder. Documents marked *moved* are short pointers
 | [JDBC_QUERIES.md](../plugins/drishti-plugin-jdbc/README.md#query-mode-the-queries) | you read your own schema with SQL: the entity, its parts, ids, columns and reverse queries, parameters, naming, performance |
 | [MONGODB_CONNECTOR.md](../plugins/drishti-plugin-mongodb/README.md) | you run Drishti on MongoDB: a document per entity per day, the narrow columns collection, indexes, parallel day reads, retention, sharding, measurements |
 | [REDIS_CONNECTOR.md](../plugins/drishti-plugin-redis/README.md) | you run Drishti on Redis: key layout, zstd dictionaries, column chunks, live pub/sub, TTL, sizing, measurements |
-| [STORAGE.md](guides/STORAGE.md) | you choose a store: the six stores side by side, the operations on every store, switching a stack, row retention; one guide each for [Delta](guides/stores/delta.md), [Iceberg](guides/stores/iceberg.md), [PostgreSQL](guides/stores/postgresql.md), [Aerospike](guides/stores/aerospike.md), [files](guides/stores/files.md), [memory](guides/stores/memory.md) and [locations](guides/stores/locations.md) |
+| [stores/README.md](guides/stores/README.md) | you choose a store: the six stores side by side, the operations on every store, switching a stack, row retention; one guide each for [Delta](guides/stores/delta.md), [Iceberg](guides/stores/iceberg.md), [PostgreSQL](guides/stores/postgresql.md), [Aerospike](guides/stores/aerospike.md), [files](guides/stores/files.md), [memory](guides/stores/memory.md) and [locations](guides/stores/locations.md) |
 | [CASSANDRA_CONNECTOR.md](../plugins/drishti-plugin-cassandra/README.md) | you run Drishti on Apache Cassandra, ScyllaDB or Astra: table layout, generations, the loader, retention, sizing, measurements |
 | [S3_CONNECTOR.md](../plugins/drishti-plugin-s3/README.md) | you serve documents from S3 or an S3-compatible store: the key layout, listing and caching, credentials, cost of large buckets |
 | [REST_CONNECTOR.md](../docs/connectors/types/rest/README.md) | you read entities from an HTTP/JSON service: paths, headers, generations, timeouts, what it cannot do, load on the service |

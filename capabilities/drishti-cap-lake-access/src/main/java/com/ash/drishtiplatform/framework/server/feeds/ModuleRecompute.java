@@ -89,9 +89,13 @@ public final class ModuleRecompute implements ModuleFeedRefresh.Recompute {
             }
             EngineHost host = hosted.get();
             HostedEngine h = host == null ? null : host.engine(row.name()).orElse(null);
+            if (h == null && host != null) {                  // an engine the module ships is named by its id, not by the row's: the one whose ask stores this kind
+                h = host.engines().stream().filter(x -> x.file() != null && x.descriptor() != null
+                        && x.file().asks().values().stream().anyMatch(a -> a.outputs().contains(kind))).findFirst().orElse(null);
+            }
             if (h != null) {
                 found = true;
-                parts.add(row.name() + " " + ask(h, kind));
+                parts.add(h.id() + " " + ask(h, kind));
             }
             if (!found) {
                 throw new IllegalStateException(row.name() + " is not running here (no connector with its entry " + row.entry() + ", no hosted engine of that name)");

@@ -15,7 +15,7 @@
 -->
 # The Delta store
 
-Operator guide to a Drishti lake kept as Delta Lake tables. Delta is the default store and the reference the others are held equal to. The landing page with the other stores is [STORAGE.md](../STORAGE.md).
+Operator guide to a Drishti lake kept as Delta Lake tables. Delta is the default store and the reference the others are held equal to. The landing page with the other stores is [the stores landing page](README.md).
 
 ## Contents
 
@@ -85,7 +85,7 @@ A folder needs file permissions only. An S3 root takes the AWS default chain or 
 
 ## 5. Load, read, delete, undo, retention
 
-The operations are the same words on every store ([STORAGE.md](../STORAGE.md#the-operations-on-every-store)). On Delta:
+The operations are the same words on every store ([the stores landing page](README.md#the-operations-on-every-store)). On Delta:
 
 | Do | UI | CLI | YAML |
 |---|---|---|---|
@@ -148,7 +148,7 @@ the latest data) is in [the Delta connector, Troubleshooting](../../../plugins/d
 
 ## 12. Related guides and the parity-kit cases
 
-[STORAGE.md](../STORAGE.md) · [locations](locations.md) · [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) · [the Delta connector](../../../plugins/drishti-plugin-lake/README.md) ·
+[the stores landing page](README.md) · [locations](locations.md) · [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) · [the Delta connector](../../../plugins/drishti-plugin-lake/README.md) ·
 [DATA_ARCHITECTURE.md sections 8-10](../../architecture/DATA_ARCHITECTURE.md#8-the-lake-file-one-description-of-every-lake). Drishti Lake's guides
 ([STORAGE](https://github.com/drishti-platform/drishti-lake/blob/main/docs/GUIDE.md), [DESIGN](https://github.com/drishti-platform/drishti-lake/blob/main/docs/DESIGN.md)) hold the protocol code, and its
 parity kit ([TCK.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/TCK.md)) runs every case on Delta, the reference the other stores are compared with.

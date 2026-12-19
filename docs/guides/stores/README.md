@@ -33,15 +33,15 @@ to another; one guide per store follows.
 
 | Store | `format:` | Plugin name | Where it lives | Use it when | Keys in the lake file | Guide |
 |---|---|---|---|---|---|---|
-| Delta Lake | `delta` (the default) | `delta` | local folder, S3, memory | files on a disk or a bucket that other engines (Spark, Databricks, delta-rs) read too; the reference store | `root`, `storage`, `partition-by`, `promote`, `vectors`, `retention`, `properties` | [Delta](stores/delta.md) |
-| Apache Iceberg | `iceberg` | `iceberg` | local folder, S3, memory; a REST, S3 Tables or JDBC catalog | your estate already speaks Iceberg, or several writers share a catalog | `root`, `storage`, `catalog`, as Delta | [Iceberg](stores/iceberg.md) |
-| PostgreSQL | `postgres` | `postgres` | a PostgreSQL 14+ schema | operations already run PostgreSQL; recent days beside years of Delta | `database: {url, schema, user, password-env, tls, pool}` | [PostgreSQL](stores/postgresql.md) |
-| Aerospike | `aerospike` | `aerospike` | an Aerospike namespace (Community Edition enough) | recent days read by key at high rates | `database: {hosts, namespace, user, password-env, tls, tls-name, auth-mode, accept-ap-risk, max-row-bytes, timeouts}` | [Aerospike](stores/aerospike.md) |
-| Plain files | `files` | `files` | a local folder of JSON Lines day files | a small lake you read and edit with ordinary tools | `root` | [Files](stores/files.md) |
-| In memory | `mem://<store>` root, Delta tables | `memory` | the server's memory, under a hard cap | a feed that may never reach a disk | `root: mem://<store>`, `memory: {max-mb, chunk-kb, contract, owner, idle-trim-minutes}` | [In memory](stores/memory.md) |
+| Delta Lake | `delta` (the default) | `delta` | local folder, S3, memory | files on a disk or a bucket that other engines (Spark, Databricks, delta-rs) read too; the reference store | `root`, `storage`, `partition-by`, `promote`, `vectors`, `retention`, `properties` | [Delta](delta.md) |
+| Apache Iceberg | `iceberg` | `iceberg` | local folder, S3, memory; a REST, S3 Tables or JDBC catalog | your estate already speaks Iceberg, or several writers share a catalog | `root`, `storage`, `catalog`, as Delta | [Iceberg](iceberg.md) |
+| PostgreSQL | `postgres` | `postgres` | a PostgreSQL 14+ schema | operations already run PostgreSQL; recent days beside years of Delta | `database: {url, schema, user, password-env, tls, pool}` | [PostgreSQL](postgresql.md) |
+| Aerospike | `aerospike` | `aerospike` | an Aerospike namespace (Community Edition enough) | recent days read by key at high rates | `database: {hosts, namespace, user, password-env, tls, tls-name, auth-mode, accept-ap-risk, max-row-bytes, timeouts}` | [Aerospike](aerospike.md) |
+| Plain files | `files` | `files` | a local folder of JSON Lines day files | a small lake you read and edit with ordinary tools | `root` | [Files](files.md) |
+| In memory | `mem://<store>` root, Delta tables | `memory` | the server's memory, under a hard cap | a feed that may never reach a disk | `root: mem://<store>`, `memory: {max-mb, chunk-kb, contract, owner, idle-trim-minutes}` | [In memory](memory.md) |
 
 Where a lake can live (local disk, S3 and compatible stores, memory; what is not a location in this release) is one page:
-[locations](stores/locations.md).
+[locations](locations.md).
 
 **What every store does.** Load whole business dates (each date replaced in one commit, or appended with a batch recorded so a retry commits
 once); read rows with projection and pushdown; delete whole dates; undo one load by its id (a replace is restored); time travel; retention by
@@ -83,8 +83,8 @@ The words are the same on every store; only `format` (and a database lake's `dat
 | See a table | Admin → Data loads → Lakes, the table's page | `lake status --lake <lake>` | |
 | Health | Admin → Health, Admin → Connectors | `GET /api/v1/admin/health` | |
 
-The load, the `.ready` file, routing, modes, repeats and undo are described once, in [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md) (sections 3 to 5);
-maintenance and scheduling once, in [OPERATIONS_GUIDE.md section 16](OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling).
+The load, the `.ready` file, routing, modes, repeats and undo are described once, in [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) (sections 3 to 5);
+maintenance and scheduling once, in [OPERATIONS_GUIDE.md section 16](../OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling).
 
 ## Switching a stack's store
 
@@ -108,7 +108,7 @@ Upload** into the lake after its file changed. A table the lake file pins to a s
 ## Row retention
 
 A table can drop rows for their age, not only whole business dates. The option is one block, `retention:`, and it means the same in all four stores
-(the in-memory store, a Delta table, an Iceberg table and a files store); a table's scalar `retention: 7y` ([DATA_LAKE_GUIDE.md section 2.6](DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)) is
+(the in-memory store, a Delta table, an Iceberg table and a files store); a table's scalar `retention: 7y` ([DATA_LAKE_GUIDE.md section 2.6](../DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)) is
 unchanged, and a block may carry both (`dates: 7y`):
 
 ```yaml
@@ -130,13 +130,13 @@ tables:
 
 | Store | Where it runs | What it does |
 |---|---|---|
-| Memory | the compaction ([memory, section 6](stores/memory.md#6-maintenance)) | the rewrite leaves out the dropped rows |
+| Memory | the compaction ([memory, section 6](memory.md#6-maintenance)) | the rewrite leaves out the dropped rows |
 | Delta | `drishti.py lake maintain` (a step before compaction and vacuum; Admin → Lakes → Maintain, its schedules) | each business date holding a dropped row is rewritten without it, one Delta commit per date (a date left empty has its files removed); the files the commit stopped using are removed by the table's vacuum (`maintenance.vacuum`). Any Delta reader sees the result, and delta-rs and Spark read it |
 | Iceberg | the same run (`lake maintain --format iceberg`, with `--ttl --on --max-rows`) | each day holding a dropped row is replaced by one Iceberg commit (a day left empty: its partition is deleted); the old files go when snapshot expiry (`maintenance.expire-snapshots`) says |
 | Files | the same run for a maintenance lake of `format: files` (`<root>/<domain>/<date>/<kind>.jsonl`) | each affected day file is rewritten through a temporary file moved into place, so a running server never reads half a day |
 
 Where the block is written: a lake file's table entry (the table's own), or `row-retention:` in the maintenance file's lake or table settings
-(`lakes[].tables.<domain>/<table>`), the table's own over the lake's. A domain's floor ([DATA_LAKE_GUIDE.md section 2.6](DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)) is kept: a ttl under
+(`lakes[].tables.<domain>/<table>`), the table's own over the lake's. A domain's floor ([DATA_LAKE_GUIDE.md section 2.6](../DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)) is kept: a ttl under
 the kept years is raised to them and a `max-rows` is not applied. `drishti.py lake maintain --dry-run` counts the rows a run would drop per date.
 A Delta or files run reads the table's rows to judge them, so its memory is about the table's size (an Iceberg run keeps only each row's age in memory and spills the rewrite); a table too large for that is better trimmed by `retention: 520d` (whole dates). Admin → Lakes shows a memory table's retention and the rows it dropped, and a durable table's page the rows it keeps. A memory table that is also
 bound to a durable table keeps its own retention in each place: the memory table's ttl trims the memory only, and the durable table keeps what its
@@ -146,18 +146,18 @@ own block says (none by default).
 
 | Guide | What it covers |
 |---|---|
-| [Delta](stores/delta.md) | the Delta store: lake file, loading, maintenance, protocol and compliance |
-| [Iceberg](stores/iceberg.md) | the Iceberg store: catalogs, S3 Tables, Glue, spec compliance |
-| [PostgreSQL](stores/postgresql.md) | a lake in one PostgreSQL schema |
-| [Aerospike](stores/aerospike.md) | a lake in one Aerospike namespace, and its consistency rule |
-| [Files](stores/files.md) | plain JSON Lines day files |
-| [In memory](stores/memory.md) | the memory-only lake: replenish jobs, the cap, the guard |
-| [Locations](stores/locations.md) | local disk, S3 and compatible stores, memory |
+| [Delta](delta.md) | the Delta store: lake file, loading, maintenance, protocol and compliance |
+| [Iceberg](iceberg.md) | the Iceberg store: catalogs, S3 Tables, Glue, spec compliance |
+| [PostgreSQL](postgresql.md) | a lake in one PostgreSQL schema |
+| [Aerospike](aerospike.md) | a lake in one Aerospike namespace, and its consistency rule |
+| [Files](files.md) | plain JSON Lines day files |
+| [In memory](memory.md) | the memory-only lake: replenish jobs, the cap, the guard |
+| [Locations](locations.md) | local disk, S3 and compatible stores, memory |
 
 Each guide has the same twelve headings, in the same order: what it is and when to choose it; where it can live; the lake file for it;
 credentials and security; load, read, delete, undo, retention; maintenance; backup and restore; sizing; features and limits; health check
 and monitoring; troubleshooting; related guides and the parity-kit cases (a heading with nothing to say says "not applicable, because ...").
 
-Related: [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md) (the lake file and loading), [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md)
-(the design), [the connector references](../../plugins/drishti-plugin-lake/README.md), [BENCHMARK.md](../admin/BENCHMARK.md), and Drishti Lake's
+Related: [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) (the lake file and loading), [DATA_ARCHITECTURE.md](../../architecture/DATA_ARCHITECTURE.md)
+(the design), [the connector references](../../../plugins/drishti-plugin-lake/README.md), [BENCHMARK.md](../../admin/BENCHMARK.md), and Drishti Lake's
 [guide](https://github.com/drishti-platform/drishti-lake/blob/main/docs/GUIDE.md) and [parity kit](https://github.com/drishti-platform/drishti-lake/blob/main/docs/TCK.md).

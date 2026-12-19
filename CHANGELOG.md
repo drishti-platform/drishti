@@ -15,6 +15,17 @@
 -->
 # Changelog
 
+## Unreleased (i12)
+
+- **API 1.0: the console calls no unlisted server route (R5 = 0; C3).** `docs/guides/API_REFERENCE.md` lists every server route the
+  console calls: the business date, a Sutra screen's events, forms and children, the check matrix, a field's series and the phrase
+  search get table rows in their sections (they were described in words only), and the new section 42 lists the routes for the console,
+  stability `console`, outside the 1.0 promise (the four embed routes of the console's service identity, and the console's one call for
+  the alert actions and the approval decisions). Guard CB1 (`tools/console_boundary.py`) reads the paths as they are: a console call
+  that names an entity through `entity_path` is `{kind}/{id}`, a two-word choice (`pause` or `resume`) gives both paths, and a reference
+  row of several methods or several paths counts each. Of the 34 paths the baseline counted, 21 were already listed in a form the guard
+  could not read. Baseline R5 34 → 0.
+
 ## 2.9.11.i11.3 (2026-12-17; tag `v2.9.11.i_11.3`)
 
 - **ISDA SIMM is removed from the platform (owner decision 2026-12-17).** The framework keeps no SIMM trace: the demo lake's `collateral.simm` and `collateral.simm-parameters` tables and the risk factor's `SIMM_RISK_CLASS`/`SIMM_BUCKET` promoted columns, the Iceberg example's `collateral.simm` table, the `simm` Sutra-next fixture, the banking pack generators' `simm`/`simm-parameters` kinds, `SIMM`/`SIMMP` words, data, about text and Calc snippet, the `DRISHTI_SIMM_ROUTE` test switch, the `simm` console segment and fake engine of the tests, and the domain-boundary word lists' SIMM entries are gone; tests that used SIMM as an example engine or function now use FRTB-SA. The customer decks (Design and Evidence, VaR Engine) no longer mention SIMM. The framework's error code DRS-5333 is retired (never raised; no Drishti API release in this patch).

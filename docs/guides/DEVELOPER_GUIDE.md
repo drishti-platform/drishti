@@ -1039,7 +1039,7 @@ rewrites the file from the tree, and the test fails if that raises a number). Th
 | R2 no code in | `sys.path` edits, load-by-path and processes started from console source |
 | R3 no reach in (code) | files outside the console that import `core.*` / `routes.*` or load console code by path |
 | R4 no reach in (files) | poms, Java sources and tools that name a path inside `drishti-console/` |
-| R5 published surface | the server paths the console calls that `API_REFERENCE.md` does not list (a documented path is no reach) |
+| R5 published surface | the server paths the console calls that `API_REFERENCE.md` does not list (a documented path is no reach; a call's entity path `{kind}/{id}` counts as two segments, a `pause`/`resume` choice as both paths, and a reference row of several methods or paths lists each); 0 since i12, routes that serve only the console are in its section 42 (stability `console`) |
 | R6 one client | console files that use `httpx` |
 | R7 parts by declaration | `core/plugins.py` is present |
 | R8 run-time proof | the console files the detached-console test lets read outside its folder (its `KNOWN_READERS`) |

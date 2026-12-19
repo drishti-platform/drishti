@@ -84,7 +84,7 @@ R4 tools/test_setup_split.py 3
 R4 tools/under_construction.py 1
 R4 tools/version.py 1
 
-R5 unpublished-server-paths 34
+R5 unpublished-server-paths 0
 
 R6 drishti-console/core/api_compat.py 1
 R6 drishti-console/core/backend.py 1

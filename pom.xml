@@ -121,20 +121,28 @@
     <drishti.engines.home>${maven.multiModuleProjectDirectory}/../${drishti.engines.dir}</drishti.engines.home>
     <drishti.home.engines>${drishti.home.lib}/engines</drishti.home.engines>
     <java.version>25</java.version>
+    <!-- build and test tools newer than Spring Boot 3.5.16 manages (i12 versions refresh: latest stable patch/minor; one version across the repositories) -->
+    <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
+    <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
+    <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
+    <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
+    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+    <junit-jupiter.version>5.14.5</junit-jupiter.version>
+    <mockito.version>5.25.0</mockito.version>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <caffeine.version>3.2.4</caffeine.version>
     <jctools.version>4.0.7</jctools.version>
     <hdrhistogram.version>2.2.2</hdrhistogram.version>
-    <archunit.version>1.5.0</archunit.version>
-    <errorprone.version>2.36.0</errorprone.version>
-    <spotless.version>3.10.2</spotless.version>
+    <archunit.version>1.5.1</archunit.version>
+    <errorprone.version>2.54.0</errorprone.version>
+    <spotless.version>3.12.0</spotless.version>
     <jmh.version>1.37</jmh.version>
     <springdoc.version>2.9.1</springdoc.version>
     <delta-kernel.version>4.4.0</delta-kernel.version>
     <hadoop.version>3.4.3</hadoop.version>
     <testcontainers.version>2.0.5</testcontainers.version>
-    <greenmail.version>2.1.5</greenmail.version>
+    <greenmail.version>2.1.18</greenmail.version>
     <activemq.version>6.3.2</activemq.version>
     <rabbitmq.version>5.36.0</rabbitmq.version>
     <avro.version>1.12.0</avro.version>
@@ -349,7 +357,7 @@
              with its first working file, and on Windows the first class (a @TempDir test) can come before that -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-antrun-plugin</artifactId>
-        <version>3.1.0</version>
+        <version>3.2.0</version>
         <executions>
           <execution>
             <id>test-tmp-dir</id>
@@ -363,7 +371,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>flatten-maven-plugin</artifactId>
-        <version>1.6.0</version>
+        <version>1.10.1</version>
         <configuration>
           <updatePomFile>true</updatePomFile>
           <flattenMode>resolveCiFriendliesOnly</flattenMode>
@@ -464,7 +472,7 @@
           </execution>
         </executions>
         <dependencies>
-          <dependency><groupId>org.codehaus.mojo</groupId><artifactId>extra-enforcer-rules</artifactId><version>1.10.0</version></dependency>
+          <dependency><groupId>org.codehaus.mojo</groupId><artifactId>extra-enforcer-rules</artifactId><version>1.14.0</version></dependency>
         </dependencies>
       </plugin>
       <plugin>

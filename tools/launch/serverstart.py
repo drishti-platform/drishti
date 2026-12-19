@@ -336,7 +336,7 @@ def start(a, env: dict | None = None) -> int:
     if dev:
         warn(devsecrets.warning(dev))
 
-    # the one way a Drishti tool starts a JVM (tools/javacmd.py): the flags above win; it adds compact object headers on Java 25+
+    # the one way a Drishti tool starts a JVM (tools/javacmd.py): the flags above win; it adds compact object headers and native access
     cmd = javacmd.java_cmd(java, [*flags, "-jar", str(jar), *args], cwd=workdir, env=env)
     # the launcher's stop key: the server answers POST /launcher/stop with it (procs.stop_pid_file), the same stop on every OS
     fields = dict(port=port, url=url, health=health, data=server_data, distribution=env.get("DRISHTI_DISTRIBUTION") or "all",

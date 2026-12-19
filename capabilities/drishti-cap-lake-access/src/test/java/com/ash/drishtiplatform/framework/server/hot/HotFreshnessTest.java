@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.kernel.hot.HotFilter;
 import com.ash.drishtiplatform.api.kernel.hot.HotHealth;
+import com.ash.drishtiplatform.api.kernel.hot.HotStatus;
 import com.ash.drishtiplatform.api.hot.HotInputs;
 import com.ash.drishtiplatform.api.hot.HotLease;
 import com.ash.drishtiplatform.api.hot.HotMapper;
@@ -100,6 +101,27 @@ class HotFreshnessTest {
         return svc.health().reasons().stream().filter(r -> !r.startsWith("resident mode")).toList();
     }
 
+    private String served(LocalDate d) throws IOException {
+        try (HotLease l = lease(d)) {
+            return l.view(HotMemoryServiceTest.TextView.class).text;
+        }
+    }
+
+    /**
+     * Waits until the rebuild of {@code d} has ended: its refreshed event, which the service publishes after the swap (the count of builds rises when a
+     * build starts, and until the swap the old entry is served, by design). From then on the next lease must answer the new data.
+     */
+    private void awaitRefreshed(LocalDate d) throws Exception {
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (events.stream().noneMatch(e -> e.date().equals(d)) && System.nanoTime() < end) {
+            seen.add(served(d));
+            Thread.sleep(10);
+        }
+        assertThat(events).as("the rebuild of " + d + " ended within 20 s; served meanwhile: " + seen + ", builds " + builder.builds + ", last errors "
+                + svc.status(HotFilter.ALL).targets().stream().map(HotStatus.Target::lastError).toList()).anyMatch(e -> e.date().equals(d));
+    }
+
     private void settle() throws InterruptedException {
         Thread.sleep(300);
     }
@@ -128,11 +150,7 @@ class HotFreshnessTest {
         stamps.put(D0.minusDays(1), "2");
         now.set(T0.plusSeconds(900));
         svc.checkAll();
-        long end = System.currentTimeMillis() + 5000;
-        while (builder.builds.get() < 4 && System.currentTimeMillis() < end) {
-            Thread.sleep(10);
-        }
-        settle();
+        awaitRefreshed(D0.minusDays(1));
         assertThat(builder.builds).as("only the changed date was rebuilt").hasValue(4);
         assertThat(old.view(HotMemoryServiceTest.TextView.class).text).as("a request in flight finishes on the old file").isEqualTo(before);
         try (HotLease fresh = lease(D0.minusDays(1))) {
@@ -198,15 +216,10 @@ class HotFreshnessTest {
         settle();
         assertThat(builder.builds).hasValue(3);
         w.onTableReady("t");
-        long end = System.currentTimeMillis() + 5000;
-        while (builder.builds.get() < 4 && System.currentTimeMillis() < end) {
-            Thread.sleep(10);
-        }
-        settle();
+        awaitRefreshed(D0);
+        assertThat(served(D0)).as("the first lease after the rebuild ended").isEqualTo("stamp-5");
+        settle();                                                        // nothing more is built
         assertThat(builder.builds).hasValue(4);
-        try (HotLease l = lease(D0)) {
-            assertThat(l.view(HotMemoryServiceTest.TextView.class).text).isEqualTo("stamp-5");
-        }
         assertThat(svc.status(HotFilter.ALL).entries()).hasSize(3);
         assertThat(builder.opened.size()).isGreaterThanOrEqualTo(4);
         assertThat(TimeUnit.MILLISECONDS.toSeconds(1000)).isEqualTo(1);

@@ -1,0 +1,168 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository for the full terms.
+"""Unit tests of the store-stack harness (i12 storage T5): the lake files of a store, the lake's name and hash covering the store, the compare logic,
+the pytest summary, the refused ports. No server, no container, no build."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / "tools" / "lake"))
+sys.path.insert(0, str(ROOT / "tools"))
+
+import lake_cache  # noqa: E402
+import storelakes  # noqa: E402
+import store_stack  # noqa: E402
+
+DEMO = yaml.safe_load((ROOT / "config" / "lakes" / "demo.yaml").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("store", ["iceberg", "files"])
+def test_a_folder_store_makes_every_table_and_the_lake_that_store_and_keeps_the_root(store, tmp_path):
+    lakes = storelakes.prepare(tmp_path / "lakes", store)
+    doc = yaml.safe_load((lakes / "demo.yaml").read_text(encoding="utf-8"))
+    assert doc["format"] == store and doc["root"] == DEMO["root"]
+    assert {t["format"] for t in doc["tables"].values()} == {store}
+    assert all(t["uri"] == DEMO["tables"][n]["uri"] for n, t in doc["tables"].items())
+    assert storelakes.stores_of(lakes) == {store: len(DEMO["tables"])}
+
+
+def test_delta_is_the_lake_files_as_they_are(tmp_path):
+    lakes = storelakes.prepare(tmp_path / "lakes", "delta")
+    assert (lakes / "demo.yaml").read_bytes() == (ROOT / "config" / "lakes" / "demo.yaml").read_bytes()
+
+
+def test_the_other_lake_files_are_not_rewritten(tmp_path):
+    lakes = storelakes.prepare(tmp_path / "lakes", "iceberg")
+    for f in (ROOT / "config" / "lakes").glob("*.yaml"):
+        if f.name != "demo.yaml":
+            assert (lakes / f.name).read_bytes() == f.read_bytes()
+
+
+def test_a_postgres_lake_has_a_database_block_no_root_and_no_table_uri_and_never_holds_the_password(tmp_path):
+    conn = {"url": "jdbc:postgresql://127.0.0.1:5999/lake", "schema": "stack", "user": "lake"}
+    lakes = storelakes.prepare(tmp_path / "lakes", "postgres", conn)
+    text = (lakes / "demo.yaml").read_text(encoding="utf-8")
+    doc = yaml.safe_load(text)
+    assert doc["format"] == "postgres" and "root" not in doc
+    assert doc["database"] == {**conn, "password-env": "LAKE_PG_PASSWORD"}
+    assert all("uri" not in t and t["format"] == "postgres" for t in doc["tables"].values())
+    assert "password:" not in text
+    assert text.startswith("# Project Drishti")           # the licence header stays
+
+
+def test_an_aerospike_lake_names_hosts_and_namespace(tmp_path):
+    lakes = storelakes.prepare(tmp_path / "lakes", "aerospike", {"hosts": "127.0.0.1:3999", "namespace": "test"})
+    doc = yaml.safe_load((lakes / "demo.yaml").read_text(encoding="utf-8"))
+    assert doc["format"] == "aerospike" and doc["database"] == {"hosts": "127.0.0.1:3999", "namespace": "test"}
+
+
+@pytest.mark.parametrize("store,missing", [("postgres", "url"), ("aerospike", "hosts")])
+def test_a_database_lake_without_its_connection_is_refused_in_words(store, missing, tmp_path):
+    with pytest.raises(ValueError, match=missing):
+        storelakes.prepare(tmp_path / "lakes", store, {})
+
+
+def test_an_unknown_store_is_refused_naming_the_stores():
+    with pytest.raises(ValueError, match="delta, iceberg, files, postgres, aerospike"):
+        storelakes.check("sqlite")
+
+
+def test_the_hash_and_name_of_the_lake_cover_the_store(monkeypatch):
+    sys.path.insert(0, str(ROOT / "tools"))
+    monkeypatch.delenv(lake_cache.STORE_ENV, raising=False)
+    delta = lake_cache.shared_name()
+    names = {}
+    for store in storelakes.STORES:
+        monkeypatch.setenv(lake_cache.STORE_ENV, store)
+        names[store] = lake_cache.shared_name()
+    assert names["delta"] == delta                            # the reference store keeps the name every cached lake has
+    assert len(set(names.values())) == len(storelakes.STORES)
+    assert all(f"store={s}" in n for s, n in names.items() if s != "delta")
+    assert lake_cache._safe(names["iceberg"]) != lake_cache._safe(delta)    # another folder in the cache
+
+
+def _sums(**days):
+    return {t: {d: [rows, digest] for d, (rows, digest) in v.items()} for t, v in days.items()}
+
+
+def test_equal_checksums_compare_equal_and_the_first_difference_names_table_date_and_both_sides():
+    a = _sums(**{"core/desk": {"2026-11-06": (10, "aa" * 32)}, "market/fx": {"2026-11-05": (3, "bb" * 32), "2026-11-06": (3, "cc" * 32)}})
+    assert store_stack.compare_checksums(a, json.loads(json.dumps(a))) is None
+    b = json.loads(json.dumps(a))
+    b["market/fx"]["2026-11-06"] = [3, "dd" * 32]
+    words = store_stack.compare_checksums(a, b, "ref | iceberg: ")
+    assert words.startswith("ref | iceberg: market/fx 2026-11-06: 3 rows cccccccc") and "dddddddd" in words
+    b["market/fx"]["2026-11-06"] = [4, "cc" * 32]
+    assert "3 rows" in store_stack.compare_checksums(a, b) and "4 rows" in store_stack.compare_checksums(a, b)     # one row more is a difference
+
+
+def test_a_missing_table_or_date_is_a_difference_never_ignored():
+    a = _sums(**{"core/desk": {"2026-11-06": (10, "aa")}})
+    assert "table core/book is only in the second" in store_stack.compare_checksums(a, {**a, "core/book": {"2026-11-06": [1, "x"]}})
+    assert "2026-11-05 is only in the first" in store_stack.compare_checksums(_sums(**{"core/desk": {"2026-11-05": (1, "a"), "2026-11-06": (10, "aa")}}), a)
+    assert store_stack.compare_checksums({}, {}) is None
+
+
+def test_totals_count_tables_dates_and_rows():
+    assert store_stack.totals(_sums(a={"d1": (2, "x"), "d2": (3, "y")}, b={"d1": (5, "z")})) == {"tables": 2, "table_dates": 3, "rows": 10}
+
+
+def test_the_pytest_summary_line_is_read():
+    out = "....\n=== 3 failed, 40 passed, 2 skipped, 5 deselected in 12.30s ===\n"
+    assert store_stack.parse_pytest(out) == {"failed": 3, "passed": 40, "skipped": 2, "deselected": 5}
+    assert store_stack.parse_pytest("no summary here") == {}
+    assert store_stack.parse_pytest("1 passed in 0.01s\n2 errors in 3.00s\n") == {"error": 2}      # the last summary wins
+
+
+@pytest.mark.parametrize("port", sorted(store_stack.FORBIDDEN))
+def test_the_owners_ports_are_refused(port):
+    with pytest.raises(SystemExit, match="owner"):
+        store_stack.check_port(port)
+    store_stack.check_port(18900)
+
+
+def test_the_environment_carries_the_store_the_cache_and_a_postgres_connection_but_not_the_owners_scrubbed_variables(monkeypatch, tmp_path):
+    monkeypatch.setenv("DRISHTI_PORT__X", "1")
+    class Fake(store_stack.Container):
+        def __init__(self):                                    # no docker: the connection only
+            self.store, self.hostport = "postgres", "127.0.0.1:5999"
+    env = store_stack.stack_env("postgres", tmp_path, Fake())
+    assert env["APP_TEST_LANE_STORE"] == "postgres" and env["DRISHTI_LAKE_CACHE"] == str(tmp_path / "cache")
+    assert json.loads(env["APP_TEST_LANE_STORE_CONNECTION"])["url"] == "jdbc:postgresql://127.0.0.1:5999/lake"
+    assert "DRISHTI_PORT__X" not in env
+
+
+def test_a_folder_store_has_no_container():
+    with pytest.raises(ValueError, match="no container"):
+        store_stack.Container("iceberg")
+
+
+def test_the_contract_list_names_test_files_that_exist_and_the_plugin_marks_them():
+    sys.path.insert(0, str(ROOT / "drishti-console" / "tests"))
+    import harness_plugin
+    names = harness_plugin.store_stack_files()
+    assert names, "the store-stack contract is empty"
+    tests = ROOT / "drishti-console" / "tests"
+    assert [n for n in sorted(names) if not (tests / n).is_file()] == []
+
+    class Item:
+        def __init__(self, f):
+            self.fspath, self.marks = f, []
+
+        def add_marker(self, m):
+            self.marks.append(m.name)
+    items = [Item(tests / sorted(names)[0]), Item(tests / "conftest.py")]
+    harness_plugin.mark_store_stack(items)
+    assert items[0].marks == ["store_stack"] and items[1].marks == []

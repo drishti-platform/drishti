@@ -1,0 +1,20 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository for the full terms.
+#
+# The store-stack contract (i12 storage T5): the pytest files that read the stack's lake through the lane servers and keep nothing of their own, so
+# they run on every store. One file name a line; `pytest -m store_stack` runs them (harness_plugin.mark_store_stack), tools/drillkit/store_stack.py
+# runs them once per store. A file that builds a lake of its own does not belong here; a file red on one store only is a product defect, never
+# a line removed.
+test_page_walk_browser.py          # every page of the sitemap opens clean
+test_funds_browser.py              # an entity page, a held-by tab
+test_api_sweep_browser.py          # every GET endpoint answers clean
+test_command_sweep_browser.py      # every command runs clean
+test_pivot_rows_browser.py         # pivot rows over the lake
+test_pivot_expand_browser.py       # pivot expand over the lake
+test_data_out_browser.py           # the Data out page
+test_search_index_ceiling.py       # the connectors' search indexes
+test_capacity_browser.py           # the capacity page

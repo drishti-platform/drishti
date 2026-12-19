@@ -43,6 +43,8 @@ from pathlib import Path
 from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[2]
+STORE_ENV = "APP_TEST_LANE_STORE"                   # the store the stack's lake lives in (tools/drillkit/store_stack.py sets it); unset: Delta
+CONNECTION_ENV = "APP_TEST_LANE_STORE_CONNECTION"   # a database store's connection (JSON: url/schema/user or hosts/namespace); the password is in its own variable
 SOURCES = ("data/testdata", "tools/testdata", "tools/pvgen", "tools/lake", "tools/drishti.py", "tools/build_demo_lakes.py", "tools/demonames.py", "config/demo",
            "modules/*/packs", "modules/*/module.yaml", "config/lakes", "tools/loaders", "tools/packlake.py", "tools/ingest_jsonl.py",
            "tools/dataloadcli.py", "tools/storeload.py", "tools/resolved.py", "tools/entitypath.py", "tools/packgen", "lake/drishti-lake-host/src/main")
@@ -136,13 +138,20 @@ def shared_name() -> str:
     """The cache name of the ONE shared lake: every dataset, ending on lane_profile.AS_OF, with its options (the lake of var_stack.shared_cache_folder)."""
     sys.path.insert(0, str(ROOT / "tools"))
     import lane_profile
-    return "|".join(("", lane_profile.AS_OF, *lane_profile.EXTRA))
+    store = store_of_stack()
+    return "|".join(("", lane_profile.AS_OF, *lane_profile.EXTRA, *((f"store={store}",) if store != "delta" else ())))
+
+
+def store_of_stack() -> str:
+    """The store the stack's lake lives in: ``$APP_TEST_LANE_STORE`` (the store stack harness), else delta."""
+    return (os.environ.get(STORE_ENV) or "delta").strip().lower()
 
 
 def demo_lake(only: str, as_of: str, extra: tuple[str, ...] = (), root: Path = ROOT, python: str = sys.executable) -> Path:
     """The folder of a demo lake of ``only`` ending ``as_of`` (``delta/`` inside), built once per hash by the default fast path (lake demo's parallel Java loader, several tables at a time). ``only``
     empty: every dataset of the saved test data (the full demo lake the sweeps run on, about 3 GB, minutes to build)."""
-    name = "|".join((only, as_of, *extra))
+    store = store_of_stack()
+    name = "|".join((only, as_of, *extra, *((f"store={store}",) if store != "delta" else ())))   # the hash of the lake covers its store
     if os.environ.get(NO_BUILD) and not is_built(name, root):
         raise RuntimeError(f"the demo lake '{name}' is not built and {NO_BUILD} is set: a drill builds the shared lake once, at its gate "
                            "(python3 tools/drillkit/lake_cache.py shared); a lane never builds one")
@@ -151,11 +160,18 @@ def demo_lake(only: str, as_of: str, extra: tuple[str, ...] = (), root: Path = R
         log = work / "BUILD.log"                    # the build's own words (the per-group times too) stay with the lake it built
         cmd = [python, str(root / "tools" / "drishti.py"), "lake", "demo", "--lake", str(work / "delta"), "--data-dir", str(work / "data"),
                "--connectors-dir", str(work / "connectors"), "--as-of", as_of, *(("--only", only) if only else ()), "--no-signal", *extra]
+        env = None
+        if store != "delta":                        # the lake files of the store: the lake's own folder holds them, the server reads the same (lane_profile.env)
+            sys.path.insert(0, str(root / "tools" / "lake"))
+            import storelakes
+            import json
+            lakes = storelakes.prepare(work / "lakes", store, json.loads(os.environ.get(CONNECTION_ENV) or "null"), root / "config" / "lakes")
+            env = {**os.environ, "LAKE_LAKES_DIR": str(lakes)}
         with open(log, "w", encoding="utf-8") as fh:
-            fh.write(f"{time.strftime('%FT%T')} lake_cache: {' '.join(cmd)}\n")
+            fh.write(f"{time.strftime('%FT%T')} lake_cache: {' '.join(cmd)}" + (f" (store {store})" if env else "") + "\n")
             fh.flush()
             t0 = time.monotonic()
-            r = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, text=True, cwd=root, timeout=1500 if only else 3600)
+            r = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, text=True, cwd=root, timeout=1500 if only else 3600, env=env)
             fh.write(f"{time.strftime('%FT%T')} lake_cache: exit {r.returncode} after {time.monotonic() - t0:.0f} s\n")
         if r.returncode != 0:
             kept = work.parent / (work.name.removesuffix(".building") + ".BUILD-failed.log")     # the scratch folder is removed: the log of a failed build stays beside it

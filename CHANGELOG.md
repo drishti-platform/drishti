@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **Rūpaka slicer tests follow the controls row (A9b, controls first).** The report page's slicers are one Elements controls row answered by the page view route (`panels: []`): the slicer browser cases (list, range, relative date, a sync group across two pages, bookmark, Reset, slicer with a cross-filter, slicer then drill-through, `?run=`, the export and alert state) pick in the row's controls (`rupaka_report_helpers.control`, `pick_in_control`, `control_values`, `row_settled`) with the same or stronger checks, and `test_rupaka_reports.py` guards that the page holds no writable slicer state.
 - **API reference: the Rūpaka page view `POST /api/v1/bi/reports/{id}/pages/{page}/view` (A9b).** One page of a report as one ViewModel (every visual by the same answer builder as `/query`, the slicers as its controls row); listed in the reports table with stability `console`.
 - **`test_explain_hrefs.py` hosts one neutral module.** After the live-data merge the pivot stand-in's workbook link names `/m/example/api/risk/...`; the guard now hosts that one `example` module for every payload (same check: every href answers 200 or 303), with no domain words added to the G20 counts.
 - Phone: every grid drawn without its toolbar has an Export to Excel row under More on this page (the grid's own export action). The Explain drawer hides an empty Workbook tab (kept when a chart snapshot exists). A guard test checks that every Explain and workbook link answers.

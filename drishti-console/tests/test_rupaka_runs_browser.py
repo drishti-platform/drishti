@@ -27,6 +27,7 @@ sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (
 expect = sync_api.expect
 
 from rupaka_runs_backend import REPORT_ID, RunsBackend, serve  # noqa: E402
+from rupaka_report_helpers import pick_in_control  # noqa: E402  (the controls row of the report page, A9b)
 
 pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
@@ -136,9 +137,11 @@ def test_the_bell_counts_the_finished_run_and_its_notice_opens_the_stored_result
 
 
 def test_a_slicer_redraws_a_covered_visual_at_once_and_offers_a_run_for_a_heavy_one(ctx, stack):
-    page = open_page(ctx, stack, REPORT, '[data-visual="desk"] [data-slicer-value]')
+    page = open_page(ctx, stack, REPORT, '[data-controls] [data-ctl="overview_desk"]')         # the slicer is a control of the page's controls row (A9b)
     page.wait_for_selector(HEAVY + " [data-run-ask]", timeout=15000)
-    page.locator('[data-visual="desk"] [data-slicer-value="DESK-FX"]').check()
+    pick_in_control(page, "overview_desk", "DESK-FX")
+    asked_row = [b for _, p, b, _ in stack[1].bi_calls if p.endswith("/pages/overview/view") and (b or {}).get("controls")]
+    assert asked_row and asked_row[-1]["controls"] == {"overview_desk": "DESK-FX"} and asked_row[-1]["panels"] == []      # the pick went to the page route, the controls row only
     page.wait_for_selector(HEAVY + " [data-run-ask='DRS-9089']", timeout=10000)
     assert "This selection needs a background run" in page.inner_text(HEAVY) and "3 to 6 min" in page.inner_text(HEAVY)
     assert page.locator('[data-visual="mtm"] [data-run-card], [data-visual="mtm"] [data-run-ask]').count() == 0

@@ -194,8 +194,8 @@ public final class HostedEngine implements AutoCloseable {
     private volatile long unmetAt;
     private volatile Runnable refused;
     /** The session key of the request on this thread: the input stamps a stamp names are that session's own (never another viewer's). */
-    private static final ThreadLocal<Sessions.Key> ASKING = new ThreadLocal<>();
-    private static final ThreadLocal<RequestClass> ASKING_CLASS = new ThreadLocal<>();     // the class of the request on this ask thread (a build waits as it does)
+    static final ScopedValue<Sessions.Key> ASKING = ScopedValue.newInstance();     // scoped values (Java 25): bound for the ask's extent
+    static final ScopedValue<RequestClass> ASKING_CLASS = ScopedValue.newInstance();   // the class of the request on this ask thread (a build waits as it does)
     /** A snapshot being prepared (a {@code prepare} ask running): since when, its control (the engine's stage words) and its end. */
     private record Preparing(Instant since, java.util.concurrent.atomic.AtomicReference<HostControl> control,
             java.util.concurrent.CompletableFuture<Void> done) {}
@@ -213,7 +213,7 @@ public final class HostedEngine implements AutoCloseable {
     private final Set<Snapshot> warming = ConcurrentHashMap.newKeySet();
 
     /** The session being asked on this thread: its own inputs stamp the answer (a stale session and its successor share a key). */
-    private static final ThreadLocal<com.ash.drishtiplatform.api.engine.Session> ASKING_SESSION = new ThreadLocal<>();
+    static final ScopedValue<com.ash.drishtiplatform.api.engine.Session> ASKING_SESSION = ScopedValue.newInstance();
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(HostedEngine.class);
     /** How many of the instance's log lines are already in the server's log. */
     private final java.util.concurrent.atomic.AtomicInteger logged = new java.util.concurrent.atomic.AtomicInteger();
@@ -949,8 +949,8 @@ public final class HostedEngine implements AutoCloseable {
             keptDisk.settings(disk);
             keptDisk.instance(instance);
             kept = new KeptImages(keptDisk, d.id(), d.version(), ctx.descriptorHash(), optionsHash, session -> keyed(pool, session), HostedEngine::map, buildQueue,
-                    () -> EngineBuilds.waiter(id, ASKING_CLASS.get() == null ? RequestClass.BATCH : ASKING_CLASS.get(), openWait(ASKING_CLASS.get()),
-                            ASKING.get() == null ? "" : ASKING.get().snapshot().text()), () -> budget);
+                    () -> EngineBuilds.waiter(id, bound(ASKING_CLASS) == null ? RequestClass.BATCH : ASKING_CLASS.get(), openWait(bound(ASKING_CLASS)),
+                            bound(ASKING) == null ? "" : ASKING.get().snapshot().text()), () -> budget);
             kept.room(keptRoom);                                        // the host's disk guard for the scratch rows of a build
             KeptImages images = kept;
             pool.onClose(images::release);                              // a closed session's leases end with it
@@ -1380,10 +1380,8 @@ public final class HostedEngine implements AutoCloseable {
             }
             Running running = take(held, control, ask.requestClass(), key, wait, mine != null);
             try {
-                LakeInputs.CURRENT.set(control);
-                ASKING.set(key);
-                ASKING_SESSION.set(running.lease.session());
-                try {
+                // bound for this call only (scoped values): the asking thread's control, key and session, gone when it returns
+                Flight done = ScopedValue.where(LakeInputs.CURRENT, control).where(ASKING, key).where(ASKING_SESSION, running.lease.session()).call(() -> {
                     // the stamp after the lease: the session is open, so the stamp names the input versions it holds; a stamp naming a
                     // source with no version is never kept nor served (two contents could share it)
                     String stamp = cache == null || unversioned(running.lease.session()) ? null : context.stamp(snapshot, request).text();
@@ -1391,23 +1389,22 @@ public final class HostedEngine implements AutoCloseable {
                     AskContext asking = new AskContext(key, running.lease.session(), control);
                     Flight got = stamp == null ? null : singleFlight(stamp, cache, control,
                             () -> askSession(i, running, asking, request, late -> kept(i, held, late, snapshot)), snapshot);
+                    Answer a;
                     if (got == null) {
-                        answer = askSession(i, running, asking, request, late -> { });
+                        a = askSession(i, running, asking, request, late -> { });
                         forwardLog();
                     } else {
-                        answer = got.answer();
-                        entry = got.kept();
+                        a = got.answer();
                     }
                     if (note != null) {                                 // a stale session answering while its successor opens (7.2 rule 4)
-                        List<String> notes = new ArrayList<>(answer.notes());
+                        List<String> notes = new ArrayList<>(a.notes());
                         notes.add(note);
-                        answer = new Answer(answer.status(), answer.tables(), answer.missing(), answer.stamp(), notes);
+                        a = new Answer(a.status(), a.tables(), a.missing(), a.stamp(), notes);
                     }
-                } finally {
-                    ASKING.remove();
-                    ASKING_SESSION.remove();
-                    LakeInputs.CURRENT.remove();
-                }
+                    return new Flight(a, got == null ? null : got.kept());
+                });
+                answer = done.answer();
+                entry = done.kept() != null ? done.kept() : entry;
             } catch (EngineException e) {
                 // an input moved past the version the session opened on (a capture, a seeding, the start's source systems): that session
                 // is out of service; the ask is made once more on a session of the new version (an interactive ask waits for the
@@ -1462,12 +1459,25 @@ public final class HostedEngine implements AutoCloseable {
      */
     private Answer asked(AskContext asking, Request request) throws EngineException {
         com.ash.drishtiplatform.api.engine.Session session = asking.session();
-        LakeInputs.CURRENT.set(asking.control());
-        ASKING.set(asking.key());
-        ASKING_CLASS.set(request.requestClass());
-        ASKING_SESSION.set(session);
         boolean answered = false;
         allocWatch.begin(asking.control());
+        try {
+            // bound on the ask thread for this call only (scoped values): the hand-off from the asking thread re-binds them here
+            Answer a = ScopedValue.where(LakeInputs.CURRENT, asking.control()).where(ASKING, asking.key()).where(ASKING_CLASS, request.requestClass())
+                    .where(ASKING_SESSION, session).call(() -> askedBound(session, asking, request));
+            answered = true;                                            // a call that finished with its answer keeps it, flagged or not
+            return a;
+        } finally {
+            askers.remove(request.id());
+            String words = allocWatch.end(asking.control());
+            if (words != null && !answered) {                           // cancelled for what it allocated (the ceiling, or level 4) and left with no answer: told why
+                throw new EngineException("ENG-5002", Kind.LIMIT, id + ": " + words);
+            }
+        }
+    }
+
+    /** The session's answer within the ask's bindings: a read refused in it takes the session out of service, whatever the engine made of it. */
+    private Answer askedBound(com.ash.drishtiplatform.api.engine.Session session, AskContext asking, Request request) throws EngineException {
         try {
             Answer a = session.ask(request, asking.control());
             EngineException refused = refusedIn(session);
@@ -1475,7 +1485,6 @@ public final class HostedEngine implements AutoCloseable {
                 sessions.discard(session);
                 throw refused;
             }
-            answered = true;                                            // a call that finished with its answer keeps it, flagged or not
             return a;
         } catch (EngineException e) {
             EngineException refused = refusedIn(session);
@@ -1484,17 +1493,12 @@ public final class HostedEngine implements AutoCloseable {
                 throw refused;                                          // the host's words (ENG-5025, the input that moved), whatever the engine made of it
             }
             throw e;
-        } finally {
-            askers.remove(request.id());
-            ASKING_CLASS.remove();
-            ASKING.remove();
-            ASKING_SESSION.remove();
-            LakeInputs.CURRENT.remove();
-            String words = allocWatch.end(asking.control());
-            if (words != null && !answered) {                           // cancelled for what it allocated (the ceiling, or level 4) and left with no answer: told why
-                throw new EngineException("ENG-5002", Kind.LIMIT, id + ": " + words);
-            }
         }
+    }
+
+    /** The value bound on this thread, or null when none is (a scoped value's {@code orElse} refuses null). */
+    private static <T> T bound(ScopedValue<T> v) {
+        return v.isBound() ? v.get() : null;
     }
 
     /** The allocation of each running call of this engine (MK-3): the request ceiling and the governor's level 4. */
@@ -1887,12 +1891,12 @@ public final class HostedEngine implements AutoCloseable {
         if (probe != null) {
             return probe;                                               // a look-up before any session (currentStamp)
         }
-        com.ash.drishtiplatform.api.engine.Session session = ASKING_SESSION.get();
+        com.ash.drishtiplatform.api.engine.Session session = bound(ASKING_SESSION);
         Sessions pool = sessions;
         if (session != null && pool != null && pool.inputsOf(session) instanceof LakeInputs own && session.snapshot().equals(snapshot)) {
             return own.stamps();
         }
-        Sessions.Key asking = ASKING.get();
+        Sessions.Key asking = bound(ASKING);
         if (asking != null && asking.snapshot().equals(snapshot)) {
             LakeInputs own = inputsByKey.get(asking);
             if (own != null) {

@@ -60,8 +60,11 @@ final class LakeInputs implements Inputs {
         void run() throws EngineException;
     }
 
-    /** The control of the request running on this thread (set around each call into the engine), for scans to stop when it is cancelled. */
-    static final ThreadLocal<Control> CURRENT = new ThreadLocal<>();
+    /**
+     * The control of the request running on this thread (bound around each call into the engine: a scoped value, Java 25), for scans
+     * to stop when it is cancelled.
+     */
+    static final ScopedValue<Control> CURRENT = ScopedValue.newInstance();
 
     private final Descriptor descriptor;
     private final Map<String, InputBinder.Bound> bound;
@@ -211,7 +214,7 @@ final class LakeInputs implements Inputs {
     }
 
     private static void check() throws EngineException {
-        Control c = CURRENT.get();
+        Control c = CURRENT.isBound() ? CURRENT.get() : null;
         if (c != null) {
             c.check();
         }

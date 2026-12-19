@@ -160,7 +160,7 @@ On a phone the panels of your Home stack in the order of your Home ([On a phone]
 
 ## Home: the fact of the day
 
-The product's page, what a signed-out visitor sees (and what `/?home=none` opens), puts **Did you know** beside the headline *See what your data hasn't told you yet.*: one
+The product's page (a signed-out visitor sees it without the tile; signed in, `/?home=none` opens it, and **Did you know** is drawn only for a signed-in person) puts **Did you know** beside the headline *See what your data hasn't told you yet.*: one
 surprising fact about your data on the business date you are on, worked out from the data itself. The tile shows:
 
 - the domain and the date (**Fact of the day · Funds and companies**, 2026-10-27);
@@ -183,7 +183,7 @@ On the demo data of 2026-10-27 the facts read:
 
 The tile draws at once as a placeholder and fills when the facts are ready (the first visit of a business date computes them, a few
 seconds at most on the demo data; later visits that day read them back). When no fact holds, or the server cannot be reached, the tile
-is left out and the headline stands alone. Under the headline, **quick cards** open *Funds and ETFs* (`FUND SPY`) and *Data map* (`DATAMAP`); a card whose pack is off is not shown. An administrator turns the tile off
+is left out and the headline stands alone. Under the headline, for a signed-in person, **quick cards** open *Funds and ETFs* (`FUND SPY`) and *Data map* (`DATAMAP`); a card whose pack is off is not shown. An administrator turns the tile off
 with `ui.facts.enabled: false` (`DRISHTI_HOME_FACTS=false`) and sets the cards under `ui.home_cards` in the console's
 `application.yaml`; a pack author adds facts as the [pack developer guide](BUILD_GUIDE.md#74-facts-for-home) describes.
 
@@ -221,7 +221,7 @@ you are on is highlighted.
 
 | Menu | Column | Entries |
 |---|---|---|
-| **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Export data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *My data* (`/data/mine`: the tables you declared over files under an approved folder, with Add data, Refresh, Delete and the drift in words, [Declared tables](DATA_GUIDE.md#declared-tables-point-at-a-file-preview)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports) |
+| **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Export data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *My data* (`/data/mine`: the tables you declared over files under an approved folder, with Add data, Refresh, Delete and the drift in words, [Declared tables](DATA_GUIDE.md#declared-tables-point-at-a-file-preview)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports), *Pivot* (`/pivot`, also `PIVOT <GO>`: [Pivot](#pivot-slice-a-table-your-way)), *My boards* (`/genui/boards`: the views generated for you, private to you, [GENUI_GUIDE.md](GENUI_GUIDE.md#5-boards-ephemeral-kept-saved); where GenUI is on) |
 | | Watch | *Workspaces* (`/w`), *Monitors* (`/m`), *Alerts* (`/alerts`), *Approvals* (`/approvals`: [the one queue](#approvals), with the number waiting) |
 | **Domains** (named after its one domain when only one is active) | a column per menu a module brings (Markets, Companies, Economies ...) | each entry of a column runs its command; administrators also see *Admin → Engines* |
 | **Create** (BI: people with the `bi` power) | Business intelligence | *Catalogue* (`/bi/catalogue`), *My workspace* (`/bi/w/me`), *My runs*, *Workspaces* |
@@ -232,7 +232,7 @@ you are on is highlighted.
 | **Admin** (admins only) | People & access | *Users*, *Roles*, *API tokens*, *Who looked at what*, *Audit log* |
 | | Data | *Packs*, *Connectors*, *Data bindings*, *Data loads*, *Lakes*, *Record edits*, *Data out*, *Installed items* |
 | | Platform | *Configuration* ([the configuration editor](OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)), *White label*, *Modules*, *Engines*, *Python workers*, *Cluster* (Drishti\*net: [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)), *Collaboration*, *Embedded views*, *Health*, *Caches*, *Capacity* |
-| **Help** | Learn | *Help centre* (`/help`, also `F1`), *Knowledge* (`WHAT <GO>`), *Install and run*, *What's new*, *About* |
+| **Help** | Learn | *Help centre* (`/help`, also `F1`), *Knowledge* (`WHAT <GO>`), *Install and run*, *What's new*, *About*, *Competitive analysis* (administrators) |
 
 **One sitemap.** Every way round the product is drawn from one file, `drishti-console/config/sitemap.yaml`: the menus above, the tabs
 along the top of every Admin page (the Admin menu, in its order), the BI rail (the BI menu), the sections of the help centre and the
@@ -1287,6 +1287,10 @@ its figures for a few seconds.
   keep as many live tabs and workspaces open as you like (one per screen, say): new pages still load at once.
   A view open in several tabs is followed once. One browser follows at most 32 live things at a time; a view over
   that says *Static*, and why.
+- **How often a screen redraws.** A live screen limits its redraws per second and every redraw shows the newest value: a burst of ticks is one
+  redraw, an older value is never drawn after a newer one, the last value always appears, and a tab in the background draws nothing until you show
+  it, then the newest once. The least time between two redraws is `rupaka.live.min_interval_ms` (default 250 ms, so four a second; 100 to 5000;
+  [CONFIGURATION.md](../admin/CONFIGURATION.md)); the live grids ask the server for the same interval, so it sends the newest row per key at that pace.
 - The dot turns **amber** when the connection dropped or cannot be had (*Reconnecting…*): the page reconnects and
   repaints by itself, and everything else on the page keeps working meanwhile.
 - It also turns amber when the tab was in the background for 10 seconds and gave its live updates back

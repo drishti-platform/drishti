@@ -1074,6 +1074,133 @@ Nothing of a memory-only connector is written to the data folder; a scheduled re
 refused (`DRS-5219`); DuckDB does not spill on such a server; logs and audit carry ids and counts only. A user's download from Export data is the
 one way out, audited.
 
+### 7.7 Hot memory: resident, mapped and cold dates
+
+The hot memory keeps the newest business dates of the tables people read as **one file per date, mapped into memory**, so a screen, a
+VaR or a Python worker reads them without going to the lake. It is one service on each node (`drishti.hot.*`,
+[CONFIGURATION.md](../admin/CONFIGURATION.md#hot-memory-drishtihot)); the same service sits under every store (Delta, Iceberg, files,
+PostgreSQL, Aerospike) and under the modules' own files, and a reader never says which tier answered.
+
+| Tier | What it is | Which dates |
+|---|---|---|
+| **Resident** | the date's file, mapped, every page read once and, where the system allows, locked in RAM | the newest `resident-dates` (5) dates the table **holds**, and pinned dates |
+| **Mapped** | the same file, mapped; the operating system keeps or drops its pages | the next dates up to `window-dates` (15), and pinned dates |
+| **Cold** | no file: the answer is read through the lake | everything older, and every date while hot memory is off |
+
+A date moves between resident and mapped by changing the state of the same file; no bytes move. The window counts the dates a table holds, newest first, so
+weekends and holidays never take a slot. A pin keeps a date (every variant of it) in its tier, outside the roll and the clean-up.
+
+**What is hot.** Each lake table read through the lake source plugin is a target named `lake-<connector>-<kind>`; its file is an Arrow
+IPC file of the date's columns (`arrow-day-1`: the same bytes on every store, vector columns as fixed-size lists in the type the table holds). The Banking module registers
+the targets `var` and `exposure` (its `DRSHVAR1` and exposure files; a reporting currency's or a shard's book is a *variant* of its date). Files are
+under `drishti.hot.dir` (default `<data folder>/hot`) as `<module>/<target>/<date>/[<variant>/]<format>-<digest>.hot`: visible names and an
+explicit root. The server refuses to start when that folder is, holds or lies inside a lake root, the data tmp folder or the id-map folder.
+
+**What reads cold, and says why.** A date is never refused for its size: each column is mapped on its own, and only a column whose buffer is over 1.9 GB
+is read cold while the others stay hot. The reason is in words in the target's last error (Admin and `hot status`) and in the health reasons. A table with deletes,
+an effective table (a row only when an entity changes), a time-travel read (`known_at` or a version) and a memory lake (`mem://`) read cold by design; a memory lake's
+connector status says *memory lake: not managed*, because its tables are already in memory and no file is written for it.
+
+#### The life of a date
+
+1. **Warm-up** (`warmup.at`, 06:00 in the business calendar's zone with up to 60 s of delay per node; when a table's load is ready, `warmup.after-load`; once
+   after a start; and at once if the day's run was missed while the server was down): for each target the newest `window-dates` dates, newest first. Every trigger
+   ends in the same single-flight build per target and date, so the second trigger of a morning does nothing, and a request that arrives while a date builds
+   waits for that build.
+2. **Freshness** (`freshness.interval`, 15 minutes, and on a load-ready event): each entry's day stamps are compared with the store's. Unchanged: the *checked* time moves.
+   Changed: only that date is rebuilt and swapped in one step (a request in flight finishes on the old file), the *refreshed* time and the *as of* stamp move, one audit line names the
+   table and the reason, and one `hot.refreshed` event is published. A store that cannot be asked leaves the entry served and marked *unchecked since*; health is
+   DEGRADED after two missed checks.
+3. **Live boards.** When a hot date is rebuilt because its table changed, the node tells the boards, reports and alerts that read that table: each one re-answers for that
+   date only (a board showing other dates is left alone) and gets the new answer once, under the live-redraw limits. Nothing is configured for this; with hot memory off
+   nothing is sent and the boards follow the table's own load signal as before.
+4. **Clean-up** (at start and every `cleanup.interval`, 1 h; **hot files only, never the lake**): the `building/*.part` files of no running build; a file of a date that has a
+   newer file, once nobody reads it; a file of a date outside the window older than `cleanup.grace` (1 d) and not pinned; and the disk budget
+   (`disk.max-gb`, `disk.min-free-pct`), least recently used first, never a pinned or a read file. Every delete goes through one guarded function that resolves the real path
+   and refuses anything not strictly inside `drishti.hot.dir` (a `..`, a link into a lake, the folder itself), and each is an audit line. A name that fits no known shape is
+   reported, not deleted. Disk full while building: the part file is deleted, one sweep runs, one retry, then the date is served cold and health is DEGRADED; a request never fails for the lack of a hot file.
+5. **Readers.** Every API request runs in a *reader scope*; a hot date read in it is counted as its reader and given back when the request ends (a streamed answer's scope ends with the
+   stream). A replaced or deleted file is unmapped only after its last reader has left, never by a timer, so a long answer is never cut and no page is read after it is unmapped. Admin and `hot status` show per entry the
+   readers and the oldest reader's scope and age. `drishti.hot.strict-scopes` turns a read with no scope from *counted, warned once per call site, health DEGRADED* into *refused*;
+   tests and drill servers set it on.
+
+Hot files are **node-local**: in a cluster each node warms, checks and cleans its own shard's files; none is shared or copied.
+They hold unfiltered data keyed by module, target, date and digest. A role's masks and row limits are applied by the kernel above the file, per request,
+so no user is part of any key; the status is for administrators only because file names reveal targets and dates.
+
+#### Resident mode, `ulimit -l` and the Java flags
+
+`drishti.hot.resident.mode` is `auto` by default: **lock** where the JVM and the operating system allow it, else **touch**; health names the mode in force.
+
+| Mode | What it does | What it needs |
+|---|---|---|
+| `lock` | locks the resident pages in RAM (`mlock` through the foreign-function API, found at run time) so the system cannot drop them | Java 22 or later, and a memory-lock limit that covers `resident.max-mb`; Java 25 prints a restricted-methods warning unless the server starts with `--enable-native-access=ALL-UNNAMED` |
+| `touch` | reads every page at promotion; a keeper re-reads them every `resident.retouch` (60 s) and reports how much is still in RAM (under 90 per cent is DEGRADED) | nothing; works on Java 21 and in containers |
+| `off` | resident behaves as mapped | |
+
+For production with `lock`, raise the process's memory-lock limit to at least `resident.max-mb` plus headroom before the server starts. Check it with `ulimit -l` in the
+service's shell (kilobytes; `unlimited` is fine). Set `LimitMEMLOCK=` in the systemd unit (or a `memlock` line in `/etc/security/limits.conf`); in Docker `--ulimit memlock=-1:-1`
+and, where the runtime requires it, `--cap-add IPC_LOCK`; in ECS the `memlock` entry of the task definition's `ulimits`. When the limit forbids it, `lock` is refused at start in
+words and `auto` falls back to `touch` with the reason in health. The Java heap never holds a copy and never grows with the hot memory;
+`resident.max-mb` caps the resident bytes (above it the oldest unpinned resident date is demoted to mapped and health is DEGRADED with the numbers).
+
+The server needs `--add-opens=java.base/java.nio=ALL-UNNAMED` to map its files for zero-copy reads (the shipped launchers, the Docker image and the units of section 5 carry it). Without it the
+server still runs, every read is cold, and health says so in words. Add it to any JVM options you write by hand.
+
+#### Working with it
+
+| Task | Admin → Caches → Hot memory | Command line | API |
+|---|---|---|---|
+| See what is hot | the memory bar (resident plus mapped against the budget), the tier cards (mode, entries, disk, newest check) and the grid: module, target, date, variant, tier, size, leases, readers, as of, refreshed, checked, pin | `drishti.py hot status [--module M] [--target T] [--date D] [--variant V]` | `GET /api/v1/admin/hot` (`/budgets`, `/health`, `/schedules`) |
+| Warm a date now | **Load…** (target, date, variant) | `drishti.py hot load --target T --date D [--variant V] [--tier mapped\|resident]` | `POST /api/v1/admin/hot/load?target=&date=` |
+| Warm a date later (a month-end, a regulator date) | **Load…** with *Schedule at* (a UTC instant) | `drishti.py hot load --target T --date D --tier resident --at 2026-12-31T22:00:00Z` | the same with `at=` |
+| Keep a date | **Pin** / **Unpin** on its row | `drishti.py hot pin --target T --date D [--tier resident\|mapped]`, `hot unpin` | `POST .../pin`, `.../unpin` |
+| Remove files | **Evict** a row, or **Delete matching** the filter | `drishti.py hot delete --date D [--module M] [--target T] [--variant V]` (a filter or `--all` is required) | `DELETE /api/v1/admin/hot?date=&module=&target=&variant=&all=` |
+| Health, schedules | the health line | `drishti.py hot health`, `hot schedules` | `GET .../health`, `.../schedules` |
+
+Every command is the administrator's and every change is audited with its target, date and variant. A file a request is reading is **marked** and removed when its last reader leaves; the answer
+says *marked*, not *deleted*. The page, the command line and the Python class `drishti_lake.hot.Hot` (`status`, `load`, `pin`, `unpin`, `delete`, `schedules`, `health`; the Python guide of
+Drishti Lake) all call these routes, and a read never names a tier.
+
+**Walk-through: keep the month-end ready.**
+
+1. *Settings.* In `application.local.yaml` (or the environment) set the window and leave the rest at its default:
+
+   ```yaml
+   drishti:
+     hot:
+       window-dates: 20          # DRISHTI_HOT_WINDOW_DATES
+       resident-dates: 5
+       resident:
+         mode: auto              # lock where allowed, else touch
+       warmup:
+         at: "05:30"
+   ```
+
+   Restart; the log names the hot folder and the resident mode in force.
+2. *Pin it.* In Admin → Caches → Hot memory press **Pin** on the month-end row of target `var`, or
+   `python tools/drishti.py hot pin --target var --date 2026-11-30 --tier resident`.
+3. *Check.* `python tools/drishti.py hot status --target var --date 2026-11-30` shows the row with `pinned: true`, `tier: RESIDENT` and the stamp (`asOf`, `refreshedAt`, `checkedAt`).
+4. *Undo.* **Unpin**, or `hot unpin`: the date leaves the resident tier at the next roll and its file at the first clean-up past the grace.
+
+**Health and metrics.** `GET /api/v1/admin/hot/health` and the node's health give UP when every enabled target has its window warm and checked within two intervals;
+DEGRADED with the reasons in words (*resident mode touch (lock refused: memlock limit 64 MB)*, *12 of 15 dates warm*, *disk 47 of 50 GB*,
+*unchecked since 09:15*, *`--add-opens` missing*, *reads with no reader scope*); DOWN only when the hot folder is unusable (reads still go cold). It is part of the lake plugin's health and of
+each module's health for its own targets, and it never stops the start. `/actuator/prometheus` carries the `drishti.hot.*` series per tier and target.
+
+**Troubleshooting.**
+
+| You see | Why | Do |
+|---|---|---|
+| every read is cold, health says `--add-opens` | the JVM was started without the flag | add `--add-opens=java.base/java.nio=ALL-UNNAMED` |
+| resident mode `touch` although `lock` was asked | the memory-lock limit or the Java version forbids it (the reason is in health) | raise the limit (above), or keep `touch` |
+| the server refuses to start naming the hot folder | `drishti.hot.dir` overlaps a lake root, the tmp folder or the id-map folder | point it at a folder of its own on local disk |
+| a date or a column reads cold | a column over 1.9 GB, a table with deletes, an effective table, time travel, a memory lake | the reason is in the target's last error; the last four are by design |
+| health: *unchecked since …* | the store could not be asked | restore the store; the entry is still served |
+| a deleted file is still listed | a request is reading it (*marked*) | it goes when the reader leaves; a reader that never ends is shown with its scope and age |
+
+Benchmarks of the tiers: [BENCHMARK.md](../admin/BENCHMARK.md). The design: [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#13-the-hot-memory-and-the-source-plugin).
+
 ## 8. Deploy, promote and roll back by copying
 
 Everything you build for Drishti (a pack, a Sutra, an about file, a lake) is a **plain file or folder**, so getting it onto a server is a

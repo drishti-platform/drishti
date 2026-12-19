@@ -606,6 +606,20 @@ the site default. The reader uses the AWS SDK's proxy configuration (no no-proxy
 3. Run lake maintenance nightly (retention, compaction, checkpoints).
 4. Measure on your data: `GET /api/v1/search?q=…` reports `elapsedMs`, `scanned` and `partial`; a view reports its `timings`.
 
+## Hot memory, bulk reads and hand-over
+
+The plugin is also the source side of the node's hot memory ([OPERATIONS_GUIDE.md section 7.7](../../docs/guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates);
+design in [DATA_ARCHITECTURE.md section 13](../../docs/architecture/DATA_ARCHITECTURE.md#13-the-hot-memory-and-the-source-plugin)). Nothing is set here: the node hands the plugin its hot memory, and
+every kind it serves becomes a target named `lake-<connector>-<kind>` whose files are built from the Lake read API, so the bytes are the same on every store.
+
+- **`columns` and `vectors`** (the bulk answers behind the Python `Table.columns` / `Table.vectors` and the host's vector reads) are mapped views over the date's hot file when the date is hot, and the ordinary read otherwise; the values are equal, which the parity suite checks on Delta, Iceberg and files.
+- **Always cold, by design:** a date over the mapping limit in one column (that column only), a table with deletes, an effective table, a time-travel read, and a memory lake (its connector status says *memory lake: not managed*).
+- **Freshness** comes from the plugin's one version watcher: the day stamps of a table are the hot memory's inputs digest, so a load of one date rebuilds only that date's file.
+- **Hand-over:** `POST /api/v1/sources/{kind}/handover` gives a worker a mapped file (a host-launched worker on this machine, `drishti.source.handover.mapped`) or a Flight ticket (`drishti.source.handover.flight`); see [INTEGRATION_GUIDE.md](../../docs/guides/INTEGRATION_GUIDE.md#2143-the-forms).
+- **Health** of the plugin includes the hot memory's: DEGRADED with the reason when hot reads cannot map (for example a missing `--add-opens`) or a window is not warm.
+
+The settings are in [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md#hot-memory-drishtihot).
+
 ## See also
 
 - [Several connectors for one kind (a union)](../../docs/guides/DATA_GUIDE.md#83-several-connectors-for-one-kind-a-union), [Connector files](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) and [TLS](../../docs/guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy).

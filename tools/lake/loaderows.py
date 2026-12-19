@@ -14,7 +14,7 @@
 
 """The one writer of loader rows (``{domain, kind, id, date, doc, columns}`` a line) into an Iceberg, PostgreSQL or Aerospike lake table: Drishti Lake's loader, started
 as ``DrishtiLakeCli load`` with ``source.format: loader-rows`` (one table a load, each business date replaced). ``lake build --format
-iceberg``, ``ingest_jsonl --store iceberg`` and ``stores.copy`` (a Delta table moved to Iceberg) all come here: there is no second
+iceberg`` (so ``lake demo --store all=iceberg``) and ``ingest_jsonl --store iceberg`` both come here: there is no second
 writer (the mode is the loader's own: append, replace-date or overwrite-partitions; a store that lacks one refuses it by its capabilities).
 
 The rows are written to one file a date (``<table>.<date>.jsonl``) in the build's working folder, then loaded. The loader takes a vector

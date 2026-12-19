@@ -11,26 +11,16 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""tools/lake/stores.py: --store values, the store each connector file reads, and the switch of trade-<system>.yaml."""
+"""tools/lake/stores.py (the native store values, the Iceberg root) and build_demo_lakes.py --store: the one way, all=<format>."""
 import pathlib
 import sys
 
 import pytest
-import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import stores  # noqa: E402
-R = stores.R                                                         # the Java resolver's answer (tools/resolved.py)
-
-
-def test_store_values_all_first_then_each_system():
-    assert stores.parse(None) == {}
-    assert stores.parse(["calypso=iceberg"]) == {"calypso": "iceberg"}
-    assert stores.parse(["all=iceberg", "endur=delta"]) == {"endur": "delta", "calypso": "iceberg", "murex": "iceberg"}
-    assert stores.parse(["endur=delta", "ALL=Iceberg"]) == {"endur": "delta", "calypso": "iceberg", "murex": "iceberg"}
-    for bad in ("calypso", "calypso=parquet", "summit=iceberg", "=delta"):
-        with pytest.raises(ValueError, match="--store"):
-            stores.parse([bad])
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import build_demo_lakes as BDL  # noqa: E402
 
 
 def test_where_the_iceberg_tables_go(tmp_path, monkeypatch):
@@ -39,37 +29,6 @@ def test_where_the_iceberg_tables_go(tmp_path, monkeypatch):
     assert stores.iceberg_root(tmp_path / "data" / "delta" / "demo") == tmp_path / "data" / "iceberg"     # every lake's own folder
     monkeypatch.setenv("DRISHTI_ICEBERG_ROOT", str(tmp_path / "ice"))
     assert stores.iceberg_root(tmp_path / "data" / "delta") == (tmp_path / "ice").resolve()
-
-
-def test_a_copy_into_iceberg_leaves_a_build_record(tmp_path):
-    """A table copied into Iceberg (--store risk=iceberg) is Drishti's to maintain, as one lake build --format iceberg wrote: its build
-    record under the Iceberg root carries the Delta table's pack and kind (Admin -> Lakes does not show it read only)."""
-    import ownership
-    delta, ice = tmp_path / "delta", tmp_path / "iceberg"
-    (delta / "risk" / "pnl-vector").mkdir(parents=True)
-    ownership.record(delta, {"table": str(delta / "risk" / "pnl-vector"), "pack": "market-risk", "kind": "pnl-vector",
-                             "finishedAt": "2026-10-28T06:00:00Z", "run": "r1"})
-    (ice / "risk" / "pnl-vector").mkdir(parents=True)
-    stores.record_build(delta / "risk" / "pnl-vector", ice, "pnl-vector", "risk", 12)
-    got = ownership.owner(ice, "risk/pnl-vector")
-    assert got and got["pack"] == "market-risk" and got["kind"] == "pnl-vector" and got["run"].startswith("stores-copy-")
-    (ice / "trading" / "trade_calypso").mkdir(parents=True)
-    stores.record_build(delta / "trading" / "trade_calypso", ice, "trade_calypso", "trading", 3)   # no Delta record: the table's name
-    assert ownership.owner(ice, "trading/trade_calypso")["kind"] == "trade_calypso"
-
-
-def test_a_column_null_on_every_row_is_still_copied(tmp_path):
-    """The scenario PVs' POSITION_ID and TRADE_IDS are null on every trade-grain row: the copy still sends them (null), so the Iceberg
-    table has every column the pack declares, as the Delta table does (risk-store reported 'scenario-pv (30 of 32 columns)')."""
-    import datetime as dt
-    import json as js
-    import pyarrow as pa
-    from deltalake import write_deltalake
-    t = tmp_path / "risk" / "scenario-pv"
-    write_deltalake(str(t), pa.table({"id": ["SPV-1"], "doc": ["{}"], "business_date": [dt.date(2026, 9, 30)], "TRADE_ID": ["P1"],
-                                      "POSITION_ID": pa.array([None], pa.string()), "BASE_PV": [1000.0]}))
-    lines = [js.loads(x) for x in stores.rows(t, "scenario-pv", [], "risk")]
-    assert lines[0]["columns"] == {"TRADE_ID": "P1", "POSITION_ID": None, "BASE_PV": 1000.0}
 
 
 # --- test tags (tools/test_tags.py) ---
@@ -88,3 +47,48 @@ def test_native_store_values_system_then_domain_then_all():
     assert stores.native_format({}, "core", "counterparty") == "delta"
     with pytest.raises(ValueError, match="--store endur=parquet"):
         stores.parse_native(["endur=parquet"])
+
+
+def _demo_all(tmp_path, capsys, *argv):
+    lake = tmp_path / "data" / "delta" / "demo"
+    code = BDL.main([*argv, "--dry-run", "--lake", str(lake), "--connectors-dir", str(tmp_path / "connectors")])
+    return code, capsys.readouterr().out
+
+
+def test_demo_all_states_the_lake_format_once(tmp_path, capsys, monkeypatch):
+    """--store all=iceberg goes to lake demo as the one format (the build writes every table and connector file in it); no copy step, no
+    per-system switch: the closing line names the store and its folder."""
+    monkeypatch.delenv("LAKE_FORMAT", raising=False)
+    code, out = _demo_all(tmp_path, capsys, "--store", "all=iceberg")
+    assert code == 0 and "--store all=iceberg" in out and "stores.py" not in out
+    assert "Store: iceberg" in out and str(tmp_path / "data" / "iceberg" / "trading") in out
+    code, out = _demo_all(tmp_path, capsys)
+    command = next(x for x in out.splitlines() if x.startswith("  $ "))
+    assert "--store" not in command and "Store: delta" in out
+    monkeypatch.setenv("LAKE_FORMAT", "iceberg")                      # no --store: the lake's own format variable decides
+    out = _demo_all(tmp_path, capsys)[1]
+    assert "Store: iceberg" in out and "--store all=iceberg" in out
+
+
+def test_demo_all_loads_your_files_in_the_lake_format(tmp_path, capsys, monkeypatch):
+    """Your files go straight into the lake's format by lake build (--format iceberg into the Iceberg root); a Delta lake takes none."""
+    monkeypatch.delenv("LAKE_FORMAT", raising=False)
+    monkeypatch.setattr(BDL, "system_pack", lambda system: tmp_path / "pack" / system)       # where a source module's pack is: not what is tested
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "trade_calypso.2026-10-16.jsonl").write_text("{}\n", encoding="utf-8")
+    base = ("--source-dir", str(src), "--system", "calypso", "--files-only")
+    out = _demo_all(tmp_path, capsys, *base, "--store", "all=iceberg")[1]
+    assert "--format iceberg" in out and "--lake-root " + str(tmp_path / "data" / "iceberg") in out and "into " + str(tmp_path / "data" / "iceberg" / "trading" / "trade_calypso") in out
+    out = _demo_all(tmp_path, capsys, *base)[1]
+    assert "--format iceberg" not in out and "--lake-root " + str(tmp_path / "data" / "delta" / "demo") in out
+
+
+@pytest.mark.parametrize("bad", ["calypso=iceberg", "risk=iceberg", "endur=delta", "all=parquet", "calypso", "=delta"])
+def test_demo_all_refuses_every_store_but_all(tmp_path, capsys, bad):
+    """The per-system and per-domain forms of the older way are gone: the format is the lake's, stated once."""
+    with pytest.raises(SystemExit) as e:
+        _demo_all(tmp_path, capsys, "--store", bad)
+    assert e.value.code == 2
+    err = capsys.readouterr().err
+    assert "--store" in err and ("all=<delta|iceberg>" in err or "give <system|domain|all>=<format>" in err)

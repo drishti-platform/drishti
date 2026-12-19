@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **One way to write a store: `stores.copy`, `move_domain` and the `build_demo_lakes` plan/connector switch are retired (i12).** The native build (`lake demo` / `lake demo-all --store all=iceberg`, `lake.format` stated once) was proven equal to the Delta-then-copy way (68 tables, 2,664 table-dates, 6,608,889 rows, checksums equal), so the Delta-to-Iceberg copy (`tools/lake/stores.py` copy/rows/record_build/switch/CLI), `StorePlan` and `move_domain` of `tools/build_demo_lakes.py`, the per-system and per-domain `--store` forms (`calypso=iceberg`, `risk=iceberg`: refused, only `all=<delta|iceberg>`), `tools/lake/stores_equality.py` and the `--second copy` arm of `stack_parity.py` are removed; `lake demo-all` passes the one format to `lake demo` and loads your files in it; no shim. `tools/lake/test_stores.py` is rewritten to check the same through the native path.
+
 - **Python load tools follow the load-mode words (i12).** `replace-date` is the word in `.ready` files (`feedroute`) and `ingest_jsonl --mode` (the old words `replace` and `overwrite-dates` still read, refused from i14); `test_vectors` reads the loader summary's `commit.dates`. Three `tools/lake` tests that failed on the memory base pass again.
 
 - **Health, Disk: the hot folder has its row (i12 ruling A2).** `$.disk.folders` gains `hot`: the node's hot folder, the bytes of its files, and the cap that governs it (`drishti.hot.disk.max-gb`, in bytes; 0 when the setting is 0). It frees nothing itself (the hot clean-up alone frees). `var/hot` and `ccr/hot` stay as the modules' shares, same path, no cap of their own.

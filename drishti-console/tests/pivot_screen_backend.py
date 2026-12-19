@@ -36,12 +36,15 @@ class PivotBackend(ChartBackend):
         if path == "/kinds":
             return {"kinds": [{"kind": "pivot", "measures": ["cell"]}]}
         self.asked.append(("explain", dict(body or {}, **params)))
-        return {"kind": "pivot", "measure": "cell", "subject": "trade", "title": "count() of trade", "text": "30", "unit": "", "asOf": "2026-10-30",
+        out = {"kind": "pivot", "measure": "cell", "subject": "trade", "title": "count() of trade", "text": "30", "unit": "", "asOf": "2026-10-30",
                 "origin": "computed by the pivot engine in the server for you, from the rows you may see",
                 "why": {"available": False, "note": "Rates minus FX is 30 by DESK, member by member."},
                 "checks": [{"ok": True, "text": "the steps add up to the difference"}],
                 "workbook": {"links": [{"label": "Why it moved: every state and step as an Excel formula (.xlsx)", "href": "/m/example/api/risk/explain.xlsx?scope=BANK",
                                         "note": "checked against the engine to the cent"}]}}
+        if not getattr(self, "workbook", True):                      # a number with no workbook (the Workbook tab is hidden unless a snapshot is kept)
+            out["workbook"] = {"links": []}
+        return out
 
     async def pivot(self, method, path, ident, body=None, raw=False, **params):
         if path == "/sources":

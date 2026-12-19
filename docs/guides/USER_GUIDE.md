@@ -1134,6 +1134,8 @@ arranged by it:
 The phone downloads only what it shows, so a heavy page opens quickly over a mobile network. A live page keeps ticking: a compact panel
 stays compact as its values change, and a panel under *More* starts ticking once you open it.
 
+A grid drawn without its toolbar on a phone gets an **Export to Excel** row under *More on this page*: it runs the same export as the Export menu of the desktop toolbar.
+
 - **Show everything** gives you the whole page, as on a desktop, until you close the browser; **Phone view** at the top of the page
   returns to the phone page.
 - **Why these panels** lists each panel with its tier and what set it (the kind of panel, the screen, the site, the edition), so "why is

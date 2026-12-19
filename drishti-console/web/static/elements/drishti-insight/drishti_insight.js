@@ -461,8 +461,8 @@
         });
         tabs.addEventListener("keydown", function (ev) {
           if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
-          var i = TABS.map(function (t) { return t[0]; }).indexOf(S.tab);
-          i = (i + (ev.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
+          var i = TABS.map(function (t) { return t[0]; }).indexOf(S.tab), step = ev.key === "ArrowRight" ? 1 : TABS.length - 1;
+          do { i = (i + step) % TABS.length; } while (tabs.querySelector('[data-dx-tab="' + TABS[i][0] + '"]').hidden);
           show(TABS[i][0]);
           tabs.querySelector('[data-dx-tab="' + TABS[i][0] + '"]').focus();
         });
@@ -485,9 +485,12 @@
         drawer.classList.add("dx-open");
         drawer.querySelector("[data-dx-page]").href = drishtiUrl(pageUrl(withDates(req), tab || "formula"));
         document.body.dataset.explainOpen = "1";
+        wbHide();
         show(tab || "formula");
+        syncWorkbookTab();
         drawer.focus();
       }
+      function wbHide() { var wb = drawer.querySelector('[data-dx-tab="workbook"]'); if (wb) wb.hidden = true; }     // hidden until the answer says it has content
       function close() {
         if (!drawer || drawer.hidden) return;
         drawer.hidden = true;
@@ -527,6 +530,15 @@
           body.appendChild(h("p", "dx-err", e.message || String(e)));
           drawer.dataset.state = "failed";
         });
+      }
+      function hasWorkbook(a) {
+        var w = (a && a.workbook) || {}, s = window.Drishti && window.Drishti.snapshots;
+        return !!((w.links || []).length || w.underConstruction || (s && s.items && s.items.length));
+      }
+      function syncWorkbookTab() {
+        var req = S.req, wb = drawer.querySelector('[data-dx-tab="workbook"]');
+        if (!wb) return;
+        ask(S.req, "workbook").then(function (a) { if (req === S.req) wb.hidden = !hasWorkbook(a); }).catch(function () { /* the tab stays as it is */ });
       }
       function heading(a) {
         drawer.querySelector("[data-dx-crumb]").textContent = "Explain · " + a.subject + (a.asOf ? " · " + a.asOf : "");
@@ -693,7 +705,7 @@
           if (first === "why" && whyPageFits(a)) return whyPage(root, req, a);
           var grid = root.querySelector("[data-dx-grid]");
           grid.textContent = "";
-          var jobs = TABS.map(function (t) {
+          var jobs = TABS.filter(function (t) { return t[0] !== "workbook" || hasWorkbook(a); }).map(function (t) {
             var card = h("section", "dx-card");
             card.dataset.dxPart = t[0];
             card.id = "dx-" + t[0];

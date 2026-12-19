@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **Static gate green for the memory lane (i12).** The plugin lists name the one `lake` plugin (README, CONFIGURATION, DEVELOPER_GUIDE) and `delta` and `iceberg` have type READMEs as plugin names; API_REFERENCE lists the hot, hand-over, Studio libraries and theme sample routes; CLI_REFERENCE documents `hot` and `stack_parity.py`; the `.ready` examples say `replace-date`; the hot tab draws its memory bar with `progress` elements and no generic class; the DEPLOYMENT_AND_QA_GUIDE PDF, the docs corpus and CONFIGURATION are regenerated.
+
 - **Python load tools follow the load-mode words (i12).** `replace-date` is the word in `.ready` files (`feedroute`) and `ingest_jsonl --mode` (the old words `replace` and `overwrite-dates` still read, refused from i14); `test_vectors` reads the loader summary's `commit.dates`. Three `tools/lake` tests that failed on the memory base pass again.
 
 - **Health, Disk: the hot folder has its row (i12 ruling A2).** `$.disk.folders` gains `hot`: the node's hot folder, the bytes of its files, and the cap that governs it (`drishti.hot.disk.max-gb`, in bytes; 0 when the setting is 0). It frees nothing itself (the hot clean-up alone frees). `var/hot` and `ccr/hot` stay as the modules' shares, same path, no cap of their own.

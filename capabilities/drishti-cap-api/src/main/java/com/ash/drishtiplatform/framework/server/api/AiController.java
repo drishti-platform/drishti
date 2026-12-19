@@ -187,9 +187,17 @@ public class AiController {
         if (msgs.isEmpty()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "send messages or a prompt");
         }
-        Duration t = Duration.ofSeconds(Math.min(120, Math.max(1, b.timeoutSeconds() == null ? 30 : b.timeoutSeconds())));
-        ChatRequest req = new ChatRequest(b.model(), b.system(), msgs, List.of(), b.temperature(), b.maxTokens(), Boolean.TRUE.equals(b.jsonMode()), t);
+        ChatRequest req = request(b, msgs);
         return run(() -> gateway.chat(ctx(p, "api:" + (b.feature() == null || b.feature().isBlank() ? "other" : b.feature())), req));
+    }
+
+    /**
+     * The AI layer's request of a chat body: no answer schema and no seed (the HTTP body names neither, so a call means what it meant before the AI
+     * layer had them); the timeout is the body's, 1 to 120 seconds, 30 when unset.
+     */
+    static ChatRequest request(ChatBody b, List<ChatMessage> msgs) {
+        Duration t = Duration.ofSeconds(Math.min(120, Math.max(1, b.timeoutSeconds() == null ? 30 : b.timeoutSeconds())));
+        return new ChatRequest(b.model(), b.system(), msgs, List.of(), b.temperature(), b.maxTokens(), Boolean.TRUE.equals(b.jsonMode()), null, null, t);
     }
 
     @PostMapping("/ai/mcp/{server}/tools/{tool}")

@@ -16,6 +16,7 @@
 reading what a chart really drew (ECharts instances, not pixels), clicking a mark by its coordinates, and the policy-violation listener."""
 import re
 
+import lane_profile  # tools/: the lane's one configuration (conftest puts it on the path)
 import rupaka_report_stack  # the console the stack started (rupaka_report_stack.CONSOLE_URL: the lane's, or an own stack's)
 from rupaka_report_stack import PASSWORD
 
@@ -43,6 +44,10 @@ MARK = """([vis, category]) => {
 
 
 def sign_in(browser, user, next_path="/bi/catalogue", **ctx):
+    """Signs ``user`` in. On the lane's shared server it is this worker's copy of the cast member (lane_profile.cast_user): workers sharing one user cancel each
+    other's runs of a report page (DRS-9083)."""
+    if rupaka_report_stack.SHARED_LANE:
+        user = lane_profile.cast_user(user)
     context = browser.new_context(**{"viewport": {"width": 1600, "height": 900}, **ctx})
     context.add_init_script(VIOLATIONS)
     page = context.new_page()
@@ -74,14 +79,52 @@ def type_code(page, selector, text):
     assert code_text(page, selector) == text
 
 
-def pick_in_dropdown_slicer(page, vis, value):
-    """Picks one value in a dropdown slicer as a person does: the slicer is drishti-inputs' MultiSelect over its checkboxes (they stay,
-    hidden, as the slicer's state), so its box opens the list and the value's option is clicked."""
-    box = page.locator(f'[data-visual="{vis}"] .di-ms-control')
-    box.click()
+def control(page, cid):
+    """A slicer of the report page as the page's controls row draws it (A9b): Elements' control ``[data-ctl=<id>]`` (the id is the report's Sutra control id;
+    the slicers of one sync group share one)."""
+    return page.locator(f'[data-controls] [data-ctl="{cid}"]')
+
+
+def control_options(page, cid):
+    """The values a multi-select control of the row offers: its list opened (Elements' drishti-inputs MultiSelect), read and closed again."""
+    control(page, cid).locator("input").first.click()
+    page.wait_for_selector(".di-ms-pop .di-option", timeout=15000)
+    got = page.eval_on_selector_all(".di-ms-pop .di-option .di-option-label", "els => els.map(e => e.textContent.trim())")
+    page.keyboard.press("Escape")
+    return got
+
+
+def control_values(page, cid):
+    """What a control of the row shows now: a multi-select's chips, a range's two fields (from..to), a dropdown's chosen value."""
+    return page.evaluate("""(cid) => { const c = document.querySelector('[data-controls] [data-ctl="' + cid + '"]'); if (!c) { return null; }
+        const chips = [...c.querySelectorAll('.di-chip-label')].map(x => x.textContent.trim());
+        if (c.getAttribute('data-kind') === 'multi-select') { return chips; }
+        const ins = [...c.querySelectorAll('input')].filter(i => i.type !== 'hidden');
+        if (c.getAttribute('data-kind').endsWith('-range')) { return ins.map(i => i.value).join('..'); }
+        const sel = c.querySelector('drishti-select'); if (sel) { return sel.value == null ? '' : String(sel.value); }
+        const b = c.querySelector('button, select, [role=combobox]'); return b ? (b.value || b.textContent || '').trim() : c.textContent.trim(); }""", cid)
+
+
+def row_settled(page, timeout=30000):
+    """The controls row has its answer (no ask of the page route is out), then every visual has answered."""
+    page.wait_for_function("() => { const r = document.querySelector('[data-controls]'); return !!r && !r.hasAttribute('data-row-busy'); }", timeout=timeout)
+    settled(page, timeout)
+
+
+def pick_in_control(page, cid, value, chip=None):
+    """Picks one more value in a multi-select control of the row as a person does: its box opens the list and the value's option is clicked. The pick goes
+    to the page route (Elements' bind); the slicer's chip then says the server's choice (``chip``: the text the chip must hold, default the value)."""
+    control(page, cid).locator("input").first.click()
     page.locator(".di-ms-pop .di-option").filter(has=page.locator(".di-option-label", has_text=re.compile("^" + re.escape(value) + "$"))).click()
     page.keyboard.press("Escape")
-    assert page.locator(f'[data-visual="{vis}"] [data-slicer-value="{value}"]').is_checked()
+    assert value in control_values(page, cid)
+    page.wait_for_function("(t) => [...document.querySelectorAll('[data-chip=slicer]')].some(c => c.textContent.includes(t))", arg=chip or value, timeout=30000)
+
+
+def choose_in_control(page, cid, label):
+    """Chooses one entry of a dropdown control of the row (a relative-date slicer's windows) by its label."""
+    control(page, cid).locator("button, [role=combobox], select").first.click()
+    page.locator("[role=option]").filter(has_text=re.compile("^\\W*" + re.escape(label) + "$")).first.click()
 
 
 def open_report(page, report_id, path=""):

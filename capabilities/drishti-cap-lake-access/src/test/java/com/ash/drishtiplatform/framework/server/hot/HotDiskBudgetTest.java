@@ -48,6 +48,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -57,6 +58,7 @@ import org.junit.jupiter.api.io.TempDir;
  * free-space floor evicts below the cap, every deletion is one audit line, a delete outside the hot folder is refused, and the defaults
  * (50 GB; {@code 0} is no byte cap but the floor still works; {@code 0} on an old key is not set).
  */
+@Tag("kernel")
 class HotDiskBudgetTest {
 
     static final int KB100 = 100 * 1024;

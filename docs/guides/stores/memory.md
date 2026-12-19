@@ -16,7 +16,7 @@
 # The in-memory store
 
 Operator guide to a lake held in the server's memory: ordinary Delta tables whose files live off the Java heap under a hard cap, for
-feeds that may never be written to a disk. The landing page with the other stores is [STORAGE.md](../STORAGE.md); where each store can
+feeds that may never be written to a disk. The landing page with the other stores is [the stores landing page](README.md); where each store can
 live is [locations](locations.md).
 
 ## Contents
@@ -157,7 +157,7 @@ The store's own keys (`max-mb`, `chunk-kb`, `contract`, `owner`, `idle-trim-minu
 | `tables[].columns` | | fields promoted beside the document |
 | `tables[].every`, `.cron`, `.signal`, `.warm-up` | , , true, | when it runs |
 | `tables[].pin`, `.keep-versions`, `.codec` | false, 2, zstd | never evicted; versions kept; `zstd`, `lz4`, `snappy` |
-| `tables[].retention` | none | the rows' age limit and cap, applied by the compaction (the one upkeep): `{ttl: 8h, on: UPDATED_AT, max-rows: 100000}`; the rule, and the same option for Delta, Iceberg and files, is [STORAGE.md, Row retention](../STORAGE.md#row-retention). Admin → Lakes shows each table's retention and the rows it dropped. A table that also has a durable copy keeps that copy's own retention (none by default): the TTL trims the memory only |
+| `tables[].retention` | none | the rows' age limit and cap, applied by the compaction (the one upkeep): `{ttl: 8h, on: UPDATED_AT, max-rows: 100000}`; the rule, and the same option for Delta, Iceberg and files, is [the stores landing page, Row retention](README.md#row-retention). Admin → Lakes shows each table's retention and the rows it dropped. A table that also has a durable copy keeps that copy's own retention (none by default): the TTL trims the memory only |
 | `history-keep`, `job-threads` | 50, 2 | runs kept per table; jobs at once |
 | `compaction.*` | enabled, 30 s idle, 512 MB headroom, 8 MB small files, 0.2 dead rows, 20 appends, 60 s | section 6 |
 
@@ -194,7 +194,7 @@ scheduled report. Only a download by you may leave the server."*
 Data enters a memory store only through its replenish jobs; there is no inbox, `.ready` file or `lake build` for a `mem://` lake. A page,
 a search, a BI dataset and Export data read it exactly as they read a lake on disk. There is no undo (a `replace` run is the whole table;
 the next run replaces it) and no delete of single dates. Row retention is the one block every store shares
-([STORAGE.md, Row retention](../STORAGE.md#row-retention)); in memory the compaction applies it.
+([the stores landing page, Row retention](README.md#row-retention)); in memory the compaction applies it.
 
 ### 5.1 Replenish jobs: sources, modes, when they run
 
@@ -304,7 +304,7 @@ memory changes nothing in them.
 
 ## 12. Related guides and the parity-kit cases
 
-- [STORAGE.md](../STORAGE.md): the stores side by side, the stack-level switch, row retention.
+- [the stores landing page](README.md): the stores side by side, the stack-level switch, row retention.
 - [Tutorial 18: news held in memory](../../tutorials/18-news-held-in-memory.md), a worked example.
 - [DATA_ARCHITECTURE.md section 9](../../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk): how it is built.
 - [OPERATIONS_GUIDE.md, memory stores](../OPERATIONS_GUIDE.md#76-the-in-memory-lake-memory-only-feeds): memory stores in the operator's view; [ADMIN_GUIDE.md section 21](../ADMIN_GUIDE.md#21-compute-engines-on-or-off): the engine switch.

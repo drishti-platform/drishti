@@ -20,7 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import settings_layers as sl  # noqa: E402
+import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk.settings import _layers as sdk_layers
 
 RULE = ROOT / "kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/runtime/ModuleIds.java"
 SAMPLES_OK = ["a", "a1", "1a", "energy_markets", "x" * 64, "data_feeds", "a_b_c1"]
@@ -41,7 +42,7 @@ def test_settings_layers_matches_the_kernel_rule():
     java = re.compile(java_pattern())
     for s in SAMPLES_OK + SAMPLES_BAD:
         ref = bool(java.fullmatch(s)) and bool(re.search("[a-z]", s))
-        assert bool(sl._ID.match(s)) == ref, s
+        assert bool(sdk_layers._ID.match(s)) == ref, s
 
 
 def test_the_rename_map_new_ids_pass_and_old_ids_fail():

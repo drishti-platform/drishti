@@ -257,9 +257,10 @@ class ModuleDoorsInventoryTest {
             var cfg = Class.forName("com.ash.drishtiplatform.framework.server.genui.GenUiConfiguration").getDeclaredConstructor();
             cfg.setAccessible(true);
             var m = Class.forName("com.ash.drishtiplatform.framework.server.genui.GenUiConfiguration").getDeclaredMethod("genUiVisibility", AccessRegistry.class,
-                    PackAccess.class, Entitlements.class, ObjectProvider.class);
+                    PackAccess.class, Entitlements.class, ObjectProvider.class, com.ash.drishtiplatform.framework.rachana.LibraryProperties.class);
             m.setAccessible(true);
-            return (GenUiVisibility) m.invoke(cfg.newInstance(), registry, packs, entitlements, mock(ObjectProvider.class));
+            return (GenUiVisibility) m.invoke(cfg.newInstance(), registry, packs, entitlements, mock(ObjectProvider.class),
+                    com.ash.drishtiplatform.framework.rachana.LibraryProperties.defaults());
         }
     }
 

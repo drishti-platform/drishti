@@ -37,12 +37,14 @@ import javacmd  # noqa: E402
 import lakeconfig  # noqa: E402
 import nodecmd  # noqa: E402
 import procs  # noqa: E402
-import settingsfile  # noqa: E402
+import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk import _launcher as launch_rules
+import fwsettings
 
 RETIRED = {"DRISHTI_BACKEND_URL": "DRISHTI_SERVER", "DRISHTI_BACKEND_URLS": "DRISHTI_SERVERS", "DRISHTI_SERVER_URL": "DRISHTI_SERVER",
            "DRISHTI_NODE_URL": "DRISHTI_SERVER", "DRISHTI_SIGNAL_URL": "DRISHTI_SERVER"}
 #: the only tracked files that may spell a retired name: the list itself, its tests, the settings catalogue and the documents that say it is retired
-ALLOWED = {"drishti-console/core/settings_ini.py", "drishti-console/tests/test_production_profile.py", "tools/test_no_default_target.py",
+ALLOWED = {"drishti-console/tests/test_production_profile.py", "tools/test_no_default_target.py",
            "tools/settings_schemas.yaml", "CHANGELOG.md", "docs/admin/PRODUCTION_STANDARD.md", "docs/admin/CONFIGURATION.md",
            "capabilities/drishti-cap-entitlements/src/main/java/com/ash/drishtiplatform/framework/server/profile/ProductionProfile.java",
            "kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/ProductionProfileStartTest.java"}
@@ -96,7 +98,7 @@ def test_r1_the_acceptance_run_has_no_default_server_under_production():
 
 
 def test_r1_no_tool_names_a_server_on_its_own():
-    assert settingsfile.named_server(None, {}) is None            # the one rule of every command that talks to a server: never an implicit one
+    assert fwsettings.named_server(None, {}) is None            # the one rule of every command that talks to a server: never an implicit one
 
 
 @pytest.mark.parametrize("old,new", sorted(RETIRED.items()))
@@ -108,7 +110,7 @@ def test_r2_a_retired_name_refuses_drishti_py_and_names_its_replacement(monkeypa
 
 
 def test_r2_the_retired_names_are_one_list():
-    assert settingsfile.RETIRED_ENV == RETIRED
+    assert launch_rules.RETIRED_ENV == RETIRED
 
 
 def test_r2_no_tracked_file_reads_a_retired_name():

@@ -125,4 +125,66 @@ class PythonPartTest {
         DmodManifest bad = DmodManifest.read(new java.io.ByteArrayInputStream(yaml.replace("version: \"3.11\"", "version: 3").getBytes(StandardCharsets.UTF_8)), "test");
         assertThatThrownBy(bad::python).isInstanceOf(ModuleRefusedException.class).hasMessageContaining("python.version");
     }
+
+    private static DmodManifest manifest(String python) {
+        String yaml = """
+                format: 1
+                id: pyeng_py
+                version: 1.0.0
+                title: T
+                about: A
+                domain: d
+                publisher: {name: P, id: p}
+                licence: {feature: pyeng}
+                kernel: ">=0.1 <1.0"
+                rachana: ">=1.0"
+                contracts: ">=1.0"
+                plugin-api: ">=2.0"
+                elements: ">=2.4 <3"
+                python:
+                """ + python;
+        return DmodManifest.read(new java.io.ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)), "test");
+    }
+
+    @Test
+    void aSectionWithoutEnginesIsTheWayOfANewModule() {
+        PythonPart p = manifest("  version: \"3.11\"\n  host-requires: {numpy: \">=2.0\"}\n").python().orElseThrow();
+        assertThat(p.engines()).isEmpty();
+        assertThat(p.oldForm()).isFalse();
+        assertThat(p.pool()).isEmpty();
+        assertThat(p.path()).containsExactly("python");
+        assertThat(p.hostRequires()).containsEntry("numpy", ">=2.0");
+        assertThat(p.problems(dir)).anySatisfy(x -> assertThat(x).contains("python.path names python"));      // the folders are still checked
+        engine();
+        assertThat(p.problems(dir)).isEmpty();
+        assertThatThrownBy(() -> manifest("  version: 3\n").python()).isInstanceOf(ModuleRefusedException.class).hasMessageContaining("python.version");
+    }
+
+    @Test
+    void theOldFormIsStillReadAndKnowsItIsOld() {
+        PythonPart p = manifest("  version: \"3.11\"\n  engines: [calc.engine:Square]\n  pool: {workers: {min: 0, max: 2}, threads: 2}\n").python().orElseThrow();
+        assertThat(p.oldForm()).isTrue();
+        assertThat(p.engines()).containsExactly("calc.engine:Square");
+        assertThat(p.threads()).isEqualTo(2);
+        assertThat(PythonPart.oldFormNote("pyeng_py")).contains("pyeng_py", "removed in i14", "engine JAR");
+    }
+
+    @Test
+    void aPoolWithoutEnginesIsRefusedNamingTheEngineSettingsFile() {
+        assertThatThrownBy(() -> manifest("  version: \"3.11\"\n  pool: {workers: {min: 0, max: 1}}\n").python()).isInstanceOf(ModuleRefusedException.class)
+                .hasMessageContainingAll("python.pool", "python.engines", "engines/<id>.yaml", "engine JAR", "pyeng_py 1.0.0");
+        assertThatThrownBy(() -> manifest("  version: \"3.11\"\n  pool: {threads: 2}\n").python()).isInstanceOf(ModuleRefusedException.class)
+                .hasMessageContaining("remove `python.pool`");
+        assertThat(manifest("  version: \"3.11\"\n  pool: {}\n").python().orElseThrow().engines()).isEmpty();
+    }
+
+    @Test
+    void anEngineNamedInPythonEnginesAndShippedInAJarIsRefusedInWords() {
+        PythonPart both = manifest("  version: \"3.11\"\n  engines: [calc.engine:Square]\n").python().orElseThrow();
+        assertThat(both.bothWays("pyeng_py 1.0.0", List.of("module.yaml", "engines/pyeng_py.jar", "engines/a.yaml"))).contains("pyeng_py 1.0.0", "python.engines",
+                "engines/pyeng_py.jar", "one way or the other", "remove `python.engines`");
+        assertThat(both.bothWays("m", List.of("module.yaml", "engines/a.yaml", "engines/p/target/x.jar", "java/x.jar"))).isNull();        // no engine JAR at the top of engines/
+        PythonPart jarOnly = manifest("  version: \"3.11\"\n").python().orElseThrow();
+        assertThat(jarOnly.bothWays("m", List.of("engines/pyeng_py.jar"))).isNull();
+    }
 }

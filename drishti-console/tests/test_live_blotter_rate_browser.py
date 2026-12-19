@@ -48,3 +48,10 @@ def test_a_thousand_trade_versions_in_two_seconds_write_the_blotter_at_most_four
     assert writes <= 4 * seconds + 2, f"{writes} grid writes in {seconds:.1f} s (sent in {sent:.1f} s): the redraw rule allows 4 a second"
     assert pg.evaluate("() => %s.upserts" % ADAPTER) >= 1
     assert not pg.errors, pg.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

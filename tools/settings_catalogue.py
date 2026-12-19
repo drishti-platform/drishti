@@ -721,14 +721,14 @@ def problems_hot() -> list[str]:
 
 def hot_lines() -> list[str]:
     env = lambda k: "`DRISHTI_HOT_" + re.sub(r"[^A-Za-z0-9]+", "_", k).upper().strip("_") + "`" if "<" not in k else ""
-    out = ["| Key | Type | Default | Env var | Meaning | Restart or live | Tier |", "|---|---|---|---|---|---|---|"]
+    head = ["| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]       # the one row shape of the page (COLUMNS)
+    out = list(head)
     for k, t, _lit, shown, meaning, change in HOT_KEYS:
         d = shown if shown.startswith("`") else _code(shown) if " " not in shown else _text(shown)
-        out.append(f"| `drishti.hot.{k}` | {t} | {d} | {env(k)} | {_text(meaning)} | {change} | admin |")
+        out.append(f"| `drishti.hot.{k}` | {t} | {d} | {env(k)} | server (each node its own) | {_text(meaning)} | {change} |  | admin |")
     out += ["", "The hand-over settings of the one lake source plugin (the data a Python or Flight worker is given, "
-            "[INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md)):", "",
-            "| Key | Type | Default | Meaning | Tier |", "|---|---|---|---|---|"]
-    out += [f"| `{k}` | {t} | {_code(d) if d else "empty"} | {_text(m)} | admin |" for k, t, d, m in HOT_SOURCE_KEYS]
+            "[INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md)):", ""] + head
+    out += [f"| `{k}` | {t} | {_code(d) if d else "empty"} |  | server (a Java system property, -D) | {_text(m)} | restart |  | admin |" for k, t, d, m in HOT_SOURCE_KEYS]
     return out
 
 

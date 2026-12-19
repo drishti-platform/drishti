@@ -30,7 +30,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import rupaka_report_stack  # noqa: E402
-from rupaka_report_helpers import card_number, card_value, chart, clean, click_mark, open_report, settled, sign_in, figure, table_rows  # noqa: E402
+from rupaka_report_helpers import card_number, card_value, chart, clean, click_mark, control, control_options, control_values, open_report, pick_in_control, row_settled, settled, sign_in, figure, table_rows  # noqa: E402
 from rupaka_report_stack import trade  # noqa: E402
 from select_helpers import has_option
 
@@ -94,7 +94,8 @@ def test_the_overview_opens_and_every_figure_adds_up(stack, browser):
     table = page.locator('[data-visual="rows"] table.dv-tbl tbody tr')                              # the table, drawn by the Sutra painter
     expect(table).to_have_count(3)
     assert [r[0] for r in table_rows(page, "rows")] == sorted(want)
-    expect(page.locator('[data-visual="currency"] [data-slicer-value]')).to_have_count(3)
+    assert control_options(page, OVERVIEW_CCY) == sorted({t["currency"] for t in rows})              # the slicer is a control of the page's controls row (A9b)
+    expect(page.locator('[data-visual="currency"]')).to_have_count(0)                                # and no frame of the grid
     foot = page.locator('[data-visual="by-desk"] .bi-vis-foot').inner_text()
     assert re.search(r"3 rows · [\d.]+ ms|3 rows · from the cache", foot) and "columns" in foot          # the query time and the layer are under every visual
     clean(page)
@@ -157,22 +158,154 @@ def test_drill_down_follows_the_hierarchy_and_up_comes_back(stack, browser):
     clean(page)
 
 
+#: the control id of the overview's currency slicer (the report's Sutra control: <page>_<slicer>)
+OVERVIEW_CCY = "overview_currency"
+
+
 def test_a_slicer_filters_the_page_and_reset_clears_it(stack, browser):
     page = sign_in(browser, "rita")
     open_report(page, REPORT)
-    settled(page)
-    page.check('[data-visual="currency"] [data-slicer-value="USD"]')
-    settled(page)
+    row_settled(page)
+    pick_in_control(page, OVERVIEW_CCY, "USD")
+    row_settled(page)
     assert card_value(page, "trades") == 20
     usd = [t for t in day_trades() if t["currency"] == "USD"]
     assert card_value(page, "notional") == sum(t["notional"] for t in usd)
     assert set(chart(page, "by-desk")["categories"]) == {t["desk"] for t in usd}
     expect(page.locator('[data-chip="slicer"]')).to_contain_text("USD")
-    expect(page.locator('[data-visual="currency"] [data-slicer-value]')).to_have_count(3)                # a slicer lists every value, not only the chosen
+    assert control_values(page, OVERVIEW_CCY) == ["USD"]
+    assert len(control_options(page, OVERVIEW_CCY)) == 3                                                # a slicer lists every value, not only the chosen
     page.click("[data-reset]")
-    settled(page)
+    row_settled(page)
     assert card_value(page, "trades") == 60
+    assert control_values(page, OVERVIEW_CCY) == []                                                     # Reset: the row shows the server's (empty) choice
+    expect(page.locator('[data-chip="slicer"]')).to_have_count(0)
     clean(page)
+
+
+# ---- the controls row (A9b): a pick -> Elements' bind -> the page route -> the server's slicers -> every question ---------------------------------------------
+
+CONTROLS_ROW = """\
+report: controls-row
+model: test-trades-basic@1
+bookmarks:
+  - { name: USD only, page: main, slicers: { cur-main: [USD] } }
+pages:
+  - id: main
+    title: Main
+    visuals:
+      - { id: cur-main, type: slicer, title: Currency, at: { x: 0, y: 0, w: 12, h: 2 }, wells: { field: [trade.CURRENCY] }, format: { syncGroup: ccy } }
+      - { id: trades, type: card, title: Trades, at: { x: 0, y: 2, w: 4, h: 2 }, wells: { values: [Trades] } }
+      - { id: by-desk, type: bar, title: By desk, at: { x: 4, y: 2, w: 8, h: 4 }, wells: { axis: [trade.DESK], values: [Trades] } }
+  - id: second
+    title: Second
+    visuals:
+      - { id: cur-second, type: slicer, title: Currency, at: { x: 0, y: 0, w: 4, h: 2 }, wells: { field: [trade.CURRENCY] }, format: { syncGroup: ccy } }
+      - { id: trades-2, type: card, title: Trades, at: { x: 4, y: 0, w: 4, h: 2 }, wells: { values: [Trades] } }
+  - id: detail
+    title: Desk detail
+    drillthrough: { fields: [trade.DESK] }
+    visuals:
+      - { id: trades-3, type: card, title: Trades, at: { x: 0, y: 0, w: 4, h: 2 }, wells: { values: [Trades] } }
+"""
+#: the one control of the sync group ccy (the first slicer's control id, on both pages)
+CCY = "main_cur_main"
+_ROW = {}
+
+
+def controls_report(page):
+    """The controls-row report, made once per run in wes's workspace (shared reading: rita reads the same item as its author here)."""
+    if "id" not in _ROW:
+        page.goto(rupaka_report_stack.CONSOLE_URL + "/bi/designer")
+        made = page.evaluate("""async (body) => { const r = await fetch('/bi/api/workspaces/me/items', {method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({kind: 'report', title: 'Controls row', description: '', body})}); return await r.json(); }""", CONTROLS_ROW)
+        _ROW["id"] = made["id"]
+    return _ROW["id"]
+
+
+def test_the_slicers_are_one_controls_row_a_sync_group_holds_across_pages_and_a_drill_through_keeps_them(stack, browser):
+    page = sign_in(browser, "wes")
+    rid = controls_report(page)
+    open_report(page, rid)
+    row_settled(page)
+    rows = day_trades()
+    asked = []
+    page.on("request", lambda r: asked.append((r.url, r.post_data)) if r.method == "POST" and "/pages/" in r.url else None)
+    expect(page.locator(".bi-vis-slicer, [data-visual='cur-main']")).to_have_count(0)                      # no slicer frame on the grid
+    assert page.evaluate("getComputedStyle(document.querySelector('[data-visual=\"trades\"]')).gridRowStart") == "1"     # the slicer's rows are dropped
+    pick_in_control(page, CCY, "USD")
+    row_settled(page)
+    assert page.evaluate("(c) => document.querySelector('[data-controls] [data-ctl=\"' + c + '\"]').contains(document.activeElement)", CCY)     # the row was reconciled in place: focus kept
+    usd = [t for t in rows if t["currency"] == "USD"]
+    assert card_value(page, "trades") == len(usd)
+    body = json.loads([b for u, b in asked if u.endswith("/pages/main/view")][-1])
+    assert body["panels"] == [] and body["controls"] == {CCY: "USD"}                                  # the pick went to the page route: the controls row only
+    # a sync group is one control: the second page shows the choice and is asked under it
+    page.click('[data-pages] [data-page="second"]')
+    row_settled(page)
+    assert control_values(page, CCY) == ["USD"]
+    assert card_value(page, "trades-2") == len(usd)
+    page.click('[data-pages] [data-page="main"]')
+    row_settled(page)
+    # a slicer then a drill-through: the carried desk and the slicer's choice both hold on the target page
+    click_mark(page, "by-desk", "DESK-FX")
+    page.click('[data-visual="by-desk"] [data-act="drill-through"][data-page="detail"]')
+    page.wait_for_url("**/detail?carry=*")
+    row_settled(page)
+    expect(page.locator('[data-chip="carry"]')).to_contain_text("DESK-FX")
+    expect(page.locator('[data-chip="slicer"]')).to_contain_text("USD")
+    assert card_value(page, "trades-3") == len([t for t in usd if t["desk"] == "DESK-FX"])
+    clean(page)
+
+
+def test_a_bookmark_and_reset_go_through_the_page_route_and_the_row_shows_the_servers_values(stack, browser):
+    page = sign_in(browser, "wes")
+    rid = controls_report(page)
+    open_report(page, rid)
+    row_settled(page)
+    rows = day_trades()
+    assert card_value(page, "trades") == len(rows)
+    pick_in_control(page, CCY, "EUR")
+    row_settled(page)
+    page.click("[data-bookmarks]")
+    page.click('[role=menuitemradio][data-bookmark="USD only"]')
+    row_settled(page)
+    assert control_values(page, CCY) == ["USD"]                                                       # the bookmark's choice, as the server answered it (not EUR + USD)
+    assert card_value(page, "trades") == len([t for t in rows if t["currency"] == "USD"])
+    expect(page.locator('[data-chip="slicer"]')).to_have_text(re.compile(r"Currency: USD$"))
+    page.click("[data-reset]")
+    row_settled(page)
+    assert control_values(page, CCY) == []
+    assert card_value(page, "trades") == len(rows)
+    clean(page)
+
+
+def test_a_slicer_and_a_cross_filter_hold_together_and_the_alert_and_export_carry_the_servers_slicers(stack, browser):
+    page = sign_in(browser, "wes")
+    rid = controls_report(page)
+    open_report(page, rid)
+    row_settled(page)
+    rows = day_trades()
+    pick_in_control(page, CCY, "GBP")
+    row_settled(page)
+    gbp = [t for t in rows if t["currency"] == "GBP"]
+    desk = sorted({t["desk"] for t in gbp})[0]
+    assert set(chart(page, "by-desk")["categories"]) == {t["desk"] for t in gbp}                     # the bar is asked under the slicer
+    click_mark(page, "by-desk", desk)
+    row_settled(page)
+    assert card_value(page, "trades") == len([t for t in gbp if t["desk"] == desk])                    # the slicer and the selection both narrow the card
+    expect(page.locator('[data-chip="selection"]')).to_contain_text(desk)
+    assert control_values(page, CCY) == ["GBP"]
+    st = page.evaluate("window.Drishti.bi.reportView.state()")                                       # what export and subscribe send: the server's slicers (the sync group set both)
+    assert st["slicers"] == {"cur-main": ["GBP"], "cur-second": ["GBP"]}, st
+    with page.expect_navigation(url=re.compile(r"/alerts/new\?")):
+        page.click('[data-visual="trades"] [data-act="alert-me"]')
+    from urllib.parse import parse_qs, urlparse
+    carried = json.loads(parse_qs(urlparse(page.url).query)["state"][0])
+    assert carried["slicers"] == {"cur-main": ["GBP"], "cur-second": ["GBP"]} and carried["selections"][0]["values"] == [desk], carried
+    page.go_back()
+    clean(page)
+
 
 
 def test_show_the_rows_and_show_as_a_table(stack, browser):
@@ -552,13 +685,13 @@ def test_every_visual_type_draws_with_data(stack, browser):
     expect(matrix.locator("tbody tr", has_text="BOOK-FX")).to_have_count(0)
     matrix.locator('button.dv-twisty[aria-label="Open DESK-FX"]').click()
     expect(matrix.locator("tbody tr", has_text="BOOK-FX")).to_have_count(1)
-    assert page.locator('[data-visual="s-list"] [data-slicer-value]').count() == 3
-    page.click('[data-visual="s-drop"] .di-ms-control')                              # drishti-inputs' multi-select over the slicer's values
-    assert page.locator('[data-visual="s-drop"] [data-slicer-value]').count() == 3 and page.locator(".di-ms-pop .di-option").count() == 3
-    page.keyboard.press("Escape")
-    page.fill('[data-visual="s-range"] [data-range="from"]', "3000000")
-    page.press('[data-visual="s-range"] [data-range="from"]', "Enter")
-    settled(page)
+    assert control_options(page, "all_s_list") == sorted({t["currency"] for t in rows})             # the slicers are controls of the page's row (A9b)
+    assert control_options(page, "all_s_drop") == desks                                             # a dropdown slicer is the same multi-select
+    assert page.locator('[data-visual^="s-"]').count() == 0
+    control(page, "all_s_range").locator('[data-end="from"]').fill("3000000")
+    control(page, "all_s_range").locator('[data-end="from"]').press("Tab")
+    page.wait_for_function("() => [...document.querySelectorAll('[data-chip=slicer]')].some(c => c.textContent.includes('3000000'))", timeout=30000)
+    row_settled(page)
     assert card_value(page, "card") == sum(t["mtm"] for t in rows if t["notional"] >= 3000000)      # a range slicer filters like any other
     assert page.locator('[data-visual="text"] .dv-md :is(h1, h2, h3, h4, h5, h6)').inner_text() == "A text visual"       # a text of size heading is a heading of the Sutra markdown
     assert page.locator('[data-visual="image"] img').get_attribute("alt") == "The Drishti eye"

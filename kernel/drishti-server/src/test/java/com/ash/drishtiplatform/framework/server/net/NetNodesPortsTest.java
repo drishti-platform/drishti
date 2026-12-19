@@ -21,9 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.ServerSocket;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The ports of {@link NetNodes} are reserved (bound and held) until their node starts, so a server started beside the cluster tests cannot take one (i11 run 3: PortInUseException x8). */
+@Tag("kernel")
 class NetNodesPortsTest {
 
     @Test

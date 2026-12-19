@@ -985,9 +985,10 @@ moved:
   - {from: 'docs/plans/TEST_SERVERS_REPLAN.md', to: 'docs/architecture/TEST_HARNESS.md', how: merge, note: 'what is built is TEST_HARNESS 3.32 and 3.36'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works-as-built', to: 'docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works', how: redirect, note: 'section renamed'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#198-as-built-the-backend-phase-1-of-the-split', to: 'docs/architecture/KERNEL_AND_MODULES.md#198-the-backend', how: redirect, note: 'section renamed'}
-  - {from: 'docs/guides/DATA_LAKE_GUIDE.md#27-row-retention-the-same-option-in-memory-delta-iceberg-and-files', to: 'docs/guides/STORAGE.md#row-retention', how: redirect, note: 'one option for every store'}
+  - {from: 'docs/guides/DATA_LAKE_GUIDE.md#27-row-retention-the-same-option-in-memory-delta-iceberg-and-files', to: 'docs/guides/stores/README.md#row-retention', how: redirect, note: 'one option for every store'}
   - {from: 'docs/guides/DATA_LAKE_GUIDE.md#28-a-postgresql-lake', to: 'docs/guides/stores/postgresql.md', how: redirect, note: 'one guide per store (i12 S-d)'}
   - {from: 'docs/guides/DATA_LAKE_GUIDE.md#29-an-aerospike-lake', to: 'docs/guides/stores/aerospike.md', how: redirect, note: 'one guide per store (i12 S-d)'}
   - {from: 'docs/guides/DATA_LAKE_GUIDE.md#13-the-in-memory-lake', to: 'docs/guides/stores/memory.md', how: redirect, note: 'one guide per store (i12 S-d); 13.1-13.11 are its sections 1-11'}
   - {from: 'docs/guides/DATA_LAKE_GUIDE.md#14-delta-protocol-compliance', to: 'docs/guides/stores/delta.md#9-features-and-limits', how: redirect, note: 'one guide per store (i12 S-d)'}
   - {from: 'docs/guides/DATA_LAKE_GUIDE.md#15-iceberg-spec-compliance', to: 'docs/guides/stores/iceberg.md#9-features-and-limits', how: redirect, note: 'one guide per store (i12 S-d)'}
+  - {from: 'docs/guides/STORAGE.md', to: 'docs/guides/stores/README.md', how: redirect, note: 'the stores landing page is the stores folder guide (i12 S-d, docs gate)'}

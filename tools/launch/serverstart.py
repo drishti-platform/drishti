@@ -34,7 +34,9 @@ import javacmd  # noqa: E402 - tools/ is on the path through procs
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lake"))
 import lakeconfig  # noqa: E402 - the one name of the demo lake's root variable
 
-import settingsfile  # noqa: E402 - tools/ is on the path through procs
+import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk import settings as drishti_settings
+from drishti_sdk import _launcher as launch_rules
 
 #: the development secrets (D6: kept as they are, here once): drishti.py start --demo and the generated launchers take them from here
 DEV = devsecrets.DEV                     # the development secrets: tools/launch/devsecrets.py, the one place they are spelled
@@ -199,8 +201,8 @@ def profiled(a) -> tuple:
     settings, keys = javacmd.settings()
     if getattr(a, "demo", False):
         home = javacmd.launch_roots(getattr(a, "home", None), None, None, keys)["home"][0]
-        settings = settingsfile.with_profiles(settings, home, ["demo"])
-        keys = settingsfile.read_all(settings)
+        settings = drishti_settings.with_profiles(settings, home, ["demo"])
+        keys = drishti_settings.read_all(settings)
     return settings or "", keys
 
 
@@ -243,7 +245,7 @@ def start(a, env: dict | None = None) -> int:
     require_set_up(data, roots["data"][1])           # start makes no data root: only setup does (another clone's folder is never made)
     server_data = Path(a.node_data).resolve() if a.node_data else data
     if a.node_data and not server_data.is_dir():
-        if not settingsfile.inside(server_data, data):
+        if not launch_rules.inside(server_data, data):
             raise LaunchError(procs.fail("the node's data folder", f"{server_data} does not exist", f"make it, or give one under {data}"), 2)
         server_data.mkdir(parents=True, exist_ok=True)   # a node's own folder under the data folder (its run/, logs/ follow)
     if a.demo:
@@ -334,7 +336,7 @@ def start(a, env: dict | None = None) -> int:
     if dev:
         warn(devsecrets.warning(dev))
 
-    # the one way a Drishti tool starts a JVM (tools/javacmd.py): the flags above win; it adds compact object headers on Java 25+
+    # the one way a Drishti tool starts a JVM (tools/javacmd.py): the flags above win; it adds compact object headers and native access
     cmd = javacmd.java_cmd(java, [*flags, "-jar", str(jar), *args], cwd=workdir, env=env)
     # the launcher's stop key: the server answers POST /launcher/stop with it (procs.stop_pid_file), the same stop on every OS
     fields = dict(port=port, url=url, health=health, data=server_data, distribution=env.get("DRISHTI_DISTRIBUTION") or "all",

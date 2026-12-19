@@ -29,10 +29,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The arrow-day-1 reader maps each column buffer on its own (a file of any size), and reads a column over the cap cold with the reason named (i12 H7-2). */
+@Tag("kernel")
 class ArrowDayBuilderMapTest {
     private static final long CAP = 8192;                        // a test's small value for the 1.9 GB one mapping
 

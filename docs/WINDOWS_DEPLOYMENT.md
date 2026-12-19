@@ -141,9 +141,11 @@ dir C:\drishti-platform\drishti\sdk
 ```powershell
 cd C:\drishti-platform\drishti
 py -3.13 tools\lake\lakewheel.py
+py -3.13 tools\sdkwheel.py
 ```
 
-*You should see* `pinned: Lake v…` and `wheel: …drishti_lake-….whl (ok)`.
+*You should see* `pinned: Lake v…` and `wheel: …drishti_lake-….whl (ok)`, then `pinned: Drishti API …` and
+`wheel: …drishti_client-….whl (ok)`. Both are pure-Python wheels (zip files of Python source): nothing to run, no `.exe`.
 
 ## 6. Install the Python libraries (you run these two commands, once)
 

@@ -194,6 +194,34 @@ class ModulePackTest {
     }
 
     @Test
+    void anEngineJarIsPlacedInEnginesByTheNameModuleYamlGivesAndOnlyTheTopOfEnginesIsPacked() throws IOException {
+        Path m = module("engines:\n  jars:\n  - price.jar\n");
+        Files.createDirectories(m.resolve("engines/proj/src/main"));
+        Files.writeString(m.resolve("engines/proj/pom.xml"), "<project/>");
+        Files.writeString(m.resolve("engines/proj/src/main/E.java"), "class E {}");
+        Files.writeString(m.resolve("engines/price-profile.yaml"), "drishti: {engines: {}}\n");
+        Files.writeString(m.resolve("engines/notes.txt"), "not an engine file");
+        Path built = Files.writeString(tmp.resolve("price-1.0.0.jar"), "PK-not-really");
+        List<String> names = names(ModulePack.pack(m, List.of(built), tmp.resolve("o"), null).dmod());
+        assertThat(names).contains("engines/price.jar", "engines/price-profile.yaml");
+        assertThat(names).noneMatch(n -> n.startsWith("engines/proj") || n.equals("engines/notes.txt"));
+        Path here = module(tmp.resolve("here"), "here", "1.0.0", "engines:\n  jars:\n  - price.jar\n");
+        Files.createDirectories(here.resolve("engines"));
+        Files.writeString(here.resolve("engines/price.jar"), "copied by the build");
+        assertThat(names(pack(here))).contains("engines/price.jar");                  // a run from source: the jar already in engines/ is packed as it is
+    }
+
+    @Test
+    void anEngineJarNotNamedOrNotThereIsRefused() throws IOException {
+        Path m = module("engines:\n  jars:\n  - price.jar\n");
+        Path own = Files.writeString(tmp.resolve("own.jar"), "1");
+        Path other = Files.writeString(tmp.resolve("other.jar"), "2");
+        assertThatThrownBy(() -> ModulePack.pack(m, List.of(own, other), tmp.resolve("o"), null)).isInstanceOf(ModulePack.PackException.class)
+                .hasMessageContaining("engines.jars");
+        assertThatThrownBy(() -> pack(m)).isInstanceOf(ModulePack.PackException.class).hasMessageContaining("engines/price.jar").hasMessageContaining("neither in the folder nor given");
+    }
+
+    @Test
     void theAllowanceIsStampedWithTheKernelBuildAndRefusedWithoutOne() throws IOException {
         Path m = module("kernel-internals: java/kernel-internals.txt\n");
         Files.createDirectories(m.resolve("java"));

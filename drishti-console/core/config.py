@@ -28,7 +28,9 @@ from typing import Any
 
 import yaml
 
-from core import settings_ini
+from drishti_sdk import settings as drishti_settings
+from drishti_sdk import _launcher as launch_rules
+from core import setup_hint
 
 _PLACEHOLDER = re.compile(r"\$\{([A-Za-z0-9_]+)(?::([^}]*))?\}")
 _ENV_PREFIX = "DRISHTI_CONSOLE__"
@@ -166,13 +168,13 @@ def _merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
 
 
 def _read_settings_file(named: str) -> dict[str, str]:
-    """The console's entries of the optional settings files (core/settings_ini.py, the server's format). The same files serve the server,
+    """The console's entries of the optional settings files (drishti_sdk.settings, the server's format). The same files serve the server,
     so the console takes only the keys under ``console.`` and drops that prefix (``[console.server]`` ``port=17480`` is the console's
     ``server.port``); every other key is the server's and is ignored here."""
     try:
-        entries = settings_ini.read_all(named)
-    except settings_ini.SettingsError as e:
-        raise SystemExit(settings_ini.fail(e)) from None
+        entries = drishti_settings.read_all(named)
+    except drishti_settings.SettingsError as e:
+        raise SystemExit(setup_hint.fail(e)) from None
     return {k[len("console."):]: v for k, v in entries.items() if k.startswith("console.")}
 
 
@@ -180,7 +182,7 @@ def _read_settings_file(named: str) -> dict[str, str]:
 #: the console and the server started on the same files agree (the data folder, the install, the distribution)
 SHARED = {"drishti.home": "DRISHTI_HOME", "drishti.data.dir": "DRISHTI_DATA_DIR", "drishti.distribution": "DRISHTI_DISTRIBUTION",
           "drishti.site.dir": "DRISHTI_SITE_DIR"}
-#: the launch roots among them: the settings file BEATS the environment (the Java order, LaunchRoots; the tools' settingsfile.apply_roots),
+#: the launch roots among them: the settings file BEATS the environment (the Java order, LaunchRoots; the tools' fwsettings.apply_roots),
 #: so a stale DRISHTI_HOME / DRISHTI_DATA_DIR of an old setx never sends the console to another folder; the old value is warned about
 ROOT_KEYS = ("drishti.home", "drishti.data.dir")
 
@@ -199,16 +201,16 @@ def _shared(named: str) -> dict[str, Any]:
     """The server's keys the console reads too (``SHARED``, into the environment where unset) and the server's address the files give
     (``console.backend.url``, else a profile's ``server.port``), as the console's ``backend.url`` where DRISHTI_SERVER is unset."""
     try:
-        entries = settings_ini.read_all(named)
-    except settings_ini.SettingsError as e:
-        raise SystemExit(settings_ini.fail(e)) from None
+        entries = drishti_settings.read_all(named)
+    except drishti_settings.SettingsError as e:
+        raise SystemExit(setup_hint.fail(e)) from None
     home =(str(entries.get("drishti.home") or "").strip() or (os.environ.get("DRISHTI_HOME") or "").strip()
             or str(Path(__file__).resolve().parents[2]))
     for key, var in SHARED.items():
         value = str(entries.get(key) or "").strip()
         if not value:
             continue
-        value = settings_ini.home_value(value, home)
+        value = drishti_settings.home_value(value, home)
         old = (os.environ.get(var) or "").strip()
         if key in ROOT_KEYS and old and old != value:
             print(f"WARNING: {var}={old} is ignored: your settings file wins ({key}={value}); you may delete the variable",
@@ -216,7 +218,7 @@ def _shared(named: str) -> dict[str, Any]:
             os.environ[var] = value
         elif not old:
             os.environ[var] = value
-    url = settings_ini.server_url(entries)
+    url = drishti_settings.server_url(entries)
     out: dict[str, Any] = {"backend": {"url": url}} if url and not (os.environ.get("DRISHTI_SERVER") or "").strip() else {}
     profile = str(entries.get("drishti.profile") or "").strip()      # the one profile name of the server and the console (production.py)
     if profile and not (os.environ.get("DRISHTI_PROFILE") or "").strip():
@@ -264,12 +266,12 @@ def load_settings(config_dir: Path, argv: list[str] | None = None) -> Settings:
     if not Path(config_dir).is_dir():   # a file named instead of its folder read no file at all, and every setting fell to its default
         raise ValueError(f"load_settings takes the console's config folder, not {config_dir}")
     try:
-        argv, settings_path = settings_ini.pop_option(list(argv or []))
+        argv, settings_path = launch_rules.pop_option(list(argv or []))
         # --profile demo|samples|qa: the install's committed settings file (config/profiles/<name>.ini), after --settings
-        argv, profiles = settings_ini.pop_profile(argv)
-        settings_path = settings_ini.with_profiles(settings_path, Path(config_dir).resolve().parents[1], profiles)
-    except settings_ini.SettingsError as e:
-        raise SystemExit(settings_ini.fail(e)) from None
+        argv, profiles = launch_rules.pop_profile(argv)
+        settings_path = drishti_settings.with_profiles(settings_path, Path(config_dir).resolve().parents[1], profiles)
+    except drishti_settings.SettingsError as e:
+        raise SystemExit(setup_hint.fail(e)) from None
     shared =_shared(settings_path) if settings_path else {}
     files: list[dict[str, Any]] = []
     for path in (config_dir / "application.yaml", local_file(config_dir)):

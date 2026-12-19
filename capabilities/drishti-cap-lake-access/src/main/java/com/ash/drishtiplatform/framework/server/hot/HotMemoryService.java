@@ -324,7 +324,8 @@ public class HotMemoryService implements HotMemory {
     private HotStamp refreshTo(Target t, LocalDate date, String variant, HotBuilder b, HotInputs in, String digest, Path dest) throws IOException {
         HotSpec spec = t.spec;
         Instant now = clock.instant();
-        if (!Files.exists(dest)) {
+        boolean reused = Files.exists(dest);                 // a file of this digest from an earlier run (or an earlier build): not trusted until it opens
+        if (!reused) {
             try {
                 buildTo(b, in, dest);
             } catch (IOException e) {
@@ -362,7 +363,20 @@ public class HotMemoryService implements HotMemory {
             view = b.open(dest, tracking);
         } catch (IOException | RuntimeException e) {
             maps.forEach(m -> m.release().run());                   // a builder that fails to open leaves no mapping behind
-            throw e;
+            maps.clear();
+            if (!reused) {
+                throw e;
+            }
+            // a reused file that does not open is torn (a crash or a bad disk left it under its final name): never served, deleted and built again once
+            audit.accept("hot " + spec.target() + " " + date + ": " + dest.getFileName() + " does not open (" + e.getMessage() + "): deleted and built again");
+            deleteQuietly(dest);
+            buildTo(b, in, dest);
+            try {
+                view = b.open(dest, tracking);
+            } catch (IOException | RuntimeException again) {
+                maps.forEach(m -> m.release().run());
+                throw again;
+            }
         }
         HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
         HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, variant, dest, digest, Files.size(dest), view, maps, stamp, in.dayStamps());

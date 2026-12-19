@@ -24,9 +24,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The one alias table (Fable ruling 4): disjoint from the retired set, one row each, and the mapping rules. */
+@Tag("kernel")
 class HotKeyAliasesTest {
 
     private static HotConfig read(Map<String, String> settings, List<String> log) {

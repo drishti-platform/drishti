@@ -25,9 +25,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** An entry never releases its mappings under a reader still inside its view: the release runs when the view reports the last reader gone. */
+@Tag("kernel")
 class HotEntryUnmapTest {
 
     /** A view that defers its unmap while a reader is inside, as the module matrices do. */

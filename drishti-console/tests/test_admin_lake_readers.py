@@ -41,3 +41,10 @@ def readers():
 def test_a_postgres_format_and_a_plugin_lake_connector_appear_under_read_by():
     names = sorted(r["name"] for r in readers())
     assert names == ["delta-store", "lake-store", "pg-store"], names        # a kafka connector is no reader of the table
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -18,9 +18,11 @@ package com.ash.drishtiplatform.framework.engine.source;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The older connector names are the one lake plugin over one store (i12 S2). */
+@Tag("kernel")
 class PluginAliasesTest {
 
     @Test

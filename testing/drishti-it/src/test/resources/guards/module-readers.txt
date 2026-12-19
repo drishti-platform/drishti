@@ -65,5 +65,4 @@ kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/adm
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/home/HomeCatalogue.java : PackPaths.scan x1 = per-call: the Home files supplier scans at each read
 lake/drishti-lake-host/src/main/java/com/ash/drishtiplatform/framework/lakehost/DrishtiLakeCatalog.java : ModuleHomes.snapshot x1 = per-call: a child process gets the snapshot of the moment it starts
 lake/drishti-lake-host/src/main/java/com/ash/drishtiplatform/framework/lakehost/DrishtiLakeCatalog.java : property x2 = per-call: the system properties only when the process holds no snapshot (a child of a child)
-tools/settings_layers.py : property x2 = boot-only: names the keys an application file may not set; reads no value
 tools/settings_sources.py : property x1 = boot-only: shows a ${drishti.module.dir.<id>} placeholder as <module:id> in the settings view; reads no value

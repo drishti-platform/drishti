@@ -32,6 +32,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
 WORKDIR /opt/drishti
 COPY kernel/drishti-server/target/drishti-server-*-exec.jar lib/
 COPY tools/ tools/
+# the tools import the Drishti API's Python SDK from the pinned wheel (tools/sdkwheel.py: lib/api-wheel.pin, lib/wheels; nothing installed)
+COPY lib/wheels/ lib/wheels/
+COPY lib/*.pin lib/
 COPY modules/*.dmod modules/first-party.yaml modules/
 COPY deploy/aws/ deploy/aws/
 COPY deploy/docker/ecs/loader-entrypoint.sh /opt/drishti/bin/entrypoint.sh

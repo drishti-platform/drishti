@@ -59,6 +59,35 @@ def test_the_scanners_see_what_they_are_for(tmp_path):
     assert cb._glob_match("tools/launch/a/b.py", "tools/launch/**") and not cb._glob_match("tools/launcher.py", "tools/launch/**")
 
 
+def test_rule_5_reads_the_path_a_call_really_names(tmp_path, monkeypatch):
+    """An entity path hole is ``{kind}/{id}`` (two segments), a two-word choice gives both paths, any other hole is one ``{}``."""
+    src = tmp_path / "core" / "b.py"
+    src.parent.mkdir()
+    src.write_text("async def v(self, kind, id_, ident, resume, action):\n"
+                   "    where, q = entity_path(kind, id_)\n"
+                   "    await self._get(f'/views/{where}/explain', ident)\n"
+                   "    await self._send('POST', f'/alerts/rules/{name}/{\"resume\" if resume else \"pause\"}', ident)\n"
+                   "    await self._send('POST', f'/alerts/{action}', ident)\n"
+                   "async def w(self, where):\n"
+                   "    await self._get(f'/other/{where}')\n", encoding="utf-8")
+    monkeypatch.setattr(cb, "console_sources", lambda: [src])
+    assert cb.server_paths() == {"/views/{}/{}/explain", "/alerts/rules/{}/resume", "/alerts/rules/{}/pause", "/alerts/{}", "/other/{}"}
+
+
+def test_rule_5_reads_every_path_of_a_reference_row(tmp_path, monkeypatch):
+    """A row of several methods, a cell of several paths (a full path, or one segment in place of the first path's last)."""
+    (tmp_path / "docs" / "guides").mkdir(parents=True)
+    (tmp_path / "docs" / "guides" / "API_REFERENCE.md").write_text(
+        "| `GET` | `/a/{id}?x=` | one |\n"
+        "| `GET` · `PUT` | `/b/{name}` | two methods |\n"
+        "| `GET` / `PUT` | `/c` | two methods |\n"
+        "| `POST` | `/d/{id}/approve` · `/reject` | a segment in place of the last |\n"
+        "| `POST` | `/e/{n}/pause` · `/e/{n}/resume` | full paths |\n"
+        "`GET /f` in words is not a row\n", encoding="utf-8")
+    monkeypatch.setattr(cb, "ROOT", tmp_path)
+    assert cb.published_paths() == {"/a/{}", "/b/{}", "/c", "/d/{}/approve", "/d/{}/reject", "/e/{}/pause", "/e/{}/resume"}
+
+
 def test_every_permanent_exception_has_a_reason_and_matches_a_file():
     for pattern, why in cb.PERMANENT:
         assert why.strip(), pattern

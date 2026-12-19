@@ -566,8 +566,8 @@ class DemoLake:
         if self.a.no_signal or not self.written:
             return "not told (--no-signal)" if self.a.no_signal else ""
         import javacmd
-        import settingsfile
-        named = settingsfile.named_server(self.a.server, javacmd.settings()[1])
+        import fwsettings
+        named = fwsettings.named_server(self.a.server, javacmd.settings()[1])
         if not named:                                         # no implicit server: a token is never sent to whatever listens on localhost
             stamp = self.bi_store() / REBUILT_STAMP
             self.write_stamp(stamp)

@@ -33,11 +33,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 #: the libraries without which the console cannot start (import name: distribution); the full list is checked by drishti.py setup
-NEEDS = {"fastapi": "fastapi", "uvicorn": "uvicorn", "httpx": "httpx", "yaml": "pyyaml", "jinja2": "jinja2", "drishti_lake": "drishti-lake"}
+NEEDS = {"fastapi": "fastapi", "uvicorn": "uvicorn", "httpx": "httpx", "yaml": "pyyaml", "jinja2": "jinja2", "drishti_lake": "drishti-lake",
+         "drishti_sdk": "drishti-client"}
 def setup_line() -> str:
-    """The setup command, pasteable on this system (core/settings_ini.py setup_line, the one console copy of procs.command()'s rule)."""
-    from core import settings_ini
-    return settings_ini.setup_line()
+    """The setup command, pasteable on this system (core/setup_hint.py setup_line, the one console copy of procs.command()'s rule)."""
+    from core import setup_hint
+    return setup_hint.setup_line()
 
 
 def missing_libraries(find=importlib.util.find_spec) -> list[str]:
@@ -115,14 +116,15 @@ def log_config() -> dict:
 
 def foreign_settings(argv: list[str]) -> str | None:
     """The --settings file when it names another drishti.home (an old settings file of an earlier copy, passed by a launcher's fixed
-    path): None when it is this checkout's (core.settings_ini.names_home, the tools' rule too)."""
-    from core import settings_ini
+    path): None when it is this checkout's (drishti_sdk._launcher.names_home, the tools' rule too)."""
+    from drishti_sdk import settings as drishti_settings
+    from drishti_sdk import _launcher as launch_rules
     named = next((argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--settings"), None) \
         or next((a.split("=", 1)[1] for a in argv if a.startswith("--settings=")), None)
     if not named:
         return None
-    entries = settings_ini.read_all(named)
-    return None if settings_ini.names_home(entries, HERE.parent) else named
+    entries = drishti_settings.read_all(named)
+    return None if launch_rules.names_home(entries, HERE.parent) else named
 
 
 def drop_settings(argv: list[str]) -> list[str]:
@@ -157,8 +159,9 @@ def bare_defaults(argv: list[str], env: dict, home: Path | None = None) -> tuple
         return argv, []
     ini = (home or Path.home()) / "drishti-envs" / "dev.ini"
     said = []
-    from core import settings_ini
-    if ini.is_file() and not settings_ini.names_home(settings_ini.read_all(str(ini)), HERE.parent):
+    from drishti_sdk import settings as drishti_settings
+    from drishti_sdk import _launcher as launch_rules
+    if ini.is_file() and not launch_rules.names_home(drishti_settings.read_all(str(ini)), HERE.parent):
         said.append(f"[WARN] {ini} belongs to another checkout: not used (Fix: {setup_line()})")
         argv = ["--profile", "demo"]
     elif ini.is_file():
@@ -177,15 +180,16 @@ def bare_defaults(argv: list[str], env: dict, home: Path | None = None) -> tuple
 
 def trust_roots(argv: list[str], environ, scratch: str | None = None) -> list[str]:
     """The tools' trust rule for a console run directly (an IDE's launcher; FIRST_RUN_ROBUSTNESS.md R5): every DRISHTI_* folder variable
-    (settings_ini.ROOT_VARS) naming a folder outside this checkout is removed from ``environ``, unless it is the folder the accepted
+    (launch_rules.ROOT_VARS) naming a folder outside this checkout is removed from ``environ``, unless it is the folder the accepted
     settings file of ``argv`` names, or under ``scratch`` (the system temp folder: a test's run). ``drishti.py start`` (it sets
     DRISHTI_STOP_KEY) has applied the rule already and passes its own resolved roots: left alone. The [WARN] lines to print."""
-    from core import settings_ini
+    from drishti_sdk import settings as drishti_settings
+    from drishti_sdk import _launcher as launch_rules
     if (environ.get("DRISHTI_STOP_KEY") or "").strip():
         return []
-    named = settings_ini.pop_option(list(argv))[1]
-    entries = settings_ini.read_all(named) if named else {}
-    return settings_ini.drop_foreign_vars(environ, HERE.parent, entries, scratch)
+    named = launch_rules.pop_option(list(argv))[1]
+    entries = drishti_settings.read_all(named) if named else {}
+    return launch_rules.drop_foreign_vars(environ, HERE.parent, entries, scratch)
 
 
 def api_refusal(settings) -> str | None:
@@ -206,7 +210,8 @@ def api_refusal(settings) -> str | None:
 
 def main() -> None:
     import tempfile
-    from core import settings_ini
+    from drishti_sdk import settings as drishti_settings
+    from core import setup_hint
     try:
         argv, said = bare_defaults(sys.argv[1:], os.environ)
         for line in said:
@@ -218,8 +223,8 @@ def main() -> None:
             sys.argv[1:] = drop_settings(sys.argv[1:])
         for line in trust_roots(sys.argv[1:], os.environ, tempfile.gettempdir()):
             print(line, file=sys.stderr)
-    except settings_ini.SettingsError as e:            # e.g. the launcher's ~/drishti-envs/dev.ini before setup: one line, no traceback
-        raise SystemExit(settings_ini.fail(e)) from None
+    except drishti_settings.SettingsError as e:            # e.g. the launcher's ~/drishti-envs/dev.ini before setup: one line, no traceback
+        raise SystemExit(setup_hint.fail(e)) from None
     settings = load_settings(HERE / "config", sys.argv[1:])
     from core import production
     production.enforce(settings)                  # the production profile refuses an unsafe start, one line per setting (core/production.py)

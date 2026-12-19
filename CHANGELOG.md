@@ -17,6 +17,43 @@
 
 ## Unreleased (i12)
 
+- **One settings reader: the Drishti API's Python SDK (Fable ruling 1, step 4).** The flat copies are gone: `tools/settingsfile.py`,
+  `tools/settings_layers.py`, `drishti-console/core/settings_ini.py` and `drishti-console/core/product_version.py`. The tools import
+  `drishti_sdk.settings` (the file format, profiles, layers), `drishti_sdk._launcher` (`--settings`/`--profile`, the retired names, the
+  trust rule of the launch roots) and `drishti_sdk.version` from the pinned wheel; `tools/drishti.py` and `tools/conftest.py` import
+  `tools/sdkwheel.py` first. What only the framework needs moved, not into the SDK: the tools' launch roots, folder lists, profile names,
+  named server and dated folders to `tools/fwsettings.py`; the console's setup line to `drishti-console/core/setup_hint.py`;
+  `tools/version.py` stays the release tool (`--tag`, `--check`) with its own `tag_of`. The console imports the installed `drishti_sdk`
+  (`drishti-client` in `run_drishti_web.py`'s `NEEDS`): install the wheel once, offline, from `lib/wheels`. The SDK's pin and wheel are
+  always the checkout's own (`tools/sdkwheel.py` no longer follows `DRISHTI_HOME`). The loader image copies `lib/wheels/` and
+  `lib/*.pin` (step 5, its own commit). Merges together with drishti-banking's, drishti-genomics' and drishti-rupaka's `i12/api-1-0`.
+- **The kernel API's `Freshness` is preview (Fable ruling 2).** drishti-api moves it to `api.kernel.preview` and removes
+  `Kernel.freshness()`; `KernelServices` implements `preview.FreshnessSource`, and a module reads `Freshness.of(kernel)`
+  (`KernelFreshnessTest`). Merges together with drishti-api's and drishti-rupaka's `i12/api-1-0`.
+- **API 1.0: the console calls no unlisted server route (R5 = 0; C3).** `docs/guides/API_REFERENCE.md` lists every server route the
+  console calls: the business date, a Sutra screen's events, forms and children, the check matrix, a field's series and the phrase
+  search get table rows in their sections (they were described in words only), and the new section 42 lists the routes for the console,
+  stability `console`, outside the 1.0 promise (the four embed routes of the console's service identity, and the console's one call for
+  the alert actions and the approval decisions). Guard CB1 (`tools/console_boundary.py`) reads the paths as they are: a console call
+  that names an entity through `entity_path` is `{kind}/{id}`, a two-word choice (`pause` or `resume`) gives both paths, and a reference
+  row of several methods or several paths counts each. Of the 34 paths the baseline counted, 21 were already listed in a form the guard
+  could not read. Baseline R5 34 → 0.
+- **API 1.0: the HTTP surface is pinned (C4).** drishti-api's `spec/http/surface-1.0.txt` lists every `/api/v1` route with its stability
+  (`stable`, `preview`, `console`; API_REFERENCE section 1). `kernel/drishti-server` `HttpSurfaceGuardTest` reads the server's OpenAPI
+  document in a booted test context and fails when a `stable` route is removed or renamed, or a route has no line (the pin comes from the
+  `drishti-plugin-api` artefact on the class path); `HttpSurfaceTest` holds the rule's cases. `python tools/api_surface.py --write|--check`
+  writes the pin from the routes the guard found: a new route is `console` when section 42 lists it, `stable` when it is
+  `/api/v1/version` or an entity, view, search, BI query or export route that sections 1 to 12 list and a Java test already calls, else
+  `preview` (today 14 stable, 695 preview, 6 console; `tools/test_api_surface.py`). Fable ruling 3a-c: `ask`, `explain`, `search/compare` and `bi/mq/subscribe` stay `preview` (`NOT_STABLE`), the `~` twin of an `{id}` route takes its promise (`GET /history/{kind}/~` is stable), and `HttpSurfaceGuardTest` also holds its `drishti-cap-*` list equal to `packaging/drishti-app`'s. A new server route therefore needs its line in
+  drishti-api first.
+- **API 1.0: `DRS-5333` is gone (item ap).** drishti-api removes the retired `ErrorCode.SIMM_NOT_INSTALLED`; the error code table loses
+  its `DRS-5333` row. Drishti Risk removes `RSK-5333` and `FactorDictionary.Factor.simmBucket` in the same step.
+- **The Drishti API's Python wheel is pinned like Lake's (Fable ruling 1, steps 2 and 3).** `lib/api-wheel.pin` names the drishti-api ref,
+  version 0.11.0 and the SHA-256 of the `drishti-client` wheel (drishti_client, drishti_flight and the SDK `drishti_sdk`; built
+  reproducibly with `uv build --wheel --offline`); `requirements.txt` names `drishti-client==0.11.0` from `../lib/wheels`. One wheel
+  finder, `tools/wheelpin.py`: `tools/lake/lakewheel.py` is now its caller (behaviour and messages unchanged) and `tools/sdkwheel.py` the
+  second (`DRISHTI_API_HOME`'s `python` folder for development, only when the variable is set). `tools/launch/pylibs.py`,
+  `upgradecheck.py` and `drillkit/lake_cache.py` read every `lib/*-wheel.pin` through it. Tests: `tools/test_sdkwheel.py`.
 - **Hot memory crash drills (i12 H13).** `HotCrashDrillTest` starts a child JVM over a real hot folder, stops it at a chosen point (halfway through a build, halfway through writing a replacement, after the rename and before the swap, in the middle of the start-up sweep and of a window clean-up), kills it with `kill -9` by its exact PID and proves recovery: stale `.part` files go at the next start, the date is rebuilt or served COLD, every hot file left is whole, and the lake folder is byte-identical. Each drill repeats five times. `LakeHotFreshnessTest` proves per store (Delta, Iceberg, files) that a load on one date rebuilds only that date's hot file. **Fix:** a hot file that already existed under its final name but does not open (torn by a crash or a bad disk) was reused and failed every lease; it is now deleted and built again once, with an audit line.
 - **One way to write a store: `stores.copy`, `move_domain` and the `build_demo_lakes` plan/connector switch are retired (i12).** The native build (`lake demo` / `lake demo-all --store all=iceberg`, `lake.format` stated once) was proven equal to the Delta-then-copy way (68 tables, 2,664 table-dates, 6,608,889 rows, checksums equal), so the Delta-to-Iceberg copy (`tools/lake/stores.py` copy/rows/record_build/switch/CLI), `StorePlan` and `move_domain` of `tools/build_demo_lakes.py`, the per-system and per-domain `--store` forms (`calypso=iceberg`, `risk=iceberg`: refused, only `all=<delta|iceberg>`), `tools/lake/stores_equality.py` and the `--second copy` arm of `stack_parity.py` are removed; `lake demo-all` passes the one format to `lake demo` and loads your files in it; no shim. `tools/lake/test_stores.py` is rewritten to check the same through the native path.
 - **Report browser tests: each xdist worker signs in as its own copy of the cast member.** Workers sharing the one lane server and the user `rita` cancelled each other's runs of a page (409 `DRS-9083`). `lane_profile.cast_user` names the copy (`rita-w3`), the lane seeds it with the same roles, and `rupaka_report_helpers.sign_in` uses it on the shared lane; the supersede rules are unchanged.

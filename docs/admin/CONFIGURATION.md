@@ -205,7 +205,7 @@ tls.ca-file=/etc/drishti/tls/bank-ca.pem
   `com.ash.drishtiplatform.api.pluginkit.DrishtiTools.applySettingsFile()` (`com.ash.drishtiplatform.tools.settings.SettingsFile` of the Drishti Tools library, reached through `drishti-common`).
 - The server applies them first thing in `main`, before anything reads a setting. `python tools/drishti.py --settings /abs/drishti.ini start server` (and
   `start cluster` the same way, or a cluster file's `settings-file:` or a node's `settings:`) passes them.
-- Python tools: `python tools/drishti.py --settings /abs/drishti.ini[,/abs/secrets.ini] ...` reads the same files (`tools/settingsfile.py`)
+- Python tools: `python tools/drishti.py --settings /abs/drishti.ini[,/abs/secrets.ini] ...` reads the same files (the Python SDK's `drishti_sdk.settings`; the tools' own roots in `tools/fwsettings.py`)
   and passes `-Ddrishti.settings.file=<the same paths>` to every JVM it starts; a launch root the files name is not overridden by the tool's
   default. The console takes `--settings` too, and reads only the keys under `console.` from the same files (`[console.server]`
   `port=17480` is its `server.port`), so one file serves both.

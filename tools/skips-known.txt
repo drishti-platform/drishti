@@ -29,4 +29,3 @@ tools/test_lake_tools_e2e_load.py	NEED duckdb	owner decides the test interpreter
 tools/test_matrix_console.py	NEED console libraries	owner decides the test interpreter (DRISHTI_PYTHON holds them)
 tools/test_matrix_start.py	NEED console libraries	owner decides the test interpreter (DRISHTI_PYTHON holds them)
 tools/test_settingsfile.py	NEED console libraries	owner decides the test interpreter (DRISHTI_PYTHON holds them)
-tools/test_settings_layers.py	NEED drishti_sdk	lead: the drift guard runs where the SDK is importable

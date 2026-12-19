@@ -269,19 +269,60 @@ def rule4() -> dict[str, int]:
 
 
 # -- rule 5 ----------------------------------------------------------------------------------------------------------------------------
-def _path_text(node: ast.AST) -> str | None:
+def _path_texts(node: ast.AST, entity_names: frozenset = frozenset()) -> list[str]:
+    """The path texts a call's argument can be, ``{}`` for a hole: a string; an f-string whose holes are ``{}``, except a hole that is
+    the entity path (a name bound by ``entity_path(kind, id)``, which is ``{kind}/{id}``: ``{}/{}``) and a hole that picks one of two
+    words (``'resume' if resume else 'pause'``: one text for each word). Anything else gives no text."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        return node.value
-    if isinstance(node, ast.JoinedStr):
-        return "".join(v.value if isinstance(v, ast.Constant) else "{}" for v in node.values)
-    return None
+        return [node.value]
+    if not isinstance(node, ast.JoinedStr):
+        return []
+    texts = [""]
+    for v in node.values:
+        if isinstance(v, ast.Constant):
+            parts = [str(v.value)]
+        elif isinstance(v, ast.FormattedValue) and isinstance(v.value, ast.Name) and v.value.id in entity_names:
+            parts = ["{}/{}"]
+        elif (isinstance(v, ast.FormattedValue) and isinstance(v.value, ast.IfExp)
+              and all(isinstance(b, ast.Constant) and isinstance(b.value, str) for b in (v.value.body, v.value.orelse))):
+            parts = [v.value.body.value, v.value.orelse.value]
+        else:
+            parts = ["{}"]
+        texts = [a + b for a in texts for b in parts]
+    return texts
+
+
+def _entity_names(fn: ast.AST) -> frozenset:
+    """The names a function binds to an entity path: ``where, q = entity_path(kind, id_)`` (or ``where = entity_path(...)[0]``)."""
+    out = set()
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Assign) and isinstance(node.value, (ast.Call, ast.Subscript)):
+            call = node.value.value if isinstance(node.value, ast.Subscript) else node.value
+            if isinstance(call, ast.Call) and _dotted(call.func).split(".")[-1] == "entity_path":
+                for target in node.targets:
+                    first = target.elts[0] if isinstance(target, ast.Tuple) and target.elts else target
+                    if isinstance(first, ast.Name):
+                        out.add(first.id)
+    return frozenset(out)
+
+
+def reference_paths(text: str) -> set[str]:
+    """The paths of a reference text's route rows (``| `GET` | `/x/{id}` |``, also a row of several methods: ``| `GET` · `PUT` |``), as
+    written (variables named), the query left off. A path cell may name more paths after the first, each after a ``·``: a full path, or
+    one segment that takes the place of the first path's last (``/alerts/acknowledge` · `/resolve`` is ``/alerts/resolve`` too)."""
+    method = r"`(?:GET|POST|PUT|DELETE|PATCH)[^`]*`"
+    out = set()
+    for m in re.finditer(rf"^\| {method}(?: (?:·|/) {method})* \| (`/[^`]*`(?: · `/[^`]*`)*)", text, re.M):
+        cell = re.findall(r"`(/[^`]*)`", m.group(1))
+        first = cell[0].split("?")[0]
+        out |= {first} | {q if q.count("/") > 1 else first.rsplit("/", 1)[0] + q for q in (c.split("?")[0] for c in cell[1:])}
+    return out
 
 
 def published_paths() -> set[str]:
-    """The paths the published API reference lists (``| `GET` | `/x/{id}` |`` rows), ``{}`` for a hole, the query left off."""
+    """The paths the published API reference lists (:func:`reference_paths`), ``{}`` for a hole."""
     text = (ROOT / "docs" / "guides" / "API_REFERENCE.md").read_text(encoding="utf-8")
-    return {re.sub(r"\{[^}]*\}", "{}", m.group(1).split("?")[0])
-            for m in re.finditer(r"^\| `(?:GET|POST|PUT|DELETE|PATCH)[^`]*` \| `(/[^`]*)`", text, re.M)}
+    return {re.sub(r"\{[^}]*\}", "{}", q) for q in reference_paths(text)}
 
 
 def unpublished_paths() -> set[str]:
@@ -289,18 +330,21 @@ def unpublished_paths() -> set[str]:
 
 
 def server_paths() -> set[str]:
-    """The distinct server paths the console's call sites name (``self._get("/x")``, ``_send("POST", f"/x/{...}")``), ``{}`` for a hole."""
+    """The distinct server paths the console's call sites name (``self._get("/x")``, ``_send("POST", f"/x/{...}")``), ``{}`` for a hole
+    (an entity path ``{}/{}``; a two-word choice gives both paths)."""
     found: set[str] = set()
     for f in console_sources():
         tree = _tree(f)
         if tree is None:
             continue
+        functions = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        names = {id(call): _entity_names(fn) for fn in functions for call in ast.walk(fn) if isinstance(call, ast.Call)}
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in _SEND:
                 for a in node.args[:2]:
-                    text = _path_text(a)
-                    if text and re.match(r"/[A-Za-z]", text):
-                        found.add(text)
+                    for text in _path_texts(a, names.get(id(node), frozenset())):
+                        if re.match(r"/[A-Za-z]", text):
+                            found.add(text)
     return found
 
 

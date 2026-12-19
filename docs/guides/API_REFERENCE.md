@@ -62,6 +62,7 @@ numbers and times will differ. Commands that need a sign-in send a token as `-H 
 - [39. Hosted engines and lifecycle](#39-hosted-engines-and-lifecycle)
 - [40. Role Homes](#40-role-homes)
 - [41. GenUI for outside agents: `/api/v1/genui`](#41-genui-for-outside-agents-apiv1genui)
+- [42. Routes for the console (stability `console`)](#42-routes-for-the-console-stability-console)
 - [Error code table](#error-code-table)
 
 ## 1. Conventions
@@ -69,6 +70,10 @@ numbers and times will differ. Commands that need a sign-in send a token as `-H 
 Conventions in the tables: `{kind}` is an entity kind such as `economy` or `country-group`; `{id}` is its id;
 "as-of" means the endpoint follows the business date (below); "admin" means the caller needs a role
 with `admin: true` (otherwise `403 DRS-5002`).
+
+**Stability (API 1.0).** Every route under `/api/v1` has one stability in the published surface, the file `spec/http/surface-1.0.txt`
+of drishti-api: `stable` (kept until 2.0; a minor release only adds), `preview` (may change in a minor release) or `console` (serves the
+console only, section 42). A build of the server fails when a `stable` route goes or a route is served with no line there.
 
 **An id a path cannot carry.** Every endpoint that names an entity as `{kind}/{id}` (views and their panel
 records and streams, raw documents, history, impact, notes, Studio's inferred Sutra) also takes `~` in place of the id
@@ -89,6 +94,10 @@ holiday rolls back to the previous business day, and a future date or one before
 below follows it; the rules are in [Which day: the business date](INTEGRATION_GUIDE.md#35-which-day-the-business-date).
 BI's tables and layers read the calendar date asked, with no roll-back (each date is its own partition: a holiday or a weekend is read as
 itself); a future date or one before the history window is still refused.
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/business-date` | the business date the request names: `{current, selected, live, previous, calendar, zone}` (and `knownAt`) |
 
 **The API's version.** The routes under `/api/v1` carry one version, `major.minor`, reported by `GET /api/v1/version` (open, so it can be asked before
 any sign-in) and as `api` in `GET /public/about`. A **minor** step only adds (a route, a field, a code); a client written for an earlier minor of the same
@@ -217,6 +226,12 @@ selections the click made stale. Send every `token` you hold in `selections` wit
 selection). A token resolves only for the person it was issued to, on the same screen, while it lives (`drishti.views.selection-ttl`,
 30 minutes, renewed on use); otherwise `403 DRS-5002`. A panel, event or row the screen does not have is `400 DRS-5001`. Tokens are
 held by the node that issued them. Controls travel as `ctl.<id>` query parameters, as for the view.
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/views/{kind}/{id}/events` | a click `{panel, event, row, selections}`: `{selection, panels, children, cleared}` |
+| `POST` | `/views/{kind}/{id}/panels/{panel}/form` | a form panel's `{trigger, values}`: the one form answer |
+| `GET` | `/views/{kind}/{id}/panels/{panel}/children?sel=` | a panel's groups for the selections held, lazily |
 
 ### 2.4 Explaining a view
 
@@ -939,6 +954,10 @@ Two endpoints for the Build workbench and the CLI, open to every signed-in user,
   A cell is `ok`, `empty` (the document lacks what the panel asks for), `error` (with the panel's message) or `noAccess` (a reference to
   a kind you may not open, or a panel whose `source` is one). References are read again with your rights and masks. An invalid
   Sutra is the usual `422` with its problems. Studio's test and auto-design's pruning use the same checker, so they agree.
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/builder/check` | the check matrix of a Sutra over samples (above) |
 
 The operations (`{"op": ..., ...}`, fields not listed are refused with the operation's index in the message):
 
@@ -2724,6 +2743,10 @@ date), oldest first: `{ref, path, label, dated, points: [{date, value, dataDate,
 `date` means the source carried an older day; `dated: false` means no dated source holds the entity (one value).
 A path that is not an expression answers `400 DRS-5001`.
 
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/history/{kind}/{id}/series?path=&days=&to=` | one field over the last `days` business days, oldest first |
+
 ## 30. How fresh a view is
 
 Every view's `provenance` has `updatedAt` (when its source last received new data, or null when the source cannot
@@ -2883,6 +2906,10 @@ problem}`: the structured search the words make (it does not run it; send `query
 read, the words not understood, and `problem` when the words name no kind. The vocabulary is the kinds the caller
 may open and each kind's fields, learned from a sample of its documents (kept five minutes).
 
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/phrase?text=` | the words as a structured search (not run): `{query, kind, steps, ignored, problem}` |
+
 ## 38. Module APIs: `/api/v1/<module>`
 
 A module that carries a controller marked `@ModuleApi("<id>")` has its routes mounted by the kernel under `/api/v1/<id>/`, signed in and
@@ -3039,6 +3066,22 @@ The view opens **in place of the page you were on** (Back returns to it), under 
 | **Delete** | asks first, then removes every version |
 
 What each outcome of the question looks like: **published** opens the board; **fallback** opens a plain table of the data that fits the question (every column you may read, nothing computed) with the same banner and a line saying so; **declined** shows the server's sentence (the data is not there, or the request is not a view, or it is a total of a figure that cannot be added up); **ask** shows the model's question back, with a button that puts your question in the command line to finish; **refused** and **switched-off** show the words (a role, a rate, the daily cost cap, no model or prompt card). Another person cannot open your board: the link is the console's not-found page, the same as for a board that never was.
+
+## 42. Routes for the console (stability `console`)
+
+The console calls these server routes and no route this reference does not list. Their stability is `console`: they serve the console
+and its embedded renderer, are **not part of the API 1.0 promise** and may change with the console in any release. The first four answer
+only the console's service identity; the last two are the console's one call for a family of routes whose stable rows are in
+sections 13 and 14.
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/embed/sign-in-window` | the renderer's sign-in window (section 24): the server checks the single sign-on's ID token `{idToken, nonce, origin, refreshed}` and answers like the token exchange |
+| `GET` | `/embed/jwks` | the server's public key for embed tokens |
+| `GET` | `/embed/check` | asked every `embed.recheck_seconds` for a stream the console holds open: the token passed every check just now |
+| `GET` | `/embed/apps/origins` | the origins of every enabled host application: the console's CORS allow-list |
+| `POST` | `/alerts/{action}` | `action` is `acknowledge`, `resolve`, `snooze` or `assign` (section 14) |
+| `POST` | `/approvals/{kind}/{id}/{action}` | `action` is `approve`, `reject` or `withdraw` (section 13) |
 
 ## Error code table
 

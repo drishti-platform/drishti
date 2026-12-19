@@ -59,7 +59,7 @@ class ModuleSnapshotSwapGuardTest {
 
     /** The readers the inventory marks boot-only: read once at a start on purpose, never asked here. */
     static final List<String> BOOT_ONLY = List.of("ResolveCli (a command line boots once)", "LaunchRoots (the start itself)",
-            "tools/settings_layers.py and tools/settings_sources.py (key names, no value)");
+            "tools/settings_sources.py (key names, no value)");
 
     static final String ID = "swapfixture";
 

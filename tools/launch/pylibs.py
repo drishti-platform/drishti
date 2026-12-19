@@ -35,6 +35,7 @@ import tempfile
 from pathlib import Path
 
 import procs
+import wheelpin  # noqa: E402  (tools/, on the path through procs: the one reader of lib/*-wheel.pin)
 from procs import LaunchError, say
 
 SETTING = "drishti.python"
@@ -97,13 +98,16 @@ def all_requirements(home: Path) -> list[tuple[str, str, str]]:
 
 def lake_pin(home: Path) -> dict[str, str]:
     """The key=value lines of lib/lake-wheel.pin (ref, version, sha256)."""
+    return wheelpin.read_pin(home / "lib" / "lake-wheel.pin")
+
+
+def wheel_pins(home: Path) -> dict[str, tuple[str, str]]:
+    """distribution -> (pinned version, the pin file as ``lib/<name>-wheel.pin``) of every wheel pin of the install (Lake, the Drishti API)."""
     out = {}
-    f = home / "lib" / "lake-wheel.pin"
-    if f.is_file():
-        for ln in f.read_text(encoding="utf-8").splitlines():
-            if "=" in ln and not ln.lstrip().startswith("#"):
-                k, v = ln.split("=", 1)
-                out[k.strip()] = v.strip()
+    for name, f in wheelpin.pins(home / "lib").items():
+        v = wheelpin.read_pin(f).get("version", "")
+        if v and name in wheelpin.DISTRIBUTIONS:
+            out[wheelpin.DISTRIBUTIONS[name]] = (v, f"lib/{f.name}")
     return out
 
 
@@ -168,10 +172,10 @@ def installed(py: str, names: list[str], run=subprocess.run) -> dict[str, str | 
 
 def verify(py: str, home: Path, run=subprocess.run, lock: bool = True) -> list[str]:
     """What is missing or wrong in the interpreter ``py`` against drishti-console/requirements.txt (and python.lock, the server's compute
-    pool's, unless ``lock`` is False: the console needs only the requirements) and the Lake pin; empty: all is in order."""
+    pool's, unless ``lock`` is False: the console needs only the requirements) and the wheel pins; empty: all is in order."""
     reqs = all_requirements(home) if lock else [r for r in all_requirements(home) if r[2] != LOCK.as_posix()]
     have = installed(py, [n for n, _, _ in reqs], run)
-    pin = lake_pin(home).get("version", "")
+    pinned = wheel_pins(home)
     bad = []
     for name, spec, src in reqs:
         v = have.get(name)
@@ -180,22 +184,23 @@ def verify(py: str, home: Path, run=subprocess.run, lock: bool = True) -> list[s
             bad.append(f"{name}{spec} is not installed{at}")
         elif not satisfies(v, spec):
             bad.append(f"{name} {v} is installed, the requirement is {name}{spec}{at}")
-        if norm(name) == "drishti-lake" and pin and v is not None and v != pin:
-            bad.append(f"{name} {v} is installed, lib/lake-wheel.pin pins {pin}")
+        pin, pin_file = pinned.get(norm(name), ("", ""))
+        if pin and v is not None and v != pin:
+            bad.append(f"{name} {v} is installed, {pin_file} pins {pin}")
     return bad
 
 
 def missing(py: str, home: Path, run=subprocess.run) -> list[tuple[str, str, str]]:
-    """(name, spec, file) of every requirement ``py`` lacks or has at the wrong version (the Lake wheel's pin counts); empty: nothing to install."""
+    """(name, spec, file) of every requirement ``py`` lacks or has at the wrong version (the wheel pins count); empty: nothing to install."""
     reqs = all_requirements(home)
     have = installed(py, [n for n, _, _ in reqs], run)
-    pin = lake_pin(home).get("version", "")
+    pinned = wheel_pins(home)
     out = []
     for name, spec, src in reqs:
         v = have.get(name)
-        lake = norm(name) == "drishti-lake"
-        if v is None or not satisfies(v, spec) or (lake and pin and v != pin):
-            out.append((name, f"=={pin}" if lake and pin else spec, src))
+        pin = pinned.get(norm(name), ("", ""))[0]
+        if v is None or not satisfies(v, spec) or (pin and v != pin):
+            out.append((name, f"=={pin}" if pin else spec, src))
     return list({norm(n): (n, sp, f) for n, sp, f in out}.values())     # one entry a library (the lock's exact pin wins)
 
 

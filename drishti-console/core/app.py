@@ -39,13 +39,13 @@ from core.nextpath import to_login
 from core import base_path as _base_path
 from core import elements_pin as _elements_pin
 from core import live_rate
-from core import product_version as _product_version
+from drishti_sdk import version as _product_version
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 _PAGE_KINDS = ("", "share", "datamap", "data", "form", "functions", "pack")      # missing.html for a console page, not an entity
 
 
-ASSET_VERSION = _product_version.current()   # this console build's own version (diagnostic; the UI shows the server's)
+ASSET_VERSION = _product_version.current(Path(__file__))   # this console build's own version (diagnostic; the UI shows the server's)
 
 
 def _bounded(value, low: int, high: int, default: int) -> int:

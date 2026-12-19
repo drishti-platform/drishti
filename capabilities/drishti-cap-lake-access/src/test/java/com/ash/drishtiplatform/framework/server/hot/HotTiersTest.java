@@ -297,7 +297,11 @@ class HotTiersTest {
         assertThat(s.residentMode()).isEqualTo("touch");
         assertThat(lock.held).as("every lock taken is released").isEmpty();
         assertThat(tiers(s)).containsExactly("16:RESIDENT", "15:RESIDENT", "14:RESIDENT", "13:RESIDENT");
-        assertThat(s.health().reasons().stream().filter(r -> r.startsWith("resident mode"))).containsExactly("resident mode touch (lock not used: mlock refused by the OS (rc -1))");
+        String note = "lock not used: mlock refused by the OS (rc -1)";
+        assertThat(s.health().reasons().stream().filter(r -> r.startsWith("resident mode"))).containsExactly("resident mode touch (" + note + ")");
+        assertThat(s.problems()).as("a note, not a problem: touch answers the same").noneMatch(r -> r.startsWith("resident mode"));
+        assertThat(s.status(HotFilter.ALL).residentNote()).hasValue(note);
+        assertThat(new HotCacheReports(s).reports()).allSatisfy(r -> assertThat(r.stats()).containsEntry("residentMode", "touch").containsEntry("residentNote", note));
         s.applyTier(t, entry(s, D0), Tier.MAPPED);
         s.applyTier(t, entry(s, D0), Tier.RESIDENT);
         assertThat(lock.refusals).as("the lock is never asked again").hasValue(2);
@@ -326,7 +330,8 @@ class HotTiersTest {
         assertThat(s.residentMode()).as("only auto falls back").isEqualTo("lock");
         assertThat(entry(s, D0).tier()).isEqualTo(Tier.MAPPED);
         assertThat(lock.held).isEmpty();
-        assertThat(s.health().reasons()).anyMatch(r -> r.equals("resident mode lock (mlock refused by the OS (rc -1))"));
+        assertThat(s.health().level()).isEqualTo(com.ash.drishtiplatform.api.kernel.hot.HotHealth.Level.DEGRADED);
+        assertThat(s.problems()).contains("resident mode lock (mlock refused by the OS (rc -1))");
     }
 
     @Test

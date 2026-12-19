@@ -1185,8 +1185,9 @@ Drishti Lake) all call these routes, and a read never names a tier.
 3. *Check.* `python tools/drishti.py hot status --target var --date 2026-11-30` shows the row with `pinned: true`, `tier: RESIDENT` and the stamp (`asOf`, `refreshedAt`, `checkedAt`).
 4. *Undo.* **Unpin**, or `hot unpin`: the date leaves the resident tier at the next roll and its file at the first clean-up past the grace.
 
-**Health and metrics.** `GET /api/v1/admin/hot/health` and the node's health give UP when every enabled target has its window warm and checked within two intervals;
-DEGRADED with the reasons in words (*resident mode touch (lock refused: memlock limit 64 MB)*, *12 of 15 dates warm*, *disk 47 of 50 GB*,
+**Health and metrics.** `GET /api/v1/admin/hot/health` and the node's health give UP when every enabled target has its window warm and checked within two intervals (with a note when
+`auto` uses touch: *resident mode touch (lock not used: the memory-lock limit (ulimit -l) is 64 MB and drishti.hot.resident.max-mb needs 2048 MB)*);
+DEGRADED with the reasons in words (*12 of 15 dates warm*, *disk 47 of 50 GB*,
 *unchecked since 09:15*, *`--add-opens` missing*, *reads with no reader scope*); DOWN only when the hot folder is unusable (reads still go cold). It is part of the lake plugin's health and of
 each module's health for its own targets, and it never stops the start. `/actuator/prometheus` carries the `drishti.hot.*` series per tier and target.
 

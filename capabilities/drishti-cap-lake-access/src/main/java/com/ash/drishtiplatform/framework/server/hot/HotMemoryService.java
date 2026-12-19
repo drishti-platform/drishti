@@ -103,6 +103,8 @@ public class HotMemoryService implements HotMemory {
     private record Schedule(ScheduleId id, String target, LocalDate date, Tier tier, Instant at) {
     }
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("drishti.hot");
+
     private final HotConfig config;
     private final HotPaths paths;
     private final HotMapper mapper;
@@ -139,6 +141,7 @@ public class HotMemoryService implements HotMemory {
         this.audit = audit;
         this.residency = PageResidency.choose(config.residentMode(), config.residentMaxMb());   // lock refused here, in words, when the JVM or the limit forbids it
         this.cleanup = new HotCleanup(this, HotCleanup.freeOf(paths.root()));
+        warnOfTheMode();
     }
 
     /** Replaces the free-space probe of the disk floor (tests; the default asks the hot folder's file store). */
@@ -489,6 +492,11 @@ public class HotMemoryService implements HotMemory {
         });
     }
 
+    /** One line when the resident mode is not the first choice: at the start, or at the first refused lock. */
+    private void warnOfTheMode() {
+        residency.note().ifPresent(n -> LOG.warn("hot memory: resident mode {} until the next start ({})", residency.mode(), n));
+    }
+
     /** A residency the tests put in place of the one the node chose. */
     void residency(PageResidency r) {
         this.residency = r;
@@ -562,7 +570,7 @@ public class HotMemoryService implements HotMemory {
                 e.mappings.forEach(touch::promote);
             }
             residency = touch;
-            audit.accept("hot resident mode auto: " + touch.note().orElseThrow() + "; touch is used until the next start");
+            warnOfTheMode();
         } finally {
             tiers.writeLock().unlock();
         }
@@ -911,11 +919,19 @@ public class HotMemoryService implements HotMemory {
                     java.util.Optional.ofNullable(t.lastStart), java.util.Optional.ofNullable(t.lastFinish), java.util.Optional.ofNullable(withColdNotes(t, t.lastError))));
         }
         out.sort(java.util.Comparator.comparing(HotStatus.Entry::target).thenComparing(HotStatus.Entry::date, java.util.Comparator.reverseOrder()));
-        return new HotStatus(residency.mode(), out, ts, res, map, disk);
+        PageResidency mode = residency;
+        return new HotStatus(mode.mode(), out, ts, res, map, disk, mode.note());
     }
 
     /** Arrow maps memory only when {@code java.nio} is open to the unnamed module; a probe the tests replace. */
     private volatile java.util.function.BooleanSupplier arrowOpen = () -> Object.class.getModule().isOpen("java.nio", HotMemoryService.class.getModule());
+
+    /** The reads with no reader scope, counted for the whole JVM; a probe the tests replace. */
+    private volatile java.util.function.LongSupplier unscopedReads = com.ash.drishtiplatform.api.hot.HotScope::unscopedReads;
+
+    void unscopedProbe(java.util.function.LongSupplier p) {
+        this.unscopedReads = p;
+    }
 
     void arrowProbe(java.util.function.BooleanSupplier p) {
         this.arrowOpen = p;
@@ -925,10 +941,10 @@ public class HotMemoryService implements HotMemory {
     static final String ARROW_REASON = "java.base/java.nio is not open to Arrow: start the JVM with --add-opens=java.base/java.nio=ALL-UNNAMED "
             + "(bin/ launchers and images carry it); until then the hot memory cannot map its files and every read is COLD";
 
+    /** What is wrong (empty when well); a note on the resident mode is no problem and is never here, so no connector or module reports it as its own. */
     @Override
     public List<String> problems() {
-        HotHealth h = health();
-        return h.level() == HotHealth.Level.UP ? List.of() : h.reasons();
+        return state().problems();
     }
 
     /** What the open entries of a target read cold (a column over one mapping), one line per date: never silent (H7). */
@@ -951,52 +967,65 @@ public class HotMemoryService implements HotMemory {
         return (lastError == null ? "" : lastError + "; ") + String.join("; ", notes);
     }
 
+    /** The level with what is wrong ({@code problems}: none when UP) and what is only worth knowing ({@code notes}). */
+    private record State(HotHealth.Level level, List<String> problems, List<String> notes) {
+    }
+
+    /** UP with the notes, or DEGRADED / DOWN with the problems first and the notes after them. */
     @Override
     public HotHealth health() {
-        List<String> reasons = new ArrayList<>();
+        State s = state();
+        List<String> reasons = new ArrayList<>(s.problems());
+        reasons.addAll(s.notes());
+        return new HotHealth(s.level(), reasons, clock.instant());
+    }
+
+    /** The one place that says how the hot memory is. */
+    private State state() {
+        List<String> problems = new ArrayList<>();
+        List<String> notes = new ArrayList<>();
         HotHealth.Level level = HotHealth.Level.UP;
         if (!config.enabled()) {
-            reasons.add("hot memory is switched off (drishti.hot.enabled=false): every read is COLD");
+            notes.add("hot memory is switched off (drishti.hot.enabled=false): every read is COLD");
         }
         if (!Files.isWritable(paths.root())) {
-            return new HotHealth(HotHealth.Level.DOWN, List.of("the hot folder " + paths.root() + " is not writable: reads go COLD"), clock.instant());
+            return new State(HotHealth.Level.DOWN, List.of("the hot folder " + paths.root() + " is not writable: reads go COLD"), List.of());
         }
         if (config.enabled() && !arrowOpen.getAsBoolean()) {
             level = HotHealth.Level.DEGRADED;
-            reasons.add(ARROW_REASON);
+            problems.add(ARROW_REASON);
         }
         PageResidency mode = residency;
-        if (mode.note().isPresent()) {                       // auto uses touch because the lock cannot be used
-            level = HotHealth.Level.DEGRADED;
-            reasons.add("resident mode " + mode.mode() + " (" + mode.note().get() + ")");
+        if (mode.note().isPresent()) {                       // auto uses touch because the lock cannot be used: every answer is as right, so a note
+            notes.add("resident mode " + mode.mode() + " (" + mode.note().get() + ")");
         }
         if (residentNote != null) {
             level = HotHealth.Level.DEGRADED;
-            reasons.add("resident mode " + mode.mode() + " (" + residentNote + ")");
+            problems.add("resident mode " + mode.mode() + " (" + residentNote + ")");
         }
-        long unscoped = com.ash.drishtiplatform.api.hot.HotScope.unscopedReads();
+        long unscoped = unscopedReads.getAsLong();
         if (unscoped > 0) {
             level = HotHealth.Level.DEGRADED;
-            reasons.add(unscoped + " hot reads with no reader scope (drishti.hot.unscoped-reads; the server log names each call site): such a "
+            problems.add(unscoped + " hot reads with no reader scope (drishti.hot.unscoped-reads; the server log names each call site): such a "
                     + "reader is not counted, so its book may be released under it");
         }
         for (Target t : targets.values()) {
             if (t.lastError != null) {
                 level = HotHealth.Level.DEGRADED;
-                reasons.add(t.spec.target() + ": " + t.lastError);
+                problems.add(t.spec.target() + ": " + t.lastError);
             }
             for (String note : coldNotes(t)) {
                 level = HotHealth.Level.DEGRADED;
-                reasons.add(t.spec.target() + ": " + note);
+                problems.add(t.spec.target() + ": " + note);
             }
             Instant since = t.uncheckedSince;
             if (since != null && !config.freshnessInterval().isZero()
                     && Duration.between(since, clock.instant()).compareTo(config.freshnessInterval().multipliedBy(2)) >= 0) {
                 level = HotHealth.Level.DEGRADED;
-                reasons.add(t.spec.target() + " unchecked since " + since + " (" + t.checkError + ")");
+                problems.add(t.spec.target() + " unchecked since " + since + " (" + t.checkError + ")");
             }
         }
-        return new HotHealth(level, reasons, clock.instant());
+        return new State(level, problems, notes);
     }
 
     /** A request's hold of one entry. */

@@ -31,6 +31,11 @@ def test_a_new_route_s_stability():
     assert a.stability("GET", "/api/v1/me/pages", public, console, ["/api/v1/me/pages"]) == "preview"    # not a stable family
     assert a.stability("GET", "/api/v1/embed/jwks", public, console, tests) == "console"
     assert a.stability("GET", "/api/v1/version", set(), set(), []) == "stable"
+    assert a.stability("GET", "/api/v1/views/{kind}/{id}/explain", public | {"/api/v1/views/{}/{}/explain"}, console,
+                       ["/api/v1/views/irs/IRS-1/explain"]) == "preview"                           # ruled not yet stable (NOT_STABLE)
+    hist = {"/api/v1/history/{}/{}"}
+    assert a.stability("GET", "/api/v1/history/{kind}/~", hist, console, ["/api/v1/history/trade/~"]) == "stable"   # the ~ twin of {id}
+    assert a.stability("GET", "/api/v1/history/{kind}/~", hist, console, []) == "preview"                       # no test calls it
 
 
 def test_write_keeps_every_line_adds_new_ones_and_refuses_a_stable_route_gone(monkeypatch):

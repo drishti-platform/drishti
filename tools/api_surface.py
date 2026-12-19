@@ -24,7 +24,8 @@ which writes them to ``kernel/drishti-server/target/http-surface/routes.txt`` be
 
 A new route's stability (an existing line's is never changed here; that is a review): ``console`` when API_REFERENCE.md lists it in its
 section for the console; ``stable`` when it is ``/api/v1/version``, or an entity, view, search, BI query or export route
-(:data:`STABLE_FAMILIES`) that sections 1 to 12 list and a Java test already calls; else ``preview``. A ``stable`` line the server no longer serves stops
+(:data:`STABLE_FAMILIES`) that sections 1 to 12 list and a Java test already calls, and not one of :data:`NOT_STABLE`; else ``preview``.
+A route whose last segment is ``~`` (the id as the ``id`` parameter: ``entity_path``) is the same promise as its ``{id}`` route. A ``stable`` line the server no longer serves stops
 the write (a break: 2.0 only); a ``preview`` or ``console`` line the server dropped is removed. Standard library only."""
 from __future__ import annotations
 
@@ -49,6 +50,13 @@ HEAD = ("# The published HTTP surface of Drishti API 1.0: one line per route und
         "# stable: the 1.0 promise (removed or renamed only in 2.0); preview: may change in a minor release; console: serves the console only.\n"
         "# Written by the framework's python tools/api_surface.py --write from the server's OpenAPI document; checked by its HttpSurfaceGuardTest.\n")
 
+#: routes of the stable families that i12/i13 work will still move (Fable ruling 3a-b, 2026-12-19): kept ``preview`` until they settle
+NOT_STABLE = {
+    ("POST", "/api/v1/views/{}/{}/ask"): "i13 is the explain release, and ask needs an optional outside model",
+    ("GET", "/api/v1/views/{}/{}/explain"): "i13 is the explain release",
+    ("GET", "/api/v1/search/compare"): "D2 compare",
+    ("POST", "/api/v1/bi/mq/subscribe"): "live data is still moving in i12 (its DELETE twin is preview)",
+}
 
 def pin_file() -> Path:
     return api_home.home() / "spec" / "http" / "surface-1.0.txt"
@@ -124,7 +132,10 @@ def stability(method: str, path: str, public: set[str], console: set[str], liter
     p = re.sub(r"{[^}]*}", "{}", path)
     if p in console:
         return "console"
-    if p == "/api/v1/version" or (p in public and p.startswith(STABLE_FAMILIES) and _called(p, literals)):
+    if (method, p) in NOT_STABLE:
+        return "preview"
+    listed = p in public or (p.endswith("/~") and p[:-1] + "{}" in public)       # the ~ twin of an {id} route (entity_path)
+    if p == "/api/v1/version" or (listed and p.startswith(STABLE_FAMILIES) and _called(p, literals)):
         return "stable"
     return "preview"
 

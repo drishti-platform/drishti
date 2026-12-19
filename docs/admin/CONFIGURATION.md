@@ -6167,7 +6167,7 @@ The hot memory ([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.hot.enabled` | boolean | `true` | `DRISHTI_HOT_ENABLED` | server (each node its own) | off: every read is COLD (read through the lake); modules still work and the hot admin pages say so. | restart |  | admin |
+| `drishti.hot.enabled` | boolean | `true` | `DRISHTI_HOT_ENABLED` | server (each node its own) | off: every read is COLD (read through the lake) and no file is kept; a module's own book (VaR, exposure) is built when it is opened and dropped when its last reader leaves; the hot admin pages say so. | restart |  | admin |
 | `drishti.hot.dir` | path | `<data folder>/hot/<node>` | `DRISHTI_HOT_DIR` | server (each node its own) | the hot folder, resolved to an absolute path and logged at start. `<node>` is the node's name: `drishti.net.node-id`, else host name and port, so nodes that share a data folder have one each and find their own files again after a restart. One server owns the folder while it runs (a lock on `hot.lock` in it): a second one on the same folder is refused at start, with the folder, its owner and the setting to change. Where the host name changes at every start (containers), set `drishti.net.node-id`. It must not be, contain or lie inside a lake root, the data tmp folder or the id-map folder (the server refuses to start otherwise). Only files under it are ever deleted. | restart |  | admin |
 | `drishti.hot.resident-dates` | int | `5` | `DRISHTI_HOT_RESIDENT_DATES` | server (each node its own) | K: the newest business dates a target's tables HOLD that are kept RESIDENT. | restart |  | admin |
 | `drishti.hot.window-dates` | int | `15` | `DRISHTI_HOT_WINDOW_DATES` | server (each node its own) | N: the newest held dates kept hot (RESIDENT plus MAPPED, so 10 mapped by default); must be at least `resident-dates`. Older dates are COLD. | restart |  | admin |
@@ -6180,10 +6180,9 @@ The hot memory ([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#
 | `drishti.hot.cleanup.interval` | duration | `1h` | `DRISHTI_HOT_CLEANUP_INTERVAL` | server (each node its own) | how often the clean-up sweep runs (it also runs at start). | restart |  | admin |
 | `drishti.hot.warmup.at` | time | `06:00` | `DRISHTI_HOT_WARMUP_AT` | server (each node its own) | the daily warm-up time (local time of `warmup.zone`, plus up to 60 s of random delay per node); empty turns the clock trigger off. | restart |  | admin |
 | `drishti.hot.warmup.zone` | zone | empty: the business calendar's zone | `DRISHTI_HOT_WARMUP_ZONE` | server (each node its own) | the zone of `warmup.at`. | restart |  | admin |
-| `drishti.hot.warmup.after-load` | boolean | `true` | `DRISHTI_HOT_WARMUP_AFTER_LOAD` | server (each node its own) | warm the dates of a table when its load is ready. | restart |  | admin |
+| `drishti.hot.warmup.after-load` | boolean | `true` | `DRISHTI_HOT_WARMUP_AFTER_LOAD` | server (each node its own) | check and warm the window of a table when its load is ready. | restart |  | admin |
 | `drishti.hot.warmup.threads` | int | `2` | `DRISHTI_HOT_WARMUP_THREADS` | server (each node its own) | how many entries warm-up builds at once (minimum-priority threads). | restart |  | admin |
 | `drishti.hot.freshness.interval` | duration | `15m` | `DRISHTI_HOT_FRESHNESS_INTERVAL` | server (each node its own) | how often every hot entry's day stamps are compared with the store's; `0` leaves only the load events. A changed entry is rebuilt and swapped; health is DEGRADED after two missed checks. | restart |  | admin |
-| `drishti.hot.keep-on-shutdown` | boolean | `true` | `DRISHTI_HOT_KEEP_ON_SHUTDOWN` | server (each node its own) | keep hot files across a restart; a file is reused only when its digest still matches. | restart |  | admin |
 | `drishti.hot.strict-scopes` | boolean | `false` | `DRISHTI_HOT_STRICT_SCOPES` | server (each node its own) | on: a hot book read with no reader scope is refused; off: it is counted (`drishti.hot.unscoped-reads`), warned once per call site, and health is DEGRADED. Tests and drill servers run with it on. | restart |  | admin |
 
 The hand-over settings of the one lake source plugin (the data a Python or Flight worker is given, [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md)):
@@ -6202,13 +6201,13 @@ The per-module hot-file keys were replaced by the one `drishti.hot.*` set. While
 |---|---|---|---|---|---|
 | `drishti.var.tier.max-disk-gb` | `DRISHTI_VAR_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | i14 | summed with the exposure key when both are positive |
 | `drishti.ccr.exposure.max-disk-gb` | `DRISHTI_EXPOSURE_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | i14 | summed with the other old disk key when both are positive |
-| `drishti.var.tier.keep-on-shutdown` | `DRISHTI_VAR_KEEP_HOT_FILES` | mapped | `drishti.hot.keep-on-shutdown` | i14 | true if either old key is true |
-| `drishti.ccr.exposure.keep-on-shutdown` | `DRISHTI_EXPOSURE_KEEP_HOT_FILES` | mapped | `drishti.hot.keep-on-shutdown` | i14 | true if either old key is true |
+| `drishti.var.tier.keep-on-shutdown` | `DRISHTI_VAR_KEEP_HOT_FILES` | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | files always stay when the server stops and are used again while their digest matches |
+| `drishti.ccr.exposure.keep-on-shutdown` | `DRISHTI_EXPOSURE_KEEP_HOT_FILES` | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | files always stay when the server stops and are used again while their digest matches |
+| `drishti.hot.keep-on-shutdown` | `DRISHTI_HOT_KEEP_ON_SHUTDOWN` | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | files always stay when the server stops and are used again while their digest matches |
 | `drishti.var.tier.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | i14 | the disk is bounded by bytes, not by a count of dates |
 | `drishti.ccr.exposure.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | i14 | the disk is bounded by bytes, not by a count of dates |
 | `drishti.var.tier.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | a leased file stays mapped until its last reader is done |
 | `drishti.ccr.exposure.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | a leased file stays mapped until its last reader is done |
-| `drishti.ccr.exposure.version-check` | `DRISHTI_EXPOSURE_VERSION_CHECK` | ignored (logged) | `drishti.hot.freshness.interval` | i14 | day stamps are compared by the hot memory |
 | `drishti.var.tier.dir` | `DRISHTI_VAR_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | i14 | one hot folder for every module; old folders are removed by default only |
 | `drishti.ccr.exposure.hot-folder` | `DRISHTI_EXPOSURE_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | i14 | one hot folder for every module; old folders are removed by default only |
 

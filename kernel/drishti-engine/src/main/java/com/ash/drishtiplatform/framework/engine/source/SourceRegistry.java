@@ -538,12 +538,21 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     public int retryFailingFor(String kind) {
         List<String> names = new ArrayList<>();
         applied.forEach((name, c) -> {
-            if (c.kinds().contains(kind) && retry.failing(name)) {
+            if (retry.failing(name) && serves(name, c, kind)) {
                 names.add(name);
             }
         });
         names.forEach(this::retryNow);
         return names.size();
+    }
+
+    /** Whether a connector serves the kind: its own list says so, else (a connector file names none) what the running plugin holds. */
+    private boolean serves(String name, SourcesProperties.ConnectorSettings c, String kind) {
+        if (c.kinds() != null && !c.kinds().isEmpty()) {
+            return c.kinds().contains(kind);
+        }
+        SourcePlugin p = plugins.get(name);
+        return p != null && p.manifest().serves(kind);
     }
 
     /**
@@ -560,7 +569,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         int n = retryFailingFor(kind);
         List<String> stale = new ArrayList<>();
         for (Map.Entry<String, SourcesProperties.ConnectorSettings> e : applied.entrySet()) {
-            if (!e.getValue().kinds().contains(kind) || retry.failing(e.getKey())) {
+            if (retry.failing(e.getKey()) || !serves(e.getKey(), e.getValue(), kind)) {
                 continue;
             }
             SourcePlugin p = plugins.get(e.getKey());

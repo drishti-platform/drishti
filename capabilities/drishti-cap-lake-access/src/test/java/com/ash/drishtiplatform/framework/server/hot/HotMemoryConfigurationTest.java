@@ -70,4 +70,10 @@ class HotMemoryConfigurationTest {
         MockEnvironment env = new MockEnvironment().withProperty("drishti.data.dir", tmp.toString()).withProperty("drishti.hot.resident-dates", "20");
         assertThatThrownBy(() -> node(env)).hasMessageContaining("window-dates");
     }
+
+    @Test
+    void anEmptyWarmUpTimeTurnsTheClockOff() {
+        assertThat(HotConfig.from(java.util.Map.of("drishti.hot.warmup.at", "")::get, tmp).warmupAt()).isEmpty();
+        assertThat(HotConfig.from(java.util.Map.<String, String>of()::get, tmp).warmupAt()).isEqualTo("06:00");
+    }
 }

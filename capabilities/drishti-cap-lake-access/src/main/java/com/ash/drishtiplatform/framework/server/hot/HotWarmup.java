@@ -46,12 +46,23 @@ public final class HotWarmup {
     private final Supplier<ZoneId> businessZone;
     private final IntSupplier jitterSeconds;
     private final Path stateFile;
+    private final java.util.concurrent.Executor work;
+    /** The targets declared before {@link #start}: rolled then. */
+    private final java.util.Set<String> early = new java.util.LinkedHashSet<>();
+    private boolean started;                                             // with early, guarded by it
 
     /**
      * @param businessZone the business calendar's zone (used when {@code drishti.hot.warmup.zone} is empty)
      * @param jitterSeconds the random delay of one run, 0 to 60 (a fixed value in tests)
      */
     public HotWarmup(HotMemoryService svc, ScheduledExecutorService scheduler, Clock clock, Supplier<ZoneId> businessZone, IntSupplier jitterSeconds) {
+        this(svc, scheduler, Runnable::run, clock, businessZone, jitterSeconds);
+    }
+
+    /** @param work runs what asks the stores for their dates and versions (one thread): never the timers, a load or a request */
+    public HotWarmup(HotMemoryService svc, ScheduledExecutorService scheduler, java.util.concurrent.Executor work, Clock clock, Supplier<ZoneId> businessZone,
+            IntSupplier jitterSeconds) {
+        this.work = work;
         this.svc = svc;
         this.scheduler = scheduler;
         this.clock = clock;
@@ -72,16 +83,36 @@ public final class HotWarmup {
         return t.isAfter(now) ? t : now.plusDays(1).with(at);
     }
 
-    /** Arms the clock trigger, runs the start-up warm-up for {@code warmAtStart} targets and a missed run. Call once, after the targets are registered. */
+    /** A target was declared, or its newest dates changed: its window rolls, once the server has started. */
+    public void roll(String target) {
+        synchronized (early) {
+            if (!started) {
+                early.add(target);
+                return;
+            }
+        }
+        work.execute(() -> svc.roll(target));
+    }
+
+    /**
+     * The server has started: arms the clock trigger and warms the targets declared so far ({@code warmAtStart}, or a window to roll) and a missed run.
+     * Waits for no build. Call once.
+     */
     public void start() {
         if (!svc.config().enabled()) {
             return;
         }
+        java.util.Set<String> first;
+        synchronized (early) {
+            started = true;
+            first = new java.util.LinkedHashSet<>(early);
+        }
         for (HotMemoryService.Target t : svc.targets().values()) {
             if (t.spec.warmAtStart()) {
-                svc.roll(t.spec.target());
+                first.add(t.spec.target());
             }
         }
+        first.forEach(this::roll);
         String at = svc.config().warmupAt();
         if (at == null || at.isBlank()) {
             return;                                                      // the clock trigger is off
@@ -89,7 +120,7 @@ public final class HotWarmup {
         ZonedDateTime now = ZonedDateTime.now(clock.withZone(zone()));
         LocalTime time = LocalTime.parse(at.trim());
         if (!now.toLocalTime().isBefore(time) && lastRun().map(d -> d.isBefore(now.toLocalDate())).orElse(true)) {
-            runAll("missed run at start");                              // the server was down at warmup.at
+            work.execute(() -> runAll("missed run at start"));                              // the server was down at warmup.at
         }
         arm();
     }
@@ -100,28 +131,27 @@ public final class HotWarmup {
         long delay = Duration.between(now, next).toSeconds() + Math.max(0, Math.min(60, jitterSeconds.getAsInt()));
         scheduler.schedule(() -> {
             try {
-                runAll("clock " + svc.config().warmupAt());
+                work.execute(() -> runAll("clock " + svc.config().warmupAt()));   // the timer goes on: freshness, clean-up and the re-touch run meanwhile
             } finally {
                 arm();
             }
         }, delay, TimeUnit.SECONDS);
     }
 
-    /** The warm-up of every enabled target now (a trigger of any kind); returns when all are built. */
-    public void runAll(String why) {
+    /** The warm-up of every enabled target now (a trigger of any kind); the answer is done when all are built. */
+    public java.util.concurrent.CompletableFuture<Void> runAll(String why) {
         List<java.util.concurrent.CompletableFuture<Void>> all = new ArrayList<>();
         for (HotMemoryService.Target t : svc.targets().values()) {
             all.add(svc.roll(t.spec.target()));
         }
         svc.audit("hot warm-up started (" + why + ") for " + all.size() + " targets");
-        all.forEach(f -> {
-            try {
-                f.join();
-            } catch (RuntimeException e) {
+        return java.util.concurrent.CompletableFuture.allOf(all.toArray(new java.util.concurrent.CompletableFuture<?>[0])).handle((v, e) -> {
+            if (e != null) {
                 svc.audit("hot warm-up: " + e.getMessage());
             }
+            remember(LocalDate.now(clock.withZone(zone())));
+            return null;
         });
-        remember(LocalDate.now(clock.withZone(zone())));
     }
 
     /** The load-ready event of a table (a kind): every target that names it rolls its window at once, so the new date is built before the first query. */
@@ -129,6 +159,10 @@ public final class HotWarmup {
         if (!svc.config().warmupAfterLoad() || !svc.config().enabled()) {
             return;
         }
+        work.execute(() -> ready(table));
+    }
+
+    private void ready(String table) {
         for (HotMemoryService.Target t : svc.targets().values()) {
             if (t.spec.tables().contains(table)) {
                 svc.check(t.spec.target());                       // a loaded date: rebuild only what changed (freshness), then roll the window

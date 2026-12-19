@@ -23,14 +23,13 @@ import java.util.function.Function;
  * The hot-memory settings (docs/admin/CONFIGURATION.md, {@code drishti.hot.*}). Read through the server one settings resolver (the
  * Spring environment: command line, then environment variable, then settings file, then the default here), so precedence is its, not ours.
  * The keys with their defaults: {@code drishti.hot.enabled} true, {@code drishti.hot.dir} ({@code hot/<node>} under the data folder),
- * {@code drishti.hot.resident-dates} 5, {@code drishti.hot.window-dates} 15, {@code drishti.hot.keep-on-shutdown} true,
+ * {@code drishti.hot.resident-dates} 5, {@code drishti.hot.window-dates} 15,
  * {@code drishti.hot.cleanup.grace} 1d, {@code drishti.hot.cleanup.interval} 1h, {@code drishti.hot.freshness.interval} 15m,
  * {@code drishti.hot.disk.max-gb} 50, {@code drishti.hot.disk.min-free-pct} 10, {@code drishti.hot.strict-scopes} false.
  */
 public record HotConfig(boolean enabled, Path dir, int residentDates, int windowDates, String residentMode, long residentMaxMb,
         Duration retouch, double diskMaxGb, int diskMinFreePct, Duration cleanupGrace, Duration cleanupInterval, String warmupAt,
-        String warmupZone, boolean warmupAfterLoad, int warmupThreads, Duration freshnessInterval, boolean keepOnShutdown,
-        boolean strictScopes) {
+        String warmupZone, boolean warmupAfterLoad, int warmupThreads, Duration freshnessInterval, boolean strictScopes) {
 
     public static final String PREFIX = "drishti.hot.";
 
@@ -62,14 +61,15 @@ public record HotConfig(boolean enabled, Path dir, int residentDates, int window
                 duration(str(get, "resident.retouch", "60s")),
                 Double.parseDouble(str(get, "disk.max-gb", "50")), (int) num(get, "disk.min-free-pct", 10),
                 duration(str(get, "cleanup.grace", "1d")), duration(str(get, "cleanup.interval", "1h")),
-                str(get, "warmup.at", "06:00"), str(get, "warmup.zone", ""), bool(get, "warmup.after-load", true),
-                (int) num(get, "warmup.threads", 2), duration(str(get, "freshness.interval", "15m")), bool(get, "keep-on-shutdown", true),
+                time(get, "warmup.at", "06:00"), str(get, "warmup.zone", ""), bool(get, "warmup.after-load", true),
+                (int) num(get, "warmup.threads", 2), duration(str(get, "freshness.interval", "15m")),
                 bool(get, "strict-scopes", false));
     }
 
-    /** The per-target override {@code drishti.hot.target.<name>.<key>}, else the value given. */
-    public static int targetInt(Function<String, String> get, String target, String key, int fallback) {
-        return (int) num(get, "target." + target + "." + key, fallback);
+    /** A time that may be set empty: no time, not the default. */
+    private static String time(Function<String, String> get, String key, String dflt) {
+        String v = get.apply(PREFIX + key);
+        return v == null ? dflt : v.trim();
     }
 
     private static String str(Function<String, String> get, String key, String dflt) {

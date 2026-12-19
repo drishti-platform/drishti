@@ -72,18 +72,29 @@ class HotKeyAliasesTest {
     }
 
     @Test
-    void keepOnShutdownIsTrueIfEitherOldKeyIsTrue() {
-        assertThat(read(Map.of("drishti.var.tier.keep-on-shutdown", "false", "DRISHTI_EXPOSURE_KEEP_HOT_FILES", "true"), new ArrayList<>()).keepOnShutdown()).isTrue();
-        assertThat(read(Map.of("drishti.var.tier.keep-on-shutdown", "false"), new ArrayList<>()).keepOnShutdown()).isFalse();
-        assertThat(read(Map.of("drishti.var.tier.keep-on-shutdown", "true", "drishti.hot.keep-on-shutdown", "false"), new ArrayList<>()).keepOnShutdown()).isFalse();
+    void theKeepOnShutdownKeysAreOldWordsWarnedOnceEachWithNoEffect() {
+        List<String> log = new ArrayList<>();
+        HotConfig set = read(Map.of("drishti.var.tier.keep-on-shutdown", "false", "DRISHTI_EXPOSURE_KEEP_HOT_FILES", "true", "drishti.hot.keep-on-shutdown", "false"), log);
+        assertThat(set).as("nothing else changes").isEqualTo(read(Map.of(), new ArrayList<>()));
+        assertThat(log).hasSize(3).allMatch(m -> m.contains("no longer read") && m.contains("files always stay"));
+        for (String key : List.of("drishti.var.tier.keep-on-shutdown", "drishti.ccr.exposure.keep-on-shutdown", "drishti.hot.keep-on-shutdown")) {
+            assertThat(log).filteredOn(m -> m.startsWith(key + " ")).hasSize(1);
+        }
     }
 
     @Test
     void ignoredKeysAreLoggedWithTheirReplacement() {
         List<String> log = new ArrayList<>();
-        read(Map.of("drishti.var.tier.disk-dates", "60", "drishti.ccr.exposure.version-check", "30s", "DRISHTI_VAR_HOT_DIR", "/x"), log);
+        read(Map.of("drishti.var.tier.disk-dates", "60", "drishti.ccr.exposure.close-grace-seconds", "60", "DRISHTI_VAR_HOT_DIR", "/x"), log);
         assertThat(log).anyMatch(m -> m.contains("disk-dates") && m.contains("drishti.hot.window-dates"))
-                .anyMatch(m -> m.contains("version-check") && m.contains("drishti.hot.freshness.interval"))
+                .anyMatch(m -> m.contains("close-grace-seconds") && m.contains("drishti.hot.cleanup.grace"))
                 .anyMatch(m -> m.contains("DRISHTI_VAR_HOT_DIR") || m.contains("drishti.var.tier.dir"));
+    }
+
+    @Test
+    void aKeyStillInUseIsNotAnOldWord() {                                 // the exposure version watch reads it: 30 s, 0 is off
+        List<String> log = new ArrayList<>();
+        read(Map.of("drishti.ccr.exposure.version-check", "30s", "DRISHTI_EXPOSURE_VERSION_CHECK", "30s"), log);
+        assertThat(log).isEmpty();
     }
 }

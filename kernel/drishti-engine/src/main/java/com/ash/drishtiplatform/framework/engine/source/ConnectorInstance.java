@@ -35,7 +35,7 @@ import java.util.function.Consumer;
  * {@code set}, {@code map}) shapes every record it serves, the same for every plugin; a connector of a trading system that is switched off
  * ({@link SourceSystems}) serves nothing, and no connector serves a row of a system that is off.
  */
-final class ConnectorInstance implements SourcePlugin {
+final class ConnectorInstance implements SourcePlugin, com.ash.drishtiplatform.framework.common.support.HotDeclares {
 
     private final String name;
     private final Set<String> kinds;
@@ -152,6 +152,13 @@ final class ConnectorInstance implements SourcePlugin {
     @Override
     public Optional<java.time.LocalDate> earliestDate(String kind) {
         return serves(kind) ? delegate.earliestDate(kind) : Optional.empty();
+    }
+
+    @Override
+    public void declareHot(java.util.function.Predicate<String> readBefore) {
+        if (delegate instanceof com.ash.drishtiplatform.framework.common.support.HotDeclares d && !switchedOff()) {
+            d.declareHot(readBefore);
+        }
     }
 
     @Override

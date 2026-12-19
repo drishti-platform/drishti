@@ -1084,15 +1084,17 @@ PostgreSQL, Aerospike) and under the modules' own files, and a reader never says
 | Tier | What it is | Which dates |
 |---|---|---|
 | **Resident** | the date's file, mapped, every page read once and, where the system allows, locked in RAM | the newest `resident-dates` (5) dates the table **holds**, and pinned dates |
-| **Mapped** | the same file, mapped; the operating system keeps or drops its pages | the next dates up to `window-dates` (15), and pinned dates |
+| **Mapped** | the same file, mapped; the operating system keeps or drops its pages | the next dates, up to `window-dates` (15, the resident ones included), and pinned dates |
 | **Cold** | no file: the answer is read through the lake | everything older, and every date while hot memory is off |
 
 A date moves between resident and mapped by changing the state of the same file; no bytes move. The window counts the dates a table holds, newest first, so
-weekends and holidays never take a slot. A pin keeps a date (every variant of it) in its tier, outside the roll and the clean-up.
+weekends and holidays never take a slot. A date older than the window is read through the lake and leaves no file. A pin keeps a date (every variant of it) in its tier, outside the roll and the clean-up.
 
 **What is hot.** Each lake table read through the lake source plugin is a target named `lake-<connector>-<kind>`; its file is an Arrow
 IPC file of the date's columns (`arrow-day-1`: the same bytes on every store, vector columns as fixed-size lists in the type the table holds). A module registers
-its own targets (for example `var` and `exposure`, over its own files; a reporting currency's or a shard's book is a *variant* of its date). Files are
+its own targets (for example `var` and `exposure`, over its own files; a reporting currency's or a shard's book is a *variant* of its date). A table becomes a target when it is
+first read in bulk; after a restart the tables that were targets before are targets again at once. A module's file is built when the module opens its date, whatever the date, and is kept while the
+date is in the window (or pinned, or open). Files are
 under `drishti.hot.dir` (default `<data folder>/hot/<node>`) as `<module>/<target>/<date>/[<variant>/]<format>-<digest>.hot`: visible names and an
 explicit root. The server refuses to start when that folder is, holds or lies inside a lake root, the data tmp folder or the id-map folder.
 
@@ -1112,10 +1114,11 @@ connector status says *memory lake: not managed*, because its tables are already
 
 #### The life of a date
 
-1. **Warm-up** (`warmup.at`, 06:00 in the business calendar's zone with up to 60 s of delay per node; when a table's load is ready, `warmup.after-load`; once
-   after a start; and at once if the day's run was missed while the server was down): for each target the newest `window-dates` dates, newest first. Every trigger
-   ends in the same single-flight build per target and date, so the second trigger of a morning does nothing, and a request that arrives while a date builds
-   waits for that build.
+1. **Warm-up** of a table's newest `window-dates` dates, newest first: when the table is first read, after a start (for the tables that were targets before), at `warmup.at` (06:00 in the
+   business calendar's zone with up to 60 s of delay per node, or at once after a start if the day's run was missed), when its load is ready (`warmup.after-load`), and when a freshness check
+   finds another newest date. It runs in the background: the server answers before it and during it. Files of an earlier run whose inputs are unchanged are mapped again, not built. Every trigger
+   ends in the same single-flight build per target and date, so the second trigger of a morning does nothing. A request that needs a date whose build still waits its turn has it built at
+   once, ahead of the warm-up. When the store cannot say which dates it holds, the window stays as it is.
 2. **Freshness** (`freshness.interval`, 15 minutes, and on a load-ready event): each entry's day stamps are compared with the store's. Unchanged: the *checked* time moves.
    Changed: only that date is rebuilt and swapped in one step (a request in flight finishes on the old file), the *refreshed* time and the *as of* stamp move, one audit line names the
    table and the reason, and one `hot.refreshed` event is published. A store that cannot be asked leaves the entry served and marked *unchecked since*; health is
@@ -1132,6 +1135,10 @@ connector status says *memory lake: not managed*, because its tables are already
    stream). A replaced or deleted file is unmapped only after its last reader has left, never by a timer, so a long answer is never cut and no page is read after it is unmapped. Admin and `hot status` show per entry the
    readers and the oldest reader's scope and age. `drishti.hot.strict-scopes` turns a read with no scope from *counted, warned once per call site, health DEGRADED* into *refused*;
    tests and drill servers set it on.
+
+**Switched off** (`drishti.hot.enabled: false`): every table is read through the lake and no file is written for it; nothing is warmed, resident or checked. A module that computes on its own file
+(a VaR or an exposure book) builds it when it opens a date and drops it when its last reader leaves; a file of an earlier run is not used. Files that an earlier run left stay until you delete
+the hot folder while the server is stopped. Health is UP and says that the hot memory is switched off.
 
 Hot files are **node-local**: in a cluster each node warms, checks and cleans its own shard's files; none is shared or copied.
 They hold unfiltered data keyed by module, target, date and digest. A role's masks and row limits are applied by the kernel above the file, per request,

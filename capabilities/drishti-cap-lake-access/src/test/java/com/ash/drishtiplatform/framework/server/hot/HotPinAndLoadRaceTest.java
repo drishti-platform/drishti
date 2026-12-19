@@ -102,6 +102,11 @@ class HotPinAndLoadRaceTest {
             java.util.Optional.ofNullable(inBuild).ifPresent(Runnable::run);
             Files.writeString(out, "stamp-" + snapshot);
         }
+
+        @Override
+        public void build(HotInputs in, String digest, Path out) throws IOException {
+            build(in, out);
+        }
     }
 
     record View(HotMemoryServiceTest.TextView inner, AtomicReference<Runnable> onClose) implements HotView {

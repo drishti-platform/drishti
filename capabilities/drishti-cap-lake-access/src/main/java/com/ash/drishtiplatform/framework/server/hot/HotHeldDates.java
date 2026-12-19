@@ -22,5 +22,11 @@ import com.ash.drishtiplatform.api.hot.HotSpec;
 /** The business dates a target tables hold, newest or any order (from LakeTables, the one version watcher). */
 @FunctionalInterface
 public interface HotHeldDates {
+    /** The dates; throws when they cannot be told now (the window then stays as it is: not knowing is never "none"). */
     List<LocalDate> held(HotSpec spec);
+
+    /** False for a target whose files are built only when its module opens a date: the window keeps and drops them, and builds none. */
+    default boolean warms(HotSpec spec) {
+        return true;
+    }
 }

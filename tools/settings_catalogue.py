@@ -674,12 +674,12 @@ _HANDOVER = ROOT / "plugins/drishti-plugin-lake/src/main/java/com/ash/drishtipla
 # drishti.hot.dir, drishti.hot.resident-dates, drishti.hot.window-dates, drishti.hot.resident.mode, drishti.hot.resident.max-mb,
 # drishti.hot.resident.retouch, drishti.hot.disk.max-gb, drishti.hot.disk.min-free-pct, drishti.hot.cleanup.grace, drishti.hot.cleanup.interval,
 # drishti.hot.warmup.at, drishti.hot.warmup.zone, drishti.hot.warmup.after-load, drishti.hot.warmup.threads, drishti.hot.freshness.interval,
-# drishti.hot.keep-on-shutdown, drishti.hot.strict-scopes; DRISHTI_HOT_ENABLED, DRISHTI_HOT_DIR, DRISHTI_HOT_RESIDENT_DATES,
+# drishti.hot.strict-scopes; DRISHTI_HOT_ENABLED, DRISHTI_HOT_DIR, DRISHTI_HOT_RESIDENT_DATES,
 # DRISHTI_HOT_WINDOW_DATES, DRISHTI_HOT_RESIDENT_MODE, DRISHTI_HOT_RESIDENT_MAX_MB, DRISHTI_HOT_RESIDENT_RETOUCH, DRISHTI_HOT_DISK_MAX_GB,
 # DRISHTI_HOT_DISK_MIN_FREE_PCT, DRISHTI_HOT_CLEANUP_GRACE, DRISHTI_HOT_CLEANUP_INTERVAL, DRISHTI_HOT_WARMUP_AT, DRISHTI_HOT_WARMUP_ZONE,
-# DRISHTI_HOT_WARMUP_AFTER_LOAD, DRISHTI_HOT_WARMUP_THREADS, DRISHTI_HOT_FRESHNESS_INTERVAL, DRISHTI_HOT_KEEP_ON_SHUTDOWN, DRISHTI_HOT_STRICT_SCOPES.
+# DRISHTI_HOT_WARMUP_AFTER_LOAD, DRISHTI_HOT_WARMUP_THREADS, DRISHTI_HOT_FRESHNESS_INTERVAL, DRISHTI_HOT_STRICT_SCOPES.
 HOT_KEYS = [
-    ("enabled", "boolean", "true", "true", "off: every read is COLD (read through the lake); modules still work and the hot admin pages say so.", "restart"),
+    ("enabled", "boolean", "true", "true", "off: every read is COLD (read through the lake) and no file is kept; a module's own book (VaR, exposure) is built when it is opened and dropped when its last reader leaves; the hot admin pages say so.", "restart"),
     ("dir", "path", 'defaultDir.toString()', "`<data folder>/hot/<node>`", "the hot folder, resolved to an absolute path and logged at start. `<node>` is the node's name: `drishti.net.node-id`, else host name and port, so nodes that share a data folder have one each and find their own files again after a restart. One server owns the folder while it runs (a lock on `hot.lock` in it): a second one on the same folder is refused at start, with the folder, its owner and the setting to change. Where the host name changes at every start (containers), set `drishti.net.node-id`. It must not be, contain or lie inside a lake root, the data tmp folder or the id-map folder (the server refuses to start otherwise). Only files under it are ever deleted.", "restart"),
     ("resident-dates", "int", "5", "5", "K: the newest business dates a target's tables HOLD that are kept RESIDENT.", "restart"),
     ("window-dates", "int", "15", "15", "N: the newest held dates kept hot (RESIDENT plus MAPPED, so 10 mapped by default); must be at least `resident-dates`. Older dates are COLD.", "restart"),
@@ -692,10 +692,9 @@ HOT_KEYS = [
     ("cleanup.interval", "duration", '"1h"', "1h", "how often the clean-up sweep runs (it also runs at start).", "restart"),
     ("warmup.at", "time", '"06:00"', "06:00", "the daily warm-up time (local time of `warmup.zone`, plus up to 60 s of random delay per node); empty turns the clock trigger off.", "restart"),
     ("warmup.zone", "zone", '""', "empty: the business calendar's zone", "the zone of `warmup.at`.", "restart"),
-    ("warmup.after-load", "boolean", "true", "true", "warm the dates of a table when its load is ready.", "restart"),
+    ("warmup.after-load", "boolean", "true", "true", "check and warm the window of a table when its load is ready.", "restart"),
     ("warmup.threads", "int", "2", "2", "how many entries warm-up builds at once (minimum-priority threads).", "restart"),
     ("freshness.interval", "duration", '"15m"', "15m", "how often every hot entry's day stamps are compared with the store's; `0` leaves only the load events. A changed entry is rebuilt and swapped; health is DEGRADED after two missed checks.", "restart"),
-    ("keep-on-shutdown", "boolean", "true", "true", "keep hot files across a restart; a file is reused only when its digest still matches.", "restart"),
     ("strict-scopes", "boolean", "false", "false", "on: a hot book read with no reader scope is refused; off: it is counted (`drishti.hot.unscoped-reads`), warned once per call site, and health is DEGRADED. Tests and drill servers run with it on.", "restart"),
 ]
 HOT_SOURCE_KEYS = [

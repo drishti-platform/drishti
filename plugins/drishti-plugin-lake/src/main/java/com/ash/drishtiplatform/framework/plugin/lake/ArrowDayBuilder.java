@@ -73,7 +73,8 @@ import org.apache.arrow.flatbuf.Type;
  * node reads it cold, and {@link Mapped#coldNotes()} names it in the hot status and health. Every buffer starts on an 8-byte boundary (what
  * the official Arrow library writes); the reader asserts it.
  */
-final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtiplatform.framework.common.support.HotOneSnapshot {
+final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtiplatform.framework.common.support.HotOneSnapshot,
+        com.ash.drishtiplatform.framework.common.support.HotHeld {
     static final String FORMAT = "arrow-day-1";
     /** The most one mapping holds (a Java ByteBuffer is int-sized). */
     static final long MAX_BYTES = 1_900L << 20;
@@ -88,6 +89,11 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
 
         /** The rows of one snapshot of the table: the one whose {@code stamps} these are; throws when the table has changed since they were taken. */
         Day read(LocalDate date, Map<String, String> stamps) throws IOException;
+
+        /** The dates of the table that can be hot; empty when that cannot be told now. */
+        default java.util.Optional<? extends java.util.Collection<LocalDate>> heldDates() {
+            return java.util.Optional.empty();
+        }
     }
 
     private final Host host;
@@ -111,6 +117,11 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
     }
 
     @Override
+    public java.util.Optional<? extends java.util.Collection<LocalDate>> heldDates() {
+        return host.heldDates();
+    }
+
+    @Override
     public Map<String, String> dayStamps(LocalDate date) throws IOException {
         return host.dayStamps(date);
     }
@@ -124,6 +135,14 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
     }
 
     // ------------------------------------------------------------------------------------------------------------ write
+
+    @Override
+    public void build(HotInputs in, String digest, Path out) throws IOException {
+        if (!digest.equals(inputsDigest(in))) {
+            throw new IOException("the " + table + " file of " + in.date() + " was named for other inputs than it is built from");
+        }
+        build(in, out);                                        // it reads the day at the stamps of its inputs, or fails
+    }
 
     @Override
     public void build(HotInputs in, Path out) throws IOException {

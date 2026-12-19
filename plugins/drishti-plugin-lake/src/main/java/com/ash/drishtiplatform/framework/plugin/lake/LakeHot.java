@@ -92,6 +92,9 @@ final class LakeHot {
             }
             HotAccess hot = p.context.hot().get();
             String target = register(hot, kind);
+            if (cold(hot, target, date)) {
+                return Optional.empty();
+            }
             HotLease lease = hot.lease(target, date);
             boolean ok = false;
             try {
@@ -155,7 +158,11 @@ final class LakeHot {
                 return Optional.empty();
             }
             HotAccess hot = p.context.hot().get();
-            HotLease lease = hot.lease(register(hot, r.kind()), date);
+            String target = register(hot, r.kind());
+            if (cold(hot, target, date)) {
+                return Optional.empty();
+            }
+            HotLease lease = hot.lease(target, date);
             boolean ok = false;
             try {
                 if (!(lease.view(HotView.class) instanceof ArrowDayBuilder.Mapped day) || day.file() == null
@@ -174,6 +181,32 @@ final class LakeHot {
             LakeSourcePlugin.LOG.warn("hot {} {}: no mapped file ({})", r.kind(), r.asOf().businessDate(), e.toString());
             return Optional.empty();
         }
+    }
+
+    /** A date older than the window is read through the lake, and no file is written for it. */
+    private static boolean cold(HotAccess hot, String target, LocalDate date) {
+        return hot instanceof com.ash.drishtiplatform.framework.common.support.HotColdDates w && w.cold(target, date);
+    }
+
+    /** Declares the targets of the tables read before a restart ({@code readBefore} knows them by name), so their window is warm before the first read. */
+    void declare(java.util.function.Predicate<String> readBefore) {
+        if (p.context == null || p.memoryOnly || p.context.hot().isEmpty()) {
+            return;
+        }
+        HotAccess hot = p.context.hot().get();
+        for (String kind : List.copyOf(p.promoted.keySet())) {
+            if (readBefore.test(targetOf(p.sourceName == null ? "lake" : p.sourceName, kind))) {
+                register(hot, kind);
+            }
+        }
+    }
+
+    /** The dates of a table the window counts: none for a table that is read cold by design; empty when its layout cannot be read now. */
+    private Optional<java.util.Set<LocalDate>> held(String kind) {
+        if (!p.promoted.containsKey(kind) || "effective".equals(p.modes.get(kind))) {
+            return Optional.of(Set.of());
+        }
+        return p.lakeTables.readableLayout(kind, null).map(l -> l.deletes() ? Set.<LocalDate>of() : new java.util.TreeSet<>(l.dates()));
     }
 
     /** The partition date that answers {@code asOf} when the table can be hot, else null. */
@@ -216,6 +249,11 @@ final class LakeHot {
             @Override
             public Map<String, String> dayStamps(LocalDate date) throws IOException {
                 return stamps(kind, snapshot(kind), date);
+            }
+
+            @Override
+            public Optional<java.util.Set<LocalDate>> heldDates() {
+                return held(kind);
             }
 
             @Override

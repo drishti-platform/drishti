@@ -71,7 +71,7 @@ import java.util.concurrent.TimeUnit;
  * {@code max-concurrent-reads} (16) single-entity reads run at once (each decodes one row group of documents), and at most
  * {@code max-queued-reads} (4096) wait for one: more are refused at once, and a read whose caller stopped waiting leaves the queue.
  */
-public class LakeSourcePlugin implements SourcePlugin {
+public class LakeSourcePlugin implements SourcePlugin, com.ash.drishtiplatform.framework.common.support.HotDeclares {
     final LakeTables lakeTables = new LakeTables(this);
     final LakeCaches lakeCaches = new LakeCaches(this);
     final LakeIdMaps lakeIdMaps = new LakeIdMaps(this);
@@ -420,6 +420,10 @@ public class LakeSourcePlugin implements SourcePlugin {
     @Override
     public Optional<java.util.NavigableSet<LocalDate>> heldDates(String kind) {
         return lakeTables.heldDates(kind);
+    }
+    @Override
+    public void declareHot(java.util.function.Predicate<String> readBefore) {
+        lakeHot.declare(readBefore);
     }
     @Override
     public Map<LocalDate, Long> inventory(String kind, int maxDates) {

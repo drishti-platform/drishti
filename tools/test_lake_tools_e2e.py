@@ -92,8 +92,6 @@ def count(fmt: str, root: Path, domain: str = "dm", kind: str = "tk") -> tuple[i
         return 0, 0
     s = laketables.summary(t)
     assert "error" not in s, s
-    if fmt == "iceberg":                  # Iceberg's summary names dates from the data folders until an expiry; every date here is one file
-        return int(s.get("rows") or 0), int(s.get("files") or 0)
     return int(s.get("rows") or 0), int(s.get("dates") or 0)
 
 
@@ -131,13 +129,17 @@ def test_ingest_adds_rows_and_delete_removes_them(fmt, work, jar):
     assert count(fmt, root) == (10, 2)
     ingest(work, fmt, jsonl(work.dir / "in" / "tk.jsonl", 3, start=200), D2, mode="overwrite-dates", jar_path=jar)
     assert count(fmt, root) == (9, 2)                                     # D2 replaced, D1 kept
-    ingest(work, fmt, jsonl(work.dir / "in" / "tk.jsonl", 5, start=400), D1, jar_path=jar)       # no store has a whole-kind replace: the append adds a file to D1
-    assert count(fmt, root) == (14, 3)
+    ingest(work, fmt, jsonl(work.dir / "in" / "tk.jsonl", 5, start=400), D1, jar_path=jar)       # no store has a whole-kind replace: the append adds rows to D1 (a file on the lake stores), never a date
+    assert count(fmt, root) == (14, 2)
     remaining = (3, 1)
     p = cli(work, "lake", "delete", "--lake", root, "--table", "dm/tk", "--format", fmt, "--date", D1, "--dry-run", "--no-signal", "--jar", jar)
-    assert count(fmt, root) == (14, 3), "a dry run changes nothing"
+    assert count(fmt, root) == (14, 2), "a dry run changes nothing"
     delete(work, fmt, D1, jar_path=jar)
-    assert count(fmt, root) == remaining
+    if fmt == "iceberg":                  # the data files of a deleted date stay on disk until an expiry, so the date folders still list it: the snapshot's rows and files are the truth
+        s = laketables.summary(root / "dm" / "tk")
+        assert (s["rows"], s["files"]) == (remaining[0], 1)
+    else:
+        assert count(fmt, root) == remaining
     delete(work, fmt, D2, jar_path=jar)
     assert count(fmt, root)[0] == 0
 
@@ -251,12 +253,13 @@ def test_maintain_compacts_keeps_days_and_vacuums(fmt, work, jar):
     conf = work.dir / "maintenance.yaml"
     conf.write_text(f"lakes:\n  - root: {root}\n    format: {fmt}\n    keep-business-days: 1\n    max-drop-share: 0.9\n    compact: true\n    checkpoint: true\n    vacuum-hours: 0\n")
     files_before = laketables.summary(root / "dm" / "tk").get("files")
+    assert files_before == 5, files_before                  # five appends, five data files on both stores (Iceberg appends natively)
     p = cli(work, "lake", "maintain", "--config", conf, "--once", "--dry-run", "--as-of", D3, "--tables", f"{root}|dm/tk")
-    assert count(fmt, root)[1] == 3, p.stdout
+    assert count(fmt, root)[1] == 3, p.stdout            # a dry run changes nothing
     cli(work, "lake", "maintain", "--config", conf, "--once", "--as-of", D3, "--tables", f"{root}|dm/tk")
     rows2, dates2 = count(fmt, root)
     assert dates2 == 2 and rows2 < rows     # the one rule on both stores: today and the N business days before it
-    assert (laketables.summary(root / "dm" / "tk").get("files") or 0) <= (files_before or 99)
+    assert laketables.summary(root / "dm" / "tk").get("files") == dates2, "maintain compacts each kept date to one file"
     cli(work, "lake", "maintain", "--history")
     cli(work, "lake", "delete", "--lake", root, "--table", "dm/tk", "--format", fmt, "--from", D1, "--to", D3, "--yes", "--no-signal", "--jar", jar)
     assert count(fmt, root)[0] == 0

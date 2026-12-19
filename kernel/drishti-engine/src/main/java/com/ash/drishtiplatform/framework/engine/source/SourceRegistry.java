@@ -113,6 +113,14 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
 
     /** Reads through the router, which is built after the registry: bound by {@link #attach}. */
     private final RouterReader reader = new RouterReader();
+    /** The node's hot memory for the plugins ({@link com.ash.drishtiplatform.api.SourceContext#hot()}): set once it is up, read when a plugin asks. */
+    private volatile com.ash.drishtiplatform.api.hot.HotAccess hot;
+    private final java.util.function.Supplier<com.ash.drishtiplatform.api.hot.HotAccess> hotSource = () -> hot;
+
+    /** Hands the plugins the node's hot memory (called once by the server when the hot service is built). */
+    public void useHot(com.ash.drishtiplatform.api.hot.HotAccess access) {
+        this.hot = access;
+    }
 
     static final class RouterReader implements com.ash.drishtiplatform.api.EntityReader {
         private static final java.time.Duration BUDGET = java.time.Duration.ofSeconds(20);
@@ -322,7 +330,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 Thread.ofPlatform().name("drishti-source-start-", 0).daemon(true).factory())) {
             List<Future<?>> starts = new ArrayList<>();
             for (SourcePlugin p : enabled) {
-                var ctx = new EngineSourceContext(settings.get(p), codec, scheduler, reader);
+                var ctx = new EngineSourceContext(settings.get(p), codec, scheduler, reader, hotSource);
                 starts.add(exec.submit(() -> {
                     p.start(ctx);
                     return null;
@@ -430,7 +438,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         lock.lock();
         try {
             closeQuietly(p);
-            p.start(new EngineSourceContext(own, codec, scheduler, reader));
+            p.start(new EngineSourceContext(own, codec, scheduler, reader, hotSource));
             register(p, own);
             swap(name, p);
             failures.remove(name);
@@ -608,7 +616,9 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     /** A fresh instance of the connector's plugin, named and limited to its kinds. */
     private SourcePlugin instantiate(String name, SourcesProperties.ConnectorSettings c) {
         SourcePlugin proto = java.util.stream.Stream.concat(discovered.stream(), types.stream())
-                .filter(p -> p.manifest().name().equals(c.plugin())).findFirst().orElse(null);
+                .filter(p -> p.manifest().name().equals(c.plugin())).findFirst()
+                .or(() -> java.util.stream.Stream.concat(discovered.stream(), types.stream())
+                        .filter(p -> p.manifest().name().equals(PluginAliases.target(c.plugin()))).findFirst()).orElse(null);
         if (proto == null) {
             throw new NoPlugin("no plugin named '" + c.plugin() + "'");
         }
@@ -636,9 +646,18 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             // [connector.<name>] keys, the named broker's or database's section, relative files under the install folder (NamedResources)
             own = new LinkedHashMap<>(com.ash.drishtiplatform.framework.common.ConnectorSecrets.resolve(
                     com.ash.drishtiplatform.framework.common.NamedResources.connector(name, c.plugin(), c.settings())));
-            own = new LinkedHashMap<>(com.ash.drishtiplatform.lake.config.ConnectorLake.expand(name, c.plugin(), c.kinds(), own,
-                    () -> com.ash.drishtiplatform.lake.config.Lakes.current(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime()),
-                    LOG::warn));
+            java.util.function.Supplier<com.ash.drishtiplatform.lake.config.Lakes> lakes =
+                    () -> com.ash.drishtiplatform.lake.config.Lakes.current(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime());
+            String store = c.plugin();                      // the store whose settings the lake file expands into: an alias's, or the one lake names
+            if (PluginAliases.isAlias(c.plugin())) {
+                LOG.info("connector {}: plugin {} is an alias of lake (format {})", name, c.plugin(), PluginAliases.format(c.plugin()).orElseThrow());
+            } else if (c.plugin().equals(PluginAliases.LAKE)) {
+                store = lakeFormat(name, own, lakes);
+            }
+            own = new LinkedHashMap<>(com.ash.drishtiplatform.lake.config.ConnectorLake.expand(name, store, c.kinds(), own, lakes, LOG::warn));
+            if (!store.equals(c.plugin()) || PluginAliases.isAlias(c.plugin())) {
+                own.putIfAbsent("format", store);
+            }
         } catch (IllegalArgumentException | java.io.UncheckedIOException e) {
             throw new IllegalStateException(e.getMessage(), e);
         }
@@ -650,6 +669,29 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             own.put("source-name", name);       // documents say which connector they came from (a blank setting, as a form sends, counts as none)
         }
         return own;
+    }
+
+    /**
+     * The store of a {@code plugin: lake} connector: its {@code format} setting, else the format its lake file gives (the one format all the
+     * connector's tables share); a lake of mixed formats is refused in words.
+     */
+    private static String lakeFormat(String name, Map<String, String> own, java.util.function.Supplier<com.ash.drishtiplatform.lake.config.Lakes> lakes) {
+        String given = own.get("format");
+        if (given != null && !given.isBlank()) {
+            return given.strip();
+        }
+        String lake = own.get("lake");
+        if (lake == null || lake.isBlank()) {
+            throw new IllegalArgumentException("connector " + name + " (plugin lake) names no lake: give it lake: <name>, or format: delta|iceberg|postgres|aerospike");
+        }
+        var l = lakes.get().get(lake.strip());
+        java.util.Set<String> formats = new java.util.TreeSet<>();
+        l.tables().values().forEach(t -> formats.add(t.format()));
+        if (formats.size() > 1) {
+            throw new IllegalArgumentException("connector " + name + " names lake " + lake + ", whose tables are of several formats " + formats
+                    + ": give the connector format: <one of them> and lake-tables: for its tables");
+        }
+        return formats.isEmpty() ? l.format() : formats.iterator().next();
     }
 
     /** Makes a started plugin findable by name and by the source name its documents carry, with its freshness limit. */
@@ -787,7 +829,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         Map<String, String> own = p.own();
         try {
             m.transition(com.ash.drishtiplatform.api.lifecycle.Transition.START, actor, () -> {
-                instance.start(new EngineSourceContext(own, codec, scheduler, reader));
+                instance.start(new EngineSourceContext(own, codec, scheduler, reader, hotSource));
                 register(instance, own);
                 swap(name, instance);
             });
@@ -834,7 +876,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
      */
     public Runnable attachType(SourcePlugin prototype) {
         String type = prototype.manifest().name();
-        if (types.stream().anyMatch(p -> p.manifest().name().equals(type)) || discovered.stream().anyMatch(p -> p.manifest().name().equals(type))) {
+        if (PluginAliases.isAlias(type) || types.stream().anyMatch(p -> p.manifest().name().equals(type)) || discovered.stream().anyMatch(p -> p.manifest().name().equals(type))) {
             throw new IllegalStateException("a connector type named " + type + " is already installed");
         }
         types.add(prototype);
@@ -958,7 +1000,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 throw new IllegalStateException("a source named " + name + " is already routed");
             }
             try {
-                plugin.start(new EngineSourceContext(SourcesProperties.ordered(settings), codec, scheduler, reader));
+                plugin.start(new EngineSourceContext(SourcesProperties.ordered(settings), codec, scheduler, reader, hotSource));
             } catch (RuntimeException e) {
                 throw e;
             } catch (Exception e) {

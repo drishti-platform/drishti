@@ -86,6 +86,14 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
         registry.attach(this);
     }
 
+    /**
+     * The read pool, carrying the asking thread's hot reader scope onto the worker (i12 H8-4): an open hot book a connector reads for a
+     * request is counted on the request, given back when it ends.
+     */
+    private java.util.concurrent.Executor carrying() {
+        return r -> executor.execute(com.ash.drishtiplatform.api.hot.HotScope.carry(r));
+    }
+
     /** The kinds the sources name in their manifests (a source that serves any kind names none). */
     public java.util.Set<String> declaredKinds() {
         java.util.Set<String> out = new java.util.TreeSet<>();
@@ -468,7 +476,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
             return f != null && f.isDone();
         };
         CompletableFuture<EntityDocument> read = CompletableFuture.supplyAsync(() -> com.ash.drishtiplatform.framework.common.support.ReadDeadline.within(deadline, gone,
-                () -> fb == null ? readFirst(ref, candidates, asOf, asking) : readWithPeers(ref, candidates, asOf, asking, fb, peers)), executor);
+                () -> fb == null ? readFirst(ref, candidates, asOf, asking) : readWithPeers(ref, candidates, asOf, asking, fb, peers)), carrying());
         self.set(read);
         if (fb == null || peerTimeout.compareTo(timeout) <= 0) {
             read.orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS);
@@ -964,7 +972,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
                         p.listingProblem(kind).ifPresent(why -> failures.add(name, why));
                     }
                     return hits;
-                }, executor).exceptionally(e -> {
+                }, carrying()).exceptionally(e -> {
                     failures.add(name, SourceFailure.reason(e, budget));
                     return List.of();
                 }));
@@ -1203,6 +1211,23 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
     }
 
     /**
+     * Refuses in words (DRS-1007) a whole-kind read "as known at" an instant when a source it would read keeps no earlier versions; nothing
+     * when every such source answers it (Delta, Iceberg) or the read has no {@code knownAt}.
+     */
+    public void requireTimeTravel(String kind, AsOf asOf) {
+        if (asOf.knownAt() == null) {
+            return;
+        }
+        for (SourcePlugin p : wholeKindSources(kind, asOf)) {
+            if (refusesKnownAt(p, asOf, coverage(p, kind, asOf))) {
+                String name = p.manifest().name();
+                throw new SourceFailure(ErrorCode.NO_TIME_TRAVEL, name, NO_VERSIONS,
+                        name + " " + NO_VERSIONS + "; " + kind + " was asked for as known at " + asOf.knownAt(), null);
+            }
+        }
+    }
+
+    /**
      * Every document of the kind on the date, each source read in one pass ({@link SourcePlugin#documents}), one source
      * after the other on the caller's thread (a background job: it takes none of the read slots of single reads). False,
      * having given nothing, when the first source cannot read so; a later one that cannot is an {@link IllegalStateException}
@@ -1367,7 +1392,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
                     } catch (Exception e) {
                         throw new CompletionException(e);
                     }
-                }, executor).orTimeout(left, TimeUnit.NANOSECONDS).join();
+                }, carrying()).orTimeout(left, TimeUnit.NANOSECONDS).join();
                 if (got.isPresent()) {
                     if (got.get().incomplete() != null) {
                         failures.add(p.manifest().name(), got.get().incomplete());   // some entities are missing: partial, and why
@@ -1403,7 +1428,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
             } catch (Exception e) {
                 throw new CompletionException(e);
             }
-        }, executor).orTimeout(leftNanos, TimeUnit.NANOSECONDS)).toList();
+        }, carrying()).orTimeout(leftNanos, TimeUnit.NANOSECONDS)).toList();
         List<com.ash.drishtiplatform.api.ColumnSet> sets = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             try {
@@ -1614,6 +1639,20 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
             }
         }
         return false;
+    }
+
+    /**
+     * One date of the kind as the engine API's views ({@link com.ash.drishtiplatform.api.BulkRead}: columns and vector columns, mapped on a hot
+     * date) from the first source in routing order that answers; the reader closes it. Empty when none does.
+     */
+    public Optional<com.ash.drishtiplatform.api.BulkRead> bulk(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
+        for (SourcePlugin p : candidates(request.kind())) {
+            Optional<com.ash.drishtiplatform.api.BulkRead> b = p.bulk(request);
+            if (b.isPresent()) {
+                return b;
+            }
+        }
+        return Optional.empty();
     }
 
     /** Column batches of the kind over a date range from the first source in routing order that answers as columns (ARCHITECTURE.md §28 6.1). */

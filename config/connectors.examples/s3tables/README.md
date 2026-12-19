@@ -21,7 +21,7 @@ connectors:
 - iceberg
 files:
 - market-store.yaml
-doc: plugins/drishti-plugin-iceberg/README.md
+doc: plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md
 ---
 # S3 Tables connector templates
 
@@ -55,7 +55,7 @@ the files.
 ## Data structure
 
 The namespace holds one Iceberg table per kind in the iceberg connector's layout
-([its README](../../../plugins/drishti-plugin-iceberg/README.md)): columns `id`, `doc`, `business_date` and the promoted fields,
+([its README](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md)): columns `id`, `doc`, `business_date` and the promoted fields,
 partitioned by `identity(business_date)`, sorted by `id`; vectors as `list<double>`.
 
 | Namespace | Tables (one per kind) |
@@ -88,7 +88,7 @@ deploy/aws/s3-tables/s3-tables.sh check --bucket drishti-market --namespace mark
 
 ## See also
 
-- [The Iceberg connector, section 20](../../../plugins/drishti-plugin-iceberg/README.md#aws-s3-tables) and the [iceberg connector README](../../../plugins/drishti-plugin-iceberg/README.md).
+- [The Iceberg connector, section 20](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-s3-tables) and the [iceberg connector README](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md).
 - [The tool scripts](../../../docs/guides/CLUSTER_GUIDE.md) and [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors).
 
 The Delta and Iceberg files here name a lake (`lake:`, `lake-tables:`); the lake itself, its root or catalog, storage and tables, is the matching

@@ -109,6 +109,25 @@ def access_filter(*, f: dict, **_) -> Markup:
     return K.host(K.schema(props), value, attrs={"data-access-fields": ""}, layout="inline", label="Filter the access log")
 
 
+def hot_filter(*, q: dict, **_) -> Markup:
+    """Admin › Caches › Hot memory's filter (a GET form): module, target, date and variant."""
+    props = {"module": K.text("Module", "module", mono=True), "target": K.text("Target", "target", mono=True), "date": K.date("Date", "date"),
+             "variant": K.text("Variant", "variant", mono=True)}
+    value = {k: (q.get(k) or "") for k in props}
+    if not value["date"]:
+        value.pop("date")
+    return K.host(K.schema(props), value, attrs={"data-hot-fields": ""}, layout="inline", label="Filter the hot entries")
+
+
+def hot_load(**_) -> Markup:
+    """Admin › Caches › Hot memory's Load form: target, business date, variant and, to schedule it, the instant to run at."""
+    props = {"target": K.text("Target", "target", mono=True, placeholder="var"), "date": K.date("Business date", "date"),
+             "variant": K.text("Variant (empty for base)", "variant", mono=True),
+             "at": K.text("Schedule at (optional, UTC instant)", "at", mono=True, placeholder="2026-12-31T22:00:00Z")}
+    return K.host(K.schema(props, required=["target", "date"]), {"target": "", "variant": "", "at": ""}, attrs={"data-hot-load-fields": ""},
+                  layout="inline", label="Load into hot memory")
+
+
 def config_search(*, q: str = "", area: str = "", areas=(), **_) -> Markup:
     """Admin › Configuration's search (a GET form): words and an area."""
     props = {"q": K.text("Search settings", "q", format="search", hook={"data-cfe-q": ""}, placeholder="A key, an environment variable or words: confidence, DRISHTI_PORT, lens"),
@@ -445,7 +464,7 @@ BUILDERS: dict[str, Callable[..., Markup]] = {
     "net_explain": net_explain, "net_node": net_node,
     "capacity_growth": capacity_growth, "capacity_download": capacity_download,
     "pack_signature": pack_signature, "pack_data": pack_data,
-    "role": role, "user": user, "search": search, "field": field, "access_filter": access_filter, "config_search": config_search,
+    "role": role, "user": user, "search": search, "field": field, "access_filter": access_filter, "hot_filter": hot_filter, "hot_load": hot_load, "config_search": config_search,
     "config_propose": config_propose, "connector_filters": connector_filters, "artifact_filters": artifact_filters, "artifact_bi_file": artifact_bi_file,
     "busy_override": busy_override,
     "collab_search": collab_search, "collab_toggle": collab_toggle, "collab_hold": collab_hold, "collab_export": collab_export, "collab_verify": collab_verify,

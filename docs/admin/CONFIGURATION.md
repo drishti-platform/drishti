@@ -2537,7 +2537,7 @@ document explains how it reads, its layout, scale and limits.
 
 | Plugin | Reads | Settings | Reference |
 |---|---|---|---|
-| <a id="delta--delta-lake"></a>`delta` | Delta Lake tables, a table per kind, on disk or S3 | [README, Settings](../../plugins/drishti-plugin-delta/README.md#settings) | [DELTA_CONNECTOR.md](../../plugins/drishti-plugin-delta/README.md) (layout and row groups: [section 3](../../plugins/drishti-plugin-delta/README.md#data-structure)) |
+| <a id="delta--delta-lake"></a>`delta` | Delta Lake tables, a table per kind, on disk or S3 | [README, Settings](../../plugins/drishti-plugin-lake/README.md#settings) | [DELTA_CONNECTOR.md](../../plugins/drishti-plugin-lake/README.md) (layout and row groups: [section 3](../../plugins/drishti-plugin-lake/README.md#data-structure)) |
 | <a id="jdbc--a-database"></a>`jdbc` | a database: table mode (Drishti's table) or query mode (your SQL); the driver jar in the lib folder (`drishti.lib.path`) | [README, Settings](../../plugins/drishti-plugin-jdbc/README.md#settings) | [POSTGRES_CONNECTOR.md](../../plugins/drishti-plugin-jdbc/README.md), [JDBC_QUERIES.md](../../plugins/drishti-plugin-jdbc/README.md#query-mode-the-queries) |
 | <a id="file--json-or-csv-files-on-disk"></a>`file` | JSON Lines in dated folders, `<root>/<domain>/<yyyy-MM-dd>/<kind>.jsonl` | [README, Settings](../../docs/connectors/types/file/README.md#settings) | [FILE_CONNECTOR.md](../../docs/connectors/types/file/README.md) |
 | <a id="rest--an-httpjson-service"></a>`rest` | one entity per GET from an HTTP/JSON service | [README, Settings](../../docs/connectors/types/rest/README.md#settings) | [REST_CONNECTOR.md](../../docs/connectors/types/rest/README.md) |
@@ -2545,7 +2545,7 @@ document explains how it reads, its layout, scale and limits.
 | <a id="kafka--a-live-stream"></a>`kafka` | a live stream; a null value or `"doc": null` deletes | [README, Settings](../../plugins/drishti-plugin-kafka/README.md#settings) | [KAFKA_CONNECTOR.md](../../plugins/drishti-plugin-kafka/README.md) (security: [section 11](../../plugins/drishti-plugin-kafka/README.md#security-tls-sasl-and-confluent)) |
 | <a id="activemq-and-rabbitmq--message-queues"></a>`activemq`, `rabbitmq` | message queues; the latest document of every entity in a local RocksDB state store | [README, Settings](../../plugins/drishti-plugin-activemq/README.md#settings), [README, Settings](../../plugins/drishti-plugin-rabbitmq/README.md#settings) | [ACTIVEMQ_CONNECTOR.md](../../plugins/drishti-plugin-activemq/README.md), [RABBITMQ_CONNECTOR.md](../../plugins/drishti-plugin-rabbitmq/README.md) |
 | <a id="s3--documents-in-s3-or-an-s3-compatible-store"></a>`s3` | a JSON object per entity in S3 or an S3-compatible store | [README, Settings](../../plugins/drishti-plugin-s3/README.md#settings) | [S3_CONNECTOR.md](../../plugins/drishti-plugin-s3/README.md) |
-| <a id="iceberg--apache-iceberg"></a>`iceberg` | Iceberg tables in Drishti's layout, path-based or a REST catalog | [README, Settings](../../plugins/drishti-plugin-iceberg/README.md#settings) | [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-iceberg/README.md) (engines: [section 17](../../plugins/drishti-plugin-iceberg/README.md#the-reader-and-caches)) |
+| <a id="iceberg--apache-iceberg"></a>`iceberg` | Iceberg tables in Drishti's layout, path-based or a REST catalog | [README, Settings](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#settings) | [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) (engines: [section 17](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#the-reader-and-caches)) |
 | <a id="iceberg-external--iceberg-tables-drishti-does-not-write"></a>`iceberg-external` | Iceberg tables other engines write, read-only | [README, Settings](../../plugins/drishti-plugin-iceberg-external/README.md#settings) | [ICEBERG_EXTERNAL_CONNECTOR.md](../../plugins/drishti-plugin-iceberg-external/README.md) |
 | <a id="duckdb--one-embedded-duckdb-file"></a>`duckdb` | every data domain in one DuckDB file; retention is the loader's `--keep-days` | [README, Settings](../../plugins/drishti-plugin-duckdb/README.md#settings) | [DUCKDB_CONNECTOR.md](../../plugins/drishti-plugin-duckdb/README.md) |
 | <a id="mongodb"></a>`mongodb` | a document per entity per business day, a collection per domain | [README, Settings](../../plugins/drishti-plugin-mongodb/README.md#settings) | [MONGODB_CONNECTOR.md](../../plugins/drishti-plugin-mongodb/README.md) |
@@ -2853,9 +2853,9 @@ compose files in `deploy/` show these variables in use; see [OPERATIONS_GUIDE.md
 
 ## Every setting
 
-Every key of every kind: 2,110 settings in 19 areas, and 360 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
+Every key of every kind: 2,155 settings in 19 areas, and 358 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
 
-Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 11, **admin** 1,686, **expert** 413. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
+Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 11, **admin** 1,716, **expert** 428. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
 
 | Area | Settings |
 |---|---|
@@ -2864,7 +2864,7 @@ Every setting has a **tier** (the last column; Admin → Configuration shows the
 | [Modules: `config/modules/*.yaml`](#modules-configmodulesyaml) | 5 |
 | [The console: `application.yaml`](#the-console-applicationyaml) | 146 |
 | [The console's other files](#the-consoles-other-files) | 111 |
-| [Connectors: every plugin's settings](#connectors-every-plugins-settings) | 616 |
+| [Connectors: every plugin's settings](#connectors-every-plugins-settings) | 705 |
 | [Packs: `pack.yaml`](#packs-packyaml) | 169 |
 | [Lenses: `config/lenses/`](#lenses-configlenses) | 34 |
 | [Profiles: `config/profiles/*.ini`](#profiles-configprofilesini) | 24 |
@@ -2877,8 +2877,8 @@ Every setting has a **tier** (the last column; Admin → Configuration shows the
 | [Data feeds: `config/feeds/<feed>.yaml`](#data-feeds-configfeedsfeedyaml) | 24 |
 | [The data inbox's routing rules: `config/dataload.yaml`](#the-data-inboxs-routing-rules-configdataloadyaml) | 2 |
 | [The UI kit: `config/ui-kit/brand.yaml`](#the-ui-kit-configui-kitbrandyaml) | 19 |
-| [AI providers and MCP servers: `config/ai/`, `config/mcp/`](#ai-providers-and-mcp-servers-configai-configmcp) | 44 |
-| [Environment variable index](#environment-variable-index) | 360 |
+| [AI providers and MCP servers: `config/ai/`, `config/mcp/`](#ai-providers-and-mcp-servers-configai-configmcp) | 0 |
+| [Environment variable index](#environment-variable-index) | 358 |
 
 Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.governance.*` and `drishti.ui-kit.*`, the console's `views.refresh_min_seconds`) are rows of the server and console tables below; the Sutra grammar itself is [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md).
 
@@ -3071,7 +3071,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.engine-lib.licence` | string | `<site>/licence.yaml` | `DRISHTI_ENGINE_LIB_LICENCE` | server | the products this installation may run (licence.products); no file: every product (development); an engine whose product is not listed is blocked (ENG-1014) | restart |  | admin |
 | `drishti.engine-lib.poll-seconds` | integer | `10` |  | server | how often the engines' health and stats are polled and their inputs' data versions looked at | restart |  | expert |
 | `drishti.engine-lib.read-seconds` | integer | `60` |  | server | the longest one input read through the router may take | restart |  | admin |
-| `drishti.engine-lib.store-format` | string | `delta` |  | server | the lake format a stored output (outputs.&lt;name&gt;.store) is written in: delta or iceberg | restart |  | admin |
+| `drishti.engine-lib.store-format` | string | `delta` |  | server | the lake format a stored output (outputs.&lt;name&gt;.store) is written in: any format the Lake registers | restart |  | admin |
 | `drishti.engine-lib.answers-mb` | integer | `40` |  | server | the HEAP tier of the host's one answer cache, every engine's (engine specification 13 rule 6; the memory budget never lends it past this; an answer over answers-spill-kb is kept in a mapped file instead, off the heap): answers kept by stamp (engine, options, the inputs' lake data versions the session read, the request and the viewer's visibility: a kept answer is only ever served to the same question over the same rows) and what modules shape from them, at most this many MB and within the memory budget's engine.answers pool; a new data version, a closed session or an options change drops them; Admin -&gt; Caches lists (bytes) and purges it, whole or per business date; 0: off | restart |  | expert |
 | `drishti.engine-lib.answers-spill-kb` | integer | `8` |  | server | a final answer weighing at least this many KB is written once to a file under &lt;data&gt;/engines/&lt;id&gt;/answers and read in place from its mapping, off the heap (only its handles stay on it); the folder is emptied at the host's start and close, a file goes when its entry leaves the cache, the mapping when the last reader of it is collected; 0: never spill | restart |  | expert |
 | `drishti.engine-lib.answers-mapped-mb` | integer | `1024` |  | server | the most the spilled answers of all engines map together (MB, disk and page cache, never heap), shared among the engines like their heap share, and at most 16384 spilled answers an engine; the least recently used leave first; Admin -&gt; Caches lists the mapped bytes | restart |  | expert |
@@ -4700,13 +4700,13 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `cache-mb` | integer | none |  | `aerospike` connectors | Memory for whole days of small tables, in MB; not set: the shared cache of every Aerospike connector, 5 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
 | `doc-cache-mb` | integer | none |  | `aerospike` connectors | Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
 | `doc-disk-cache.enabled` | boolean | `true` |  | `aerospike` connectors | Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart | live (the connector restarts) |  | expert |
-| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` |  | `aerospike` connectors | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-delta/README.md › Opening one entity) | live (the connector restarts) |  | expert |
+| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` |  | `aerospike` connectors | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity) | live (the connector restarts) |  | expert |
 | `doc-disk-cache.max-gb` | number | `1` |  | `aerospike` connectors | Its size cap; the oldest files go first | live (the connector restarts) |  | expert |
 | `doc-disk-cache.ttl` | duration | `12h` |  | `aerospike` connectors | Entries written longer ago go (compacted hourly) | live (the connector restarts) |  | expert |
 | `doc-disk-cache.reset-at` | string | `02:00` |  | `aerospike` connectors | Daily clearing time | live (the connector restarts) |  | expert |
 | `doc-disk-cache.zone` | string | `America/New_York` |  | `aerospike` connectors | Zone of the daily clearing | live (the connector restarts) |  | expert |
 | `id-map-disk.enabled` | boolean | `true` |  | `aerospike` connectors | Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts | live (the connector restarts) |  | admin |
-| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` |  | `aerospike` connectors | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day) | live (the connector restarts) |  | admin |
+| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` |  | `aerospike` connectors | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day) | live (the connector restarts) |  | admin |
 | `id-map-disk.max-gb` | number | `5` |  | `aerospike` connectors | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
 | `id-map-disk.ttl` | duration | none |  | `aerospike` connectors | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
 | `id-map-disk.idle-release` | duration | `30m` |  | `aerospike` connectors | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
@@ -4721,6 +4721,10 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `index.reload-every` | string | `10m` |  | `aerospike` connectors | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh | live (the connector restarts) |  | admin |
 | `index.block-cache` | integer | `16` |  | `aerospike` connectors | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none | live (the connector restarts) |  | expert |
 | `index.kinds.*` | string | none |  | `aerospike` connectors | Per-kind override of any index setting (index.kinds.&lt;kind&gt;.days) | live (the connector restarts) |  | admin |
+| `format` | one of delta, iceberg, files, postgres, aerospike | none |  | `aerospike` connectors | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set | live (the connector restarts) |  | admin |
+| `uri` | string | none |  | `aerospike` connectors | `rest`: the catalog's URI | live (the connector restarts) |  | admin |
+| `catalog` | string | `hadoop` |  | `aerospike` connectors | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) | live (the connector restarts) |  | admin |
+| `table-bucket-arn` | string | none |  | `aerospike` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
 
 #### `cassandra` (TLS)
 
@@ -4778,13 +4782,13 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `cache-mb` | integer | none |  | `delta` connectors | Memory for whole days of small tables, in MB; not set: the shared cache of every Delta connector, 5 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
 | `doc-cache-mb` | integer | none |  | `delta` connectors | Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
 | `doc-disk-cache.enabled` | boolean | `true` |  | `delta` connectors | Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart | live (the connector restarts) |  | expert |
-| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` |  | `delta` connectors | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-delta/README.md › Opening one entity) | live (the connector restarts) |  | expert |
+| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` |  | `delta` connectors | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity) | live (the connector restarts) |  | expert |
 | `doc-disk-cache.max-gb` | number | `1` |  | `delta` connectors | Its size cap; the oldest files go first | live (the connector restarts) |  | expert |
 | `doc-disk-cache.ttl` | duration | `12h` |  | `delta` connectors | Entries written longer ago go (compacted hourly) | live (the connector restarts) |  | expert |
 | `doc-disk-cache.reset-at` | string | `02:00` |  | `delta` connectors | Daily clearing time | live (the connector restarts) |  | expert |
 | `doc-disk-cache.zone` | string | `America/New_York` |  | `delta` connectors | Zone of the daily clearing | live (the connector restarts) |  | expert |
 | `id-map-disk.enabled` | boolean | `true` |  | `delta` connectors | Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts | live (the connector restarts) |  | admin |
-| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` |  | `delta` connectors | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day) | live (the connector restarts) |  | admin |
+| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` |  | `delta` connectors | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day) | live (the connector restarts) |  | admin |
 | `id-map-disk.max-gb` | number | `5` |  | `delta` connectors | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
 | `id-map-disk.ttl` | duration | none |  | `delta` connectors | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
 | `id-map-disk.idle-release` | duration | `30m` |  | `delta` connectors | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
@@ -4804,6 +4808,12 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `index.reload-every` | string | `10m` |  | `delta` connectors | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh | live (the connector restarts) |  | admin |
 | `index.block-cache` | integer | `16` |  | `delta` connectors | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none | live (the connector restarts) |  | expert |
 | `index.kinds.*` | string | none |  | `delta` connectors | Per-kind override of any index setting (index.kinds.&lt;kind&gt;.days) | live (the connector restarts) |  | admin |
+| `format` | one of delta, iceberg, files, postgres, aerospike | none |  | `delta` connectors | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set | live (the connector restarts) |  | admin |
+| `hosts` | string | none |  | `delta` connectors | The seed hosts, host:port comma separated; from the lake file's database: block | live (the connector restarts) |  | admin |
+| `namespace` | string | none |  | `delta` connectors | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file | live (the connector restarts) |  | admin |
+| `uri` | string | none |  | `delta` connectors | `rest`: the catalog's URI | live (the connector restarts) |  | admin |
+| `catalog` | string | `hadoop` |  | `delta` connectors | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) | live (the connector restarts) |  | admin |
+| `table-bucket-arn` | string | none |  | `delta` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
 
 #### `demo`
 
@@ -4903,7 +4913,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `source-name` | string | none |  | `iceberg` connectors | The name the connector's documents carry as their source | live (the connector restarts) |  | admin |
 | `table.*` | string | none |  | `iceberg` connectors | Per-kind table name under the namespace when it is not the kind's name (table.trade: trade\_calypso) | live (the connector restarts) |  | admin |
 | `metadata-location.*` | string | none |  | `iceberg` connectors | A table named by its metadata file, read-only (metadata-location.&lt;kind&gt;: s3://…/v12.metadata.json) | live (the connector restarts) |  | admin |
-| `relocate` | string | none |  | `iceberg` connectors | `<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-iceberg/README.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\lake` or `C:/lake`, `\\fs\share\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\old -> D:\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so | live (the connector restarts) |  | admin |
+| `relocate` | string | none |  | `iceberg` connectors | `<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-lake/ICEBERG\_CONNECTOR.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\lake` or `C:/lake`, `\\fs\share\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\old -> D:\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so | live (the connector restarts) |  | admin |
 | `vended-credentials` | boolean | `true` |  | `iceberg` connectors | `rest`: ask the catalog for each table's own S3 credentials (`X-Iceberg-Access-Delegation`), renewed before they expire (secret) | live (the connector restarts) |  | admin |
 | `catalog.*` | string | none |  | `iceberg` connectors | Any Iceberg catalog property (catalog.&lt;property&gt;) | live (the connector restarts) |  | admin |
 | `warehouse` | string | none |  | `iceberg` connectors | REST catalog warehouse | live (the connector restarts) |  | admin |
@@ -4937,6 +4947,11 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `index.reload-every` | string | `10m` |  | `iceberg` connectors | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh | live (the connector restarts) |  | admin |
 | `index.block-cache` | integer | `16` |  | `iceberg` connectors | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none | live (the connector restarts) |  | expert |
 | `index.kinds.*` | string | none |  | `iceberg` connectors | Per-kind override of any index setting (index.kinds.&lt;kind&gt;.days) | live (the connector restarts) |  | admin |
+| `doc-column` | string | `doc` |  | `iceberg` connectors | Document column | live (the connector restarts) |  | admin |
+| `format` | one of delta, iceberg, files, postgres, aerospike | none |  | `iceberg` connectors | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set | live (the connector restarts) |  | admin |
+| `hosts` | string | none |  | `iceberg` connectors | The seed hosts, host:port comma separated; from the lake file's database: block | live (the connector restarts) |  | admin |
+| `lake-name` | string | none |  | `iceberg` connectors | Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand | live (the connector restarts) |  | admin |
+| `warm-dates` | integer | `3` |  | `iceberg` connectors | After start, in the background, each table's newest N dates get their id map and one document read, so the first read of a recent past date is not the slow one (cold about 5x a warm read: 40-70 ms against 10 ms on the samples, more on a large day); the warm-up reads take their own read slots, so a page never waits behind them; `0` turns it off | live (the connector restarts) |  | expert |
 
 #### `iceberg-external` (TLS, proxy)
 
@@ -5057,6 +5072,79 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `schema-registry.bearer-token-file` | path | none |  | `kafka` connectors | File whose first line is the bearer token | live (the connector restarts) |  | admin |
 | `schema-registry.timeout-ms` | integer | `10000` |  | `kafka` connectors | Connect and read timeout for a registry call. | live (the connector restarts) |  | expert |
 
+#### `lake` (TLS, proxy)
+
+| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
+|---|---|---|---|---|---|---|---|---|
+| `lake` | string | none |  | `lake` connectors | The lake this connector reads (config/lakes/&lt;lake&gt;.yaml, docs/guides/DATA\_LAKE\_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.&lt;kind&gt; and layout.&lt;kind&gt;.\* are refused here. Not set: the older form (those keys in this file, one warning) | live (the connector restarts) |  | admin |
+| `lake-tables` | list | none |  | `lake` connectors | With lake: the lake file's entries this connector reads (trading.trade\_endur), where a kind has several tables; not set: the one table of each kind | live (the connector restarts) |  | admin |
+| `lake-name` | string | none |  | `lake` connectors | Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand | live (the connector restarts) |  | admin |
+| `root` | path | `<data dir>/delta` |  | `lake` connectors | Lake root (folder, or s3://bucket/prefix); default: the delta folder of the data directory | live (the connector restarts) |  | admin |
+| `domain` | string | none |  | `lake` connectors | The data-domain folder under the root; may not contain `..` or start with `/` | live (the connector restarts) |  | admin |
+| `kinds` | list | none |  | `lake` connectors | Kinds to serve (comma list); not set: every table found under the domain | live (the connector restarts) |  | admin |
+| `mode.*` | string | none |  | `lake` connectors | Per-kind read mode | live (the connector restarts) |  | admin |
+| `layout.*` | string | none |  | `lake` connectors | Per-kind layout: layout.&lt;kind&gt;.columns (promoted document paths), layout.&lt;kind&gt;.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.&lt;kind&gt;.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (result-vector, scenario-values, profile-path, trade-valuation, regulatory capital sensitivity, position-input), so a connector with no layout keys searches every kind except the bulk ones | live (the connector restarts) |  | admin |
+| `table.*` | string | none |  | `lake` connectors | Per-kind table folder under the domain when it is not the kind's name (table.trade: trade\_endur) | live (the connector restarts) |  | admin |
+| `date-column` | string | `business_date` |  | `lake` connectors | Business date column | live (the connector restarts) |  | admin |
+| `id-column` | string | `id` |  | `lake` connectors | Entity id column | live (the connector restarts) |  | admin |
+| `doc-column` | string | `doc` |  | `lake` connectors | Document column | live (the connector restarts) |  | admin |
+| `warm-dates` | integer | `3` |  | `lake` connectors | After start, in the background, each table's newest N dates get their id map and one document read, so the first read of a recent past date is not the slow one (cold about 5x a warm read: 40-70 ms against 10 ms on the samples, more on a large day); the warm-up reads take their own read slots, so a page never waits behind them; `0` turns it off | live (the connector restarts) |  | expert |
+| `refresh-seconds` | integer | `10` |  | `lake` connectors | How often each table's latest version is checked; the type-ahead index is rebuilt every six checks | live (the connector restarts) |  | admin |
+| `lookback-days` | integer | `10` |  | `lake` connectors | How far back (days) a snapshot read looks for the newest day on or before the date asked; effective tables have no limit | live (the connector restarts) |  | admin |
+| `max-load-rows` | integer | `200000` |  | `lake` connectors | The largest day loaded whole for reverse lookups when a table has no promoted columns | live (the connector restarts) |  | admin |
+| `max-concurrent-reads` | integer | `16` |  | `lake` connectors | Single-document reads at once (each decodes one row group of documents) | live (the connector restarts) |  | expert |
+| `max-queued-reads` | integer | `4096` |  | `lake` connectors | Document reads that may wait for a slot; more are refused at once, and a read whose caller has gone leaves the queue | live (the connector restarts) |  | expert |
+| `cache-mb` | integer | none |  | `lake` connectors | Memory for whole days of small tables, in MB; not set: the shared cache of every Delta connector, 5 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
+| `doc-cache-mb` | integer | none |  | `lake` connectors | Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
+| `doc-disk-cache.enabled` | boolean | `true` |  | `lake` connectors | Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart | live (the connector restarts) |  | expert |
+| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` |  | `lake` connectors | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity) | live (the connector restarts) |  | expert |
+| `doc-disk-cache.max-gb` | number | `1` |  | `lake` connectors | Its size cap; the oldest files go first | live (the connector restarts) |  | expert |
+| `doc-disk-cache.ttl` | duration | `12h` |  | `lake` connectors | Entries written longer ago go (compacted hourly) | live (the connector restarts) |  | expert |
+| `doc-disk-cache.reset-at` | string | `02:00` |  | `lake` connectors | Daily clearing time | live (the connector restarts) |  | expert |
+| `doc-disk-cache.zone` | string | `America/New_York` |  | `lake` connectors | Zone of the daily clearing | live (the connector restarts) |  | expert |
+| `id-map-disk.enabled` | boolean | `true` |  | `lake` connectors | Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts | live (the connector restarts) |  | admin |
+| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` |  | `lake` connectors | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day) | live (the connector restarts) |  | admin |
+| `id-map-disk.max-gb` | number | `5` |  | `lake` connectors | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
+| `id-map-disk.ttl` | duration | none |  | `lake` connectors | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
+| `id-map-disk.idle-release` | duration | `30m` |  | `lake` connectors | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
+| `columns-cache-mb` | integer | none |  | `lake` connectors | Memory for days' column sets, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
+| `id-map-mb` | integer | none |  | `lake` connectors | Memory for days' id maps, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
+| `s3.endpoint` | string | none |  | `lake` connectors | An S3-compatible store (MinIO, Ceph); also sets path-style access and TLS by scheme | live (the connector restarts) |  | admin |
+| `s3.region` | string | none |  | `lake` connectors | S3 region | live (the connector restarts) |  | admin |
+| `s3.path-style` | boolean | `true` |  | `lake` connectors | Path-style S3 addressing; not set: used only with s3.endpoint | live (the connector restarts) |  | admin |
+| `s3.access-key` | string | none |  | `lake` connectors | S3 access key: ${ENV\_VAR} or file:/path (secret) | live (the connector restarts) |  | admin |
+| `s3.secret-key` | string | none |  | `lake` connectors | S3 secret key: ${ENV\_VAR} or file:/path | live (the connector restarts) |  | admin |
+| `index.days` | integer | `1` |  | `lake` connectors | Business days of ids kept for type-ahead (1 = the newest day only) | live (the connector restarts) |  | admin |
+| `index.max-memory` | string | `600MB` |  | `lake` connectors | Most memory the kept days may use; older days drop early above it (600MB, 2GB; 0 = no cap) | live (the connector restarts) |  | expert |
+| `index.warm` | one of background, lazy | `background` |  | `lake` connectors | Build past days in the background after start, or on the first search for them | live (the connector restarts) |  | expert |
+| `index.any-recent-day` | boolean | `false` |  | `lake` connectors | A bare id on the newest day also suggests ids seen only on earlier kept days (marked last seen) | live (the connector restarts) |  | admin |
+| `index.storage` | one of heap, mmap | `heap` |  | `lake` connectors | heap: closed days stay in memory until max-memory, then move to memory-mapped files; mmap: closed days go to files at once | live (the connector restarts) |  | admin |
+| `index.max-disk` | string | `2GB` |  | `lake` connectors | Most disk the connector's index segment files may use (under drishti.index.dir); the oldest days drop above it; 0 = no cap | live (the connector restarts) |  | admin |
+| `index.reload-every` | string | `10m` |  | `lake` connectors | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh | live (the connector restarts) |  | admin |
+| `index.block-cache` | integer | `16` |  | `lake` connectors | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none | live (the connector restarts) |  | expert |
+| `index.kinds.*` | string | none |  | `lake` connectors | Per-kind override of any index setting (index.kinds.&lt;kind&gt;.days) | live (the connector restarts) |  | admin |
+| `source-name` | string | none |  | `lake` connectors | The name the connector's documents carry as their source | live (the connector restarts) |  | admin |
+| `metadata-location.*` | string | none |  | `lake` connectors | A table named by its metadata file, read-only (metadata-location.&lt;kind&gt;: s3://…/v12.metadata.json) | live (the connector restarts) |  | admin |
+| `relocate` | string | none |  | `lake` connectors | `<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-lake/ICEBERG\_CONNECTOR.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\lake` or `C:/lake`, `\\fs\share\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\old -> D:\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so | live (the connector restarts) |  | admin |
+| `vended-credentials` | boolean | `true` |  | `lake` connectors | `rest`: ask the catalog for each table's own S3 credentials (`X-Iceberg-Access-Delegation`), renewed before they expire (secret) | live (the connector restarts) |  | admin |
+| `catalog.*` | string | none |  | `lake` connectors | Any Iceberg catalog property (catalog.&lt;property&gt;) | live (the connector restarts) |  | admin |
+| `warehouse` | string | none |  | `lake` connectors | REST catalog warehouse | live (the connector restarts) |  | admin |
+| `credential` | string | none |  | `lake` connectors | REST catalog credential: ${ENV\_VAR} or file:/path (secret) | live (the connector restarts) |  | admin |
+| `layout-cache` | integer | `64` |  | `lake` connectors | Layout cache entries | live (the connector restarts) |  | expert |
+| `reverse-index` | boolean | `true` |  | `lake` connectors | Build the reverse index | live (the connector restarts) |  | admin |
+| `format` | one of delta, iceberg, files, postgres, aerospike | none |  | `lake` connectors | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set | live (the connector restarts) |  | admin |
+| `url` | string | none |  | `lake` connectors | The database: jdbc:postgresql://host:port/database; from the lake file's database: block | live (the connector restarts) |  | admin |
+| `schema` | string | none |  | `lake` connectors | The schema that holds the lake's tables, its log and its segment registry; from the lake file | live (the connector restarts) |  | admin |
+| `user` | string | none |  | `lake` connectors | Database user | live (the connector restarts) |  | admin |
+| `password` | string | none |  | `lake` connectors | Database password: ${ENV\_VAR} or file:/path (secret) | live (the connector restarts) |  | admin |
+| `password-env` | string | none |  | `lake` connectors | The NAME of an environment variable that holds the password (secret) | live (the connector restarts) |  | admin |
+| `pool.*` | string | none |  | `lake` connectors | pool.size and pool.timeout-seconds: the connections the lake keeps open at most and how long a read waits for one | live (the connector restarts) |  | expert |
+| `hosts` | string | none |  | `lake` connectors | The seed hosts, host:port comma separated; from the lake file's database: block | live (the connector restarts) |  | admin |
+| `namespace` | string | none |  | `lake` connectors | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file | live (the connector restarts) |  | admin |
+| `uri` | string | none |  | `lake` connectors | `rest`: the catalog's URI | live (the connector restarts) |  | admin |
+| `catalog` | string | `hadoop` |  | `lake` connectors | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) | live (the connector restarts) |  | admin |
+| `table-bucket-arn` | string | none |  | `lake` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
+
 #### `mongodb` (TLS)
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
@@ -5142,13 +5230,13 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `cache-mb` | integer | none |  | `postgres` connectors | Memory for whole days of small tables, in MB; not set: the shared cache of every PostgreSQL connector, 5 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
 | `doc-cache-mb` | integer | none |  | `postgres` connectors | Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
 | `doc-disk-cache.enabled` | boolean | `true` |  | `postgres` connectors | Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart | live (the connector restarts) |  | expert |
-| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` |  | `postgres` connectors | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-delta/README.md › Opening one entity) | live (the connector restarts) |  | expert |
+| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` |  | `postgres` connectors | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity) | live (the connector restarts) |  | expert |
 | `doc-disk-cache.max-gb` | number | `1` |  | `postgres` connectors | Its size cap; the oldest files go first | live (the connector restarts) |  | expert |
 | `doc-disk-cache.ttl` | duration | `12h` |  | `postgres` connectors | Entries written longer ago go (compacted hourly) | live (the connector restarts) |  | expert |
 | `doc-disk-cache.reset-at` | string | `02:00` |  | `postgres` connectors | Daily clearing time | live (the connector restarts) |  | expert |
 | `doc-disk-cache.zone` | string | `America/New_York` |  | `postgres` connectors | Zone of the daily clearing | live (the connector restarts) |  | expert |
 | `id-map-disk.enabled` | boolean | `true` |  | `postgres` connectors | Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts | live (the connector restarts) |  | admin |
-| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` |  | `postgres` connectors | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day) | live (the connector restarts) |  | admin |
+| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` |  | `postgres` connectors | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day) | live (the connector restarts) |  | admin |
 | `id-map-disk.max-gb` | number | `5` |  | `postgres` connectors | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
 | `id-map-disk.ttl` | duration | none |  | `postgres` connectors | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
 | `id-map-disk.idle-release` | duration | `30m` |  | `postgres` connectors | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
@@ -5163,6 +5251,12 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `index.reload-every` | string | `10m` |  | `postgres` connectors | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh | live (the connector restarts) |  | admin |
 | `index.block-cache` | integer | `16` |  | `postgres` connectors | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none | live (the connector restarts) |  | expert |
 | `index.kinds.*` | string | none |  | `postgres` connectors | Per-kind override of any index setting (index.kinds.&lt;kind&gt;.days) | live (the connector restarts) |  | admin |
+| `format` | one of delta, iceberg, files, postgres, aerospike | none |  | `postgres` connectors | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set | live (the connector restarts) |  | admin |
+| `hosts` | string | none |  | `postgres` connectors | The seed hosts, host:port comma separated; from the lake file's database: block | live (the connector restarts) |  | admin |
+| `namespace` | string | none |  | `postgres` connectors | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file | live (the connector restarts) |  | admin |
+| `uri` | string | none |  | `postgres` connectors | `rest`: the catalog's URI | live (the connector restarts) |  | admin |
+| `catalog` | string | `hadoop` |  | `postgres` connectors | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) | live (the connector restarts) |  | admin |
+| `table-bucket-arn` | string | none |  | `postgres` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
 
 #### `rabbitmq` (TLS)
 
@@ -6001,59 +6095,58 @@ The site's brand for pages built with the Drishti UI kit (`drishti.ui-kit.dir`).
 
 One YAML per provider in `config/ai/` and per MCP server in `config/mcp/`, for the server (`drishti.ai.dir`, `drishti.mcp.dir`) and the console (`ai.dir`, `mcp.dir`); the folders are looked at every few seconds, so a changed file needs no restart. Every key a shipped example (`*.yaml.example`) uses ([ADMIN_GUIDE.md › Model providers](../guides/ADMIN_GUIDE.md#271-model-providers), [ADMIN_GUIDE.md › The MCP client](../guides/ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy)).
 
-#### A provider file: `config/ai/<name>.yaml`
+### Hot memory: `drishti.hot.*`
 
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `type` | string | `anthropic` |  | server and console | Copy to config/ai/anthropic.yaml. The Anthropic Messages API. | live |  | admin |
-| `base-url` | string | `https://llm.example.bank/v1` |  | server and console | the service's OpenAI-compatible root (chat goes to &lt;base-url&gt;/chat/completions) | live |  | admin |
-| `api-key` | string | none | `ASK_LLM_API_KEY` | server and console | the key is read from the environment only; a literal key is refused and never printed (secret) | live |  | admin |
-| `anthropic-version` | string | `"2023-06-01"` |  | server and console | the anthropic-version header sent with every call | live |  | admin |
-| `timeout` | duration | `60s` |  | server and console | an endpoint that does not answer in this time is reported as a timeout | live |  | expert |
-| `default-model` | string | `ask` |  | server and console | what Ask uses when it names none | live |  | admin |
-| `models` | list | empty |  | server and console | live-models: true # list what the server serves (GET /models); on by default for the keyless presets the server's own models are not in the catalogue | live |  | admin |
-| `models[].name` | string | `ask` |  | server and console | the logical name (bank/ask); streaming is off, the whole answer comes back | live |  | admin |
-| `models[].id` | string | `claude-sonnet-4-5` |  | server and console | the provider's model id | live |  | admin |
-| `models[].max-tokens` | integer | `400` |  | server and console | the longest answer asked of the model unless a feature asks less | live |  | admin |
-| `models[].capabilities` | list | `[chat, tool-calls]` |  | server and console | Ask needs tool-calls: it asks the model to call Drishti's tools | live |  | admin |
-| `enabled` | boolean | `false` |  | server and console | false: the file is read but the provider stays off | live |  | admin |
-| `retries` | integer | `1` |  | server and console | extra tries for HTTP 429, 5xx and network failures | live |  | admin |
-| `live-models` | boolean | `false` |  | server and console | false: use only the models listed here | live |  | admin |
-| `models[].cost-per-1k-input` | number | `0.0` |  | server and console | prices in your unit; the daily cost cap counts with them (0 = free, never capped) | live |  | admin |
-| `models[].cost-per-1k-output` | number | `0.0006` |  | server and console | price per 1,000 output tokens | live |  | admin |
-| `api-style` | string | `v1` |  | server and console | v1: /openai/v1/...; deployments: /openai/deployments/&lt;name&gt;/...?api-version= | live |  | admin |
-| `auth` | string | `api_key` |  | server and console | api-version: 2024-10-21 # for api-style: deployments api\_key \| bearer \| entra | live |  | admin |
-| `deployments.<model>` | string | `my-gpt4o-deployment` |  | server and console | model id: deployment name; each is also a model of this provider | live |  | admin |
-| `region` | string | `us-east-1` |  | server and console | also AWS\_REGION / AWS\_DEFAULT\_REGION | live |  | admin |
-| `models[].kind` | string | `embedding` |  | server and console | chat (the default) or embedding | live |  | admin |
-| `mock.latency-ms` | integer | `0` |  | server and console | reply: "a fixed answer" # omit to echo the last user message simulated delay | live |  | expert |
-| `mock.dimensions` | integer | `8` |  | server and console | fail: "simulated outage" # every call fails with this message fail-every: 5 # every 5th call fails embedding vector size | live |  | admin |
-| `mock.rules` | list | empty |  | server and console | the first rule whose regex is found in the last user message applies | live |  | admin |
-| `completions-path` | string | `/v1/chat/completions` |  | server and console | Azure: /openai/deployments/&lt;name&gt;/chat/completions?api-version=... | live |  | admin |
-| `models[].temperature` | number | `0.2` |  | server and console | the sampling temperature features get unless they ask otherwise | live |  | admin |
+The hot memory ([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates)) keeps the newest business dates of the lake tables, and each module's own files (VaR, exposure), as one mapped file per date. The keys are read by `HotConfig` with their defaults in code, so they are rows of this table and not of `application.yaml`; set them in `application.local.yaml`, the environment (the key in upper case with `_`: `drishti.hot.window-dates` is `DRISHTI_HOT_WINDOW_DATES`) or on the command line. A key an old release used is in [Old hot memory keys](#old-hot-memory-keys).
 
-#### An MCP server file: `config/mcp/<name>.yaml`
+| Key | Type | Default | Env var | Meaning | Restart or live | Tier |
+|---|---|---|---|---|---|---|
+| `drishti.hot.enabled` | boolean | `true` | `DRISHTI_HOT_ENABLED` | off: every read is COLD (read through the lake); modules still work and the hot admin pages say so. | restart | admin |
+| `drishti.hot.dir` | path | `<data folder>/hot` | `DRISHTI_HOT_DIR` | the hot folder, resolved to an absolute path and logged at start. It must not be, contain or lie inside a lake root, the data tmp folder or the id-map folder (the server refuses to start otherwise). Only files under it are ever deleted. | restart | admin |
+| `drishti.hot.resident-dates` | int | `5` | `DRISHTI_HOT_RESIDENT_DATES` | K: the newest business dates a target's tables HOLD that are kept RESIDENT. | restart | admin |
+| `drishti.hot.window-dates` | int | `15` | `DRISHTI_HOT_WINDOW_DATES` | N: the newest held dates kept hot (RESIDENT plus MAPPED, so 10 mapped by default); must be at least `resident-dates`. Older dates are COLD. | restart | admin |
+| `drishti.hot.resident.mode` | enum | `auto` | `DRISHTI_HOT_RESIDENT_MODE` | `auto` (lock where the JVM and the OS allow it, else touch), `lock` (mlock; refused at start in words when Java 21 or the OS limit forbids it), `touch` (pre-touch at promotion, re-touch on a timer) or `off` (RESIDENT behaves as MAPPED). Health names the mode in force. | restart | admin |
+| `drishti.hot.resident.max-mb` | int | a quarter of the machine's RAM, at least 256 | `DRISHTI_HOT_RESIDENT_MAX_MB` | the most RESIDENT bytes on this node; above it the oldest unpinned resident date is demoted to MAPPED and health is DEGRADED with the numbers. | restart | admin |
+| `drishti.hot.resident.retouch` | duration | `60s` | `DRISHTI_HOT_RESIDENT_RETOUCH` | `touch` mode: how often the keeper re-reads the resident pages and measures how many are still in RAM (under 90 per cent is DEGRADED). | restart | admin |
+| `drishti.hot.disk.max-gb` | number | `50` | `DRISHTI_HOT_DISK_MAX_GB` | the most the hot folder may hold (GB); `0` means no byte cap (the free-space floor still applies). The least recently used files go first. | restart | admin |
+| `drishti.hot.disk.min-free-pct` | int | `10` | `DRISHTI_HOT_DISK_MIN_FREE_PCT` | the free-space floor of the hot folder's disk (per cent). | restart | admin |
+| `drishti.hot.cleanup.grace` | duration | `1d` | `DRISHTI_HOT_CLEANUP_GRACE` | age after which a file of a date outside the window is deleted (unless pinned or leased). | restart | admin |
+| `drishti.hot.cleanup.interval` | duration | `1h` | `DRISHTI_HOT_CLEANUP_INTERVAL` | how often the clean-up sweep runs (it also runs at start). | restart | admin |
+| `drishti.hot.warmup.at` | time | `06:00` | `DRISHTI_HOT_WARMUP_AT` | the daily warm-up time (local time of `warmup.zone`, plus up to 60 s of random delay per node); empty turns the clock trigger off. | restart | admin |
+| `drishti.hot.warmup.zone` | zone | empty: the business calendar's zone | `DRISHTI_HOT_WARMUP_ZONE` | the zone of `warmup.at`. | restart | admin |
+| `drishti.hot.warmup.after-load` | boolean | `true` | `DRISHTI_HOT_WARMUP_AFTER_LOAD` | warm the dates of a table when its load is ready. | restart | admin |
+| `drishti.hot.warmup.threads` | int | `2` | `DRISHTI_HOT_WARMUP_THREADS` | how many entries warm-up builds at once (minimum-priority threads). | restart | admin |
+| `drishti.hot.freshness.interval` | duration | `15m` | `DRISHTI_HOT_FRESHNESS_INTERVAL` | how often every hot entry's day stamps are compared with the store's; `0` leaves only the load events. A changed entry is rebuilt and swapped; health is DEGRADED after two missed checks. | restart | admin |
+| `drishti.hot.keep-on-shutdown` | boolean | `true` | `DRISHTI_HOT_KEEP_ON_SHUTDOWN` | keep hot files across a restart; a file is reused only when its digest still matches. | restart | admin |
+| `drishti.hot.strict-scopes` | boolean | `false` | `DRISHTI_HOT_STRICT_SCOPES` | on: a hot book read with no reader scope is refused; off: it is counted (`drishti.hot.unscoped-reads`), warned once per call site, and health is DEGRADED. Tests and drill servers run with it on. | restart | admin |
 
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `transport` | string | `mock` |  | server and console | Copy to config/mcp/mock.yaml: an in-process MCP server with scripted tools, resources and prompts. No network. | live |  | admin |
-| `mock.tools` | list | empty |  | server and console | the scripted tools | live |  | admin |
-| `mock.tools[].name` | string | `add` |  | server and console | the tool's name | live |  | admin |
-| `mock.tools[].description` | string | `Adds two numbers` |  | server and console | what the tool says it does | live |  | admin |
-| `mock.tools[].reply` | string | `"sum of ${a} and ${b}"` |  | server and console | ${arg} is replaced by the call's argument; omit to echo the arguments | live |  | admin |
-| `mock.tools[].error` | boolean | `true` |  | server and console | the result is flagged as an error | live |  | admin |
-| `mock.resources` | list | empty |  | server and console | the scripted resources, {uri, text} each | live |  | admin |
-| `mock.prompts` | list | empty |  | server and console | the scripted prompts, {name, description} each | live |  | admin |
-| `allowed-tools` | list | empty |  | server and console | empty = every tool the key can see (SAJHA lists ~500); list the few Drishti may use; to follow streams also list the two shared tools | live |  | admin |
-| `streams.enabled` | boolean | `false` |  | server and console | default; while false no stream tool is called | live |  | admin |
-| `streams.allowed-tools` | list | `[]` |  | server and console | exact tool names the host may follow; empty = none | live |  | admin |
-| `streams.max-feeds` | integer | `8` |  | server and console | live tables fed from this server at once | live |  | admin |
-| `streams.poll` | duration | `2s` |  | server and console | read interval | live |  | expert |
-| `streams.linger` | duration | `60s` |  | server and console | a feed with no reader closes after this | live |  | admin |
-| `streams.tables.fx-quotes` | map | `{ tool: fx_quotes_stream, arguments: { book: G10 } }` |  | server and console | an example feed: the streaming tool it follows and its fixed arguments | live |  | admin |
-| `url` | string | `http://localhost:3002/mcp` |  | server and console | SAJHA's server.port; behind TLS use https:// (and tls.\* below) | live |  | admin |
-| `timeout` | duration | `30s` |  | server and console | the longest one call may take | live |  | expert |
-| `headers.<header>` | string | none | `SAJHA_API_KEY` | server and console | a SAJHA API key (Admin &gt; API keys); or Authorization: Bearer ${SAJHA\_TOKEN} | live |  | admin |
+The hand-over settings of the one lake source plugin (the data a Python or Flight worker is given, [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md)):
+
+| Key | Type | Default | Meaning | Tier |
+|---|---|---|---|---|
+| `drishti.source.handover.flight` | string | empty | the Arrow Flight endpoint a worker is handed a ticket for (for example `grpc://host:port`); empty: no Flight hand-over. | admin |
+| `drishti.source.handover.mapped` | boolean | `false` | true: a worker the host launched on the same machine may be given the mapped hot file of a date that is hot (and is not a time-travel read); otherwise a Flight ticket. | admin |
+| `drishti.source.handover.ttl-seconds` | int | `60` | how long a hand-over ticket stays valid; it is bound to the caller and redeemed once. | admin |
+
+### Old hot memory keys
+
+The per-module hot-file keys were replaced by the one `drishti.hot.*` set. While the window lasts a *mapped* old key still takes effect (the server logs a warning naming the new key); an *ignored* key has no effect, because the hot memory does the job itself. The retired keys stop being read in the release named.
+
+| Old key | Old environment variable | What happens | New key | Removed in | Note |
+|---|---|---|---|---|---|
+| `drishti.var.tier.max-disk-gb` | `DRISHTI_VAR_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | i14 | summed with the exposure key when both are positive |
+| `drishti.ccr.exposure.max-disk-gb` | `DRISHTI_EXPOSURE_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | i14 | summed with the VaR key when both are positive |
+| `drishti.var.tier.keep-on-shutdown` | `DRISHTI_VAR_KEEP_HOT_FILES` | mapped | `drishti.hot.keep-on-shutdown` | i14 | true if either old key is true |
+| `drishti.ccr.exposure.keep-on-shutdown` | `DRISHTI_EXPOSURE_KEEP_HOT_FILES` | mapped | `drishti.hot.keep-on-shutdown` | i14 | true if either old key is true |
+| `drishti.var.tier.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | i14 | the disk is bounded by bytes, not by a count of dates |
+| `drishti.ccr.exposure.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | i14 | the disk is bounded by bytes, not by a count of dates |
+| `drishti.module.banking.var.hot-dates` |  | mapped | `drishti.hot.window-dates` | i14 | the larger of the VaR and exposure values, raised to resident-dates if lower |
+| `drishti.ccr.exposure.hot-dates` | `DRISHTI_EXPOSURE_HOT_DATES` | mapped | `drishti.hot.window-dates` | i14 | the larger of the VaR and exposure values, raised to resident-dates if lower |
+| `drishti.var.tier.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | a leased file stays mapped until its last reader is done |
+| `drishti.ccr.exposure.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | a leased file stays mapped until its last reader is done |
+| `drishti.ccr.exposure.version-check` | `DRISHTI_EXPOSURE_VERSION_CHECK` | ignored (logged) | `drishti.hot.freshness.interval` | i14 | day stamps are compared by the hot memory |
+| `drishti.var.tier.dir` | `DRISHTI_VAR_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | i14 | one hot folder for every module; old folders are removed by default only |
+| `drishti.ccr.exposure.hot-folder` | `DRISHTI_EXPOSURE_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | i14 | one hot folder for every module; old folders are removed by default only |
 
 ### Environment variable index
 
@@ -6061,7 +6154,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 
 | Variable | Sets | Default | Read by | Meaning |
 |---|---|---|---|---|
-| `ASK_LLM_API_KEY` | `api-key` (AI) | none | AI | the key is read from the environment only; a literal key is refused and never printed |
 | `DRISHTI_ABOUT_DIR` | pack generators | none | tools | Where the pack generators write the About files |
 | `DRISHTI_ABOUT_PREFETCH` | `ui.about_prefetch` | `true` | console | About this page: fetch the page's explanation once the page is idle, so labels with a glossary entry are underlined before the drawer opens. Costs the server one explain (a re-run of the view, cached for drishti.explain.cache-ttl) per page view; set false on a busy installation and the labels are underlined when the drawer is first opened. |
 | `DRISHTI_ACCESS_DIR` | `drishti.access.dir` | `<site>/access` | server | licence.yaml (none: the development licence, every module), lenses.yaml, roles.yaml, assignments.yaml; none is needed |
@@ -6419,7 +6511,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `LAKE_LAKES_DIR` | lake.lakes.dir | `<config>/lakes` | server | The lake folder: one config/lakes/&lt;lake&gt;.yaml per lake, read by the server, the loader, the data inbox and the tools (docs/guides/DATA\_LAKE\_GUIDE.md) |
 | `LAKE_LAKES_FILES` | lake.lakes.files | `(none)` | server | Further lake files or folders, comma separated, read after the lake folder (lake.lakes.dir) in the order given: a module's own lake file is named here (Drishti Lake 0.9.4). A lake defined in two files is refused naming both paths; a lake defined by a listed file is the truth and read-only to the product (the data inbox and lakes add-entry leave it alone) |
 | `LAKE_PARQUET_ROW_GROUP_MB` | lake writer | none | tools | Row-group size of the Java lake writer, in MB |
-| `SAJHA_API_KEY` | `headers.<header>` (AI) | none | AI | a SAJHA API key (Admin &gt; API keys); or Authorization: Bearer ${SAJHA\_TOKEN} |
 | `SPRING_PROFILES_ACTIVE` | spring.profiles.active | none | server | A profile of your own (application-&lt;profile&gt;.yaml); the stores are chosen by connector files, not by a profile |
 
 <!-- generated: settings end -->

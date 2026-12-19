@@ -37,14 +37,14 @@ counted, as lake build does; it never chooses the date.
 
 --store iceberg --lake DIR writes Apache Iceberg tables instead of Delta ones, the same rows and columns (the id, doc, business_date and the
 promoted columns of the layout), parent and child kinds alike, by Drishti's Iceberg loader in the server's exec jar (or LAKE_CLASSPATH;
---iceberg-set KEY=VALUE for its settings): each business date of the input replaces that date (overwrite-dates, the default and only mode).
+--iceberg-set KEY=VALUE for its settings): --mode append (the default) adds the rows, overwrite-dates replaces each business date of the input.
 
 --store files --root DIR writes the File connector's layout instead (no Delta dependencies): <DIR>/<domain>/<date>/<kind>.jsonl,
-one loader row per line ({"domain","kind","id","date","doc"}); overwrite-dates rewrites only the date files present, replace
-deletes the kind's dated files first, append adds lines. Serve it with DRISHTI_FILES_ROOT=DIR (a pack declares plugin: file).
+one loader row per line ({"domain","kind","id","date","doc"}); overwrite-dates rewrites only the date files present, append adds lines.
+Serve it with DRISHTI_FILES_ROOT=DIR (a pack declares plugin: file).
 
---mode overwrite-dates (default) replaces only the business dates present in the input, so a re-run is idempotent and other
-dates are kept; append adds the rows (a re-run duplicates them); replace rewrites the whole table. --dry-run prints the
+--mode overwrite-dates replaces only the business dates present in the input, so a re-run is idempotent and other
+dates are kept; append (default) adds the rows (a re-run duplicates them); replace rewrites the whole table. --dry-run prints the
 counts and writes nothing. --batch-rows N writes at most N rows of a date per commit.
 Documents without an id and lines that are not JSON are counted and reported (file:line), never written.
 """
@@ -68,7 +68,15 @@ import childkinds as CK  # noqa: E402  (a parent's array of objects as rows of i
 import lakewheel  # noqa: F401  (the drishti-lake wheel on the path: tools/lake/lakewheel.py)
 from drishti_lake import filedate  # noqa: E402  (the table and business date in a file's name, the Java loader's FileDates)
 
-MODES = ("overwrite-dates", "append", "replace")
+MODES = ("overwrite-dates", "append")
+
+
+def _mode(word: str) -> str:
+    """A load mode: replace (the whole table) is not one on any store."""
+    if word not in MODES:
+        raise argparse.ArgumentTypeError(f"--mode {word} is not a load mode: use overwrite-dates, append or overwrite-partitions (this tool writes the first two)"
+                                         if word == "replace" else f"invalid mode {word!r}: use one of {', '.join(MODES)}")
+    return word
 
 
 def _layout():
@@ -145,14 +153,14 @@ def pack_settings(pack: pathlib.Path, bare: bool = False) -> tuple[str, dict, di
     import packlake                                   # tools/packlake.py: a lake-form template read with the pack's lake: entries
     m = packlake.view(yaml.safe_load((pack / "pack.yaml").read_text(encoding="utf-8")) or {})
     defs = m.get("connectors") if isinstance(m.get("connectors"), dict) else {}   # a pack names its connectors and suggests them as templates
-    conns = [c for c in defs.values() if c.get("plugin") in ("delta", "file")]
+    conns = [c for c in defs.values() if c.get("plugin") in ("delta", "lake", "file")]
     if not conns and bare:
         conns = [{"plugin": "file", "settings": {}}]
     if not conns:
         raise SystemExit(f"ingest_jsonl: {pack}/pack.yaml declares no delta or file connector (generate the pack with --lake or --files-root)")
     c = conns[0]
     st = c.get("settings") or {}
-    layouts = {k: lay for k in (c.get("kinds") or []) if c.get("plugin") == "delta" and (lay := L.Layout.from_settings(st, k)) is not None}
+    layouts = {k: lay for k in (c.get("kinds") or []) if c.get("plugin") in ("delta", "lake") and (lay := L.Layout.from_settings(st, k)) is not None}
     ing = m.get("ingest") or {}
     keys = {k: v.get("key", "id") for k, v in ing.items()}
     dates = {k: v["date"] for k, v in ing.items() if v.get("date")}
@@ -170,7 +178,7 @@ def pack_stamp(pack: pathlib.Path) -> dict:
     m = packlake.view(yaml.safe_load((pack / "pack.yaml").read_text(encoding="utf-8")) or {})
     defs = m.get("connectors") if isinstance(m.get("connectors"), dict) else {}
     for name, c in defs.items():
-        if c.get("plugin") in ("delta", "file"):
+        if c.get("plugin") in ("delta", "lake", "file"):
             return lakebuild.site_set(name, c.get("settings") or {})
     return {}
 
@@ -232,15 +240,12 @@ def write(lake: pathlib.Path, domain: str, data: dict[str, dict[date, list]], la
         table = lakeconfig.locate(lake, domain, kind)
         lay = layouts.get(kind) or None
         by_day = data[kind]
-        first = True
         for day in sorted(by_day):
             rows = sorted(by_day[day], key=lambda r: r[0])
             for i in range(0, len(rows), batch):
                 chunk = rows[i:i + batch]
                 if mode == "append":
                     m = "append"
-                elif mode == "replace":
-                    m, first = ("overwrite" if first else "append"), False
                 else:       # overwrite-dates: the first chunk of a date replaces it (the table is created if need be)
                     m = "overwrite-partition" if i == 0 and L.table_types(table) is not None else "append"
                 L.write_days(table, {day: chunk}, lay, m) if m != "overwrite-partition" else L.write_partition(table, day, chunk, lay, m)
@@ -253,9 +258,6 @@ def write_files(root: pathlib.Path, domain: str, data: dict, mode: str, report: 
     itself and moved into place, so a running server never reads half a file."""
     import os
     for kind in sorted(data):
-        if mode == "replace":
-            for old in lakeconfig.locate_path(root, domain).glob(f"*/{kind}.jsonl"):
-                old.unlink()
         for day in sorted(data[kind]):
             rows = sorted(data[kind][day], key=lambda r: r[0])
             target = lakeconfig.locate_path(root, domain) / day.isoformat() / f"{kind}.jsonl"
@@ -275,9 +277,9 @@ def write_files(root: pathlib.Path, domain: str, data: dict, mode: str, report: 
 
 
 def write_iceberg(lake, domain: str, data: dict, layouts: dict, args, report: Report, say=print) -> None:
-    """Iceberg tables: <lake>/<domain>/<kind>, rows as the Delta tables have them, written by the one Iceberg writer (tools/lake/icebergwrite.py)."""
+    """Iceberg tables: <lake>/<domain>/<kind>, rows as the Delta tables have them, written by the one Iceberg writer (tools/lake/loaderows.py)."""
     sys.path.insert(0, str(HERE / "lake"))
-    import icebergwrite
+    import loaderows
     import writers
     L = _layout()
     import tempfile
@@ -288,13 +290,13 @@ def write_iceberg(lake, domain: str, data: dict, layouts: dict, args, report: Re
         def lines(kind=kind, lay=lay, by_day=by_day):
             for day in sorted(by_day):
                 for id_, body, doc in by_day[day]:
-                    cols = {k: icebergwrite._cell(k, v, set()) for k, v in (L.promote(doc, lay).items() if lay else []) if v is not None}
+                    cols = {k: loaderows.cell(k, v, set()) for k, v in (L.promote(doc, lay).items() if lay else []) if v is not None}
                     yield json.dumps({"domain": domain, "kind": kind, "id": id_, "date": day.isoformat(), "doc": body, "columns": cols},
                                      ensure_ascii=False, separators=(",", ":")) + "\n"
         work = pathlib.Path(tempfile.mkdtemp(prefix="drishti-iceberg-"))
         try:
-            icebergwrite.write_lines(lake, domain, kind, lines(), sorted(d.isoformat() for d in by_day), work, getattr(args, "jar", None),
-                                     getattr(args, "java", None), settings=getattr(args, "iceberg_set", None))
+            loaderows.write_lines(lake, domain, kind, lines(), sorted(d.isoformat() for d in by_day), work, getattr(args, "jar", None),
+                                  getattr(args, "java", None), settings=getattr(args, "iceberg_set", None), mode=args.mode)
         except writers.WriteError as e:
             raise SystemExit(f"ingest_jsonl: {e}") from None
         finally:
@@ -330,9 +332,7 @@ def ingest(args, say=print) -> Report:
     if not args.src:
         raise SystemExit("ingest_jsonl: give --from (a folder or .jsonl file) or --watch DIR")
     if args.mode is None:
-        args.mode = "overwrite-dates" if args.store == "iceberg" else "append"
-    if args.store == "iceberg" and args.mode != "overwrite-dates":
-        raise SystemExit(f"ingest_jsonl: --store iceberg replaces each business date of the input (overwrite-dates); --mode {args.mode} is Delta's only")
+        args.mode = "append"
     children: dict = {}
     if args.pack:
         domain, layouts, keys, dates = pack_settings(args.pack, bare=args.store == "files")
@@ -401,8 +401,8 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
     p.add_argument("--jar", help="--store iceberg: the drishti-server exec jar (default: the newest in <home>/lib)")
     p.add_argument("--java", help="--store iceberg: the java binary")
     p.add_argument("--root", type=pathlib.Path, help="the files root (DRISHTI_FILES_ROOT) for --store files")
-    p.add_argument("--mode", choices=MODES, help="append (the default: the documents are added), overwrite-dates (each business date of the "
-                                                 "input replaced) or replace (the whole kind rewritten)")
+    p.add_argument("--mode", type=_mode, help="append (the default: the documents are added), overwrite-dates (each business date of the "
+                                                 "input replaced); whole-table replace is not a load mode")
     p.add_argument("--as-of", help="YYYY-MM-DD: the business date of every document (over a file's .ready business-date and its name's date; "
                                    "without any, the business today); a document's own date field never decides (docs/guides/DATA_LAKE_GUIDE.md)")
     p.add_argument("--date-from", choices=filedate.DATE_FROM, default="auto",

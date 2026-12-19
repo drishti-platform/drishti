@@ -54,11 +54,10 @@
     <module>compute/drishti-tables</module>
     <module>plugins/drishti-connectors</module>
     <module>plugins/drishti-plugin-jdbc</module>
-    <module>plugins/drishti-plugin-delta</module>
     <module>plugins/drishti-plugin-cassandra</module>
     <module>plugins/drishti-plugin-redis</module>
     <module>plugins/drishti-plugin-mongodb</module>
-    <module>plugins/drishti-plugin-iceberg</module>
+    <module>plugins/drishti-plugin-lake</module>
     <module>plugins/drishti-plugin-iceberg-external</module>
     <module>plugins/drishti-plugin-duckdb</module>
     <module>plugins/drishti-plugin-kafka</module>
@@ -106,7 +105,7 @@
          server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). the released tag v0.1.3 (every artefact and engine-api 0.1.3: the split ends). -->
     <!-- Drishti API (github.com/drishti-platform/drishti-api): ONE version for the whole extension API: drishti-api (plugin/connector SPI), drishti-kernel-api
          (the module API), engine-api, engine-host, engine-host-arrow and the engine kit (i10 groundwork; was drishti-engine 0.1.3 and the framework's own drishti-api and drishti-kernel-api). Installed from its checkout beside this one. -->
-    <drishti.api.version>0.11.0</drishti.api.version>
+    <drishti.api.version>0.12.0-SNAPSHOT</drishti.api.version>
     <drishti.engine.version>${drishti.api.version}</drishti.engine.version>
     <!-- the engine API artefact has the one drishti-api version too (its CONTRACT version, 0.1.3, is engine.api.contract.version in drishti-api) -->
     <drishti.engine.api.version>${drishti.api.version}</drishti.engine.api.version>
@@ -251,7 +250,6 @@
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-identity</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-packs</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-connectors</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-delta</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-cassandra</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-redis</artifactId><version>${project.version}</version></dependency>
       <!-- Redis: Lettuce on Netty 4.1 (the line Spring Boot 3.5 manages); zstd for compressed documents and columns -->
@@ -269,7 +267,7 @@
       <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><version>${openblas.version}</version><classifier>linux-x86_64</classifier></dependency>
       <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><version>${openblas.version}</version><classifier>windows-x86_64</classifier></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-mongodb</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-iceberg</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-lake</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-iceberg-external</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-duckdb</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>org.duckdb</groupId><artifactId>duckdb_jdbc</artifactId><version>${duckdb.version}</version></dependency>
@@ -417,6 +415,8 @@
                  (com.ash.drishtiplatform.lake.tck.TestRoots, Drishti Lake's test kit) -->
             <lake.repo.root>${maven.multiModuleProjectDirectory}</lake.repo.root>
             <lake.module.root>${project.basedir}</lake.module.root>
+            <!-- a hot book read with no reader scope is refused in every test JVM (i12 H8-4; the server default is false: counted and warned) -->
+            <drishti.hot.strict-scopes>true</drishti.hot.strict-scopes>
           </systemPropertyVariables>
         </configuration>
         <executions>

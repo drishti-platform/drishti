@@ -40,6 +40,9 @@ import java.util.stream.Stream;
  * is listed without figures and says so. Also the lake's run log and the loads of one table (its {@code _drishti-lake/runs} summaries).
  */
 final class LakeTableFigures {
+    /** The one default store: the Lake's. */
+    private static final String DEFAULT_FORMAT = com.ash.drishtiplatform.lake.load.Stores.DEFAULT_FORMAT;
+
 
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
 
@@ -60,7 +63,7 @@ final class LakeTableFigures {
         }
         String name = folder.getFileName().toString();
         Map<String, String> settings = Map.of("root", folder.getParent().getParent().toString(), "domain", folder.getParent().getFileName().toString());
-        try (LakeReader lake = com.ash.drishtiplatform.framework.lakehost.LakeReads.open(format == null || format.isBlank() ? "delta" : format, settings)) {
+        try (LakeReader lake = com.ash.drishtiplatform.framework.lakehost.LakeReads.open(format == null || format.isBlank() ? DEFAULT_FORMAT : format, settings)) {
             TableSnapshot s = lake.table(name).snapshot(AsOf.LATEST).orElse(null);
             if (s == null) {
                 out.put("error", "no " + format + " table at " + folder);
@@ -153,7 +156,7 @@ final class LakeTableFigures {
         out.put("history", history);
         out.put("protocol", protocol);
         out.put("properties", properties);
-        String fmt = format == null || format.isBlank() ? "delta" : format;
+        String fmt = format == null || format.isBlank() ? DEFAULT_FORMAT : format;
         protocol.put("applicable", false);
         if (location == null || location.contains("://")) {
             protocol.put("words", "the table is not on this server's local disk: its log is read where it is");

@@ -616,7 +616,7 @@ and their rows checked in the lake; they are checked in under [examples/lake-pus
    system) and renamed in when complete: one atomic rename, so the inbox never sees half a file.
 2. **The `.ready` file last**, the same way, with `sha256:` and `rows:` of what you wrote: a file cut short is refused before anything is
    written. The inbox also waits until both are unchanged for `stable-seconds` (30).
-3. **`mode: replace`** for a day you may send again: a re-run replaces that business date in one commit, never doubles it.
+3. **`mode: replace-date`** for a day you may send again: a re-run replaces that business date in one commit, never doubles it.
 
 **Name the file `<table>.<YYYY-MM-DD>.jsonl.gz`** (the business date in the name), or give `table:` and `business-date:` in the `.ready`
 file. The table is a pack's kind or, with `connector:`, one of its tables: where a kind has several tables,
@@ -644,7 +644,7 @@ pack: world-economy
 kind: economy
 connector: macro-store
 lake: examplelake
-mode: replace
+mode: replace-date
 sha256: ef759f8486980a5b311b5efdf90ea575be65655412b28e983963b61dfb4139c6
 rows: 164
 ```
@@ -675,7 +675,7 @@ A tar:     push_inbox.py --inbox ... --tar eod-2026-11-06 --part economy:2026-11
                --folders economy=world-economy,macro_indicator=world-economy --lake examplelake
 
 The data file is written in <dataload>/staging/ and renamed into the inbox when complete (one atomic rename); its .ready file,
-with the SHA-256 and the row count, is written LAST, the same way. A re-run of a day is safe with --mode replace."""
+with the SHA-256 and the row count, is written LAST, the same way. A re-run of a day is safe with mode: replace-date."""
 from __future__ import annotations
 
 import argparse
@@ -948,10 +948,10 @@ java -Xmx4g -Dloader.main=com.ash.drishtiplatform.framework.lakehost.DrishtiLake
 - **Order:** a cycle takes every ready, stable file at that moment, oldest first, and loads the files of one table together; files that
   become ready during a run wait for the next cycle (`interval`, 10 minutes; **Load now** starts one at once). Send a table's dates in
   order when a later date depends on an earlier one.
-- **Idempotent:** `mode: replace` (and the ledger, which skips a file whose SHA-256 was already loaded) make a re-run safe.
+- **Idempotent:** `mode: replace-date` (and the ledger, which skips a file whose SHA-256 was already loaded) make a re-run safe.
 - **Throughput:** the loader runs as its own process (`loader-heap`, 4g) on every core; a cycle can be bounded with `max-files` and
   `max-gb`; keep the inbox and the lake on local or fast shared storage; exclude them from real-time antivirus scanning.
-- **Several files for one date:** `mode: replace` removes every row of the date in the table, so a date made of several files must be loaded either **together in one tar** (one replace, all or nothing) or with
+- **Several files for one date:** `mode: replace-date` removes every row of the date in the table, so a date made of several files must be loaded either **together in one tar** (one replace, all or nothing) or with
   **`mode: append`**, never one replace after another. The Upload page (section 3.5) warns, naming the rows, and needs a tick.
 - **Hold and release:** `hold: true` keeps a pair waiting (shown as *held*) until you remove the key, for example until the upstream run is
   signed off.
@@ -990,7 +990,7 @@ checks use. Only **Create a new table** (which needs `drishti.dataload.new-table
 
 A refusal blocks Push; the checks run again on the server when you push.
 
-**Replacing a date that already has rows.** `mode: replace` removes **every** row of that date in that table, whichever file sent it. A date can be several files, so when the table already holds rows for the date the page says how many, per system,
+**Replacing a date that already has rows.** `mode: replace-date` removes **every** row of that date in that table, whichever file sent it. A date can be several files, so when the table already holds rows for the date the page says how many, per system,
 and offers the two right ways: load the date's files **together in one tar** (one replace, all or nothing), or use **append**. **Push stays off until you tick** that this file really takes the place of those rows. On the command line this is `--yes-replace`.
 
 **5. Push.** The data file is moved into `inbox/` first and its `.ready` last, each appearing whole or not at all, so the loader never sees a half-written pair; a file of the same name already waiting is refused and never overwritten. The push is audited: who, the file, its SHA-256, the `.ready` text. In a cluster
@@ -1055,7 +1055,7 @@ business-date: 2026-11-06    # every row's business date (YYYY-MM-DD), the parti
                              #   business today (New York calendar). Refused for a tar: a tar's folders name their dates. Section 5.2
 #
 # --- How it loads ------------------------------------------------------------------------------------------------------------------------------
-mode: replace                # replace: the file's business date(s) replaced in one commit, so a re-run is safe; append: rows added.
+mode: replace-date                # replace: the file's business date(s) replaced in one commit, so a re-run is safe; append: rows added.
                              #   Default: the lake entry's load-mode (replace in the shipped lake files), else drishti.dataload.default-mode (append)
 key: ECONOMY_ID                # the id field. Default: the lake entry's id:, else the kind's key (the pack's ingest key, else the key: of
                              #   the kind's data contract), else a field named id. A table created by its first load takes it as its id:
@@ -1116,7 +1116,7 @@ inbox/indicators.ready
 lake: examplelake
 table: macro-indicator
 business-date: 2026-11-06
-mode: replace
+mode: replace-date
 sha256: 5e1e6523226a718f836f725d58650af2de53973add4a7733622e3fe5fb6df266
 rows: 26
 ```
@@ -1618,12 +1618,18 @@ folder, and a lookup by a sorted column reads one or two files. A low-cardinalit
 `memory.spill-dir`); the inbox gives it `loader-heap` (4g). Its measured throughput is in
 [BENCHMARK.md](../admin/BENCHMARK.md).
 
+**Reading the newest days fast.** A server keeps the newest business dates a table holds (5 resident and 10 mapped by default) as one memory-mapped file each, whatever the store
+(Delta, Iceberg, files, PostgreSQL or Aerospike), warms them at 06:00 and after each load, and rebuilds only the date a later load changed. The lake stays the only copy of the data:
+the hot files are disposable, are deleted by the hot memory's clean-up alone (never a lake file), and a date that is not hot is read from the lake with the same values. A load needs
+no setting for this: when its `.ready` event arrives the dates it touched are checked and rebuilt. The settings, the Admin page and the commands are
+[OPERATIONS_GUIDE.md section 7.7](OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates); the table of tiers is there too.
+
 ## 10. Connecting to an existing lakehouse (Databricks, Unity Catalog)
 
 When your tables already sit in a lakehouse that Databricks, Spark, Trino or Snowflake writes, Drishti reads them in place, with its
 own readers inside the server (Delta Kernel and lake-iceberg): **no Databricks cluster, Spark or warehouse is needed to read**. The
 tables need the shape of section 1 (`id`, `doc`, `business_date`, promoted columns); a Spark job that writes it is in
-[DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-delta/README.md#writing-the-lake). Each day sorted by `id` (on Databricks,
+[DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-lake/README.md#writing-the-lake). Each day sorted by `id` (on Databricks,
 `OPTIMIZE … ZORDER BY (id)` or liquid clustering on `id`) reads fastest. Drishti's lakes follow the Delta protocol's path encoding and are
 tested against delta-rs both ways; the table features each reader supports are in [section 14](#14-delta-protocol-compliance).
 
@@ -1647,7 +1653,7 @@ tables:
 Catalog's Iceberg REST catalog, with **vended credentials**: the catalog hands the server each table's own temporary credentials
 (`vended-credentials: true`, the default), so the server needs no storage keys of its own. Apache Polaris, Snowflake Open Catalog, AWS
 Glue's Iceberg REST endpoint, Nessie, Lakekeeper and Gravitino are read the same way
-([ICEBERG_CONNECTOR.md section 4](../../plugins/drishti-plugin-iceberg/README.md#catalogs-and-storage)):
+([ICEBERG_CONNECTOR.md section 4](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#catalogs-and-storage)):
 
 ```yaml
 # config/lakes/uc-macro.yaml
@@ -1663,7 +1669,7 @@ tables:
 ```
 
 AWS Glue and S3 Tables through their REST endpoints with SigV4 are tested without AWS only
-([ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-iceberg/README.md#aws-glue)). Iceberg format
+([ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-glue)). Iceberg format
 version 3 is refused by name: write format version 2.
 
 **Delta features.** Delta Kernel 4.4 checks a table's protocol before reading; a reader feature it does not support is **refused by
@@ -1680,8 +1686,8 @@ name** (the table and the feature named), never read wrongly.
 | Parquet codecs BROTLI, LZO | refused, naming the table, the file and the codec | rewrite as Snappy, ZSTD or LZ4_RAW |
 
 Check a connector against the real store before it serves anyone: `drishti.py connector test <file>` tries it and says what failed, in
-words. Every setting: [DELTA_CONNECTOR.md section 14](../../plugins/drishti-plugin-delta/README.md#settings),
-[ICEBERG_CONNECTOR.md section 15](../../plugins/drishti-plugin-iceberg/README.md#settings).
+words. Every setting: [DELTA_CONNECTOR.md section 14](../../plugins/drishti-plugin-lake/README.md#settings),
+[ICEBERG_CONNECTOR.md section 15](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#settings).
 
 ### 10.2 Not supported
 
@@ -1691,7 +1697,7 @@ Listed in [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md); what to use i
 |---|---|
 | Unity Catalog for Delta: a table found by its name `catalog.schema.table`, the catalog's credential vending and grants | read Delta by storage path (external tables), or the same table as Iceberg through Unity's REST endpoint (UniForm) |
 | Delta Sharing | none |
-| Plain tables without the `id`/`doc` shape, read directly from per-table configuration | a small job writes a Drishti-shaped copy beside the table ([DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-delta/README.md#writing-the-lake)) |
+| Plain tables without the `id`/`doc` shape, read directly from per-table configuration | a small job writes a Drishti-shaped copy beside the table ([DELTA_CONNECTOR.md section 5](../../plugins/drishti-plugin-lake/README.md#writing-the-lake)) |
 
 ## 11. Archives: zip and tar
 
@@ -1983,7 +1989,7 @@ Drishti's Iceberg tables are standard Apache Iceberg tables, read and written to
 with no workaround: Spark, Trino, Flink, Snowflake, AWS Glue, pyiceberg and the Apache Iceberg Java library read what Drishti writes, and
 Drishti reads what they write, or refuses a table by name; it never reads one wrongly. Drishti Lake owns the Iceberg code (on
 `iceberg-core`): the loader, the read API, maintenance and the compliance tests; see its [STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/STORAGE.md) and
-[READ.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/READ.md). The connectors are [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-iceberg/README.md) and
+[READ.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/READ.md). The connectors are [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) and
 [ICEBERG_EXTERNAL_CONNECTOR.md](../../plugins/drishti-plugin-iceberg-external/README.md).
 
 ## 16. Announcing a load: expectations, late data and alerts

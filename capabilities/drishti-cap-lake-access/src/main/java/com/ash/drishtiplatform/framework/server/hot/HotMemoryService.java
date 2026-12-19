@@ -1,0 +1,949 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.hot;
+
+import com.ash.drishtiplatform.api.kernel.hot.DeleteResult;
+import com.ash.drishtiplatform.api.hot.HotBuilder;
+import com.ash.drishtiplatform.api.kernel.hot.HotFilter;
+import com.ash.drishtiplatform.api.kernel.hot.HotHealth;
+import com.ash.drishtiplatform.api.hot.HotInputs;
+import com.ash.drishtiplatform.api.hot.HotLease;
+import com.ash.drishtiplatform.api.hot.HotMapper;
+import com.ash.drishtiplatform.api.hot.HotMapping;
+import com.ash.drishtiplatform.api.kernel.hot.HotMemory;
+import com.ash.drishtiplatform.api.hot.HotSpec;
+import com.ash.drishtiplatform.api.hot.HotStamp;
+import com.ash.drishtiplatform.api.kernel.hot.HotStatus;
+import com.ash.drishtiplatform.api.hot.HotTarget;
+import com.ash.drishtiplatform.api.hot.HotView;
+import com.ash.drishtiplatform.api.kernel.hot.ScheduleId;
+import com.ash.drishtiplatform.api.hot.Tier;
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * The hot-memory service of one node (i12 hybrid memory design): targets, reference-counted leases, single-flight warm-up, atomic swap and
+ * the guarded delete. One instance per server; any module sees only {@link HotMemory}. Tiers (H3), clean-up (H4), warm-up triggers (H5)
+ * and freshness (H6) are layered on this class by their own steps: they call {@link #warm}, {@link #retire} and {@link #refreshStamp}.
+ */
+public class HotMemoryService implements HotMemory {
+
+    /** One declared target: its spec, its current entries (one per date), its builds in flight and its kept-on-disk files. */
+    /** The key of an entry: a date and its variant ({@code ""} the base book). */
+    record Key(LocalDate date, String variant) {
+    }
+
+    static final class Target {
+        final HotSpec spec;
+        final Map<Key, HotEntry> entries = new ConcurrentHashMap<>();
+        final Map<Key, CompletableFuture<HotStamp>> flights = new java.util.HashMap<>();   // guarded by this
+        final Map<LocalDate, Tier> pins = new ConcurrentHashMap<>();
+        final List<HotEntry> onDisk = new ArrayList<>();                               // guarded by this
+        final java.util.Set<Path> claims = new java.util.HashSet<>();                  // files a refresh is about to reuse or build; guarded by this
+        final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // retired but still leased: their files are live
+        volatile String lastError;
+        volatile Instant uncheckedSince;
+        volatile String checkError;
+        final java.util.concurrent.atomic.AtomicInteger warmed = new java.util.concurrent.atomic.AtomicInteger();
+        volatile int wanted;
+        volatile LocalDate inWork;
+        volatile Instant lastStart;
+        volatile Instant lastFinish;
+
+        HotEntry get(LocalDate d, String v) {
+            return entries.get(new Key(d, v));
+        }
+
+        /** Every variant entry of a date (window, roll, pins and tier are per date). */
+        List<HotEntry> ofDate(LocalDate d) {
+            return entries.values().stream().filter(e -> e.date.equals(d)).toList();
+        }
+
+        Set<LocalDate> dates() {
+            return entries.values().stream().map(e -> e.date).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+        }
+
+        Target(HotSpec spec) {
+            this.spec = spec;
+        }
+    }
+
+    private record Schedule(ScheduleId id, String target, LocalDate date, Tier tier, Instant at) {
+    }
+
+    private final HotConfig config;
+    private final HotPaths paths;
+    private final HotMapper mapper;
+    private final HotInputsProvider inputs;
+    private final Executor builders;
+    private final Clock clock;
+    private final Map<String, Target> targets = new ConcurrentHashMap<>();
+    private final Map<String, Schedule> schedules = new ConcurrentHashMap<>();
+    private final AtomicLong ids = new AtomicLong();
+    private final java.util.function.Consumer<String> audit;
+    private final PageResidency residency;
+    private final Set<Path> activeParts = ConcurrentHashMap.newKeySet();
+    private volatile HotCleanup cleanup;
+    private volatile Instant lastSweep = Instant.MIN;
+    private volatile Instant lastCheck = Instant.MIN;
+    private final List<java.util.function.Consumer<HotRefreshed>> refreshListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private volatile HotHeldDates held;
+    private volatile String residentNote;
+    private volatile Instant lastRetouch;
+
+    public HotMemoryService(HotConfig config, HotPaths paths, HotMapper mapper, HotInputsProvider inputs, Executor builders, Clock clock,
+            java.util.function.Consumer<String> audit) {
+        this.config = config;
+        this.paths = paths;
+        this.mapper = mapper;
+        this.inputs = inputs;
+        this.builders = builders;
+        this.clock = clock;
+        this.audit = audit;
+        this.residency = PageResidency.choose(config.residentMode());   // lock refused here, in words, when the OS or JVM forbids it
+        this.residentNote = residency.note().orElse(null);
+        this.cleanup = new HotCleanup(this, HotCleanup.freeOf(paths.root()));
+    }
+
+    /** Replaces the free-space probe of the disk floor (tests; the default asks the hot folder's file store). */
+    void freeSpaceProbe(java.util.function.DoubleSupplier freePct) {
+        this.cleanup = new HotCleanup(this, freePct);
+    }
+
+    /** Start-up sweep (stale {@code .part} files, orphans); the server calls it once the targets are registered. */
+    public HotCleanup.Result start() {
+        lastSweep = clock.instant();
+        return cleanup.sweep(true, false);
+    }
+
+    /** One clean-up now (admin or the interval tick). */
+    public HotCleanup.Result sweep() {
+        lastSweep = clock.instant();
+        return cleanup.sweep(false, false);
+    }
+
+    Set<Path> activeParts() {
+        return activeParts;
+    }
+
+    void audit(String line) {
+        audit.accept(line);
+    }
+
+    /** True when the held dates (when known) leave this date out of the window and it is not pinned. */
+    boolean outsideWindow(Target t, LocalDate date) {
+        HotHeldDates h = held;
+        if (h == null || t.pins.containsKey(date)) {
+            return false;
+        }
+        return !HotWindow.plan(h.held(t.spec), residentDates(t), windowDates(t), Map.of()).containsKey(date);
+    }
+
+    HotEntry onDiskEntry(Target t, Path file) {
+        synchronized (t) {
+            return t.onDisk.stream().filter(e -> e.file.toAbsolutePath().normalize().equals(file)).findFirst().orElse(null);
+        }
+    }
+
+    /** The dates a target's tables hold (from the ONE version watcher); until set, no roll runs. */
+    public void heldDates(HotHeldDates held) {
+        this.held = held;
+    }
+
+    /** The resident mode in force (lock, touch or off). */
+    public String residentMode() {
+        return residency.mode();
+    }
+
+    HotConfig config() {
+        return config;
+    }
+
+    HotPaths paths() {
+        return paths;
+    }
+
+    /** The node's hot folder, as the one {@link HotPaths} holds it (a module that needs a scratch beside the hot files asks here, never the settings). */
+    public Path root() {
+        return paths.root();
+    }
+
+    Clock clock() {
+        return clock;
+    }
+
+    Map<String, Target> targets() {
+        return targets;
+    }
+
+    @Override
+    public HotTarget register(HotSpec spec) {
+        Target t = targets.computeIfAbsent(spec.target(), k -> new Target(spec));
+        if (!t.spec.module().equals(spec.module()) || !t.spec.builder().formatId().equals(spec.builder().formatId())
+                || !t.spec.tables().equals(spec.tables())) {
+            throw new IllegalStateException("hot target " + spec.target() + " is already registered by module " + t.spec.module()
+                    + " with another format or tables");
+        }
+        return new HotTarget(spec.target(), spec.module());
+    }
+
+    private Target target(String name) {
+        Target t = targets.get(name);
+        if (t == null) {
+            throw new IllegalArgumentException("no hot target " + name + " is registered");
+        }
+        return t;
+    }
+
+    // ---- reads
+
+    @Override
+    public HotLease lease(String target, LocalDate date, String variant) throws IOException {
+        Target t = target(target);
+        for (int attempt = 0; attempt < 3; attempt++) {
+            HotEntry e = t.get(date, variant);
+            if (e != null && e.acquire()) {
+                e.lastUsedMillis = clock.millis();
+                return new Lease(this, t, e);
+            }
+            try {
+                warm(target, date, variant).join();       // joins a build in flight; builds once when none is
+            } catch (RuntimeException ex) {
+                if (ex.getCause() instanceof HotUnavailable hu) {
+                    throw hu;
+                }
+                throw new IOException("hot " + target + " " + date + ": " + (ex.getCause() == null ? ex : ex.getCause()).getMessage(), ex);
+            }
+        }
+        throw new IOException("hot " + target + " " + date + " changed under the request three times; asked again it will answer");
+    }
+
+    @Override
+    public CompletableFuture<HotStamp> warm(String target, LocalDate date, String variant) {
+        Target t = target(target);
+        if (!HotPaths.validVariant(variant)) {
+            return CompletableFuture.failedFuture(new IllegalArgumentException("a hot variant is 1 to 32 of a-z, 0-9 and dash, not " + variant));
+        }
+        Key key = new Key(date, variant);
+        CompletableFuture<HotStamp> f;
+        synchronized (t) {
+            f = t.flights.get(key);
+            if (f != null) {
+                return f;                                 // single flight: a second caller joins the first
+            }
+            f = new CompletableFuture<>();
+            t.flights.put(key, f);
+        }
+        CompletableFuture<HotStamp> mine = f;
+        Runnable job = () -> {
+            try {
+                HotStamp s = refresh(t, date, variant);
+                synchronized (t) {
+                    t.flights.remove(key);
+                }
+                t.lastError = null;
+                mine.complete(s);
+            } catch (Throwable e) {
+                synchronized (t) {
+                    t.flights.remove(key);
+                }
+                t.lastError = e.getMessage() == null ? e.toString() : e.getMessage();
+                mine.completeExceptionally(e);
+            }
+        };
+        try {
+            builders.execute(job);
+        } catch (RuntimeException e) {
+            job.run();
+        }
+        return mine;
+    }
+
+    /** Builds (or reuses) the entry of one date and swaps it in. A digest that matches only moves {@code checkedAt}. */
+    private HotStamp refresh(Target t, LocalDate date, String variant) throws IOException {
+        HotSpec spec = t.spec;
+        HotBuilder b = spec.builder();
+        HotInputs in = inputs.inputs(spec, date, variant);
+        String digest = b.inputsDigest(in);
+        HotEntry current = t.get(date, variant);
+        Instant now = clock.instant();
+        if (current != null && current.digest.equals(digest) && (current.state == HotEntry.State.MAPPED || current.state == HotEntry.State.RESIDENT)) {
+            return refreshStamp(current, now);
+        }
+        Path dest = paths.folder(spec.module(), spec.target(), date, variant).resolve(safe(b.formatId()) + "-" + fullDigestName(digest) + ".hot");
+        synchronized (t) {
+            t.claims.add(dest);                              // from now a replaced entry's last reader keeps this file (see finish)
+        }
+        try {
+            return refreshTo(t, date, variant, b, in, digest, dest);
+        } finally {
+            synchronized (t) {
+                t.claims.remove(dest);
+            }
+        }
+    }
+
+    private HotStamp refreshTo(Target t, LocalDate date, String variant, HotBuilder b, HotInputs in, String digest, Path dest) throws IOException {
+        HotSpec spec = t.spec;
+        Instant now = clock.instant();
+        if (!Files.exists(dest)) {
+            try {
+                buildTo(b, in, dest);
+            } catch (IOException e) {
+                if (!noSpace(e)) {
+                    throw e;
+                }
+                audit.accept("hot " + spec.target() + " " + date + ": disk full, one clean-up and one retry");
+                cleanup.sweep(false, true);                   // the .part is gone; every unpinned ON_DISK file goes
+                try {
+                    buildTo(b, in, dest);
+                } catch (IOException again) {
+                    throw new HotUnavailable("hot " + spec.target() + " " + date + " cannot be built (" + again.getMessage()
+                            + "): served COLD, read through the lake", again);
+                }
+            }
+        }
+        List<HotMapping> maps = new java.util.concurrent.CopyOnWriteArrayList<>();
+        HotMapper tracking = new HotMapper() {
+            @Override
+            public HotMapping map(Path f) throws IOException {
+                HotMapping m = mapper.map(f);
+                maps.add(m);
+                return m;
+            }
+
+            @Override
+            public HotMapping map(Path f, long offset, long length) throws IOException {
+                HotMapping m = mapper.map(f, offset, length);
+                maps.add(m);
+                return m;
+            }
+        };
+        HotView view;
+        try {
+            view = b.open(dest, tracking);
+        } catch (IOException | RuntimeException e) {
+            maps.forEach(m -> m.release().run());                   // a builder that fails to open leaves no mapping behind
+            throw e;
+        }
+        HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
+        HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, variant, dest, digest, Files.size(dest), view, maps, stamp, in.dayStamps());
+        fresh.lastUsedMillis = clock.millis();
+        Tier pin = t.pins.get(date);
+        fresh.pinned = pin != null;
+        if (pin == Tier.RESIDENT) {
+            applyTier(t, fresh, Tier.RESIDENT);
+        }
+        HotEntry old = t.entries.put(fresh.key(), fresh);       // the one reference swap: new requests see the new entry
+        if (old != null) {
+            retire(t, old, true);                                  // ownership by path: finish() keeps a file another entry still holds
+        }
+        if (old == null) {
+            audit.accept("hot " + spec.target() + " " + date + " built " + dest.getFileName() + " " + fresh.bytes + " bytes");
+        } else {
+            List<String> changed = new ArrayList<>();
+            in.dayStamps().forEach((table, v) -> {
+                if (!v.equals(old.dayStamps.get(table))) {
+                    changed.add(table);
+                }
+            });
+            audit.accept("hot " + spec.target() + " " + date + " reloaded: " + (changed.isEmpty() ? "inputs changed" : String.join(", ", changed) + " day stamp changed")
+                    + " (" + dest.getFileName() + ", " + fresh.bytes + " bytes)");
+            HotRefreshed ev = new HotRefreshed(spec.module(), spec.target(), date, stamp, changed);
+            for (java.util.function.Consumer<HotRefreshed> l : refreshListeners) {
+                try {
+                    l.accept(ev);
+                } catch (RuntimeException ignored) {
+                    // a listener never fails the refresh
+                }
+            }
+        }
+        return stamp;
+    }
+
+    // ---- tiers
+
+    private int residentDates(Target t) {
+        return t.spec.residentDates().orElse(config.residentDates());
+    }
+
+    private int windowDates(Target t) {
+        return Math.max(t.spec.windowDates().orElse(config.windowDates()), residentDates(t));
+    }
+
+    /**
+     * Rolls one target's window over the dates its tables hold: warms what should be hot and is not, moves tiers (the same file, no I/O),
+     * and lets dates that left the window go to ON_DISK (clean-up deletes them after the grace). Pins stay.
+     */
+    public CompletableFuture<Void> roll(String target) {
+        HotHeldDates h = held;
+        if (h == null || !config.enabled()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        Target t = target(target);
+        Map<LocalDate, Tier> want = HotWindow.plan(h.held(t.spec), residentDates(t), windowDates(t), t.pins);
+        t.wanted = want.size();
+        t.warmed.set(0);
+        t.lastStart = clock.instant();
+        t.lastFinish = null;
+        t.inWork = want.keySet().stream().filter(d -> t.get(d, "") == null).findFirst().orElse(null);   // the newest date still to build
+        List<CompletableFuture<Void>> work = new ArrayList<>();
+        want.forEach((d, tier) -> {                                 // newest first: the plan is ordered so
+            List<String> variants = new ArrayList<>(List.of(""));
+            t.spec.builder().variants(d).stream().filter(v -> !v.isEmpty()).forEach(variants::add);
+            for (String v : variants) {
+                HotEntry e = t.get(d, v);
+                if (e != null) {
+                    applyTier(t, e, tier);
+                    if (v.isEmpty()) {
+                        t.warmed.incrementAndGet();
+                    }
+                } else {
+                    work.add(warm(target, d, v).handle((st, ex) -> {
+                        HotEntry n = t.get(d, v);
+                        if (ex == null && n != null) {
+                            applyTier(t, n, tier);
+                        }
+                        if (v.isEmpty()) {
+                            t.warmed.incrementAndGet();
+                        }
+                        return null;
+                    }));
+                }
+            }
+            // a variant built on a first lease follows its date's tier
+            t.ofDate(d).forEach(e -> applyTier(t, e, tier));
+        });
+        for (HotEntry e : new ArrayList<>(t.entries.values())) {
+            if (!want.containsKey(e.date) && !e.pinned && t.entries.remove(e.key(), e)) {
+                retire(t, e, false);
+            }
+        }
+        enforceResidentBudget();
+        return CompletableFuture.allOf(work.toArray(new CompletableFuture<?>[0])).whenComplete((v, ex) -> {
+            enforceResidentBudget();
+            t.inWork = null;
+            t.lastFinish = clock.instant();
+            audit.accept("hot warm-up " + target + ": " + t.warmed.get() + " of " + t.wanted + " dates" + (t.lastError == null ? "" : ", last error: " + t.lastError));
+        });
+    }
+
+    /** MAPPED <-> RESIDENT for one entry; a refused lock leaves it MAPPED and says why. */
+    void applyTier(Target t, HotEntry e, Tier tier) {
+        if (tier == Tier.RESIDENT && residency.mode().equals("off")) {
+            return;
+        }
+        Tier now = e.tier();
+        if (tier == now) {
+            return;
+        }
+        if (tier == Tier.RESIDENT) {
+            try {
+                for (HotMapping m : e.mappings) {
+                    residency.promote(m);
+                }
+            } catch (RuntimeException ex) {
+                residentNote = ex.getMessage();
+                e.mappings.forEach(residency::demote);
+                return;
+            }
+            e.setTier(Tier.RESIDENT);
+        } else {
+            e.setTier(Tier.MAPPED);
+            e.mappings.forEach(residency::demote);
+        }
+    }
+
+    /** RESIDENT bytes above {@code resident.max-mb} demote the oldest unpinned resident dates to MAPPED. */
+    void enforceResidentBudget() {
+        long cap = config.residentMaxMb() << 20;
+        List<HotEntry> resident = new ArrayList<>();
+        targets.values().forEach(t -> t.entries.values().forEach(e -> {
+            if (e.state == HotEntry.State.RESIDENT) {
+                resident.add(e);
+            }
+        }));
+        long used = resident.stream().mapToLong(e -> e.bytes).sum();
+        resident.sort(Comparator.comparing((HotEntry e) -> e.date));          // oldest first
+        for (HotEntry e : resident) {
+            if (used <= cap) {
+                break;
+            }
+            if (!e.pinned) {
+                applyTier(target(e.target), e, Tier.MAPPED);
+                used -= e.bytes;
+                residentNote = "resident bytes above resident.max-mb (" + config.residentMaxMb() + " MB): " + e.target + " " + e.date + " is MAPPED";
+            }
+        }
+    }
+
+    /** The keeper tick (touch mode): re-reads the pages of every RESIDENT entry; the server's one scheduler calls it every {@code resident.retouch}. */
+    public void retouch() {
+        for (Target t : targets.values()) {
+            for (HotEntry e : t.entries.values()) {
+                if (e.state == HotEntry.State.RESIDENT && e.acquire()) {
+                    try {
+                        e.mappings.forEach(residency::retouch);
+                    } finally {
+                        if (e.release()) {
+                            finish(t, e);
+                        }
+                    }
+                }
+            }
+        }
+        lastRetouch = clock.instant();
+    }
+
+    private void buildTo(HotBuilder b, HotInputs in, Path dest) throws IOException {
+        Path part = paths.newPart();
+        activeParts.add(part.toAbsolutePath().normalize());
+        try {
+            b.build(in, part);
+            try (FileChannel ch = FileChannel.open(part, StandardOpenOption.WRITE)) {
+                ch.force(true);
+            }
+            Files.createDirectories(dest.getParent());
+            Files.move(part, dest, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException e) {
+            deleteQuietly(part);
+            throw e;
+        } finally {
+            activeParts.remove(part.toAbsolutePath().normalize());
+        }
+    }
+
+    private static boolean noSpace(IOException e) {
+        String m = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+        return m.contains("no space left") || m.contains("not enough space") || m.contains("disk full");
+    }
+
+    /** Calls {@code l} after every rebuild caused by changed inputs (the {@code hot.refreshed} event). */
+    public void onRefreshed(java.util.function.Consumer<HotRefreshed> l) {
+        refreshListeners.add(l);
+    }
+
+    // ---- freshness
+
+    /**
+     * One freshness pass over one target (every {@code freshness.interval} and on load events): ask the ONE version watcher for the day stamps
+     * of each hot entry's inputs. Unchanged: {@code checkedAt} moves. Changed: only that (target, date) is rebuilt and swapped. The store cannot
+     * be reached: the entry keeps serving and the target is marked "unchecked since"; health says DEGRADED after two missed intervals.
+     */
+    public void check(String target) {
+        Target t = target(target);
+        Instant now = clock.instant();
+        String failure = null;
+        for (HotEntry e : new ArrayList<>(t.entries.values())) {
+            if (e.state != HotEntry.State.MAPPED && e.state != HotEntry.State.RESIDENT) {
+                continue;
+            }
+            try {
+                String digest = t.spec.builder().inputsDigest(inputs.inputs(t.spec, e.date, e.variant));
+                if (digest.equals(e.digest)) {
+                    refreshStamp(e, now);
+                } else {
+                    warm(target, e.date, e.variant);            // single flight; only this date and variant
+                }
+            } catch (IOException | RuntimeException ex) {
+                failure = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+            }
+        }
+        if (failure == null) {
+            t.uncheckedSince = null;
+            t.checkError = null;
+        } else {
+            if (t.uncheckedSince == null) {
+                t.uncheckedSince = now;
+            }
+            t.checkError = failure;
+        }
+    }
+
+    /** Every target (the interval tick). */
+    public void checkAll() {
+        lastCheck = clock.instant();
+        targets.keySet().forEach(this::check);
+    }
+
+    /** Moves {@code checkedAt}; the digest, data and file stay. */
+    HotStamp refreshStamp(HotEntry e, Instant now) {
+        HotStamp o = e.stamp;
+        HotStamp s = new HotStamp(o.asOf(), o.asOfCommitted(), o.refreshedAt(), now, o.inputsDigest());
+        e.stamp = s;
+        return s;
+    }
+
+    /** An entry leaves the window or is replaced: it unmaps now when unleased, else on its last release. */
+    void retire(Target t, HotEntry e, boolean deleteFile) {
+        e.deletePending |= deleteFile;
+        if (e.retire()) {
+            finish(t, e);
+        } else {
+            t.closing.add(e);
+        }
+    }
+
+    /** Removes the folders a delete left empty (a date's variant folder), under the hot folder only. */
+    private void tidy() {
+        try {
+            paths.removeEmptyFolders();
+        } catch (IOException ignored) {
+            // the next clean-up removes them
+        }
+    }
+
+    void finish(Target t, HotEntry e) {
+        t.closing.remove(e);
+        e.unmap();
+        synchronized (t) {                                  // the check and the delete are one step against a refresh claiming the same file
+            boolean shared = t.claims.contains(e.file)      // a refresh is reusing or building this name now, or another entry holds it: not ours to delete
+                    || t.entries.values().stream().anyMatch(o -> o != e && o.file.equals(e.file))
+                    || t.closing.stream().anyMatch(o -> o != e && o.file.equals(e.file))
+                    || t.onDisk.stream().anyMatch(o -> o != e && o.file.equals(e.file));
+            if (shared) {
+                e.state = HotEntry.State.DELETED;
+                audit.accept("hot file kept after its last lease (another entry uses the same file): " + paths.root().relativize(e.file));
+            } else if (e.deletePending) {
+                try {
+                    long freed = paths.delete(e.file);
+                    e.state = HotEntry.State.DELETED;
+                    audit.accept("hot file deleted after its last lease: " + paths.root().relativize(e.file) + " (" + freed + " bytes)");
+                } catch (IOException ex) {
+                    t.lastError = ex.getMessage();
+                }
+            } else {
+                t.onDisk.add(e);
+            }
+        }
+        if (e.state == HotEntry.State.DELETED) {
+            tidy();
+        }
+    }
+
+    /** The file name carries the whole digest (as its SHA-256), so a file is reused only for exactly the same digest. */
+    private static String fullDigestName(String digest) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(digest.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(h);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String safe(String s) {
+        String r = s.replaceAll("[^A-Za-z0-9]", "");
+        return r.length() > 16 ? r.substring(0, 16) : r.isEmpty() ? "x" : r;
+    }
+
+    private void deleteQuietly(Path p) {
+        try {
+            paths.delete(p);
+        } catch (IOException ignored) {
+            // a temporary file that is already gone
+        }
+    }
+
+    // ---- admin
+
+    @Override
+    public void pin(String target, LocalDate date, Tier tier) {
+        if (tier == Tier.COLD) {
+            throw new IllegalArgumentException("a pin is RESIDENT or MAPPED");
+        }
+        Target t = target(target);
+        t.pins.put(date, tier);
+        for (HotEntry e : t.ofDate(date)) {                 // the variants of a date move together
+            e.pinned = true;
+            applyTier(t, e, tier);
+        }
+        audit.accept("hot " + target + " " + date + " pinned " + tier);
+    }
+
+    @Override
+    public void unpin(String target, LocalDate date) {
+        Target t = target(target);
+        t.pins.remove(date);
+        t.ofDate(date).forEach(e -> e.pinned = false);
+        audit.accept("hot " + target + " " + date + " unpinned");
+    }
+
+    @Override
+    public ScheduleId schedule(String target, LocalDate date, Tier tier, Instant at) {
+        target(target);
+        ScheduleId id = new ScheduleId("S-" + ids.incrementAndGet());
+        schedules.put(id.id(), new Schedule(id, target, date, tier, at));
+        audit.accept("hot " + target + " " + date + " scheduled " + tier + " at " + at);
+        return id;
+    }
+
+    @Override
+    public List<ScheduleId> schedules() {
+        return schedules.values().stream().sorted(java.util.Comparator.comparing(Schedule::at)).map(Schedule::id).toList();
+    }
+
+    /** Runs the schedules that are due (the server one scheduler calls this; there is no second timer). */
+    public void tick() {
+        Instant now = clock.instant();
+        if (!config.freshnessInterval().isZero() && Duration.between(lastCheck, now).compareTo(config.freshnessInterval()) >= 0) {
+            checkAll();
+        }
+        if (!config.cleanupInterval().isZero() && Duration.between(lastSweep, now).compareTo(config.cleanupInterval()) >= 0) {
+            sweep();
+        }
+        for (Schedule s : new ArrayList<>(schedules.values())) {
+            if (!s.at().isAfter(now) && schedules.remove(s.id().id()) != null) {
+                warm(s.target(), s.date()).thenRun(() -> pin(s.target(), s.date(), s.tier()));
+            }
+        }
+    }
+
+    @Override
+    public DeleteResult delete(HotFilter f) {
+        int deleted = 0;
+        int marked = 0;
+        long bytes = 0;
+        List<String> refused = new ArrayList<>();
+        for (Target t : targets.values()) {
+            if (f.module().isPresent() && !f.module().get().equals(t.spec.module()) || f.target().isPresent() && !f.target().get().equals(t.spec.target())) {
+                continue;
+            }
+            List<HotEntry> hit = new ArrayList<>();
+            t.entries.values().forEach(e -> {
+                if ((f.date().isEmpty() || f.date().get().equals(e.date)) && (f.variant().isEmpty() || f.variant().get().equals(e.variant))) {
+                    hit.add(e);
+                }
+            });
+            synchronized (t) {
+                for (HotEntry e : new ArrayList<>(t.onDisk)) {
+                    if ((f.date().isEmpty() || f.date().get().equals(e.date)) && (f.variant().isEmpty() || f.variant().get().equals(e.variant))) {
+                        t.onDisk.remove(e);
+                        try {
+                            bytes += paths.delete(e.file);
+                            e.state = HotEntry.State.DELETED;
+                            deleted++;
+                        } catch (IOException ex) {
+                            refused.add(ex.getMessage());
+                        }
+                    }
+                }
+            }
+            for (HotEntry e : hit) {
+                t.entries.remove(e.key(), e);
+                if (f.variant().isEmpty()) {
+                    t.pins.remove(e.date);
+                }
+                if (e.leases() > 0) {
+                    e.deletePending = true;
+                    e.retire();
+                    t.closing.add(e);
+                    marked++;
+                } else {
+                    e.retire();
+                    e.unmap();
+                    try {
+                        bytes += paths.delete(e.file);
+                        e.state = HotEntry.State.DELETED;
+                        deleted++;
+                    } catch (IOException ex) {
+                        refused.add(ex.getMessage());
+                    }
+                }
+            }
+        }
+        tidy();
+        audit.accept("hot delete " + f + ": " + deleted + " removed, " + marked + " marked, " + bytes + " bytes, " + refused.size() + " refused");
+        return new DeleteResult(deleted, marked, bytes, refused);
+    }
+
+    @Override
+    public HotStatus status(HotFilter f) {
+        List<HotStatus.Entry> out = new ArrayList<>();
+        List<HotStatus.Target> ts = new ArrayList<>();
+        long res = 0;
+        long map = 0;
+        long disk = 0;
+        for (Target t : targets.values()) {
+            if (f.module().isPresent() && !f.module().get().equals(t.spec.module()) || f.target().isPresent() && !f.target().get().equals(t.spec.target())) {
+                continue;
+            }
+            List<HotEntry> all = new ArrayList<>(t.entries.values());
+            all.addAll(t.closing);                                // retired but still leased: CLOSING, their files are live
+            synchronized (t) {
+                all.addAll(t.onDisk);
+            }
+            for (HotEntry e : all) {
+                if (f.date().isPresent() && !f.date().get().equals(e.date) || f.variant().isPresent() && !f.variant().get().equals(e.variant)) {
+                    continue;
+                }
+                List<com.ash.drishtiplatform.api.hot.HotScope.Reader> rs = com.ash.drishtiplatform.api.hot.HotScope.readers(e.view);
+                out.add(new HotStatus.Entry(e.module, e.target, e.date, e.variant, e.state.name(), e.tier(), e.pinned, e.bytes, e.leases(), e.deletePending,
+                        e.stamp, paths.root().relativize(e.file).toString().replace('\\', '/'), rs.size(), rs.isEmpty() ? "" : rs.get(0).scope(),
+                        rs.isEmpty() ? 0 : Math.max(0, Duration.between(rs.get(0).since(), clock.instant()).toMillis())));
+                disk += e.bytes;
+                if (e.state == HotEntry.State.RESIDENT) {
+                    res += e.bytes;
+                } else if (e.state == HotEntry.State.MAPPED) {
+                    map += e.bytes;
+                }
+            }
+            ts.add(new HotStatus.Target(t.spec.module(), t.spec.target(), t.warmed.get(), t.wanted, java.util.Optional.ofNullable(t.inWork),
+                    java.util.Optional.ofNullable(t.lastStart), java.util.Optional.ofNullable(t.lastFinish), java.util.Optional.ofNullable(withColdNotes(t, t.lastError))));
+        }
+        out.sort(java.util.Comparator.comparing(HotStatus.Entry::target).thenComparing(HotStatus.Entry::date, java.util.Comparator.reverseOrder()));
+        return new HotStatus(residency.mode(), out, ts, res, map, disk);
+    }
+
+    /** Arrow maps memory only when {@code java.nio} is open to the unnamed module; a probe the tests replace. */
+    private volatile java.util.function.BooleanSupplier arrowOpen = () -> Object.class.getModule().isOpen("java.nio", HotMemoryService.class.getModule());
+
+    void arrowProbe(java.util.function.BooleanSupplier p) {
+        this.arrowOpen = p;
+    }
+
+    /** The reason hot reads silently go cold without the JVM option, in words (H7 finding 5). */
+    static final String ARROW_REASON = "java.base/java.nio is not open to Arrow: start the JVM with --add-opens=java.base/java.nio=ALL-UNNAMED "
+            + "(bin/ launchers and images carry it); until then the hot memory cannot map its files and every read is COLD";
+
+    @Override
+    public List<String> problems() {
+        HotHealth h = health();
+        return h.level() == HotHealth.Level.UP ? List.of() : h.reasons();
+    }
+
+    /** What the open entries of a target read cold (a column over one mapping), one line per date: never silent (H7). */
+    private static List<String> coldNotes(Target t) {
+        List<String> out = new ArrayList<>();
+        for (HotEntry e : t.entries.values()) {
+            for (String n : e.view.coldNotes()) {
+                out.add(e.date + ": " + n);
+            }
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    private static String withColdNotes(Target t, String lastError) {
+        List<String> notes = coldNotes(t);
+        if (notes.isEmpty()) {
+            return lastError;
+        }
+        return (lastError == null ? "" : lastError + "; ") + String.join("; ", notes);
+    }
+
+    @Override
+    public HotHealth health() {
+        List<String> reasons = new ArrayList<>();
+        HotHealth.Level level = HotHealth.Level.UP;
+        if (!config.enabled()) {
+            reasons.add("hot memory is switched off (drishti.hot.enabled=false): every read is COLD");
+        }
+        if (!Files.isWritable(paths.root())) {
+            return new HotHealth(HotHealth.Level.DOWN, List.of("the hot folder " + paths.root() + " is not writable: reads go COLD"), clock.instant());
+        }
+        if (config.enabled() && !arrowOpen.getAsBoolean()) {
+            level = HotHealth.Level.DEGRADED;
+            reasons.add(ARROW_REASON);
+        }
+        if (residentNote != null) {
+            level = HotHealth.Level.DEGRADED;
+            reasons.add("resident mode " + residency.mode() + " (" + residentNote + ")");
+        }
+        long unscoped = com.ash.drishtiplatform.api.hot.HotScope.unscopedReads();
+        if (unscoped > 0) {
+            level = HotHealth.Level.DEGRADED;
+            reasons.add(unscoped + " hot reads with no reader scope (drishti.hot.unscoped-reads; the server log names each call site): such a "
+                    + "reader is not counted, so its book may be released under it");
+        }
+        for (Target t : targets.values()) {
+            if (t.lastError != null) {
+                level = HotHealth.Level.DEGRADED;
+                reasons.add(t.spec.target() + ": " + t.lastError);
+            }
+            for (String note : coldNotes(t)) {
+                level = HotHealth.Level.DEGRADED;
+                reasons.add(t.spec.target() + ": " + note);
+            }
+            Instant since = t.uncheckedSince;
+            if (since != null && !config.freshnessInterval().isZero()
+                    && Duration.between(since, clock.instant()).compareTo(config.freshnessInterval().multipliedBy(2)) >= 0) {
+                level = HotHealth.Level.DEGRADED;
+                reasons.add(t.spec.target() + " unchecked since " + since + " (" + t.checkError + ")");
+            }
+        }
+        return new HotHealth(level, reasons, clock.instant());
+    }
+
+    /** A request's hold of one entry. */
+    private static final class Lease implements HotLease {
+        private final HotMemoryService svc;
+        private final Target target;
+        private final HotEntry entry;
+        private boolean closed;
+
+        Lease(HotMemoryService svc, Target target, HotEntry entry) {
+            this.svc = svc;
+            this.target = target;
+            this.entry = entry;
+        }
+
+        @Override
+        public HotStamp stamp() {
+            return entry.stamp;
+        }
+
+        @Override
+        public Tier tier() {
+            return entry.tier();
+        }
+
+        @Override
+        public <V extends HotView> V view(Class<V> type) {
+            if (closed) {
+                throw new IllegalStateException("the lease is closed");
+            }
+            return type.cast(entry.view);
+        }
+
+        @Override
+        public synchronized void close() {
+            if (!closed) {
+                closed = true;
+                if (entry.release()) {
+                    svc.finish(target, entry);
+                }
+            }
+        }
+    }
+}

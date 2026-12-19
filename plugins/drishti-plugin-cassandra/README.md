@@ -81,7 +81,7 @@ never by scanning. It is read-only: its role needs `SELECT` on the keyspace.
 
 No secondary index is used (SAI or otherwise): every read names a whole partition key and searches run on columns in Drishti, so the
 connector behaves the same on every store above. The engine side (columns, searches, derived kinds, impact) is shared with Delta Lake
-([the delta connector](../drishti-plugin-delta/README.md)). The settings are also summarised in
+([the delta connector](../drishti-plugin-lake/README.md)). The settings are also summarised in
 [CONFIGURATION.md › Connector settings](../../docs/admin/CONFIGURATION.md#cassandra-tls).
 
 ## Settings
@@ -340,5 +340,5 @@ Limits:
 ## See also
 
 - [Connector files](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) and [TLS](../../docs/guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy).
-- [The delta connector](../drishti-plugin-delta/README.md) (the same engine side).
+- [The delta connector](../drishti-plugin-lake/README.md) (the same engine side).
 - [The connector developer's guide](../../docs/guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) (the README standard).

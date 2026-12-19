@@ -15,7 +15,7 @@
 # The hand-written text of config/connectors.examples/delta-s3/README.md; tools/connector_readmes.py writes the README from this and the folder's files (`{{files}}` is their table). Edit here, not there.
 summary: |-
   The market domain read from Delta Lake tables in AWS S3 (s3://bucket/prefix) through the delta connector, credentials from the AWS default chain.
-doc: plugins/drishti-plugin-delta/README.md
+doc: plugins/drishti-plugin-lake/README.md
 body: |
   # Delta Lake on S3 connector templates
 
@@ -46,7 +46,7 @@ body: |
   ## Data structure
 
   Each table is a Delta table (`_delta_log/` and Parquet files partitioned by `business_date`) in the delta connector's layout
-  ([its README](../../../plugins/drishti-plugin-delta/README.md)): columns `id`, `doc`, `business_date` and the promoted fields.
+  ([its README](../../../plugins/drishti-plugin-lake/README.md)): columns `id`, `doc`, `business_date` and the promoted fields.
 
   | Under `s3://<bucket>/<prefix>/` | Tables (one per kind) |
   |---|---|
@@ -75,7 +75,7 @@ body: |
 
   ## See also
 
-  - [The delta connector README, Delta Lake on AWS S3](../../../plugins/drishti-plugin-delta/README.md#delta-lake-on-aws-s3).
+  - [The delta connector README, Delta Lake on AWS S3](../../../plugins/drishti-plugin-lake/README.md#delta-lake-on-aws-s3).
   - [The tool scripts](../../../docs/guides/CLUSTER_GUIDE.md) and [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors).
 
   The Delta and Iceberg files here name a lake (`lake:`, `lake-tables:`); the lake itself, its root or catalog, storage and tables, is the matching

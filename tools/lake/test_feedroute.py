@@ -41,7 +41,7 @@ def test_the_ready_keys_are_the_inbox_s_keys_in_the_same_order():
 def test_a_ready_file_names_its_lake(tmp_path):
     f = tmp_path / "trades.2026-11-03.jsonl"
     f.write_text("{}\n", encoding="utf-8")
-    (tmp_path / "trades.2026-11-03.jsonl.ready").write_text("lake: risklake\nmode: replace\n", encoding="utf-8")
+    (tmp_path / "trades.2026-11-03.jsonl.ready").write_text("lake: risklake\nmode: replace-date\n", encoding="utf-8")
     m = feedroute.read_marker(f)
     assert m["lake"] == "risklake" and m["mode"] == "overwrite-dates"
     (tmp_path / "trades.2026-11-03.jsonl.ready").write_text("lake: Risk Lake\n", encoding="utf-8")

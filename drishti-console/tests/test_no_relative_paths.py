@@ -323,7 +323,7 @@ def test_no_shipped_launcher_script_or_doc_names_a_machine_path():
     ("--settings <settings folder>/dev.ini", False),
     ("fetch('/api/home/market/desk')", False),
     ("add it to ~/.bashrc", False),
-    ("[the connector](../drishti-plugin-delta/README.md)", False),
+    ("[the connector](../drishti-plugin-lake/README.md)", False),
     ("${drishti.api.home}/java/drishti-module-archetype", False),
 ])
 def test_the_machine_path_guard_sees_what_it_should(text, hit):

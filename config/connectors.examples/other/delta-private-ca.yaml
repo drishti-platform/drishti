@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 # Example: a Delta Lake on S3-compatible storage behind a certificate from a private CA. tls.* is read by Drishti Lake's reader (the
-# default). Copy to config/connectors/delta-private-ca.yaml. See plugins/drishti-plugin-delta/README.md, section Security.
+# default). Copy to config/connectors/delta-private-ca.yaml. See plugins/drishti-plugin-lake/README.md, section Security.
 # The lake (delta, its root or catalog, storage and tables) is config/lakes.examples/other/customer-lake-tls.yaml: copy it to
 # config/lakes/customer-lake-tls.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md). This file keeps only what the connector reads.
 plugin: delta

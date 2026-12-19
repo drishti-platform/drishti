@@ -50,7 +50,13 @@ public final class LoadService {
 
     /** What the ETL sends. {@code businessDate} may also arrive as {@code asOf}; {@code status} defaults to ready. */
     public record Announcement(String kind, String businessDate, String asOf, String status, Long rows, Long rejected, String source,
-            String batchId, String note) {}
+            String batchId, String note, String dayStamp) {
+
+        /** An announcement that carries no day stamp. */
+        public Announcement(String kind, String businessDate, String asOf, String status, Long rows, Long rejected, String source, String batchId, String note) {
+            this(kind, businessDate, asOf, status, rows, rejected, source, batchId, note, null);
+        }
+    }
 
     /** The answer: the record, and whether it was an announcement seen before (then nothing ran again). */
     public record Outcome(LoadRecord load, boolean duplicate) {}
@@ -171,7 +177,7 @@ public final class LoadService {
         String source = optional(a.source(), "source", 200);
         String note = optional(a.note(), "note", 1000);
         Instant start = clock.instant();
-        LoadStore.Begun begun = store.begin(packName, kind, date, status, a.rows(), a.rejected(), source, batch, note, start, by);
+        LoadStore.Begun begun = store.begin(packName, kind, date, status, a.rows(), a.rejected(), source, batch, note, start, by, optional(a.dayStamp(), "dayStamp", 200));
         if (begun.duplicate()) {
             return new Outcome(begun.record(), true);
         }

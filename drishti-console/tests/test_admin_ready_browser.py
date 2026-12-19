@@ -83,11 +83,11 @@ class ReadyBackend(FakeBackend):
         if path == "/dataload/ready/preview":
             return {"text": ("table: " + str(body.get("table")) + "\n" if body.get("table") else "") + "mode: " + body["mode"] + "\nsha256: " + "ab" * 32 + "\nrows: 42\n", "errors": {}, "derived": {}}
         if path == "/dataload/ready/check":
-            if body.get("mode") == "replace":
+            if body.get("mode") == "replace-date":
                 return {"checks": [{"status": "warning", "text": "The table already holds 9 rows for 2026-11-06 (CALYPSO 9). Replace removes every one of them.",
                                     "fix": "Load them together in one tar, or use append.", "field": "mode", "value": "append", "tick": True}], "blocked": False, "tick": True, "text": "", "errors": {}}
             if body.get("key") == "BAD":
-                return {"checks": [{"status": "refused", "text": "DRS-5210: this date would be refused.", "fix": "One system sends one grain per date.", "field": "mode", "value": "replace", "tick": False}],
+                return {"checks": [{"status": "refused", "text": "DRS-5210: this date would be refused.", "fix": "One system sends one grain per date.", "field": "mode", "value": "replace-date", "tick": False}],
                         "blocked": True, "tick": False, "text": "", "errors": {}}
             return {"checks": [{"status": "pass", "text": "Every required field is there.", "fix": None, "field": None, "value": None, "tick": False}], "blocked": False, "tick": False, "text": "", "errors": {}}
         if path == "/dataload/ready/push":
@@ -162,7 +162,7 @@ def test_a_replace_of_existing_rows_needs_its_tick_then_pushes(browser, ready_co
     page.click('[data-src="inbox"]')
     page.click(f'[data-ready-pick="{FILE}"]')
     page.wait_for_selector('[data-check="pass"]')
-    page.locator('[data-ready-mode-value="replace"]').check()
+    page.locator('[data-ready-mode-value="replace-date"]').check()
     page.wait_for_selector('[data-check="warning"]')
     assert "CALYPSO 9" in page.locator('[data-check="warning"]').inner_text()
     assert page.locator("[data-ready-push]").is_disabled()
@@ -171,7 +171,7 @@ def test_a_replace_of_existing_rows_needs_its_tick_then_pushes(browser, ready_co
     page.click("[data-ready-push]")
     page.wait_for_selector("[data-ready-done]")
     assert page.locator("[data-ready-board]").get_attribute("href") == "/admin/loads/inbox"
-    assert fake.pushed[-1]["ackReplace"] is True and fake.pushed[-1]["mode"] == "replace"
+    assert fake.pushed[-1]["ackReplace"] is True and fake.pushed[-1]["mode"] == "replace-date"
     assert errors == [], errors
     ctx.close()
 

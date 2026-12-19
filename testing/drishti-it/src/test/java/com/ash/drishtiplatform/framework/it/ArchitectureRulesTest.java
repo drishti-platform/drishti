@@ -152,7 +152,7 @@ class ArchitectureRulesTest {
     @ArchTest
     static final ArchRule lakeReadersDoNotSeeTheMemoryLake = noClasses()
             .that().resideInAnyPackage("com.ash.drishtiplatform.lake.io..", "com.ash.drishtiplatform.lake.delta..", "com.ash.drishtiplatform.lake.iceberg..",
-                    "com.ash.drishtiplatform.framework.plugin.delta..", "com.ash.drishtiplatform.framework.plugin.iceberg..", "com.ash.drishtiplatform.api..")
+                    "com.ash.drishtiplatform.framework.plugin.lake..", "com.ash.drishtiplatform.framework.plugin.iceberg..", "com.ash.drishtiplatform.api..")
             .should().dependOnClassesThat().resideInAPackage("com.ash.drishtiplatform.lake.memory..");
 
     // ------------------------------------------------------------------------------------------------ Drishti and Drishti Lake (G4 rehearsal)
@@ -170,7 +170,7 @@ class ArchitectureRulesTest {
      */
     @ArchTest
     static final ArchRule sourcePluginsReadThroughThePublicReadApi = noClasses()
-            .that().resideInAnyPackage("com.ash.drishtiplatform.framework.plugin.delta..", "com.ash.drishtiplatform.framework.plugin.iceberg..", "com.ash.drishtiplatform.framework.plugin.icebergext..")
+            .that().resideInAnyPackage("com.ash.drishtiplatform.framework.plugin.lake..", "com.ash.drishtiplatform.framework.plugin.iceberg..", "com.ash.drishtiplatform.framework.plugin.icebergext..")
             .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishtiplatform.lake.delta..", "com.ash.drishtiplatform.lake.iceberg..", "com.ash.drishtiplatform.lake.io..",
                     "com.ash.drishtiplatform.lake.load..", "com.ash.drishtiplatform.lake.inbox..", "com.ash.drishtiplatform.lake.files..", "io.delta..", "org.apache.iceberg..",
                     "org.apache.parquet..", "org.apache.hadoop..");
@@ -196,7 +196,7 @@ class ArchitectureRulesTest {
     @ArchTest
     static final ArchRule onlyTheLakeHostBuildsTheRuntime = noClasses()
             .that().resideOutsideOfPackages("com.ash.drishtiplatform.framework.lakehost..", "com.ash.drishtiplatform.framework.server..", "com.ash.drishtiplatform.lake..", "com.ash.drishtiplatform.framework.testkit..")
-            .and().resideOutsideOfPackages("com.ash.drishtiplatform.framework.plugin.delta..", "com.ash.drishtiplatform.framework.plugin.iceberg..", "com.ash.drishtiplatform.framework.plugin.icebergext..")
+            .and().resideOutsideOfPackages("com.ash.drishtiplatform.framework.plugin.lake..", "com.ash.drishtiplatform.framework.plugin.iceberg..", "com.ash.drishtiplatform.framework.plugin.icebergext..")
             .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
                     com.tngtech.archunit.base.DescribedPredicate.describe("is LakeRuntime.fromProcess or LakeRuntime.builder",
                             (com.tngtech.archunit.core.domain.AccessTarget.CodeUnitCallTarget t) -> t.getOwner().getFullName().equals("com.ash.drishtiplatform.lake.LakeRuntime")

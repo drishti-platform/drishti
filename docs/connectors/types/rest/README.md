@@ -250,7 +250,7 @@ same ids as the samples.
 - **Throughput is the service's.** Every view open, and every linked entity of the kind, is a request; the service's answer time
   is added to the view. Size the service for the views users open, not for the size of the book.
 - **No bulk path:** no listing, batch request or column read. For search, type-ahead, aggregation or impact load the same data
-  into a dated store ([Delta](../../../../plugins/drishti-plugin-delta/README.md), [JDBC](../../../../plugins/drishti-plugin-jdbc/README.md),
+  into a dated store ([Delta](../../../../plugins/drishti-plugin-lake/README.md), [JDBC](../../../../plugins/drishti-plugin-jdbc/README.md),
   [files](../file/README.md)) and keep the service for the current answer.
 - **No cache, no memory:** nothing grows with the number of entities, nothing is kept on disk.
 - **Concurrency:** reads share one HTTP client with no limit on requests in flight; rate limits belong in a gateway in front of

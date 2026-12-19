@@ -557,7 +557,7 @@ section 4's estate.
 
 | Piece | On premises | On AWS | Why it must be shared |
 |---|---|---|---|
-| **The lake** | an S3-compatible object store with conditional writes (`s3.endpoint` and a private CA: [the Delta connector](../../plugins/drishti-plugin-delta/README.md#security-tls-and-credentials)), or a NAS/SAN mounted at the same path on every machine | S3 (Delta or Iceberg), gateway endpoint | every member opens dates from the same data at the same version; a lost cache is rebuilt from it |
+| **The lake** | an S3-compatible object store with conditional writes (`s3.endpoint` and a private CA: [the Delta connector](../../plugins/drishti-plugin-lake/README.md#security-tls-and-credentials)), or a NAS/SAN mounted at the same path on every machine | S3 (Delta or Iceberg), gateway endpoint | every member opens dates from the same data at the same version; a lost cache is rebuilt from it |
 | **The Drishti database** | PostgreSQL primary + streaming standby (Patroni or your database operator) | RDS PostgreSQL **Multi-AZ** | users, sessions, edits, run leases on every member; never SQLite in a cluster |
 | **The load balancer** | a pair (HAProxy + keepalived VIP, or F5) | an ALB across three zones | routes on readiness (`GET /readyz` on the consoles) |
 | **Consoles** | one on each machine behind the balancer, the relay across hosts on | the same, or a Fargate console service | each lists all three servers and moves after two failures |
@@ -1303,7 +1303,7 @@ lists each file): `setup-iam.sh`, `check-conditional-writes.sh`, `load-day.sh --
 `ICEBERG_TABLES_FILE`, `ICEBERG_KEEP_BUSINESS_DAYS`, `ICEBERG_EXPIRE_HOURS` (the vacuum window; `ICEBERG_ORPHAN_HOURS` is refused). A path-based table commits by a
 conditional create of its next metadata file (two writers are safe when `check-conditional-writes.sh` passes; the scripts also lock per table
 on EFS); with Glue the catalog commits and Athena and Spark see the same tables. The connector side:
-[the Iceberg connector](../../plugins/drishti-plugin-iceberg/README.md#aws-glue) and [S3 Tables](../../plugins/drishti-plugin-iceberg/README.md#aws-s3-tables).
+[the Iceberg connector](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-glue) and [S3 Tables](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-s3-tables).
 
 **Proving Glue in a sandbox account:** `cp deploy/aws/env.example deploy/aws/env` and fill in `AWS_REGION`, `AWS_ACCOUNT_ID`, `LAKE_BUCKET`
 and `ICEBERG_PREFIX`; credentials in the default chain allowed what `iam/loader-policy.json` allows plus `glue:DeleteTable`,
@@ -1334,7 +1334,7 @@ market`, then `check-glue.sh --s3-tables arn:aws:s3tables:<region>:<account>:buc
 | **Writers** | conditional writes make concurrent commits safe | POSIX hard links |
 
 Drishti's reads are built for object storage: one day's files, one row group of one file, by byte ranges. So the lake is in S3, and EFS
-keeps the small, hot, per-node state. How Drishti reads a Delta table: [the Delta connector](../../plugins/drishti-plugin-delta/README.md).
+keeps the small, hot, per-node state. How Drishti reads a Delta table: [the Delta connector](../../plugins/drishti-plugin-lake/README.md).
 
 ### 13.2 First-time setup, step by step
 
@@ -1443,13 +1443,13 @@ s3://acme-drishti-prod-lake/lake/                 LAKE_PREFIX: DRISHTI_DELTA_ROO
   field searches, lists, links and BI read: the pack's `layout.<kind>.columns` and `ingest.<kind>.flatten`). A search on a field that is not
   promoted reads documents up to `drishti.search.max-scan` and says `partial`. Statistics (`delta.dataSkippingStatsColumns`) cover `id`,
   `business_date` and the promoted columns, never `doc`. Choosing what to promote is a pack decision
-  ([the Delta connector](../../plugins/drishti-plugin-delta/README.md#declaring-the-layout-in-a-pack)); `lake publish` refuses a day whose
+  ([the Delta connector](../../plugins/drishti-plugin-lake/README.md#declaring-the-layout-in-a-pack)); `lake publish` refuses a day whose
   columns differ from the table's (runbook *a slow table*, section 13.8).
 
 | File setting | Value | Why |
 |---|---|---|
 | rows per file | `layout.<kind>.file-rows` (250,000) | few files a day, each hundreds of MB |
-| row group | **1 MB** on AWS (`LAKE_ROW_GROUP_KB=1024`; [row-group sizes](../../plugins/drishti-plugin-delta/README.md#row-group-size)); pages 64 KB | a single read fetches one row group: 1 MB balances bytes against GETs |
+| row group | **1 MB** on AWS (`LAKE_ROW_GROUP_KB=1024`; [row-group sizes](../../plugins/drishti-plugin-lake/README.md#row-group-size)); pages 64 KB | a single read fetches one row group: 1 MB balances bytes against GETs |
 | compression | Snappy (the reader also reads ZSTD, GZIP, LZ4_RAW) | |
 | checkpoint | every 10 commits (`delta.checkpointInterval`) and after every maintenance run | a reader replays at most a few commits |
 | log retention | 30 days (`delta.logRetentionDuration`) | |
@@ -1725,7 +1725,7 @@ write-ahead log, kept across restarts). Admin → Caches shows every one with it
   `drishti.search.budget` (3 s).
 - **Provision for 1.5 million documents a day, a year kept:** 8–16 cores, 32 GB RAM (8 GB heap), about 1 TB of SSD
   ([BENCHMARK.md section 8](../admin/BENCHMARK.md#8-measuring-one-installation)). The connector settings: [CONFIGURATION.md](../admin/CONFIGURATION.md#the-delta-and-iceberg-disk-caches)
-  and [the Delta connector](../../plugins/drishti-plugin-delta/README.md#memory).
+  and [the Delta connector](../../plugins/drishti-plugin-lake/README.md#memory).
 
 ---
 
@@ -2191,7 +2191,7 @@ Every node of this stack uses one content store, `data/fstore` in the repository
 ## deploy/aws/delta-s3: the Delta Lake on S3 connector's AWS resources
 
 The AWS side of the **Delta Lake on S3 connector** (the `delta` plugin with `root: s3://<bucket>/<prefix>`,
-[DELTA_CONNECTOR.md section 17](../../plugins/drishti-plugin-delta/README.md#delta-lake-on-aws-s3)): a bucket, the lake's prefix in
+[DELTA_CONNECTOR.md section 17](../../plugins/drishti-plugin-lake/README.md#delta-lake-on-aws-s3)): a bucket, the lake's prefix in
 it, and the IAM policy the server (read) and the loaders (read, write and delete) need. Python with `boto3`, so it runs the same on
 Linux, macOS and Windows with no AWS CLI; the `.sh` and `.ps1` files only start the Python you run Drishti
 with: `drishti.python` of the settings file, else `DRISHTI_PYTHON`, else `python3` (`py -3.13` on Windows).
@@ -2261,7 +2261,7 @@ checkpoint). The connector itself is tested on S3Mock (`DeltaOnAwsS3Test`: the s
 The Iceberg twins of `deploy/aws/delta-lake/`, for the tables a deployment chooses to keep in Apache Iceberg. **Delta Lake stays the
 default**; a table is here only when `tables.example` (your copy: `ICEBERG_TABLES_FILE`) lists it. The guide, with the variables, the
 order to run them in and the IAM: [CLUSTER_GUIDE.md › Drishti on AWS: ECS, EFS and S3, section 12.12](CLUSTER_GUIDE.md#1212-iceberg-on-aws).
-The connector side: [ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-iceberg/README.md#aws-glue).
+The connector side: [ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-glue).
 
 | File | What it does |
 |---|---|
@@ -2285,7 +2285,7 @@ Every script takes `--help` and `--dry-run`, and reads `deploy/aws/env` (`--env 
 ## deploy/aws/s3-tables: the S3 Tables connector's AWS resources
 
 The AWS side of the **S3 Tables connector** (the `iceberg` plugin with `catalog: s3tables`,
-[ICEBERG_CONNECTOR.md section 20](../../plugins/drishti-plugin-iceberg/README.md#aws-s3-tables)): a table bucket, a namespace for a
+[ICEBERG_CONNECTOR.md section 20](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-s3-tables)): a table bucket, a namespace for a
 Drishti domain, and the IAM policy the server (read) and the loaders (read and write) need. Python with `boto3`, so it runs the same
 on Linux, macOS and Windows with no AWS CLI; the `.sh` and `.ps1` files only start the Python you run Drishti
 with: `drishti.python` of the settings file, else `DRISHTI_PYTHON`, else `python3` (`py -3.13` on Windows).

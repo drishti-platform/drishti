@@ -4,6 +4,7 @@
 "-Xmx4g"
 "-XX:+UseZGC"
 "-XX:MaxDirectMemorySize=256m"
+"--add-opens=java.base/java.nio=ALL-UNNAMED"
 "-XX:TrimNativeHeapInterval=60000"
 "-Djdk.nio.maxCachedBufferSize=262144"
 "-XX:NativeMemoryTracking=summary"

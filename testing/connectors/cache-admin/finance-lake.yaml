@@ -12,5 +12,5 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 settings:
-  root: "../../../../plugins/drishti-plugin-delta/src/test/resources/lake"
+  root: "../../../../plugins/drishti-plugin-lake/src/test/resources/lake"
   domain: "desk"

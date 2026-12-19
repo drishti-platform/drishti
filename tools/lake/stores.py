@@ -70,15 +70,41 @@ def parse(values: list[str] | None) -> dict[str, str]:
     return {s: each.get(s, every) for s in SYSTEMS if each.get(s, every)}
 
 
+def parse_native(values: list[str] | None) -> dict[str, str]:
+    """``--store`` values of ``lake demo`` (``endur=iceberg``, ``risk=iceberg``, ``all=iceberg``) to {name: format}. Raises ValueError."""
+    out: dict[str, str] = {}
+    for v in values or []:
+        name, sep, fmt = v.strip().lower().partition("=")
+        if not sep or not name or fmt not in STORES:
+            raise ValueError(f"--store {v}: give <system|domain|all>=<format>, the format one of {', '.join(STORES)}")
+        out[name] = fmt
+    return out
+
+
+def native_format(named: dict[str, str], domain: str, table_name: str) -> str:
+    """The format a demo table is built in: its system's (trade_<system>), else its domain's, else ``all``'s, else delta."""
+    system = table_name[len("trade_"):] if domain == DOMAIN and table_name.startswith("trade_") else None
+    for key in (system, domain, "all"):
+        if key and key in named:
+            return named[key]
+    return "delta"
+
+
 def connectors_dir(given) -> pathlib.Path:
     """The site's connector files' folder: --connectors-dir, else the resolver's (DRISHTI_CONNECTORS_DIR, else config/connectors)."""
     return pathlib.Path(given).expanduser().resolve() if given else R.current().connectors_dir
 
 
+def store_of(plugin: str, settings) -> str:
+    """The store a connector reads: ``plugin: lake`` names it in its ``format`` setting; the old names (delta, iceberg) are the store.
+    The old forms are FROZEN until i14 (the retire list): an upgraded site starts unchanged; nothing new is written in them."""
+    return str((settings or {}).get("format") or "delta") if plugin == "lake" else str(plugin or "delta")
+
+
 def plugin_of(folder: pathlib.Path, name: str) -> str:
-    """The plugin connector ``name`` reads with now: its effective definition (template, then the site's override in ``folder``)."""
+    """The store connector ``name`` reads now: its effective definition (template, then the site's override in ``folder``)."""
     e = R.repository(connectors=folder).connectors.find(name)       # the template under the folder's file, as the Java resolver merges them
-    return e.plugin if e is not None else "delta"
+    return store_of(e.plugin, e.settings) if e is not None else "delta"
 
 
 def current(folder: pathlib.Path) -> dict[str, str]:
@@ -102,10 +128,11 @@ def override_of(name: str, store: str, settings: dict) -> dict | None:
         text = R.text_of(v)
         return text == base.get(k) or (pdir is not None and isinstance(text, str) and text.replace("${pack.dir}", pdir) == base.get(k))
     changed = {k: v for k, v in want.items() if not same(k, v)}
-    changed.update({k: None for k in base if k not in want})
+    changed.update({k: None for k in base if k not in want and k != "format"})
     body: dict = {"template": t.owner}
-    if store != str(t.definition.get("plugin") or "delta"):
-        body["plugin"] = store
+    if store != store_of(str(t.definition.get("plugin") or "delta"), t.definition.get("settings")):
+        body["plugin"] = "lake"                       # one plugin; the store is its format setting
+        changed["format"] = store
     if changed:
         body["settings"] = changed
     return body if len(body) > 1 else None

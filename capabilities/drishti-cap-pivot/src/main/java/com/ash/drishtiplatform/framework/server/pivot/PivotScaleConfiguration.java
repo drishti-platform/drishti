@@ -82,7 +82,7 @@ public class PivotScaleConfiguration {
         }
         AggregateAwareness awareness = new AggregateAwareness(rollups, props.adviseAfterScans());
         PeerCalls calls = peerCalls.getIfAvailable();
-        ClusterRoute cluster = new ClusterRoute(PivotScale.peers(calls, json), props.clusterSettings(), sources, Executors.newVirtualThreadPerTaskExecutor());
+        ClusterRoute cluster = new ClusterRoute(PivotScale.peers(calls, json), props.clusterSettings(), sources, carrying(Executors.newVirtualThreadPerTaskExecutor()));
         ScanRates rates = new ScanRates(cluster::nodes);
         core.hooks(new ScalePolicy(props.approximateAboveRows()));
         if (props.rollupsEnabled()) {
@@ -100,7 +100,8 @@ public class PivotScaleConfiguration {
         if (props.rollupsEnabled()) {
             int every = props.refreshSeconds();
             timer.scheduleWithFixedDelay(() -> {
-                try {
+                // i12 H8-4: a timer thread has no request; each check is its own unit of work (the hot books it reads are held until it ends)
+                try (com.ash.drishtiplatform.api.hot.HotScope scope = com.ash.drishtiplatform.api.hot.HotScope.open("pivot-rollup-check")) {
                     rollups.refreshAllLater();
                 } catch (RuntimeException e) {
                     LOG.debug("pivot rollup check: {}", e.getMessage());
@@ -108,5 +109,40 @@ public class PivotScaleConfiguration {
             }, every, every, java.util.concurrent.TimeUnit.SECONDS);
         }
         return new PivotScale(rollups, awareness, progressive, rates, cluster, sources, timer);
+    }
+
+    /** The request's hot reader scope (i12 H8-4) goes with each fan-out task onto its worker; with no scope bound the task runs as given. */
+    static java.util.concurrent.ExecutorService carrying(java.util.concurrent.ExecutorService pool) {
+        return new java.util.concurrent.AbstractExecutorService() {
+            @Override
+            public void execute(Runnable r) {
+                pool.execute(com.ash.drishtiplatform.api.hot.HotScope.carry(r));
+            }
+
+            @Override
+            public void shutdown() {
+                pool.shutdown();
+            }
+
+            @Override
+            public java.util.List<Runnable> shutdownNow() {
+                return pool.shutdownNow();
+            }
+
+            @Override
+            public boolean isShutdown() {
+                return pool.isShutdown();
+            }
+
+            @Override
+            public boolean isTerminated() {
+                return pool.isTerminated();
+            }
+
+            @Override
+            public boolean awaitTermination(long t, java.util.concurrent.TimeUnit u) throws InterruptedException {
+                return pool.awaitTermination(t, u);
+            }
+        };
     }
 }

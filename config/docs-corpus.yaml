@@ -530,12 +530,12 @@ files:
   - {path: 'plugins/drishti-connectors/src/test/resources/RECORDED.md', class: notdoc, lane: C}
   - {path: 'plugins/drishti-plugin-activemq/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-cassandra/README.md', class: connector, lane: C}
-  - {path: 'plugins/drishti-plugin-delta/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-duckdb/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-iceberg-external/README.md', class: connector, lane: C}
-  - {path: 'plugins/drishti-plugin-iceberg/README.md', class: connector, lane: C}
+  - {path: 'plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-jdbc/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-kafka/README.md', class: connector, lane: C}
+  - {path: 'plugins/drishti-plugin-lake/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-mongodb/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-rabbitmq/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-redis/README.md', class: connector, lane: C}

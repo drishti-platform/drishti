@@ -177,6 +177,8 @@ fi
 # python3 on the PATH; the drill makes no environment and names none
 PY="${DRISHTI_PYTHON:-python3}"
 export DRISHTI_PYTHON="$PY"      # the lanes (Java ITs, PackagedServer, the servers the tests start) use this one interpreter too
+# every server the drill starts refuses a hot book read with no reader scope (drishti.hot.strict-scopes, i12 H8-4; the test JVMs set it in the pom)
+export DRISHTI_HOT_STRICT_SCOPES=true
 if ! command -v "$PY" >/dev/null; then
   echo "drill: no Python at $PY: set DRISHTI_PYTHON to a Python with drishti-console/requirements-test.txt installed" >&2
   exit 1
@@ -1179,7 +1181,8 @@ else
   set +e; ADMIT_LOGS="$LOGS" ADMIT_KEEP_GOING=$KEEP_GOING admit_parts "$PARTS_DIR"; rc=$?; set -e
   (( rc == 0 )) || rc=1
   kill "$MONITOR_PID" 2>/dev/null || true; wait "$MONITOR_PID" 2>/dev/null || true
-  python3 tools/lane_servers.py stop "$DRISHTI_SERVERS_DIR" >/dev/null || true
+  # i12 H8-4: every server's drishti.hot.unscoped-reads must be 0 at the end (lane_servers.py asks it before stopping each server)
+  python3 tools/lane_servers.py stop "$DRISHTI_SERVERS_DIR" >/dev/null || { echo "drill: FAILED: a server read hot books with no reader scope (drishti.hot.unscoped-reads above 0)" >&2; rc=1; }
   echo "drill: the machine during the parts: $(python3 tools/drillkit/drill_monitor.py summary "$LOGS/monitor-drill.csv")"
   python3 "$JOURNAL_PY" summary
   if compgen -G "$LOGS/failures/*" >/dev/null; then

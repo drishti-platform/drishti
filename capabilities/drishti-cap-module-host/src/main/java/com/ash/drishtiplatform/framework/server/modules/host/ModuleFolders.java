@@ -38,6 +38,12 @@ public final class ModuleFolders {
 
     private static final Logger LOG = LoggerFactory.getLogger(ModuleFolders.class);
 
+    /**
+     * The data-folder parents the upgrade looks in. FROZEN until i14 (where it is retired with the old ids; the i14 retire list): no new
+     * entry, emitters write the new form only; a guard test holds the list shrink-only.
+     */
+    static final List<String> LEGACY_PARENTS = List.of("modules", "compute/modules", "delta", "delta/demo", "iceberg", "files", "lake", "feeds");
+
     private ModuleFolders() {
     }
 
@@ -71,7 +77,7 @@ public final class ModuleFolders {
      */
     public static List<String> upgrade(Path dataDir, UnaryOperator<String> setting) {
         List<Path> parents = new ArrayList<>();
-        for (String p : List.of("modules", "compute/modules", "delta", "delta/demo", "iceberg", "files", "lake", "feeds")) {
+        for (String p : LEGACY_PARENTS) {
             parents.add(dataDir.resolve(p));
         }
         String feeds = setting == null ? null : setting.apply("DRISHTI_FEEDS");

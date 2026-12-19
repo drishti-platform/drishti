@@ -54,8 +54,17 @@ public final class ManifestLoad {
 
     /** Loads the manifest file's tables; throws {@link IllegalStateException} with the loader's words when a load fails. */
     public static void run(Path manifest) {
+        run(manifest, DEFAULT_FORMAT);
+    }
+
+    /** The store a manifest is loaded into when neither the caller nor the manifest ({@code format}) names one: the Delta goldens. */
+    public static final String DEFAULT_FORMAT = "delta";
+
+    /** As {@link #run(Path)}, into {@code format} (any store the Lake registers); the manifest's own {@code format} key wins over it. */
+    public static void run(Path manifest, String format) {
         try {
             JsonNode m = JSON.readTree(java.nio.file.Files.readAllBytes(manifest));
+            String store = m.path("format").asText(format == null || format.isBlank() ? DEFAULT_FORMAT : format);
             String table = m.path("table").asText();
             Path t = Path.of(table).toAbsolutePath();
             String kind = t.getFileName().toString();
@@ -109,7 +118,7 @@ public final class ManifestLoad {
             for (Map.Entry<LocalDate, List<List<LakeRowsLoad.Row>>> e : byDate.entrySet()) {
                 String partMode = mode;
                 for (List<LakeRowsLoad.Row> part : e.getValue()) {
-                    LakeRowsLoad.load("delta", t.toString(), domain, kind, e.getKey(), partMode, part, promoted, vectors, properties, Map.of(), layout);
+                    LakeRowsLoad.load(store, t.toString(), domain, kind, e.getKey(), partMode, part, promoted, vectors, properties, Map.of(), layout);
                     if (!"overwrite-partitions".equals(mode)) {
                         partMode = "append";                                      // the date's next parts are added to what the first wrote
                     }                                                             // (overwrite-partitions: each part replaces its own partition)

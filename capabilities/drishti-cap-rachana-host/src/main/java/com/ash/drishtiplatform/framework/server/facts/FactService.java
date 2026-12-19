@@ -85,7 +85,7 @@ public final class FactService {
         List<java.util.concurrent.CompletableFuture<Optional<Map<String, Object>>>> runs = new ArrayList<>();
         for (Fact f : facts) {
             runs.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> run(f, fetcher, day),
-                    r -> Thread.ofVirtual().name("drishti-fact").start(r)));
+                    r -> Thread.ofVirtual().name("drishti-fact").start(com.ash.drishtiplatform.api.hot.HotScope.carry(r))));   // i12 H8-4: the caller's reader scope goes with each fact
         }
         List<Map<String, Object>> found = new ArrayList<>();
         for (java.util.concurrent.CompletableFuture<Optional<Map<String, Object>>> r : runs) {

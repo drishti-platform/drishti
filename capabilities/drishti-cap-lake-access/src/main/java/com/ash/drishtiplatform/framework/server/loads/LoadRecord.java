@@ -29,11 +29,12 @@ import java.util.List;
  * @param verified {@code verified}, {@code not-found}, or {@code skipped} (a failed load, or the check could not run)
  * @param entities entities of the kind found on the date when verified (capped at {@code verify-limit})
  * @param done false while the steps are still running
+ * @param dayStamp the day stamp of the business date after the commit (what hot memory and the caches refresh from); null when the load did not carry one
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record LoadRecord(String id, String pack, String kind, LocalDate businessDate, String status, Long rows, Long rejected, String source,
         String batchId, String note, Instant receivedAt, String receivedBy, int attempt, boolean reload, String verified, Long entities,
-        int alerts, int notices, List<Step> steps, long durationMs, boolean done) {
+        int alerts, int notices, List<Step> steps, long durationMs, boolean done, String dayStamp) {
 
     public static final String READY = "ready";
     public static final String FAILED = "failed";
@@ -43,6 +44,14 @@ public record LoadRecord(String id, String pack, String kind, LocalDate business
     /** One thing done for the load, with its own result: {@code ok}, {@code warn}, {@code failed} or {@code skipped}. */
     public record Step(String name, String status, String detail, long ms) {}
 
+    /** A record without a day stamp. */
+    public LoadRecord(String id, String pack, String kind, LocalDate businessDate, String status, Long rows, Long rejected, String source,
+            String batchId, String note, Instant receivedAt, String receivedBy, int attempt, boolean reload, String verified, Long entities,
+            int alerts, int notices, List<Step> steps, long durationMs, boolean done) {
+        this(id, pack, kind, businessDate, status, rows, rejected, source, batchId, note, receivedAt, receivedBy, attempt, reload, verified, entities,
+                alerts, notices, steps, durationMs, done, null);
+    }
+
     public LoadRecord {
         steps = steps == null ? List.of() : List.copyOf(steps);
     }
@@ -50,7 +59,7 @@ public record LoadRecord(String id, String pack, String kind, LocalDate business
     /** The same load with its steps and outcome filled in. */
     public LoadRecord completed(String verified, Long entities, int alerts, int notices, List<Step> steps, long durationMs) {
         return new LoadRecord(id, pack, kind, businessDate, status, rows, rejected, source, batchId, note, receivedAt, receivedBy, attempt, reload,
-                verified, entities, alerts, notices, steps, durationMs, true);
+                verified, entities, alerts, notices, steps, durationMs, true, dayStamp);
     }
 
     /** The idempotency key: pack, kind, business date and batch id. */

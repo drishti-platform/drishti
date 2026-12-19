@@ -885,7 +885,7 @@ The table, business date and mode of every file, for every loader: [DATA_LAKE_GU
 
 ## 3. Using Drishti with Databricks Delta Lake or Apache Iceberg
 
-Lakes (one file per lake, `config/lakes/<lake>.yaml`), Delta and Iceberg, and reading a lakehouse Databricks, Spark, Trino or Snowflake already writes (by storage path, or Iceberg through Unity Catalog's REST endpoint), with the Delta features read and what is planned: [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md), [section 10](DATA_LAKE_GUIDE.md#10-connecting-to-an-existing-lakehouse-databricks-unity-catalog). The connector settings: [DELTA_CONNECTOR.md](../../plugins/drishti-plugin-delta/README.md), [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-iceberg/README.md).
+Lakes (one file per lake, `config/lakes/<lake>.yaml`), Delta and Iceberg, and reading a lakehouse Databricks, Spark, Trino or Snowflake already writes (by storage path, or Iceberg through Unity Catalog's REST endpoint), with the Delta features read and what is planned: [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md), [section 10](DATA_LAKE_GUIDE.md#10-connecting-to-an-existing-lakehouse-databricks-unity-catalog). The connector settings: [DELTA_CONNECTOR.md](../../plugins/drishti-plugin-lake/README.md), [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md).
 
 ## 4. External data: where it comes from and how to refresh it
 
@@ -1077,8 +1077,8 @@ Which definition wins (the file, then the pack's or module's template) is
 | Your data is… | Plugin | Use it for, in one line | Its README |
 |---|---|---|---|
 | JSON lines (or JSON) files in a folder | `file` | a demo, a nightly export, reference data kept by hand, a first connector; no live updates, new files found every `rescan-seconds` | [file](../../docs/connectors/types/file/README.md) |
-| in a Delta Lake (local disk, EFS, `s3://`) | `delta` | business dates at a million rows a day for years; a table per kind partitioned by business date | [delta](../../plugins/drishti-plugin-delta/README.md) |
-| in Iceberg tables behind a catalog (REST, Glue, AWS S3 Tables) | `iceberg` | the same at scale on Iceberg | [iceberg](../../plugins/drishti-plugin-iceberg/README.md) |
+| in a Delta Lake (local disk, EFS, `s3://`) | `delta` | business dates at a million rows a day for years; a table per kind partitioned by business date | [delta](../../plugins/drishti-plugin-lake/README.md) |
+| in Iceberg tables behind a catalog (REST, Glue, AWS S3 Tables) | `iceberg` | the same at scale on Iceberg | [iceberg](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) |
 | in Iceberg tables other engines write (Spark, Flink, Trino, Glue), read-only | `iceberg-external` | reading an existing lakehouse in its own layout | [iceberg-external](../../plugins/drishti-plugin-iceberg-external/README.md) |
 | in an existing database schema, with your own SQL | `jdbc` query mode | one SQL statement per kind; `:asOf` makes it dated | [jdbc](../../plugins/drishti-plugin-jdbc/README.md#query-mode-the-queries) |
 | in PostgreSQL loaded for Drishti | `postgres` (a lake) | one table per table in a schema, partitioned by business date, written by the Lake loader | [lake guide, section 2.8](DATA_LAKE_GUIDE.md) |
@@ -2424,8 +2424,8 @@ Every connector with a network client reads these settings. This is what each do
 | other JDBC drivers | not mapped: the driver's own options in the URL | | | | | documented only |
 | [Aerospike](DATA_LAKE_GUIDE.md) (the lake file's `database:` block) | `tls.enabled` | yes (also the log-in, `auth-mode: pki`) | yes | yes (no TLS name is given) | yes | unit tests of the wiring; the live check is a manual procedure (the server's TLS is Enterprise Edition) |
 | [Cassandra](../../plugins/drishti-plugin-cassandra/README.md#security) (also ScyllaDB; Astra: its bundle) | `tls.enabled` | yes | yes | yes | yes | Cassandra 5 in Docker, `client_encryption_options` with `require_client_auth: true` |
-| [Delta](../../plugins/drishti-plugin-delta/README.md#security-tls-and-credentials) | `https://` `s3.endpoint` | yes | yes | yes | yes | an HTTPS stand-in S3 in the test process |
-| [Iceberg](../../plugins/drishti-plugin-iceberg/README.md#security-tls-and-credentials) (REST catalog's object store) | `https://` `s3.endpoint` | yes | checked, not narrowed | **refused** | yes | an HTTPS stand-in S3 in the test process; refused with `catalog: hadoop` |
+| [Delta](../../plugins/drishti-plugin-lake/README.md#security-tls-and-credentials) | `https://` `s3.endpoint` | yes | yes | yes | yes | an HTTPS stand-in S3 in the test process |
+| [Iceberg](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#security-tls-and-credentials) (REST catalog's object store) | `https://` `s3.endpoint` | yes | checked, not narrowed | **refused** | yes | an HTTPS stand-in S3 in the test process; refused with `catalog: hadoop` |
 
 The rule is the same everywhere: `tls.*` against an address that is not TLS is a start-up error, never a silent downgrade, and a
 wrong file or password stops the connector at start naming the setting and the file. Where a library has no hook for a
@@ -2897,8 +2897,8 @@ private CA.
 | [News](../../docs/connectors/types/news/README.md#outbound-proxy) | yes | same |
 | [yfinance](../../docs/connectors/types/yfinance/README.md#outbound-proxy) | yes | same |
 | [S3](../../plugins/drishti-plugin-s3/README.md#outbound-proxy) | yes, AWS and S3-compatible endpoints | the AWS SDK's proxy configuration; with a proxy the Apache HTTP client is used (the URL-connection client cannot answer a proxy's login when it tunnels https) |
-| [Delta](../../plugins/drishti-plugin-delta/README.md#outbound-proxy) over S3 | yes | the SDK's proxy configuration |
-| [Iceberg](../../plugins/drishti-plugin-iceberg/README.md#outbound-proxy) over S3 / REST catalog | yes | the REST catalog's own client (`rest.client.proxy.*`), the S3 file IO (SDK proxy configuration), Hadoop `fs.s3a.proxy.*` for path tables |
+| [Delta](../../plugins/drishti-plugin-lake/README.md#outbound-proxy) over S3 | yes | the SDK's proxy configuration |
+| [Iceberg](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#outbound-proxy) over S3 / REST catalog | yes | the REST catalog's own client (`rest.client.proxy.*`), the S3 file IO (SDK proxy configuration), Hadoop `fs.s3a.proxy.*` for path tables |
 | [Kafka](../../plugins/drishti-plugin-kafka/README.md#outbound-proxy) | the **schema registry** only (HTTP) | `HttpURLConnection` with the proxy and a per-connection authenticator. Brokers speak the Kafka protocol, not HTTP, and are not proxied |
 | AI providers: OpenAI-compatible, Anthropic ([ADMIN_GUIDE.md › 27.1.2.1 Outbound proxy](ADMIN_GUIDE.md#27121-outbound-proxy)) | yes | the JDK HTTP client (server), `httpx` (console) |
 | MCP Streamable HTTP clients ([ADMIN_GUIDE.md › 27.2.2.1 Outbound proxy](ADMIN_GUIDE.md#27221-outbound-proxy)) | yes | same |

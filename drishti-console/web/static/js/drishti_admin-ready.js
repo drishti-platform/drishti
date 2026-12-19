@@ -146,7 +146,7 @@
       pack: { type: 'string', title: 'Pack', enum: ch.packs.map(function (p) { return p.pack; }), hook: 'ready-pack', when: { field: 'newTable', equals: true } },
       kind: { type: 'string', title: 'Kind', hook: 'ready-kind', when: { field: 'newTable', equals: true }, description: 'A new table\'s kind is its own name.' },
       businessDate: { type: 'date', title: 'Business date', hook: 'ready-date', description: S.inferred && S.inferred.date ? 'From the file name.' : 'Blank: the date in the file name, else the business today.', options: { businessOnly: false } },
-      mode: { type: 'string', title: 'Mode', enum: ['append', 'replace'], widget: 'radio', hook: 'ready-mode', optionHook: 'ready-mode-value', description: 'append adds the rows; replace removes every row of this date in this table first.' },
+      mode: { type: 'string', title: 'Mode', enum: ['append', 'replace-date'], widget: 'radio', hook: 'ready-mode', optionHook: 'ready-mode-value', description: 'append adds the rows; replace-date removes every row of this date in this table first.' },
       key: { type: 'string', title: 'Key', hook: 'ready-key', description: 'The field that identifies a row, from the contract.' },
       hold: { type: 'boolean', title: 'Hold', widget: 'switch', hook: 'ready-hold', description: 'Wait in the inbox until released.' }
     };
@@ -210,7 +210,7 @@
     host.appendChild(form);
     S.form = new I.Form(form, { schema: { type: 'object', order: ['lake', 'mode', 'hold'], properties: {
       lake: { type: 'string', title: 'Lake', enum: S.choices.lakes, default: S.choices.defaultLake, hook: 'ready-lake', allowEmpty: false },
-      mode: { type: 'string', title: 'Mode', enum: ['append', 'replace'], widget: 'radio', hook: 'ready-mode', optionHook: 'ready-mode-value' },
+      mode: { type: 'string', title: 'Mode', enum: ['append', 'replace-date'], widget: 'radio', hook: 'ready-mode', optionHook: 'ready-mode-value' },
       hold: { type: 'boolean', title: 'Hold', widget: 'switch', hook: 'ready-hold' } } },
       value: { lake: S.values.lake, mode: S.values.mode, hold: false }, live: true, actions: false, label: 'The .ready file' });
     S.form.on('change', function (d) { S.values = Object.assign({}, S.values, d.values); schedule(); });

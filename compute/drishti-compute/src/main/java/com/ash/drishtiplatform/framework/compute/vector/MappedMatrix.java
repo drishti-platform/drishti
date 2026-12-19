@@ -124,6 +124,29 @@ public final class MappedMatrix implements Vectors, AutoCloseable {
         return new MappedMatrix(file, type, width, rows, per, maps);
     }
 
+    /** Where a matrix's pieces are mapped by someone else (the hot memory): the little-endian buffer of a section; the owner releases it, never the matrix. */
+    @FunctionalInterface
+    public interface Chunks {
+        java.nio.ByteBuffer map(long offset, long length) throws IOException;
+    }
+
+    /** As {@link #open(Path, long, int, int, Type, int)}, the pieces mapped by {@code chunks} (held and released by their owner: the matrix only guards its readers). */
+    public static MappedMatrix open(Path file, long offset, int rows, int width, Type type, int rowsPerMap, Chunks chunks) throws IOException {
+        if (width <= 0 || rows < 0) {
+            throw new IllegalArgumentException("a matrix has a positive width and no negative rows");
+        }
+        long rowBytes = (long) width * type.bytes;
+        int fit = (int) Math.max(1, (Integer.MAX_VALUE - 4096L) / rowBytes);
+        int per = rowsPerMap <= 0 ? fit : Math.min(fit, rowsPerMap);
+        int pieces = rows == 0 ? 0 : (rows + per - 1) / per;
+        FileMaps.Mapping[] maps = new FileMaps.Mapping[pieces];
+        for (int p = 0; p < pieces; p++) {
+            int n = Math.min(per, rows - p * per);
+            maps[p] = new FileMaps.Mapping(chunks.map(offset + (long) p * per * rowBytes, n * rowBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN), () -> { });
+        }
+        return new MappedMatrix(file, type, width, rows, per, maps);
+    }
+
     /** How this JVM maps and releases files (Admin, the status answer). */
     public static String mappingMethod() {
         return FileMaps.method();

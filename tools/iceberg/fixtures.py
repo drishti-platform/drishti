@@ -19,7 +19,7 @@ of the Java library), and what pyiceberg reads back from each of their snapshots
 
 OUT is reached through the link /tmp/drishti-iceberg-fixtures (so the paths inside the tables name no one's home folder);
 the tests read the tables with relocate: file:///tmp/drishti-iceberg-fixtures -> <the test resources>. The tables are
-committed under plugins/drishti-plugin-iceberg/src/test/resources/iceberg-fixtures; run this only to change them.
+committed under plugins/drishti-plugin-lake/src/test/resources/iceberg-fixtures; run this only to change them.
 
 Covered: format versions 1 and 2; every primitive type, structs, lists and maps; every partition transform (identity,
 bucket, truncate, year, month, day, hour); partition evolution; schema evolution (add, rename, widen int to long, float to

@@ -74,3 +74,10 @@ def test_every_explain_and_workbook_href_answers(client, backend, monkeypatch, t
     assert hrefs, "the payload carries no link to check"
     bad = {h: s for h in hrefs if (s := _answers(client, h)) not in (200, 303)}
     assert not bad, f"hrefs that do not answer (a retired route?): {json.dumps(bad)}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

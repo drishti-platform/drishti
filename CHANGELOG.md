@@ -17,6 +17,9 @@
 
 ## Unreleased (i12)
 
+- **The kernel API's `Freshness` is preview (Fable ruling 2).** drishti-api moves it to `api.kernel.preview` and removes
+  `Kernel.freshness()`; `KernelServices` implements `preview.FreshnessSource`, and a module reads `Freshness.of(kernel)`
+  (`KernelFreshnessTest`). Merges together with drishti-api's and drishti-rupaka's `i12/api-1-0`.
 - **API 1.0: the console calls no unlisted server route (R5 = 0; C3).** `docs/guides/API_REFERENCE.md` lists every server route the
   console calls: the business date, a Sutra screen's events, forms and children, the check matrix, a field's series and the phrase
   search get table rows in their sections (they were described in words only), and the new section 42 lists the routes for the console,

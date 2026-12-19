@@ -36,7 +36,6 @@ import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
@@ -46,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
@@ -73,6 +73,7 @@ public class HotMemoryService implements HotMemory {
         final List<HotEntry> onDisk = new ArrayList<>();                               // guarded by this
         final java.util.Set<Path> claims = new java.util.HashSet<>();                  // files a refresh is about to reuse or build; guarded by this
         final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // retired but still leased: their files are live
+        final Map<Path, String> leftBehind = new ConcurrentHashMap<>();                // files whose delete failed, with the reason; gone from here when they are gone
         volatile String lastError;
         volatile Instant uncheckedSince;
         volatile String checkError;
@@ -121,6 +122,7 @@ public class HotMemoryService implements HotMemory {
     private final java.util.concurrent.locks.ReentrantReadWriteLock tiers = new java.util.concurrent.locks.ReentrantReadWriteLock();
     /** The entries whose pages {@link #residency} holds, in a target's map or not yet (a pinned date is promoted before it is swapped in). */
     private final java.util.Set<HotEntry> promoted = ConcurrentHashMap.newKeySet();
+    private final AtomicLong cleanupFailures = new AtomicLong();
     private final Set<Path> activeParts = ConcurrentHashMap.newKeySet();
     private volatile HotCleanup cleanup;
     private volatile Instant lastSweep = Instant.MIN;
@@ -398,6 +400,7 @@ public class HotMemoryService implements HotMemory {
         if (pin == Tier.RESIDENT) {
             applyTier(t, fresh, Tier.RESIDENT);
         }
+        t.leftBehind.remove(dest);                              // a name that is served again is not left behind
         HotEntry old = t.entries.put(fresh.key(), fresh);       // the one reference swap: new requests see the new entry
         if (old != null) {
             retire(t, old, true);                                  // ownership by path: finish() keeps a file another entry still holds
@@ -625,8 +628,7 @@ public class HotMemoryService implements HotMemory {
             try (FileChannel ch = FileChannel.open(part, StandardOpenOption.WRITE)) {
                 ch.force(true);
             }
-            Files.createDirectories(dest.getParent());
-            Files.move(part, dest, StandardCopyOption.ATOMIC_MOVE);
+            paths.publish(part, dest);
         } catch (IOException | RuntimeException e) {
             deleteQuietly(part);
             throw e;
@@ -699,20 +701,28 @@ public class HotMemoryService implements HotMemory {
     /** An entry leaves the window or is replaced: it unmaps now when unleased, else on its last release. */
     void retire(Target t, HotEntry e, boolean deleteFile) {
         e.deletePending |= deleteFile;
+        t.closing.add(e);                                  // before it retires: its last reader may finish it at once
         if (e.retire()) {
             finish(t, e);
-        } else {
-            t.closing.add(e);
         }
     }
 
-    /** Removes the folders a delete left empty (a date's variant folder), under the hot folder only. */
-    private void tidy() {
-        try {
-            paths.removeEmptyFolders();
-        } catch (IOException ignored) {
-            // the next clean-up removes them
-        }
+    /** A clean-up step that failed: logged and counted, never thrown into the request or the build that happened to run it. The sweep tries again. */
+    private void cleanupFailed(String what, Exception ex) {
+        cleanupFailures.incrementAndGet();
+        LOG.warn("hot memory: {} failed, the next clean-up tries again: {}", what, ex.toString());
+    }
+
+    /** Clean-up steps that failed since the start. */
+    long cleanupFailures() {
+        return cleanupFailures.get();
+    }
+
+    /** The files of a target whose delete failed and that are still there, with the first reason; empty when the sweep has removed them. */
+    private static Optional<String> leftBehind(Target t) {
+        t.leftBehind.keySet().removeIf(f -> !Files.exists(f));
+        return t.leftBehind.entrySet().stream().min(Map.Entry.comparingByKey())
+                .map(f -> t.leftBehind.size() + " replaced files could not be deleted and take disk space (" + f.getValue() + "); the clean-up tries again");
     }
 
     /** Ends an entry's mapping: its pages are let go with it, so a later change of the residency leaves them alone. */
@@ -727,8 +737,20 @@ public class HotMemoryService implements HotMemory {
     }
 
     void finish(Target t, HotEntry e) {
+        try {
+            end(t, e);
+        } catch (RuntimeException ex) {                     // it runs in a reader's close or in a build: neither fails because of it
+            cleanupFailed("ending " + e.target + " " + e.date, ex);
+        }
+    }
+
+    private void end(Target t, HotEntry e) {
         t.closing.remove(e);
-        unmap(e);
+        try {
+            unmap(e);
+        } catch (RuntimeException ex) {
+            cleanupFailed("unmapping " + e.target + " " + e.date, ex);
+        }
         synchronized (t) {                                  // the check and the delete are one step against a refresh claiming the same file
             boolean shared = t.claims.contains(e.file)      // a refresh is reusing or building this name now, or another entry holds it: not ours to delete
                     || t.entries.values().stream().anyMatch(o -> o != e && o.file.equals(e.file))
@@ -742,15 +764,20 @@ public class HotMemoryService implements HotMemory {
                     long freed = paths.delete(e.file);
                     e.state = HotEntry.State.DELETED;
                     audit.accept("hot file deleted after its last lease: " + paths.root().relativize(e.file) + " (" + freed + " bytes)");
-                } catch (IOException ex) {
-                    t.lastError = ex.getMessage();
+                } catch (IOException | RuntimeException ex) {
+                    t.leftBehind.put(e.file, ex.toString());
+                    cleanupFailed("deleting " + e.file, ex);
                 }
             } else {
                 t.onDisk.add(e);
             }
         }
         if (e.state == HotEntry.State.DELETED) {
-            tidy();
+            try {
+                paths.removeEmptyParents(e.file);           // its own folders only: a reader never walks the hot folder
+            } catch (IOException | RuntimeException ex) {
+                cleanupFailed("removing the empty folders of " + e.file, ex);
+            }
         }
     }
 
@@ -861,13 +888,12 @@ public class HotMemoryService implements HotMemory {
                 if (f.variant().isEmpty()) {
                     t.pins.remove(e.date);
                 }
-                if (e.leases() > 0) {
-                    e.deletePending = true;
-                    e.retire();
-                    t.closing.add(e);
+                e.deletePending = true;
+                t.closing.add(e);
+                if (!e.retire()) {                                // a reader holds it: its file goes with the last lease
                     marked++;
                 } else {
-                    e.retire();
+                    t.closing.remove(e);
                     unmap(e);
                     try {
                         bytes += paths.delete(e.file);
@@ -879,7 +905,11 @@ public class HotMemoryService implements HotMemory {
                 }
             }
         }
-        tidy();
+        try {
+            paths.removeEmptyFolders();
+        } catch (IOException ex) {
+            cleanupFailed("removing empty folders", ex);
+        }
         audit.accept("hot delete " + f + ": " + deleted + " removed, " + marked + " marked, " + bytes + " bytes, " + refused.size() + " refused");
         return new DeleteResult(deleted, marked, bytes, refused);
     }
@@ -1017,6 +1047,11 @@ public class HotMemoryService implements HotMemory {
             for (String note : coldNotes(t)) {
                 level = HotHealth.Level.DEGRADED;
                 problems.add(t.spec.target() + ": " + note);
+            }
+            Optional<String> behind = leftBehind(t);
+            if (behind.isPresent()) {
+                level = HotHealth.Level.DEGRADED;
+                problems.add(t.spec.target() + ": " + behind.get());
             }
             Instant since = t.uncheckedSince;
             if (since != null && !config.freshnessInterval().isZero()

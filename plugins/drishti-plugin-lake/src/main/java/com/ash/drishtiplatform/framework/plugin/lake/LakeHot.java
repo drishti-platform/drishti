@@ -31,7 +31,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 
 /**
  * The lake plugin's side of the node's hot memory (i12 H7): one target per table ({@code lake-<connector>-<table>}), each built by an
@@ -47,6 +49,25 @@ final class LakeHot {
 
     LakeHot(LakeSourcePlugin p) {
         this.p = p;
+    }
+
+    /** The targets this connector has declared so far (registration is lazy: none until a table is first read hot). */
+    Set<String> targets() {
+        return registered.keySet().stream().map(specs::get).map(HotSpec::target).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    /** A reason of the hot memory about one target: {@code <target>: ...} or {@code <target> unchecked since ...}; a node-wide reason never has this form. */
+    private static final Pattern OF_A_TARGET = Pattern.compile("^[a-z0-9][a-z0-9._-]*(:| unchecked since )");
+
+    /**
+     * Of the hot memory's reasons, those this connector reports: the ones about its own {@code targets} and the node-wide ones, never another's target's
+     * (its reads are not affected); none when it has declared no target (it reads cold anyway).
+     */
+    static List<String> own(Set<String> targets, List<String> reasons) {
+        if (targets.isEmpty()) {
+            return List.of();
+        }
+        return reasons.stream().filter(r -> targets.stream().anyMatch(t -> r.startsWith(t + ":") || r.startsWith(t + " ")) || !OF_A_TARGET.matcher(r).find()).toList();
     }
 
     static String targetOf(String connector, String kind) {

@@ -87,7 +87,7 @@ final class HotCleanup {
         });
         List<Path> files = new ArrayList<>();
         try {
-            Files.walkFileTree(paths.root(), java.util.Set.of(), Integer.MAX_VALUE, new java.nio.file.SimpleFileVisitor<>() {
+            Files.walkFileTree(paths.root(), java.util.Set.of(), Integer.MAX_VALUE, new HotPaths.GoneIsFine() {
                 @Override
                 public java.nio.file.FileVisitResult visitFile(Path f, BasicFileAttributes a) {
                     files.add(f);                                    // a symbolic link is a file here: judged, never followed
@@ -178,7 +178,12 @@ final class HotCleanup {
                 if (!svc.targets().get(x.t.spec.target()).entries.remove(x.e.key(), x.e)) {
                     continue;
                 }
-                x.e.retire();
+                x.e.deletePending = true;
+                x.t.closing.add(x.e);
+                if (!x.e.retire()) {
+                    continue;                                        // a reader took it meanwhile: its file goes with the last lease
+                }
+                x.t.closing.remove(x.e);
                 svc.unmap(x.e);
             } else {
                 synchronized (x.t) {

@@ -138,6 +138,11 @@
 
 - **`replace-date` is the one word (i12).** The Upload form, `dataload ready --mode`, the feed loaders' `.ready` files and the Data Lake guide write `replace-date`; `replace` in a `.ready` file is read as an old word with one WARN line (refused from i14).
 
+- **Hot memory: page locks on Java 25, and whose problem a problem is (i12).** `resident.mode=auto` takes the page lock only when the process's memory-lock
+  limit covers `resident.max-mb`, and changes the whole node to touch at the first refused lock; that is a note (health stays UP, `HotStatus.residentNote`), not a
+  fault. An explicit `lock` under too low a limit is refused at start in words. A Lake connector reports the hot memory's problems of its own targets and of the node,
+  never another connector's or a module's, and none while it has no target (OPERATIONS_GUIDE.md section 7.7). A clean-up step that fails never reaches a request:
+  it is logged, counted (`drishti.hot.cleanup.failures`) and tried again, and health names it only while a file is really left behind.
 - **Hot memory health and metrics (i12 H12).** DEGRADED with a reason when `--add-opens=java.base/java.nio=ALL-UNNAMED` is missing (hot reads would silently go cold); the hot health joins each module's health (modules with targets) and the Lake plugin's; `drishti.hot.*` series per tier and target on `/actuator/prometheus`.
 
 - **Hot memory (i12 H7): source entries.** `ArrowDayBuilder` (format `arrow-day-1`, an Arrow IPC file written with the official library; read as `Columns` and vector views over the mapping) and `LakeHot` in the lake plugin: one target per table, built from the Lake read API (identical bytes on every store); `LakeSourcePlugin.bulk` answers a hot date with mapped views and any other date with the default answer. The node hands the plugins `SourceContext.hot()`; the day-stamp provider is the builder's. The host's vector read (`RouterKindData.vectors`, which `LakeInputs` uses) takes a hot date through `bulk`. A date over one mapping (1.9 GB), a table with deletes, an effective table, a time-travel read or a memory lake reads cold. Tests: `LakeHotBulkTest`, `RouterKindDataVectorsTest`.

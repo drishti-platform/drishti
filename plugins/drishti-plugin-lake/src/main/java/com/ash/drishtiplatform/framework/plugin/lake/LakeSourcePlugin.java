@@ -369,10 +369,10 @@ public class LakeSourcePlugin implements SourcePlugin {
         return memoryOnly;
     }
 
-    /** What the hot memory says is wrong now (none when the node has none or it is well). */
+    /** What the hot memory says is wrong now for this connector's own targets ({@link LakeHot#own}; none when the node has none or it is well). */
     List<String> hotProblems() {
         try {
-            return context == null || memoryOnly ? List.of() : context.hot().map(com.ash.drishtiplatform.api.hot.HotAccess::problems).orElse(List.of());
+            return context == null || memoryOnly ? List.of() : context.hot().map(h -> LakeHot.own(lakeHot.targets(), h.problems())).orElse(List.of());
         } catch (RuntimeException e) {
             return List.of();
         }

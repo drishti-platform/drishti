@@ -174,4 +174,51 @@ class HotHealthMetricsTest {
             pool.shutdownNow();
         }
     }
+
+    /** The form of a reason about one target; the lake plugin (LakeHot) leaves such a reason out when the target is another connector's. */
+    private static final java.util.regex.Pattern OF_A_TARGET = java.util.regex.Pattern.compile("^[a-z0-9][a-z0-9._-]*(:| unchecked since )");
+
+    @Test
+    void noNodeWideReasonReadsLikeATargets() throws Exception {
+        // the reasons the code can give, from the code: each is made below, so a new one fails here until it is made and checked too
+        String src = Files.readString(Path.of(System.getProperty("lake.module.root", "."), "src/main/java/com/ash/drishtiplatform/framework/server/hot/HotMemoryService.java"));
+        String health = src.substring(src.indexOf("private State state()"), src.indexOf("/** A request's hold of one entry. */"));
+        var given = java.util.regex.Pattern.compile("(?:(?:problems|notes)\\.add\\(|List\\.of\\((?!\\)))([^;]{1,40})").matcher(health).results().map(m -> m.group(1)).toList();
+        assertThat(given.stream().filter(g -> !g.startsWith("t.spec.target()")).toList()).as("the node-wide reasons").hasSize(6);
+        assertThat(given.stream().filter(g -> g.startsWith("t.spec.target()")).toList()).as("the reasons about one target").hasSize(4);
+
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        java.util.Set<String> nodeWide = new java.util.LinkedHashSet<>();
+        try {
+            HotMemoryService off = service(pool, Map.of("drishti.hot.enabled", "false"));
+            nodeWide.addAll(off.health().reasons());
+
+            HotMemoryService s = service(pool, Map.of("drishti.hot.resident.mode", "touch", "drishti.hot.resident.max-mb", "0"));
+            s.arrowProbe(() -> false);
+            s.warm("var", LocalDate.of(2026, 12, 1), "").join();
+            HotMemoryService.Target var = s.targets().get("var");
+            var.entries.values().forEach(e -> s.applyTier(var, e, com.ash.drishtiplatform.api.hot.Tier.RESIDENT));
+            s.enforceResidentBudget();
+            s.unscopedProbe(() -> 3);
+            nodeWide.addAll(s.health().reasons());
+
+            s.residency(new PageResidency.Touch(java.util.Optional.of("lock not used: mlock refused by the OS")));
+            nodeWide.addAll(s.health().reasons());
+
+            assertThat(tmp.resolve("hot").toFile().setWritable(false)).isTrue();
+            try {
+                nodeWide.addAll(s.health().reasons());
+            } finally {
+                tmp.resolve("hot").toFile().setWritable(true);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        for (String start : List.of("hot memory is switched off", "java.base/java.nio is not open", "resident mode touch (resident bytes above", "resident mode touch (lock not used", "the hot folder ")) {
+            assertThat(nodeWide).as("made: " + start).anyMatch(r -> r.startsWith(start));
+        }
+        assertThat(nodeWide).as("made: the count of reads with no scope").anyMatch(r -> r.matches("(?s)\\d+ hot reads with no reader scope .*"));
+        assertThat(nodeWide).as("a node-wide reason never reads like a target's").noneMatch(r -> OF_A_TARGET.matcher(r).find());
+        assertThat(List.of("var: 2026-12-01: x", "lake-a-b unchecked since 2026-12-19T10:00:00Z (x)")).allMatch(r -> OF_A_TARGET.matcher(r).find());
+    }
 }

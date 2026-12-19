@@ -1101,6 +1101,9 @@ is read cold while the others stay hot. The reason is in words in the target's l
 an effective table (a row only when an entity changes), a time-travel read (`known_at` or a version) and a memory lake (`mem://`) read cold by design; a memory lake's
 connector status says *memory lake: not managed*, because its tables are already in memory and no file is written for it.
 
+**Where a problem shows.** A problem of the whole node (Java not open to Arrow, the resident limit, a read with no scope) shows in Admin "Hot memory", in the metric
+`drishti.hot.health`, and as DEGRADED on the connectors and modules that have hot targets; a problem of one target shows on the connector or module that owns it, and no other.
+
 #### The life of a date
 
 1. **Warm-up** (`warmup.at`, 06:00 in the business calendar's zone with up to 60 s of delay per node; when a table's load is ready, `warmup.after-load`; once

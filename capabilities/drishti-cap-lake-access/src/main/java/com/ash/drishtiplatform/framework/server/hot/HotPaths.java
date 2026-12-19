@@ -16,10 +16,13 @@
 package com.ash.drishtiplatform.framework.server.hot;
 
 import java.io.IOException;
+import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.LocalDate;
 import java.util.List;
@@ -35,6 +38,7 @@ public final class HotPaths {
 
     private final Path root;
     private final List<Path> forbidden;
+    private final Object folders = new Object();   // held only to make a folder with its file in it, or to remove one empty folder
 
     /**
      * @param hotDir    the hot folder (created if missing)
@@ -101,35 +105,88 @@ public final class HotPaths {
             return 0;
         }
         long[] bytes = {0};
-        Files.walkFileTree(p, new SimpleFileVisitor<>() {
+        Files.walkFileTree(p, new GoneIsFine() {
             @Override
             public FileVisitResult visitFile(Path f, BasicFileAttributes a) throws IOException {
-                bytes[0] += a.isSymbolicLink() ? 0 : a.size();
-                Files.delete(f);                                    // a symbolic link inside is removed itself, not followed
+                if (Files.deleteIfExists(f)) {                      // a symbolic link inside is removed itself, not followed
+                    bytes[0] += a.isSymbolicLink() ? 0 : a.size();
+                }
                 return FileVisitResult.CONTINUE;
             }
 
             @Override
             public FileVisitResult postVisitDirectory(Path d, IOException e) throws IOException {
-                Files.delete(d);
+                super.postVisitDirectory(d, e);
+                Files.deleteIfExists(d);
                 return FileVisitResult.CONTINUE;
             }
         });
         return bytes[0];
     }
 
-    /** Removes empty folders below the hot folder (never the folder itself). */
-    public void removeEmptyFolders() throws IOException {
-        try (var s = Files.walk(root)) {
-            for (Path d : s.filter(p -> Files.isDirectory(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)).sorted(java.util.Comparator.reverseOrder()).toList()) {
-                if (!d.equals(root) && !d.startsWith(root.resolve("building"))) {   // building/ is where builders make their scratch folders: never swept from under them
-                    try (var c = Files.list(d)) {
-                        if (c.findAny().isEmpty()) {
-                            Files.delete(d);
-                        }
-                    }
-                }
+    /** Moves a finished build to its final name; the folder it makes for it is never removed before the file is in it. */
+    void publish(Path part, Path dest) throws IOException {
+        synchronized (folders) {
+            Files.createDirectories(dest.getParent());
+            Files.move(part, dest, StandardCopyOption.ATOMIC_MOVE);
+        }
+    }
+
+    /** Removes one folder if it is empty; false when it holds something. */
+    private boolean removeIfEmpty(Path d) throws IOException {
+        synchronized (folders) {
+            try {
+                Files.deleteIfExists(d);
+                return true;
+            } catch (DirectoryNotEmptyException inUse) {
+                return false;
             }
+        }
+    }
+
+    /** Removes the folders that the delete of {@code file} left empty: its own, then the ones above it, below the hot folder. */
+    void removeEmptyParents(Path file) throws IOException {
+        for (Path d = file.getParent(); d != null && d.startsWith(root) && !d.equals(root) && removeIfEmpty(d); d = d.getParent()) {
+            // the next one up
+        }
+    }
+
+    /** Removes empty folders below the hot folder (never the folder itself). Other threads build and delete files meanwhile. */
+    public void removeEmptyFolders() throws IOException {
+        Path building = root.resolve("building");                   // where builders make their scratch folders: never swept from under them
+        Files.walkFileTree(root, new GoneIsFine() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path d, BasicFileAttributes a) {
+                return d.equals(building) ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path d, IOException e) throws IOException {
+                super.postVisitDirectory(d, e);
+                if (!d.equals(root)) {
+                    removeIfEmpty(d);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    /** A walk of the hot folder while other threads delete in it: a file or folder that is gone when the walk reaches it is passed over. */
+    static class GoneIsFine extends SimpleFileVisitor<Path> {
+        @Override
+        public FileVisitResult visitFileFailed(Path f, IOException e) throws IOException {
+            if (e instanceof NoSuchFileException) {
+                return FileVisitResult.CONTINUE;
+            }
+            throw e;
+        }
+
+        @Override
+        public FileVisitResult postVisitDirectory(Path d, IOException e) throws IOException {
+            if (e != null && !(e instanceof NoSuchFileException)) {
+                throw e;
+            }
+            return FileVisitResult.CONTINUE;
         }
     }
 

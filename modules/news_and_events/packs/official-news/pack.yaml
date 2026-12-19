@@ -43,7 +43,7 @@ graph:
     press-release: "$.DATE"
 connectors:
   officialnews-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [release-source, press-release]
     settings:

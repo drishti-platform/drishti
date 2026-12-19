@@ -61,6 +61,7 @@ AS_IMAGE = "aerospike/aerospike-server:8.1.2.5"
 PG_USER, PG_DB, PG_SCHEMA = "lake", "lake", "stack"
 PG_PASSWORD = "lake-test"                                # a throw-away container's; passed to the processes by LAKE_PG_PASSWORD, never printed
 AS_NAMESPACE = "test"
+AS_STORAGE_GB = 16                                      # the image default (4 GB) is full after a fraction of the demo lake (stop-writes: Server memory error)
 MARKER = "store_stack"
 
 
@@ -71,13 +72,14 @@ class Container:
 
     def __init__(self, store: str, docker=subprocess.run):
         self.store, self.docker, self.id = store, docker, ""
-        name = f"drishti-store-stack-{store}-{os.getpid()}"
+        name = f"{os.environ.get('STORE_STACK_CONTAINER_PREFIX', 'drishti-store-stack')}-{store}-{os.getpid()}"    # a lane names its containers (STORE_STACK_CONTAINER_PREFIX)
         if store == "postgres":
             argv = ["docker", "run", "-d", "--rm", "--name", name, "-p", "127.0.0.1::5432", "-e", f"POSTGRES_USER={PG_USER}",
                     "-e", f"POSTGRES_PASSWORD={PG_PASSWORD}", "-e", f"POSTGRES_DB={PG_DB}", PG_IMAGE]
             inner = "5432/tcp"
         elif store == "aerospike":
-            argv = ["docker", "run", "-d", "--rm", "--name", name, "--ulimit", "nofile=65536:65536", "-p", "127.0.0.1::3000", AS_IMAGE]
+            argv = ["docker", "run", "-d", "--rm", "--name", name, "--ulimit", "nofile=65536:65536", "-e", f"STORAGE_GB={AS_STORAGE_GB}",
+                    "-p", "127.0.0.1::3000", AS_IMAGE]
             inner = "3000/tcp"
         else:
             raise ValueError(f"{store} runs in no container")

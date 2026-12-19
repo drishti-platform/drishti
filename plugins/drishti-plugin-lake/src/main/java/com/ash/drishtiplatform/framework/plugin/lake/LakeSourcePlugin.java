@@ -224,7 +224,8 @@ public class LakeSourcePlugin implements SourcePlugin {
             throw new com.ash.drishtiplatform.api.PluginNotConfigured("connector " + ctx.setting("source-name", "lake")
                     + " names no store format: give it lake: <name> (the lake file says the format), or format: delta|iceberg|postgres|aerospike");
         }
-        if (format.equals("aerospike") && ctx.setting("lake", "").isBlank() && !(ctx.setting("hosts", "").isBlank() && ctx.setting("namespace", "").isBlank())) {
+        // the lake's name is "lake" in the connector file and "lake-name" once ConnectorLake has expanded it (the database: block's hosts and namespace are then its own)
+        if (format.equals("aerospike") && ctx.setting("lake", "").isBlank() && ctx.setting("lake-name", "").isBlank() && !(ctx.setting("hosts", "").isBlank() && ctx.setting("namespace", "").isBlank())) {
             throw new IllegalArgumentException("plugin: aerospike reads an Aerospike lake: give the connector lake: <name>, and put hosts and namespace in the lake file's "
                     + "database: block (config/lakes.examples/aerospike/aerospike.yaml); hosts and namespace in the connector file are no longer read");
         }

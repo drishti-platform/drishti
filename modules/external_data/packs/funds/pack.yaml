@@ -74,7 +74,7 @@ columns:
 # TICKER, INDEX). The promoted columns answer the search form; the type-ahead also matches a fund's name and every share class ticker.
 connectors:
   funds-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [fund, fund-holder, index-funds]
     settings:

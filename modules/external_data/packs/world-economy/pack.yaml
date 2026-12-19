@@ -168,7 +168,7 @@ graph:
     party: fmt($.SEATS, 'amount0') + ' seats'
 connectors:
   macro-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds:
     - economy
@@ -200,7 +200,7 @@ connectors:
         region-economy:
           search: true
   civic-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds:
     - jurisdiction

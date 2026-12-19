@@ -32,4 +32,13 @@ class AerospikeSourcePluginRefusalTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> p.start(DatedSourceContract.context(s)))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("give the connector lake: <name>").hasMessageContaining("database: block");
     }
+
+    /** ConnectorLake removes {@code lake} and sets {@code lake-name}, with the lake file's database: block as hosts and namespace: that is not the older form. */
+    @Test
+    void aConnectorExpandedFromALakeFileIsNotRefused() {
+        Map<String, String> s = new HashMap<>(Map.of("hosts", "127.0.0.1:1", "namespace", "test", "lake-name", "demo", "domain", "trading", "kinds", "trade"));
+        LakeSourcePlugin p = LakeSourcePlugin.of("aerospike");
+        Throwable t = org.junit.jupiter.api.Assertions.assertThrows(Throwable.class, () -> p.start(DatedSourceContract.context(s)));
+        org.assertj.core.api.Assertions.assertThat(String.valueOf(t.getMessage())).doesNotContain("give the connector lake: <name>");
+    }
 }

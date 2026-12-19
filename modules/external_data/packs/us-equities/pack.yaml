@@ -105,7 +105,7 @@ columns:
 # redistribution; turning it on sends every ticker opened to Yahoo Finance. Nothing it reads is committed.
 connectors:
   us-equities-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [us-company, index-membership, filing-feed, filing, financial-fact]
     settings:

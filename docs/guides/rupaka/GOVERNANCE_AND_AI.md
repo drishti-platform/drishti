@@ -230,7 +230,7 @@ A workspace may *require review before publishing*; even where it does not, an a
 1. **Request.** The author proposes, with a note. The item is frozen. The **reviewers are told** in the inbox: every bi-steward, and every member
    of the workspace whose role has the **`approve` power**, except the author.
 2. **The review page.** Under *Review*: who asked and what they wrote; **what changed** (the draft against the published version); **Check**;
-   **what it does to reports** (section 17.6); and a **data preview** from the **draft**, answered with the reviewer's own rows and masks
+   **what it does to reports** ([section 2.6](#26-impact-what-breaks-if-i-change-this)); and a **data preview** from the **draft**, answered with the reviewer's own rows and masks
    (`drishti.items.governance.preview-rows`, 20).
 3. **Decide**, in the one Approvals queue (*Decide in Approvals*; [ADMIN_GUIDE.md › 28 Write-back and approvals](../ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run)): *Approve* (with a comment) publishes
    the draft as the next version; *Reject* needs a reason and returns it to draft. Both go in the item's **review record**, and the author is told.
@@ -252,7 +252,7 @@ rejected or withdrawn, so nobody publishes past the review. The proposer may **w
 * **Certification does not travel** in a bundle: it arrives as *promoted*, and a steward of the receiving server certifies after looking.
 
 ```
-POST /api/v1/bi/items/bi-f99d2f18d5/publish  { "note": "drop the income group", "force": true }     (as a bi-admin; see 17.6)
+POST /api/v1/bi/items/bi-f99d2f18d5/publish  { "note": "drop the income group", "force": true }     (as a bi-admin; see section 2.6)
 ```
 
 ![The certified badge in the catalogue, first in the list](../img/rupaka-governance/catalogue-certified.png)
@@ -644,7 +644,7 @@ YAML for lineage: it is worked out from the files, never written down.
 ### Step 60 · What breaks if I remove a field
 
 A model is a **contract**: reports bind to its major version (`economies-model@1`), and a change that takes away something they may use needs a **new major
-version** ([BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)). Before changing a published model, ask.
+version** ([Models and datasets: what a report reads](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)). Before changing a published model, ask.
 As ann open the model's designer, the **Contract** tab, and set **What consumers may use** to *only what is ticked below*: every field and measure
 consumers use today starts ticked. Untick `economy.INCOME_NAME`.
 

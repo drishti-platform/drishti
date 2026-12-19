@@ -162,7 +162,7 @@ def test_the_studio_wells_offer_field_parameters_and_the_slicer_switches_the_cha
     expect(page.locator('[data-build] .bi-wchip-param')).to_have_count(2)
     designed(page)
     shoot(page, "[data-build]", "field-parameter-wells", 520)
-    page.wait_for_function("() => { const el = document.querySelector('.bi-dvis .bi-chart'); return el && echarts.getInstanceByDom(el); }", timeout=20000)
+    page.wait_for_function("() => { const el = document.querySelector('.bi-dvis :is(.bi-chart, .dv-report-chart, .dv-chart)'); return el && echarts.getInstanceByDom(el); }", timeout=20000)
     vid = v["id"]
     assert drawn(page, vid) == sums("desk", "mtm"), "the canvas draws the default choice: MTM by desk"
     page.click("[data-save]")
@@ -175,19 +175,19 @@ def test_the_studio_wells_offer_field_parameters_and_the_slicer_switches_the_cha
     expect(page.locator('[data-param-bar] [data-param="breakdown"]')).to_be_visible(timeout=20000)
     page.select_option('[data-param-bar] [data-param="breakdown"]', "trade.PORTFOLIO")
     expect(page.locator('[data-chip="param"]')).to_contain_text("breakdown: trade.PORTFOLIO", timeout=15000)
-    page.wait_for_function("(vis) => { const el = document.querySelector('[data-visual=\"' + vis + '\"] .bi-chart'); const c = el && echarts.getInstanceByDom(el);"
+    page.wait_for_function("(vis) => { const el = document.querySelector('[data-visual=\"' + vis + '\"] :is(.bi-chart, .dv-report-chart, .dv-chart)'); const c = el && echarts.getInstanceByDom(el);"
                            " return c && (c.getOption().xAxis[0].data || []).every(x => x.indexOf('DESK-') !== 0); }", arg=vid, timeout=30000)
     settled(page)
     assert drawn(page, vid) == sums("book", "mtm"), "DESK to PORTFOLIO"
     page.select_option('[data-param-bar] [data-param="metric"]', "NOTIONAL")
     expect(page.locator('[data-chip="param"]')).to_have_count(2, timeout=15000)
     target = sums("book", "notional")
-    page.wait_for_function("([vis, total]) => { const el = document.querySelector('[data-visual=\"' + vis + '\"] .bi-chart'); const c = el && echarts.getInstanceByDom(el);"
+    page.wait_for_function("([vis, total]) => { const el = document.querySelector('[data-visual=\"' + vis + '\"] :is(.bi-chart, .dv-report-chart, .dv-chart)'); const c = el && echarts.getInstanceByDom(el);"
                            " if (!c) return false; const s = c.getOption().series[0]; return s && s.data.map(d => d && typeof d === 'object' ? d.value : d).reduce((a, b) => a + Number(b), 0) === total; }",
                            arg=[vid, sum(target.values())], timeout=30000)
     assert drawn(page, vid) == target, "MTM to NOTIONAL"
     shoot(page, "[data-report]", "field-parameter-slicer", 620)
-    assert page.locator(f'[data-visual="{vid}"] .bi-chart').count() == 1
+    assert page.locator(f'[data-visual="{vid}"] :is(.bi-chart, .dv-report-chart, .dv-chart)').count() == 1
     STATE["report"] = rid
     clean(page)
     page.context.close()

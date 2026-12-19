@@ -98,9 +98,9 @@ class RetiredSettingsTest {
         env.getPropertySources().addFirst(new MapPropertySource("commandLineArgs", Map.of("drishti.bi.ai.model", "m", "drishti.bi.report.painter", "sutra")));
         assertThat(lines(env)).containsExactlyInAnyOrder(
                 "  drishti.bi.ai.model (set in commandLineArgs) is retired: use drishti.rupaka.ai.model",
-                "  drishti.bi.report.painter (set in commandLineArgs) is retired: use drishti.rupaka.report.painter");
+                "  drishti.bi.report.painter (set in commandLineArgs) is retired: use the Sutra painter, the report page's only painter (there is no setting of this name any more)");
         StandardEnvironment fresh = env(Map.of("DRISHTI_RUPAKA_REPORT_SERVER_PORT", "18990"));
-        fresh.getPropertySources().addFirst(new MapPropertySource("commandLineArgs", Map.of("drishti.rupaka.ai.model", "m", "drishti.rupaka.report.painter", "sutra")));
+        fresh.getPropertySources().addFirst(new MapPropertySource("commandLineArgs", Map.of("drishti.rupaka.ai.model", "m", "drishti.rupaka.report.chart-rows", "300")));
         assertThat(lines(fresh)).isEmpty();
     }
 

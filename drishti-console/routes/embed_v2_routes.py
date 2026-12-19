@@ -43,7 +43,7 @@ from pathlib import Path
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 
-from core import about_index, channel_relay, controls, links, servers
+from core import about_index, channel_relay, controls, links, live_rate, servers
 from core import elements_pin as _pin
 from core import render_dist as rd
 from core.backend import BackendError
@@ -353,7 +353,8 @@ async def channel(request: Request, s: list[str] = Query(default=[])):
     asked = list(dict.fromkeys(x for x in s if x.startswith(LIVE_KEYS)))[:limit * 2]
     session = ChannelSession(request.app.state.backend, me, lambda event, data: api_routes._view_event(request, event, data, embed=True),
                              limit=limit, app=claims["azp"], registry=api_routes.channels(request.app),
-                             cid_suffix=channel_relay.suffix(request.app))
+                             cid_suffix=channel_relay.suffix(request.app),
+                             every_ms=live_rate.min_interval_ms(getattr(request.app.state, "settings", None)))
     guard = StreamGuard(session, claims, grace=float(hosts.settings.get("token_grace_seconds", 30)),
                         recheck=float(hosts.settings.get("recheck_seconds", 60)))
     hosts.guards[session.cid] = guard

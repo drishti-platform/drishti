@@ -85,7 +85,7 @@ def test_the_board_designer_builds_a_board_with_an_alert_and_a_hysteresis(stack,
     page = sign_in(browser, "wes")
     item = design_board(page)
     tile = add_tile(page)
-    expect(page.locator(f'[data-design-root] [data-visual="{tile}"] .bi-card-value')).to_have_count(1, timeout=20000)        # drawn with the report's numbers, as the author
+    expect(page.locator(f'[data-design-root] [data-visual="{tile}"] .dv-metric-value')).to_have_count(1, timeout=20000)        # drawn with the report's numbers, as the author
     # the tile's alert: thresholds, the hysteresis, tell the readers
     set_field(page, "[data-tile-alert-on]", "Avg price")
     page.select_option("[data-tile-warn-op]", "lt")
@@ -128,8 +128,8 @@ def test_the_live_desk_draws_the_history_line_from_the_server(stack, browser):
     page = sign_in(browser)
     page.goto(f"{CONSOLE_URL}/bi/r/{REPORT}")
     page.wait_for_selector("[data-ready=yes]", state="attached", timeout=30000)
-    page.wait_for_selector('[data-visual="last-hour"] .bi-chart', timeout=30000)
-    page.wait_for_function("""() => { const c = echarts.getInstanceByDom(document.querySelector('[data-visual="last-hour"] .bi-chart'));
+    page.wait_for_selector('[data-visual="last-hour"] :is(.bi-chart, .dv-report-chart, .dv-chart)', timeout=30000)
+    page.wait_for_function("""() => { const c = echarts.getInstanceByDom(document.querySelector('[data-visual="last-hour"] :is(.bi-chart, .dv-report-chart, .dv-chart)'));
         return c && c.getOption().series.length >= 2 && c.getOption().series[0].data.length >= 2; }""", timeout=60000)
     assert page.inner_text('[data-visual="last-hour"] .bi-vis-title') == "Average price and bonds below par, last hour"
     s, r = S.api("POST", f"/bi/reports/{REPORT}/query", "rita", ["live-risk"], {"page": "desk", "visual": "last-hour", "state": {}})    # the 2.1 live dataset, as its report asks it

@@ -240,6 +240,7 @@ in-context:
   /w/new: "Workspaces"
   /bi/studio: "the canvas host of a Rūpaka report (its Edit link); a menu item is a later UX choice"
   /explain: "Explain › Open as a page, on any explained number (the one Explain's drawer)"
+  /sutra/view: "a Sutra's text, read-only: the Sutra links of How this view was built and About this page"
 
 # Addresses that are not pages: data for a page's script, redirects of old addresses, sign-in, health and files.
 not-pages: [/about/competitive, /admin, /admin/commands, /asof, /auth/oidc/callback, /auth/oidc/login, /bi, /bi/explore, /bi/model-api/consumers,

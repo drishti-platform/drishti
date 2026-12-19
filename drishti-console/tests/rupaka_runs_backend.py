@@ -69,13 +69,19 @@ ESTIMATE = {"readRows": 1840000000, "buildRows": 410000000, "bytes": 62000000000
             "why": "182 business dates of trade_endur (about 10.1 million rows a day; 41 dates not built yet); no rollup has grain desk × month"}
 
 
-def answer(masked=()):
+def answer(masked=(), visual=None):
     rows = [[d, round(1_250_000.0 * (i + 1) - 400_000 * (i % 2), 2)] for i, d in enumerate(DESKS)]
     if "MTM" in masked:
         rows = [[d, None] for d, _ in rows]
-    return {"columns": [{"name": "trade.desk", "type": "string", "masked": False}, {"name": "MTM", "type": "decimal", "kind": "measure", "masked": "MTM" in masked}],
+    cols = [{"name": "trade.desk", "type": "string", "masked": False}, {"name": "MTM", "type": "decimal", "kind": "measure", "masked": "MTM" in masked}]
+    return {"columns": cols,
             "rows": rows, "rowCount": len(rows),
-            "paintedBy": "old:BAR",          # the server names who paints an answer (the page obeys, and says it in words when the answer does not): the stand-in says the old painter, the answer carries no view
+            "paintedBy": "sutra", "viewFields": {"grp": cols[0]["name"], "MTM": "MTM"},          # the server names who paints an answer (the page obeys): the stand-in says the Sutra painter and sends its view, a bar over the rows
+            "view": {"contract": "1.7", "title": {"id": "v1", "pill": None, "with": None}, "strip": [], "keys": [],
+                     "datasets": {"v1": {"fields": [{"name": "grp", "type": "string"}, {"name": "MTM", "type": "number"}], "values": rows}},
+                     "panels": [{"area": "main", "id": "v1", "kind": "chart", "title": "MTM", "empty": False, "inferred": False,
+                                 "data": {"dataset": "v1", "horizontal": True, "type": "bar", "x": "grp", "y": [{"field": "MTM"}]}}]},
+            **({"paintedBy": "old:SLICER", "view": None, "viewFields": {}} if visual == "desk" else {}),          # a slicer is the one visual the page still draws itself
             "meta": {"layer": "columns", "rollup": None, "rows": len(rows), "millis": 4.0, "cached": False, "dates": ["2026-09-30"], "tables": ["trade"],
                      "masked": list(masked), "warnings": [], "generation": 0}}
 
@@ -282,7 +288,7 @@ class RunsBackend(BiBackend):
             r["rerunOf"] = rid
             return 202, {"run": said(r)}
         if path.startswith("/reports/") and path.endswith("/query"):
-            return 200, answer()
+            return 200, answer(visual=(body or {}).get("visual"))
         return 200, await self.bi(method, path, ident, body, **params)
 
     async def bi_file(self, method, path, ident, body=None, wait=None):
@@ -306,7 +312,7 @@ class RunsBackend(BiBackend):
         if path == "/reports/catalogue":
             return CATALOGUE
         if path == f"/reports/{REPORT_ID}/query":
-            return answer()
+            return answer(visual=(body or {}).get("visual"))
         if path in ("/workspaces/me", "/workspaces/u-ash-0000"):
             return {"id": "u-ash-0000", "name": "My workspace", "description": "", "personal": True, "shipped": False, "owner": self.user, "reviewRequired": False, "role": "admin", "members": []}
         if path in ("/workspaces/me/items", "/workspaces/u-ash-0000/items"):

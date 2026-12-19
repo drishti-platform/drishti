@@ -22,7 +22,7 @@ from rupaka_report_stack import PASSWORD
 VIOLATIONS = "window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI + ' at ' + e.sourceFile + ':' + e.lineNumber + ' ' + (e.sample || '')));"
 
 CHART = """(vis) => {
-  const el = document.querySelector('[data-visual="' + vis + '"] .bi-chart');
+  const el = document.querySelector('[data-visual="' + vis + '"] :is(.bi-chart, .dv-report-chart, .dv-chart)');
   if (!el) return null;
   const c = echarts.getInstanceByDom(el), o = c.getOption();
   const cat = (o.xAxis && o.xAxis[0] && o.xAxis[0].type === 'category') ? o.xAxis[0].data : (o.yAxis && o.yAxis[0] && o.yAxis[0].type === 'category') ? o.yAxis[0].data : null;
@@ -30,7 +30,7 @@ CHART = """(vis) => {
 }"""
 
 MARK = """([vis, category]) => {
-  const el = document.querySelector('[data-visual="' + vis + '"] .bi-chart');
+  const el = document.querySelector('[data-visual="' + vis + '"] :is(.bi-chart, .dv-report-chart, .dv-chart)');
   const c = echarts.getInstanceByDom(el), o = c.getOption();
   const horizontal = o.yAxis[0].type === 'category';
   const cats = horizontal ? o.yAxis[0].data : o.xAxis[0].data;
@@ -97,14 +97,27 @@ def settled(page, timeout=30000):
 
 
 def chart(page, vis):
+    """What the chart of a visual really drew (the Sutra painter draws a chart after the frame is settled: its engine instance is waited for)."""
+    page.wait_for_function("(vis) => { const el = document.querySelector('[data-visual=\"' + vis + '\"] :is(.bi-chart, .dv-report-chart, .dv-chart)'); return !!el && !!window.echarts && !!echarts.getInstanceByDom(el); }", arg=vis, timeout=30000)
     return page.evaluate(CHART, vis)
 
 
-def click_mark(page, vis, category):
-    page.locator(f'[data-visual="{vis}"] .bi-chart').scroll_into_view_if_needed()
-    p = page.evaluate(MARK, [vis, category])
+def click_mark(page, vis, category, tap=False):
+    chart(page, vis)
+    page.locator(f'[data-visual="{vis}"] :is(.bi-chart, .dv-report-chart, .dv-chart)').scroll_into_view_if_needed()
+    p = None
+    for _ in range(20):                                       # the chart may still be laying itself out (a resize after the scroll): click where it has settled
+        q = page.evaluate(MARK, [vis, category])
+        if q and p and abs(q["x"] - p["x"]) < 1 and abs(q["y"] - p["y"]) < 1:
+            p = q
+            break
+        p = q
+        page.wait_for_timeout(150)
     assert p, f"no mark {category} in {vis}"
-    page.mouse.click(p["x"], p["y"])
+    if tap:
+        page.touchscreen.tap(p["x"], p["y"])                    # a phone: the chart engine listens to touch there
+    else:
+        page.mouse.click(p["x"], p["y"])
 
 
 def clean(page):
@@ -113,8 +126,23 @@ def clean(page):
     assert page.errors == [], page.errors
 
 
+CARD = ":is(.bi-card-value, .dv-metric-value)"      # a card's figure: the Sutra painter's metric (text, as the server formats it) or the old painter's (data-value)
+
+
+def figure(text):
+    """A figure as the page prints it ("1,234", "+425,000", "\u2212225,000") as a number."""
+    return float(text.replace(",", "").replace("+", "").replace("\u2212", "-").strip())
+
+
+def card_number(page, vis):
+    """The figure of a card visual, as a float: the old painter's data-value, or the Sutra metric's text."""
+    el = page.locator(f'[data-visual="{vis}"] {CARD}').first
+    raw = el.get_attribute("data-value")
+    return float(raw) if raw not in (None, "") else figure(el.inner_text())
+
+
 def card_value(page, vis):
-    return int(float(page.locator(f'[data-visual="{vis}"] .bi-card-value').get_attribute("data-value")))
+    return int(card_number(page, vis))
 
 
 GRID_ROWS = """(vis) => {
@@ -132,3 +160,38 @@ def grid_rows(page, vis):
     """A table visual's rows as its grid shows them (drishti-grid: every row, drawn or scrolled away), each a list of cell texts."""
     page.wait_for_function("(v) => (" + GRID_ROWS + ")(v) !== null", arg=vis)
     return page.evaluate(GRID_ROWS, vis)
+
+
+TABLE_ROWS = """(vis) => {
+  const root = document.querySelector('[data-visual="' + vis + '"]');
+  if (!root) { return null; }
+  const rows = [...root.querySelectorAll('table.dv-tbl tbody tr')];
+  if (!rows.length) { return null; }
+  return rows.map((r) => [...r.querySelectorAll('th,td')].map((c) => c.textContent.trim()));
+}"""
+
+
+DG_HAS = """(vis) => !!document.querySelector('[data-visual="' + vis + '"] .dg-scroll .dg-cell')"""
+
+DG_ROWS = """async (vis) => {
+  const root = document.querySelector('[data-visual="' + vis + '"]');
+  const sc = root && root.querySelector('.dg-scroll');
+  if (!sc || !sc.querySelector('.dg-cell')) { return null; }
+  const got = new Map(), take = () => sc.querySelectorAll('.dg-rows .dg-row').forEach((r) => {
+    const cells = [...r.querySelectorAll('.dg-cell')];
+    if (cells.length) { got.set(Number(cells[0].dataset.r), cells.map((c) => c.textContent.trim())); }
+  });
+  sc.scrollTop = 0; take();
+  for (let y = 0; y < sc.scrollHeight && got.size < 5000; y += Math.max(40, sc.clientHeight - 40)) { sc.scrollTop = y; await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))); take(); }
+  sc.scrollTop = 0;
+  return [...got.keys()].sort((a, b) => a - b).map((k) => got.get(k));
+}"""
+
+
+def table_rows(page, vis):
+    """A table visual's body rows, each a list of cell texts: the Sutra painter's table (table.dv-tbl) or its grid (every row of the grid: .dg-row of .dg-cell, read by scrolling), or the grid's model."""
+    page.wait_for_function("(v) => (" + TABLE_ROWS + ")(v) !== null || (" + DG_HAS + ")(v) || (" + GRID_ROWS + ")(v) !== null", arg=vis)
+    rows = page.evaluate(TABLE_ROWS, vis)
+    if rows is None:
+        rows = page.evaluate(DG_ROWS, vis)         # the grid draws a window of its rows: every row, read by scrolling it through
+    return rows if rows is not None else page.evaluate(GRID_ROWS, vis)

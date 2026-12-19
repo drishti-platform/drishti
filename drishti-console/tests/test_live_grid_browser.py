@@ -21,6 +21,8 @@ kind, filters, grouping and numbers; the layout holds on a desktop and a phone, 
 import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import json
 import os
+import re
+import time
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -98,6 +100,23 @@ def test_a_live_update_arrives_and_ticks(browser, stack):
     backend.docs.pop("T-040")
     backend.push([], ["T-040"])                                               # and goes
     pg.wait_for_function("(id) => !(" + held[len("(id) => "):] + ")", arg="T-040")
+    assert not pg.errors, pg.errors
+
+
+def test_a_burst_of_row_changes_writes_the_grid_at_most_four_times_a_second_and_ends_on_the_newest_version(browser, stack):
+    url, backend = stack
+    pg = opened(browser, url)
+    a = "document.querySelector('[data-live-host]').drishtiLiveAdapter.stats"
+    before = pg.evaluate("() => %s.writes" % a)
+    t0 = time.monotonic()
+    for i in range(1, 201):                                                   # 200 versions of one trade in about two seconds
+        backend.tick("T-003", PRICE=1000 + i)
+        pg.wait_for_timeout(10)
+    pg.wait_for_function("() => /1,?200/.test(document.querySelector(\"[data-key='T-003']\").innerText)", timeout=5000)
+    writes = pg.evaluate("() => %s.writes" % a) - before
+    seconds = time.monotonic() - t0
+    assert writes <= 4 * seconds + 2, f"the grid was written {writes} times in {seconds:.1f} s: the redraw rule allows 4 a second"
+    assert backend.docs["T-003"]["TRADE_VERSION"] >= 201 and re.search(r"1,?200", row_text(pg, "T-003")), "ends on the newest version"
     assert not pg.errors, pg.errors
 
 

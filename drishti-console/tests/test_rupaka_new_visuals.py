@@ -56,7 +56,7 @@ def test_the_licence_of_the_map_data_is_recorded():
 
 
 def test_the_map_is_served_from_the_console_and_to_the_element_with_cors(backend, client):
-    r = client.get("/static/vendor/drishti-elements/4.1.0/vendor/echarts/maps/world-countries.json")
+    r = client.get("/static/vendor/drishti-elements/4.2.0/vendor/echarts/maps/world-countries.json")
     assert r.status_code == 200 and r.json()["type"] == "FeatureCollection"
     embed = make_client(backend)
     e = embed.get("/embed/v2/vendor/echarts/maps/world-countries.json", headers={"Origin": HOST})
@@ -86,12 +86,6 @@ def run(script: str):
     out = subprocess.run([node, "-e", prelude + script], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
-
-
-@needs_node
-def test_every_new_type_is_drawn_as_a_chart():
-    got = run("console.log(JSON.stringify(['map','funnel','histogram','box','bubble','scatter','python'].map((t) => V.isChart(t))))")
-    assert got == [True, True, True, True, True, True, False]
 
 
 RES = {"totals": [

@@ -25,6 +25,7 @@ import com.ash.drishtiplatform.framework.engine.command.RecentEntities;
 import com.ash.drishtiplatform.framework.engine.command.SuggestionService;
 import com.ash.drishtiplatform.framework.engine.live.LiveMetrics;
 import com.ash.drishtiplatform.framework.engine.live.LiveProperties;
+import com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots;
 import com.ash.drishtiplatform.framework.engine.live.TopicHub;
 import com.ash.drishtiplatform.framework.engine.source.PluginDiscovery;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
@@ -199,6 +200,11 @@ public class EngineConfiguration {
     @Bean(destroyMethod = "shutdownNow")
     public ScheduledExecutorService drishtiFrameScheduler() {
         return Executors.newScheduledThreadPool(2, Thread.ofPlatform().daemon().name("drishti-frame-", 0).factory());
+    }
+
+    @Bean
+    public LiveStreamSlots liveStreamSlots(LiveProperties props) {
+        return new LiveStreamSlots(props);
     }
 
     @Bean(destroyMethod = "close")

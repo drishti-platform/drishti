@@ -6158,7 +6158,7 @@ One YAML per provider in `config/ai/` and per MCP server in `config/mcp/`, for t
 
 ### Hot memory: `drishti.hot.*`
 
-The hot memory ([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates)) keeps the newest business dates of the lake tables, and each module's own files (VaR, exposure), as one mapped file per date. The keys are read by `HotConfig` with their defaults in code, so they are rows of this table and not of `application.yaml`; set them in `application.local.yaml`, the environment (the key in upper case with `_`: `drishti.hot.window-dates` is `DRISHTI_HOT_WINDOW_DATES`) or on the command line. A key an old release used is in [Old hot memory keys](#old-hot-memory-keys).
+The hot memory ([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates)) keeps the newest business dates of the lake tables, and each module's own files (a risk module's measures), as one mapped file per date. The keys are read by `HotConfig` with their defaults in code, so they are rows of this table and not of `application.yaml`; set them in `application.local.yaml`, the environment (the key in upper case with `_`: `drishti.hot.window-dates` is `DRISHTI_HOT_WINDOW_DATES`) or on the command line. A key an old release used is in [Old hot memory keys](#old-hot-memory-keys).
 
 | Key | Type | Default | Env var | Meaning | Restart or live | Tier |
 |---|---|---|---|---|---|---|

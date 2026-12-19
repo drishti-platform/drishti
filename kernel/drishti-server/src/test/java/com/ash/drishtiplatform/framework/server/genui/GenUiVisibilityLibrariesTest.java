@@ -38,18 +38,18 @@ import org.junit.jupiter.api.Test;
 class GenUiVisibilityLibrariesTest {
 
     static final Set<String> BUNDLED = Set.of("core", "ai", "ops");
-    static final List<String> BANKING = List.of("finance", "market-risk", "credit-risk", "liquidity", "treasury", "regulatory");
+    static final List<String> MODULE_LIBRARIES = List.of("finance", "market-risk", "credit-risk", "liquidity", "treasury", "regulatory");
 
-    /** A fake platform: the {@code banking} module names the six libraries; the switches are the test's. */
+    /** A fake platform: the {@code sample} module names the six libraries; the switches are the test's. */
     static class Fake implements GenUiVisibility.Access {
-        volatile boolean bankingOn = true;
+        volatile boolean sampleOn = true;
         volatile Set<String> entitled = Set.of("ana");
         volatile Set<String> active = Set.of("ana");
         volatile Set<String> administrators = Set.of("root");
 
         @Override
         public boolean moduleOn(String module) {
-            return !module.equals("banking") || bankingOn;
+            return !module.equals("sample") || sampleOn;
         }
 
         @Override
@@ -74,7 +74,7 @@ class GenUiVisibilityLibrariesTest {
 
         @Override
         public List<String> modulesOfLibrary(String library) {
-            return BANKING.contains(library) ? List.of("banking") : List.of();
+            return MODULE_LIBRARIES.contains(library) ? List.of("sample") : List.of();
         }
 
         @Override
@@ -89,13 +89,13 @@ class GenUiVisibilityLibrariesTest {
 
     private static List<String> seen(GenUiVisibility v, String user) {
         List<String> all = new ArrayList<>(BUNDLED);
-        all.addAll(BANKING);
+        all.addAll(MODULE_LIBRARIES);
         return all.stream().filter(l -> v.seesLibrary(who(user), l)).sorted().toList();
     }
 
     private static List<String> listed(GenUiVisibility v, String user) {
         List<String> all = new ArrayList<>(BUNDLED);
-        all.addAll(BANKING);
+        all.addAll(MODULE_LIBRARIES);
         return all.stream().filter(l -> v.listsLibrary(who(user), l)).sorted().toList();
     }
 
@@ -119,7 +119,7 @@ class GenUiVisibilityLibrariesTest {
     @Test
     void whenTheModuleIsOffNobodyGetsItsLibraries() {
         Fake f = new Fake();
-        f.bankingOn = false;
+        f.sampleOn = false;
         GenUiVisibility v = new GenUiVisibility(f);
         for (String user : List.of("ana", "bob", "root")) {
             assertThat(seen(v, user)).as(user).isEqualTo(EVERYONE);
@@ -132,7 +132,7 @@ class GenUiVisibilityLibrariesTest {
         GenUiVisibility v = new GenUiVisibility(new Fake());
         assertThat(seen(v, "root")).isEqualTo(ALL);
         Fake off = new Fake();
-        off.bankingOn = false;
+        off.sampleOn = false;
         assertThat(seen(new GenUiVisibility(off), "root")).isEqualTo(EVERYONE);
     }
 

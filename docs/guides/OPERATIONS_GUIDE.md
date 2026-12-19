@@ -1077,7 +1077,7 @@ one way out, audited.
 ### 7.7 Hot memory: resident, mapped and cold dates
 
 The hot memory keeps the newest business dates of the tables people read as **one file per date, mapped into memory**, so a screen, a
-VaR or a Python worker reads them without going to the lake. It is one service on each node (`drishti.hot.*`,
+risk measure or a Python worker reads them without going to the lake. It is one service on each node (`drishti.hot.*`,
 [CONFIGURATION.md](../admin/CONFIGURATION.md#hot-memory-drishtihot)); the same service sits under every store (Delta, Iceberg, files,
 PostgreSQL, Aerospike) and under the modules' own files, and a reader never says which tier answered.
 
@@ -1091,8 +1091,8 @@ A date moves between resident and mapped by changing the state of the same file;
 weekends and holidays never take a slot. A pin keeps a date (every variant of it) in its tier, outside the roll and the clean-up.
 
 **What is hot.** Each lake table read through the lake source plugin is a target named `lake-<connector>-<kind>`; its file is an Arrow
-IPC file of the date's columns (`arrow-day-1`: the same bytes on every store, vector columns as fixed-size lists in the type the table holds). The Banking module registers
-the targets `var` and `exposure` (its `DRSHVAR1` and exposure files; a reporting currency's or a shard's book is a *variant* of its date). Files are
+IPC file of the date's columns (`arrow-day-1`: the same bytes on every store, vector columns as fixed-size lists in the type the table holds). A module registers
+its own targets (for example `var` and `exposure`, over its own files; a reporting currency's or a shard's book is a *variant* of its date). Files are
 under `drishti.hot.dir` (default `<data folder>/hot`) as `<module>/<target>/<date>/[<variant>/]<format>-<digest>.hot`: visible names and an
 explicit root. The server refuses to start when that folder is, holds or lies inside a lake root, the data tmp folder or the id-map folder.
 

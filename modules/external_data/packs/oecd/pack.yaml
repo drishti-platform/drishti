@@ -41,7 +41,7 @@ graph:
     oecd-series: "fmt($.LATEST, 'price2') + ' ' + $.UNIT"
 connectors:
   oecd-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [oecd-country, oecd-series]
     settings:

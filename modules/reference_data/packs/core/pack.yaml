@@ -141,7 +141,7 @@ graph:
     clearing-account: '''IM '' + fmt($.IM, ''compact'')'
 connectors:
   reference-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds:
     - counterparty

@@ -36,7 +36,7 @@ graph:
     event-country: "fmt($.AVG_TONE, 'price2') + ' tone'"
 connectors:
   gdelt-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [event-country]
     settings:

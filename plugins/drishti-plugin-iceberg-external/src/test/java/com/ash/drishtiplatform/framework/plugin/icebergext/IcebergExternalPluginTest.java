@@ -112,7 +112,7 @@ class IcebergExternalPluginTest {
                                             t.locationProvider().newDataLocation(t.spec(), task.file().partition(), "pos-" + tradeId + ".parquet")))
                                     .forTable(t).rowSchema(null).withPartition(task.file().partition()).buildPositionWriter();
                             try (w) {
-                                w.write(PositionDelete.<Record>create().set(task.file().location(), pos, null));
+                                w.write(PositionDelete.<Record>create().set(task.file().location(), pos));
                             }
                             t.newRowDelta().addDeletes(w.toDeleteFile()).commit();
                             return;

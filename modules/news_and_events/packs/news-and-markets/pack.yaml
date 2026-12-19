@@ -161,7 +161,7 @@ connectors:
   # live connectors off, or with DRISHTI_OFFLINE=true (they never start), quotes and headlines come from the snapshot, fully offline;
   # with them on, the live connector is asked first (routes below) and the snapshot answers what it does not.
   news-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [news-topic, listed-company, news, quote]
     settings:

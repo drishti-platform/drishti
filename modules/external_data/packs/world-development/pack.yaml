@@ -41,7 +41,7 @@ graph:
     development-series: "fmt($.LATEST, 'price2') + ' ' + $.UNIT"
 connectors:
   development-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [development-profile, development-series]
     settings:

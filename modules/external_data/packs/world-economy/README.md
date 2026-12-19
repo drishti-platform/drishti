@@ -57,8 +57,8 @@ depends-on:
   - macro-groupings
   - macro-store
   plugins:
-  - delta
   - derived
+  - lake
   settings:
   - DRISHTI_LAKE_ENABLED
 sources:
@@ -648,8 +648,8 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `macro-store` | `delta` | `economy`, `macro-indicator`, `economic-forecast`, `labour-market`, `fiscal-position`, `region-economy` | `${DRISHTI_LAKE_ENABLED:true}` |
-| `civic-store` | `delta` | `jurisdiction`, `party`, `office-holder`, `election`, `region`, `social-indicator` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `macro-store` | `lake` | `economy`, `macro-indicator`, `economic-forecast`, `labour-market`, `fiscal-position`, `region-economy` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `civic-store` | `lake` | `jurisdiction`, `party`, `office-holder`, `election`, `region`, `social-indicator` | `${DRISHTI_LAKE_ENABLED:true}` |
 | `macro-groupings` | `derived` | `country-group` | `${DRISHTI_LAKE_ENABLED:true}` |
 
 Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`.

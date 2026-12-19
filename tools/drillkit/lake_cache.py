@@ -110,8 +110,12 @@ def _safe(name: str) -> str:
     return "".join(c if c.isalnum() or c in "-_." else "_" for c in name)[:80] + "-" + hashlib.sha1(name.encode()).hexdigest()[:8]
 
 
-def cached(name: str, build: Callable[[Path], None], root: Path = ROOT) -> Path:
-    """The folder of ``name`` for the current sources: ``build(folder)`` runs at most once per hash, under a lock held across processes."""
+def cached(name: str, build: Callable[[Path], None], root: Path = ROOT, in_place: bool = False) -> Path:
+    """The folder of ``name`` for the current sources: ``build(folder)`` runs at most once per hash, under a lock held across processes.
+
+    ``in_place``: the build runs in the final folder, not in ``<name>.building`` renamed afterwards. A lake whose files name each other by
+    absolute path (an Iceberg table's metadata and manifests) is not relocatable: renamed, it points at a folder that is gone. The folder
+    counts as built only when its ``BUILT`` file is there (written last), so a half-built one is removed and built again."""
     base = cache_root(root) / source_hash(root)
     base.mkdir(parents=True, exist_ok=True)
     folder = base / _safe(name)
@@ -119,6 +123,16 @@ def cached(name: str, build: Callable[[Path], None], root: Path = ROOT) -> Path:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if not (folder / DONE).exists():
             shutil.rmtree(folder, ignore_errors=True)
+            if in_place:
+                folder.mkdir()
+                try:
+                    build(folder)
+                    (folder / DONE).write_text(time.strftime("%FT%T\n"), encoding="utf-8")
+                except BaseException:
+                    shutil.rmtree(folder, ignore_errors=True)
+                    raise
+                os.utime(base)
+                return folder
             scratch = base / f"{folder.name}.building"
             shutil.rmtree(scratch, ignore_errors=True)
             scratch.mkdir()
@@ -184,7 +198,7 @@ def demo_lake(only: str, as_of: str, extra: tuple[str, ...] = (), root: Path = R
             shutil.copyfile(log, kept)
             raise RuntimeError(f"lake demo failed (its log: {kept}): " + log.read_text(encoding="utf-8")[-800:])
         point_connectors(work / "connectors", work.with_name(work.name.removesuffix(".building")) / "delta")
-    return cached(name, build, root)
+    return cached(name, build, root, in_place=store == "iceberg")     # an Iceberg lake names its files by absolute path: built where it stays
 
 
 def point_connectors(folder: Path, lake: Path) -> int:

@@ -209,6 +209,32 @@ def test_a_store_whose_lake_files_name_none_of_its_tables_fails(monkeypatch, tmp
     assert "name no iceberg table" in capsys.readouterr().out
 
 
+def test_the_server_reads_the_lake_files_the_build_prepared_for_the_store(tmp_path, monkeypatch):
+    """Without LAKE_LAKES_DIR the server reads config/lakes (Delta) and answers no row of any other store."""
+    import os
+    import stack_parity
+    seen = {}
+
+    class Server:
+        def __init__(self, work, name, *a):
+            seen["dir"] = os.environ.get("LAKE_LAKES_DIR")
+
+        def stop(self):
+            pass
+
+    monkeypatch.setattr(stack_parity, "Server", Server)
+    monkeypatch.setattr(stack_parity, "checksums", lambda server: {})
+    monkeypatch.delenv("LAKE_LAKES_DIR", raising=False)
+    for built, with_files in (("iceberg", True), ("delta", False)):
+        lake = tmp_path / built / "cache" / "delta"
+        lake.mkdir(parents=True)
+        if with_files:
+            (lake.parent / "lakes").mkdir()
+        store_stack.server_checksums({}, tmp_path / built, lake, 18900, "1g", None, None)
+        assert seen["dir"] == (str(tmp_path / built / "server" / "lakes") if with_files else None)
+        assert "LAKE_LAKES_DIR" not in os.environ
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

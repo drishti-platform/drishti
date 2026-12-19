@@ -44,7 +44,7 @@ graph:
     rate-series: "fmt($.LATEST, 'price2') + ' ' + $.UNIT"
 connectors:
   centralbank-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [central-bank, rate-series]
     settings:

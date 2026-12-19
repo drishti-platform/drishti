@@ -247,7 +247,7 @@ graph:
     bond: fmt($.PRICE, 'price2')
 connectors:
   market-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds:
     - ir-curve

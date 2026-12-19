@@ -35,7 +35,7 @@ graph:
     statistics-series: "fmt($.LATEST, 'price2') + ' ' + $.UNIT"
 connectors:
   statistics-store:
-    plugin: delta
+    plugin: lake
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [statistics-series]
     settings:

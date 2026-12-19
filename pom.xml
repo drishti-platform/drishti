@@ -142,8 +142,8 @@
     <spotless.version>3.12.0</spotless.version>
     <jmh.version>1.37</jmh.version>
     <springdoc.version>2.10.2</springdoc.version>
-    <delta-kernel.version>4.4.0</delta-kernel.version>
-    <hadoop.version>3.4.3</hadoop.version>
+    <delta-kernel.version>4.5.0</delta-kernel.version>
+    <hadoop.version>3.5.0</hadoop.version>
     <testcontainers.version>2.0.5</testcontainers.version>
     <greenmail.version>2.1.18</greenmail.version>
     <activemq.version>6.4.0</activemq.version>
@@ -159,9 +159,9 @@
     <cassandra-driver.version>4.19.4</cassandra-driver.version>
     <lettuce.version>6.9.0.RELEASE</lettuce.version>
     <zstd-jni.version>1.6.0-2</zstd-jni.version>
-    <!-- 1.10.x reads and writes Parquet 1.16, the version Delta Kernel uses: one Parquet on the server's classpath -->
-    <iceberg.version>1.10.1</iceberg.version>
-    <parquet.version>1.18.0</parquet.version>
+    <!-- the storage stack (Delta Kernel, Hadoop, Iceberg, Parquet): the same four versions as the Lake's lake-bom, which proves them together; one Parquet on the server's classpath -->
+    <iceberg.version>1.12.0</iceberg.version>
+    <parquet.version>1.18.2</parquet.version>
     <!-- the Snappy that hadoop-client-api brings: Parquet pages written by delta-rs are Snappy by default -->
     <snappy-java.version>1.1.10.4</snappy-java.version>
     <!-- LZ4 Parquet pages (delta-rs and Arrow write them): the maintained lz4-java fork, safe pure-Java and JNI decoders -->
@@ -216,7 +216,7 @@
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-math</artifactId><version>${drishti.engine.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host-arrow</artifactId><version>${drishti.engine.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-guards</artifactId><version>${drishti.engine.version}</version></dependency>
-      <!-- one Parquet version everywhere: Delta Kernel brings parquet-hadoop 1.16, Iceberg parquet-column 1.18; mixed, the page index fails -->
+      <!-- one Parquet version everywhere: Delta Kernel brings parquet-hadoop 1.16, Iceberg 1.17; mixed, the page index fails -->
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-hadoop</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-column</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-common</artifactId><version>${parquet.version}</version></dependency>

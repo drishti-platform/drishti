@@ -65,7 +65,7 @@ def _console_python_ready() -> bool:
     return not pylibs.verify(sys.executable, ROOT, lock=False)
 
 
-needs_console_libs = pytest.mark.skipif(not _console_python_ready(), reason="this Python lacks the console's libraries or the Lake pin: start console stops there first")
+needs_console_libs = pytest.mark.skipif(not _console_python_ready(), reason="NEED console libraries: this Python holds neither them nor the Lake pin (the test interpreter is DRISHTI_PYTHON)")
 
 
 @pytest.fixture()

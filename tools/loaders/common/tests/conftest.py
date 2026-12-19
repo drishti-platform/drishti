@@ -32,7 +32,7 @@ def pytest_configure(config):
 def pytest_collection_modifyitems(config, items):
     if config.getoption("--live"):
         return
-    skip = pytest.mark.skip(reason="a live smoke: run by hand with --live")
+    skip = pytest.mark.skip(reason="NEED --live: a live smoke, run by hand against the real source")
     for item in items:
         if "live" in item.keywords:
             item.add_marker(skip)

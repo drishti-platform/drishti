@@ -221,7 +221,7 @@ def test_bad_names_are_usage_errors():
     assert D.main(["check", "--bucket", BUCKET, "--prefix", "/"]) == 2
 
 
-@pytest.mark.skipif(not os.environ.get("DRISHTI_DELTA_S3_LIVE"), reason="a live AWS run: set DRISHTI_DELTA_S3_LIVE=1, AWS credentials, "
+@pytest.mark.skipif(not os.environ.get("DRISHTI_DELTA_S3_LIVE"), reason="NEED AWS live: set DRISHTI_DELTA_S3_LIVE=1, AWS credentials, "
                     "AWS_REGION, DRISHTI_DELTA_S3_BUCKET and DRISHTI_DELTA_S3_PREFIX")
 def test_live_check_against_aws():
     assert D.main(["check", "--skip-policy"]) == 0

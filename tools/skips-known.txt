@@ -8,3 +8,25 @@ drishti-console/tests/test_page_shadow_ratchet.py	the drill's gate sets DRISHTI_
 drishti-console/tests/test_page_capture_extra_browser.py	a capture run: DRISHTI_TEST_PAGE_CAPTURE_DIR	lead: screenshots on request only
 drishti-console/tests/test_embed_frameworks_browser.py	the framework builds are not fetched	lead: needs docs/guides/examples/embed/fetch-vendor.sh (network); to be decided in B1
 drishti-console/tests/test_snapshots_admin_browser.py	the admin goldens are drawn with the rupaka module installed	lead: needs APP_TEST_RUPAKA; runs in the ON leg (drill/legs/on.sh, on its own); E-pristine has no rupaka console part, so it skips there
+deploy/aws/delta-s3/test_delta_s3.py	NEED AWS live	lead: a live AWS run needs credentials, a region and a bucket (the cloud kit, i15)
+deploy/aws/s3-tables/test_s3_tables.py	NEED AWS live	lead: a live AWS run needs credentials, a region and a bucket (the cloud kit, i15)
+drishti-console/tests/test_client_examples.py	NEED Flight server	lead: needs a running Arrow Flight server and its token
+drishti-console/tests/test_personal_data.py	NEED APP_TEST_RUPAKA	lead: needs the Rupaka console part; runs in the ON leg
+drishti-console/tests/test_theme_consumers_guard.py	NEED DRISHTI_APP_HOME	lead: needs an application checkout the framework does not hold
+drishti-console/tests/test_tutorials.py	NEED screenshots	owner 12-16: pictures are taken in i12 (plans/i12-docs-shots-carry.md), then each marker goes
+drishti-console/tests/test_guide_images.py	NEED screenshots	owner 12-16: pictures are taken in i12 (plans/i12-docs-shots-carry.md), then each marker goes
+drishti-console/tests/test_w1_model_designer_browser.py	NEED trading pack	lead: the framework ships no trading pack; the suite that ships it holds its own copy
+tools/lake/test_feedroute.py	NEED LAKE_HOME	lead: needs a Drishti Lake checkout (the lake repository is its own)
+_pytest/unittest.py	NEED MinIO binary	lead: the pinned MinIO release is no longer served (HTTP 410); DRISHTI_MINIO_BIN names one
+tools/loaders/common/tests/test_gleif.py	NEED --live	lead: live smokes against real sources run by hand
+tools/loaders/common/tests/test_live.py	NEED --live	lead: live smokes against real sources run by hand
+tools/loaders/common/tests/test_publicdata.py	NEED --live	lead: live smokes against real sources run by hand
+tools/test_contract_examples.py	NEED contract pages	lead: the framework ships no computed-measure page since i9e
+tools/test_deploy_aws.py	NEED shellcheck	lead: shellcheck is not installed on the build machines
+tools/test_doctor_acceptance.py	NEED DRISHTI_FIRSTRUN_E2E	lead: the minutes-long end-to-end run, on request
+tools/test_javacmd.py	NEED Windows	owner: his Windows QA run executes it
+tools/test_lake_tools_e2e_load.py	NEED duckdb	owner decides the test interpreter (DRISHTI_PYTHON holds duckdb)
+tools/test_matrix_console.py	NEED console libraries	owner decides the test interpreter (DRISHTI_PYTHON holds them)
+tools/test_matrix_start.py	NEED console libraries	owner decides the test interpreter (DRISHTI_PYTHON holds them)
+tools/test_settingsfile.py	NEED console libraries	owner decides the test interpreter (DRISHTI_PYTHON holds them)
+tools/test_settings_layers.py	NEED drishti_sdk	lead: the drift guard runs where the SDK is importable

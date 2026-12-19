@@ -244,7 +244,7 @@ class DeployAwsTest(unittest.TestCase):
     def test_shellcheck_finds_nothing_where_installed(self):
         import shutil
         if not shutil.which("shellcheck"):
-            self.skipTest("shellcheck is not installed here")
+            self.skipTest("NEED shellcheck: not installed here")
         r = subprocess.run(["shellcheck", "-x", "-S", "warning", *map(str, SCRIPTS), str(AWS / "lib" / "common.sh")], cwd=ROOT,
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:])

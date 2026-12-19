@@ -160,7 +160,7 @@ def sdk_layers():
     if extra:
         sys.path.insert(0, extra)
     try:
-        pytest.importorskip("drishti_sdk.settings._layers", reason="drishti_sdk is not importable: the drift guard runs where it is")
+        pytest.importorskip("drishti_sdk.settings._layers", reason="NEED drishti_sdk: not importable here, the drift guard runs where it is")
         import drishti_sdk.settings._layers as sdk
         return sdk
     finally:

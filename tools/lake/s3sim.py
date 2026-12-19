@@ -217,7 +217,7 @@ def minio_binary() -> Path:
                 sha.update(chunk)
                 out.write(chunk)
     except urllib.error.HTTPError as e:
-        raise Skip(f"the MinIO binary is not served at {url} (HTTP {e.code}){hint}") from e
+        raise Skip(f"NEED MinIO binary: not served at {url} (HTTP {e.code}){hint}") from e
     except OSError as e:
         raise Skip(f"cannot download MinIO (offline?): {e}{hint}") from e
     if sha.hexdigest().lower() != expected.lower():

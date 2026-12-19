@@ -130,6 +130,9 @@ key	drishti.bi.usage-days	drishti.items.usage-days
 key	drishti.bi.versions-keep	drishti.items.versions-keep
 key	drishti.bi.watch	drishti.items.watch
 key	drishti.bi.workspace-creation	drishti.items.workspace-creation
+none	DRISHTI_BI_ENABLED	the Rupaka module's own switch (Admin, Modules): there is no variable of this name any more
+none	drishti.bi.enabled	the Rupaka module's own switch (Admin, Modules): there is no setting of this name any more, and the item service has no switch of its own
+none	drishti.bi.report.painter	the Sutra painter, the report page's only painter (there is no setting of this name any more)
 head	drishti.bi.ai	drishti.rupaka.ai
 head	drishti.bi.exec	drishti.analytics.exec
 head	drishti.bi.expr	drishti.analytics.expr
@@ -143,5 +146,3 @@ head	drishti.bi.report	drishti.rupaka.report
 head	drishti.bi.runs	drishti.analytics.runs
 head	drishti.bi.sql	drishti.analytics.sql
 head	drishti.bi.transform	drishti.analytics.transform
-none	DRISHTI_BI_ENABLED	the Rupaka module's own switch (Admin, Modules): there is no variable of this name any more
-none	drishti.bi.enabled	the Rupaka module's own switch (Admin, Modules): there is no setting of this name any more, and the item service has no switch of its own

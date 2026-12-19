@@ -1320,8 +1320,10 @@ drishti:
   live:
     frame: 50ms                     # ticks within one frame coalesce (latest wins)
     heartbeat: 15s                  # SSE keep-alive comment
-    max-streams: 20000  # live streams (views and monitors) the server keeps open at once; further requests are refused
+    max-streams: 20000  # live streams (views, monitors and live-table change streams) the server keeps open at once; further requests are refused
+    max-streams-per-user: 64  # live streams one user may hold at once (an embedded application's user is counted apart); past it a request is refused with DRS-9051 (429) in words; the console carries 32 subscriptions per browser, so two browsers fit
     window: 30s                     # rolling window for the p99 shown in the top bar
+    changes-queue: 10000            # frames one live-table reader (/api/v1/rdp/changes) may hold unsent; past it that stream ends with a gap frame and the reader reads again (a slow reader never delays another)
   graph:
     link-budget: 40ms               # linked entities slower than this show as pending
     # id-patterns, fields and badges come from the enabled packs; add site-specific ones here.

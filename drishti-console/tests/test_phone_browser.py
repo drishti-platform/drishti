@@ -127,3 +127,22 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_a_bare_grid_gets_an_export_row_in_the_phone_sheet(browser, console_url):
+    """A grid drawn with chrome:false has its toolbar hidden on a phone: the sheet lists Export to Excel, and a tap clicks the grid's own
+    export-xlsx toolbar action (the stand-in toolbar here records it; the real grid's download is tested in test_pivot_functions_browser)."""
+    ctx = _context(browser, 390, "light")
+    page = ctx.new_page()
+    try:
+        _open(page, console_url + PAGE)
+        page.evaluate("""() => { const h = document.createElement('div'); h.className = 'dg'; h.innerHTML = '<div class="dg-root dg-bare"><div class="dg-toolbar"></div><div role="grid" aria-label="Positions" style="height:20px">x</div></div>';
+          window.__acts = []; h.querySelector('.dg-toolbar').addEventListener('click', (e) => { const a = e.target.closest('[data-act]'); if (a) { window.__acts.push(a.dataset.act); } });
+          document.querySelector('[data-phone-page]').before(h); }""")
+        row = page.locator("[data-phone-export]", has_text="Positions")            # the page's own bare grid is listed too: rows are named when there are several
+        row.wait_for(state="attached")
+        assert "Export to Excel" in row.text_content()
+        row.click()
+        assert page.evaluate("window.__acts") == ["export-xlsx"]
+    finally:
+        ctx.close()

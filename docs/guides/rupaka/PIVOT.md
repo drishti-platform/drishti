@@ -625,7 +625,7 @@ REST, busy protection, saved views and audit. The console only draws: `drishti_p
 
 The engine is also Rachana's only source of aggregates ([ONE_GRAMMAR.md](../../architecture/ARCHITECTURE.md#23-one-grammar-one-engine)): it registers every built-in
 into Rachana's function table (`sum`, `count`, `avg`, `min`, `max`, `median`, `percentile`, `distinct`, `wavg`, `variance`, `stddev`,
-the `_once` forms), the grouping behind `group(...)`, and `measure(...)` and `cell(...)`, so a sum in a Sutra and a sum in a pivot cell
+the `_once` forms: a parent with two different values is a data error, an empty cell with a note), the grouping behind `group(...)`, and `measure(...)` and `cell(...)`, so a sum in a Sutra and a sum in a pivot cell
 are the same `AggFunction`. A Sutra's `pivot` panel writes its groupings as Rachana paths and its value as one of these
 (`by: "@.RATING"`, `across: "@.TERMS.CURRENCY"`, `value: avg(@.YIELD)`). Every function, once, is listed in [FUNCTIONS.md](../FUNCTIONS.md).
 

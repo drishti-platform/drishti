@@ -22,6 +22,8 @@
  * - Show all on a compact (glance) panel: the whole panel replaces it.
  * - Show everything / Phone view: the whole page for this session, or back to the phone page.
  * - On desktop: copies the page's link, to open on a bigger screen.
+ * - Export to Excel: each bare grid (chrome:false, its toolbar hidden) gets a row under More on this page; a tap runs the grid's own
+ *   export-xlsx action, through the same toolbar click path the desktop Export button uses (no second exporter).
  */
 (function () {
   'use strict';
@@ -83,7 +85,42 @@
     document.querySelectorAll('.ph-parts .ph-more').forEach(function (s) { if (!s.querySelector('li')) { s.remove(); } });
   }
 
-  function ready() { glanceButtons(); pruneRows(); }
+  /* Export to Excel for every drawn bare grid: its toolbar is hidden on a phone, so the row sits in the More sheet */
+  var exportHosts = [];
+  function gridExports() {
+    var parts = document.querySelector('.ph-parts, [data-phone-page]');
+    if (!parts) { return; }
+    var hosts = Array.prototype.filter.call(document.querySelectorAll('.dg > .dg-bare'), function (r) { return r.querySelector('.dg-toolbar') && r.getClientRects().length; }).map(function (r) { return r.parentNode; });
+    var same = hosts.length === exportHosts.length && hosts.every(function (h, i) { return h === exportHosts[i]; });
+    if (same) { return; }
+    exportHosts = hosts;
+    parts.querySelectorAll('[data-phone-export-row]').forEach(function (li) { var ul = li.parentNode; li.remove(); if (ul.hasAttribute('data-phone-exports') && !ul.querySelector('li')) { ul.closest('section').remove(); } });
+    if (!hosts.length) { return; }
+    var ul = parts.querySelector('.ph-more .ph-rows');
+    if (!ul) {                                                   // no other part waits on this page: the sheet is made for the export rows
+      var sec = document.createElement('section');
+      sec.className = 'ph-more';
+      sec.innerHTML = '<h2 class="ph-h">More on this page</h2><ul class="ph-rows" data-phone-exports></ul>';
+      parts.appendChild(sec);
+      ul = sec.querySelector('ul');
+    }
+    hosts.forEach(function (h, i) {
+      var label = (h.querySelector('[role="grid"]') || h).getAttribute('aria-label') || 'Grid';
+      var li = document.createElement('li');
+      li.setAttribute('data-phone-export-row', '');
+      li.innerHTML = '<button type="button" class="ph-row" data-phone-export="' + i + '"><span class="ph-row-t"></span><i class="bi bi-file-earmark-excel" aria-hidden="true"></i></button>';
+      li.querySelector('.ph-row-t').textContent = 'Export to Excel' + (hosts.length > 1 ? ': ' + label : '');
+      ul.appendChild(li);
+    });
+  }
+  var exportTimer = null;
+  function watchGrids() {
+    if (!document.querySelector('.ph-parts, [data-phone-page]') || !window.MutationObserver) { return; }
+    gridExports();
+    new MutationObserver(function () { clearTimeout(exportTimer); exportTimer = setTimeout(gridExports, 300); }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  function ready() { glanceButtons(); pruneRows(); watchGrids(); }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', ready); } else { ready(); }
   sync(true);
 
@@ -135,6 +172,17 @@
         if (fresh) { load.remove(); slot.classList.add('ph-loaded'); fresh.focus({ preventScroll: true }); }
         else { failed(load, label); }
       }).catch(function () { failed(load, label); });
+      return;
+    }
+    var ex = e.target.closest('[data-phone-export]');
+    if (ex) {                                                          // the grid's own toolbar path: a click on its export-xlsx action
+      var host = exportHosts[Number(ex.getAttribute('data-phone-export'))];
+      var bar = host && host.querySelector('.dg-toolbar');
+      if (bar) {
+        var tmp = document.createElement('button');
+        tmp.type = 'button'; tmp.hidden = true; tmp.setAttribute('data-act', 'export-xlsx');
+        bar.appendChild(tmp); tmp.click(); tmp.remove();
+      }
       return;
     }
     var all = e.target.closest('[data-phone-all]');

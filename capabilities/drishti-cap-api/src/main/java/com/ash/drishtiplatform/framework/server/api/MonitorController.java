@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.api;
 
+import com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.error.DrishtiException;
@@ -146,7 +147,7 @@ public class MonitorController {
     @GetMapping(path = "/{name}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@PathVariable String name, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         List<EntityRef> refs = refs(p.user(), name);
-        LiveStreamSlots.Slot slot = slots.tryAcquire();   // a monitor is one connection against the same server-wide cap
+        LiveStreamSlots.Slot slot = slots.tryAcquire(p);   // a monitor is one connection against the same caps
         if (slot == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "too many live streams on this server");
         }

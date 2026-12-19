@@ -103,7 +103,7 @@ def test_every_relative_link_and_anchor_resolves(doc):
 @pytest.mark.parametrize("doc", WRITTEN, ids=lambda p: p.name)
 def test_every_picture_a_tutorial_shows_is_there_and_is_an_image(doc):
     if "*(screenshot filled in the heavy run" in doc.read_text():
-        pytest.skip(f"{doc.name}: its screenshots are taken in the heavy run (tools/docs/screenshots.py), then this marker goes")
+        pytest.skip(f"NEED screenshots: {doc.name}: taken in the heavy run (tools/docs/screenshots.py), then this marker goes (TODO i12 plans/i12-docs-shots-carry.md)")
     shown = IMAGE.findall(doc.read_text())
     assert len(shown) >= 3, f"{doc.name} shows only {len(shown)} pictures"
     for rel in shown:

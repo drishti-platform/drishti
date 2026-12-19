@@ -38,6 +38,7 @@ from core.config import Settings
 from core.nextpath import to_login
 from core import base_path as _base_path
 from core import elements_pin as _elements_pin
+from core import live_rate
 from core import product_version as _product_version
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -483,7 +484,7 @@ def create_app(settings: Settings) -> FastAPI:
         OWNER=settings.get("ui.owner", ""),
         OWNER_EMAIL=settings.get("ui.owner_email", ""),
         BI_LIVE={
-            "min_interval_ms": _bounded(settings.get("rupaka.live.min_interval_ms", 250), 100, 5000, 250),
+            "min_interval_ms": live_rate.min_interval_ms(settings),
             "stale_seconds": _bounded(settings.get("rupaka.live.stale_seconds", 30), 5, 600, 30),
             "rotate_seconds": _bounded(settings.get("rupaka.board.rotate_seconds", 30), 3, 3600, 30),
         },

@@ -124,7 +124,7 @@ def test_the_screenshot_script_makes_every_picture_of_its_guide(guide):
     if ROOT in d.parents:
         marker = f"*(screenshot filled in the heavy run: `python3 tools/docs/screenshots.py --guide {guide}`)*"
         if not d.is_dir() and any(marker in t.read_text(encoding="utf-8") for t in (ROOT / "docs" / "tutorials").glob("*.md")):
-            pytest.skip(f"{guide}: its tutorial's screenshots are taken in the heavy run (tools/docs/screenshots.py), then the marker goes")
+            pytest.skip(f"NEED screenshots: {guide}: taken in the heavy run (tools/docs/screenshots.py), then the marker goes (TODO i12 plans/i12-docs-shots-carry.md)")
         assert d.is_dir(), f"no picture directory for the guide {guide}: {d}"
         assert {p.name for p in d.iterdir() if p.is_file()} <= made, "a picture the script no longer makes: " + guide
         assert shown_in(d) <= made, f"{guide}: shown but not made by tools/docs/shots/{guide}.py: {sorted(shown_in(d) - made)}"

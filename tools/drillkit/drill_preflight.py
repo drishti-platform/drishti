@@ -78,6 +78,27 @@ def own_tree(procs: dict, pid: int) -> set[int]:
     return up | drill_monitor.descendants(procs, pid)
 
 
+def _cgroup(pid: int, proc: str) -> str:
+    try:
+        return (Path(proc) / str(pid) / "cgroup").read_text().strip().splitlines()[0].split(":", 2)[-1]
+    except (OSError, IndexError):
+        return ""
+
+
+def unit_pids(pid: int, proc: str = "/proc") -> set[int]:
+    """The processes of the drill's own systemd unit (systemd-run --user ...-drill): siblings of the launcher, e.g. a heavy.sh job the same unit started.
+    A login session, a terminal's app scope or the whole user manager is not a drill unit (it holds every lane): then only the launcher itself."""
+    cg = _cgroup(pid, proc)
+    unit = cg.rsplit("/", 1)[-1]
+    if not re.search(r"\.(service|scope)$", unit) or re.match(r"(session-|app-|user@|init\.scope|user-)", unit):
+        return {pid}
+    out = {pid}
+    for d in Path(proc).iterdir():
+        if d.name.isdigit() and _cgroup(int(d.name), proc) == cg:
+            out.add(int(d.name))
+    return out
+
+
 def check_jvms(procs: dict, owner: set[int], mine: set[int]) -> list[str]:
     found = foreign_jvms(procs, owner, mine)
     if not found:
@@ -247,7 +268,7 @@ def run(root: Path, drill_pid: int, mask: bool, dry: bool, procs: dict | None = 
     import drill_monitor
     procs = drill_monitor.processes_full() if procs is None else procs
     owner = set(drill_monitor.owner_stack(OWNER_PORTS)[0]) if owner is None else owner
-    mine = own_tree(procs, drill_pid)
+    mine = own_tree(procs, drill_pid) | unit_pids(drill_pid)
     bad = check_jvms(procs, owner, mine) + check_heavy(own=mine) + check_indexer(mask)
     if bad:
         return bad

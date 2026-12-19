@@ -30,7 +30,7 @@ def test_data_load_puts_the_demo_data_into_the_store(store, work, jar):
     a += [str(target / "demo.duckdb")] if store == "duckdb" else [str(target)]
     cli(work, *a, timeout=1200)
     if store == "duckdb":
-        duckdb = pytest.importorskip("duckdb")
+        duckdb = pytest.importorskip("duckdb", reason="NEED duckdb: not installed in this Python (the test interpreter is DRISHTI_PYTHON)")
         con = duckdb.connect(str(target / "demo.duckdb"), read_only=True)
         tables = [f"{r[0]}.{r[1]}" for r in con.execute("select table_schema, table_name from information_schema.tables").fetchall()]
         assert tables and sum(con.execute(f"select count(*) from {t}").fetchone()[0] for t in tables) > 0

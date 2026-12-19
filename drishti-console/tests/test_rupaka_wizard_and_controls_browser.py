@@ -372,7 +372,7 @@ def test_a_board_page_lists_a_draft_report_draws_its_tile_and_refuses_to_publish
     page.select_option("[data-tile-report]", rep)
     page.wait_for_function(select_helpers.has_option("[data-tile-visual]", ">1"))
     page.select_option("[data-tile-visual]", "main/card-1")
-    expect(page.locator(f'[data-design-root] [data-visual="{tile}"] .bi-card-value')).to_have_count(1, timeout=20000)    # drawn with the report's numbers
+    expect(page.locator(f'[data-design-root] [data-visual="{tile}"] .dv-metric-value')).to_have_count(1, timeout=20000)    # drawn with the report's numbers
     page.click("[data-save]")
     page.wait_for_function("() => /^Saved/.test((document.querySelector('[data-save] + .bi-near') || {}).textContent || '')", timeout=20000)
     assert "from: { report: " in item(brd)["body"] and "visual: card-1" in item(brd)["body"]

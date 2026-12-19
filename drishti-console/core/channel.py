@@ -30,7 +30,7 @@ import time
 from typing import AsyncIterator, Awaitable, Callable
 from urllib.parse import quote
 
-from core import controls, request_context, servers
+from core import controls, live_rate, request_context, servers
 from core.backend import BackendError
 
 Render = Callable[[str, str], str]      # (event, data) -> data as the caller wants it (panel patches as HTML)
@@ -69,13 +69,15 @@ class ChannelSession:
     """The subscriptions of one open channel and the SSE text they produce, built for ``identity``."""
 
     def __init__(self, backend, identity, render: Render, *, limit: int, who: str = "", app: str = "",
-                 registry: dict | None = None, queue_size: int = 2000, watchdog_seconds: float = 5.0, cid_suffix: str = ""):
+                 registry: dict | None = None, queue_size: int = 2000, watchdog_seconds: float = 5.0, cid_suffix: str = "",
+                 every_ms: int = live_rate.DEFAULT):
         self.scope = request_context.snapshot()                    # the opening request's server, pin, lens, share, date: every task runs in it
         self.server = self.scope[servers.CURRENT]
         if isinstance(backend, servers.Switch):
             backend = backend._target()                            # this server's client, whatever context later calls run in
         self.backend, self.me, self.render = backend, identity, render
         self.limit, self.who, self.app = limit, who, app
+        self.every_ms = live_rate.bounded(every_ms)                 # a live table is pushed conflated: the newest row per key each interval (the redraw rule's one value)
         self.registry = registry if registry is not None else {}
         self.cid = secrets.token_urlsafe(12) + cid_suffix          # names the worker that holds it (core/channel_relay.suffix)
         self.user = identity.user if identity is not None else ""
@@ -152,8 +154,8 @@ class ChannelSession:
                     tree = json.loads(base64.urlsafe_b64decode(filt + "=" * (-len(filt) % 4)).decode("utf-8"))
                 except ValueError:
                     return None, False
-                return self.backend.sse_post("/rdp/changes", self.me, {"table": table, "filter": tree}, opened=responses), False
-            return self.backend.sse(f"/rdp/changes?table={quote(table, safe='')}", self.me, opened=responses), False
+                return self.backend.sse_post("/rdp/changes", self.me, {"table": table, "filter": tree, "conflate": {"everyMs": self.every_ms}}, opened=responses), False
+            return self.backend.sse(f"/rdp/changes?table={quote(table, safe='')}&everyMs={self.every_ms}", self.me, opened=responses), False
         if sub.startswith("compute:") and len(sub) > 8:        # a computed panel's request (DATA_ARCHITECTURE.md): progress, state, done,
             return self.backend.sse(f"/compute/requests/{quote(sub[8:], safe='')}/stream", self.me, opened=responses), False   # failed, updated
         return None, False

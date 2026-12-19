@@ -158,7 +158,7 @@
     <lz4-java.version>1.10.2</lz4-java.version>
     <duckdb.version>1.5.6.0</duckdb.version>
     <!-- Apache Arrow Java, one version for every Arrow artifact (format, vector, memory, Flight, Flight SQL): the official IPC writers and
-         readers (no hand-written Arrow), and Arrow Flight (drishti-flight). Arrow Java 19 runs on Java 11+, so on Java 21; it needs
+         readers (no hand-written Arrow), and Arrow Flight (drishti-flight). Arrow Java 19 runs on Java 11+, so on Java 25; it needs
          add-opens java.base/java.nio for its memory module (see drishti-flight and the server launch flags) -->
     <arrow.version>19.0.0</arrow.version>
     <!-- BLAS (HIGH_PERFORMANCE_NATIVE.md section 6): JavaCPP's OpenBLAS preset, the library bundled per platform; only the linux-x86_64 and
@@ -398,9 +398,10 @@
                their native code through Files.createTempFile, which reads java.io.tmpdir once, at JVM start, so only the command line moves
                it; a fork killed at a timeout leaves its copy behind, and mvn clean removes it. Surefire's own working files (tempDir)
                go in the same folder, which is how it exists before the first fork starts. Keep @{argLine} first: a module or a
-               coverage agent may add its own. -->
+               coverage agent may add its own. Java 25: native access granted (DuckDB, SQLite, RocksDB, zstd, OpenBLAS load native code;
+               without it a warning per library now, a refusal in a later JDK). -->
           <tempDir>tmp</tempDir>
-          <argLine>@{argLine} -Xmx${drishti.test.heap} -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=${drishti.test.dumps} -Djava.io.tmpdir=${project.build.directory}/tmp</argLine>
+          <argLine>@{argLine} --enable-native-access=ALL-UNNAMED -Xmx${drishti.test.heap} -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=${drishti.test.dumps} -Djava.io.tmpdir=${project.build.directory}/tmp</argLine>
           <systemPropertyVariables>
             <!-- as the server does at start (ProxySettings.allowBasicThroughTunnels): the JDK reads this once, at its first
                  HTTP client, so a test that makes a client before a proxy test would otherwise fix the default (Basic refused) -->
@@ -543,7 +544,7 @@
          tools/api_docs.py check-java fails on a public or protected member without a comment (doclint's "missing" group would also
          demand an @param and @return on every method, which this code base's prose comments do not use). Self-contained: no link to
          an online JDK reference is made, nothing is fetched. The HTML goes to <module>/target/reports/apidocs (never committed);
-         tools/api_docs.py build gathers it for the console's Help -> Developer. The drill's Java 21 verify runs with this profile. -->
+         tools/api_docs.py build gathers it for the console's Help -> Developer. The drill's Java verify runs with this profile. -->
     <profile>
       <id>api-docs</id>
       <properties>

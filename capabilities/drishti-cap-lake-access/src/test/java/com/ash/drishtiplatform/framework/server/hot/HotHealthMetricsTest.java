@@ -184,7 +184,7 @@ class HotHealthMetricsTest {
         String src = Files.readString(Path.of(System.getProperty("lake.module.root", "."), "src/main/java/com/ash/drishtiplatform/framework/server/hot/HotMemoryService.java"));
         String health = src.substring(src.indexOf("private State state()"), src.indexOf("/** A request's hold of one entry. */"));
         var given = java.util.regex.Pattern.compile("(?:(?:problems|notes)\\.add\\(|List\\.of\\((?!\\)))([^;]{1,40})").matcher(health).results().map(m -> m.group(1)).toList();
-        assertThat(given.stream().filter(g -> !g.startsWith("t.spec.target()")).toList()).as("the node-wide reasons").hasSize(6);
+        assertThat(given.stream().filter(g -> !g.startsWith("t.spec.target()")).toList()).as("the node-wide reasons").hasSize(7);
         assertThat(given.stream().filter(g -> g.startsWith("t.spec.target()")).toList()).as("the reasons about one target").hasSize(4);
 
         ExecutorService pool = Executors.newSingleThreadExecutor();
@@ -202,6 +202,12 @@ class HotHealthMetricsTest {
             s.unscopedProbe(() -> 3);
             nodeWide.addAll(s.health().reasons());
 
+            java.util.concurrent.atomic.AtomicReference<java.time.Instant> now = new java.util.concurrent.atomic.AtomicReference<>(java.time.Instant.parse("2026-12-19T10:00:00Z"));
+            HotMemoryService unchecked = new HotMemoryService(HotConfig.from(Map.<String, String>of()::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), HotMappers.files(),
+                    (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool, new HotWarmupTest.Moving(now, java.time.ZoneOffset.UTC), l -> { });
+            now.set(now.get().plusSeconds(1800));
+            nodeWide.addAll(unchecked.health().reasons());
+
             s.residency(new PageResidency.Touch(java.util.Optional.of("lock not used: mlock refused by the OS")));
             nodeWide.addAll(s.health().reasons());
 
@@ -214,7 +220,7 @@ class HotHealthMetricsTest {
         } finally {
             pool.shutdownNow();
         }
-        for (String start : List.of("hot memory is switched off", "java.base/java.nio is not open", "resident mode touch (resident bytes above", "resident mode touch (lock not used", "the hot folder ")) {
+        for (String start : List.of("hot memory is switched off", "java.base/java.nio is not open", "resident mode touch (resident bytes above", "resident mode touch (lock not used", "no freshness check has ended since", "the hot folder ")) {
             assertThat(nodeWide).as("made: " + start).anyMatch(r -> r.startsWith(start));
         }
         assertThat(nodeWide).as("made: the count of reads with no scope").anyMatch(r -> r.matches("(?s)\\d+ hot reads with no reader scope .*"));

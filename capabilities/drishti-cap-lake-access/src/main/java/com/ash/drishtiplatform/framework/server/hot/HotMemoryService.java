@@ -82,14 +82,30 @@ public class HotMemoryService implements HotMemory {
         final java.util.Set<Path> claims = new java.util.HashSet<>();                  // files a refresh is about to reuse or build; guarded by this
         final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // out of the entries, still leased or unmapping: their files are live; changed under this
         final Map<Path, String> leftBehind = new ConcurrentHashMap<>();                // files whose delete failed, with the reason; gone from here when they are gone
-        volatile String lastError;
+        final Map<Key, String> errors = new ConcurrentHashMap<>();                      // a date whose last build failed, with why; gone when it is built or no longer wanted
         volatile Instant uncheckedSince;
         volatile String checkError;
-        final java.util.concurrent.atomic.AtomicInteger warmed = new java.util.concurrent.atomic.AtomicInteger();
-        volatile int wanted;
+        volatile Set<LocalDate> wanted = Set.of();                                     // the dates the last roll asked for
         volatile LocalDate inWork;
         volatile Instant lastStart;
         volatile Instant lastFinish;
+
+        /** The wanted dates that are hot now. */
+        int warmed() {
+            return (int) wanted.stream().filter(d -> get(d, "") != null).count();
+        }
+
+        /** The newest date whose last build failed, with why and how many more there are; null when none did. */
+        String lastError() {
+            Map<Key, String> now = new java.util.TreeMap<>(Comparator.comparing(Key::date).reversed().thenComparing(Key::variant));
+            now.putAll(errors);
+            if (now.isEmpty()) {
+                return null;
+            }
+            Map.Entry<Key, String> first = now.entrySet().iterator().next();
+            Key k = first.getKey();
+            return k.date() + (k.variant().isEmpty() ? "" : " " + k.variant()) + ": " + first.getValue() + (now.size() == 1 ? "" : " (and " + (now.size() - 1) + " more)");
+        }
 
         HotEntry get(LocalDate d, String v) {
             return entries.get(new Key(d, v));
@@ -167,7 +183,6 @@ public class HotMemoryService implements HotMemory {
     private volatile Instant lastCheck = Instant.MIN;
     private final List<java.util.function.Consumer<HotRefreshed>> refreshListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile HotHeldDates held;
-    private volatile String residentNote;           // what kept a date from being RESIDENT (a refused lock, the budget); the mode's own note is residency.note()
     private volatile Instant lastRetouch;
 
     public HotMemoryService(HotConfig config, HotPaths paths, HotMapper mapper, HotInputsProvider inputs, Executor builders, Clock clock,
@@ -178,6 +193,7 @@ public class HotMemoryService implements HotMemory {
         this.inputs = inputs;
         this.builders = builders;
         this.clock = clock;
+        this.lastChecked = clock.instant();
         this.audit = audit;
         this.residency = PageResidency.choose(config.residentMode(), config.residentMaxMb());   // lock refused here, in words, when the JVM or the limit forbids it
         this.cleanup = new HotCleanup(this, HotCleanup.freeOf(paths.root()));
@@ -335,10 +351,10 @@ public class HotMemoryService implements HotMemory {
                     t.flights.remove(key);
                 }
                 if (failed == null) {
-                    t.lastError = null;
+                    t.errors.remove(key);
                     mine.complete(built);
                 } else {
-                    t.lastError = failed.getMessage() == null ? failed.toString() : failed.getMessage();
+                    t.errors.put(key, failed.getMessage() == null ? failed.toString() : failed.getMessage());
                     mine.completeExceptionally(failed);
                 }
             }
@@ -525,6 +541,7 @@ public class HotMemoryService implements HotMemory {
                 resident = pin == Tier.RESIDENT || old != null && old.tier() == Tier.RESIDENT;   // a rebuilt date keeps its tier
                 if (old != null) {
                     old.deletePending = true;
+                    fresh.notResident = old.notResident;
                     t.closing.add(old);
                 }
             }
@@ -584,8 +601,8 @@ public class HotMemoryService implements HotMemory {
         }
         Target t = target(target);
         Map<LocalDate, Tier> want = HotWindow.plan(h.held(t.spec), residentDates(t), windowDates(t), t.pins);
-        t.wanted = want.size();
-        t.warmed.set(0);
+        t.wanted = Set.copyOf(want.keySet());
+        t.errors.keySet().removeIf(k -> !want.containsKey(k.date()));     // a date that left the window is asked for no more
         t.lastStart = clock.instant();
         t.lastFinish = null;
         t.inWork = want.keySet().stream().filter(d -> t.get(d, "") == null).findFirst().orElse(null);   // the newest date still to build
@@ -597,17 +614,11 @@ public class HotMemoryService implements HotMemory {
                 HotEntry e = t.get(d, v);
                 if (e != null) {
                     applyTier(t, e, tier);
-                    if (v.isEmpty()) {
-                        t.warmed.incrementAndGet();
-                    }
                 } else {
                     work.add(warm(target, d, v).handle((st, ex) -> {
                         HotEntry n = t.get(d, v);
                         if (ex == null && n != null) {
                             applyTier(t, n, tier);
-                        }
-                        if (v.isEmpty()) {
-                            t.warmed.incrementAndGet();
                         }
                         return null;
                     }));
@@ -626,7 +637,7 @@ public class HotMemoryService implements HotMemory {
             enforceResidentBudget();
             t.inWork = null;
             t.lastFinish = clock.instant();
-            audit.accept("hot warm-up " + target + ": " + t.warmed.get() + " of " + t.wanted + " dates" + (t.lastError == null ? "" : ", last error: " + t.lastError));
+            audit.accept("hot warm-up " + target + ": " + t.warmed() + " of " + t.wanted.size() + " dates" + (t.lastError() == null ? "" : ", last error: " + t.lastError()));
         });
     }
 
@@ -642,17 +653,29 @@ public class HotMemoryService implements HotMemory {
 
     /**
      * MAPPED <-> RESIDENT for one entry. A lock the OS refuses: with {@code resident.mode=auto} the node changes to touch (once, for every entry) and this
-     * entry is promoted by touch; with {@code lock} it stays MAPPED and health says why.
+     * entry is promoted by touch; with {@code lock} it stays MAPPED and health says why. The change holds a lease, so the pages are there
+     * until it is done; an entry that is closing is left as it is.
      */
     void applyTier(Target t, HotEntry e, Tier tier) {
+        if (!e.acquire()) {
+            return;
+        }
+        try {
+            applyTierHeld(e, tier);
+        } finally {
+            if (e.release()) {
+                finish(t, e);
+            }
+        }
+    }
+
+    private void applyTierHeld(HotEntry e, Tier tier) {
         Refused refused = changeTier(e, tier);
         if (refused != null && config.residentMode().equals("auto") && refused.by().mode().equals("lock")) {
             fallBackToTouch(refused);                                // by this thread, or by another whose lock was refused first
             refused = changeTier(e, tier);
         }
-        if (refused != null) {
-            residentNote = refused.why();
-        }
+        e.notResident = refused == null ? null : refused.why();
     }
 
     /** A promotion that did not happen: the residency that refused it, and why. */
@@ -732,7 +755,7 @@ public class HotMemoryService implements HotMemory {
             if (!e.pinned) {
                 applyTier(target(e.target), e, Tier.MAPPED);
                 used -= e.bytes;
-                residentNote = "resident bytes above resident.max-mb (" + config.residentMaxMb() + " MB): " + e.target + " " + e.date + " is MAPPED";
+                e.notResident = "resident bytes above resident.max-mb (" + config.residentMaxMb() + " MB): " + e.target + " " + e.date + " is MAPPED";
             }
         }
     }
@@ -804,6 +827,7 @@ public class HotMemoryService implements HotMemory {
                 HotEntry e = t.entries.get(k);
                 if (e != null && digest.equals(e.digest)) {
                     refreshStamp(e, now);
+                    t.errors.remove(k);                              // what is served is what the inputs are: an earlier failed build no longer matters
                 } else {
                     // single flight; only this date and variant. The build it joins may have read the inputs before this change: then once more
                     warm(target, k.date(), k.variant()).thenAccept(st -> {
@@ -831,6 +855,16 @@ public class HotMemoryService implements HotMemory {
     public void checkAll() {
         lastCheck = clock.instant();
         targets.keySet().forEach(this::check);
+        lastChecked = clock.instant();
+    }
+
+    /** The last pass over every target that came to its end (the start of the service before the first one). */
+    private volatile Instant lastChecked;
+
+    /** How long no pass may end before the checking counts as stopped: two intervals, and never less than a few ticks of the clock. */
+    private Duration checkingStoppedAfter() {
+        Duration two = config.freshnessInterval().multipliedBy(2);
+        return two.compareTo(Duration.ofMinutes(2)) < 0 ? Duration.ofMinutes(2) : two;
     }
 
     /** Moves {@code checkedAt}; the digest, data and file stay. */
@@ -1120,8 +1154,8 @@ public class HotMemoryService implements HotMemory {
                     map += e.bytes;
                 }
             }
-            ts.add(new HotStatus.Target(t.spec.module(), t.spec.target(), t.warmed.get(), t.wanted, java.util.Optional.ofNullable(t.inWork),
-                    java.util.Optional.ofNullable(t.lastStart), java.util.Optional.ofNullable(t.lastFinish), java.util.Optional.ofNullable(withColdNotes(t, t.lastError))));
+            ts.add(new HotStatus.Target(t.spec.module(), t.spec.target(), t.warmed(), t.wanted.size(), java.util.Optional.ofNullable(t.inWork),
+                    java.util.Optional.ofNullable(t.lastStart), java.util.Optional.ofNullable(t.lastFinish), java.util.Optional.ofNullable(withColdNotes(t, t.lastError()))));
         }
         out.sort(java.util.Comparator.comparing(HotStatus.Entry::target).thenComparing(HotStatus.Entry::date, java.util.Comparator.reverseOrder()));
         PageResidency mode = residency;
@@ -1204,9 +1238,16 @@ public class HotMemoryService implements HotMemory {
         if (mode.note().isPresent()) {                       // auto uses touch because the lock cannot be used: every answer is as right, so a note
             notes.add("resident mode " + mode.mode() + " (" + mode.note().get() + ")");
         }
-        if (residentNote != null) {
+        List<String> notResident = targets.values().stream().flatMap(t -> t.entries.values().stream()).sorted(Comparator.comparing((HotEntry e) -> e.date))
+                .map(e -> e.notResident).filter(java.util.Objects::nonNull).toList();
+        if (!notResident.isEmpty()) {
             level = HotHealth.Level.DEGRADED;
-            problems.add("resident mode " + mode.mode() + " (" + residentNote + ")");
+            problems.add("resident mode " + mode.mode() + " (" + notResident.get(0) + ")" + (notResident.size() == 1 ? "" : " and " + (notResident.size() - 1) + " more"));
+        }
+        if (config.enabled() && !config.freshnessInterval().isZero() && Duration.between(lastChecked, clock.instant()).compareTo(checkingStoppedAfter()) >= 0) {
+            level = HotHealth.Level.DEGRADED;
+            problems.add("no freshness check has ended since " + lastChecked + " (drishti.hot.freshness.interval is " + config.freshnessInterval().toSeconds()
+                    + " s): the hot dates may be older than the lake");
         }
         long unscoped = unscopedReads.getAsLong();
         if (unscoped > 0) {
@@ -1215,9 +1256,12 @@ public class HotMemoryService implements HotMemory {
                     + "reader is not counted, so its book may be released under it");
         }
         for (Target t : targets.values()) {
-            if (t.lastError != null) {
+            String failed = t.lastError();
+            if (failed != null) {
                 level = HotHealth.Level.DEGRADED;
-                problems.add(t.spec.target() + ": " + t.lastError);
+                int warm = t.warmed();
+                int wanted = t.wanted.size();
+                problems.add(t.spec.target() + ": " + (t.lastFinish != null && warm < wanted ? warm + " of " + wanted + " dates warm; " : "") + failed);
             }
             for (String note : coldNotes(t)) {
                 level = HotHealth.Level.DEGRADED;

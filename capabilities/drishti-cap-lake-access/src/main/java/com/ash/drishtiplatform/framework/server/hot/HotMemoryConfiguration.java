@@ -87,21 +87,30 @@ public class HotMemoryConfiguration {
         }
         sources.ifAvailable(r -> r.onWritten(warmup::onTableReady));   // data this server wrote itself (an official capture) is a load too
         log.info("hot memory: folder {}, window {} dates ({} resident), resident mode {}", paths.root(), cfg.windowDates(), cfg.residentDates(), svc.residentMode());
-        timers.scheduleWithFixedDelay(() -> {
-            try {
-                svc.tick();
-            } catch (RuntimeException e) {
-                log.warn("hot memory tick: {}", e.toString());
-            }
-        }, 30, 30, java.util.concurrent.TimeUnit.SECONDS);
-        timers.scheduleWithFixedDelay(() -> {
-            try {
-                svc.retouch();
-            } catch (RuntimeException e) {
-                log.warn("hot memory re-touch: {}", e.toString());
-            }
-        }, Math.max(5, cfg.retouch().toSeconds()), Math.max(5, cfg.retouch().toSeconds()), java.util.concurrent.TimeUnit.SECONDS);
+        every(timers, 30, "tick", svc::tick, log);
+        every(timers, Math.max(5, cfg.retouch().toSeconds()), "re-touch", svc::retouch, log);
         return new HotNode(svc, warmup, builders, timers);
+    }
+
+    /** Runs {@code job} {@code seconds} after its last run ended, for as long as the timers run: no failure of a run, a Java Error neither, ends the series. */
+    static void every(ScheduledExecutorService timers, long seconds, String what, Runnable job, org.slf4j.Logger log) {
+        timers.schedule(() -> {
+            boolean ended = false;
+            try {
+                job.run();
+                ended = true;
+            } catch (RuntimeException e) {
+                ended = true;
+                log.warn("hot memory {}: {}", what, e.toString());
+            } finally {
+                if (!ended) {
+                    log.error("hot memory {}: ended with a Java Error; it runs again in {} s", what, seconds);
+                }
+                if (!timers.isShutdown()) {
+                    every(timers, seconds, what, job, log);
+                }
+            }
+        }, seconds, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** The node's hot memory with the things to stop. */

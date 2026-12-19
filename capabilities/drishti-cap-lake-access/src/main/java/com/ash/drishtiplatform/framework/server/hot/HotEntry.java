@@ -43,6 +43,8 @@ final class HotEntry {
     volatile boolean deletePending;
     /** False for a file whose inputs moved while it was built: its digest may not name exactly what it holds, so it goes with its entry. */
     volatile boolean keepFile = true;
+    /** Why a date that should be RESIDENT is MAPPED (a refused lock, the budget); null when it is as it should be. It goes with the entry. */
+    volatile String notResident;
     volatile HotStamp stamp;
     volatile long lastUsedMillis;
     private int leases;

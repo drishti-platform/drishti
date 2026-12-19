@@ -136,7 +136,7 @@ class HotCleanupRaceTest {
         assertThat(svc.cleanupFailures()).isZero();
         assertThat(svc.problems()).isEmpty();
         for (String t : TARGETS) {
-            assertThat(svc.targets().get(t).lastError).isNull();
+            assertThat(svc.targets().get(t).lastError()).isNull();
             assertThat(svc.targets().get(t).closing).as("nothing is left closing").isEmpty();
             try (var files = Files.list(svc.paths().root().resolve("sample").resolve(t).resolve(D.toString()))) {
                 assertThat(files.count()).as("one file of " + t).isEqualTo(1);

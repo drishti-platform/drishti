@@ -61,6 +61,9 @@ class HotLakeServerTest {
     private static final String CONNECTOR = "hotlake";
     private static final LocalDate D = LocalDate.of(2026, 9, 29);
 
+    /** Shorter than the server's first timed check (30 s after its start), so only the signal can pass. */
+    private static final int SIGNAL_SECONDS = 15;
+
     @Autowired SourceRegistry sources;
     @Autowired LoadService loads;
     @Autowired HotMemoryConfiguration.HotNode hot;
@@ -131,7 +134,7 @@ class HotLakeServerTest {
         commit(2, 3);
         CountDownLatch rebuilt = rebuilt();
         loads.announce("finance", new Announcement(KIND, D.toString(), null, "ready", 3L, 0L, "test", "b-" + UUID.randomUUID(), null, null), "tester");
-        assertThat(rebuilt.await(30, TimeUnit.SECONDS)).as("the load event rebuilt the date").isTrue();
+        assertThat(rebuilt.await(SIGNAL_SECONDS, TimeUnit.SECONDS)).as("the load event rebuilt the date").isTrue();
         assertThat(served()).isEqualTo(2);
     }
 
@@ -141,7 +144,7 @@ class HotLakeServerTest {
         commit(2, 3);
         CountDownLatch rebuilt = rebuilt();
         sources.written(KIND);
-        assertThat(rebuilt.await(30, TimeUnit.SECONDS)).as("the written signal rebuilt the date").isTrue();
+        assertThat(rebuilt.await(SIGNAL_SECONDS, TimeUnit.SECONDS)).as("the written signal rebuilt the date").isTrue();
         assertThat(served()).isEqualTo(2);
     }
 }

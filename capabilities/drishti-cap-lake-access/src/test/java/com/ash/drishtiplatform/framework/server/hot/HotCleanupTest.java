@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ash.drishtiplatform.api.kernel.hot.HotFilter;
 import com.ash.drishtiplatform.api.kernel.hot.HotHealth;
 import com.ash.drishtiplatform.api.hot.HotInputs;
+import com.ash.drishtiplatform.api.hot.HotUnavailable;
 import com.ash.drishtiplatform.api.hot.HotLease;
 import com.ash.drishtiplatform.api.hot.HotMapper;
 import com.ash.drishtiplatform.api.hot.HotMapping;

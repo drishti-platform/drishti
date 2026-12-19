@@ -112,6 +112,37 @@ public class HotMemoryConfiguration {
         }
     }
 
+    /**
+     * The hot folder's row in Health, Disk (i12 ruling A2): the one cap that governs the hot files, {@code drishti.hot.disk.max-gb}, with the bytes the
+     * hot files take. It frees nothing itself: {@link HotCleanup} alone frees, so the disk budget never deletes a hot file. A module's share of the
+     * folder ({@code var/hot}, {@code ccr/hot}) is its own row with no cap of its own.
+     */
+    @Bean
+    public com.ash.drishtiplatform.framework.server.disk.DiskBudget.Folder hotDiskFolder(HotNode node) {
+        HotMemoryService svc = node.service();
+        return new com.ash.drishtiplatform.framework.server.disk.DiskBudget.Folder() {
+            public String name() {
+                return "hot";
+            }
+
+            public Path path() {
+                return svc.root();
+            }
+
+            public long limitBytes() {
+                return svc.diskCapBytes();
+            }
+
+            public long usedBytes() {
+                return svc.status(com.ash.drishtiplatform.api.kernel.hot.HotFilter.ALL).diskBytes();
+            }
+
+            public long free(long targetBytes) {
+                return 0;
+            }
+        };
+    }
+
     /** The API bean modules are given. */
     @Bean
     public com.ash.drishtiplatform.api.kernel.hot.HotMemory hotMemory(HotNode node) {

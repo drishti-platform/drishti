@@ -396,7 +396,7 @@ def dev_path():
         y += 70
     y += 6
     b.append(box(24, y, 346, 118, NAVY, head="On the developer's machine", size=13, lines=[
-        "JDK 21 · Maven 3.9 · the kernel's Python", "drishti-kernel-api (scope provided)", "drishti-kernel-testkit (scope test)",
+        "JDK 25 · Maven 3.9 · the kernel's Python", "drishti-kernel-api (scope provided)", "drishti-kernel-testkit (scope test)",
         "a development key (taint D)"]))
     b.append(box(390, y, 346, 118, AMBER, head="In the publisher's CI", size=13, lines=[
         "the same mvn verify, then -Prelease", "the signing key never in Git or on disks", "release notes · licence feature",

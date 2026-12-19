@@ -24,6 +24,7 @@ import tmpguard  # noqa: E402
 from harness_plugin import pytest_sessionfinish  # noqa: E402,F401 - the session end: the lane servers it holds let go of, then its temp folder removed (item 34: this import was missing, so the hook never ran)
 
 tmpguard.install()      # first: every temp path of this session, its workers and its children is inside one folder removed at the end
+import sdkwheel  # noqa: E402,F401 - the pinned Drishti API wheel on the path for every console test and the consoles it starts (tools/sdkwheel.py)
 import testenv  # noqa: E402
 
 testenv.scrub()         # E6: the caller's DRISHTI_* (the owner's stack) never reach a test, a server or a console it starts (tools/testenv.py)

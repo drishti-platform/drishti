@@ -260,7 +260,7 @@ public final class FileSourcePlugin implements SourcePlugin {
         if (d != null && !d.current()) {
             days.asMap().remove(key, d);
         }
-        return builds.get(key, days::getIfPresent, k -> {            // not Cache.get(key, loader): that blocks inside synchronized (pins a virtual thread on Java 21)
+        return builds.get(key, days::getIfPresent, k -> {            // not Cache.get(key, loader): that blocks other keys inside the cache's synchronized bin
             try {
                 Path file = jsonlFile(kind, day);
                 JsonlDay built = JsonlDay.index(file, day.equals(UNDATED) ? null : day, promoted.getOrDefault(kind, List.of()), idField, format);

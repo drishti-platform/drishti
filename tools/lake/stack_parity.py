@@ -153,29 +153,6 @@ def check_port(port: int) -> None:
 
 # ---- the lakes and the servers ----------------------------------------------------------------------------------------------------------
 
-def copy_into_iceberg(d: pathlib.Path) -> int:
-    """The older way (stores.py copy), kept only until it is proven equal to the native build: every Delta table of the demo lake under ``d/lake`` copied into
-    ``<data>/iceberg`` and then removed. The number of tables copied."""
-    import stores
-    lake, data = d / "lake", d / "data"
-    ice = stores.iceberg_root(lake)
-    n = 0
-    for log in sorted(lake.rglob("_delta_log")):
-        t = log.parent
-        domain = t.relative_to(lake).parts[0]
-        subprocess.run([sys.executable, str(ROOT / "tools" / "lake" / "stores.py"), "--from", str(t), "--root", str(ice), "--table", t.name, "--domain", domain,
-                        "--data-dir", str(data), "--replace"], check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
-        shutil.rmtree(t)
-        n += 1
-    import demo
-    import yaml
-    for f in sorted((d / "connectors").glob("*.yaml")):          # the connector files the Delta build wrote now read the Iceberg store (the native build writes them itself)
-        demo.write_iceberg_connector(f.stem, f, (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("template") or "", ice)
-    for t in sorted((ice / "trading").glob("trade_*")):          # the source systems' trade-<system> connectors: a source module's templates
-        demo.write_iceberg_connector("trade-" + t.name[len("trade_"):], d / "connectors" / f"trade-{t.name[len('trade_'):]}.yaml", "pack trading", ice)
-    return n
-
-
 def lake_dir(work: pathlib.Path, name: str) -> pathlib.Path:
     """Where a lake's tables are: ``<work>/<name>/lake`` (Delta), and for the Iceberg lake the Iceberg root beside it (``<data>/iceberg``: the native build writes straight there)."""
     d = work / name
@@ -198,12 +175,9 @@ def build(work: pathlib.Path, name: str, stores: list[str], a) -> None:
     if a.only:
         cmd += ["--only", a.only]
     cmd += a.demo_arg
-    native = name == "iceberg" and a.second == "native"
-    for st in ([f"all={name}"] if native else []) + stores:      # the lake file states the format once (${lake.format:delta}); all=iceberg sets it for the build
+    for st in ([f"all={name}"] if name == "iceberg" else []) + stores:      # the lake file states the format once (${lake.format:delta}); all=iceberg sets it for the build
         cmd += ["--store", st]
     subprocess.run(cmd, check=True, cwd=ROOT, env=dict(os.environ))
-    if name == "iceberg" and not native:
-        copy_into_iceberg(d)
 
 
 class Server:
@@ -305,8 +279,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--record", type=pathlib.Path, help="write the Delta var answers here (the baseline of the next release)")
     ap.add_argument("--iceberg", default="", help="systems or domains also built with --store NAME=iceberg in the second lake, comma separated "
                     "(the lake files decide the tables they name)")
-    ap.add_argument("--second", choices=("native", "copy"), default="native", help="how the second lake is made: native (lake demo --store all=iceberg, the one way) or copy "
-                    "(lake demo in Delta, then every table copied into Iceberg by stores.py and its Delta table removed: the older way, proven equal before it is deleted)")
     ap.add_argument("--demo-arg", action="append", default=[], metavar="ARG", help="one more argument of both lake demo builds (repeatable; e.g. --demo-arg=--settings --demo-arg=FILE)")
     ap.add_argument("--rebuild", action="store_true", help="build both lakes again (default: a lake that exists under --work is kept)")
     ap.add_argument("--reuse", action="store_true", help="build nothing, whatever exists")

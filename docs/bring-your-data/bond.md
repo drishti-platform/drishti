@@ -195,7 +195,7 @@ Exit `0` checked (and pushed), `1` a check refused it (the reason and its fix ar
 
 ### 4c. A script straight into the lake
 
-No server needed: `lake build` writes the table itself, one commit per business date ([the Data lake and data load guide, section 3.2](../guides/DATA_LAKE_GUIDE.md#32-drishtipy-lake-build)). It needs Java 21 and the server jar in `lib` (`drishti.py build jar`).
+No server needed: `lake build` writes the table itself, one commit per business date ([the Data lake and data load guide, section 3.2](../guides/DATA_LAKE_GUIDE.md#32-drishtipy-lake-build)). It needs Java 25 and the server jar in `lib` (`drishti.py build jar`).
 
 ```bash
 cd "$DRISHTI_HOME"

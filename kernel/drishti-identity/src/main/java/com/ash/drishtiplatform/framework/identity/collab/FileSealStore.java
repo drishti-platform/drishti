@@ -72,7 +72,7 @@ public final class FileSealStore implements Seal.Store {
         return Optional.ofNullable(seals.get(key));
     }
 
-    /** Serialises appends: a ReentrantLock, not synchronized, since the append is file I/O (Java 21 would pin a virtual thread). */
+    /** Serialises appends: a ReentrantLock, not synchronized, since the append is file I/O (blocking work takes a lock, never a monitor). */
     private final ReentrantLock appending = new ReentrantLock();
 
     @Override

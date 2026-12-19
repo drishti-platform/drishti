@@ -27,7 +27,10 @@ import procs
 from procs import LaunchError, say, warn
 import javacmd  # noqa: E402 - tools/ is on the path through procs
 import serverstart
-import settingsfile  # noqa: E402 - tools/ is on the path through procs
+import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk import settings as drishti_settings
+from drishti_sdk import _launcher as launch_rules
+import fwsettings
 
 
 def setup_line(settings: str | None = None) -> str:
@@ -108,10 +111,10 @@ def start(a, env: dict | None = None) -> int:
     host = procs.lan_ip() or "localhost"
     # the server: --server, else DRISHTI_SERVER, else the settings files' (console.backend.url, a profile's server.port)
     servers = (",".join(a.server or []) or env.get("DRISHTI_SERVER")
-               or settingsfile.server_url(keys, host) or "")
+               or drishti_settings.server_url(keys, host) or "")
     if not servers:
-        if settingsfile.profile_of(keys) == "production":      # R1: under production there is no default server
-            raise LaunchError(settingsfile.NO_DEFAULT_TARGET.format(who="drishti.py start console"), 2)
+        if fwsettings.profile_of(keys) == "production":      # R1: under production there is no default server
+            raise LaunchError(launch_rules.NO_DEFAULT_TARGET.format(who="drishti.py start console"), 2)
         servers = f"http://{host}:{procs.DEFAULT_SERVER_PORT}"
         warn(f"no --server (or DRISHTI_SERVER): using this machine's {servers}")
     listed, first = [], ""

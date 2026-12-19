@@ -60,7 +60,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Tag("kernel")
 class LakeHotBulkTest {
     private static final List<String> PATHS = List.of("DESK", "QTY", "NS");
-    private static final BulkRequestFactory ASK = d -> new BulkRequest(LakeSourceParityTest.KIND, AsOf.of(d), PATHS, List.of("SCEN"), null, null);
+    static final BulkRequestFactory ASK = d -> new BulkRequest(LakeSourceParityTest.KIND, AsOf.of(d), PATHS, List.of("SCEN"), null, null);
 
     interface BulkRequestFactory {
         BulkRequest at(LocalDate d);
@@ -133,7 +133,7 @@ class LakeHotBulkTest {
     }
 
     /** The plugin's context, with {@code hot} answered (or not). */
-    private static void useHot(LakeSourcePlugin p, SourceContext original, HotAccess hot) {
+    static void useHot(LakeSourcePlugin p, SourceContext original, HotAccess hot) {
         p.context = (SourceContext) Proxy.newProxyInstance(SourceContext.class.getClassLoader(), new Class<?>[] {SourceContext.class}, (proxy, m, args) -> {
             if (m.getName().equals("hot") && m.getParameterCount() == 0) {
                 return Optional.ofNullable(hot);

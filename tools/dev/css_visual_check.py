@@ -59,7 +59,7 @@ MAIN = Path(os.environ.get("CSSVIS_MAIN", str(ROOT)))   # the checkout whose jar
 VENV_PY = Path(os.environ.get("CSSVIS_PYTHON", os.environ.get("DRISHTI_PYTHON") or sys.executable))
 _JARS = sorted((MAIN / "lib").glob("drishti-server-*-exec.jar"), key=lambda p: p.stat().st_mtime)
 JAR = Path(os.environ.get("CSSVIS_JAR", str(_JARS[-1] if _JARS else MAIN / "lib" / "drishti-server-exec.jar")))   # the main checkout's <home>/lib
-JAVA = Path(os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64")) / "bin" / "java"
+JAVA = Path(os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64")) / "bin" / "java"
 SERVER_PORT = int(os.environ.get("CSSVIS_SERVER_PORT", 18991))
 CONSOLE_PORTS = (int(os.environ.get("CSSVIS_CONSOLE_PORT_A", 17991)), int(os.environ.get("CSSVIS_CONSOLE_PORT_B", 17992)))
 VAR_DATA = ",".join([f"market-risk/{k}" for k in ("pnl-vector", "scenario-pv", "fx-scenario", "scenario-set", "portfolio", "var-limit")] + ["core/desk", "core/book", "core/legal-entity"]

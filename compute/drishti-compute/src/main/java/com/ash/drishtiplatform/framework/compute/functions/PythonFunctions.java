@@ -76,7 +76,7 @@ public final class PythonFunctions implements FunctionSource {
     private final Map<String, Set<String>> poolsOfPack = new ConcurrentHashMap<>();
     private final Map<String, Registration> registrations = new ConcurrentHashMap<>();
     private final RunRules rules = new RunRules();
-    /** Serialises register, recheck and unregister; a reentrant lock, not {@code synchronized}: the registration blocks on files and the package check (Java 21 pins a virtual thread inside {@code synchronized}). */
+    /** Serialises register, recheck and unregister; a reentrant lock, not {@code synchronized}: the registration blocks on files and the package check (blocking work takes a lock, never a monitor). */
     private final ReentrantLock registry = new ReentrantLock();
 
     /** What a pack was registered with, kept so the package check can be run again ({@link #recheck}). */

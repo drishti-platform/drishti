@@ -47,7 +47,7 @@ The API references are at **Help → Developer**, generated from the code: the J
 
 ## 1. The repository
 
-Drishti has two programs. The **server** is one Spring Boot 3.5 application on Java 21 or newer, production runs 21
+Drishti has two programs. The **server** is one Spring Boot 3.5 application on Java 25, production runs 21
 (`drishti-server`), built from a Maven reactor of internal modules; it reads every source, lays out every screen, answers every BI
 question and pushes every live change. The **console** is a FastAPI and Jinja2 web application in `drishti-console/` that renders the
 server's JSON; the browser draws what it is sent and computes no number of its own (the BI rule *the servers compute, the browser
@@ -184,7 +184,7 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 | `config/license-header.txt` | The text of the copyright header that `license_headers.py` inserts |
 | `data/` | The **data folder** (`DRISHTI_DATA_DIR`): everything Drishti writes at run time, all git-ignored except `testdata/`: `delta/` (the demo lakes), `bi-store/` (BI columns and rollups), `identity/`, `feeds/`, `packs/` (`added.yaml`, installed archives), `loads/`, `governance/`, `collab/`, `reports/`, `qa/` (the QA profile), `build/` (tool output and staging), `drill/` (the drill's logs) |
 | `docs/` | These documents, by audience: `guides/` (getting started, user, developer, API, Rachana, reports and troubleshooting guides), `tutorials/` (18 hands-on tutorials), `connectors/` (the connector and plugin guides, a design document per store, demo data), `admin/` (operations, configuration, users, performance; the runbooks are in OPERATIONS_GUIDE.md), `architecture/` (architecture, design notes and the ADRs under `architecture/adr/`); `README.md` is the index; reference mockups and logos under `requirements/` |
-| `.github/workflows/fast.yml`, `windows.yml` | CI: `fast.yml` builds Tools, Rachana and Lake from their release tags and Drishti API and the platform engines beside the checkout, packages Drishti (`./mvnw -B -q package -DskipTests`; Java 21, and a compile on 25), then runs the header check, `docs generate --check` and the docs and Help tests on Python 3.13; `windows.yml` builds on Windows, runs the native Delta engine, the Delta connector and server tests, then the Python commands (`build jar`, `setup`, `setup --check`, `start server`, `status`, `stop server`) with the server on a small lake asked for a view, a search and a past date |
+| `.github/workflows/fast.yml`, `windows.yml` | CI: `fast.yml` builds Tools, Rachana and Lake from their release tags and Drishti API and the platform engines beside the checkout, packages Drishti (`./mvnw -B -q package -DskipTests`; Java 25), then runs the header check, `docs generate --check` and the docs and Help tests on Python 3.13; `windows.yml` builds on Windows, runs the native Delta engine, the Delta connector and server tests, then the Python commands (`build jar`, `setup`, `setup --check`, `start server`, `status`, `stop server`) with the server on a small lake asked for a view, a search and a past date |
 
 ### 1.5 The module runtime
 
@@ -256,9 +256,9 @@ For Maven the SDK is two more artifacts of this repository, `com.ash.drishtiplat
 | Artifact | What it is |
 |---|---|
 | `drishti-module-archetype` | makes a module in the one module layout that builds green on its first `mvn verify`: the `.dmod` content at the folder's top (`module.yaml`, `packs/`, `console/`, `data/`, `docs/`), the code as the Maven project `java/<artifactId>/` with the aggregating `pom.xml` beside `java/`; a function (`Greeting`, a bean of the module's Spring configuration) with its route and page (`console/plugin.yaml` format 2, `console/pages/hello.html`), a style on the theme tokens, a kind with its data contract and the data needs, `docs/` (README with front matter, Help, a guide, a tutorial) and a JUnit test |
-| `drishti-module-parent` | the parent the project inherits: Java 21; the kernel API and Spring as `provided` (the kernel supplies them; never inside a `.dmod`); JUnit and AssertJ; the `exec-maven-plugin` executions that run the packager and the verifier of the install's server jar, `java -jar ${drishti.home}/lib/drishti-server-<version>-exec.jar module …` with the Java that runs Maven (`validate`: `module verify --manifest-only`; `package`: `module pack`; `verify`: `module verify --conformance`) |
+| `drishti-module-parent` | the parent the project inherits: Java 25; the kernel API and Spring as `provided` (the kernel supplies them; never inside a `.dmod`); JUnit and AssertJ; the `exec-maven-plugin` executions that run the packager and the verifier of the install's server jar, `java -jar ${drishti.home}/lib/drishti-server-<version>-exec.jar module …` with the Java that runs Maven (`validate`: `module verify --manifest-only`; `package`: `module pack`; `verify`: `module verify --conformance`) |
 
-**The SDK folder.** A third party builds a module from the SDK alone, with no Drishti source. `python tools/drishti.py build sdk` (Java 21 and
+**The SDK folder.** A third party builds a module from the SDK alone, with no Drishti source. `python tools/drishti.py build sdk` (Java 25 and
 the install's Maven wrapper; it runs `package`, never `install`, so nothing reaches `$DRISHTI_LOCAL_MAVEN_REPO`) writes `<Drishti folder>/sdk/`:
 
 | In `sdk/` | What it is |
@@ -626,7 +626,7 @@ is not listed, so its visual is gone from the gallery (and its library answers 4
 
 | Tool | Version | Notes |
 |---|---|---|
-| JDK | 21 or newer (any vendor; Java 21 is the production target) | The enforcer rule in `pom.xml` (`requireJavaVersion [21,)`) stops an older Java with `Drishti needs Java 21 or newer (any vendor; production runs Java 21). Maven is running on Java …` The bytecode targets 21 (`maven.compiler.release`), so one jar runs on 21 and 25; `.java-version` says `25`, the version to develop on. On Java 25 run the server with `-XX:+UseCompactObjectHeaders` (about 10% less heap); Java 21 has no such flag and refuses to start with it. Java 21 pins a virtual thread's carrier while it blocks inside `synchronized`, so main code uses a `ReentrantLock` for anything that does I/O (`NoBlockingUnderSynchronizedTest` enforces it; see [ARCHITECTURE.md section 14](../architecture/ARCHITECTURE.md#14-concurrency-and-performance)). |
+| JDK | 25 (any vendor) | The enforcer rule in `pom.xml` (`requireJavaVersion [25,26)`) stops any other Java with `Drishti needs Java 25 (any vendor). Maven is running on Java …` The bytecode is release 25 (`maven.compiler.release`) and the `enforce-bytecode` rule has `maxJdkVersion` 25; `.java-version` says `25`. Compact object headers are always on (about 10% less heap). On Java 25 `synchronized` no longer pins a virtual thread (JEP 491); main code still uses a `ReentrantLock` for anything that blocks or does I/O, as its one way (`NoBlockingUnderSynchronizedTest` enforces it; see [ARCHITECTURE.md section 14](../architecture/ARCHITECTURE.md#14-concurrency-and-performance)). |
 | Python | 3.13 ([the minimum and why](OPERATIONS_GUIDE.md#21-prerequisites)) | The console and the tools. CI uses 3.13. |
 | The offline wheel pack | the release's | you install the libraries from it with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)) into the Python you run Drishti with; `setup` only checks them (the system's, a dedicated one, or a virtual environment you made yourself). |
 | Docker | optional | Only for the Testcontainers tests (PostgreSQL, Aerospike, Cassandra, ScyllaDB, ActiveMQ, RabbitMQ, MinIO) and `deploy/docker/compose.yaml`. |
@@ -634,12 +634,12 @@ is not listed, so its visual is gone from the gallery (and its library answers 4
 Set `JAVA_HOME` in every terminal:
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 export PATH="$JAVA_HOME/bin:$PATH"
 ./mvnw -v
 ```
 
-You should see `Java version: 21…` in the output. Maven itself comes with the repository (`./mvnw`, Maven 3.9.12).
+You should see `Java version: 25…` in the output. Maven itself comes with the repository (`./mvnw`, Maven 3.9.12).
 
 **From a fresh clone to a running stack** (what [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) and
 [data/testdata/README.md](../../data/testdata/README.md) walk through; measured on a 24-core laptop):
@@ -808,9 +808,9 @@ once; by default the first failure stops the rest), `--gate` (the gate only, sta
 branch; a check of a few minutes before a drill), `--affected [--base REF] [--dry-run]` (only the Maven modules and test files the diff can reach, for a builder's
 iterations: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.16; `tools/docs/shots_affected.py` does the same for screenshots), `--fix` (a fix drill: the gate,
 then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach; below), `--lanes a,b` (the gate and
-these parts only, to verify: a part by its name (`E-console`, `N-java`, ...) or every part of a lane: `browser`, `other`, `tools-a`, `tools-b`, `java21` (or `java-core` and `java-it`), `java25`, `containers`, `anywhere`, `dropin`; `--parts a,b` is the same; a gate that already passed at this exact commit with a clean tree is not run again, one line says so, and `--regate` runs it anyway), `--plan` (print the parts and their threads and GB by window, and run nothing; exit 1 over 22 threads or 40 GB), `--dry-run` (the admission loop alone, each part sleeping: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.36). `DRILL_MVN_ARGS="..."` adds Maven arguments to every Maven run (for example
+these parts only, to verify: a part by its name (`E-console`, `N-java`, ...) or every part of a lane: `browser`, `other`, `tools-a`, `tools-b`, `java` (or `java-core` and `java-it`), `java-docker`, `containers`, `anywhere`, `dropin`; `--parts a,b` is the same; a gate that already passed at this exact commit with a clean tree is not run again, one line says so, and `--regate` runs it anyway), `--plan` (print the parts and their threads and GB by window, and run nothing; exit 1 over 22 threads or 40 GB), `--dry-run` (the admission loop alone, each part sleeping: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.36). `DRILL_MVN_ARGS="..."` adds Maven arguments to every Maven run (for example
 `-Ddrishti.test.forks=1` to run the test classes serially). `DRILL_BROWSER_WORKERS` and `DRILL_OTHER_WORKERS` set the console
-lanes' workers and `DRILL_TOOLS_WORKERS` each tools lane's (by the machine: browser max(2, CPUs/3), other max(2, CPUs/4), tools max(2, CPUs/6); 24 CPUs give 8, 6 and 4), `DRILL_BUDGET_<LANE>` a lane's wall budget in seconds, `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` the Java 21 verify as two concurrent lanes, `DRILL_BROWSER_RERUNS` the browser-lane files re-run at a time (default 2), `DRILL_CONTAINERS` the containers lane (`full`: every
+lanes' workers and `DRILL_TOOLS_WORKERS` each tools lane's (by the machine: browser max(2, CPUs/3), other max(2, CPUs/4), tools max(2, CPUs/6); 24 CPUs give 8, 6 and 4), `DRILL_BUDGET_<LANE>` a lane's wall budget in seconds, `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` the Java 25 verify as two concurrent lanes, `DRILL_BROWSER_RERUNS` the browser-lane files re-run at a time (default 2), `DRILL_CONTAINERS` the containers lane (`full`: every
 Testcontainers test too; `smoke`: never; default: when the diff since `origin/main` needs them), `DRILL_LANE_LIMIT` a console lane's
 time limit in seconds (default three hours), `DRILL_GATE_THREADS` the gate build's Maven threads (default `1C`, one per CPU). The
 script prints
@@ -833,8 +833,8 @@ with `--no-push`), the working tree is clean (`drill: commit your changes first`
 - **The docs and help console tests** (`gate-docs.log`): `test_docs_*.py`, `test_help*.py` and `test_tools_guide.py`.
 - **The quick file checks** (`gate-checks.log`): every test marked `static` (it reads files and starts no server, console or
   browser), found by `tools/drillkit/drill_plan.py static`; the console lanes then run with `-m "not static"`, so each runs once.
-- **One Java 21 build of the working tree** (`gate-java.log`; `JAVA21_HOME`): `./mvnw -q -o clean package spotless:check -P api-docs -T 1C`,
-  with Error Prone, Javadoc with doclint, Spotless and the Java 21 bytecode rule, running only the rule tests (`drishti-it`,
+- **One Java 25 build of the working tree** (`gate-java.log`; `DRILL_JAVA_HOME`): `./mvnw -q -o clean package spotless:check -P api-docs -T 1C`,
+  with Error Prone, Javadoc with doclint, Spotless and the Java 25 bytecode rule, running only the rule tests (`drishti-it`,
   `TokenScopeGuardTest`, `ArrowAnswersTest`). Its jar is the one stage 2 starts.
 
 Before it starts, with no server running from the checkout, the drill moves a server's state left in the data folder by an earlier
@@ -842,7 +842,7 @@ run (`identity/`, `net/`, `compute/`, `fstore/`, `cache/`) aside to `<data dir>/
 so every drill starts from the same data folder; nothing is deleted.
 
 **Stage 2** runs the drill's **parts** side by side under one admission loop, each with its own log in `<data dir>/drill/`: the console
-suite's browser and other parts, the Python tool tests, Java 21 (production's runtime) and Java 25, the containers' smoke test, the
+suite's browser and other parts, the Python tool tests, the Java lanes (Java 25, the JDK pinned by `DRILL_JAVA_HOME`), the containers' smoke test, the
 release-from-another-folder and drop-in tests. What each part holds, how the parts are admitted, the shared lane servers and the one
 shared lake, re-runs of a failed test, the journal and `--resume`, and fix drills (`--fix`) are in
 [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) (sections 3.36, 3.10a, 3.22, 3.32 and 3.15).
@@ -1041,7 +1041,7 @@ rewrites the file from the tree, and the test fails if that raises a number). Th
 | R2 no code in | `sys.path` edits, load-by-path and processes started from console source |
 | R3 no reach in (code) | files outside the console that import `core.*` / `routes.*` or load console code by path |
 | R4 no reach in (files) | poms, Java sources and tools that name a path inside `drishti-console/` |
-| R5 published surface | the server paths the console calls that `API_REFERENCE.md` does not list (a documented path is no reach) |
+| R5 published surface | the server paths the console calls that `API_REFERENCE.md` does not list (a documented path is no reach; a call's entity path `{kind}/{id}` counts as two segments, a `pause`/`resume` choice as both paths, and a reference row of several methods or paths lists each); 0 since i12, routes that serve only the console are in its section 42 (stability `console`) |
 | R6 one client | console files that use `httpx` |
 | R7 parts by declaration | `core/plugins.py` is present |
 | R8 run-time proof | the console files the detached-console test lets read outside its folder (its `KNOWN_READERS`) |
@@ -2418,7 +2418,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 
 Every chapter below uses the same few commands. They are collected here once.
 
-**1. Build once** (from the repository root; see [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) for Java 21 or newer and the
+**1. Build once** (from the repository root; see [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) for Java 25 and the
 Python you run Drishti with, its libraries from `setup`):
 
 ```bash

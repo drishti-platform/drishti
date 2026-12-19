@@ -1910,7 +1910,7 @@ every failing provider at once. Failures are logged and audited on attempts 1, 2
 
 Spring AI's own auto-configuration is switched off in `application.yaml` (`spring.ai.model.chat: none`, ...): Drishti builds
 the clients from the provider files, and nothing starts without a key. Spring AI 1.0.x is compiled for Java 17, so the
-enforcer rule `maxJdkVersion 21` still passes and production runs on JDK 21.
+enforcer rule `enforce-bytecode` (`maxJdkVersion 25`) passes.
 
 #### 27.1.3 Add a provider in 30 minutes
 

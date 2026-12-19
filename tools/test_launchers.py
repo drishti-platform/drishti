@@ -37,7 +37,8 @@ import launchcli  # noqa: E402
 import launchers  # noqa: E402
 import procs  # noqa: E402
 import serverstart  # noqa: E402
-import settingsfile  # noqa: E402
+import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk import settings as drishti_settings
 
 LAUNCHERS = sorted((ROOT / launchers.FOLDERS["intellij"]).glob("*.run.xml")) + sorted((ROOT / launchers.FOLDERS["pycharm"]).glob("*.run.xml"))
 
@@ -141,11 +142,11 @@ def test_the_argv_helper_turns_a_python_launcher_into_its_command_line(tmp_path)
 
 def test_profiles_hold_no_launcher_values_twice_and_the_demo_names_its_extras_once():
     """The demo profile is the one place the demo's extra packs are named; the default packs follow the modules (D1)."""
-    demo = settingsfile.read((ROOT / "config" / "profiles" / "demo.ini"))
+    demo = drishti_settings.read((ROOT / "config" / "profiles" / "demo.ini"))
     assert demo["drishti.packs.enabled"].split(",")[0] == "default"
     assert "DRISHTI_LENSES" not in demo and "drishti.lenses" not in demo   # the lenses follow the modules that are on
     assert demo["DRISHTI_DATALOAD_ENABLED"] == "true"                       # the data inbox: IDE and terminal alike (F21)
-    assert settingsfile.read(ROOT / "config" / "profiles" / "qa.ini")["drishti.data.dir"].startswith("${drishti.home}/")
+    assert drishti_settings.read(ROOT / "config" / "profiles" / "qa.ini")["drishti.data.dir"].startswith("${drishti.home}/")
     assert "DEMO_PACKS" not in (ROOT / "tools" / "launch" / "serverstart.py").read_text(encoding="utf-8")
     assert "DRISHTI_LENSES" not in (ROOT / "tools" / "launch" / "serverstart.py").read_text(encoding="utf-8")
 
@@ -154,7 +155,7 @@ def test_status_and_build_see_a_server_started_from_an_ide(tmp_path, monkeypatch
     """F20, F25 (D7): a server of this install run from IntelliJ (no pid file) is found by its command line; its port comes from the
     settings files it names; build refuses in one line while it runs."""
     home = ROOT
-    ide = (f"/usr/lib/jvm/java-21/bin/java @/home/u/drishti-envs/jvm-qa.args -Ddrishti.home={home} "
+    ide = (f"/usr/lib/jvm/java-25/bin/java @/home/u/drishti-envs/jvm-qa.args -Ddrishti.home={home} "
            f"-Ddrishti.settings.file={tmp_path / 'dev.ini'},{home / 'config' / 'profiles' / 'qa.ini'} -jar {home}/lib/drishti-server-exec.jar")
     (tmp_path / "dev.ini").write_text("drishti.home=/x\n", encoding="utf-8")
     console = f"python {home}/drishti-console/run_drishti_web.py --settings {tmp_path / 'dev.ini'} --profile qa"
@@ -234,7 +235,7 @@ def test_lg5_every_pack_named_is_a_pack_and_no_tool_or_launcher_holds_a_pack_lis
     known = set(resolved.pack_dirs())
     named = []
     for f in sorted((ROOT / "config" / "profiles").glob("*.ini")):
-        named += [p.strip() for p in (settingsfile.read(f).get("drishti.packs.enabled") or "").split(",") if p.strip() and p.strip() != "default"]
+        named += [p.strip() for p in (drishti_settings.read(f).get("drishti.packs.enabled") or "").split(",") if p.strip() and p.strip() != "default"]
     import yaml
     stack = yaml.safe_load((ROOT / "deploy" / "stack" / "stack.yaml").read_text(encoding="utf-8"))
     for n in stack.get("nodes") or []:
@@ -242,7 +243,7 @@ def test_lg5_every_pack_named_is_a_pack_and_no_tool_or_launcher_holds_a_pack_lis
     assert not [p for p in named if p not in known], [p for p in named if p not in known]   # the stock stack names none: the modules' manifests are the home
     lists = __import__("re").compile(r"core,market_data,trading")
     launch_tools = [*sorted((ROOT / "tools" / "launch").glob("*.py")), *sorted((ROOT / "tools" / "lake").glob("*.py")),
-                    ROOT / "tools" / "drishti.py", ROOT / "tools" / "drishti_parser.py", ROOT / "tools" / "javacmd.py", ROOT / "tools" / "settingsfile.py"]
+                    ROOT / "tools" / "drishti.py", ROOT / "tools" / "drishti_parser.py", ROOT / "tools" / "javacmd.py", ROOT / "tools" / "fwsettings.py"]
     for f in [*LAUNCHERS, *launch_tools]:
         if f.name.startswith("test_"):
             continue

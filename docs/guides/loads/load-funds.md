@@ -17,7 +17,7 @@
 
 US mutual funds, ETFs and unit investment trusts from SEC Form N-PORT holdings, N-CEN, risk and return filings, the SEC fund tickers and the GLEIF fund links. One command pulls the source, writes the day's files under `<data>/datafeeds/funds/<date>/` and loads them into the lake **`capitalmarket`**, replacing only the business date it pulled. Feed `funds`, table(s) `fund`, `fund-holder`, `index-funds`. Licence: Public domain (U.S. Government work); GLEIF CC0.
 
-Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 21 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
+Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 25 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
 
 ## Every day
 

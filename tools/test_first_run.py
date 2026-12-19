@@ -104,11 +104,11 @@ def test_a_java_home_naming_nothing_is_one_fail_line_with_a_fix(tmp_path):
     r = cli("sutra", "lint", tmp_path / "x.yaml", env=env)
     fails = [l for l in r.stderr.splitlines() if l.startswith("[FAIL]")]
     assert r.returncode == 2 and len(fails) == 1 and "Traceback" not in r.stderr and "drishti: " not in r.stderr, r.stderr
-    assert fails[0].startswith("[FAIL] Java: JAVA_HOME is ") and ". Fix: install Java 21" in fails[0] and "drishti.java.home in " in fails[0]
+    assert fails[0].startswith("[FAIL] Java: JAVA_HOME is ") and ". Fix: install Java 25" in fails[0] and "drishti.java.home in " in fails[0]
 
 
 def test_no_java_no_jar_and_a_busy_port_say_fix_with_the_command(tmp_path, monkeypatch):
-    with pytest.raises(javacmd.JavaError, match=r"^Java: no Java found .*\. Fix: install Java 21 .*JAVA_HOME"):
+    with pytest.raises(javacmd.JavaError, match=r"^Java: no Java found .*\. Fix: install Java 25 .*JAVA_HOME"):
         javacmd.find_java(None, None, {"PATH": str(tmp_path / "nothing")})
     with pytest.raises(javacmd.JarError, match=r"^the server jar: no server jar in .*\. Fix: .*drishti\.py build jar$"):
         javacmd.server_jar(None, tmp_path)

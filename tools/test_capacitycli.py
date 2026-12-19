@@ -44,7 +44,7 @@ LIVE = {"measuredAt": "2026-11-01T22:00:00Z", "server": {"heapMaxMb": 8192, "hea
         "var": {"positions": 450000, "newestDate": "2026-10-30", "openDates": 7, "hotDates": 10, "openHeapMb": 1228, "openHeapLimitMb": 819},
         "disk": {"freeBytes": 209 << 30, "totalBytes": 500 << 30, "guardBytes": 50 << 30, "path": "/opt/drishti/data"},
         "load": {"usersActive": 41, "usersPeakToday": 47, "requestsPerSecond": 60.0, "requestsPerSecondPeakToday": 96.0},
-        "inputs": {"Positions": 450000, "Trades": 450000, "HotDates": 10, "Users": 47, "PeakRps": 96.0, "JavaVersion": 21, "DataFolder": "/opt/drishti/data"}}
+        "inputs": {"Positions": 450000, "Trades": 450000, "HotDates": 10, "Users": 47, "PeakRps": 96.0, "JavaVersion": 25, "DataFolder": "/opt/drishti/data"}}
 
 
 class Err(Exception):
@@ -97,7 +97,7 @@ class CapacityCli(unittest.TestCase):
         self.assertIn("-Xmx                           10 GB", out)
         self.assertIn("RAM recommended                24 GB", out)
         self.assertIn("disk recommended               450 GB", out)
-        self.assertIn("      open-heap-mb: 4032", out)
+        self.assertIn("      open-heap-mb: 3968", out)
         self.assertIn("MALLOC_ARENA_MAX=2 java -Xmx10g -Xms10g -XX:+UseG1GC", out)
         self.assertEqual(FakeApi.calls, [("GET", "/api/v1/admin/capacity")])
 

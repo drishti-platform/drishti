@@ -39,26 +39,16 @@ One part only, the rest of the lakes kept as they are::
     python tools/drishti.py lake demo-all --only trades/endur --as-of 2026-10-16          # only the synthetic ENDUR table
     python tools/drishti.py lake demo-all --only trades/calypso,trades/murex             # several datasets (folders of data/testdata)
 
-Each source system's trades in Delta Lake (the default) or Apache Iceberg, chosen per system::
+The whole lake in Delta Lake (the default) or in Apache Iceberg, stated once (``lake.format``, config/lakes/demo.yaml)::
 
-    python tools/drishti.py lake demo-all --store calypso=iceberg                          # CALYPSO in Iceberg, ENDUR and MUREX in Delta
-    python tools/drishti.py lake demo-all --store endur=delta --store calypso=iceberg --store murex=iceberg
-    python tools/drishti.py lake demo-all --store all=iceberg                              # every system in Iceberg
-    python tools/drishti.py lake demo-all --only trades/calypso --store calypso=iceberg --as-of 2026-10-16   # one system moved
+    python tools/drishti.py lake demo-all --store all=iceberg                              # every table built straight into Iceberg
+    python tools/drishti.py lake demo-all --store all=delta                                # back to Delta (the default)
+    python tools/drishti.py lake demo-all --only trades/calypso --store all=iceberg --as-of 2026-10-16   # one system, in the lake's format
 
-The risk domain (the market-risk pack's P&L vectors, scenario PVs, hierarchy and the rest of risk-store) in Iceberg instead of Delta::
-
-    python tools/drishti.py lake demo-all --store risk=iceberg                             # every risk table copied into <data>/iceberg/risk
-    python tools/drishti.py lake demo-all --only market-risk --store risk=delta            # back to Delta (the default)
-
-Delta is the default for every table; Iceberg is only ever chosen this way (or by a connector file). The risk tables are built as Delta
-by lake demo, copied by Drishti's Iceberg loader (vector columns as list<double>), their Delta copies removed, and the connector file
-risk-store.yaml is written to read Iceberg (back to Delta: the file goes and the pack's own connector serves again).
-
-An Iceberg system's table is <data>/iceberg/trading/trade_<system> (DRISHTI_ICEBERG_ROOT moves it), written by Drishti's own Iceberg
-engine from the server's exec jar; its connector file trade-<system>.yaml is switched to plugin iceberg (and back to delta), so one
-connector serves each system. A full build without --store puts every system in Delta, as before; a partial one (--only, --files-only)
-keeps each system it does not name in the store it has.
+There is one way to write a store: every table is built from its rows straight into the format (no Delta table is built and copied), and
+the connector files the build writes read that format (``plugin: lake``, ``format: iceberg``). The Iceberg tables are under
+<data>/iceberg (DRISHTI_ICEBERG_ROOT moves them), written by Drishti's own Iceberg engine from the server's exec jar. Without ``--store``
+the lake's format is ``LAKE_FORMAT`` when set, else Delta.
 
 A server that reads the lake::
 
@@ -88,10 +78,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DRISHTI = ROOT / "tools" / "drishti.py"
-STORES_PY = ROOT / "tools" / "lake" / "stores.py"
 sys.path.insert(0, str(ROOT / "tools" / "lake"))
 import lakeconfig  # noqa: E402  (the one join of lake/domain/table: locate)
-import stores  # noqa: E402  (tools/lake/stores.py: Delta or Iceberg per source system)
+import stores  # noqa: E402  (tools/lake/stores.py: --store values, the Iceberg root)
 import feedroute  # noqa: E402  (tools/lake/feedroute.py: the data files' extensions)
 sys.path.insert(0, str(ROOT / "tools" / "launch"))
 import procs as _procs  # noqa: E402  (tools/launch/procs.py: the pasteable command line of this system)
@@ -180,7 +169,7 @@ def lake_progress(lake: Path, now: float | None = None) -> str:
     return f"{total / 1e6:,.0f} MB in the lake{where}"
 
 
-def run(cmd: list[str], dry: bool, step: str = "", lake: Path | None = None, capture: bool = False) -> str:
+def run(cmd: list[str], dry: bool, step: str = "", lake: Path | None = None, capture: bool = False, env: dict | None = None) -> str:
     """Runs one command; while it runs, a heartbeat every HEARTBEAT_SECONDS says it is alive and how far the lake has grown. With
     {capture}, its output is shown as it comes and also returned (what lake demo says of the server: QA4-06)."""
     print("  $ " + " ".join(f'"{c}"' if " " in c else c for c in cmd), flush=True)
@@ -196,10 +185,10 @@ def run(cmd: list[str], dry: bool, step: str = "", lake: Path | None = None, cap
     threading.Thread(target=beat, daemon=True).start()
     try:
         if not capture:
-            subprocess.run(cmd, check=True, cwd=ROOT)
+            subprocess.run(cmd, check=True, cwd=ROOT, env=env)
             return ""
         lines = []
-        with subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+        with subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                               errors="replace", bufsize=1) as proc:
             for line in proc.stdout:
                 print(line, end="", flush=True)
@@ -299,11 +288,9 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
                                      "date), not per table and day. Default: no server is told; restart yours, or let it pick the "
                                      "tables up at its next refresh")
     ap.add_argument("--token-file", type=Path, help="with --server: the API token (loads:write) for the signals (default: DRISHTI_TOKEN)")
-    ap.add_argument("--store", action="append", metavar="SYSTEM=delta|iceberg",
-                    help="where a source system's trades are stored: endur=delta, calypso=iceberg, all=iceberg (repeatable; all first, then "
-                         "each system over it); risk=iceberg puts every table of the risk domain in Iceberg ("
-                         "risk-store.yaml switched; risk=delta back). Default: Delta everywhere on a full build; a partial build (--only, "
-                         "--files-only) keeps the store each system it does not name has. The connector file trade-<system>.yaml is switched to match")
+    ap.add_argument("--store", action="append", metavar="all=delta|iceberg",
+                    help="the format of the whole lake, stated once: all=iceberg builds every table straight into Iceberg and writes the connector files "
+                         "that read it; all=delta is the default (lake.format, config/lakes/demo.yaml). Without it the lake's format is LAKE_FORMAT, else Delta")
     ap.add_argument("--dry-run", action="store_true", help="say every step, change nothing (and print the names mapping)")
     ap.add_argument("--names", type=Path, default=ROOT / "config" / "demo" / "names.yaml",
                     help="the bank's own names (default config/demo/names.yaml): passed to lake demo, which renames them as it loads")
@@ -354,26 +341,20 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
     if a.server:
         token = (a.token_file.expanduser().read_text(encoding="utf-8").strip() if a.token_file else None) or os.environ.get("DRISHTI_TOKEN")
     as_of = a.as_of or (files[-1][0] if files else "today")
-    lake = (a.lake.expanduser() if a.lake else Path(stores.lakeconfig.root("demo"))).resolve()   # unset: config/lakes/demo.yaml's root
+    lake = (a.lake.expanduser() if a.lake else Path(lakeconfig.root("demo"))).resolve()   # unset: config/lakes/demo.yaml's root
     try:                                              # the arguments are checked first: a wrong --store is refused whatever the lake holds
-        systems, domains = stores.split_domains(a.store)
-        named = stores.parse(systems)
+        named = stores.parse_native(a.store)
+        if set(named) - {"all"}:
+            raise ValueError(f"--store {', '.join(f'{k}={v}' for k, v in named.items() if k != 'all')}: the lake has one format, stated once: give --store all=<delta|iceberg>")
     except ValueError as e:
         ap.error(str(e))
+    fmt = named.get("all") or os.environ.get("LAKE_FORMAT") or "delta"      # the lake's format: --store all=X, else LAKE_FORMAT, else delta
     older = stores.older_layout(lake)
     if older:
         print("build_demo_lakes: " + stores.older_layout_words(lake, older), file=sys.stderr)
         return 1
-    if not a.files_only and not a.only:                     # a full build: every domain in Delta unless named (as the systems)
-        for d in stores.DOMAIN_STORES:
-            if d not in domains and stores.current_domain(stores.connectors_dir(a.connectors_dir), d) == "iceberg":
-                domains[d] = "delta"
-    plan = StorePlan(a, named, lake, system if files else None)
-    if plan.problem:
-        ap.error(plan.problem)
-    if plan.added:
-        a.only = ",".join([x for x in (a.only or "").split(",") if x.strip()] + plan.added)
-        print(f"  --store moves {', '.join(x.split('/')[1].upper() for x in plan.added)} to another store: rebuilt too (--only {a.only})")
+    env = {**os.environ, "LAKE_FORMAT": fmt}              # the lake file's one format variable, for lake build of your files (lake demo sets it itself)
+    ice = stores.iceberg_root(lake)
     t0 = time.time()
     outcomes: list[str] = []                             # what each step's signals came to (QA4-06): the closing line says it
 
@@ -390,10 +371,8 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
             cmd += ["--token-file", str(a.token_file.expanduser().resolve())]
         if a.only:
             cmd += ["--only", a.only]
-        for v in stores.split_domains(a.store)[1].items():   # a domain's store (risk=iceberg), straight into it: no Delta copy
-            cmd += ["--store", f"{v[0]}={v[1]}"]
-        for s in sorted(plan.rebuilt):                   # each rebuilt system in the store it has now or was moved to
-            cmd += ["--store", f"{s}={plan.target[s]}"]
+        if named or fmt != "delta":                       # the lake's one format (lake demo sets LAKE_FORMAT for itself and its connector files)
+            cmd += ["--store", f"all={fmt}"]
         if a.connectors_dir:
             cmd += ["--connectors-dir", str(a.connectors_dir.expanduser().resolve())]
         cmd += ["--names", str(a.names.expanduser().resolve())]
@@ -406,9 +385,9 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
             outcomes.append(outcome(said) or ("dry" if a.dry_run else ""))
 
     if files:
-        iceberg = plan.target[system] == "iceberg"
-        into = plan.ice if iceberg else lake                   # Iceberg: loaded straight into the Iceberg root by the one writer
-        table = stores.table(plan.target[system], system, lake, plan.ice)
+        iceberg = fmt == "iceberg"
+        into = ice if iceberg else lake                        # Iceberg: loaded straight into the Iceberg root by the one writer
+        table = stores.table(fmt, system, lake, ice)
         print(f"2/3 your {system.upper()} files ({len(files)}: {files[0][0]} … {files[-1][0]}) into {table}" + (" (Iceberg)" if iceberg else ""))
         if not a.keep_synthetic_endur:
             print(f"  the synthetic {system.upper()} table is removed first: {table}")
@@ -418,11 +397,9 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
             run([py, str(DRISHTI), "lake", "build", "--from", str(path),
                  "--pack", str(system_pack(system)), "--connector", f"trade-{system}", "--key", "TRADE_ID",
                  "--mode", REPLACE, "--lake", "demo", "--lake-root", str(into)] + (["--format", "iceberg"] if iceberg else []), a.dry_run,     # the layout: config/lakes/demo.yaml
-                f"2/3 {path.name} ({day})", into / "trading" / f"trade_{system}")
+                f"2/3 {path.name} ({day})", into / "trading" / f"trade_{system}", env=env)
     else:
         print("2/3 no --endur-dir or --source-dir: the synthetic trades stay")
-    plan.finish()
-    domain_lines = [move_domain(d, store, a, plan) for d, store in sorted(domains.items())]
 
     told = None
     if a.server and files:                               # your files: one signal, the trades' newest date (lake demo tells of its own tables)
@@ -430,85 +407,9 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
         print(f"  the server: {told}")
         outcomes.append(outcome(told))
     print(f"3/3 done in {time.time() - t0:.0f} s{' (dry run: nothing changed)' if a.dry_run else ''}.")
-    for line in plan.lines() + domain_lines + closing(a, system, files, outcomes):
+    for line in [f"  Store: {fmt} ({stores.table(fmt, system, lake, ice).parent})"] + closing(a, system, files, outcomes):
         print(line)
     return 0
-
-
-def move_domain(domain: str, store: str, a, plan: "StorePlan") -> str:
-    """Every table of the domain into the store (``--store risk=iceberg``): each Delta table copied into Iceberg and removed, or, back to
-    Delta, the Iceberg copies removed once the Delta tables are there; then the domain's connector file switched. The closing line."""
-    lake, ice = plan.lake, plan.ice
-    delta_tables = sorted(p for p in lakeconfig.locate_path(lake, domain).iterdir() if (p / "_delta_log").is_dir()) if lakeconfig.locate_path(lake, domain).is_dir() else []
-    if store == "iceberg":
-        if not delta_tables:
-            print(f"  every {domain} table of {lakeconfig.locate(lake, domain, "")} into Iceberg ({lakeconfig.locate(ice, domain, "")})" + ("" if a.dry_run else ": none in Delta now"))
-        for t in delta_tables:
-            print(f"  {domain}/{t.name} into Iceberg: {t} -> {lakeconfig.locate(ice, domain, t.name)}", flush=True)
-            run([sys.executable, str(STORES_PY), "--from", str(t), "--root", str(ice), "--table", t.name, "--domain", domain,
-                 "--data-dir", str(plan.data), "--replace"], a.dry_run, f"{domain}/{t.name} into Iceberg", None, capture=True)
-            if not a.dry_run:
-                shutil.rmtree(t, ignore_errors=True)               # one store per domain: the Delta copy goes
-    elif delta_tables and lakeconfig.locate_path(ice, domain).is_dir():
-        print(f"  the {domain} domain is in Delta now: its Iceberg tables are removed ({lakeconfig.locate(ice, domain, "")})")
-        if not a.dry_run:
-            shutil.rmtree(lakeconfig.locate_path(ice, domain))
-    said = stores.switch_domain(plan.folder, domain, store, lake, ice, plan.data, a.dry_run)
-    return f"  {domain.capitalize()} domain: {store} {lakeconfig.locate(ice if store == 'iceberg' else lake, domain, '')}; {said}"
-
-
-class StorePlan:
-    """Where each source system's trades go in this run (``--store``), what is rebuilt, and the switch of the connector files."""
-
-    def __init__(self, a, named: dict[str, str], lake: Path, files_system: str | None):
-        import demo
-        self.a, self.lake, self.dry = a, lake, a.dry_run
-        self.data = demo.demo_data_dir(argparse.Namespace(data_dir=None), lake)
-        self.ice = stores.iceberg_root(lake)
-        self.folder = stores.connectors_dir(a.connectors_dir)
-        self.now = stores.current(self.folder)
-        self.notes: list[str] = []
-        self.problem, self.added = "", []
-        only = [x.strip() for x in (a.only or "").split(",") if x.strip()]
-        full = not a.files_only and not only
-        if a.files_only:
-            self.rebuilt = {files_system} if files_system else set()
-        elif full:
-            self.rebuilt = set(stores.SYSTEMS)
-        else:
-            self.rebuilt = {s for s in stores.SYSTEMS if any(f"trades/{s}".startswith(x) or x == "trading" for x in only)}
-        self.target = {s: named.get(s) or ("delta" if full else self.now[s]) for s in stores.SYSTEMS}
-        for s in stores.SYSTEMS:
-            if self.target[s] == self.now[s] or (s in self.rebuilt and not (a.files_only and a.keep_synthetic_endur)):
-                continue
-            if a.files_only:
-                keep = "with --keep-synthetic " if s in self.rebuilt else ""
-                self.problem = (f"--store {s}={self.target[s]}: {s.upper()}'s trades are in {self.now[s]} now and --files-only {keep}does not "
-                                f"rebuild them: move them first (--only trades/{s} --store {s}={self.target[s]}), then load your files")
-                return
-            self.added.append(f"trades/{s}")
-            self.rebuilt.add(s)
-
-    def finish(self) -> None:
-        """Each rebuilt system's table in the other store removed, and the connector files switched to the store each system uses."""
-        for s in sorted(self.rebuilt):
-            gone = "delta" if self.target[s] == "iceberg" else "iceberg"
-            other = stores.table(gone, s, self.lake, self.ice)
-            if other.exists():
-                print(f"  {s.upper()} is in {self.target[s]} now: its {gone} table is removed ({other})")
-                if not self.dry:
-                    shutil.rmtree(other)
-        self.notes = [stores.switch(self.folder, s, self.target[s], self.lake, self.ice, self.data, self.dry) for s in stores.SYSTEMS]
-
-    def lines(self) -> list[str]:
-        """The closing lines on storage: which store each system uses, and its connector file."""
-        out = ["  Stores (each source system's trades):"]
-        for s in stores.SYSTEMS:
-            out.append(f"    {s.upper():8} {self.target[s]:8} {stores.table(self.target[s], s, self.lake, self.ice)}")
-        out += ["  Connector files:"] + [f"    {n}" for n in self.notes]
-        if any(self.target[s] != self.now[s] for s in stores.SYSTEMS) and not self.dry:
-            out.append("  A running server restarts the switched connectors by itself (live reload); its pages then read the new stores.")
-        return out
 
 
 def closing(a, system: str, files: list[tuple[str, Path]], outcomes: list[str] | None = None) -> list[str]:

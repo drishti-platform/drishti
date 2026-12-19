@@ -30,7 +30,7 @@ from pathlib import Path
 
 import procs
 import pylibs
-import settingsfile  # noqa: E402  (tools/, on the path through procs)
+import fwsettings
 from procs import LaunchError, say
 
 OK, TODO, FAIL = "ok", "todo", "fail"
@@ -60,11 +60,10 @@ def version_of(home: Path) -> str:
 
 
 def pins(home: Path) -> dict[str, str]:
-    """name -> spec of every requirement and lock pin, plus the Lake wheel's pin: what a release asks of its Python."""
+    """name -> spec of every requirement and lock pin, plus each wheel pin (Lake, the Drishti API): what a release asks of its Python."""
     out = {pylibs.norm(n): f"{n}{sp}" for n, sp, _ in pylibs.all_requirements(home)}
-    lake = pylibs.lake_pin(home).get("version")
-    if lake:
-        out["drishti-lake@pin"] = f"drishti-lake=={lake} (lib/lake-wheel.pin)"
+    for dist, (version, pin_file) in pylibs.wheel_pins(home).items():
+        out[f"{dist}@pin"] = f"{dist}=={version} ({pin_file})"
     return out
 
 
@@ -108,7 +107,7 @@ def profile(add, keys: dict, new: Path) -> str:
     own when the new release has none): ``production``, ``demo`` or ``development``; a name outside the list is a FAIL (the new release refuses
     to start with it) and counts as production here, so its production checks still run."""
     raw = (keys.get("drishti.profile") or os.environ.get("DRISHTI_PROFILE") or "").strip().lower()
-    spelt = settingsfile.profile_spellings(new)
+    spelt = fwsettings.profile_spellings(new)
     if raw not in spelt:
         add(FAIL, f"drishti.profile is {raw!r}, which is not a profile name: the new release refuses to start with it. Known: "
                   f"{', '.join(sorted(set(spelt.values())))} (and {', '.join(repr(k) for k in sorted(spelt) if k not in spelt.values())}). Fix it in the site settings")

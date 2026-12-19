@@ -78,7 +78,7 @@ class FeedFilesTest(unittest.TestCase):
         self.assertEqual(list(src.iterdir()), [], "the parts removed once packed")
 
     def test_rows_of_several_dates_stream_as_a_tar_of_table_and_date_folders(self):
-        """A store loader's standard input (lake build's Iceberg writer, stores.copy): each row in its own date's folder, in chunks."""
+        """A store loader's standard input (lake build's Iceberg writer): each row in its own date's folder, in chunks."""
         import io
         import tarfile
         buf = io.BytesIO()

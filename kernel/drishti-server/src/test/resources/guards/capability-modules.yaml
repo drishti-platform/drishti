@@ -21,7 +21,7 @@ modules:
   cluster: { packages: [net, node, shard, placement, engines, switches, nativelib], depends: [entitlements] }
   collab: { packages: [collab, approvals, notify], depends: [entitlements] }
   links: { packages: [links, embed], depends: [entitlements] }
-  lake-access: { packages: [loads, lakes, memlake, dataload, datamap, feeds, data, caches, disk, connectors, metrics], depends: [entitlements, cluster, collab] }
+  lake-access: { packages: [loads, lakes, memlake, dataload, datamap, feeds, data, caches, disk, connectors, metrics, hot], depends: [entitlements, cluster, collab] }
   module-host: { packages: [modules, enginehost, lifecycle, registry, sources, bindings], depends: [entitlements, cluster, lake-access] }
   rachana-host: { packages: [design, layout, governance, deploy, cli, explain, facts, uikit, ai], depends: [entitlements, cluster, lake-access, module-host] }
   live-tables: { packages: [live, edit], depends: [entitlements, cluster, collab, links, lake-access, module-host] }

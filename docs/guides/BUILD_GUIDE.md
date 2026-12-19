@@ -157,7 +157,7 @@ the pack's `samples/`. Security is off unless you turn it on, so the `curl` line
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 DRISHTI_PORT=18996 DRISHTI_PACKS=default,helpdesk \
   java -jar lib/drishti-server-*-exec.jar
 DRISHTI_SERVER=http://127.0.0.1:18996 DRISHTI_CONSOLE_PORT=17996 python3 drishti-console/run_drishti_web.py
@@ -4284,7 +4284,7 @@ The server reads `drishti.packs.enabled` from `DRISHTI_PACKS` (a comma-separated
    [IDE_GUIDE.md](IDE_GUIDE.md)):
 
    ```bash
-   export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+   export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
    DRISHTI_PACKS=world-economy java -jar lib/drishti-server-*-exec.jar
    ```
 

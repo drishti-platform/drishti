@@ -137,7 +137,7 @@ def start_lines(name: str, store: str) -> list[str]:
     sub = "delta" if store == "delta" else "files"
     return [f"      export {root_var}=/PATH/TO/this-folder/data/{sub}",
             f"      python3 tools/drishti.py start server --packs {name} --server-arg=--drishti.packs.dir=/PATH/TO/this-folder/pack"
-            "        (JDK 21+ and the server jar: drishti.py build jar)"]
+            "        (JDK 25 and the server jar: drishti.py build jar)"]
 
 
 def write_site_yaml(out: pathlib.Path, name: str, store: str) -> None:
@@ -191,7 +191,7 @@ def readme_text(v: dict) -> str:
     w(f"  documents     {v['docs']}   ids such as {', '.join(ids)}\n")
     w("2. PREREQUISITES")
     w("-" * 72)
-    w(f"  * A Drishti server, version {v['server_version']} or newer, as the exec jar (drishti-server-X.Y.Z-exec.jar), and JDK 21 or newer.")
+    w(f"  * A Drishti server, version {v['server_version']} or newer, as the exec jar (drishti-server-X.Y.Z-exec.jar), and JDK 25.")
     w("  * To re-check or re-ingest (steps 4 to 6): Python 3.10+ and the Drishti repository's tools/ folder:")
     w(f"        (the Python you run Drishti with: Windows py -3.13, else python3.13; it has {pkgs} after setup)")
     w("        python tools/drishti.py ...\n")
@@ -298,7 +298,7 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--force", action="store_true", help="replace --out when it exists")
     p.add_argument("--samples", type=int, default=5, help="samples per group (default 5)")
     p.add_argument("--jar", help="the drishti-server exec jar (default: the newest in <home>/lib)")
-    p.add_argument("--java", help="java binary (default: drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 21+)")
+    p.add_argument("--java", help="java binary (default: drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 25)")
     p.add_argument("-r", "--recursive", action="store_true", help="read *.jsonl in subfolders too")
     _schemapack().add_schema_arguments(p)
     p.add_argument("--code", help="with --schema: the pack code typed alone to open the pack (default: initials of the name)")

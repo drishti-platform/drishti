@@ -35,7 +35,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import rupaka_report_stack  # noqa: E402
-from rupaka_report_helpers import CHART, card_value, clean, settled, sign_in  # noqa: E402
+from rupaka_report_helpers import CHART, card_value, clean, control_values, pick_in_control, row_settled, settled, sign_in  # noqa: E402
 from rupaka_report_stack import trade  # noqa: E402
 import select_helpers  # noqa: E402
 from browser_harness import unique  # noqa: E402
@@ -249,11 +249,16 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     expect(matrix.locator("tr.dv-group")).to_have_count(3)
     # a slicer's choice holds on the other page through its sync group
     page.keyboard.press("Escape")
-    page.click('[data-visual="slicer-1"] [data-slicer-value="USD"]')
-    settled(page)
+    ctl = page.locator("[data-controls] [data-ctl]")                                # the slicer is a control of the page's controls row (A9b)
+    expect(ctl).to_have_count(1)
+    cid = ctl.first.get_attribute("data-ctl")
+    pick_in_control(page, cid, "USD")
+    row_settled(page)
     page.click(f'[data-pages] [data-page="{STATE["second"]}"]')
-    settled(page)
-    expect(page.locator('[data-visual="slicer-1"] [data-slicer-value="USD"]')).to_be_checked()
+    row_settled(page)
+    expect(ctl).to_have_count(1)
+    assert ctl.first.get_attribute("data-ctl") == cid                                # a sync group is ONE control on both pages
+    assert control_values(page, cid) == ["USD"]
     usd = sum(t["mtm"] for t in rows if t["currency"] == "USD")
     assert card_value(page, "card-1") == usd
     # the tooltip page is no tab

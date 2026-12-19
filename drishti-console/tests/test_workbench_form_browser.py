@@ -16,7 +16,7 @@
 reordered by Alt+Down and by the buttons, typed and set from the cards, the YAML following the cards and the cards following typed YAML,
 the live preview, problems listed, the text kept as a step of the log (undo brings the old text back).
 
-Skipped when Playwright, its Chromium, the server jar or a JDK 21 is missing."""
+Skipped when Playwright, its Chromium, the server jar or a JDK 25 is missing."""
 import json
 
 from test_workbench_browser import browser, open_design, page, wait  # noqa: F401 - fixtures and helpers

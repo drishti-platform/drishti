@@ -14,7 +14,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """What a benchmark's JFR recordings say (CLUSTER_GUIDE.md section 8.4, docs/admin/BENCHMARK.md section 4), standard library and the JDK's ``jfr``:
 
-    python3 tools/bench/jfr_summary.py stages <open-DATE.jfr> [--java /usr/lib/jvm/java-21-openjdk-amd64]
+    python3 tools/bench/jfr_summary.py stages <open-DATE.jfr> [--java /usr/lib/jvm/java-25-openjdk-amd64]
     python3 tools/bench/jfr_summary.py views <run.jfr> --to <folder>
 
 ``stages``: a VaR date's first open split by stage from its CPU samples (jdk.ExecutionSample): each sample goes to the first stage a frame
@@ -102,7 +102,7 @@ def main(argv=None) -> int:
     v.add_argument("file")
     v.add_argument("--to", required=True)
     for p in (s, v):
-        p.add_argument("--java", default="/usr/lib/jvm/java-21-openjdk-amd64")
+        p.add_argument("--java", default="/usr/lib/jvm/java-25-openjdk-amd64")
     a = ap.parse_args(argv)
     print(json.dumps(stages(a) if a.cmd == "stages" else views(a)))
     return 0

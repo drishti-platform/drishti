@@ -25,7 +25,7 @@ About 25 minutes after the one-time build and the demo lakes.
 
 ## Before you start
 
-You need a Linux, macOS or Windows machine with Java 21 or newer, Python 3.13 ([the minimum](../guides/OPERATIONS_GUIDE.md#21-prerequisites)) and git ([uv](https://docs.astral.sh/uv/) only when you build Drishti Lake's wheel from a git clone; the source zip and the wheel pack carry it). Nothing else: no database, no Docker. On Windows follow [OPERATIONS_GUIDE.md (Windows)](../guides/OPERATIONS_GUIDE.md#4-drishti-on-windows) for the same steps in PowerShell, and write every `python3 tools/drishti.py ...` below as `py -3.13 tools\drishti.py ...`.
+You need a Linux, macOS or Windows machine with Java 25, Python 3.13 ([the minimum](../guides/OPERATIONS_GUIDE.md#21-prerequisites)) and git ([uv](https://docs.astral.sh/uv/) only when you build Drishti Lake's wheel from a git clone; the source zip and the wheel pack carry it). Nothing else: no database, no Docker. On Windows follow [OPERATIONS_GUIDE.md (Windows)](../guides/OPERATIONS_GUIDE.md#4-drishti-on-windows) for the same steps in PowerShell, and write every `python3 tools/drishti.py ...` below as `py -3.13 tools\drishti.py ...`.
 
 These tutorials run on the **quick-start environment** of [data/testdata/README.md](../../data/testdata/README.md): the packs of the stock modules (`external_data`, `market_data`, `news_and_events`, `reference_data`) reading the **demo lakes**, built from the test data. The market data holds sixty business days; the public-data packs (world economy, central banks and the others) hold a snapshot, loaded as of its own date. The world data and its licences are in [WORLD_DATA_GUIDE.md](../guides/WORLD_DATA_GUIDE.md).
 
@@ -54,7 +54,7 @@ Install Drishti, build the demo lakes, start it, sign in, open an economy, searc
 
 ```bash
 # in the platform folder: the source zip, or `python3 clone_all.py --release <release>` (QUICKSTART_DEVELOPERS.md sections 1 and 2); a clone of drishti alone cannot build
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64     # your Java 21 or newer
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64     # your Java 25
 export PATH="$JAVA_HOME/bin:$PATH"
 python3 build_all.py --release <release> --skip-tests    # the products, then Drishti's jar AND modules (Windows: py -3.13 build_all.py ...)
 cd drishti                                               # or, in drishti/ alone later: python3 tools/drishti.py build all
@@ -88,7 +88,7 @@ security on and a development administrator; the second signs people in with the
 (`--demo`: the lakes with the samples off, security on, a development administrator, the same token secret for the two):
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 python3 tools/drishti.py start server --demo --background     # Windows: py -3.13 tools\drishti.py start server --demo --background
 python3 tools/drishti.py start console --demo --background    # Windows: py -3.13 tools\drishti.py start console --demo --background
 python3 tools/drishti.py status
@@ -242,7 +242,7 @@ With it, `doctor` checks the token too: run `python3 tools/drishti.py doctor --s
 
 | You see | Do this |
 |---|---|
-| The build says `Drishti needs Java 21 or newer` | `JAVA_HOME` is older than 21; point it at 21 or newer and run the build again |
+| The build says `Drishti needs Java 25` | `JAVA_HOME` is older than 25; point it at a Java 25 and run the build again |
 | `lake demo` says `No module named 'drishti_lake'` | the same Python lacks the libraries: run the two pip commands of Step 1 (or the line `setup` prints); Drishti installs nothing |
 | The sign-in page says the password is wrong | the development password is `drishti-dev-admin123` until you change it; five wrong tries lock the account for 15 minutes |
 | Every page says `DRS-5010 missing bearer token` | the console was started without `DRISHTI_TOKEN_SECRET` (or with another value than the server's): start it as in Step 2 |

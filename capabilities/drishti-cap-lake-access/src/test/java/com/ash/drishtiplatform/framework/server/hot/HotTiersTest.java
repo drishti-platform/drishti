@@ -44,10 +44,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The window roll and the resident modes (i12 H3): roll edges, pins, demotion by budget, the touch keeper, the lock refusal in words. */
+@Tag("kernel")
 class HotTiersTest {
 
     static final LocalDate D0 = LocalDate.of(2026, 12, 16);
@@ -200,13 +202,136 @@ class HotTiersTest {
     @Test
     void lockIsUsedOrRefusedInWordsNeverSilentlyWeakened() throws Exception {
         PageResidency.Lock probe = PageResidency.Lock.probe();
-        if (probe.refusal != null) {
+        boolean here = probe.refusal == null && LockLimit.tooLow(LockLimit.ofThisProcess(), 1024).isEmpty();      // this machine's own answer, through the service
+        if (!here) {
             assertThatThrownBy(() -> service("lock", 1024)).isInstanceOf(IllegalStateException.class).hasMessageContaining("cannot be used");
             assertThat(service("auto", 1024).residentMode()).isEqualTo("touch");
             assertThat(service("auto", 1024).health().reasons()).anyMatch(r -> r.contains("lock not used"));
         } else {
             assertThat(service("auto", 1024).residentMode()).isEqualTo("lock");
         }
+        if (probe.refusal == null) {                                        // and the lock itself, whatever this machine's limit is
+            assertThat(PageResidency.choose("auto", 1024, java.util.OptionalLong.of(LockLimit.NO_LIMIT)).mode()).isEqualTo("lock");
+            assertThat(PageResidency.choose("lock", 1024, java.util.OptionalLong.of(LockLimit.NO_LIMIT)).mode()).isEqualTo("lock");
+        }
+    }
+
+    /** A page lock that takes {@code room} mappings and refuses every further one, all refusals arriving together; it counts what it holds. */
+    private static final class SmallLock implements PageResidency {
+        final java.util.Set<HotMapping> held = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        final java.util.concurrent.CyclicBarrier together;
+        final java.util.concurrent.atomic.AtomicInteger refusals = new java.util.concurrent.atomic.AtomicInteger();
+        final int room;
+
+        SmallLock(int room, int racers) {
+            this.room = room;
+            this.together = new java.util.concurrent.CyclicBarrier(racers);
+        }
+
+        @Override
+        public String mode() {
+            return "lock";
+        }
+
+        @Override
+        public java.util.Optional<String> note() {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public long promote(HotMapping m) {
+            synchronized (held) {
+                if (held.size() < room) {
+                    held.add(m);
+                    return m.buffer().limit();
+                }
+            }
+            refusals.incrementAndGet();
+            try {
+                together.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new AssertionError("the racing refusals did not meet", e);
+            }
+            throw new IllegalStateException("mlock refused by the OS (rc -1)");
+        }
+
+        @Override
+        public void demote(HotMapping m) {
+            synchronized (held) {
+                held.remove(m);
+            }
+        }
+
+        @Override
+        public long retouch(HotMapping m) {
+            return 0;
+        }
+    }
+
+    private HotMemoryService fourDatesHeldBy(PageResidency lock, String mode) throws Exception {
+        HotMemoryService s = service(mode, 1024);
+        s.residency(lock);
+        for (LocalDate d : dates(4)) {
+            s.warm("tvar", d).get();
+        }
+        return s;
+    }
+
+    private static HotEntry entry(HotMemoryService s, LocalDate d) {
+        return s.targets().get("tvar").get(d, "");
+    }
+
+    @Test
+    void twoRefusedLocksAtOnceChangeAutoToTouchOnceReleaseEveryLockAndLeaveNoDateMapped() throws Exception {
+        SmallLock lock = new SmallLock(2, 2);
+        HotMemoryService s = fourDatesHeldBy(lock, "auto");
+        HotMemoryService.Target t = s.targets().get("tvar");
+        s.applyTier(t, entry(s, D0), Tier.RESIDENT);
+        s.applyTier(t, entry(s, D0.minusDays(1)), Tier.RESIDENT);
+        assertThat(lock.held).hasSize(2);
+        assertThat(s.residentMode()).isEqualTo("lock");
+        var a = java.util.concurrent.CompletableFuture.runAsync(() -> s.applyTier(t, entry(s, D0.minusDays(2)), Tier.RESIDENT), pool);
+        var b = java.util.concurrent.CompletableFuture.runAsync(() -> s.applyTier(t, entry(s, D0.minusDays(3)), Tier.RESIDENT), pool);
+        java.util.concurrent.CompletableFuture.allOf(a, b).get(20, java.util.concurrent.TimeUnit.SECONDS);
+        assertThat(lock.refusals).as("both promotions were refused by the lock").hasValue(2);
+        assertThat(s.residentMode()).isEqualTo("touch");
+        assertThat(lock.held).as("every lock taken is released").isEmpty();
+        assertThat(tiers(s)).containsExactly("16:RESIDENT", "15:RESIDENT", "14:RESIDENT", "13:RESIDENT");
+        String note = "lock not used: mlock refused by the OS (rc -1)";
+        assertThat(s.health().reasons().stream().filter(r -> r.startsWith("resident mode"))).containsExactly("resident mode touch (" + note + ")");
+        assertThat(s.problems()).as("a note, not a problem: touch answers the same").noneMatch(r -> r.startsWith("resident mode"));
+        assertThat(s.status(HotFilter.ALL).residentNote()).hasValue(note);
+        assertThat(new HotCacheReports(s).reports()).allSatisfy(r -> assertThat(r.stats()).containsEntry("residentMode", "touch").containsEntry("residentNote", note));
+        s.applyTier(t, entry(s, D0), Tier.MAPPED);
+        s.applyTier(t, entry(s, D0), Tier.RESIDENT);
+        assertThat(lock.refusals).as("the lock is never asked again").hasValue(2);
+    }
+
+    @Test
+    void aPinnedDatePromotedBeforeItIsSwappedInIsReleasedByTheChangeToo() throws Exception {
+        SmallLock lock = new SmallLock(1, 1);
+        HotMemoryService s = service("auto", 1024);
+        s.residency(lock);
+        s.pin("tvar", D0, Tier.RESIDENT);
+        s.warm("tvar", D0).get();
+        assertThat(lock.held).hasSize(1);
+        s.pin("tvar", D0.minusDays(1), Tier.RESIDENT);
+        s.warm("tvar", D0.minusDays(1)).get();
+        assertThat(lock.held).isEmpty();
+        assertThat(s.residentMode()).isEqualTo("touch");
+        assertThat(tiers(s)).containsExactly("16:RESIDENT", "15:RESIDENT");
+    }
+
+    @Test
+    void anExplicitLockThatIsRefusedStaysLockAndTheDateStaysMappedWithTheReason() throws Exception {
+        SmallLock lock = new SmallLock(0, 1);
+        HotMemoryService s = fourDatesHeldBy(lock, "touch");               // any setting but auto: the refusing lock is put in place of the one it chose
+        s.applyTier(s.targets().get("tvar"), entry(s, D0), Tier.RESIDENT);
+        assertThat(s.residentMode()).as("only auto falls back").isEqualTo("lock");
+        assertThat(entry(s, D0).tier()).isEqualTo(Tier.MAPPED);
+        assertThat(lock.held).isEmpty();
+        assertThat(s.health().level()).isEqualTo(com.ash.drishtiplatform.api.kernel.hot.HotHealth.Level.DEGRADED);
+        assertThat(s.problems()).contains("resident mode lock (mlock refused by the OS (rc -1))");
     }
 
     @Test

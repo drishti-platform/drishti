@@ -198,8 +198,9 @@ def load_stack() -> dict:
 def settings_for(stack: dict, node: dict | None = None) -> str:
     """The settings files a node (or, with no node, the console) starts with, comma-joined: --settings, the cluster file's profile, its
     settings-file: and the node's settings: (each a file beside the cluster file); "" when none."""
-    import settingsfile
-    named = settingsfile.with_profiles(SETTINGS or None, ROOT, [stack["profile"]] if stack.get("profile") else [])
+    import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+    from drishti_sdk import settings as drishti_settings
+    named = drishti_settings.with_profiles(SETTINGS or None, ROOT, [stack["profile"]] if stack.get("profile") else [])
     parts = [p for p in (named or "").split(",") if p]
     for rel in (stack.get("settings-file"), (node or {}).get("settings")):
         if rel:
@@ -513,8 +514,9 @@ def run_command(module: str, verb: str, args: list[str], env: dict | None = None
     if "--settings" in args:                       # this node's settings files: what the launcher hands to its JVM
         i = args.index("--settings")
         path, args = args[i + 1], args[:i] + args[i + 2:]
-        import settingsfile
-        javacmd.set_settings(path, settingsfile.read_all(path))
+        import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+        from drishti_sdk import settings as drishti_settings
+        javacmd.set_settings(path, drishti_settings.read_all(path))
     try:
         a = p.parse_args(args)
     except SystemExit as e:                        # a wrong option in the cluster file: this node is not started, the others are
@@ -732,8 +734,9 @@ def main(argv: list[str]) -> int:
     SETTINGS = opts.settings
     keys = None
     if opts.settings:                              # the nodes' settings file names the data folder the same way it does for them
-        import settingsfile
-        keys = {**javacmd.settings()[1], **settingsfile.read_all(opts.settings)}
+        import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+        from drishti_sdk import settings as drishti_settings
+        keys = {**javacmd.settings()[1], **drishti_settings.read_all(opts.settings)}
     try:
         at = Layout(opts.cluster, opts.data_dir, keys)
     except javacmd.ResolveError as e:

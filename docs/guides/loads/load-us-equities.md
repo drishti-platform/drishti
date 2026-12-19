@@ -17,7 +17,7 @@
 
 About 480 US companies: Wikidata and Nasdaq reference, SEC EDGAR filings and XBRL financial facts, index membership (DJIA, S&P 500, Nasdaq-100). One command pulls the source, writes the day's files under `<data>/datafeeds/us-equities/<date>/` and loads them into the lake **`capitalmarket`**, replacing only the business date it pulled. Feed `us-equities`, table(s) `us-company`, `index-membership`, `filing-feed`, `filing`, `financial-fact`. Licence: Public domain (U.S. Government work); Wikidata and GLEIF CC0.
 
-Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 21 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
+Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 25 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
 
 ## Every day
 

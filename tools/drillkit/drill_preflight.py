@@ -189,7 +189,7 @@ def unmask_indexer(unit: str = INDEXER_UNIT, ctl=_systemctl) -> None:
 # ---- cleaning -------------------------------------------------------------------------------------------------------------------
 
 def part_tmp_prefixes() -> tuple[str, ...]:
-    """``<lane>-`` of the job parts (dropin, anywhere, containers, java25): their scratch folders in data/tmp."""
+    """``<lane>-`` of the job parts (dropin, anywhere, containers): their scratch folders in data/tmp."""
     import drill_parts
     return tuple(sorted({f"{p.lane}-" for p in drill_parts.PARTS if p.kind == "job"} | {"dropin-", "anywhere-"}))
 

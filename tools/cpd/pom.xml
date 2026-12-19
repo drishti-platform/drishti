@@ -14,7 +14,7 @@
   <artifactId>drishti-cpd</artifactId>
   <version>${revision}</version>
   <packaging>pom</packaging>
-  <properties><pmd.version>7.29.0</pmd.version></properties>
+  <properties><pmd.version>7.30.0</pmd.version></properties>
   <dependencies>
     <dependency><groupId>net.sourceforge.pmd</groupId><artifactId>pmd-cli</artifactId><version>${pmd.version}</version></dependency>
     <dependency><groupId>net.sourceforge.pmd</groupId><artifactId>pmd-java</artifactId><version>${pmd.version}</version></dependency>

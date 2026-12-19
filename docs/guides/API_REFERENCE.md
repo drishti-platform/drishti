@@ -62,6 +62,7 @@ numbers and times will differ. Commands that need a sign-in send a token as `-H 
 - [39. Hosted engines and lifecycle](#39-hosted-engines-and-lifecycle)
 - [40. Role Homes](#40-role-homes)
 - [41. GenUI for outside agents: `/api/v1/genui`](#41-genui-for-outside-agents-apiv1genui)
+- [42. Routes for the console (stability `console`)](#42-routes-for-the-console-stability-console)
 - [Error code table](#error-code-table)
 
 ## 1. Conventions
@@ -69,6 +70,10 @@ numbers and times will differ. Commands that need a sign-in send a token as `-H 
 Conventions in the tables: `{kind}` is an entity kind such as `economy` or `country-group`; `{id}` is its id;
 "as-of" means the endpoint follows the business date (below); "admin" means the caller needs a role
 with `admin: true` (otherwise `403 DRS-5002`).
+
+**Stability (API 1.0).** Every route under `/api/v1` has one stability in the published surface, the file `spec/http/surface-1.0.txt`
+of drishti-api: `stable` (kept until 2.0; a minor release only adds), `preview` (may change in a minor release) or `console` (serves the
+console only, section 42). A build of the server fails when a `stable` route goes or a route is served with no line there.
 
 **An id a path cannot carry.** Every endpoint that names an entity as `{kind}/{id}` (views and their panel
 records and streams, raw documents, history, impact, notes, Studio's inferred Sutra) also takes `~` in place of the id
@@ -89,6 +94,10 @@ holiday rolls back to the previous business day, and a future date or one before
 below follows it; the rules are in [Which day: the business date](INTEGRATION_GUIDE.md#35-which-day-the-business-date).
 BI's tables and layers read the calendar date asked, with no roll-back (each date is its own partition: a holiday or a weekend is read as
 itself); a future date or one before the history window is still refused.
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/business-date` | the business date the request names: `{current, selected, live, previous, calendar, zone}` (and `knownAt`) |
 
 **The API's version.** The routes under `/api/v1` carry one version, `major.minor`, reported by `GET /api/v1/version` (open, so it can be asked before
 any sign-in) and as `api` in `GET /public/about`. A **minor** step only adds (a route, a field, a code); a client written for an earlier minor of the same
@@ -217,6 +226,12 @@ selections the click made stale. Send every `token` you hold in `selections` wit
 selection). A token resolves only for the person it was issued to, on the same screen, while it lives (`drishti.views.selection-ttl`,
 30 minutes, renewed on use); otherwise `403 DRS-5002`. A panel, event or row the screen does not have is `400 DRS-5001`. Tokens are
 held by the node that issued them. Controls travel as `ctl.<id>` query parameters, as for the view.
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/views/{kind}/{id}/events` | a click `{panel, event, row, selections}`: `{selection, panels, children, cleared}` |
+| `POST` | `/views/{kind}/{id}/panels/{panel}/form` | a form panel's `{trigger, values}`: the one form answer |
+| `GET` | `/views/{kind}/{id}/panels/{panel}/children?sel=` | a panel's groups for the selections held, lazily |
 
 ### 2.4 Explaining a view
 
@@ -939,6 +954,10 @@ Two endpoints for the Build workbench and the CLI, open to every signed-in user,
   A cell is `ok`, `empty` (the document lacks what the panel asks for), `error` (with the panel's message) or `noAccess` (a reference to
   a kind you may not open, or a panel whose `source` is one). References are read again with your rights and masks. An invalid
   Sutra is the usual `422` with its problems. Studio's test and auto-design's pruning use the same checker, so they agree.
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/builder/check` | the check matrix of a Sutra over samples (above) |
 
 The operations (`{"op": ..., ...}`, fields not listed are refused with the operation's index in the message):
 
@@ -2025,6 +2044,7 @@ any item (`404 DRS-9001` otherwise); what a visual shows is the dataset engine's
 |---|---|---|
 | `GET` | `/bi/reports/{id}` | the report for this caller: `{id, title, description, status, shipped, sample, valid, problems[{level, code, path, message}], report, dataset, mayEdit}`; `report` is the model (the YAML's structure with defaults filled in), `dataset` the model of the dataset it reads (tables with columns, measures, hierarchies, relationships; no row rules); when visuals name datasets of their own (`dataset:`), `datasets` maps each such name to that dataset's model, and `report.links` are the fields declared to mean the same across datasets ([README.md](rupaka/README.md)) |
 | `POST` | `/bi/reports/{id}/query` | one visual's data: body `{page, visual, state}`; the answer is the dataset query's JSON answer plus `highlight`, `visual`, `query` (what was asked) and `mq` (the model query it ran as), `limit` (the rows it asked for; a `state.limit` above the visual's own raises it to at most 5,000: "Show all"), `period` (a time series asked by `week`, `month`, `quarter` or `year` so its whole range fits; the axis column keeps its name) or `truncated: true` with `total` (the rows in all, at most 50,000, `totalMore` past it), and, over a dataset with a live table, `live` (below); `?explain=true` adds the SQL for BI authors; `?format=arrow` answers an Apache Arrow IPC stream (a Perspective visual's rows, masked for the caller) with `X-Bi-Rows`, `X-Bi-Masked` and `X-Bi-Live` headers; `Accept: application/vnd.apache.arrow.stream` (no `format`) answers **the JSON answer itself as Arrow**: its rows the record batch, everything else in the schema's metadata ([Answers as Arrow](INTEGRATION_GUIDE.md#37-answers-as-arrow-the-accept-header), below) |
+| `POST` | `/bi/reports/{id}/pages/{page}/view` | one page of the report as ONE ViewModel (the page host; stability `console`): body `{state, controls, visuals}` (`state` the report state every visual shares, `controls` the reader's control values by control id as the views painter's bind sends them, `visuals` each visual's own drill path, rows and limit by visual id); every visual asked by the same answer builder as `/query`; answers `{report, page, view, answers, errors, slicers, controlIds}`: `view` holds every panel of the page, their rows in one `datasets` map, the page's grid as `layout.areas` and the page's slicers as its `controls` row (a `multi-select`, a `number-range` or `date-range`, or a `dropdown` of relative-date windows; one control id per sync group); `answers` each visual's answer without its view; a visual that cannot be answered is a panel in words and a line of `errors`. `422 DRS-9035` (no such page, a malformed state or `controls`) |
 | `GET` | `/bi/reports/{id}/live` | **SSE**: the report's live tables as they change: `hello`, `tick`, `status` (below); `429 DRS-9051` when too many streams are open |
 | `POST` | `/bi/reports/query` | the same for a draft (needs `bi-author`): `{report \| yaml, page, visual, state}` |
 | `POST` | `/bi/reports/validate` | `{yaml, quality?}` (needs `bi-author`): `{valid, problems[], report}`; `quality: true` adds the accessibility, layout checks |
@@ -2724,6 +2744,10 @@ date), oldest first: `{ref, path, label, dated, points: [{date, value, dataDate,
 `date` means the source carried an older day; `dated: false` means no dated source holds the entity (one value).
 A path that is not an expression answers `400 DRS-5001`.
 
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/history/{kind}/{id}/series?path=&days=&to=` | one field over the last `days` business days, oldest first |
+
 ## 30. How fresh a view is
 
 Every view's `provenance` has `updatedAt` (when its source last received new data, or null when the source cannot
@@ -2883,6 +2907,10 @@ problem}`: the structured search the words make (it does not run it; send `query
 read, the words not understood, and `problem` when the words name no kind. The vocabulary is the kinds the caller
 may open and each kind's fields, learned from a sample of its documents (kept five minutes).
 
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/phrase?text=` | the words as a structured search (not run): `{query, kind, steps, ignored, problem}` |
+
 ## 38. Module APIs: `/api/v1/<module>`
 
 A module that carries a controller marked `@ModuleApi("<id>")` has its routes mounted by the kernel under `/api/v1/<id>/`, signed in and
@@ -3039,6 +3067,22 @@ The view opens **in place of the page you were on** (Back returns to it), under 
 | **Delete** | asks first, then removes every version |
 
 What each outcome of the question looks like: **published** opens the board; **fallback** opens a plain table of the data that fits the question (every column you may read, nothing computed) with the same banner and a line saying so; **declined** shows the server's sentence (the data is not there, or the request is not a view, or it is a total of a figure that cannot be added up); **ask** shows the model's question back, with a button that puts your question in the command line to finish; **refused** and **switched-off** show the words (a role, a rate, the daily cost cap, no model or prompt card). Another person cannot open your board: the link is the console's not-found page, the same as for a board that never was.
+
+## 42. Routes for the console (stability `console`)
+
+The console calls these server routes and no route this reference does not list. Their stability is `console`: they serve the console
+and its embedded renderer, are **not part of the API 1.0 promise** and may change with the console in any release. The first four answer
+only the console's service identity; the last two are the console's one call for a family of routes whose stable rows are in
+sections 13 and 14.
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/embed/sign-in-window` | the renderer's sign-in window (section 24): the server checks the single sign-on's ID token `{idToken, nonce, origin, refreshed}` and answers like the token exchange |
+| `GET` | `/embed/jwks` | the server's public key for embed tokens |
+| `GET` | `/embed/check` | asked every `embed.recheck_seconds` for a stream the console holds open: the token passed every check just now |
+| `GET` | `/embed/apps/origins` | the origins of every enabled host application: the console's CORS allow-list |
+| `POST` | `/alerts/{action}` | `action` is `acknowledge`, `resolve`, `snooze` or `assign` (section 14) |
+| `POST` | `/approvals/{kind}/{id}/{action}` | `action` is `approve`, `reject` or `withdraw` (section 13) |
 
 ## Error code table
 
@@ -3463,7 +3507,7 @@ surfaces (their modules). A module's `__all__`, when it has one, says what of it
 * **Python**: `tools/api_docs.py check-python` reads each surface without importing it and fails on a public function, class or method
   without a docstring or a type hint on each parameter and the return.
 
-The drill runs both: its Java 21 build uses the `api-docs` profile, and its tool tests run `tools/api_docs.py check`.
+The drill runs both: its Java 25 build uses the `api-docs` profile, and its tool tests run `tools/api_docs.py check`.
 
 ### Documenting what you add
 

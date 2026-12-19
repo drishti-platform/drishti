@@ -20,10 +20,11 @@ import re
 import sys
 import unittest
 
-TOOLS = pathlib.Path(__file__).resolve().parent
-ROOT = TOOLS.parent
+HERE = pathlib.Path(__file__).resolve().parent          # drishti-console/tests: it checks the console's helpers and style sheets
+ROOT = HERE.parents[1]
+TOOLS = ROOT / "tools"
 sys.path.insert(0, str(TOOLS / "docs"))
-sys.path.insert(0, str(ROOT / "drishti-console" / "tests"))
+sys.path.insert(0, str(HERE))
 
 
 def _stack_calls():
@@ -64,3 +65,10 @@ class ShotHarness(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

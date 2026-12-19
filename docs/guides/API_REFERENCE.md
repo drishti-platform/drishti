@@ -3441,7 +3441,6 @@ and the fix for the codes that need more than the meaning.
 | DRS-5218 | 503 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
 | DRS-5220 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
 | DRS-5221 | 404 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
-| DRS-5333 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
 
 `DRS-5003` (503, "backend unreachable") and `DRS-9404` (404, an unknown Drishti Elements module or script) are raised by the console, never by the server, so they are not in this table. `DRS-8006` is in the table for completeness: the console raises it, the server never does. Sutra load problems listed by `/sutras/problems` and in `problems` use their own finer `DRS-2xxx` codes
 (for example `DRS-2004` for a `.sutra.md` or plain `.yaml` file in a Sutra folder, `DRS-2009` for a missing or

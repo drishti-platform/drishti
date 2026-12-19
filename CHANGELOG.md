@@ -33,6 +33,8 @@
   `/api/v1/version` or an entity, view, search, BI query or export route that sections 1 to 12 list and a Java test already calls, else
   `preview` (today 17 stable, 692 preview, 6 console; `tools/test_api_surface.py`). A new server route therefore needs its line in
   drishti-api first.
+- **API 1.0: `DRS-5333` is gone (item ap).** drishti-api removes the retired `ErrorCode.SIMM_NOT_INSTALLED`; the error code table loses
+  its `DRS-5333` row. Drishti Risk removes `RSK-5333` and `FactorDictionary.Factor.simmBucket` in the same step.
 
 ## 2.9.11.i11.3 (2026-12-17; tag `v2.9.11.i_11.3`)
 

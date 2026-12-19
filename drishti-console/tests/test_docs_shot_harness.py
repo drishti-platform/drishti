@@ -20,10 +20,11 @@ import re
 import sys
 import unittest
 
-TOOLS = pathlib.Path(__file__).resolve().parent
-ROOT = TOOLS.parent
+HERE = pathlib.Path(__file__).resolve().parent          # drishti-console/tests: it checks the console's helpers and style sheets
+ROOT = HERE.parents[1]
+TOOLS = ROOT / "tools"
 sys.path.insert(0, str(TOOLS / "docs"))
-sys.path.insert(0, str(ROOT / "drishti-console" / "tests"))
+sys.path.insert(0, str(HERE))
 
 
 def _stack_calls():

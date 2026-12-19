@@ -316,7 +316,7 @@ You should see `DRS-4018 feature 'bi-ask' is not open to your roles`: the model 
 
 ## Step 7 · The providers, and real keys
 
-Drishti has **21 provider types**: the four basics and **seventeen vendor types**. Each is a file in the provider folder (`drishti.ai.dir`, `DRISHTI_AI_DIR`; default `<config>/ai`, read and reloaded live). The Drishti AI add-on ships one example per type, `config/ai/<type>.yaml.example`, switched off; they are not part of the server's own `config/` folder. To use one: copy it from the add-on into the provider folder as `<name>.yaml`, set `enabled: true`, and put the key in the **environment**, never in the file (a literal key in a file is refused at load, naming the setting).
+Drishti has **21 provider types**: the four basics and **seventeen vendor types**. Each is a file in the provider folder (`drishti.ai.dir`, `DRISHTI_AI_DIR`; default `<site>/ai`, which is `config/ai` in the developer layout; read and reloaded live). The Drishti AI add-on ships one example per type, `config/ai/<type>.yaml.example`, switched off; they are not part of the server's own `config/` folder. To use one: copy it from the add-on into the provider folder as `<name>.yaml`, set `enabled: true`, and put the key in the **environment**, never in the file (a literal key in a file is refused at load, naming the setting).
 
 | `type:` | What it is | Key or credential |
 |---|---|---|

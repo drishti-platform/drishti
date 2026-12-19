@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased (i12)
+
+- **Documentation harness and CLI findings (C16).** The shot scripts `bistudio.py` and `perspective_retest.py` start the report stack through `OwnReportStack(tmp)` (`ReportStack` takes pytest's `tmp_path_factory`); the panel guides' cards load the design tokens from the pinned Elements tree (`shotlib.elements_url()`), so the pictures are styled. `connector list --origin` accepts `admin`, the origin the server reports for a connector made in Admin. `bi expr validate` names `call()` (and a module's functions) as a function of Sutra expressions that BI's models, tables and rules do not run, instead of "unknown function". `lake check` after `lake demo` reads the connector files as the host's (fix in Drishti Lake; this repository gets it with the next Lake pin).
+
 ## 2.9.11.i11.3 (2026-12-17; tag `v2.9.11.i_11.3`)
 
 - **ISDA SIMM is removed from the platform (owner decision 2026-12-17).** The framework keeps no SIMM trace: the demo lake's `collateral.simm` and `collateral.simm-parameters` tables and the risk factor's `SIMM_RISK_CLASS`/`SIMM_BUCKET` promoted columns, the Iceberg example's `collateral.simm` table, the `simm` Sutra-next fixture, the banking pack generators' `simm`/`simm-parameters` kinds, `SIMM`/`SIMMP` words, data, about text and Calc snippet, the `DRISHTI_SIMM_ROUTE` test switch, the `simm` console segment and fake engine of the tests, and the domain-boundary word lists' SIMM entries are gone; tests that used SIMM as an example engine or function now use FRTB-SA. The customer decks (Design and Evidence, VaR Engine) no longer mention SIMM. The framework's error code DRS-5333 is retired (never raised; no Drishti API release in this patch).

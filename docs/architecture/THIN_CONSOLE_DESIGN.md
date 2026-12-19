@@ -25,7 +25,7 @@
 
 1. [Why the console is thin](#1-why-the-console-is-thin)
 2. [What the console decides and what it asks](#2-what-the-console-decides-and-what-it-asks)
-3. [What the console asks](#3-what-the-console-asks)
+3. [The target: what the console asks](#3-the-target-what-the-console-asks)
 4. [What stays in the console, and the Python tools](#4-what-stays-in-the-console-and-the-python-tools)
 5. [How it is kept honest](#5-how-it-is-kept-honest)
 8. [Shared screens: one Build home, one Approvals queue, one Explain, number honesty and the editors](#8-shared-screens-one-build-home-one-approvals-queue-one-explain-number-honesty-and-the-editors)

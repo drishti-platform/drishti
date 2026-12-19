@@ -1626,6 +1626,8 @@ The commands above are built from these scripts in `tools/lake/`; a person runs 
 | Script | What it is |
 |---|---|
 | `tools/lake/lakewheel.py` | finds the pinned Drishti Lake Python wheel (`lib/lake-wheel.pin`, the wheel in `lib/wheels`, or `LAKE_PYTHON` for development), checks its SHA-256 and puts it on the path; `python tools/lake/lakewheel.py` checks the install |
+| `tools/sdkwheel.py` | the same for the Drishti API's Python wheel (`drishti-client`, the SDK `drishti_sdk`; `lib/api-wheel.pin`, or `DRISHTI_API_HOME`'s `python` folder for development, only when the variable is set); `python tools/sdkwheel.py` checks the install |
+| `tools/wheelpin.py` | the one finder both use: the pin's version and SHA-256, never the newest file, no pip install |
 | `tools/lake/deltaread.py` | how the Python tools read a Delta table's rows: through Delta Kernel, the reader the server uses |
 | `tools/lake/hostdates.py` | Drishti's half of the business-date rule: the calendar day of a moment and the date of a load input (the rest of the rule is the Lake wheel's) |
 | `tools/lake/ownership.py` | the record of the tables `lake build` made (`_drishti-lake/tables-built.json`), so maintenance touches only those |
@@ -3656,6 +3658,7 @@ the same bytes on every Python version and machine.
 | `tools/version.py` | the product version from its one home, `.mvn/maven.config`: `python3 tools/version.py` prints it (`<version>`), `--tag` the release tag (`v<version>`, an i-step written `i_<n>`), `--check <tag>` fails when a tag is not the version's; every tool that names the version reads it here |
 | `tools/code_cap.py` | the one line cap of a code file (`CODE_LINE_CAP`, 2,500): the Python guards import it and the Java `SourceFileSizeTest` reads it; a documentation page has its own cap |
 | `tools/console_boundary.py` | the console-boundary guard (CB1, eight rules): counts how far the console and the framework reach into each other, against `tools/console_boundary.baseline`, which only shrinks; `--write` lowers the baseline |
+| `tools/api_surface.py` | the published HTTP surface of API 1.0: `--write` writes drishti-api's `spec/http/surface-1.0.txt` from the routes `HttpSurfaceGuardTest` found (`kernel/drishti-server/target/http-surface/routes.txt`), keeping every line and giving a new route its stability; `--check` fails when a stable route is gone or a route has no line |
 | `tools/hostlibs.py` | the host libraries the installed modules declare (`python.host-requires` of `module.yaml`): does the node's one Python have them |
 | `tools/servicecred.py` | the console's service credential, for the tools that read the server's module-naming public answers |
 | `tools/testlimits.py` | the hard time limit on every Python test (60 s; browser tests 120 s) |

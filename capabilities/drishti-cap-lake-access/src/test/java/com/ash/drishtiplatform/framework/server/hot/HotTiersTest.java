@@ -44,10 +44,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The window roll and the resident modes (i12 H3): roll edges, pins, demotion by budget, the touch keeper, the lock refusal in words. */
+@Tag("kernel")
 class HotTiersTest {
 
     static final LocalDate D0 = LocalDate.of(2026, 12, 16);

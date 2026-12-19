@@ -45,10 +45,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The four clean-up rules, the ENOSPC path and the start-up sweep (i12 H4). A fixed clock; file ages are set by hand. */
+@Tag("kernel")
 class HotCleanupTest {
 
     static final Instant NOW = Instant.parse("2026-12-17T10:00:00Z");

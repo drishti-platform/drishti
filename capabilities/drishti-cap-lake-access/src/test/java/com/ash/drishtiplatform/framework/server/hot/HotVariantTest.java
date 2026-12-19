@@ -47,10 +47,12 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The variant of an entry (a currency, a shard): key (target, date, variant); window, roll, pin and tier are per date; the delete takes a date's variants (rulings 2 and 5). */
+@Tag("kernel")
 class HotVariantTest {
 
     static final LocalDate D0 = LocalDate.of(2026, 12, 16);

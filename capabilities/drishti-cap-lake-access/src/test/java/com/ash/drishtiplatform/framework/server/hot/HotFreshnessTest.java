@@ -42,10 +42,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Freshness (i12 H6): the check compares day stamps, rebuilds only the changed date, swaps atomically, and says the truth when it cannot check. */
+@Tag("kernel")
 class HotFreshnessTest {
 
     static final LocalDate D0 = LocalDate.of(2026, 12, 16);

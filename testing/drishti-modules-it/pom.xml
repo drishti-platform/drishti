@@ -46,6 +46,8 @@
     <dependency><groupId>org.springframework.kafka</groupId><artifactId>spring-kafka-test</artifactId><scope>test</scope></dependency>
   </dependencies>
   <properties>
+    <!-- the servers of these tests map the hot memory's files as the shipped launchers let them; without it every Lake connector is DEGRADED -->
+    <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>
     <drishti.python></drishti.python>
     <drishti.repo>${project.basedir}/../..</drishti.repo>
     <drishti.modules.home>${project.build.directory}/modules-home</drishti.modules.home>

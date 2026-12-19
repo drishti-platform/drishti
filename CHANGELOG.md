@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **Hot memory crash drills (i12 H13).** `HotCrashDrillTest` starts a child JVM over a real hot folder, stops it at a chosen point (halfway through a build, halfway through writing a replacement, after the rename and before the swap, in the middle of the start-up sweep and of a window clean-up), kills it with `kill -9` by its exact PID and proves recovery: stale `.part` files go at the next start, the date is rebuilt or served COLD, every hot file left is whole, and the lake folder is byte-identical. Each drill repeats five times. `LakeHotFreshnessTest` proves per store (Delta, Iceberg, files) that a load on one date rebuilds only that date's hot file. **Fix:** a hot file that already existed under its final name but does not open (torn by a crash or a bad disk) was reused and failed every lease; it is now deleted and built again once, with an audit line.
+
 - **Python load tools follow the load-mode words (i12).** `replace-date` is the word in `.ready` files (`feedroute`) and `ingest_jsonl --mode` (the old words `replace` and `overwrite-dates` still read, refused from i14); `test_vectors` reads the loader summary's `commit.dates`. Three `tools/lake` tests that failed on the memory base pass again.
 
 - **Health, Disk: the hot folder has its row (i12 ruling A2).** `$.disk.folders` gains `hot`: the node's hot folder, the bytes of its files, and the cap that governs it (`drishti.hot.disk.max-gb`, in bytes; 0 when the setting is 0). It frees nothing itself (the hot clean-up alone frees). `var/hot` and `ccr/hot` stay as the modules' shares, same path, no cap of their own.

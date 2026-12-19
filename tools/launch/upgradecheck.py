@@ -60,11 +60,10 @@ def version_of(home: Path) -> str:
 
 
 def pins(home: Path) -> dict[str, str]:
-    """name -> spec of every requirement and lock pin, plus the Lake wheel's pin: what a release asks of its Python."""
+    """name -> spec of every requirement and lock pin, plus each wheel pin (Lake, the Drishti API): what a release asks of its Python."""
     out = {pylibs.norm(n): f"{n}{sp}" for n, sp, _ in pylibs.all_requirements(home)}
-    lake = pylibs.lake_pin(home).get("version")
-    if lake:
-        out["drishti-lake@pin"] = f"drishti-lake=={lake} (lib/lake-wheel.pin)"
+    for dist, (version, pin_file) in pylibs.wheel_pins(home).items():
+        out[f"{dist}@pin"] = f"{dist}=={version} ({pin_file})"
     return out
 
 

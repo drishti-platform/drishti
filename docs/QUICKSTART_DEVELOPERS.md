@@ -185,6 +185,18 @@ python tools/lake/lakewheel.py             # prints the pin and whether lib/whee
 The tools take only the pinned wheel by name and checksum, never the newest file of the folder; a wheel of another version or checksum is refused
 with the reason.
 
+**The Drishti API wheel.** The console and the tools read settings and the product version with the Drishti API's Python SDK
+(`drishti_sdk`, in the `drishti-client` wheel). `lib/api-wheel.pin` names it the same way (the drishti-api ref, the version, the
+SHA-256); build it from that ref, with no download:
+
+```bash
+git -C <platform folder>/drishti-api checkout <ref in lib/api-wheel.pin>
+uv build --wheel --offline <platform folder>/drishti-api/python --out-dir lib/wheels
+python tools/sdkwheel.py                   # prints the pin and whether lib/wheels holds exactly that wheel (exit 1 if not)
+```
+
+To work on the SDK itself, set `DRISHTI_API_HOME` to the drishti-api checkout: its `python` folder is then used as it is.
+
 **Drishti itself:**
 
 ```bash

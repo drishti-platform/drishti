@@ -43,6 +43,8 @@ from pathlib import Path
 from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import wheelpin  # noqa: E402  (the one reader of lib/*-wheel.pin)
 SOURCES = ("data/testdata", "tools/testdata", "tools/pvgen", "tools/lake", "tools/drishti.py", "tools/build_demo_lakes.py", "tools/demonames.py", "config/demo",
            "modules/*/packs", "modules/*/module.yaml", "config/lakes", "tools/loaders", "tools/packlake.py", "tools/ingest_jsonl.py",
            "tools/dataloadcli.py", "tools/storeload.py", "tools/resolved.py", "tools/entitypath.py", "tools/packgen", "lake/drishti-lake-host/src/main")
@@ -84,11 +86,15 @@ def loader_key(root: Path = ROOT) -> str:
     pom = root / "pom.xml"
     m = re.search(r"<drishti\.lake\.version>([^<]+)</drishti\.lake\.version>", pom.read_text(encoding="utf-8")) if pom.is_file() else None
     parts.append("lake.version=" + (m.group(1) if m else "-"))
-    pin = root / "lib" / "lake-wheel.pin"
-    parts.append("pin=" + (hashlib.sha256(pin.read_bytes()).hexdigest() if pin.is_file() else "-"))
-    version = re.search(r"^version=(\S+)", pin.read_text(encoding="utf-8"), re.M) if pin.is_file() else None
-    wheel = root / "lib" / "wheels" / f"drishti_lake-{version.group(1)}-py3-none-any.whl" if version else None
-    parts.append("wheel=" + (hashlib.sha256(wheel.read_bytes()).hexdigest() if wheel and wheel.is_file() else "-"))
+    found = wheelpin.pins(root / "lib")
+    for name in ["lake", *sorted(n for n in found if n != "lake")]:          # Lake's two lines as they always were, then every other pin's
+        pin = found.get(name, root / "lib" / f"{name}-wheel.pin")
+        tag = "" if name == "lake" else "." + name
+        parts.append(f"pin{tag}=" + (hashlib.sha256(pin.read_bytes()).hexdigest() if pin.is_file() else "-"))
+        version = wheelpin.read_pin(pin).get("version")
+        dist = wheelpin.DISTRIBUTIONS.get(name, name).replace("-", "_")
+        wheel = root / "lib" / "wheels" / f"{dist}-{version}-py3-none-any.whl" if version else None
+        parts.append(f"wheel{tag}=" + (hashlib.sha256(wheel.read_bytes()).hexdigest() if wheel and wheel.is_file() else "-"))
     for entry in sorted(filter(None, os.environ.get("LAKE_CLASSPATH", "").split(os.pathsep))):
         f = Path(entry)
         files = sorted(f.rglob("*")) if f.is_dir() else [f]

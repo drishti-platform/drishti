@@ -35,6 +35,12 @@
   drishti-api first.
 - **API 1.0: `DRS-5333` is gone (item ap).** drishti-api removes the retired `ErrorCode.SIMM_NOT_INSTALLED`; the error code table loses
   its `DRS-5333` row. Drishti Risk removes `RSK-5333` and `FactorDictionary.Factor.simmBucket` in the same step.
+- **The Drishti API's Python wheel is pinned like Lake's (Fable ruling 1, steps 2 and 3).** `lib/api-wheel.pin` names the drishti-api ref,
+  version 0.11.0 and the SHA-256 of the `drishti-client` wheel (drishti_client, drishti_flight and the SDK `drishti_sdk`; built
+  reproducibly with `uv build --wheel --offline`); `requirements.txt` names `drishti-client==0.11.0` from `../lib/wheels`. One wheel
+  finder, `tools/wheelpin.py`: `tools/lake/lakewheel.py` is now its caller (behaviour and messages unchanged) and `tools/sdkwheel.py` the
+  second (`DRISHTI_API_HOME`'s `python` folder for development, only when the variable is set). `tools/launch/pylibs.py`,
+  `upgradecheck.py` and `drillkit/lake_cache.py` read every `lib/*-wheel.pin` through it. Tests: `tools/test_sdkwheel.py`.
 - **Static gate after the live-data merge.** The two rate windows of `test_rupaka_live_browser.py` (4 s and 3 s, the redraw pace under test) carry their `# wait-ok:` reason; the G20 `tier1.other` ceiling is lowered to today's count (1639).
 - **`DRISHTI_CONTRACTS_OUT` is in the environment variable index.** The contract pages' output folder (read by `tools/contracts.py`) is declared in `tools/settings_schemas.yaml` and listed in `docs/admin/CONFIGURATION.md`, so `settings_catalogue.py --check` passes again.
 - **No broker: the blotter snapshot comes from the lake at once (L8b).** `KafkaSourcePlugin.documents` answered a snapshot read with a 10 s Kafka metadata timeout when the broker was absent. While the broker is waiting or lost (the existing `BrokerWaiting` state) it now answers `false`, so the router serves the lake's snapshot immediately, live stays marked paused in health, and the live deltas start when the supervisor reconnects. No timeout was lowered. `KafkaBrokerAbsentTest` asserts it (under 2 s, no rows from Kafka, DEGRADED not DOWN).

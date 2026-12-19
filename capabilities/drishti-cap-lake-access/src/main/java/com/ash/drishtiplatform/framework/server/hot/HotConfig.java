@@ -46,7 +46,7 @@ public record HotConfig(boolean enabled, Path dir, int residentDates, int window
 
     /** @param get the settings resolver (null for a key that is not set); {@code dataHome} anchors the default folder */
     public static HotConfig from(Function<String, String> get, Path dataHome) {
-        long ramMb = Runtime.getRuntime().maxMemory() / (1 << 20);   // the default is refined to 25% of machine RAM by the tier code (H3)
+        long ramMb = com.ash.drishtiplatform.framework.common.support.KernelMemory.heapBytes() / (1 << 20);   // the default is refined to 25% of machine RAM by the tier code (H3)
         return new HotConfig(
                 bool(get, "enabled", true),
                 Path.of(str(get, "dir", dataHome.resolve("hot").toString())),

@@ -79,7 +79,7 @@ class ArrowDayBuilderMapTest {
             }
 
             @Override
-            public ArrowDayBuilder.Day read(LocalDate date) {
+            public ArrowDayBuilder.Day read(LocalDate date, Map<String, String> stamps) {
                 return day;
             }
         }, CAP);

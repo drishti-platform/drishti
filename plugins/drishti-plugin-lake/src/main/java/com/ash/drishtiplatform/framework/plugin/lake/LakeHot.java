@@ -198,21 +198,35 @@ final class LakeHot {
         return spec.target();
     }
 
+    private TableSnapshot snapshot(String kind) throws IOException {
+        return p.lakeTables.readableLayout(kind, null).orElseThrow(() -> new IOException(kind + " has no readable layout"));
+    }
+
+    /** What a date of one snapshot is made of: its files, the columns, the deletes. */
+    private Map<String, String> stamps(String kind, TableSnapshot l, LocalDate date) {
+        java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
+        var key = p.lakeTables.key(kind, l, date);
+        com.ash.drishtiplatform.tools.codec.Hashes.update(md, key.dayStamp() + "|" + key.schema() + "|" + key.deletes());
+        return Map.of(kind, com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 24));
+    }
+
     private HotSpec spec(String kind) {
         String target = targetOf(p.sourceName == null ? "lake" : p.sourceName, kind);
         return new HotSpec(target, "lake", List.of(kind), new ArrowDayBuilder(kind, new ArrowDayBuilder.Host() {
             @Override
             public Map<String, String> dayStamps(LocalDate date) throws IOException {
-                TableSnapshot l = p.lakeTables.readableLayout(kind, null).orElseThrow(() -> new IOException(kind + " has no readable layout"));
-                java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
-                var key = p.lakeTables.key(kind, l, date);
-                com.ash.drishtiplatform.tools.codec.Hashes.update(md, key.dayStamp() + "|" + key.schema() + "|" + key.deletes());
-                return Map.of(kind, com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 24));
+                return stamps(kind, snapshot(kind), date);
             }
 
             @Override
-            public ArrowDayBuilder.Day read(LocalDate date) throws IOException {
-                TableSnapshot l = p.lakeTables.readableLayout(kind, null).orElseThrow(() -> new IOException(kind + " has no readable layout"));
+            public ArrowDayBuilder.Day read(LocalDate date, Map<String, String> stamps) throws IOException {
+                TableSnapshot l = snapshot(kind);                  // the one snapshot this file is made of: its columns and its vectors
+                if (!stamps(kind, l, date).equals(stamps)) {
+                    throw new IOException(kind + " " + date + " changed before it was read");
+                }
+                if (l.deletes()) {
+                    throw new IOException(kind + " holds deleted rows: it is read cold");
+                }
                 Map<String, String> cols = p.lakeTables.promotedColumns(kind, l);
                 var all = p.lakeBulk.columnSet(kind, l, date, cols);
                 Map<String, Integer> at = new HashMap<>();
@@ -220,9 +234,9 @@ final class LakeHot {
                     at.putIfAbsent(all.ids()[i], i);
                 }
                 Map<String, double[][]> vectors = new LinkedHashMap<>();
-                for (String v : p.lakeBulk.vectorColumns(kind)) {
+                for (String v : p.lakeBulk.vectorColumns(kind, l)) {
                     double[][] rows = new double[all.ids().length][];
-                    boolean done = p.lakeBulk.vectors(kind, v, List.of(), AsOf.of(date), (id, values, length, texts) -> {
+                    boolean done = p.lakeBulk.vectors(kind, l, v, List.of(), date, null, (id, values, length, texts) -> {
                         Integer to = at.get(id);
                         if (to != null && length >= 0) {
                             rows[to] = java.util.Arrays.copyOf(values, length);

@@ -41,6 +41,8 @@ final class HotEntry {
     volatile State state = State.MAPPED;
     volatile boolean pinned;
     volatile boolean deletePending;
+    /** False for a file whose inputs moved while it was built: its digest may not name exactly what it holds, so it goes with its entry. */
+    volatile boolean keepFile = true;
     volatile HotStamp stamp;
     volatile long lastUsedMillis;
     private int leases;

@@ -63,6 +63,23 @@ class HotPinAndLoadRaceTest {
     static final class Gated extends HotMemoryServiceTest.TextBuilder {
         final AtomicReference<Runnable> afterOpen = new AtomicReference<>();
         final AtomicReference<Runnable> onClose = new AtomicReference<>();
+        /** Runs between the two halves of a build: the file then says which inputs each half was read from. */
+        volatile Runnable inBuild;
+        java.util.function.Supplier<String> data = () -> "";
+
+        @Override
+        public void build(HotInputs in, Path out) throws IOException {
+            Runnable r = inBuild;
+            if (r == null) {
+                super.build(in, out);
+                return;
+            }
+            builds.incrementAndGet();
+            String first = data.get();
+            r.run();
+            String second = data.get();
+            Files.writeString(out, first.equals(second) ? "stamp-" + first : "mixed of " + first + " and " + second);
+        }
 
         @Override
         public HotView open(Path file, HotMapper mapper) throws IOException {
@@ -262,5 +279,41 @@ class HotPinAndLoadRaceTest {
         svc.warm("tvar", D).get(20, TimeUnit.SECONDS);                    // the interval's check rebuilds it; no roll follows
         assertThat(served(D)).isEqualTo("stamp-2");
         assertThat(entry().tier()).isEqualTo(Tier.RESIDENT);
+    }
+
+    @Test
+    void aLoadInTheMiddleOfABuildIsNeverServedMixedNorUnderTheOldDigest() throws Exception {
+        service(Map.of());
+        builder.data = stamp::get;
+        AtomicReference<Runnable> load = new AtomicReference<>(() -> stamp.set("2"));
+        builder.inBuild = () -> java.util.Optional.ofNullable(load.getAndSet(null)).ifPresent(Runnable::run);
+        HotStamp s = svc.warm("tvar", D).get(20, TimeUnit.SECONDS);
+        assertThat(served(D)).isEqualTo("stamp-2");
+        assertThat(s.inputsDigest()).isEqualTo("d2");
+        assertThat(builder.builds).hasValue(2);
+        assertThat(hotFiles()).as("the file of the first build is not kept for a later reuse").isEqualTo(1);
+    }
+
+    @Test
+    void loadsFasterThanABuildEndAfterThreeBuildsAndTheNextCheckPutsTheDateRight() throws Exception {
+        service(Map.of());
+        builder.data = stamp::get;
+        builder.inBuild = () -> stamp.set(stamp.get() + "1");
+        svc.warm("tvar", D).get(20, TimeUnit.SECONDS);
+        assertThat(builder.builds).hasValue(3);
+        assertThat(hotFiles()).isEqualTo(1);
+        CountDownLatch rebuilt = new CountDownLatch(1);
+        svc.onRefreshed(ev -> rebuilt.countDown());
+        builder.inBuild = null;
+        svc.check("tvar");
+        assertThat(rebuilt.await(20, TimeUnit.SECONDS)).isTrue();
+        assertThat(served(D)).isEqualTo("stamp-1111");
+        assertThat(hotFiles()).isEqualTo(1);
+    }
+
+    private long hotFiles() throws IOException {
+        try (var s = Files.walk(svc.paths().root())) {
+            return s.filter(f -> f.toString().endsWith(".hot")).count();
+        }
     }
 }

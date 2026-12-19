@@ -86,7 +86,8 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
     interface Host {
         Map<String, String> dayStamps(LocalDate date) throws IOException;
 
-        Day read(LocalDate date) throws IOException;
+        /** The rows of one snapshot of the table: the one whose {@code stamps} these are; throws when the table has changed since they were taken. */
+        Day read(LocalDate date, Map<String, String> stamps) throws IOException;
     }
 
     private final Host host;
@@ -126,7 +127,7 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping {
 
     @Override
     public void build(HotInputs in, Path out) throws IOException {
-        Day d = host.read(in.date());
+        Day d = host.read(in.date(), in.dayStamps());
         Map<String, Integer> widths = new LinkedHashMap<>();
         for (Map.Entry<String, double[][]> v : d.vectors().entrySet()) {
             int w = 0;

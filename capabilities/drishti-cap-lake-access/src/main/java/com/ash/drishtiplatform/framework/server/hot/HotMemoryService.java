@@ -343,49 +343,97 @@ public class HotMemoryService implements HotMemory {
         return mine;
     }
 
-    /** Builds (or reuses) the entry of one date and swaps it in. A digest that matches only moves {@code checkedAt}. */
+    /** A build whose inputs move while it runs is thrown away and made again, this many builds in all. */
+    private static final int BUILDS = 3;
+
+    /**
+     * Builds (or reuses) the entry of one date and swaps it in. A digest that matches only moves {@code checkedAt}. The inputs are asked again after a
+     * build: a file whose inputs moved meanwhile may hold part of the change under the older digest, so it is never served and never kept.
+     */
     private HotStamp refresh(Target t, LocalDate date, String variant) throws IOException {
         HotSpec spec = t.spec;
         HotBuilder b = spec.builder();
-        HotInputs in = inputs.inputs(spec, date, variant);
-        String digest = b.inputsDigest(in);
-        HotEntry current = t.get(date, variant);
-        Instant now = clock.instant();
-        if (current != null && current.digest.equals(digest) && (current.state == HotEntry.State.MAPPED || current.state == HotEntry.State.RESIDENT)) {
-            return refreshStamp(current, now);
-        }
-        Path dest = paths.folder(spec.module(), spec.target(), date, variant).resolve(safe(b.formatId()) + "-" + fullDigestName(digest) + ".hot");
-        synchronized (t) {
-            t.claims.add(dest);                              // from now a replaced entry's last reader keeps this file (see finish)
-        }
-        try {
-            return refreshTo(t, date, variant, b, in, digest, dest);
-        } finally {
+        for (int build = 1;; build++) {
+            HotInputs in = inputs.inputs(spec, date, variant);
+            String digest = b.inputsDigest(in);
+            HotEntry current = t.get(date, variant);
+            if (current != null && current.digest.equals(digest) && (current.state == HotEntry.State.MAPPED || current.state == HotEntry.State.RESIDENT)) {
+                return refreshStamp(current, clock.instant());
+            }
+            Path dest = paths.folder(spec.module(), spec.target(), date, variant).resolve(safe(b.formatId()) + "-" + fullDigestName(digest) + ".hot");
             synchronized (t) {
-                t.claims.remove(dest);
+                t.claims.add(dest);                          // from now a replaced entry's last reader keeps this file (see finish)
+            }
+            try {
+                HotStamp built = refreshTo(t, date, variant, b, in, digest, dest, build == BUILDS);
+                if (built != null) {
+                    return built;
+                }
+                audit.accept("hot " + spec.target() + " " + date + ": its data changed while it was built, built again");
+            } finally {
+                synchronized (t) {
+                    t.claims.remove(dest);
+                }
             }
         }
     }
 
-    private HotStamp refreshTo(Target t, LocalDate date, String variant, HotBuilder b, HotInputs in, String digest, Path dest) throws IOException {
+    /** True when the inputs are no longer those of {@code digest}; false too when they cannot be asked now (the freshness check asks again). */
+    private boolean moved(Target t, LocalDate date, String variant, String digest) {
+        try {
+            return !t.spec.builder().inputsDigest(inputs.inputs(t.spec, date, variant)).equals(digest);
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Deletes the file this build has claimed (torn, or of inputs that moved), unless an entry names it too. */
+    private void discard(Target t, Path dest) {
+        synchronized (t) {
+            t.claims.remove(dest);
+            deleteFile(t, dest);
+            t.claims.add(dest);
+        }
+    }
+
+    /** One build to {@code dest}; a full disk gets one clean-up and one retry, then the date is served cold. */
+    private void buildOrFree(Target t, LocalDate date, HotBuilder b, HotInputs in, Path dest) throws IOException {
+        try {
+            buildTo(b, in, dest);
+        } catch (IOException e) {
+            if (!noSpace(e)) {
+                throw e;
+            }
+            audit.accept("hot " + t.spec.target() + " " + date + ": disk full, one clean-up and one retry");
+            cleanup.sweep(false, true);                       // the .part is gone; every unpinned ON_DISK file goes
+            try {
+                buildTo(b, in, dest);
+            } catch (IOException again) {
+                throw new HotUnavailable("hot " + t.spec.target() + " " + date + " cannot be built (" + again.getMessage()
+                        + "): served COLD, read through the lake", again);
+            }
+        }
+    }
+
+    /** One build (or reuse) and the swap; null when the inputs moved during the build and it is to be made again ({@code last}: no more builds follow). */
+    private HotStamp refreshTo(Target t, LocalDate date, String variant, HotBuilder b, HotInputs in, String digest, Path dest, boolean last) throws IOException {
         HotSpec spec = t.spec;
         Instant now = clock.instant();
+        boolean moved = false;
         boolean reused = Files.exists(dest);                 // a file of this digest from an earlier run (or an earlier build): not trusted until it opens
         if (!reused) {
             try {
-                buildTo(b, in, dest);
-            } catch (IOException e) {
-                if (!noSpace(e)) {
-                    throw e;
+                buildOrFree(t, date, b, in, dest);
+            } catch (IOException | RuntimeException e) {
+                if (!last && moved(t, date, variant, digest)) {
+                    return null;                             // it read data that was being replaced
                 }
-                audit.accept("hot " + spec.target() + " " + date + ": disk full, one clean-up and one retry");
-                cleanup.sweep(false, true);                   // the .part is gone; every unpinned ON_DISK file goes
-                try {
-                    buildTo(b, in, dest);
-                } catch (IOException again) {
-                    throw new HotUnavailable("hot " + spec.target() + " " + date + " cannot be built (" + again.getMessage()
-                            + "): served COLD, read through the lake", again);
-                }
+                throw e;
+            }
+            moved = moved(t, date, variant, digest);
+            if (moved && !last) {
+                discard(t, dest);
+                return null;
             }
         }
         List<HotMapping> maps = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -415,11 +463,7 @@ public class HotMemoryService implements HotMemory {
             }
             // a reused file that does not open is torn (a crash or a bad disk left it under its final name): never served, deleted and built again once
             audit.accept("hot " + spec.target() + " " + date + ": " + dest.getFileName() + " does not open (" + e.getMessage() + "): deleted and built again");
-            synchronized (t) {
-                t.claims.remove(dest);                              // our own claim: whoever else names the file keeps it (the build then replaces the name)
-                deleteFile(t, dest);
-                t.claims.add(dest);
-            }
+            discard(t, dest);
             buildTo(b, in, dest);
             try {
                 view = b.open(dest, tracking);
@@ -431,6 +475,10 @@ public class HotMemoryService implements HotMemory {
         HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
         HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, variant, dest, digest, Files.size(dest), view, maps, stamp, in.dayStamps());
         fresh.lastUsedMillis = clock.millis();
+        if (moved) {                                                // loads came faster than it builds: the newest build is served and the next check builds again
+            fresh.keepFile = false;
+            audit.accept("hot " + spec.target() + " " + date + ": its data changed during each of " + BUILDS + " builds; the last one is served until the next check");
+        }
         HotEntry old;
         boolean resident;
         synchronized (t) {
@@ -837,7 +885,7 @@ public class HotMemoryService implements HotMemory {
         Freed f = Freed.KEPT;
         synchronized (t) {
             t.closing.remove(e);
-            if (e.deletePending) {
+            if (e.deletePending || !e.keepFile) {
                 f = deleteFile(t, e.file);
                 e.state = f.failure() == null ? HotEntry.State.DELETED : HotEntry.State.ON_DISK;
             } else if (t.names(e.file)) {

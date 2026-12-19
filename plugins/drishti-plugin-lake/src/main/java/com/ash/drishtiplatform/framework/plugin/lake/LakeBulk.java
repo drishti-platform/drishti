@@ -111,19 +111,21 @@ final class LakeBulk {
     }
 
     public Set<String> vectorColumns(String kind) {
-        List<String> v = p.vectorCols.get(kind);
-        if (v == null || "effective".equals(p.modes.get(kind))) {
+        if (p.vectorCols.get(kind) == null || "effective".equals(p.modes.get(kind))) {
             return Set.of();
         }
         try {
-            return p.lakeTables.layout(kind, null).map(l -> {
-                Set<String> have = new java.util.LinkedHashSet<>();
-                v.stream().filter(c -> l.columns().indexOf(c) >= 0).forEach(have::add);
-                return have;
-            }).orElse(Set.of());
+            return p.lakeTables.layout(kind, null).map(l -> vectorColumns(kind, l)).orElse(Set.of());
         } catch (RuntimeException e) {
             return Set.of();
         }
+    }
+
+    /** The vector columns the table has in one snapshot of it. */
+    Set<String> vectorColumns(String kind, TableSnapshot l) {
+        Set<String> have = new java.util.LinkedHashSet<>();
+        p.vectorCols.getOrDefault(kind, List.of()).stream().filter(c -> l.columns().indexOf(c) >= 0).forEach(have::add);
+        return have;
     }
 
     public boolean vectors(String kind, String column, List<String> texts, AsOf asOf, com.ash.drishtiplatform.api.VectorSink sink) {
@@ -143,7 +145,13 @@ final class LakeBulk {
         if (l.isEmpty()) {
             return true;
         }
-        Map<String, String> cols = p.lakeTables.promotedColumns(kind, l.get());
+        return vectors(kind, l.get(), column, texts, asOf.businessDate(), range, sink);
+    }
+
+    /** As above from one snapshot of the table: what is read with it (the columns of a hot file) is of the same version. */
+    boolean vectors(String kind, TableSnapshot l, String column, List<String> texts, LocalDate date, com.ash.drishtiplatform.api.KeyRange range,
+            com.ash.drishtiplatform.api.VectorSink sink) {
+        Map<String, String> cols = p.lakeTables.promotedColumns(kind, l);
         List<String> physical = new ArrayList<>();
         for (String t : texts) {
             String c = cols.get(t);
@@ -152,7 +160,7 @@ final class LakeBulk {
             }
             physical.add(c);
         }
-        List<LocalDate> dates = p.lakeTables.candidates(kind, l.get(), asOf.businessDate());
+        List<LocalDate> dates = p.lakeTables.candidates(kind, l, date);
         if (dates.isEmpty()) {
             return true;
         }
@@ -166,7 +174,7 @@ final class LakeBulk {
             request = request.parallel(p.options().threads(), p.options().bufferBytes());
         }
         try {
-            l.get().vectors(request, sink::row);
+            l.vectors(request, sink::row);
         } catch (IOException | RuntimeException e) {
             throw LakeReads.failure(kind, dates.get(0).toString(), e);
         }

@@ -45,8 +45,8 @@ depends-on:
   - us-equities-prices
   - us-equities-store
   plugins:
-  - delta
   - derived
+  - lake
   - yfinance
   settings:
   - DRISHTI_LAKE_ENABLED
@@ -399,7 +399,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `us-equities-store` | `delta` | `us-company`, `index-membership`, `filing-feed`, `filing`, `financial-fact` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `us-equities-store` | `lake` | `us-company`, `index-membership`, `filing-feed`, `filing`, `financial-fact` | `${DRISHTI_LAKE_ENABLED:true}` |
 | `us-equities-prices` | `yfinance` | `price-history` | `${DRISHTI_US_EQUITIES_PRICES_ENABLED:false}` |
 | `us-equities-groupings` | `derived` | `sic-sector` | `${DRISHTI_LAKE_ENABLED:true}` |
 

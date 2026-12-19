@@ -234,6 +234,29 @@ class LakeDemo(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE, "needs deltalake and PyYAML")
+class DatabaseLakeConnectors(unittest.TestCase):
+    def test_a_database_lake_gets_no_root_override(self):
+        """A postgres lake has no folder: the build writes no connector with a root: (it would win over the lake file and the server would look for a folder)."""
+        import demo
+        with tempfile.TemporaryDirectory() as d:
+            lakes = Path(d)
+            (lakes / "demo.yaml").write_text("lake: demo\nformat: postgres\ndatabase: {url: x, schema: s, user: u}\n", encoding="utf-8")
+            (lakes / "plain.yaml").write_text("lake: plain\nformat: delta\nroot: /x\n", encoding="utf-8")
+            old = os.environ.get("LAKE_LAKES_DIR")
+            os.environ["LAKE_LAKES_DIR"] = d
+            try:
+                dl = demo.DemoLake.__new__(demo.DemoLake)
+                dl.lake_name = "demo"
+                self.assertTrue(dl.database_lake())
+                dl.lake_name = "plain"
+                self.assertFalse(dl.database_lake())
+            finally:
+                if old is None:
+                    del os.environ["LAKE_LAKES_DIR"]
+                else:
+                    os.environ["LAKE_LAKES_DIR"] = old
+
+
 class KeepOtherDates(unittest.TestCase):
     """2.9.7: ``--keep-other-dates`` adds a dated table's dates to the lake: the dates already there stay (the data's three, 2026-09-28 to
     2026-09-30), the new ones are the data moved back (each date written replaced); without it the table is rebuilt."""

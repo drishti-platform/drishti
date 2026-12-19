@@ -75,8 +75,8 @@ depends-on:
   - nyfed-sofr-feed
   - us-treasury-feed
   plugins:
-  - delta
   - feed
+  - lake
   settings:
   - DRISHTI_FEED_ECB_ESTR
   - DRISHTI_FEED_ECB_FX
@@ -734,7 +734,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `market-store` | `delta` | `ir-curve`, `repo-curve`, `fx-spot`, `fx-forward-curve`, `fx-vol-surface`, `ir-vol-cube`, `cap-vol-surface`, `equity`, `equity-index`, `dividend-curve`, `equity-vol-surface`, `credit-curve`, `inflation-index`, `inflation-curve`, `commodity`, `commodity-curve`, `commodity-vol-surface`, `rate-fixing`, `bond`, `correlation-matrix` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `market-store` | `lake` | `ir-curve`, `repo-curve`, `fx-spot`, `fx-forward-curve`, `fx-vol-surface`, `ir-vol-cube`, `cap-vol-surface`, `equity`, `equity-index`, `dividend-curve`, `equity-vol-surface`, `credit-curve`, `inflation-index`, `inflation-curve`, `commodity`, `commodity-curve`, `commodity-vol-surface`, `rate-fixing`, `bond`, `correlation-matrix` | `${DRISHTI_LAKE_ENABLED:true}` |
 | `nyfed-sofr-feed` | `feed` | `rate-fixing` | `${DRISHTI_FEED_NYFED_SOFR:false}` |
 | `ecb-estr-feed` | `feed` | `rate-fixing` | `${DRISHTI_FEED_ECB_ESTR:false}` |
 | `ecb-fx-feed` | `feed` | `fx-spot` | `${DRISHTI_FEED_ECB_FX:false}` |

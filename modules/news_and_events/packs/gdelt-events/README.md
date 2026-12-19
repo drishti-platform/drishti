@@ -31,7 +31,7 @@ depends-on:
   connectors:
   - gdelt-store
   plugins:
-  - delta
+  - lake
   settings:
   - DRISHTI_LAKE_ENABLED
 sources:
@@ -132,7 +132,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `gdelt-store` | `delta` | `event-country` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `gdelt-store` | `lake` | `event-country` | `${DRISHTI_LAKE_ENABLED:true}` |
 
 Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`.
 

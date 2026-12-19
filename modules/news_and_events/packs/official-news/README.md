@@ -33,7 +33,7 @@ depends-on:
   connectors:
   - officialnews-store
   plugins:
-  - delta
+  - lake
   settings:
   - DRISHTI_LAKE_ENABLED
 sources:
@@ -205,7 +205,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `officialnews-store` | `delta` | `release-source`, `press-release` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `officialnews-store` | `lake` | `release-source`, `press-release` | `${DRISHTI_LAKE_ENABLED:true}` |
 
 Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`.
 

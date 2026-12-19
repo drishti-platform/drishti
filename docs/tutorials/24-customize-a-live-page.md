@@ -169,6 +169,7 @@ lets people edit records in a form: see the reference.
 
 - [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#331-the-sutra-designer-customize-describe-outline-and-grid): every mode of the designer in full; [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md) lists every option of every panel and control.
 - [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#201-fragments-events-children-refresh-and-forms) writes a screen by hand.
+- [REPORTS.md](../guides/rupaka/REPORTS.md): how a report page hosts Sutra panels (the Rūpaka guide and tutorial of the report page, Part 3, cover it step by step).
 
 ## If something goes wrong
 

@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **API reference lists `GET /bi/studio/libraries` and `POST /bi/themes/sample`.** Two Rūpaka routes were mapped by controllers but absent from `docs/guides/API_REFERENCE.md`; `test_docs_api_endpoints` names them no more.
 - **`test_explain_hrefs.py` hosts one neutral module.** After the live-data merge the pivot stand-in's workbook link names `/m/example/api/risk/...`; the guard now hosts that one `example` module for every payload (same check: every href answers 200 or 303), with no domain words added to the G20 counts.
 - Phone: every grid drawn without its toolbar has an Export to Excel row under More on this page (the grid's own export action). The Explain drawer hides an empty Workbook tab (kept when a chart snapshot exists). A guard test checks that every Explain and workbook link answers.
 - **`sum_once` and `avg_once`: a parent with two values is a data error.** On the pivot screen, in Rūpaka and in Sutras alike, a parent whose children carry two different values of the field no longer gives a wrong total (the SQL path summed every pair, the rows path took the first value it saw): the cell is empty and its note says `sum_once needs one value per parent: 2 parents carry 4 values`; a Sutra list aggregate raises an error with the same words. `count_once` is unchanged. (Analytics engine P2b.)

@@ -24,9 +24,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.function.DoubleSupplier;
 
 /**
@@ -34,7 +34,7 @@ import java.util.function.DoubleSupplier;
  * (1) {@code building/*.part} of no build in flight; (2) a file of a date that has a newer current entry, once unleased; (3) a file of a date
  * outside the window, older than {@code cleanup.grace}, not pinned; (4) the disk budget by least-recently-used ({@code disk.max-gb},
  * {@code disk.min-free-pct}): ON_DISK files first, then unpinned MAPPED dates outside RESIDENT, never a leased or pinned one. Every delete
- * goes through {@link HotPaths#delete}; a name that is none of these shapes is reported, not deleted. The walk never follows a link.
+ * of a hot file goes through {@link HotMemoryService#deleteFile}, under its target's monitor; a name that is none of these shapes is reported, not deleted. The walk never follows a link.
  */
 final class HotCleanup {
 
@@ -72,19 +72,6 @@ final class HotCleanup {
         long[] bytes = {0};
         List<String> refused = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
-        Set<Path> live = new HashSet<>();
-        svc.targets().values().forEach(t -> {
-            t.entries.values().forEach(e -> live.add(e.file.toAbsolutePath().normalize()));
-            t.closing.forEach(e -> live.add(e.file.toAbsolutePath().normalize()));   // a leased file is never deleted
-            synchronized (t) {
-                t.onDisk.forEach(e -> live.add(e.file.toAbsolutePath().normalize()));
-            }
-        });
-        Set<Path> entryFiles = new HashSet<>();
-        svc.targets().values().forEach(t -> {
-            t.entries.values().forEach(e -> entryFiles.add(e.file.toAbsolutePath().normalize()));
-            t.closing.forEach(e -> entryFiles.add(e.file.toAbsolutePath().normalize()));
-        });
         List<Path> files = new ArrayList<>();
         try {
             Files.walkFileTree(paths.root(), java.util.Set.of(), Integer.MAX_VALUE, new HotPaths.GoneIsFine() {
@@ -103,35 +90,23 @@ final class HotCleanup {
             int depth = rel.getNameCount();
             String name = f.getFileName().toString();
             Path abs = f.toAbsolutePath().normalize();
-            String rule = null;
             if (depth == 2 && rel.getName(0).toString().equals("building") && name.endsWith(".part")) {
-                rule = svc.activeParts().contains(abs) && !atStart ? null : "stale .part";
+                String rule = svc.activeParts().contains(abs) ? null : "stale .part";
+                if (rule != null) {
+                    deletePart(f, rule, n, bytes, refused);
+                }
             } else if ((depth == 4 || depth == 5) && name.endsWith(".hot")) {
                 String variant = depth == 5 ? rel.getName(3).toString() : "";
                 HotMemoryService.Target t = svc.targets().get(rel.getName(1).toString());
                 LocalDate date = parse(rel.getName(2).toString());
                 if (t == null || !t.spec.module().equals(rel.getName(0).toString()) || date == null || !HotPaths.validVariant(variant)) {
                     unknown.add(rel.toString());
-                } else if (!live.contains(abs)) {
-                    HotEntry cur = t.get(date, variant);
-                    if (atStart && LEGACY_NAME.matcher(name).matches()) {
-                        rule = "legacy name: a 16-character digest, never reused since files carry the whole digest";
-                    } else if (cur != null) {
-                        rule = "replaced: the date has a newer file";
-                    } else if (svc.outsideWindow(t, date) && ageMs(f, now) > graceMs) {
-                        rule = "outside the window, older than the grace";
-                    }
-                } else if (!entryFiles.contains(abs)) {
-                    HotEntry gone = svc.onDiskEntry(t, abs);
-                    if (gone != null && !gone.pinned && svc.outsideWindow(t, date) && ageMs(f, now) > graceMs) {
-                        rule = "outside the window, older than the grace";
-                    }
+                } else {
+                    boolean old = svc.outsideWindow(t, date) && ageMs(f, now) > graceMs;   // asked before the target's monitor: it may read the store's dates
+                    hotFile(t, new HotMemoryService.Key(date, variant), abs, atStart && LEGACY_NAME.matcher(name).matches(), old, n, bytes, refused);
                 }
             } else if (!rel.getName(0).toString().equals("state")) {   // state/ holds the warm-up's last-run date: ours, left alone
                 unknown.add(rel.toString());
-            }
-            if (rule != null) {
-                delete(f, rule, n, bytes, refused);
             }
         }
         budget(forceBudget, n, bytes, refused);
@@ -146,54 +121,72 @@ final class HotCleanup {
         return new Result(n[0], bytes[0], refused, unknown);
     }
 
+    /** Rules 2 and 3 for one {@code .hot} file: whether it goes is decided and done in one step under the target's monitor. */
+    private void hotFile(HotMemoryService.Target t, HotMemoryService.Key key, Path file, boolean legacy, boolean old, int[] n, long[] bytes, List<String> refused) {
+        synchronized (t) {
+            if (t.claims.contains(file) || t.inUse(file)) {
+                return;                                              // being built or reused, current, or still read
+            }
+            String rule = null;
+            if (legacy) {
+                rule = "legacy name: a 16-character digest, never reused since files carry the whole digest";
+            } else if (t.entries.containsKey(key)) {
+                rule = "replaced: the date has a newer file";
+            } else if (t.leftBehind.containsKey(file)) {
+                rule = "left behind by a delete that failed";
+            } else if (old && !t.pins.containsKey(key.date())) {
+                rule = "outside the window, older than the grace";
+            }
+            if (rule != null) {
+                t.onDisk.removeIf(e -> e.file.equals(file));
+                count(file, svc.deleteFile(t, file), rule, n, bytes, refused);
+            }
+        }
+    }
+
     /** Rule 4: under {@code disk.max-gb} and above {@code disk.min-free-pct}, least recently used first; never leased, never pinned. */
     private void budget(boolean force, int[] n, long[] bytes, List<String> refused) {
         HotConfig c = svc.config();
         long cap = c.diskMaxGb() <= 0 ? Long.MAX_VALUE : (long) (c.diskMaxGb() * (1L << 30));   // 0: no byte cap, the free-space floor only (ruling 5)
         List<Cand> cands = new ArrayList<>();
-        long total = 0;
+        Map<Path, Long> sizes = new HashMap<>();                     // by file: one that two entries name is on disk once
         for (HotMemoryService.Target t : svc.targets().values()) {
-            for (HotEntry e : t.entries.values()) {
-                total += e.bytes;
-                if (e.state == HotEntry.State.MAPPED && !e.pinned && e.leases() == 0 && svc.outsideWindow(t, e.date)) {   // an in-window file is never evicted by the cap
+            for (HotEntry e : t.all()) {
+                sizes.put(e.file, e.bytes);
+                if (t.pins.containsKey(e.date)) {
+                    continue;
+                }
+                if (e.state == HotEntry.State.ON_DISK) {
+                    cands.add(new Cand(t, e, 0, e.lastUsedMillis));
+                } else if (e.state == HotEntry.State.MAPPED && e.leases() == 0 && svc.outsideWindow(t, e.date)) {   // an in-window file is never evicted by the cap
                     cands.add(new Cand(t, e, 1, e.lastUsedMillis));
                 }
             }
-            synchronized (t) {
-                for (HotEntry e : t.onDisk) {
-                    total += e.bytes;
-                    if (!e.pinned) {
-                        cands.add(new Cand(t, e, 0, e.lastUsedMillis));
-                    }
-                }
-            }
         }
+        long total = sizes.values().stream().mapToLong(Long::longValue).sum();
         cands.sort(Comparator.comparingInt((Cand x) -> x.rank).thenComparingLong(x -> x.used));   // ON_DISK first, then MAPPED, each by LRU
         for (Cand x : cands) {
             boolean over = total > cap || freePct.getAsDouble() < c.diskMinFreePct() || force && x.rank == 0;   // forced (disk full): every unpinned ON_DISK file goes
             if (!over) {
                 break;
             }
+            HotMemoryService.Freed freed;
             if (x.rank == 1) {
-                if (!svc.targets().get(x.t.spec.target()).entries.remove(x.e.key(), x.e)) {
-                    continue;
+                if (!x.t.leave(x.e, true) || !x.e.retire()) {
+                    continue;                                        // replaced meanwhile, or a reader took it: its file goes with the last lease
                 }
-                x.e.deletePending = true;
-                x.t.closing.add(x.e);
-                if (!x.e.retire()) {
-                    continue;                                        // a reader took it meanwhile: its file goes with the last lease
-                }
-                x.t.closing.remove(x.e);
-                svc.unmap(x.e);
+                freed = svc.end(x.t, x.e);
             } else {
                 synchronized (x.t) {
-                    x.t.onDisk.remove(x.e);
+                    if (x.t.claims.contains(x.e.file) || x.t.pins.containsKey(x.e.date) || !x.t.onDisk.remove(x.e)) {
+                        continue;                                    // a build reuses it, it was pinned, or it is an entry's file again
+                    }
+                    freed = svc.deleteFile(x.t, x.e.file);
                 }
             }
-            long before = bytes[0];
-            delete(x.e.file, "disk budget (least recently used)", n, bytes, refused);
-            total -= x.e.bytes;
-            if (bytes[0] == before && x.e.bytes > 0 && !refused.isEmpty()) {
+            count(x.e.file, freed, "disk budget (least recently used)", n, bytes, refused);
+            total -= freed.deleted() ? x.e.bytes : 0;
+            if (freed.failure() != null) {
                 break;
             }
         }
@@ -202,14 +195,21 @@ final class HotCleanup {
     private record Cand(HotMemoryService.Target t, HotEntry e, int rank, long used) {
     }
 
-    private void delete(Path f, String rule, int[] n, long[] bytes, List<String> refused) {
+    private void deletePart(Path f, String rule, int[] n, long[] bytes, List<String> refused) {
         try {
-            long b = svc.paths().delete(f);
-            n[0]++;
-            bytes[0] += b;
-            svc.audit("hot clean-up deleted " + svc.paths().root().relativize(f.toAbsolutePath().normalize()) + " (" + b + " bytes): " + rule);
+            count(f, new HotMemoryService.Freed(true, svc.paths().delete(f), null), rule, n, bytes, refused);
         } catch (IOException e) {
             refused.add(e.getMessage());
+        }
+    }
+
+    private void count(Path f, HotMemoryService.Freed freed, String rule, int[] n, long[] bytes, List<String> refused) {
+        if (freed.deleted()) {
+            n[0]++;
+            bytes[0] += freed.bytes();
+            svc.audit("hot clean-up deleted " + svc.paths().root().relativize(f.toAbsolutePath().normalize()) + " (" + freed.bytes() + " bytes): " + rule);
+        } else if (freed.failure() != null) {
+            refused.add(String.valueOf(freed.failure().getMessage()));
         }
     }
 

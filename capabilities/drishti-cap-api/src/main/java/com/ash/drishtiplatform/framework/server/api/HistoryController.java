@@ -132,8 +132,10 @@ public class HistoryController {
         HistoryService.Query q = new HistoryService.Query(kind, id, days, range, from, to, wanted, diff, known,
                 "desc".equalsIgnoreCase(order), current.businessDate());
         // the signature keys the days read through a peer, which arrive masked there for this caller (SOAK2-01)
-        return history.read(q, HistoryService.Viewer.of(d -> entitlements.redact(principal, d), f -> entitlements.masked(principal, f),
+        HistoryAnswer answer = history.read(q, HistoryService.Viewer.of(d -> entitlements.redact(principal, d), f -> entitlements.masked(principal, f),
                 principal.securitySignature()));
+        com.ash.drishtiplatform.framework.server.security.ViewAudit.rows(answer.rows() == null ? 0 : answer.rows().size());
+        return answer;
     }
 
     private com.ash.drishtiplatform.framework.engine.command.Mnemonics mnemonics;
@@ -233,6 +235,7 @@ public class HistoryController {
         DocumentDiff.Result r = differ.diff(entitlements.redact(principal, before.data()), entitlements.redact(principal, after.data()));
         List<Change> changes = r.changes().stream().map(c -> new Change(c.path(), label(c.path()), c.kind().name().toLowerCase(java.util.Locale.ROOT),
                 c.before(), c.after(), c.delta())).toList();
+        com.ash.drishtiplatform.framework.server.security.ViewAudit.rows(2);          // the record on two dates
         return new Diff(new ViewModelRef(kind, id), side(earlier, before), side(later, after), changes, r.added(), r.removed(), r.changed(), r.truncated());
     }
 

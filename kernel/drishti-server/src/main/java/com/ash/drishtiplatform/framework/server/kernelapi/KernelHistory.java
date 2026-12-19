@@ -51,7 +51,7 @@ public class KernelHistory implements History {
                 () -> reads.series(ref.kind(), ref.id(), path, days, to == null ? null : to.toString(), p.asOf(), p.principal()));
         AccessRecorder a = access.getIfAvailable();
         if (a != null) {
-            a.record(p.principal(), "history", ref.kind(), ref.id(), path, p.dateBox());
+            a.record(p.principal(), "history", ref.kind(), ref.id(), path, p.dateBox(), s.points().stream().filter(x -> x.source() != null || x.dataDate() != null).count());
         }
         return new Series(ref, s.path(), s.label(), s.points().stream()
                 .map(x -> new Series.Point(x.date(), x.value(), x.dataDate(), x.source(), x.generation())).toList(), s.dated());

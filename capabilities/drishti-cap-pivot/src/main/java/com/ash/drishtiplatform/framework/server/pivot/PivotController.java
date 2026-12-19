@@ -192,8 +192,31 @@ public class PivotController implements PivotSessions {
             }
         }
         Object by = body.get("by");
-        return core.expand(v, view, String.valueOf(body.getOrDefault("axis", "rows")), path, by == null || String.valueOf(by).isBlank() ? null
+        Map<String, Object> a = core.expand(v, view, String.valueOf(body.getOrDefault("axis", "rows")), path, by == null || String.valueOf(by).isBlank() ? null
                 : String.valueOf(by));
+        viewed(p, view, "expand " + body.getOrDefault("axis", "rows") + " " + path + (by == null ? "" : " by " + by), a.get("cellCount"));
+        return a;
+    }
+
+    private com.ash.drishtiplatform.framework.server.security.ViewAudit viewAudit = com.ash.drishtiplatform.framework.server.security.ViewAudit.off();
+
+    /** The view audit (ARCHITECTURE.md section 18): a pivot read of a kind whose contract says {@code audit: every-view} that writes no pivot line of its own. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void viewAudit(com.ash.drishtiplatform.framework.server.security.ViewAudit v) {
+        if (v != null) {
+            this.viewAudit = v;
+        }
+    }
+
+    /** The view audit's line of a pivot read (nothing for a source that is not an audited kind); {@code rows} is the cells answered. */
+    private void viewed(Principal p, PivotView v, String what, Object cells) {
+        if (!viewAudit.audited(v.source())) {
+            return;
+        }
+        viewAudit.viewed(p, new com.ash.drishtiplatform.framework.server.security.ViewAudit.View("pivot", v.source(), null, what + "; rows=" + v.rows()
+                + "; columns=" + v.columns() + "; values=" + v.values().stream().map(PivotView.Value::measure).toList(),
+                cells instanceof Number n ? Long.valueOf(n.longValue()) : null, v.date() == null ? null : String.valueOf(v.date()),
+                com.ash.drishtiplatform.framework.server.security.ViewAudit.through(p)));
     }
 
     /** The view on its date and on {@code otherDate}, cell by cell. */
@@ -249,6 +272,7 @@ public class PivotController implements PivotSessions {
         if (m.group(3) != null && Integer.parseInt(m.group(3)) < version) {
             out.put("newerVersion", version);
         }
+        viewed(p, view, "cell " + ref, 1L);
         return out;
     }
 

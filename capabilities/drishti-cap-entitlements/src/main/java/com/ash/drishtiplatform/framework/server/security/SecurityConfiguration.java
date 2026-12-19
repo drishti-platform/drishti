@@ -170,4 +170,10 @@ public class SecurityConfiguration {
         });
         return e;
     }
+
+    /** The view audit of contracts that say {@code audit: every-view} (ARCHITECTURE.md section 18): one line per read of such a kind. */
+    @Bean(destroyMethod = "close")
+    public ViewAudit viewAudit(com.ash.drishtiplatform.framework.packs.PackRegistry packs, com.ash.drishtiplatform.framework.identity.AuditLog audit) {
+        return new ViewAudit(packs, audit);
+    }
 }

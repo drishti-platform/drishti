@@ -153,6 +153,7 @@ public class SearchController implements com.ash.drishtiplatform.framework.serve
         java.util.List<Object> failed = new java.util.ArrayList<>((java.util.List<?>) b.get("failed"));
         ((java.util.List<?>) a.get("failed")).stream().filter(f -> !failed.contains(f)).forEach(failed::add);
         out.put("failed", failed);
+        com.ash.drishtiplatform.framework.server.security.ViewAudit.rows(rows.size());
         return out;
     }
 

@@ -1046,7 +1046,7 @@ sees password hashes.
 | `GET` · `PUT` · `DELETE` | `/admin/users/{username}` | admin | read, update the profile, delete (`204`; `409 DRS-6006` for the last admin) |
 | `POST` | `/admin/users/{username}/enabled` | admin | body `{"enabled": false}` |
 | `POST` | `/admin/users/{username}/password` | admin | body `{"password": "..."}` |
-| `GET` | `/admin/audit?limit=200&subject=` | admin | audit events `{at, actor, action, subject, detail}`, newest first |
+| `GET` | `/admin/audit?limit=200&subject=` | admin | audit events `{at, actor, action, subject, detail}`, newest first; a read of a kind whose contract says `audit: every-view` is action `data.view`, subject the kind, detail `surface=…; id=…` or `query=…; rows=N; date=…; through=…` ([ADMIN_GUIDE.md section 8](ADMIN_GUIDE.md#8-who-looked-at-what-the-access-log)) |
 | `GET` | `/admin/roles` | admin | role names users may be given |
 | `GET` | `/admin/role-definitions` | admin | every role with what it allows: `{name, description, kinds[], raw, author, approve, admin, calc, layout, collaborate, compliance, bi[], permissions[], builtIn, updatedAt, updatedBy, users}` (`permissions`: the module permissions it holds, every one for an administrator) |
 | `GET` · `PUT` · `DELETE` | `/admin/role-definitions/{name}` | admin | read; create or replace a role you define (body: `description`, `kinds`, the powers above, and `bi`, a list of `bi`, `bi-author`, `bi-steward`, `bi-admin`: leave it out to keep the role's current ones; `422 DRS-9003` for an unknown power; `permissions`, a list of the module permissions (left out keeps the role's current ones, an unknown one is `400`); delete one you defined (`204`; built-in roles come from configuration and packs and are read-only). Audited. [ADMIN_GUIDE.md](ADMIN_GUIDE.md#3-roles) has the powers in words |
@@ -2873,7 +2873,7 @@ A schedule that does not parse, a query that does not parse, or a webhook outsid
 
 `GET /admin/access?user=&action=&kind=&id=&from=&to=&limit=` lists answered reads, newest first:
 `[{at, user, action, kind, entityId, detail, businessDate}]`. `action` is `view`, `raw`, `history`, `search`, `export` or
-`share`; `detail` is the search text or the history field; a `share` row (written at once, never dropped) says `sh_… to 8 (user:ravi, role:analyst)`, and a `view` opened through a share's link says `share:sh_…`; `from`/`to` take a date (`2026-09-30`) or an instant.
+`share`; `export` is a search as CSV or JSON Lines; `detail` is the search text or the history field; a `share` row (written at once, never dropped) says `sh_… to 8 (user:ravi, role:analyst)`, and a `view` opened through a share's link says `share:sh_…`; `from`/`to` take a date (`2026-09-30`) or an instant.
 `limit` is 1-5000 (default 200). `GET /admin/access/stats` gives `written`, `dropped`, `queued` and `keepDays`.
 
 ## 37. A phrase as a search

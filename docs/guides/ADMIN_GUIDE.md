@@ -516,7 +516,7 @@ The counters are in memory (they start again at a restart) and are also Promethe
 
 ## 8. Who looked at what: the access log
 
-Every read that was answered is recorded: a view, a raw document (F9), a history or compare read, a search and a CSV export, with the
+Every read that was answered is recorded: a view, a raw document (F9), a history or compare read, a search and a CSV or JSON Lines export, with the
 person, the time, the entity (or the search text) and the business date asked for (blank for live). Refused reads are not recorded (they
 returned nothing). Administrators see it in **Admin → Access**, filtered by person, action, kind, id and dates; a view's **Viewed by**
 (administrators only) opens the list for that entity. Worked example: "who looked at CAN last week" is Access with kind `economy`,
@@ -525,6 +525,31 @@ id `CAN`, from and until.
 It is in the identity database (`drishti_access`), kept `drishti.access-log.keep-days` (90) days. Recording is asynchronous and never slows a
 read; if the database cannot keep up, events are dropped and the page says how many. The console's own service identity is not recorded.
 Through the API: `GET /api/v1/admin/access?user=&action=&kind=&id=&from=&to=&limit=`.
+
+**Kinds whose every view is audited.** The access log can drop events under load and keeps 90 days. Some data needs more: a module's
+data contract that says `audit: every-view` (customers, accounts, alerts and cases of AML, fraud events and losses, payments, watch-list
+entries, investigations) makes every read of that kind a line in the **audit log** as well, which is sealed, never dropped and kept as long
+as your audit retention says. Nothing is configured: the line appears as soon as the module is on, and turning the access log off does not
+turn it off. Open **Admin → Audit log** and type the kind (`aml-alert`) or the person in the filter; each read is one line, action `data.view`:
+
+```text
+2026-12-19 14:02:11  priya  data.view  aml-alert  surface=record; id=AAL-000004; rows=1; date=current; through=session
+2026-12-19 14:02:40  priya  data.view  aml-alert  surface=search; query=AMLAL where SEVERITY = CRITICAL; rows=12; date=2026-12-18; through=session
+2026-12-19 14:05:03  etl-bot data.view aml-alert  surface=raw; id=AAL-000017; rows=1; date=current; through=token tok_01J…
+```
+
+| Part | Says |
+|---|---|
+| `surface` | where it was read: `record` (a record page, a click or panel on it), `live` (its live stream), `raw` (the raw document, F9), `history`, `search`, `export` (CSV or JSON Lines of a search), `grid` (a page of a table or a search's results), `pivot` (a node opened, a cell by reference), `explain`, `ask` (the page sent to the AI model) |
+| `id` or `query` | the record, or what a list asked for (the search or filter text); never a value of the data |
+| `rows` | how many records (cells for a pivot) the answer held |
+| `date` | the business date asked for; `current` for the latest |
+| `through` | `session` (the console), `token <id>` (a personal API token: scripts, notebooks and AI tools reach data this way), `embed <app>`, `share <id>`, `net from <node>` (a read another node forwarded), `module` (a module's own read for the person) |
+
+A pivot run, a BI query, a download, an Arrow Flight read and an export already write their own audit line for every kind
+(`pivot.query`, `bi-query`, `data.download`, `data.flight`, `export`); for an audited kind they are not written a second time. A record page
+with a live stream writes two lines, one for the page and one for the stream. A read that was refused writes none (it returned nothing).
+Through the API: `GET /api/v1/admin/audit?subject=aml-alert`.
 
 ## 9. The identity database
 
@@ -2651,7 +2676,7 @@ between them without the menu.
 | Collaboration | `/admin/collab` | Moderation of shares and threads, legal holds, export, the mail outbox and chat bridges ([ARCHITECTURE.md §31](../architecture/ARCHITECTURE.md#31-collaboration-write-back-and-approvals)) |
 | Embedding | `/admin/embedding` | Host applications that show Drishti views in their own pages ([ARCHITECTURE.md section 30](../architecture/ARCHITECTURE.md#30-the-client-renderer-and-drishti-elements)) |
 | BI | `/admin/bi` | Powers per role and who creates workspaces (needs `bi-admin`; [README.md](rupaka/README.md)) |
-| Audit log | `/admin/audit` | Sign-ins, failures, lockouts, user, role and pack changes, Sutra proposals and approvals, cache purges |
+| Audit log | `/admin/audit` | Sign-ins, failures, lockouts, user, role and pack changes, Sutra proposals and approvals, cache purges; every read of a kind whose contract says `audit: every-view` ([section 8](#8-who-looked-at-what-the-access-log)) |
 | Health | `/admin/health` | Every connector and pack: up or down, reads, timings. Refreshes every 5 seconds |
 | Caches | `/admin/caches` | Every cache with where it lives and its size against its limit; **Purge** one, **Purge a date**, or **Purge all**, on this server or the whole cluster (safe at any time) |
 | Capacity | `/admin/capacity` | Today against the plan: heap, RAM, disk and cores each with a state and a headroom bar, **what breaks first** in words with the fix, this server beside the plan, growth ×1 to ×3; **Edit the plan** for the single-node planner (inputs, every result with its Why?, the settings and the JVM command line with Copy); **Download the working (.xlsx)**, a live formula workbook ([OPERATIONS_GUIDE.md section 14.6](OPERATIONS_GUIDE.md#146-admin--capacity-today-against-the-plan)) |

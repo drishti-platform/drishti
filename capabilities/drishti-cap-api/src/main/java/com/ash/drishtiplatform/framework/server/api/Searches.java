@@ -65,9 +65,17 @@ public class Searches {
         com.ash.drishtiplatform.framework.server.net.SearchScatter sc = scatter == null ? null : scatter.getIfAvailable();
         if (sc == null) {
             out.remove(com.ash.drishtiplatform.framework.server.net.SearchScatter.MATCHED_IDS);
-            return out;
+            return answered(out);
         }
-        return sc.complete(out, (String) out.get("kind"), q, asOf, principal, query.descending(), query.limit(), entitlements.isAdmin(principal));
+        return answered(sc.complete(out, (String) out.get("kind"), q, asOf, principal, query.descending(), query.limit(), entitlements.isAdmin(principal)));
+    }
+
+    /** The rows a search answered, for the view audit's line of the request. */
+    private static Map<String, Object> answered(Map<String, Object> out) {
+        if (out.get("rows") instanceof java.util.List<?> rows) {
+            com.ash.drishtiplatform.framework.server.security.ViewAudit.rows(rows.size());
+        }
+        return out;
     }
 
     /**

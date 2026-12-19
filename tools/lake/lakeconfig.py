@@ -181,8 +181,8 @@ def data_dir() -> pathlib.Path:
     ``drishti.data.dir`` of the settings file, else DRISHTI_DATA_DIR, else this checkout's data/. Under the production profile the last is
     refused (pre-gate S14): staging and lake writes never land in a release."""
     import javacmd
-    import settingsfile
-    if not data_named() and settingsfile.profile_of(javacmd.settings()[1]) == "production":
+    import fwsettings
+    if not data_named() and fwsettings.profile_of(javacmd.settings()[1]) == "production":
         raise SystemExit("no data folder named under the production profile: the tools would write into the release's data/. Name it with "
                          "--data-dir, drishti.data.dir in the settings file, or DRISHTI_DATA_DIR (/srv/drishti/data)")
     return javacmd.launch_roots(data_dir=_OVERRIDE or None)["data"][0]
@@ -368,8 +368,8 @@ def lake_files_read_only() -> str | None:
     """R14: under the production profile the lake files are read only (a bank's tables are bound by their uri in files the site installs, and a
     command never rewrites them); the refusal's line, or None outside production."""
     import javacmd
-    import settingsfile
-    if settingsfile.profile_of(javacmd.settings()[1]) != "production":
+    import fwsettings
+    if fwsettings.profile_of(javacmd.settings()[1]) != "production":
         return None
     return ("the lake files are read only under the production profile: `lake entries --write` would rewrite them. Fix: run it on a development "
             "machine and install the files, or write the uri: of each table by hand (docs/admin/PRODUCTION_STANDARD.md, rule R14)")

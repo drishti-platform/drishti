@@ -17,7 +17,7 @@
 
 Press releases of central banks and regulators: the Fed, the SEC, the US Federal Register, the ECB, the Bank of Canada, the Bank of England, OSFI and the Canada Gazette, by RSS or API. One command pulls the source, writes the day's files under `<data>/datafeeds/official-news/<date>/` and loads them into the lake **`newslake`**, replacing only the business date it pulled. Feed `official-news`, table(s) `release-source`, `press-release`. Licence: per publisher (options.sources): public domain, reuse with attribution, or internal only (Bank of England, OSFI, Canada Gazette).
 
-Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 21 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
+Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 25 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
 
 ## Every day
 

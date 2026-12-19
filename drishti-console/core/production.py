@@ -26,7 +26,7 @@ import json
 import os
 from pathlib import Path
 
-from core import settings_ini
+from drishti_sdk import _launcher as launch_rules
 
 PRODUCTION = "production"
 #: addresses that reach this machine only
@@ -72,7 +72,7 @@ def is_production(settings) -> bool:
 
 def retired_names(environ) -> list[str]:
     """The retired environment names of the server's address that are set, one line each naming its replacement (rule R2)."""
-    return settings_ini.retired_env(environ)
+    return launch_rules.retired_env(environ)
 
 
 def _loopback(host: str) -> bool:
@@ -95,7 +95,7 @@ def refusals(settings) -> list[str]:
     if not is_production(settings):
         return out
     if not str(settings.get("backend.url") or "").strip() and not str(settings.get("backend.urls") or "").strip():
-        out.append(settings_ini.NO_DEFAULT_TARGET.format(who="the console") + " (DRISHTI_SERVER, backend.url)")        # rule R1
+        out.append(launch_rules.NO_DEFAULT_TARGET.format(who="the console") + " (DRISHTI_SERVER, backend.url)")        # rule R1
     if not bool(settings.get("auth.enabled", False)):
         out.append("auth.enabled is off: anyone who reaches the console is an administrator. Fix: set DRISHTI_AUTH_ENABLED=true (console auth.enabled)")
     if len(str(settings.get("auth.session_secret") or "")) < 32:

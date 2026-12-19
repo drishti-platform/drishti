@@ -14,7 +14,7 @@
 
 """``drishti.py setup`` (prepare this machine); the Maven every build runs (:func:`maven_command`; the builds: modulesbuild.py).
 
-``setup drishti``: checks Python and Java 21+ (says which java and why), shows the install folder (DRISHTI_HOME, read only), the data folder
+``setup drishti``: checks Python and Java 25 (says which java and why), shows the install folder (DRISHTI_HOME, read only), the data folder
 (DRISHTI_DATA_DIR, writable) and the modules folder with where each came from, makes the data folder's layout and the settings folder
 (~/drishti-envs; Windows %USERPROFILE%\\drishti-envs) with a copy of the example dev.ini (its paths filled in), writes the JVM arguments
 files and checks the server jar and the modules. A file setup writes in the settings folder that is already there and differs (a dev.ini
@@ -48,7 +48,10 @@ from pathlib import Path
 import procs
 from procs import LaunchError, say
 import javacmd  # noqa: E402 - tools/ is on the path through procs
-import settingsfile  # noqa: E402
+import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk import settings as drishti_settings
+from drishti_sdk import _launcher as launch_rules
+import fwsettings
 import pylibs
 
 #: the folders a data folder holds (docs/DEPLOYMENT_AND_QA_GUIDE.md, "Prepare your environment")
@@ -81,7 +84,7 @@ def dev_ini_text(home: Path, data: Path, modules: Path, java: Path | None = None
     text = (home / "config" / "settings.examples" / "dev.ini").read_text(encoding="utf-8")
     text = (text.replace(f"{PLACEHOLDER}/data", data.as_posix()).replace(f"{PLACEHOLDER}/modules", modules.as_posix())
             .replace(PLACEHOLDER, home.as_posix()))
-    if java is not None:   # the JDK 21+ setup found: the key written live (the example line stays commented otherwise)
+    if java is not None:   # the JDK 25 setup found: the key written live (the example line stays commented otherwise)
         text = re.sub(r"^# drishti\.java\.home=.*$", lambda m: f"drishti.java.home={java.as_posix()}", text, count=1, flags=re.M)
     return text
 
@@ -92,22 +95,22 @@ def ini_collision(ini: Path, home, explicit_data=None, flavour=None) -> list[str
     ``drishti.data.dir`` is not the ``--data-dir`` of this run; or it cannot be read. A file whose ``drishti.home`` is this checkout is
     this checkout's, whatever its other roots (a data folder elsewhere is the user's choice): empty, it is kept as it is."""
     try:
-        e = settingsfile.read_all(str(ini))
-    except (settingsfile.SettingsError, OSError) as x:
+        e = drishti_settings.read_all(str(ini))
+    except (drishti_settings.SettingsError, OSError) as x:
         return [f"it cannot be read ({x})"]
 
     def same(x, y) -> bool:
-        return settingsfile.inside(x, y, flavour) and settingsfile.inside(y, x, flavour)
+        return launch_rules.inside(x, y, flavour) and launch_rules.inside(y, x, flavour)
     out = []
     named = (e.get("drishti.home") or "").strip()
     if named and not same(named, home):
         out.append(f"drishti.home={named}")
     for key in ("drishti.data.dir", "drishti.modules.home", "drishti.lib.path"):
-        v = settingsfile.home_value((e.get(key) or "").strip(), home) if (e.get(key) or "").strip() else ""
+        v = drishti_settings.home_value((e.get(key) or "").strip(), home) if (e.get(key) or "").strip() else ""
         if key == "drishti.data.dir" and explicit_data is not None:
             if not same(v or f"{home}/data", explicit_data):
                 out.append(f"{key}={v or '<home>/data'}, not the --data-dir {explicit_data}")
-        elif v and not named and any(not settingsfile.inside(x, home, flavour) for x in settingsfile.folder_list(v, key, check=False)):   # a list: each folder
+        elif v and not named and any(not launch_rules.inside(x, home, flavour) for x in fwsettings.folder_list(v, key, check=False)):   # a list: each folder
             out.append(f"{key}={v}")
     return out
 
@@ -115,13 +118,13 @@ def ini_collision(ini: Path, home, explicit_data=None, flavour=None) -> list[str
 def ini_outside(ini: Path, home, flavour=None) -> list[str]:
     """The roots a kept dev.ini (one naming this checkout) puts outside it, ``key=value`` each: reported, never made by setup."""
     try:
-        e = settingsfile.read_all(str(ini))
-    except (settingsfile.SettingsError, OSError):
+        e = drishti_settings.read_all(str(ini))
+    except (drishti_settings.SettingsError, OSError):
         return []
     out = []
     for key in ("drishti.data.dir", "drishti.modules.home", "drishti.lib.path"):
-        v = settingsfile.home_value((e.get(key) or "").strip(), home) if (e.get(key) or "").strip() else ""
-        if v and any(not settingsfile.inside(x, home, flavour) for x in settingsfile.folder_list(v, key, check=False)):   # a list: each folder
+        v = drishti_settings.home_value((e.get(key) or "").strip(), home) if (e.get(key) or "").strip() else ""
+        if v and any(not launch_rules.inside(x, home, flavour) for x in fwsettings.folder_list(v, key, check=False)):   # a list: each folder
             out.append(f"{key}={v}")
     return out
 
@@ -188,7 +191,7 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
     # a DRISHTI_* folder variable naming another folder (an old setx): reported, never used (the settings file is the one place for roots)
     original = dict(env)
     here = javacmd.REPO.resolve()
-    foreign = dict(settingsfile.foreign_vars(env, here) + [(n, v) for n, v in settingsfile.REPLACED.items() if not settingsfile.inside(v, here)])
+    foreign = dict(launch_rules.foreign_vars(env, here) + [(n, v) for n, v in fwsettings.REPLACED.items() if not launch_rules.inside(v, here)])
     where = "in Environment Variables" if procs.windows() else "from your shell profile"
     for n, v in foreign.items():
         line("WARN", n, f"{v}: names a folder outside this checkout; ignored: your settings file wins; you may delete it {where}")
@@ -212,7 +215,7 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
     fresh = {"drishti.home": home.as_posix(), "drishti.data.dir": (explicit or home / "data").as_posix(),
              "drishti.modules.home": (home / "modules").as_posix()}
     use_fresh = do_drishti and not custom and bool(stale or not ini.is_file())
-    ini_keys = fresh if use_fresh else (settingsfile.read_all(str(ini)) if do_drishti else {})
+    ini_keys = fresh if use_fresh else (drishti_settings.read_all(str(ini)) if do_drishti else {})
     roots = javacmd.launch_roots(None, a.data_dir, env, {**ini_keys, **keys})
     data, modules = roots["data"][0], roots["modules"][0]
     line("ok", "home (DRISHTI_HOME)", f"{home}  ({roots['home'][1]}; the install, read only)")
@@ -223,8 +226,8 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
         """Moves ``files`` into this run's dated folder in the settings folder (one per run) and says so in one line; False (a [FAIL]
         line naming the file) when one cannot be moved (open in another program on Windows): nothing is then written over it."""
         try:
-            moved["to"] = settingsfile.move_to_dated(files, edir, moved["to"])
-        except settingsfile.MovedError as e:
+            moved["to"] = fwsettings.move_to_dated(files, edir, moved["to"])
+        except fwsettings.MovedError as e:
             line("FAIL", "old settings", str(e))
             problems.append(str(e))
             return False
@@ -238,7 +241,7 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
             line("ok", "java", f"{j['java']}  Java {j['version']}  (from {j['why']})")
         else:
             line("FAIL", "java", j["problem"] + (f"  ({j['java']}, from {j['why']})" if j["java"] else ""))
-            problems.append(f"install Java 21 (a JDK, e.g. Temurin) and set JAVA_HOME to its folder, or set drishti.java.home in {ini} "
+            problems.append(f"install Java 25 (a JDK, e.g. Temurin) and set JAVA_HOME to its folder, or set drishti.java.home in {ini} "
                             "(or DRISHTI_JAVA_HOME) to it, or pass --java-home")
         # the settings folder and dev.ini
         if custom:
@@ -265,11 +268,11 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
             line("made", "settings file", f"{ini}  (from config/settings.examples/dev.ini, its paths filled in for this checkout" +
                  (f"; drishti.java.home={jdk.as_posix()}" if jdk else "") + ")")
             if jdk is None:
-                line("todo", "drishti.java.home", f"no Java 21+ found ({j['problem'] or 'none'}): in {ini} uncomment drishti.java.home and set it to a JDK 21 folder")
-                todo.append(f"set drishti.java.home in {ini} to a JDK 21 folder")
+                line("todo", "drishti.java.home", f"no Java 25 found ({j['problem'] or 'none'}): in {ini} uncomment drishti.java.home and set it to a JDK 25 folder")
+                todo.append(f"set drishti.java.home in {ini} to a JDK 25 folder")
         # the data folder and its layout
         missing = [d for d in DATA_LAYOUT if not (data / d).is_dir()]
-        ours = explicit is not None or settingsfile.inside(data, home)     # setup makes nothing outside this checkout unless --data-dir
+        ours = explicit is not None or launch_rules.inside(data, home)     # setup makes nothing outside this checkout unless --data-dir
         if missing and not ours:
             line("todo", "data (DRISHTI_DATA_DIR)", f"{data}  ({roots['data'][1]}; outside this checkout): {', '.join(missing)} missing")
             todo.append(procs.command("setup", "--data-dir", str(data)) + "  (makes the layout of your data folder outside this checkout)")
@@ -309,8 +312,8 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
             todo.append(f"delete {note.split(':')[0]} (git clean -fdX modules/ removes every ignored file under modules/)")
         # every jar under the home: Drishti's own in <home>/lib, the site's in <home>/lib/ext (drishti.lib.path)
         line("ok" if jar else "todo", "server jar (<home>/lib)", str(jar) if jar else roots["jar"][1])
-        ext = Path(settingsfile.home_value((ini_keys.get("drishti.lib.path") or "").strip(), home) or env.get("DRISHTI_LIB_PATH") or roots["ext"][0])
-        if not ext.is_dir() and not check and settingsfile.inside(ext, home):
+        ext = Path(drishti_settings.home_value((ini_keys.get("drishti.lib.path") or "").strip(), home) or env.get("DRISHTI_LIB_PATH") or roots["ext"][0])
+        if not ext.is_dir() and not check and launch_rules.inside(ext, home):
             ext.mkdir(parents=True, exist_ok=True)
             line("made", "your jars (lib/ext)", f"{ext}  (JDBC drivers, connector plugins: drishti.lib.path; kept on an upgrade)")
         else:
@@ -346,7 +349,7 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
                         if not f.is_file():
                             f.write_text(text, encoding="utf-8", newline="\n")
                         # the folders the file names, only under this checkout or the data folder resolved above (never elsewhere)
-                        if settingsfile.inside(folder, home) or (explicit is not None and folder == data):
+                        if launch_rules.inside(folder, home) or (explicit is not None and folder == data):
                             for d in launchers.ARGS_FOLDERS:
                                 (folder / d).mkdir(parents=True, exist_ok=True)
                     line("made" if (missing or differ) else "ok", "JVM options",
@@ -384,8 +387,8 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
             line("todo" if check else "FAIL", "libraries", f"{target}: " + "; ".join(bad) + "  (Drishti installs nothing: the command is below)")
             (todo if check else problems).append(fix_libs(target, home, pack))
     if custom:                                         # a named file: only one naming another drishti.home is another copy's
-        other = (settingsfile.read_all(str(ini)).get("drishti.home") or "").strip() if ini.is_file() else ""
-        foreign_ini = bool(other) and not (settingsfile.inside(other, home) and settingsfile.inside(home, other))
+        other = (drishti_settings.read_all(str(ini)).get("drishti.home") or "").strip() if ini.is_file() else ""
+        foreign_ini = bool(other) and not (launch_rules.inside(other, home) and launch_rules.inside(home, other))
     else:
         foreign_ini = ini.is_file() and bool(ini_collision(ini, home))      # another copy's dev.ini (not moved): never written into
     if (do_libs or do_drishti) and foreign_ini:

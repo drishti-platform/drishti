@@ -74,8 +74,8 @@ class KernelFreshnessTest {
     @Test
     void aStaleSourceIsBehindForTheKernelApiAndTheMarksSayHowLong() throws Exception {
         Instant newest = Files.getLastModifiedTime(root.resolve("2026-10-08").resolve("trade.jsonl")).toInstant();
-        assertThat(kernel.freshness().staleSince("trade")).as("the oldest last update among the stale sources of the kind").hasValueSatisfying(s -> assertThat(s.toEpochMilli()).isEqualTo(newest.toEpochMilli()));
-        assertThat(kernel.freshness().staleSince("no-such-kind")).isEmpty();
+        assertThat(com.ash.drishtiplatform.api.kernel.preview.Freshness.of(kernel).staleSince("trade")).as("the oldest last update among the stale sources of the kind").hasValueSatisfying(s -> assertThat(s.toEpochMilli()).isEqualTo(newest.toEpochMilli()));
+        assertThat(com.ash.drishtiplatform.api.kernel.preview.Freshness.of(kernel).staleSince("no-such-kind")).isEmpty();
         var res = mvc.perform(post("/api/v1/pivot/chart").header("Authorization", "Bearer " + tokens.mint("drishti-dev-admin", List.of("admin"), 300))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("view", Map.of("source", "trade", "rows", List.of("desk"),
                         "values", List.of(Map.of("measure", "count()", "as", "n"))), "chart", Map.of("kind", "bar"))))).andReturn();

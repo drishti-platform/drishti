@@ -65,7 +65,7 @@ def read(table, version: int | None = None, date: str | None = None, columns: li
         cmd = stores.loader_command(pathlib.Path(os.environ.get("DRISHTI_TMP_DIR") or tempfile.gettempdir()), jar, java, main=MAIN)
     except SystemExit as e:
         raise ReadError("Delta tables are read by Delta Kernel, the server's reader: build the server's exec jar "
-                        "(python tools/drishti.py build jar puts it in <home>/lib; or LAKE_CLASSPATH), and Java 21") from e
+                        "(python tools/drishti.py build jar puts it in <home>/lib; or LAKE_CLASSPATH), and Java 25") from e
     args = [str(table)]
     if version is not None:
         args += ["--version", str(version)]

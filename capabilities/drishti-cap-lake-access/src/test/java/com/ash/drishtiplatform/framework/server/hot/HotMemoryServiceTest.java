@@ -51,10 +51,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The hot-memory core (i12 H2): single flight, leases, atomic swap, the guarded delete. A fake clock, no lake. */
+@Tag("kernel")
 class HotMemoryServiceTest {
 
     static final LocalDate D = LocalDate.of(2026, 12, 16);

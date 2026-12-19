@@ -17,7 +17,7 @@
 
 The GDELT 1.0 daily event files reduced to events and tone by country and CAMEO category (about 7 MB zipped a day, streamed and never kept). One command pulls the source, writes the day's files under `<data>/datafeeds/gdelt-events/<date>/` and loads them into the lake **`newslake`**, replacing only the business date it pulled. Feed `gdelt-events`, table(s) `event-country`. Licence: GDELT terms of use (free for any use, with a citation).
 
-Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 21 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
+Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 25 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
 
 ## Every day
 

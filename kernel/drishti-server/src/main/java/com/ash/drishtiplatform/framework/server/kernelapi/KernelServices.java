@@ -47,7 +47,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * person of the request in hand; every service takes that person explicitly.
  */
 @Component
-public class KernelServices implements Kernel {
+public class KernelServices implements Kernel, com.ash.drishtiplatform.api.kernel.preview.FreshnessSource {
 
     private final com.ash.drishtiplatform.framework.engine.time.BusinessDates calendar;
     private final Entitlements entitlements;
@@ -86,7 +86,7 @@ public class KernelServices implements Kernel {
     }
 
     @Override
-    public com.ash.drishtiplatform.api.kernel.services.Freshness freshness() {
+    public com.ash.drishtiplatform.api.kernel.preview.Freshness freshness() {
         return kind -> {
             com.ash.drishtiplatform.framework.engine.source.SourceRegistry r = sources.getIfAvailable();
             return r == null ? java.util.Optional.empty() : r.staleSince(kind);

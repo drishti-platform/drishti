@@ -132,16 +132,16 @@ def test_the_guard_catches_what_it_should():
 def test_java_cmd_puts_the_flag_first_and_makes_the_folder(tmp_path):
     from java_launch import FLAG, java_cmd, server_tmp
     import java_launch
-    java_launch._mod._VERSIONS.update({"java": 21, "/jdk/bin/java": 21})      # Java 21: no compact headers (2.9.7 adds them on 25)
+    v25 = [java_launch._mod.COMPACT, java_launch._mod.NATIVE_ACCESS]      # Java 25: compact headers (2.9.7) and native access, always
     cache = "-Djdk.nio.maxCachedBufferSize=262144"          # the JDK's per-thread temporary direct buffers cached up to 256 KB only
     cmd = java_cmd("/jdk/bin/java", ["-Xmx1g", "-jar", "s.jar", "--server.port=1"], tmp=tmp_path / "jvm")
-    assert cmd == ["/jdk/bin/java", f"{FLAG}{tmp_path / 'jvm'}", cache, "-Xmx1g", "-jar", "s.jar", "--server.port=1"]
+    assert cmd == ["/jdk/bin/java", f"{FLAG}{tmp_path / 'jvm'}", *v25, cache, "-Xmx1g", "-jar", "s.jar", "--server.port=1"]
     assert (tmp_path / "jvm").is_dir()
-    assert java_cmd("java", [f"{FLAG}/elsewhere", "-Xmx1g", "-jar", "s.jar"], tmp=tmp_path / "no") == ["java", cache, f"{FLAG}/elsewhere", "-Xmx1g", "-jar", "s.jar"]
-    assert java_cmd("java", ["-Djdk.nio.maxCachedBufferSize=0", "-Xmx1g", "-jar", "s.jar"], tmp=tmp_path / "jvm")[2:] == ["-Djdk.nio.maxCachedBufferSize=0", "-Xmx1g", "-jar", "s.jar"]
+    assert java_cmd("java", [f"{FLAG}/elsewhere", "-Xmx1g", "-jar", "s.jar"], tmp=tmp_path / "no") == ["java", *v25, cache, f"{FLAG}/elsewhere", "-Xmx1g", "-jar", "s.jar"]
+    assert java_cmd("java", ["-Djdk.nio.maxCachedBufferSize=0", "-Xmx1g", "-jar", "s.jar"], tmp=tmp_path / "jvm")[4:] == ["-Djdk.nio.maxCachedBufferSize=0", "-Xmx1g", "-jar", "s.jar"]
     # no heap named: an explicit modest one, never the JVM's quarter of the machine (owner 2026-12-01); DRISHTI_JVM_DEFAULT_HEAP moves it
-    assert java_cmd("java", ["-jar", "s.jar"], tmp=tmp_path / "jvm", env={})[2] == "-Xmx1536m"
-    assert java_cmd("java", ["-jar", "s.jar"], tmp=tmp_path / "jvm", env={"DRISHTI_JVM_DEFAULT_HEAP": "512m"})[2] == "-Xmx512m"
+    assert java_cmd("java", ["-jar", "s.jar"], tmp=tmp_path / "jvm", env={})[4] == "-Xmx1536m"
+    assert java_cmd("java", ["-jar", "s.jar"], tmp=tmp_path / "jvm", env={"DRISHTI_JVM_DEFAULT_HEAP": "512m"})[4] == "-Xmx512m"
     assert "-Xmx1536m" not in java_cmd("java", ["-XX:MaxRAMPercentage=25", "-jar", "s.jar"], tmp=tmp_path / "jvm", env={})
     assert not (tmp_path / "no").exists()
     # the default: the server's own temp base for that working folder and environment, as TempFiles.configuredBase computes it

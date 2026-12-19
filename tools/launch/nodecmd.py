@@ -39,7 +39,10 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import procs  # noqa: E402
 import javacmd  # noqa: E402
-import settingsfile  # noqa: E402
+import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk import settings as drishti_settings
+from drishti_sdk import _launcher as launch_rules
+import fwsettings
 
 
 def say(text: str) -> None:
@@ -58,10 +61,10 @@ def server(a, env=None) -> str:
     url = url or (env.get("DRISHTI_SERVER") or "").strip()
     if not url and (env.get("DRISHTI_PORT") or "").strip():
         url = local(procs.pick_port(None, "DRISHTI_PORT", None, 0, env, keys, "the server's port"))
-    url = url or settingsfile.server_url(keys, "localhost")
+    url = url or drishti_settings.server_url(keys, "localhost")
     if not url:
-        if settingsfile.profile_of(keys) == "production":      # R1: under production there is no default server
-            raise procs.LaunchError(settingsfile.NO_DEFAULT_TARGET.format(who="drishti.py node"), 2)
+        if fwsettings.profile_of(keys) == "production":      # R1: under production there is no default server
+            raise procs.LaunchError(launch_rules.NO_DEFAULT_TARGET.format(who="drishti.py node"), 2)
         url = local(procs.DEFAULT_SERVER_PORT)
     return url.rstrip("/")
 

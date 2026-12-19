@@ -69,7 +69,7 @@ one of them is wrong, whatever else it buys.
 | # | The test | How the design meets it | What proves it |
 |---|---|---|---|
 | A1 | An engine is developed and unit-tested **without the Drishti application** | it compiles against `engine-api` (JDK only) and, if it wants them, drishti-tools, Drishti Lake and Rachana; no Drishti artifact is on its class path, in any scope (0.2) | the "names no host" guard of every engine repository; its build resolves on a machine that holds no `com.ash.drishtiplatform.framework` artifact |
-| A2 | Its own test kit runs **with no server** | `engine-tck`: a JUnit harness and a command that need a JDK 21 and nothing else (section 6) | the kit's run in the engine's own build |
+| A2 | Its own test kit runs **with no server** | `engine-tck`: a JUnit harness and a command that need a JDK 25 and nothing else (section 6) | the kit's run in the engine's own build |
 | A3 | Deploying is **copying the engine JAR** into the server's lib folder | one self-contained JAR per product, into `<home>/lib/engines` (0.3, 0.4) | the drop-in test (0.11) |
 | A4 | The server **discovers it at start** | `ServiceLoader` over each JAR's own class loader (0.4, 0.5) | the start log; Admin → Engines |
 | A5 | It checks **API-version compatibility and refuses in words** | the descriptor says what the JAR was built against; one rule; one sentence naming both versions and what to do (0.6) | the kit's delivery group; the drop-in test's too-new JAR |
@@ -973,7 +973,7 @@ host stores them. (Risk's `ResultSink` port goes; section 9.)
 ## 6. The engine kit (TCK)
 
 `engine-tck`: a test jar and a command. `engine tck run --engine <jar> --cases <dir>` writes a results file and a certificate.
-It needs a JDK 21 and nothing else: no server, no network, no Drishti artifact (A2). It opens the JAR through the same
+It needs a JDK 25 and nothing else: no server, no network, no Drishti artifact (A2). It opens the JAR through the same
 `EngineJarLoader` a server uses, so what passes here loads there. The same artifact holds a **JUnit harness** for the author's
 own unit tests (`EngineHarness.of(MyEngine.class).inputs(rows…).ask(…)`: in-memory inputs, a budget, a work folder under the
 test's temporary folder), so an engine's first test needs no JAR and no case file. The same command runs inside Drishti
@@ -1070,23 +1070,23 @@ still generated, because people and tools read it.
 | Spring beans, controllers or classes generated per engine | G0 does it with none |
 | A second expression language for configuration | Rachana-EL exists and is hermetic |
 
-### 7.4 What Java 21 allows
+### 7.4 What Java 25 allows
 
-Drishti builds for Java 21 (the newer level may not reach production).
+Drishti builds for Java 25.
 
-| Mechanism | On 21 | Use |
+| Mechanism | On 25 | Use |
 |---|---|---|
 | `java.lang.reflect.Proxy`, method handles, `VarHandle`, `LambdaMetafactory`, records | yes | G2, now |
 | Hidden classes (`defineHiddenClass`), class data (`defineHiddenClassWithClassData`, `MethodHandles.classData`) | yes | G3: **template specialisation**. A small set of pre-compiled template classes (a filter loop, a projection loop) is loaded once per expression as a hidden class whose class data is that expression's method-handle tree. The handles are constants to the JIT, so the loop compiles as if written by hand, and no bytecode library is needed |
 | Vectorised kernels (plain Java loops over column arrays, one per operator and type) | yes | G3, first step: an expression becomes a plan of kernels over a batch. Often faster than per-row compiled code and needs no class definition at all |
-| Class-File API | no (final in 24) | G3 later form, if production moves; nothing waits for it |
+| Class-File API | yes (final in 24) | G3 later form; nothing waits for it |
 | A bytecode library (ASM) at run time | possible | not recommended: one more dependency in the server for what class data already does. The kit's static scan may use one (a tool, not the product) |
 | Run-time `javac` | needs a JDK image | rejected (7.3) |
-| Foreign Function and Memory API | preview on 21 | native maths stays on the bundled binding, as today |
+| Foreign Function and Memory API | final | native maths stays on the bundled binding; an FFM provider is planned |
 | Vector API | incubator | not used |
-| Security manager | deprecated | no in-process sandbox (3.8) |
+| Security manager | permanently disabled | no in-process sandbox (3.8) |
 | Virtual threads | yes | not for engine work: the host's engine executor is platform threads (the few-core start-up finding) |
-| Scoped values, structured concurrency | preview | context is passed explicitly |
+| Scoped values, structured concurrency | scoped values final; structured concurrency preview | context is passed explicitly |
 
 **G3 trigger.** Build it when a profile shows expression evaluation above a tenth of a session's open or of a subscribed
 re-ask at production size. Until then the interpreter is the only path, which is also the simplest thing to prove.
@@ -1275,7 +1275,7 @@ from it.
 | groupId, package | `com.ash.drishtiplatform.api.engine` | |
 | Artifacts | `engine-api` (JDK only; the interfaces, values, descriptor model, schemas) · `engine-host` (`EngineJarLoader`, discovery, the compatibility check, descriptor reader, binder, sessions, limits, triggers behind ports; depends on `lake-contracts`, a YAML reader, Rachana core for EL) · `engine-tck` (the kit and the JUnit harness) · `engine-gen` · `engine-inputs-files`, `-lake` · `engine-cli` (a day of files in, tables and workbooks out, for any engine; `risk-cli` becomes a thin name over it) · `engine-sample` (delivered as a JAR, like any engine) · `engine-bom`. Later, each on a need (EN-44): `engine-inputs-jdbc`, `engine-arrow` | |
 | Error codes | `ENG-` | engines declare their own prefix |
-| Java level | 21 | |
+| Java level | 25 | |
 | Versions | `0.1.0` when Risk's K4 needs it; `1.0.0` after three engines pass | |
 | Guards | names no host; public surface dump; `engine-api` has no dependency; no statics; cases additive-only; file cap; header | as the sibling repositories |
 | First-party engines that are not products (`query`, `python`, `capacity`, `indicators`) | a second repository **`drishti-engines`**: one Maven module and one JAR per engine, each with its descriptor and kit cases; created at M2 (EN-52) | inside `drishti-engine` (ties the API's release to every engine's); a repository per engine (five more release trains for small code); in Drishti's reactor (fails A7) |
@@ -1440,7 +1440,7 @@ EN-35), EN-18 (the certificate is evidence, EN-39) and EN-19 (in process means t
 |---|---|---|---|
 | EN-56 | The principle | **Engines are built zero copy, by design and architecture: bulk data exists once, in memory the host owns, and every engine reads it in place** (17.1). It holds for every engine and both bindings; it is a kit group, not a tuning step. Decoding a lake file, masking a column and a network hop each happen once per version, never per engine or per ask | zero copy as an optimisation applied where a benchmark shows a copy (EN-48 as first written) |
 | EN-57 | Ownership and lifetime | **The host owns bulk memory; an engine holds read-only views under a `Lease`** (the ask, or the session's snapshot version). No view outlives its lease; a session's book keeps row ordinals and view handles, never bytes. A view used after its lease answers "unloaded, ask again" (17.2) | the engine maps and owns its hot file (two owners of one lifetime; a copy per engine) |
-| EN-58 | The view types | **In `engine-api`, JDK-only, Java 21, no preview API: `Lease`, `RowSet`, `Columns`, `FloatVectors`, `DoubleVectors`, `TableWriter`**, over read-only `java.nio` buffers (heap arrays wrapped, `MappedByteBuffer` pieces sliced). They are the one handover: the array `Batch` and the `VectorSink` are replaced before 1.0. Amends EN-6 and EN-48 (17.3) | keep arrays and add views beside them (two ways for one job); FFM segments (a preview on Java 21) |
+| EN-58 | The view types | **In `engine-api`, JDK-only, Java 25, no preview API: `Lease`, `RowSet`, `Columns`, `FloatVectors`, `DoubleVectors`, `TableWriter`**, over read-only `java.nio` buffers (heap arrays wrapped, `MappedByteBuffer` pieces sliced). They are the one handover: the array `Batch` and the `VectorSink` are replaced before 1.0. Amends EN-6 and EN-48 (17.3) | keep arrays and add views beside them (two ways for one job); FFM segments |
 | EN-59 | Framing | **Arrow's buffer layout, the existing bytes kept**: position rows stay float32 little-endian, aggregates float64; the file gains an Arrow IPC header and footer written with the official Arrow Java library, in the host. EN-3 stands: no Arrow type in an API signature (17.4) | a private layout plus a converter; or widening to float64 (changes position-level bits, doubles the mapped bytes) |
 | EN-60 | Results | **Small results as values (`Tables`, under 1 MB); large ones written once into a host-provided `TableWriter` buffer in the same layout**, served to the Data Protocol, Flight and the lake writer as it is (17.5) | every result as engine-owned arrays, copied by the host for each consumer |
 | EN-61 | Other processes | **A Python or Java worker maps the same Arrow files and gets the `RowSet` as a small message; a remote engine uses Flight, whose stream is the file's buffers unchanged** (17.6) | serialise inputs per ask into the worker (today's scratch files, one copy per call) |
@@ -1510,7 +1510,7 @@ file into columns, applying a mask to a column, and a network hop to another mac
 
 ### 17.3 The view types
 
-In `engine-api`, package `com.ash.drishtiplatform.api.engine`: interfaces over read-only `java.nio` buffers, JDK-only, Java 21, no preview API
+In `engine-api`, package `com.ash.drishtiplatform.api.engine`: interfaces over read-only `java.nio` buffers, JDK-only, Java 25, no preview API
 (no FFM). A heap `double[]` chunk is wrapped (`DoubleBuffer.wrap(..).asReadOnlyBuffer()`), a mapped file is sliced
 (`MappedByteBuffer` pieces of at most 2 GB, little-endian, a row never across two pieces): the engine's code is the same over
 both tiers and cannot write to either.

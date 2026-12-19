@@ -39,6 +39,7 @@ import java.util.concurrent.Executors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,6 +48,7 @@ import org.junit.jupiter.api.io.TempDir;
  * reached through links planted inside the hot folder, and each must be refused. Written red first: with {@code HotPaths.contains} made to
  * answer true, this test fails because the lake files are gone.
  */
+@Tag("kernel")
 class HotNeverTheLakeTest {
 
     @TempDir

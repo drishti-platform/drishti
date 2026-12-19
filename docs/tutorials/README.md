@@ -89,7 +89,7 @@ Several servers as one, with health and a rolling upgrade; the kept builds of th
 
 ## What you need once
 
-Tutorials 1 to 5 need only [tutorial 1](01-first-15-minutes.md): Java 21 or newer, Python 3.13 ([the minimum](../guides/OPERATIONS_GUIDE.md#21-prerequisites)), git, the demo lakes built (`lake demo`), and
+Tutorials 1 to 5 need only [tutorial 1](01-first-15-minutes.md): Java 25, Python 3.13 ([the minimum](../guides/OPERATIONS_GUIDE.md#21-prerequisites)), git, the demo lakes built (`lake demo`), and
 the server and console started with sign-in on: the quick-start environment of [data/testdata/README.md](../../data/testdata/README.md). Later tutorials say what else they need. For the command line you need a
 personal API token ([tutorial 1, step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)) in `DRISHTI_TOKEN`.
 

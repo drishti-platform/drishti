@@ -271,7 +271,7 @@ def relative_date(c: Ctx):
     made = bi(c, "POST", "/workspaces/me/items", {"kind": "report", "title": "Relative dates", "body": RELATIVE})
     print("relative-date report:", made.get("id"), made.get("problems"))
     open_report(c, made["id"], height=620)
-    c.page.select_option("[data-relative]", "last-3-months")
+    c.page.select_option('[data-controls] [data-ctl="main_when"] drishti-select', "last-3-months")      # the slicer is a dropdown control of the controls row (A9b)
     c.page.wait_for_timeout(600)
     settled(c.page)
     c.page.wait_for_timeout(800)

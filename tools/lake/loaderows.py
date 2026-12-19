@@ -14,7 +14,7 @@
 
 """The one writer of loader rows (``{domain, kind, id, date, doc, columns}`` a line) into an Iceberg, PostgreSQL or Aerospike lake table: Drishti Lake's loader, started
 as ``DrishtiLakeCli load`` with ``source.format: loader-rows`` (one table a load, each business date replaced). ``lake build --format
-iceberg``, ``ingest_jsonl --store iceberg`` and ``stores.copy`` (a Delta table moved to Iceberg) all come here: there is no second
+iceberg`` (so ``lake demo --store all=iceberg``) and ``ingest_jsonl --store iceberg`` both come here: there is no second
 writer (the mode is the loader's own: append, replace-date or overwrite-partitions; a store that lacks one refuses it by its capabilities).
 
 The rows are written to one file a date (``<table>.<date>.jsonl``) in the build's working folder, then loaded. The loader takes a vector
@@ -62,7 +62,7 @@ def load(rows, root, domain: str, table: str, workdir: pathlib.Path, fmt: str = 
     base = javaload.command(jar, java)
     if not base:
         raise LoadError("the Iceberg, PostgreSQL and Aerospike writer is Drishti Lake's loader: it needs the server's exec jar (python tools/drishti.py build jar; "
-                        "--jar) or LAKE_CLASSPATH, and Java 21")
+                        "--jar) or LAKE_CLASSPATH, and Java 25")
     feed = workdir / "rows"
     feed.mkdir(parents=True, exist_ok=True)
     handles: dict[str, object] = {}

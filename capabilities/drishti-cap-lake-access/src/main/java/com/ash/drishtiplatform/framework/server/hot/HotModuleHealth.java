@@ -48,7 +48,7 @@ public final class HotModuleHealth {
             return null;
         }
         List<String> reasons = new ArrayList<>();
-        for (String r : h.reasons()) {
+        for (String r : hot.problems()) {                     // what is wrong, not the notes
             boolean foreign = others.stream().anyMatch(t -> !mine.contains(t) && (r.startsWith(t + ":") || r.startsWith(t + " ")));
             if (!foreign) {
                 reasons.add(r);

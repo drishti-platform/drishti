@@ -151,15 +151,6 @@ def test_the_page_map_finds_a_page_and_when_unsure_retakes_all():
     assert shots_affected.select(["docs/x.md"], pages)[0] == []
 
 
-def test_the_java25_list_names_real_modules_and_tests():
-    for raw in (ROOT / "tools/drill-java25.txt").read_text(encoding="utf-8").splitlines():
-        line = raw.split("#", 1)[0].strip()
-        if line.startswith("@"):
-            assert any(ROOT.glob(f"**/src/test/java/**/{line[1:]}.java")), line
-        elif line:
-            assert (ROOT / line / "src/test/java").is_dir(), line
-
-
 def test_the_key_changes_with_the_loader(tmp_path, monkeypatch):
     """F10: a Lake re-pin, a changed pin or wheel, and a development loader classpath each make a new cache hash."""
     import zipfile

@@ -207,3 +207,10 @@ def test_a_store_whose_lake_files_name_none_of_its_tables_fails(monkeypatch, tmp
     storelakes.prepare(tmp_path / "cache" / "lakes", "delta")                       # the lake files say Delta: nothing ran on Iceberg
     assert store_stack.run(_args(tmp_path)) == 1
     assert "name no iceberg table" in capsys.readouterr().out
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

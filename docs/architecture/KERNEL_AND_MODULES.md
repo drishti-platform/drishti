@@ -63,8 +63,8 @@ them or off the glue between them. The names below are used throughout; *the ker
 
 | Block | What it is | What it owns | Hosts of modules | Sections |
 |---|---|---|---|---|
-| **Drishti Kernel** (Data & BI Kernel) | the server: a Spring Boot application on Java 21, domain-free | connectors and their bindings, lakes, data load and `.ready`, the Sutra grammar (Rachana), the pivot, BI and aggregation engines, Explain, the registry and access, the cluster (Drishti\*net, placement), audit, and **kernel-managed Python workers** | hosts modules' **server parts** (Java, Python compute, packs, feeds, REST) | 2, 4, 5, 7, 12, 13 |
-| **Drishti Console** (Data & BI Console) | the experience tier: a **separate** Spring Boot web application on Java 21 | the shell (header, lenses, themes, keys, Home, Help, search), **Drishti Elements** and the Sutra renderer, the BI and pivot screens, Admin; one console sits in front of **one or many kernels** | hosts modules' **console parts** (declared pages, templates, static files, a module's own Elements library) | 9, 10, 11 |
+| **Drishti Kernel** (Data & BI Kernel) | the server: a Spring Boot application on Java 25, domain-free | connectors and their bindings, lakes, data load and `.ready`, the Sutra grammar (Rachana), the pivot, BI and aggregation engines, Explain, the registry and access, the cluster (Drishti\*net, placement), audit, and **kernel-managed Python workers** | hosts modules' **server parts** (Java, Python compute, packs, feeds, REST) | 2, 4, 5, 7, 12, 13 |
+| **Drishti Console** (Data & BI Console) | the experience tier: a **separate** Spring Boot web application on Java 25 | the shell (header, lenses, themes, keys, Home, Help, search), **Drishti Elements** and the Sutra renderer, the BI and pivot screens, Admin; one console sits in front of **one or many kernels** | hosts modules' **console parts** (declared pages, templates, static files, a module's own Elements library) | 9, 10, 11 |
 | **Drishti modules** (`.dmod`) | signed packages built apart from both | packs, Java and Python compute, custom experiences (Sutras first, composed pages, a module's own Elements library), functions, lenses, Home cards, Help, feeds; a module **declares its data needs and never brings connectors** | (is hosted) | 3, 5, 8, 9 |
 
 **The glue:**
@@ -1501,7 +1501,7 @@ command at every step.
 |---|---|
 | `drishti-kernel-api-<v>.jar` | the SPIs and service interfaces of section 2.3, Javadoc; Maven `com.ash.drishtiplatform.framework.sdk:drishti-kernel-api`, always scope **`provided`** (the kernel supplies it at run time; never inside a `.dmod`) |
 | `drishti-kernel-testkit-<v>.jar` | the harness (8.5), `ModuleConformanceSuite` (8.6) and `AbsenceSuite` (12.11); scope `test` |
-| `drishti-module-parent` (pom) | the parent every module project inherits: Java 21, the versions of the kernel's libraries (section 4.4), the plugin's defaults, the licence-header check |
+| `drishti-module-parent` (pom) | the parent every module project inherits: Java 25, the versions of the kernel's libraries (section 4.4), the plugin's defaults, the licence-header check |
 | `drishti-module-parent` executions | `exec-maven-plugin` runs `drishti.py module verify --manifest-only` (validate), `module pack` (package) and `module verify --conformance` (verify); signing and publishing are not built |
 | `drishti-module-archetype` | the Maven archetype that creates a module project (8.3) |
 | `@drishti/elements-*` `.d.ts` | the Elements core typings (from ELEMENTS.md's distribution channels), the plugin.yaml format 2 schema, the kernel templates' macro reference |

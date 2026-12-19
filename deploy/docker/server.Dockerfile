@@ -1,7 +1,7 @@
 # Drishti server image. Build from the repository root after python tools/drishti.py build all (the jar and the module packages):
 #   docker build -f deploy/docker/server.Dockerfile -t drishti-server:$(python3 tools/version.py) .
-# Production runs Java 21 (the default); Java 25 is also supported: --build-arg BASE_IMAGE=eclipse-temurin:25-jre
-ARG BASE_IMAGE=eclipse-temurin:21-jre
+# Drishti runs on Java 25 (Temurin 25 JRE)
+ARG BASE_IMAGE=eclipse-temurin:25-jre
 FROM ${BASE_IMAGE}
 RUN useradd --system --uid 10001 drishti
 WORKDIR /opt/drishti
@@ -41,9 +41,9 @@ ENV DRISHTI_HOME=/opt/drishti \
 # the container's health is liveness (a restart decision); readiness (CD1: DOWN while a date opens or a shard builds, OUT_OF_SERVICE while
 # drained) is for routing: load balancers and the rolling upgrade runner (CLUSTER_DEPLOYMENT.md section 9.1)
 HEALTHCHECK --interval=15s --timeout=3s CMD wget -qO- http://localhost:18480/actuator/health/liveness || exit 1
-# -XX:+UseCompactObjectHeaders exists from Java 25 (Java 21 refuses to start with it), so the entrypoint adds it only there; the rotated
+# -XX:+UseCompactObjectHeaders (Java 25, JEP 519: about 10% less heap) on the command line; ZGC is generational only (server.args); the rotated
 # GC log (5 x 20 MB) goes to data/logs, made first (the data folder is a volume, and the JVM does not start when the log's folder is missing);
 # The server drains itself on docker stop (CD2, drishti.node.drain.on-stop: forwarded work and shards handed over, at most DRISHTI_DRAIN_WAIT; give it time: docker stop -t 120), then Java stops. The JVM options are the generated deploy/jvm/server-container.args.
 # The in-memory lake (docs/architecture/DATA_ARCHITECTURE.md section 3a): with memory stores, set DRISHTI_LAKE_MEMORY_MB to their max-mb added up: the
 # command line then raises the direct-memory limit to 256 MB plus that (a later flag wins over server.args); Health turns red when short
-ENTRYPOINT ["sh", "-c", "mkdir -p /opt/drishti/data/logs /opt/drishti/data/dumps/server /opt/drishti/data/tmp/server; v=$(java -XshowSettings:properties -version 2>&1 | sed -n 's/.*java.specification.version = //p'); if [ \"$v\" -ge 25 ]; then set -- -XX:+UseCompactObjectHeaders; else set -- -XX:+ZGenerational; fi; if [ \"${DRISHTI_LAKE_MEMORY_MB:-0}\" -gt 0 ] 2>/dev/null; then set -- \"$@\" -XX:MaxDirectMemorySize=$((256 + DRISHTI_LAKE_MEMORY_MB))m; fi; exec java @/opt/drishti/lib/server.args \"$@\" -jar /opt/drishti/lib/drishti-server-*-exec.jar"]
+ENTRYPOINT ["sh", "-c", "mkdir -p /opt/drishti/data/logs /opt/drishti/data/dumps/server /opt/drishti/data/tmp/server; set -- -XX:+UseCompactObjectHeaders; if [ \"${DRISHTI_LAKE_MEMORY_MB:-0}\" -gt 0 ] 2>/dev/null; then set -- \"$@\" -XX:MaxDirectMemorySize=$((256 + DRISHTI_LAKE_MEMORY_MB))m; fi; exec java @/opt/drishti/lib/server.args \"$@\" -jar /opt/drishti/lib/drishti-server-*-exec.jar"]

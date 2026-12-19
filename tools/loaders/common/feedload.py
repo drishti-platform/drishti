@@ -17,7 +17,7 @@ the feed's files to what Drishti already has (docs/guides/DATA_LAKE_GUIDE.md sec
 loads (a re-run of the same date leaves the same rows: idempotent).
 
     java    (the default) ``drishti.py lake build --engine java``: the parallel loader, ``com.ash.drishtiplatform.framework.lakeload.LakeLoad`` started from
-            the server's exec jar with ``-Dloader.main``, under the lake's lock, one commit per business date; Java 21 and the jar
+            the server's exec jar with ``-Dloader.main``, under the lake's lock, one commit per business date; Java 25 and the jar
     python  ``drishti.py lake build`` with its default writer (the same rules; for a machine where the parallel loader is not wanted)
     inbox   the files dropped into the data inbox (``<data>/dataload/inbox``) with a ``.ready`` file naming the lake, pack, kind, table,
             mode replace, the SHA-256 and the rows; a feed of several datasets drops ONE tar of ``<table>/<YYYY-MM-DD>/`` folders, which

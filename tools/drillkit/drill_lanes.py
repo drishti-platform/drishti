@@ -49,16 +49,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parents[2]
 
 #: every lane of the full drill's second stage (tools/drill.sh), in its order
-LANES = ("browser", "other", "tools-a", "tools-b", "java21", "java-core", "java-it", "java25", "containers", "anywhere", "dropin")
-#: the Java 21 verify as two concurrent Maven lanes (tools/drill.sh: DRILL_JAVA_CORE_ARGS and DRILL_JAVA_IT_ARGS); a drill runs either java21 or these two
-JAVA21_SPLIT = ("java-core", "java-it")
+LANES = ("browser", "other", "tools-a", "tools-b", "java", "java-core", "java-it", "containers", "anywhere", "dropin")
+#: the Java verify as two concurrent Maven lanes (tools/drill.sh: DRILL_JAVA_CORE_ARGS and DRILL_JAVA_IT_ARGS); a drill runs either java or these two
+JAVA_SPLIT = ("java-core", "java-it")
 ALL = frozenset(LANES)
-_JAVA_RUNS = frozenset({"browser", "tools-a", "tools-b", "java21", *JAVA21_SPLIT, "java25", "containers", "anywhere", "dropin"})   # what starts the server jar or the Java code
+_JAVA_RUNS = frozenset({"browser", "tools-a", "tools-b", "java", *JAVA_SPLIT, "containers", "anywhere", "dropin"})   # what starts the server jar or the Java code
 #: path (regular expression) -> the lanes a change there can reach; a path reaches the union of every rule it matches, and a path no
 #: rule matches reaches every lane (the safe default: a new folder is tested everywhere until a rule names it). Measured, not guessed:
 #: Java tests read the console's files and the documents (ConsoleFiguresTest, DocumentedSutrasTest, ...) and the tools' tests read
 #: both, so a console or documentation change reaches the Java and tools lanes too; only the console's own tests stay in its lanes.
-_DOCS_READERS = frozenset({"browser", "other", "tools-a", "tools-b", "java21", *JAVA21_SPLIT})
+_DOCS_READERS = frozenset({"browser", "other", "tools-a", "tools-b", "java", *JAVA_SPLIT})
 LANE_RULES: tuple[tuple[str, frozenset[str]], ...] = (
     (r"^tools/drill\.sh$|^tools/drillkit/|^tools/drill-[^/]+\.txt$", ALL),                       # the drill itself
     (r"^docs/|^tools/docs/|\.md$|(^|/)help\.yaml$", _DOCS_READERS),                               # Help, the guides' checks, docs tests
@@ -84,14 +84,14 @@ def admitted_parts() -> list:
 
 
 def select_parts(names: list[str]) -> list[str]:
-    """The admitted parts ``names`` selects: all for none; a part by its name, a lane by every part whose from-lane it is (java21: both
+    """The admitted parts ``names`` selects: all for none; a part by its name, a lane by every part whose from-lane it is (java: both
     Java lanes). An unknown name raises ValueError."""
     ps = admitted_parts()
     if not names:
         return [p.name for p in ps]
     want: set[str] = set()
     for n in names:
-        lanes = {"java21": {"java-core", "java-it"}}.get(n, {n})
+        lanes = {"java": {"java-core", "java-it"}}.get(n, {n})
         hit = {p.name for p in ps if p.name == n or p.lane in lanes}
         if not hit:
             raise ValueError(f"no part or lane {n} (parts: {', '.join(p.name for p in ps)}; lanes: {', '.join(LANES)})")

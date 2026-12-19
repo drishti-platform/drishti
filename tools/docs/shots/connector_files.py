@@ -86,7 +86,7 @@ def start_servers(work: Path) -> list:
     (work / "application.local.yaml").write_text("drishti:\n  sources:\n    connectors:\n      legacy-feed:\n        plugin: file\n        settings: { root: ./data/legacy }\n", encoding="utf-8")
     for d in ("data/legacy", "data/desk-quotes", "delta"):
         (work / d).mkdir(parents=True, exist_ok=True)
-    java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
+    java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64") + "/bin/java"
     env = dict(os.environ, DRISHTI_PORT=str(SERVER_PORT), DRISHTI_PACKS="trading,desk-demo", DRISHTI_PACKS_DIR=str(packs), DRISHTI_CONNECTORS_DIR=str(conns),
                DRISHTI_DEMO_ENABLED="false", DRISHTI_LAKE_ENABLED="true", **{DEMO_ROOT_ENV: str(work / "delta")}, LEDGER_DB_PASSWORD="not-a-real-password",
                LEDGER_TRUSTSTORE_PASSWORD="changeit")

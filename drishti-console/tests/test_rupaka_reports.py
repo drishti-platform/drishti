@@ -31,7 +31,7 @@ def test_the_viewer_is_a_shell_with_the_toolbar_and_the_scripts_in_order():
     r = client.get("/bi/r/" + REPORT_ID)
     assert r.status_code == 200
     assert f'data-item="{REPORT_ID}"' in r.text and 'data-bi-page="report"' in r.text
-    for hook in ("data-pages", "data-grid", "data-date", "data-bookmarks", "data-mode", "data-reset", "data-chips", "data-back", "data-problems"):
+    for hook in ("data-pages", "data-grid", "data-date", "data-bookmarks", "data-mode", "data-reset", "data-chips", "data-back", "data-problems", "data-controls"):
         assert hook in r.text, hook
     scripts = re.findall(r"/static/js/drishti_([a-z-]+)\.js", r.text)
     assert scripts.index("rupaka-lib") < scripts.index("rupaka-visuals") < scripts.index("rupaka-grids") < scripts.index("rupaka-frame") < scripts.index("rupaka-report")
@@ -118,6 +118,18 @@ def test_the_new_scripts_and_stylesheets_exist_and_carry_no_cdn_or_inline_code()
         html = (RA.overlay("templates") / "rupaka" / rel).read_text(encoding="utf-8")
         assert " onclick=" not in html and "<style" not in html and " style=" not in html, rel
         assert not re.search(r"<script(?![^>]*\bsrc=)", html), rel
+
+
+def test_the_report_page_holds_no_writable_slicer_state():
+    """A9b (Fable 2026-12-19, ruling 3): a slicer is a control of the page's controls row; a pick goes through Elements' bind to the page route, whose answer is
+    the slicers' one state. The page never turns a control's value into slicer state: no control-change listener, no setSlicer, no write into state.slicers."""
+    text = (RA.overlay("static") / "js" / "drishti_rupaka-report.js").read_text(encoding="utf-8")
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)                     # what runs, not what the comments say
+    assert "control-change" not in code
+    assert "setSlicer" not in code and "ctx.slicer" not in code and "slicer:" not in code
+    assert not re.search(r"\.slicers\s*\[[^\]]*\]\s*=(?!=)", code), "a write into .slicers[...]"
+    assert not re.search(r"state\.slicers\s*=(?!=)", code), "a write of state.slicers"
+    assert "/pages/" in code and "panels: []" in code                                # the row is asked of the page route, controls only
 
 
 def test_no_class_the_bi_pages_define_is_a_bootstrap_icons_glyph():

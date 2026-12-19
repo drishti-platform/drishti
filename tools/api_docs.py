@@ -81,10 +81,8 @@ def module_dir(name: str) -> Path:
 
 def version() -> str:
     """The product version, from its one home (.mvn/maven.config; the release the reference belongs to)."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("drishti_product_version", ROOT / "drishti-console" / "core" / "product_version.py")
-    pv = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(pv)
+    import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+    from drishti_sdk import version as pv
     found = pv.current(ROOT / "tools" / "api_docs.py", default="")
     if not found:
         raise SystemExit("api_docs: no version in .mvn/maven.config")
@@ -98,7 +96,7 @@ _DESCRIPTION = re.compile(r'<section class="(?:class|package)-description" id="(
 
 
 def undocumented_in_page(page: str, name: str) -> list[str]:
-    """The undocumented parts of one Javadoc page (JDK 21 and 25 standard doclet): the type or package without a description, and
+    """The undocumented parts of one Javadoc page (the JDK 25 standard doclet): the type or package without a description, and
     each member detail without a ``block`` (an overriding method's copied comment and the generated ones of records and enums count)."""
     out = []
     desc = _DESCRIPTION.search(page)

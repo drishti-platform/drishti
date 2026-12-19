@@ -28,7 +28,7 @@ Each feed is declared in `config/feeds/<feed>.yaml` with a generated page `confi
 
 ## Prerequisites (once)
 
-Python, the server jar and Java 21, and the contact in `DRISHTI_FEEDS_USER_AGENT`: exactly as in
+Python, the server jar and Java 25, and the contact in `DRISHTI_FEEDS_USER_AGENT`: exactly as in
 [external/README.md](external.md#prerequisites-once). No key is needed. `news-and-markets` starts a scratch server from the built
 jar (`options.server: ""`) or talks to a running server whose news and yfinance connectors are on; if that server is secured, set
 `DRISHTI_TOKEN` in the environment.

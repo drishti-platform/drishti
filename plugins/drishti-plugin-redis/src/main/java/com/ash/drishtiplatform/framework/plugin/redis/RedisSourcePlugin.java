@@ -628,7 +628,7 @@ public final class RedisSourcePlugin implements SourcePlugin {
 
     /** A stored value's JSON; a dictionary is read from Redis once and kept. */
     private byte[] decode(byte[] value) {
-        // read outside the cache's compute (2.9.7): a Redis round trip inside Caffeine's synchronous get pins a virtual thread on Java 21
+        // read outside the cache's compute (2.9.7): a Redis round trip inside Caffeine's synchronous get would block other keys in its synchronized bin
         return DocCodec.decode(value, id -> dictionaryLoads.get(id, dictionaries::getIfPresent, k -> {
             try {
                 byte[] d = ColumnReader.await(redis().get(RedisLayout.bytes(RedisLayout.dictionary(domain, k))), timeout);

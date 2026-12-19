@@ -24,7 +24,7 @@ Sections keep their numbers; a retired number is not reused.
    - Servers and the lake: 3.32 lane servers, 3.12 the shared test lake, 3.15 the cached demo lake, 3.23 shared read-only servers,
      3.24 faster server starts, 3.34 browser files with a server of their own, 3.35 tools tests and servers
    - The drill: 3.10 the browser parts, 3.10a the journal and `--resume`, 3.11 quick file checks, 3.16 affected tests, 3.18 the memory
-     budget and the Java 25 lane, 3.21 the container smoke test, 3.22 fix drills, 3.22a reused gate and worker sizing, 3.26 why each
+     budget and the Java lanes, 3.21 the container smoke test, 3.22 fix drills, 3.22a reused gate and worker sizing, 3.26 why each
      speed-up keeps coverage, 3.36 parts and admission, 3.37 memory per test file
    - What the drill proves: 3.27 the command sweep, 3.28 the API sweep, 3.29 the release from another folder,
      3.30 the module tests, 3.33 the drop-in test, 3.39 the microkernel guards, 3.40 fault cases, 3.38 red on purpose
@@ -184,7 +184,7 @@ production too, so the lane also tests that one person's session never leaks int
 - The drill's browser lane runs with `-vv`: a run killed half way still names every test it started.
 - **The timing tests run alone.** A Java test that measures time or counts the JVM's threads is tagged `timing`: the parent pom leaves it
   out of the parallel forks and runs it in `timing-budget-tests` (one JVM, after the module's other tests) in the modules that set
-  `drishti.timing.skip=false` (drishti-api, drishti-engine). The drill's Java lanes pass `-Ddrishti.timing.skip=true`, and the Java 21 lane
+  `drishti.timing.skip=false` (drishti-api, drishti-engine). The drill's Java lanes pass `-Ddrishti.timing.skip=true`, and the Java verify
   runs `test-compile surefire:test@timing-budget-tests` once every other lane of the drill has finished: a budget on a loaded machine
   measures the load.
 
@@ -244,7 +244,7 @@ diff: their own key already reruns them. A stamped commit git does not know carr
 ends with exit code 0, whatever its kind (Java classes, pytest files, the anywhere and tools parts). The run's verdict is that of the parts it was
 asked to run and the gate; the parts it did not run are never counted, but the journal's still-red ones are named at the end
 (`parts not run here that are still red: ...`, `drill_journal.py red`). A full drill's verdict is unchanged. The Java parts that compile or
-package in their own copy (J25 and the containers part) share the one Maven repository and the gate's jars with the Java parts that only run
+package in their own copy (the Java parts and the containers part) share the one Maven repository and the gate's jars with the Java parts that only run
 Surefire, so admission (`drill_admit.java_clash`) never starts one of them while another Java part runs, and starts no Java part while one of them runs.
 
 **Pre-flight checks** (`tools/drillkit/drill_readiness.py`, before the gate and, for the built artefacts, after it; a dry run prints every
@@ -432,11 +432,10 @@ The BI browser stacks (`rupaka_live_stack.py`, `rupaka_report_stack.py`, `rupaka
 only (`core`, `market_data`) and the lane fixture (`tools/lanefixture/`: the connectors' kinds as the pack `test-trades`, a model, a table, a report, and the live bond
 and FX content of the live stack). What exercises an application's own packs lives in that application's tests.
 
-### 3.18 The memory budget and the Java 25 lane
+### 3.18 The memory budget and the Java lanes
 
 The browser lane's workers are sized for 3 GB each; below the memory floor (`DRILL_MIN_FREE_GB`, default 6) a test waits to start, up to five minutes, so the workers
-ease off at the Java lane's peak. The Java 25 lane compiles the whole tree and runs only the tests of the code a JDK version can change (`tools/drill-java25.txt`:
-native maths and memory access, codecs, the store libraries); it starts once 20 GB are free. Java 21, what production runs, still runs every test.
+ease off at the Java lane's peak. The Java lanes (`java`, split as `java-core` and `java-it`, and `java-docker` for the Testcontainers run) compile and run every test on Java 25, the JDK pinned by `DRILL_JAVA_HOME` (default `/usr/lib/jvm/java-25-openjdk-amd64`).
 
 ### 3.19 The page walk
 
@@ -554,7 +553,7 @@ or refused at its start, records nothing). A part is reached through its from-la
   (`affected.py`, which selects the whole lane for any path it cannot place).
 
 It never skips a lane the commits touch; it pushes like a full drill when everything it ran passed. The release drill is the full one.
-`--lanes browser,java21` (or `--parts E-console,N-java`) runs the gate and the parts of those lanes, or those parts, to verify (no push). `tools/drillkit/test_drill_lanes.py` holds the rules to
+`--lanes browser,java` (or `--parts E-console,N-java`) runs the gate and the parts of those lanes, or those parts, to verify (no push). `tools/drillkit/test_drill_lanes.py` holds the rules to
 this: an unknown path reaches every lane, a pass on another branch does not count, an unknown diff reruns the lane, every lane name is
 the drill's.
 
@@ -620,7 +619,7 @@ Every speed-up of the drill changes how a test runs, never what it proves. For e
 | Faster server starts (3.24) | the same classes from the same jars; a missing or stale archive is ignored (`-Xshare:auto`) and the server starts from the jar | the browser lane itself: every server it starts answers or the test fails |
 | The container smoke test (3.21) | the image build, start, health and the console pages run in every drill; the full in-container suite runs whenever the diff since the last release touches what only it proves | `tools/drillkit/test_drill_lanes.py` (`container_smoke.py full-needed`) |
 | Fix drills (3.22) | never skip a lane a commit can reach; an unknown path reaches every lane; a pass on another branch does not count; the release drill is the full one | `tools/drillkit/test_drill_lanes.py` |
-| The Java 25 lane's test list (3.18) | the whole tree is compiled on Java 25; the tests run are those of the code a JDK version can change; every test runs on Java 21 | `tools/drill-java25.txt`, reviewed with each JDK-sensitive change |
+| The Java lanes (3.18) | the whole tree is compiled and every test runs on Java 25, the JDK pinned by `DRILL_JAVA_HOME` | `tools/drillkit/test_drill_lanes.py` |
 
 **The drill deletes only its own folders.** Every deletion in `tools/drill.sh` targets its logs (`<data>/drill/`), its temporary folder
 (`<data>/tmp/drill/`, which it exports as `TMPDIR`, so the tests' temporary folders land there too), or its own Java copies
@@ -798,7 +797,7 @@ section 3.37), and a file over the lane's budget is split or listed in `tools/dr
 | N-java | - | every other Java class (the gate's, the timing tag and Testcontainers left out); modules-it classes with no server | W1 |
 | E-console, E-java | S1 | every other browser file (`drill_plan.classify`); modules-it classes on `Profile.OPEN` only | W2 |
 | N-console, N-tools, L-tools | - | every other console file; every other tools test (with the compute SDK and `deploy/aws`); `tools/drillkit/lake-writers.txt` | fillers |
-| J25, C-containers | - | the Java 25 re-run (`tools/drill-java25.txt`); the images' smoke test and the Testcontainers classes | fillers |
+| C-containers | - | the images' smoke test and the Testcontainers classes | fillers |
 | X-console | S1 | tests marked `serial` in the S1 parts' files: one at a time, after every S1 client | W3 |
 | V-console | S2 (var-all) | `lane_stack(profile="var-all")`: S2 restarted under its last profile after every in-tree pair | W3 |
 | T-java | - (servers stopped) | the Java tag `timing` (class or method): alone, last | W4 |
@@ -925,7 +924,7 @@ The host's behaviour on a failing part is proved by tests that make a part fail,
 A change to the harness is validated by running the whole browser lane on the machine it targets, before and after, with the same workers:
 the same tests pass and fail (each difference listed with its cause), no new flaky test, and the wall time, the worker time per file and
 the memory peaks are recorded in [BENCHMARK.md section 5](../admin/BENCHMARK.md#5-the-browser-test-lane). Each drill keeps the previous
-runs' logs and failure lists in `<data>/drill/runs/<when>/` (the last 20), so a flake's traceback outlives the next run. The drill's Java 21
+runs' logs and failure lists in `<data>/drill/runs/<when>/` (the last 20), so a flake's traceback outlives the next run. The drill's Java
 run hides Docker while the browser lane runs; the containers lane boots the images on the host network beside it (section 3.21), and the
 container tests (every test class using Testcontainers), when the diff needs them, run once the browser lane has finished (rule 8).
 

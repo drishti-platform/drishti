@@ -13,8 +13,8 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""A mixed, concurrent read load against one Drishti server, to compare Java 21 and Java 25 and to provoke
-virtual-thread pinning (run the server with -Djdk.tracePinnedThreads=full on Java 21).
+"""A mixed, concurrent read load against one Drishti server, to provoke virtual-thread pinning (tools/bench/pinning.sh runs the
+server on Java 25 with a JFR recording of jdk.VirtualThreadPinned events).
 
   tools/bench/pinload.py --base http://localhost:18993 --trades 10000 --seconds 180 --concurrency 200 --out run.json
 

@@ -32,6 +32,7 @@ import argparse
 import functools
 import importlib.util
 import json
+import os
 import re
 import sys
 from collections import Counter, OrderedDict
@@ -1112,20 +1113,25 @@ def planned_demo_data(c: dict, testdata: Path = TESTDATA) -> list[Path]:
     return sorted((Path(testdata) / c["pack"] / c["kind"]).glob("*.jsonl.gz"))
 
 
-def _status(c: dict) -> str:
+def _status(c: dict, testdata: Path = TESTDATA) -> str:
     if c.get("status") == "planned":
-        return ("planned: no command yet; demo data generated, not loaded" if planned_demo_data(c)
+        return ("planned: no command yet; demo data generated, not loaded" if planned_demo_data(c, testdata)
                 else "planned: no command or data yet")
     return f"retiring in {c['retiring-in']}" if c.get("status") == "retiring" else "active"
 
 
-def _contract_md(c: dict, f: Path, pack_dir_rel: str) -> list[str]:
+def _link(frm: Path, to: Path) -> str:
+    """A relative link from the folder ``frm`` to the file or folder ``to``."""
+    return Path(os.path.relpath(Path(to).resolve(), Path(frm).resolve())).as_posix()
+
+
+def _contract_md(c: dict, f: Path, pack_dir_rel: str, out_dir: Path = DOCS, packs_dir: Path = PACKS, testdata: Path = TESTDATA) -> list[str]:
     out = [f"## {c['mnemonic']}: {c['title']} (`{c['kind']}`)", "", c.get("description", ""), ""]
     st = c.get("binding-hint") or {}
     where = ("computed by Drishti, never bound" if st.get("computed")
              else (f"lake table `{st['lake-table']}`" if st.get("lake-table") else "any source the site binds"))
-    rows = [["Contract", f"[{f.name}](../../../{pack_dir_rel}/contracts/{f.name}) · version {c['version']}"],
-            ["Class", c["class"]], ["Status", _status(c) + (f", replaced by {c['replaced-by']}" if c.get("replaced-by") else "")],
+    rows = [["Contract", f"[{f.name}]({_link(out_dir, f)}) · version {c['version']}"],
+            ["Class", c["class"]], ["Status", _status(c, testdata) + (f", replaced by {c['replaced-by']}" if c.get("replaced-by") else "")],
             ["Source", c["source"]], ["Grain", c["grain"]], ["Key", _v(c.get("key"))], ["Id pattern", _v(c.get("id-pattern"))],
             ["Dated by", f"`{c['dated-by']}`"], ["Cadence", f"{c['cadence']['frequency']} (due: {c['cadence']['due']})"],
             ["Binding hint", where + "; the site binds it (`config/bindings.yaml`, Admin → Data bindings)"]]
@@ -1162,7 +1168,7 @@ def _contract_md(c: dict, f: Path, pack_dir_rel: str) -> list[str]:
         out += ["**Notes**", ""] + [f"- {n}" for n in c["notes"]] + [""]
     if c.get("review"):
         out += [f"**To review ({len(c['review'])})**", ""] + [f"- {n}" for n in c["review"]] + [""]
-    for name in sample_pages(c):
+    for name in sample_pages(c, packs_dir, testdata):
         e = EXAMPLES().get(name)
         if e:
             out += [f'<a id="{example_anchor(name)}"></a>', f"**Example: `{e['source']}`**", "",
@@ -1172,37 +1178,44 @@ def _contract_md(c: dict, f: Path, pack_dir_rel: str) -> list[str]:
     return out
 
 
-def _repo_rel(p: Path) -> str:
-    """A path as the repository names it (modules/<module>/packs/<pack>), else as given."""
-    p = Path(p).resolve()
-    return p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else p.as_posix()
+def _repo_rel(p: Path, repo: Path = ROOT) -> str:
+    """A path as its repository names it (modules/<module>/packs/<pack>), else as given."""
+    p, repo = Path(p).resolve(), Path(repo).resolve()
+    return p.relative_to(repo).as_posix() if p.is_relative_to(repo) else p.as_posix()
 
 
-def render_pack(pack: str, items: list[tuple[dict, Path, dict | None]], plans: list[tuple[Path, dict]] = (), packs_dir: Path = PACKS) -> str:
-    where = _repo_rel(PP.pack_dir(pack, packs_dir))
+def render_pack(pack: str, items: list[tuple[dict, Path, dict | None]], plans: list[tuple[Path, dict]] = (), packs_dir: Path = PACKS,
+                out_dir: Path = DOCS, repo: Path = ROOT, testdata: Path = TESTDATA) -> str:
+    """One pack's page. ``out_dir`` is the folder the page is written to and ``repo`` the repository its paths are named from;
+    outside Drishti's own docs the links to Drishti's shared README files are plain text (they are another repository)."""
+    pdir = PP.pack_dir(pack, packs_dir)
+    where = _repo_rel(pdir, repo)
+    own = Path(out_dir).resolve() == Path(DOCS).resolve()
+    shared = "[the contracts README](../README.md)" if own else "the Drishti contracts README"
+    idx = "[packs/README.md](README.md)" if own else "packs/README.md"
     out = _md_header() + [f"# Data contracts of the {pack} pack", "",
                           f"One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still "
-                          f"has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every "
-                          f"command is [packs/README.md](README.md). The pack's README, "
-                          f"[{where}/README.md](../../../{where}/README.md), links each kind here and to "
+                          f"has to confirm. The rules every contract shares are in {shared}; the index of every "
+                          f"command is {idx}. The pack's README, "
+                          f"[{where}/README.md]({_link(out_dir, pdir / 'README.md')}), links each kind here and to "
                           f"its example (tools/packgen/common/guide_data.py) next to where each kind's data comes "
                           f"from (*Data retrieval*).", ""]
     out += R._table(["Command", "Kind", "Class", "Status", "Fields", "To review"], [[
-        f"[{c['mnemonic']}](#{_anchor(c)})", f"`{c['kind']}`", c["class"], _status(c), str(len(c.get('fields') or [])), str(len(c.get('review') or []))]
+        f"[{c['mnemonic']}](#{_anchor(c)})", f"`{c['kind']}`", c["class"], _status(c, testdata), str(len(c.get('fields') or [])), str(len(c.get('review') or []))]
         for _, _, c in items if c])
     for cmd, f, c in items:
         if c:
-            out += _contract_md(c, f, where)
+            out += _contract_md(c, f, where, out_dir, packs_dir, testdata)
     if plans:
         out += ["## Planned inputs", "",
                 "Contracts of inputs designed before their data exists (`status: planned`): no command and no engine reads them yet, "
                 "and `lake demo` loads none (a few have demo data from a generator, for their sample page). Each is the shape a bank delivers once the feature that reads it is built; until then a person may still "
                 "change it.", ""]
         out += R._table(["Proposed command", "Kind", "Class", "Status", "Fields", "To review"], [[
-            f"[{c['mnemonic']}](#{_anchor(c)})", f"`{c['kind']}`", c["class"], _status(c), str(len(c.get('fields') or [])),
+            f"[{c['mnemonic']}](#{_anchor(c)})", f"`{c['kind']}`", c["class"], _status(c, testdata), str(len(c.get('fields') or [])),
             str(len(c.get('review') or []))] for _, c in plans])
         for f, c in plans:
-            out += _contract_md(c, f, where)
+            out += _contract_md(c, f, where, out_dir, packs_dir, testdata)
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -1234,14 +1247,15 @@ def render_index(all_items: list[tuple[dict, Path, dict | None]], plans: list[tu
     return "\n".join(out).rstrip() + "\n"
 
 
-def render_docs(packs_dir: Path = PACKS) -> dict[Path, str]:
+def render_docs(packs_dir: Path = PACKS, out_dir: Path = DOCS, repo: Path = ROOT, testdata: Path = TESTDATA) -> dict[Path, str]:
     """docs/contracts/packs/<pack>.md for each pack with commands (its planned inputs after them), and the index."""
     items, plans = contracts(packs_dir), planned(packs_dir)
     out = {}
     for pack in sorted({cmd["pack"] for cmd, _, _ in items} | {c.get("pack") for _, c in plans}):
-        out[DOCS / f"{pack}.md"] = render_pack(pack, [i for i in items if i[0]["pack"] == pack],
-                                               [x for x in plans if x[1].get("pack") == pack], packs_dir)
-    out[DOCS / "README.md"] = render_index(items, plans)
+        out[out_dir / f"{pack}.md"] = render_pack(pack, [i for i in items if i[0]["pack"] == pack],
+                                                  [x for x in plans if x[1].get("pack") == pack], packs_dir, out_dir, repo, testdata)
+    if Path(out_dir).resolve() == Path(DOCS).resolve():  # a module's folder has no index: Drishti's own README lists every pack
+        out[out_dir / "README.md"] = render_index(items, plans)
     return out
 
 
@@ -1279,23 +1293,31 @@ def cmd_check(a) -> int:
     return 0
 
 
+def _out_dir(a) -> Path:
+    """The pages' folder: --out, else DRISHTI_CONTRACTS_OUT, else docs/contracts/packs (CLI > env > default)."""
+    given = a.out or os.environ.get("DRISHTI_CONTRACTS_OUT")
+    return Path(given).resolve() if given else DOCS
+
+
 def cmd_docs(a) -> int:
-    pages = render_docs(a.packs)
+    docs = _out_dir(a)
+    repo = Path(a.repo).resolve() if a.repo else ROOT
+    pages = render_docs(a.packs, docs, repo, a.testdata)
     stale = [p for p, text in pages.items() if not p.is_file() or p.read_text(encoding="utf-8") != text]
-    extra = [p for p in DOCS.glob("*.md") if p not in pages] if DOCS.is_dir() else []
+    extra = [p for p in docs.glob("*.md") if p not in pages] if docs.is_dir() else []
     if a.check:
         if stale or extra:
-            print("contract pages are stale: run  drishti.py contract docs\n  " + "\n  ".join(str(p.relative_to(ROOT)) for p in stale + extra))
+            print("contract pages are stale: run  drishti.py contract docs\n  " + "\n  ".join(_repo_rel(p, repo) for p in stale + extra))
             return 1
         print(f"{len(pages)} contract pages are current")
         return 0
-    DOCS.mkdir(parents=True, exist_ok=True)
+    docs.mkdir(parents=True, exist_ok=True)
     for p in stale:
         p.write_text(pages[p], encoding="utf-8")
-        print(f"wrote {p.relative_to(ROOT)}")
+        print(f"wrote {_repo_rel(p, repo)}")
     for p in extra:
         p.unlink()
-        print(f"removed {p.relative_to(ROOT)}")
+        print(f"removed {_repo_rel(p, repo)}")
     return 0
 
 
@@ -1335,6 +1357,8 @@ def build_parser(ap: argparse.ArgumentParser | None = None, parents=()) -> argpa
     p.set_defaults(run=cmd_check)
     p = sub.add_parser("docs", help="write docs/contracts/packs/<pack>.md and its README.md (--check: fail when they are stale)", parents=[common, *parents])
     p.add_argument("--check", action="store_true")
+    p.add_argument("--out", type=Path, help="the folder to write the pages to, for a module (env DRISHTI_CONTRACTS_OUT; default docs/contracts/packs)")
+    p.add_argument("--repo", type=Path, help="the repository its paths are named from, for a module (default this repository)")
     p.set_defaults(run=cmd_docs)
     p = sub.add_parser("bootstrap", help="draft a contract from the pack and its data (prints it; --write saves it)", parents=[common, *parents])
     p.add_argument("kind", nargs="?", help="a command or a kind")

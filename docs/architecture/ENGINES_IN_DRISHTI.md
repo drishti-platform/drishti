@@ -337,7 +337,7 @@ any code moved). All of them reach Python through one door, `ComputeService` (`C
 |---|---|---|---|---|---|
 | BI Python items, notebook cells, Python-driven tables and models: `PythonRuns.run` (`server/bi/python`) | kind `run`; params `interface` (`measure`, `column`, `transform`, `visual`, `cell`, `steps`, `profile`), `manifest` (the item: source, entry, packages, inputs, limits), `params`, `limits`; the frames as files (Arrow IPC bytes the BI already ruled and masked as the viewer) | one JSON answer (`kind`, payload, `ms`), a Transform's table as a result file | pool `python`, engine `drishti_engine_python.items:ItemsEngine`, strict, fork | `measure`, `column`, `transform`, `visual`, `cell` (the same five interfaces); `profile`/`steps` have none | pool on the supervisor; the engine kind does not take its input (see below) |
 | `about` / `check` of the same item: `PythonRuns.unavailable`, `.check` | kinds `about` (the pinned packages) and `check` (manifest, allowed packages) | the interpreter's versions and sandbox state; a list of problems | pool `python`, `ItemsEngine` | `check` (static check; the engine's takes an approved item, this one takes a manifest being edited) | pool on the supervisor |
-| Module Python parts, OLD form (`python.engines`, frozen, removed in i14): `ModulePython`, `ModuleWiring` (`server/modules/host`); a module's engines are engine JARs the engine host installs (`engines/*.jar`), and a `python:` section without `engines:` makes no pool | nothing itself: adds the pool `m-<id>` with the module's engines and its wheels' folder (`site`) and extra `python-path` | the module's engine classes answer whatever kinds they declare | pool `m-<id>`, `PoolSettings.forModule`, from the module's `python:` section | none: module engines are Python classes, not approved code items | pool on the supervisor; the site folder and path reach the worker as its arguments |
+| Module Python parts, OLD form (`python.engines`, frozen, to be removed): `ModulePython`, `ModuleWiring` (`server/modules/host`); a module's engines are engine JARs the engine host installs (`engines/*.jar`), and a `python:` section without `engines:` makes no pool | nothing itself: adds the pool `m-<id>` with the module's engines and its wheels' folder (`site`) and extra `python-path` | the module's engine classes answer whatever kinds they declare | pool `m-<id>`, `PoolSettings.forModule`, from the module's `python:` section | none: module engines are Python classes, not approved code items | pool on the supervisor; the site folder and path reach the worker as its arguments |
 | Reactive packs: `PythonRunner` (`compute/reactive`), `ReactiveHostImpl` | kind from the entry, `engine` = the entry class, the entry's id and `businessDate` as params, inputs already read as the viewer (Arrow tables), class (interactive, event or batch), the request's timeout and seed | rows, result tables and meta, reduced by the entry's `reduce` | the pool named by the entry (`spec.pool()`) | none: the entry names a Python class, not an item | pool on the supervisor |
 | Fan-out and peers: `FanOut`, `PeerTransport` (`compute/drishti-compute`, package `cluster`) | one parent request cut into `chunk` requests (`parent`, `index`, `of`), local ones to the same `submit`, the rest to peer nodes over HTTP | the chunks gathered in order | the same pool on each node | the chunk's own | stays the kernel's (routing); it asks `ComputeService.submit`, which now asks the supervisor |
 | Admin, Compute: `ComputeController`, `ComputeApprovals`, `Environments` | Test = kind `sum` of the sample engine; Build, Approve = the environment's locked libraries; Load = pool statistics | the sample sum; the environment's state; `Pool.stats()` | pool `sample` (any pool for Test) | none | statistics read from the supervisor's `Worker.status()` for process counts; the build and the checks were already `Supervisor.job` |
@@ -359,6 +359,41 @@ fair queue (round robin among people, per-class depth and back-pressure answered
 reading, so every answer is unchanged. **One global cap**: `drishti.python-workers-max` (0: none) is the most Python worker processes on the
 node over every pool and every engine (`WorkerCap`, around the supervisor's `Workers`); a start over it is refused in words and a set beyond the
 rest is cut down to what is left. Code people write runs strict by default (the pool `python`, or the implicit strict pool the engine makes).
+
+## 10. An engine written in Python: the worker shell
+
+An author who writes Python writes no Java. The engine is still an ordinary engine of section 1: one JAR in `lib/engines`, one descriptor, one engine file, one switch
+in Admin → Engines, a floor in the engines pool, the API gate, cluster routing and the same kit. What the JAR holds is a **worker shell** and the author's package.
+
+**The parts.**
+
+| Part | Does |
+|---|---|
+| `WorkerEngine` (`engines-worker`, drishti-engines) | the Java side of every engine written in another language. It reads the descriptor's `worker: <kind>:<module>:<Class>`, asks the host's worker seam (`ctx.workers()`, section 7.4b) for one supervised set of worker processes per pool, and speaks to them only in the wire's frames: a JSON header plus table files (Arrow IPC) in and out. It starts no process itself. |
+| `WorkerKinds` | the one table of worker kinds, and the only place that names a language. `python` is the one row; a descriptor naming another kind is refused in words with the kinds there are. A new kind is one row here, one `WorkerSpec.Kind` in the engine API and a frame loop that passes the same kit cases; the shell is not redesigned. A guard test fails on a language name anywhere else in the module. |
+| the generated class | ten lines, `<Id>Engine extends WorkerEngine`, written from the descriptor by the module's engine-refresh tool (drishti-modules, `refresh_engines`); the author never edits it. |
+| the author's package | a Python package under `engine-code/` of the JAR (with its `index.txt`) whose class subclasses `drishti_engine_python.contract.Engine` (`kinds`, `compute(req, inputs, progress)` returning a `Result`, an optional `health()` that defaults to UP). The worker package itself is the `worker` classifier jar of `engines-python`, the same one the python engine uses. |
+
+**What it keeps from the host.** Inputs arrive as the engine's declared inputs, read by the host as the caller (masks and row rules applied, section 3) and handed to the worker as Arrow files;
+the worker has no network (the `standard` sandbox) and never opens the lake. Outputs return as tables and are stored to a lake kind by the host's output store
+(`outputs.<name>.store`), so the console and the Sutras read them like any kind. The engine's limits, the pool options (the `PoolSettings` vocabulary of section 9: workers, timeouts, memory)
+and `drishti.python-workers-max` apply as for every Python worker. Health is the worker set's state plus the worker's own verdict, asked with the `health` call kind and read without I/O by `health()`.
+The memory of the workers is the slice's workers RAM ([MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 4).
+
+**How a module ships one.** A module that is written in Python lists its engine JAR in `module.yaml` (`engines: { jars: [<id>.jar] }`) and carries the JAR's settings as
+`engines/<engine id>.yaml` (inputs, asks, outputs, triggers, access). While the module is on, the host's one scan of `lib/engines` also reads the module's `engines/*.jar` and installs the engines;
+the settings are read from the module's folder, and a site's `config/engines/<id>.yaml` sits above them. Switching the module off or removing it removes the engines with it. A module's older form,
+`python.engines` (a pool `m-<id>` run by the kernel), is frozen and is to be removed (section 9); a new module uses the shell.
+
+**The template.** `sa_cva_py` in drishti-modules is the working example and the model for new modules: a pure-Python SA-CVA and reduced BA-CVA calculation of supplied sensitivities and exposures under
+OSFI CAR 2027 Chapter 8 (standard library only, parameters in a versioned file that cites the paragraph of each value), two engines on the shell (`SaCva`, `BaCva`) that write the kinds `sacva-capital` and
+`bacva-capital`, contracts, a pack, Sutras with an Explain grid, a seeded sample data generator, tests and a command-line tool (`python -m sa_cva capital|explain`). It is labelled **SAMPLE**: its figures are a template's, and a product's capital figure is Drishti Quant's.
+`python tools/modgen.py new --from sa_cva_py --id <new_id>_py [--engine-id ...] [--package ...]` copies it, renames the module, the engine ids, the package and the generated classes, regenerates the content and runs the layout and
+conformance checks on the copy. The author guide is the module's own [GUIDE.md](https://github.com/drishti-platform/drishti-modules/blob/main/modules/sa_cva_py/docs/GUIDE.md) and the
+[MODULE_DEVELOPER_GUIDE](https://github.com/drishti-platform/drishti-modules/blob/main/docs/MODULE_DEVELOPER_GUIDE.md); a Rust worker is a later kind of the same shell.
+
+**Reading from outside the engine.** A script, a notebook or a module's command line (not an engine, which has no network) reads and writes the lake through the server with `drishti_lake.source`
+(`connect(...)` then `Lake.table(name)`: `dates`, `latest_date`, `stamp`, `fetch`, `columns`, `scan`, `documents`, `vectors`; `Lake.write`, `Lake.health`). Every read is made as the caller, so masks and row rules apply: over Arrow Flight (switched on with `drishti.engines.flight.enabled`, off as shipped), or, for a worker the host launched on this machine, from the mapped file of a hot date; it holds no cache of its own. An engine does not need Flight, because its inputs are handed over.
 
 ## Refusal and failure words
 

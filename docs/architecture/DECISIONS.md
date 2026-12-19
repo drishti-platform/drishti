@@ -34,7 +34,7 @@
 | [016](#adr-016-one-console-many-servers-the-user-picks-one-and-signs-in-to-it) | One console, many servers |
 | [017](#adr-017-sutras-are-yaml-through-and-through) | Sutras are YAML, through and through (supersedes 011) |
 | [018](#adr-018-packs-come-from-a-signed-versioned-registry) | Packs come from a signed, versioned registry |
-| [019](#adr-019-pricing-is-a-quantlib-service-behind-the-drishti-server) | Pricing is a QuantLib service behind the Drishti server (proposed) |
+| [019](#adr-019-pricing-is-a-quantlib-service-behind-the-drishti-server) | Pricing is a QuantLib service behind the Drishti server (not pursued: Drishti does not price) |
 | [020](#adr-020-collaboration-records-live-in-the-identity-database-the-notice-is-a-link-never-data) | Collaboration records live in the identity database; the notice is a link, never data |
 | [021](#adr-021-embedding-is-html-over-the-wire-for-views-and-the-viewers-own-code-for-reports) | Embedding is HTML over the wire for views, and the viewer's own code for reports (rendering part superseded by 022) |
 | [022](#adr-022-one-renderer-in-the-browser-supersedes-adr-021s-rendering-decision) | One renderer, in the browser (supersedes 021's rendering decision) |
@@ -46,6 +46,9 @@
 | [028](#adr-028-the-engine-artefact-version-is-the-engine-api-version) | The engine artefact version is the engine API version |
 | [029](#adr-029-kernel-and-modules-standing-decisions) | Kernel and modules: standing decisions |
 | [030](#adr-030-the-engines-share-one-memory-pool-each-has-a-floor-and-a-ceiling) | The engines share one memory pool; each has a floor and a ceiling |
+| [031](#adr-031-one-hot-memory-service-three-tiers-one-file-a-date) | One hot-memory service: three tiers, one file a date |
+| [032](#adr-032-one-source-plugin-for-every-lake-store) | One source plugin for every lake store |
+| [033](#adr-033-an-engine-written-in-python-runs-on-one-language-neutral-shell) | An engine written in Python runs on one language-neutral shell |
 
 ADRs are amended, never rewritten. Each decision below keeps its number; `DECISIONS.md#adr-NNN-...` is the address.
 
@@ -247,6 +250,8 @@ Finance and logistics ship as packs; the second one proves the core is neutral.
 | Status | Date | Decider |
 |---|---|---|
 | Accepted | 2026-09-30 | Ashutosh Sinha |
+
+**Amendment.** The decision about dates stands and applies to every lake store. The store itself is a setting of the one lake source plugin: Delta (the default), Iceberg, files, PostgreSQL, Aerospike or memory, all answering alike ([ADR-032](#adr-032-one-source-plugin-for-every-lake-store)).
 
 ### Context
 Risk and trading users look at end-of-day data: yesterday's MTM, last Friday's exposure, the curve on a given
@@ -549,7 +554,10 @@ from the wrong hands can point a connector at the wrong data or widen a role.
 
 | Status | Date | Decider |
 |---|---|---|
-| Proposed (a later candidate, not in a planned release) | 2026-10-01 | Ashutosh Sinha |
+| Not pursued (superseded 2026-11-15 by the standing rule that Drishti does not price) | 2026-10-01 | Ashutosh Sinha |
+
+**Amendment.** Drishti is a risk and analytics layer beside the trading and pricing systems: valuations, sensitivities and scenario values are supplied by those systems through the lake, and the server
+computes risk from what is supplied ([ARCHITECTURE.md](ARCHITECTURE.md)). Where supplied data is missing, a screen says which data and attributes were not found; it never derives a value. The record is kept for its reasoning; the plan it points to is not built.
 
 ### Context
 Users want proper pricing on what Drishti shows: a model NPV beside the booked MTM, Greeks, scenarios, implied vols.
@@ -843,3 +851,57 @@ The heap is divided in three: the caches (`drishti.memory.cache-share`), the req
 
 ### Consequences
 Admin shows each engine's slice on Admin → Engines and Admin → Caches. An engine reserves through the budget its context gives it and implements `Session.trim`. [MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 3.1.
+
+## ADR-031: One hot-memory service: three tiers, one file a date
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-17 | Ashutosh Sinha |
+
+### Context
+Each module that needed its newest business dates fast (VaR, exposure) kept its own hot files, its own open and close rules and its own clean-up, and a screen over a plain lake table had none. Nobody wants real-time
+VaR; everybody wants it accurate within minutes and ready before the first user logs in. The data must never grow the Java heap and the clean-up must never be able to touch the lake.
+
+### Decision
+One service per node, `HotMemory`, under every store and every module. A date of a target is one file; the tier (resident, mapped, cold) is the state of that file, so a move copies nothing. The window is counted over the dates a
+table holds, newest first: the newest K are resident (5), the next up to N mapped (15), the rest cold; an administrator may pin a date. Warm-up runs at a set time, after a load and after a start; a freshness check every 15
+minutes rebuilds only what changed and swaps it atomically; a read is a lease that no clean-up or swap may cut short. Every delete goes through one guarded function that refuses any path outside the hot folder, and the folder may
+not overlap a lake root. A module declares targets and builders and never sees the tier; the framework owns folder, window, tiers and clean-up. Hot files are node-local.
+
+### Consequences
+Modules keep their formats and numbers and give up their own tier code; the older per-module settings are read through a mapping table until they are removed. Cold is always a correct answer. Design:
+[MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 7; operation: [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates); settings: [CONFIGURATION.md](../admin/CONFIGURATION.md#hot-memory-drishtihot).
+
+## ADR-032: One source plugin for every lake store
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-17 | Ashutosh Sinha |
+
+### Context
+Delta, Iceberg, files and the in-memory lake each had a source plugin of their own, and PostgreSQL and Aerospike were to become lake stores. Four copies of search, caches, id maps, bulk reads and status would drift.
+
+### Decision
+One plugin, `lake`, reads every store the Lake serves through the Lake's one read API; the store is the connector's `format`. PostgreSQL and Aerospike are full lake stores, equal to Delta in layout and behaviour (the same
+tables, the same partitioning by business date, the same time travel where the store has it). The names `delta`, `postgres` and `aerospike` in a connector file are read as aliases of `lake`. The one version watcher is the only code that asks a store for versions.
+
+### Consequences
+A parity suite loads one fixture into each store and compares every read. Store behaviour has one home, [guides/stores](../guides/stores/README.md); the plugin's parts are in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md) section 13.
+
+## ADR-033: An engine written in Python runs on one language-neutral shell
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-17 | Ashutosh Sinha |
+
+### Context
+Python authors had two doors: approved code items on the python engine, and a module's own pool run by the kernel, whose engines were not registered engines (no Admin row, switch, API gate or kit). A Rust worker is expected later.
+
+### Decision
+One Java class, `WorkerEngine`, hosts an engine written in another language: the descriptor's `worker: <kind>:<module>:<Class>` names the language and the entry, the language is named in one table of kinds, and the shell speaks to supervised
+workers only in the wire's frames (a JSON header and Arrow files). The author writes a Python class and a descriptor; the build generates the one-line Java subclass. The engine installs as a JAR, the only way an engine installs, and a module ships its JAR
+in `engines/`. The engine API is unchanged. The module's older `python.engines` route is frozen and is to be removed.
+
+### Consequences
+A Python engine has every property of an engine: switch, slice of the engines pool, API gate, routing, health and the kit. A new kind of worker is one row, one API kind and a frame loop that passes the same kit cases. The sample module
+`sa_cva_py` is the template. [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 10.

@@ -131,31 +131,31 @@
     <mockito.version>5.25.0</mockito.version>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <caffeine.version>3.2.4</caffeine.version>
+    <caffeine.version>3.3.1</caffeine.version>
     <jctools.version>4.0.7</jctools.version>
     <hdrhistogram.version>2.2.2</hdrhistogram.version>
     <archunit.version>1.5.1</archunit.version>
     <errorprone.version>2.54.0</errorprone.version>
     <spotless.version>3.12.0</spotless.version>
     <jmh.version>1.37</jmh.version>
-    <springdoc.version>2.9.1</springdoc.version>
+    <springdoc.version>2.10.2</springdoc.version>
     <delta-kernel.version>4.4.0</delta-kernel.version>
     <hadoop.version>3.4.3</hadoop.version>
     <testcontainers.version>2.0.5</testcontainers.version>
     <greenmail.version>2.1.18</greenmail.version>
-    <activemq.version>6.3.2</activemq.version>
-    <rabbitmq.version>5.36.0</rabbitmq.version>
-    <avro.version>1.12.0</avro.version>
-    <awssdk.version>2.55.9</awssdk.version>
+    <activemq.version>6.4.0</activemq.version>
+    <rabbitmq.version>5.39.0</rabbitmq.version>
+    <avro.version>1.12.2</avro.version>
+    <awssdk.version>2.61.4</awssdk.version>
     <!-- in-process S3 simulator for tests; 4.12.x is the last line on Spring Boot 3.5 (5.x needs Boot 4) -->
     <s3mock.version>4.12.4</s3mock.version>
     <!-- Kotlin is used only by S3Mock (tests): its runtime needs the stdlib it was built with, not Boot 3.5's 1.9 -->
     <kotlin.version>2.2.21</kotlin.version>
-    <rocksdb.version>11.0.4</rocksdb.version>
+    <rocksdb.version>11.14.0</rocksdb.version>
     <!-- the Apache Cassandra Java driver (also ScyllaDB, Astra, Keyspaces): pure Java, no native library -->
-    <cassandra-driver.version>4.19.3</cassandra-driver.version>
-    <lettuce.version>6.8.2.RELEASE</lettuce.version>
-    <zstd-jni.version>1.5.7-6</zstd-jni.version>
+    <cassandra-driver.version>4.19.4</cassandra-driver.version>
+    <lettuce.version>6.9.0.RELEASE</lettuce.version>
+    <zstd-jni.version>1.6.0-2</zstd-jni.version>
     <!-- 1.10.x reads and writes Parquet 1.16, the version Delta Kernel uses: one Parquet on the server's classpath -->
     <iceberg.version>1.10.1</iceberg.version>
     <parquet.version>1.18.0</parquet.version>

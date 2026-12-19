@@ -540,14 +540,16 @@ turn it off. Open **Admin → Audit log** and type the kind (`aml-alert`) or the
 
 | Part | Says |
 |---|---|
-| `surface` | where it was read: `record` (a record page, a click or panel on it), `live` (its live stream), `raw` (the raw document, F9), `history`, `search`, `export` (CSV or JSON Lines of a search), `grid` (a page of a table or a search's results), `pivot` (a node opened, a cell by reference), `explain`, `ask` (the page sent to the AI model) |
+| `surface` | where it was read: `record` (a record page, a click or panel on it), `live` (its live stream), `raw` (the raw document, F9), `history`, `search`, `export` (CSV or JSON Lines of a search), `grid` (a page of a table or a search's results), `pivot` (a node opened, a cell by reference), `bi` (a BI query of a dataset or model built on the kind; the dataset is named in `query`), `genui` (a generated board drawn; the board is the `id`), `explain`, `ask` (the page sent to the AI model) |
 | `id` or `query` | the record, or what a list asked for (the search or filter text); never a value of the data |
 | `rows` | how many records (cells for a pivot) the answer held |
 | `date` | the business date asked for; `current` for the latest |
-| `through` | `session` (the console), `token <id>` (a personal API token: scripts, notebooks and AI tools reach data this way), `embed <app>`, `share <id>`, `net from <node>` (a read another node forwarded), `module` (a module's own read for the person) |
+| `through` | `session` (the console), `token <id>` (a personal API token: scripts, notebooks and AI tools reach data this way), `embed <app>`, `share <id>`, `net from <node>` (a read another node forwarded), `module` (a module's own read for the person), `board <id> (…)` (a generated board, with how the person reached it) |
 
-A pivot run, a BI query, a download, an Arrow Flight read and an export already write their own audit line for every kind
-(`pivot.query`, `bi-query`, `data.download`, `data.flight`, `export`); for an audited kind they are not written a second time. A record page
+A pivot run, a download, an Arrow Flight read and an export already write their own audit line for every kind
+(`pivot.query`, `data.download`, `data.flight`, `export`); for an audited kind they are not written a second time. A BI query keeps its
+own `bi-query` line, which names the dataset; when the dataset or model is built on an audited kind it also writes one `data.view` line
+for each such kind, so a filter on the kind finds it. A record page
 with a live stream writes two lines, one for the page and one for the stream. A read that was refused writes none (it returned nothing).
 Through the API: `GET /api/v1/admin/audit?subject=aml-alert`.
 

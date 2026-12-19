@@ -115,8 +115,10 @@ public class BiQueryConfiguration {
 
     @Bean
     public DatasetService datasetService(ModelItems bi, QueryService queries, QueryProperties props, Entitlements entitlements, SecurityProperties security, UserService users,
-            AuditLog audit, PackRegistry packs, ReferenceCatalog graph, SourceGateway sources, LoadService loads) {
+            AuditLog audit, PackRegistry packs, ReferenceCatalog graph, SourceGateway sources, LoadService loads,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.security.ViewAudit> views) {
         DatasetService service = new DatasetService(bi, queries, props, entitlements, security, users, audit, packs, graph, sources);
+        service.viewAudit(views.getIfAvailable(com.ash.drishtiplatform.framework.server.security.ViewAudit::off));
         loads.onReady(service::onLoad);                                  // a data-load signal rebuilds exactly the date it names
         loads.onDeleted(service::onLoad);                                // a date deleted from the lake (lake delete): its layers go too
         return service;

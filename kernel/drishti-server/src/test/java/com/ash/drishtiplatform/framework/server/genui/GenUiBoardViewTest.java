@@ -177,6 +177,52 @@ class GenUiBoardViewTest {
         assertThat(events(mine.id())).as("the full read stays audited").isEqualTo(before + 1);
     }
 
+    @Autowired com.ash.drishtiplatform.framework.identity.AuditLog audit;
+    @Autowired com.ash.drishtiplatform.framework.server.security.ViewAudit viewAudit;
+    @Autowired com.ash.drishtiplatform.framework.packs.PackRegistry packs;
+
+    @Test
+    void aBoardOverAnEveryViewKindWritesOneViewLinePerRenderWithTheBoardAsTheChannel() throws Exception {
+        Path dir = ROOT.resolve("view-audit-fixture");
+        Files.createDirectories(dir.resolve("contracts"));
+        Files.writeString(dir.resolve("contracts/trade.contract.yaml"), "kind: trade\nmnemonic: TRD\naudit: every-view\n");
+        List<com.ash.drishtiplatform.framework.packs.Pack> before = packs.packs();
+        List<com.ash.drishtiplatform.framework.packs.Pack> with = new ArrayList<>(before);
+        with.add(new com.ash.drishtiplatform.framework.packs.Pack("view-audit-fixture", "1", "View audit fixture", "", dir, java.util.Map.of()));
+        packs.replace(with);
+        try {
+            assertThat(viewAudit.kinds()).contains("trade");
+            GenUiBoards.Board mine = stored("ana", BOARD);
+            String ana = "Bearer " + tokens.mint("ana", List.of("fut-desk"), 300);
+            int n = viewLines().size();
+            mvc.perform(get("/api/v1/genui/boards/" + mine.id() + "/view").header("Authorization", ana)).andExpect(status().isOk());
+            List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> lines = viewLines();
+            assertThat(lines.subList(0, lines.size() - n)).as("one line for the one render").singleElement().satisfies(e -> {
+                assertThat(e.actor()).isEqualTo("ana");
+                assertThat(e.subject()).isEqualTo("trade");
+                assertThat(e.detail()).isEqualTo("surface=genui; id=" + mine.id() + "; query=board book-board v" + mine.version()
+                        + ": 1 fragments over tables trading.trade_book; date=current; through=board " + mine.id() + " (session)");
+            });
+            // a second render is a second request: a second line; the summary read and the version probe are not renders: none
+            mvc.perform(get("/api/v1/genui/boards/" + mine.id() + "/view").header("Authorization", ana)).andExpect(status().isOk());
+            mvc.perform(get("/api/v1/genui/boards/" + mine.id()).header("Authorization", ana)).andExpect(status().isOk());
+            mvc.perform(get("/api/v1/genui/boards/" + mine.id() + "/version").header("Authorization", ana)).andExpect(status().isOk());
+            assertThat(viewLines()).hasSize(n + 2);
+        } finally {
+            packs.replace(before);
+        }
+        // the same board over a kind no contract audits writes nothing
+        GenUiBoards.Board plain = stored("ana", BOARD);
+        int n = viewLines().size();
+        mvc.perform(get("/api/v1/genui/boards/" + plain.id() + "/view").header("Authorization", "Bearer " + tokens.mint("ana", List.of("fut-desk"), 300))).andExpect(status().isOk());
+        assertThat(viewLines()).hasSize(n);
+    }
+
+    List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> viewLines() {
+        viewAudit.flush(10_000);
+        return audit.recent(5_000, "trade").stream().filter(e -> e.action().equals(com.ash.drishtiplatform.framework.server.security.ViewAudit.ACTION)).toList();
+    }
+
     int events(String board) {
         return accessLog.find(new com.ash.drishtiplatform.framework.identity.AccessLog.Filter(null, "genui.read", GenUiAudit.KIND, board, null, null, 100)).size();
     }

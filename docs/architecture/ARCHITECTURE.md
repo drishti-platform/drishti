@@ -963,15 +963,17 @@ one panel, updates strip cells in place, and hands chart panels new data — so 
   ([CONFIGURATION.md](../admin/CONFIGURATION.md#field-masks)).
 - **View audit** (`audit: every-view` in a data contract). Every read of such a kind writes one line to the audit trail, action
   `data.view`, subject the kind: who (the actor), when, what (`id=` the record, or `query=` the search or filter of a list, never a value),
-  `surface=` (`record`, `live`, `raw`, `history`, `search`, `export`, `grid`, `pivot`, `explain`, `ask`), `rows=` (the records or cells
+  `surface=` (`record`, `live`, `raw`, `history`, `search`, `export`, `grid`, `pivot`, `bi`, `genui`, `explain`, `ask`), `rows=` (the records or cells
   answered), `date=` (the business date asked for, `current` without one) and `through=` (`session`, `token <id>` for a personal API
   token, which is how scripts and AI tools reach data, `embed <app>`, `share <id>`, `net from <node>`, `module` for a module's own read).
   One line per request, never one per row. `ViewAudit` is the one reader of `audit:` and the one writer of these lines: it learns the
   audited kinds (and their mnemonics) from the loaded packs' contracts and reads them again only when the loaded packs change, so a plain
   kind costs one lookup. The read paths only tell it what they answered: the access recorder (record pages and their live stream, clicks
   and panels, explain, ask, raw documents, history, search, compare, CSV and JSONL), a module's typed reads, the grid's pages and searches,
-  and pivot node expansion and cells by reference. Reads that already write their own audit line for every kind (`pivot.query`,
-  `pivot.rows`, `pivot.export`, `bi-query`, `bi-sql`, `frame-run`, `data.download`, `data.flight`, `data.detail`, `export`) are not
+  pivot node expansion and cells by reference, a BI query of a dataset or model (one line per audited kind among its tables, the dataset
+  in `query=`, beside the query's one `bi-query`/`bi-mq` line, which keeps naming the dataset), and a GenUI board's render (one line per
+  audited kind its tables are rooted in, `through=board <id> (<channel>)`). Reads that already write their own audit line for every kind
+  (`pivot.query`, `pivot.rows`, `pivot.export`, `bi-sql`, `frame-run`, `data.download`, `data.flight`, `data.detail`, `export`) are not
   written twice. Lines go to the audit trail by one background writer, so a read never waits on the audit store; a full queue writes in
   the reading thread instead, so no line is ever dropped (unlike the access log, which may drop under load and is kept 90 days, the audit
   trail is sealed and kept). In a cluster the node that answered a forwarded read writes its line; the forwarding node writes none.

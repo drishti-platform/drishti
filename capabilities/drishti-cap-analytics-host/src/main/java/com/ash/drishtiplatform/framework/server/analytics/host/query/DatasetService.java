@@ -76,6 +76,7 @@ public final class DatasetService {
             .expireAfterAccess(java.time.Duration.ofDays(1)).<String, Parsed>build().asMap();
     private volatile DatasetRefresher refresher;
     private volatile FrameService frames;
+    private volatile com.ash.drishtiplatform.framework.server.security.ViewAudit viewAudit = com.ash.drishtiplatform.framework.server.security.ViewAudit.off();
 
     public DatasetService(ModelItems bi, QueryService queries, QueryProperties props, Entitlements entitlements, SecurityProperties security, UserService users, AuditLog audit,
             PackRegistry packs, ReferenceCatalog graph, SourceGateway sources) {
@@ -89,6 +90,33 @@ public final class DatasetService {
         this.packs = packs;
         this.graph = graph;
         this.sources = sources;
+    }
+
+    /** The view audit (a contract's {@code audit: every-view}): a dataset built on such a kind writes one {@code data.view} line per kind beside its {@code bi-query} line. */
+    public void viewAudit(com.ash.drishtiplatform.framework.server.security.ViewAudit views) {
+        this.viewAudit = views == null ? com.ash.drishtiplatform.framework.server.security.ViewAudit.off() : views;
+    }
+
+    /**
+     * One {@code data.view} line for each distinct kind of {@code ds} whose contract says {@code audit: every-view}: the kind is the subject, the dataset and the
+     * question are in the detail. Cheap when no kind of the dataset is audited (a map look-up per table). The {@code bi-query} line is unchanged and stays one.
+     */
+    private void viewed(Principal p, String dataset, Dataset ds, ModelQuery q, String what, long rows) {
+        java.util.Set<String> kinds = new java.util.LinkedHashSet<>();
+        for (Dataset.Table t : ds.tables().values()) {
+            String kind = t.kind() == null || t.kind().isBlank() || Dataset.FRAME.equals(t.kind()) ? null : viewAudit.auditedKind(t.kind());
+            if (kind != null) {
+                kinds.add(kind);
+            }
+        }
+        if (kinds.isEmpty()) {
+            return;
+        }
+        String date = q.from() == null ? null : q.to() == null || q.to().equals(q.from()) ? q.from().toString() : q.from() + ".." + q.to();
+        String through = com.ash.drishtiplatform.framework.server.security.ViewAudit.through(p);
+        for (String kind : kinds) {
+            viewAudit.viewed(p, new com.ash.drishtiplatform.framework.server.security.ViewAudit.View("bi", kind, null, "dataset " + dataset + ": " + what, rows, date, through));
+        }
     }
 
     /** The current business date and the business-day calendar, for the dates a report's relative-date slicers mean. */
@@ -896,6 +924,7 @@ public final class DatasetService {
         QueryResult r = queries.query(ds, q, caller(p, ds.dataset()), explain, framesOf(p, ds, q));
         audit.record(p.user(), "bi-query", id, q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer()
                 + (r.meta().cached() ? " (cached)" : ""));
+        viewed(p, id, ds.dataset(), q, q.fields().size() + " fields, " + q.measures().size() + " measures", r.rows());
         return r;
     }
 
@@ -908,6 +937,7 @@ public final class DatasetService {
         LoadedDataset wide = new LoadedDataset(base.id(), base.key(), ds, base.hash() + "|" + salt);
         QueryResult r = queries.query(wide, q, caller(p, ds), explain, framesOf(p, wide, q));
         audit.record(p.user(), "bi-query", item.id(), "model query: " + q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer());
+        viewed(p, item.id(), ds, q, "model query: " + q.fields().size() + " fields, " + q.measures().size() + " measures", r.rows());
         return r;
     }
 
@@ -922,6 +952,7 @@ public final class DatasetService {
         QueryResult r = staged == null ? queries.query(loaded, q, caller(p, ds), explain) : queries.query(loaded, q, caller(p, ds), explain, staged);
         audit.record(p.user(), "bi-mq", id, q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer()
                 + (r.meta().cached() ? " (cached)" : ""));
+        viewed(p, id, ds, q, "model " + q.fields().size() + " fields, " + q.measures().size() + " measures", r.rows());
         return r;
     }
 
@@ -983,6 +1014,7 @@ public final class DatasetService {
         LoadedDataset ds = new LoadedDataset(item.id() + "~review", Layers.key(item.id() + "~review"), r.dataset(), hash(body));
         QueryResult res = queries.query(ds, q, caller(p, ds.dataset()), false, framesOf(p, ds, q));
         audit.record(p.user(), "bi-query", item.id(), "review preview: " + res.rows() + " rows from " + res.meta().layer());
+        viewed(p, item.id(), ds.dataset(), q, "review preview", res.rows());
         return res;
     }
 

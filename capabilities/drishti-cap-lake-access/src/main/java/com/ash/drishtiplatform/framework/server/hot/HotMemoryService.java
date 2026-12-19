@@ -274,19 +274,24 @@ public class HotMemoryService implements HotMemory {
         }
         CompletableFuture<HotStamp> mine = f;
         Runnable job = () -> {
+            HotStamp built = null;
+            Exception failed = new IllegalStateException("the build ended with a Java Error (the server log has it)");   // stands only when an Error leaves the try
             try {
-                HotStamp s = refresh(t, date, variant);
+                built = refresh(t, date, variant);
+                failed = null;
+            } catch (IOException | RuntimeException e) {
+                failed = e;
+            } finally {                                   // an Error goes on to the executor, and nobody is left waiting for this build
                 synchronized (t) {
                     t.flights.remove(key);
                 }
-                t.lastError = null;
-                mine.complete(s);
-            } catch (Throwable e) {
-                synchronized (t) {
-                    t.flights.remove(key);
+                if (failed == null) {
+                    t.lastError = null;
+                    mine.complete(built);
+                } else {
+                    t.lastError = failed.getMessage() == null ? failed.toString() : failed.getMessage();
+                    mine.completeExceptionally(failed);
                 }
-                t.lastError = e.getMessage() == null ? e.toString() : e.getMessage();
-                mine.completeExceptionally(e);
             }
         };
         try {

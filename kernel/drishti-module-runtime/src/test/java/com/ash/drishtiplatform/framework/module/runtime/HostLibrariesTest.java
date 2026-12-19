@@ -31,6 +31,14 @@ class HostLibrariesTest {
     }
 
     @Test
+    void aPartWithoutEnginesIsCheckedTheSameWay() {
+        PythonPart noEngines = new PythonPart("3.11", List.of("python"), "python/wheels", List.of(), List.of(), Map.of(), Map.of("numpy", ">=2.0", "scipy", ">=1.13"), 1);
+        HostLibraries.Probe p = new HostLibraries.Probe("/usr/bin/python3.12", "3.12.1", Map.of("numpy", "2.1.0", "scipy", ""), null);
+        assertThat(HostLibraries.refusal("m 1.0", "m", noEngines, p)).contains("lacks scipy >=1.13").contains("pip install \"scipy>=1.13\"");
+        assertThat(HostLibraries.refusal("m 1.0", "m", noEngines, new HostLibraries.Probe("/usr/bin/python3.12", "3.12.1", Map.of("numpy", "2.1.0", "scipy", "1.14.0"), null))).isNull();
+    }
+
+    @Test
     void conditionsCompareByReleaseNumbers() {
         assertThat(HostLibraries.satisfies("2.2.0", ">=2.2")).isTrue();
         assertThat(HostLibraries.satisfies("2.1.4", ">=2.2")).isFalse();

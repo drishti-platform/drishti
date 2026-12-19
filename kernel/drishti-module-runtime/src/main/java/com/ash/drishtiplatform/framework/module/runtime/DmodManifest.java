@@ -66,7 +66,7 @@ public record DmodManifest(int format, String id, String version, String title, 
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
             "api", "console", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "events", "parts", "resources", "health", "blotters",
             "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli", "landing", "family",
-            "standalone", "language", "libraries");
+            "standalone", "language", "libraries", "engines");
 
     /** The languages a module's code is written in ({@code language:}); {@code none} is a module of content only. */
     public static final Set<String> LANGUAGES = Set.of("java", "python", "none");
@@ -143,6 +143,31 @@ public record DmodManifest(int format, String id, String version, String title, 
     }
 
     /** {@code <id> <version>}, the way refusals name a module. */
+    /** The engine JARs the module ships ({@code engines.jars}: file names in {@code engines/}), empty for none. */
+    public List<String> engineJars() {
+        return strings(map(sections.get("engines")).get("jars"));
+    }
+
+    /** {@code engines:} is {@code {jars: [name.jar, ...]}}: the module's engine JARs by file name, as {@code java.jars} names the module's own. */
+    private static void engineJarsKey(Map<String, Object> m, String label) {
+        Object e = m.get("engines");
+        if (e == null) {
+            return;
+        }
+        if (!(e instanceof Map<?, ?>) || map(e).keySet().stream().anyMatch(k -> !k.equals("jars"))) {
+            throw new ModuleRefusedException("V1", label + ": `engines` is {jars: [name.jar, ...]}, the engine JARs the module ships in engines/ (the settings of an engine are its engines/<id>.yaml)");
+        }
+        List<String> jars = strings(map(e).get("jars"));
+        if (jars.isEmpty()) {
+            throw new ModuleRefusedException("V1", label + ": `engines.jars` names at least one jar (file names in engines/)");
+        }
+        for (String j : jars) {
+            if (j.contains("/") || j.contains("\\") || j.contains("..") || !j.endsWith(".jar")) {
+                throw new ModuleRefusedException("V1", label + ": `engines.jars` names " + j + ", which is not a jar file name (file names in engines/)");
+            }
+        }
+    }
+
     /** The Python compute the module ships, or empty (a V1 refusal when the section does not read). */
     public java.util.Optional<PythonPart> python() {
         return PythonPart.of(this);
@@ -249,10 +274,11 @@ public record DmodManifest(int format, String id, String version, String title, 
         }
         catalogueKeys(m, id, label);
         feedsKey(m, label);
+        engineJarsKey(m, label);
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "blotters",
                 "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli",
-                "landing", "family", "standalone", "language", "libraries")) {
+                "landing", "family", "standalone", "language", "libraries", "engines")) {
             if (m.containsKey(k)) {
                 rest.put(k, m.get(k));
             }

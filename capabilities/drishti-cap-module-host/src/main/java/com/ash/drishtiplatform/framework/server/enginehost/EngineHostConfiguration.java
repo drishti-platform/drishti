@@ -138,6 +138,21 @@ public class EngineHostConfiguration {
         return new Supervisor(data.resolve("engines").resolve("workers"), Supervisor.Os.current(), python);
     }
 
+    /** The {@code engines/} folders of the modules that are on and ship at least one engine JAR there. */
+    static java.util.List<Path> moduleEngineFolders(ConfigurableEnvironment env) {
+        java.util.List<Path> out = new java.util.ArrayList<>();
+        for (Path dir : com.ash.drishtiplatform.framework.packs.PackPaths.moduleDirs(env, "engines")) {
+            try (java.util.stream.Stream<Path> s = java.nio.file.Files.list(dir)) {
+                if (s.anyMatch(f -> f.getFileName().toString().endsWith(".jar"))) {
+                    out.add(dir);
+                }
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(dir + ": its engine JARs cannot be listed", e);
+            }
+        }
+        return out;
+    }
+
     /** Admin -> Engines shows each hosted engine's card ({@link EngineHostController#card}). */
     @Bean
     public com.ash.drishtiplatform.framework.server.engines.HostedCard hostedCard(EngineHost engineHost) {
@@ -169,6 +184,7 @@ public class EngineHostConfiguration {
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
         host.keptLimitBytes(settings.keptMaxBytes() > 0 ? settings.keptMaxBytes()
                 : com.ash.drishtiplatform.framework.server.disk.DiskBudget.shareOfDisk(nearest(settings.keptRoot()), 0.5));   // 0: half the disk holding the kept images
+        host.moduleJars(() -> moduleEngineFolders(env));            // a module's engines/*.jar: installed with the module, through the host's one scan
         host.engineFiles(() -> {                                     // the one resolution: each engine's module default, then the site's, key over key
             Map<String, List<Path>> layers = new TreeMap<>();
             for (var l : com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, "engines")) {

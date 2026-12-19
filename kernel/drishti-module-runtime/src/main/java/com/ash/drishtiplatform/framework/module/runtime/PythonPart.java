@@ -35,9 +35,11 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * The Python compute a module ships (the manifest's {@code python:} section, KERNEL_AND_MODULES.md section 3.3): its packages, the engines
- * (items) the kernel's worker pool loads from them, and the pure-Python wheels it needs, vendored inside the package. Nothing is installed
- * from a network and nothing native is allowed: a wheel is {@code py3-none-any} and holds no compiled code.
+ * The Python a module declares (the manifest's {@code python:} section, KERNEL_AND_MODULES.md section 3.3): the least Python version, its
+ * package folders, the pure-Python wheels it vendors, and the libraries the node's own Python must have ({@code host-requires}). Nothing is
+ * installed from a network and nothing native is allowed: a wheel is {@code py3-none-any} and holds no compiled code. A module's Python
+ * engines are engine JARs ({@code engines/<project>/}, shipped as {@code engines/*.jar}); {@code engines:} and {@code pool:} here are the OLD
+ * form: optional, frozen, read with one log line, removed in i14 (docs/architecture/KERNEL_AND_MODULES.md).
  *
  * <pre>
  * python:
@@ -45,16 +47,17 @@ import java.util.zip.ZipFile;
  *   path: [python]                        # folders of the package put on the module's worker path (default python)
  *   wheels: python/wheels                 # the vendored wheels folder (default python/wheels; absent: none)
  *   requires: ["tabulate==0.9.0"]         # each needs a wheel in the folder
- *   engines: [helix_py.variants:VariantEngine]
- *   pool: {workers: {min: 0, max: 2}, mode: auto, timeout: 30s}    # the pool's own settings (compute.yaml's keys)
+ *   host-requires: {numpy: ">=2.0"}       # the node's own Python must have these (never installed by Drishti)
+ *   engines: [helix_py.variants:VariantEngine]    # OLD form, optional, frozen, removed in i14: ship an engine JAR
+ *   pool: {workers: {min: 0, max: 2}, mode: auto, timeout: 30s}    # OLD form, only with engines
  * </pre>
  *
  * @param version  the least Python version ({@code 3.10})
  * @param path     package folders, relative to the module
  * @param wheels   the wheels folder, relative to the module
  * @param requires the declared requirements ({@code name} or {@code name==version})
- * @param engines  the engine entry points ({@code module:Class})
- * @param pool     the pool's settings as compute.yaml writes them (empty: the defaults)
+ * @param engines  the OLD form's engine entry points ({@code module:Class}); empty (the way of every new module): its engines are JARs
+ * @param pool     the OLD form's pool settings as compute.yaml writes them (empty: the defaults)
  * @param hostRequires libraries the node's own Python must already have: distribution name to version condition ({@code >=2.0,<3}); never installed
  * @param threads  {@code python.pool.threads}: the cap of threads of native libraries (OMP, OpenBLAS, MKL, NumExpr, Polars) in a worker, default 1
  */
@@ -86,8 +89,9 @@ public record PythonPart(String version, List<String> path, String wheels, List<
         }
         List<String> path = DmodManifest.strings(p.get("path"));
         List<String> engines = DmodManifest.strings(p.get("engines"));
-        if (engines.isEmpty()) {
-            throw new ModuleRefusedException("V1", m.label() + ": `python.engines` names at least one entry point (module:Class)");
+        if (engines.isEmpty() && p.get("pool") != null && !DmodManifest.map(p.get("pool")).isEmpty()) {
+            throw new ModuleRefusedException("V1", m.label() + ": `python.pool` is the setting of the old worker pool, which only `python.engines` starts (a frozen form, "
+                    + "removed in i14): a Python engine is an engine JAR, and its settings are the options of its engines/<id>.yaml; remove `python.pool`");
         }
         String wheels = DmodManifest.str(p.get("wheels"));
         List<String> requires = DmodManifest.strings(p.get("requires"));
@@ -144,6 +148,30 @@ public record PythonPart(String version, List<String> path, String wheels, List<
             // reported below
         }
         throw new ModuleRefusedException("V1", m.label() + ": `python.pool.threads` is a whole number from 1 to 1024 (found " + t + ")");
+    }
+
+    /** True when the section uses the old form ({@code python.engines}): frozen, removed in i14. */
+    public boolean oldForm() {
+        return !engines.isEmpty();
+    }
+
+    /** The log line of the old form, once per install ({@code python.engines} is read, not extended). */
+    public static String oldFormNote(String moduleId) {
+        return "module " + moduleId + ": python.engines is an old form, removed in i14: ship an engine JAR (engines/<project>/, engines/<id>.yaml)";
+    }
+
+    /**
+     * The refusal of an engine named twice: in {@code python.engines} and in an engine JAR the package ships ({@code engines/*.jar}), in words; null
+     * when it is one way or the other. {@code files} are the package's files, package-relative.
+     */
+    public String bothWays(String label, List<String> files) {
+        List<String> jars = files.stream().map(f -> f.replace('\\', '/')).filter(f -> f.startsWith("engines/") && f.indexOf('/', 8) < 0
+                && f.toLowerCase(Locale.ROOT).endsWith(".jar")).sorted().toList();
+        if (engines.isEmpty() || jars.isEmpty()) {
+            return null;
+        }
+        return label + ": " + engines + " is named in `python.engines` and the package also ships the engine JAR " + String.join(", ", jars)
+                + ": an engine is one way or the other; ship every engine in the JAR and remove `python.engines` (and `python.pool`)";
     }
 
     /** The worker pool's name for a module: {@code m-<id>}, lower case (an underscore stays, so {@code a_b} and {@code a-b} are two pools). */

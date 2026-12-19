@@ -105,4 +105,18 @@ class ModuleRecomputeHostedTest {
         assertThatThrownBy(() -> recompute(null).run(spec("price-profile"), DATE, "admin"))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("price-profile-engine is not running here");
     }
+
+    @Test
+    void anEngineTheModuleShipsIsFoundByTheKindItsAskStoresNotByTheRowsName() throws Exception {
+        HostedEngine h = engine(Map.of("refresh", ask("price-profile")));
+        when(h.descriptor()).thenReturn(mock(com.ash.drishtiplatform.api.engine.Descriptor.class));
+        EngineHost host = mock(EngineHost.class);
+        when(host.engine("price-profile-engine")).thenReturn(Optional.empty());
+        when(host.engines()).thenReturn(List.of(h));
+
+        String words = new ModuleRecompute(List::of, () -> host).run(spec("price-profile"), DATE, "schedule");
+
+        verify(h).runAsks(List.of("refresh"), RequestClass.BATCH);
+        assertThat(words).contains("price-profile: price-profile-engine asks [refresh] ran");
+    }
 }

@@ -265,6 +265,24 @@ class ModuleConformanceModelTest {
     }
 
     @Test
+    void aPythonSectionWithoutEnginesIsAModuleOfTheNewWayAndPassesC9() {
+        TestModule m = new TestModule("pynew_py");
+        m.java = false;
+        m.extraManifest = "python:\n  version: \"3.11\"\n  host-requires: {numpy: \">=2.0\"}\n";
+        m.extraFiles.put("python/calc/__init__.py", "");
+        passes(run(m).get("C9"));
+        TestModule nativeFile = new TestModule("pynew2_py");
+        nativeFile.java = false;
+        nativeFile.extraManifest = m.extraManifest;
+        nativeFile.extraFiles.put("python/calc/fast.so", "x");
+        assertThat(run(nativeFile).get("C9").problems()).anyMatch(p -> p.contains("fast.so is compiled or executable code"));
+        TestModule pool = new TestModule("pynew3_py");
+        pool.java = false;
+        pool.extraManifest = "python:\n  version: \"3.11\"\n  pool: {threads: 2}\n";
+        assertThat(run(pool).get("C9").problems()).anyMatch(p -> p.contains("python.pool") && p.contains("engines/<id>.yaml"));
+    }
+
+    @Test
     void hostLibrariesPassC9ButNativeFilesStillFail() {
         passes(run(python("")).get("C9"));
         TestModule nativeFile = python("");

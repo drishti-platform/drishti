@@ -185,4 +185,64 @@ class ModulePythonTest {
             rt.close();
         }
     }
+
+    private Path noEnginesModule() throws IOException {
+        Path src = tmp.resolve("srcnew");
+        Dmod.write(src.resolve("module.yaml"), """
+                format: 1
+                id: pynew_py
+                version: 1.0.0
+                title: Python module of the new way
+                about: Python for the host libraries only; its engines are JARs
+                domain: testing
+                publisher: {name: Drishti tests, id: drishti-tests}
+                licence: {feature: pynew_py}
+                kernel: ">=0.1 <1.0"
+                rachana: ">=1.0"
+                contracts: ">=1.0"
+                plugin-api: ">=2.0"
+                elements: ">=2.4 <3"
+                python:
+                  version: "3.10"
+                  host-requires: {numpy: ">=2.0"}
+                """);
+        Dmod.write(src.resolve("python/pynew/__init__.py"), "");
+        Path dmod = Dmod.pack(src, tmp.resolve(Dmod.fileName("pynew_py", "1.0.0")));
+        Path modules = tmp.resolve("modulesnew");
+        Dmod.unpack(dmod, modules.resolve("pynew_py").resolve("1.0.0"));
+        Files.copy(dmod, modules.resolve("pynew_py").resolve(dmod.getFileName()));
+        return modules;
+    }
+
+    @Test
+    void aModuleWithoutPythonEnginesMakesNoPoolAndKeepsTheHostCheck() throws Exception {
+        Path modules = noEnginesModule();
+        boolean[] asked = {false};
+        com.ash.drishtiplatform.framework.module.runtime.HostLibraries.Probe found = new com.ash.drishtiplatform.framework.module.runtime.HostLibraries.Probe(
+                "/usr/bin/python3.12", "3.12.1", Map.of("numpy", "1.26.0"), null);
+        ModulePython py = new ModulePython(() -> {
+            asked[0] = true;
+            return null;
+        }, tmp.resolve("datanew"), m -> true, names -> found);
+        java.util.concurrent.atomic.AtomicReference<java.util.Optional<String>> pool = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<String> refusal = new java.util.concurrent.atomic.AtomicReference<>();
+        ModuleRuntime rt = new ModuleRuntime(KernelFacts.ofKernel(), null, ModuleRuntime.class.getClassLoader(), new ModuleHost() {
+            @Override
+            public void started(LoadedModule module, Contributions contributions) {
+                pool.set(py.install(module, contributions));
+                try {
+                    py.check(module);
+                } catch (com.ash.drishtiplatform.framework.module.runtime.ModuleRefusedException e) {
+                    refusal.set(e.getMessage());
+                }
+            }
+        });
+        List<ModuleHealth> rows = rt.start(List.of(modules.resolve("pynew_py").resolve("1.0.0")), id -> true);
+        rt.close();
+        assertThat(rows).extracting(ModuleHealth::state).containsExactly(ModuleHealth.State.LOADED);
+        assertThat(pool.get()).as("no pool without python.engines").isEmpty();
+        assertThat(refusal.get()).as("the host check of python.host-requires is unchanged").contains("numpy", ">=2.0", "1.26.0");
+        assertThat(asked[0]).as("the compute service is not even asked for").isFalse();
+        assertThat(tmp.resolve("datanew").resolve("compute")).doesNotExist();
+    }
 }

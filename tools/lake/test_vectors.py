@@ -131,8 +131,8 @@ class IcebergFormatTest(unittest.TestCase):
             return sorted(((r["id"], tuple(r["PNL"])) for r in t.to_pylist()), key=repr)
 
         def stamps(summary):
-            commits = (summary.get("commit", {}).get("summary") or {}).get("commits") or []
-            return {c["date"]: c["dayStamp"] for c in commits}
+            dates = (summary.get("commit") or {}).get("dates") or {}          # the loader's summary: commit.dates, one entry per business date it committed
+            return {d: c["dayStamp"] for d, c in dates.items()}
         table = self.root / "ice" / "risk" / "value-vector"
         code, first = build.run(self.args("--mode", "append"), say=quiet)
         self.assertEqual(code, 0, first)

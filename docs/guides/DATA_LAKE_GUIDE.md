@@ -306,6 +306,8 @@ again into a fresh table), and `drishti.py lake check` reports a table whose par
 
 A load file or a command line that gives a layout different from the lake file's is refused, naming both: the lake file decides.
 
+The same holds for the store. A lake states its format once, at the lake level, and every table inherits it; the shipped demo lake writes it as a variable with a default, `format: ${lake.format:delta}`, so the same file builds a Delta demo lake or an Iceberg one: `lake demo --store all=iceberg` sets `lake.format` (environment form `LAKE_FORMAT`) for that build and for the servers that read it. `--store` never overrides a pin: a table that writes its own `format:`, and a `--store NAME=iceberg` that disagrees with the file, are refused like any other disagreement.
+
 ### 2.6 Retention, maintenance, time travel, properties
 
 Drishti Lake owns the upkeep of every table, Delta, Iceberg and plain files alike: `drishti.py lake maintain` (and Admin → Lakes'

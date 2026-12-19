@@ -772,6 +772,8 @@ class FakeBackend:
             return {"target": "var", "date": "2026-12-16", "pinned": "RESIDENT", "state": "warming"}
         if path == "/hot/health":
             return {"level": "UP", "reasons": [], "checkedAt": "2026-12-17T10:00:00Z"}
+        if path == "/hot/budgets":
+            return {"residentMaxBytes": 536870912, "diskMaxGb": 40, "diskMinFreePct": 10}
         if path == "/hot/schedules":
             return {"schedules": ["S-3"]}
         if path == "/caches":

@@ -1201,6 +1201,17 @@ each module's health for its own targets, and it never stops the start. `/actuat
 
 Benchmarks of the tiers: [BENCHMARK.md](../admin/BENCHMARK.md). The design: [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#13-the-hot-memory-and-the-source-plugin).
 
+#### The Hot memory tab (Admin > Caches > Hot memory)
+
+The same actions as `python tools/drishti.py hot ...`, drawn from `/api/v1/admin/hot` (the console calls the server's routes and nothing else; admin
+role only; every action is audited). The page shows the **memory bar** (resident and mapped bytes against the off-heap budget), the **budgets**
+line (`drishti.hot` resident bytes, disk cap in GB and the free-space floor, from `/api/v1/admin/hot/budgets`), one card per tier, the entries
+(with pin, unpin and evict on each row), the schedules waiting to run and the health with its reasons. **Load...** opens a form: the target,
+the business date, an optional variant and, to schedule the load instead of running it now, **Schedule at** (a UTC instant such as
+`2026-12-31T22:00:00Z`). Everything works from the keyboard: Enter on **Load...** opens the form and puts the cursor in it, Enter in a field
+loads, Escape closes the form and returns to the button; every row action is a button reached with Tab. On a phone the cards and the form stack and
+the table scrolls inside its own frame.
+
 ## 8. Deploy, promote and roll back by copying
 
 Everything you build for Drishti (a pack, a Sutra, an about file, a lake) is a **plain file or folder**, so getting it onto a server is a

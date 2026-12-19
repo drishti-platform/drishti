@@ -26,10 +26,10 @@ The groupings and analytics computed instead of stored: LEIG, LEIC, SIC, ECG, PX
 
 ## Groupings and analytics
 
-*Revision 1.0 · the one reference for the groupings and analytics computed instead of stored. The
+*The one reference for the groupings and analytics computed instead of stored. The
 hands-on companion is [the groupings tutorial](GROUPINGS_AND_ANALYTICS.md).*
 
-Pages that used to be **stored copies** of figures are **computed from the fundamental data when they are opened**:
+These pages are **computed from the fundamental data when they are opened**, never kept as stored copies:
 
 | Command | What you open | Computed from | By |
 |---|---|---|---|
@@ -42,25 +42,23 @@ Pages that used to be **stored copies** of figures are **computed from the funda
 
 The rule is the one the implementation plan
 sets for every computed measure: **fundamental data is kept as it is; whatever can be derived from it is computed when asked and never
-stored**, and the stored version is retired in the same release. A stored copy of a computed figure drifts: the stored ownership groups
-were capped at 50 members, the stored countries listed 400 entities and the stored sector totals did not match the companies in the
-same lake.
+stored**. A stored copy of a computed figure drifts from the data it was made from; a computed page cannot.
 
 **Part I** shows each command on the committed data, **Part II** is the data contract of every computed kind (every column, its formula,
-its inputs and its errors) with the reconciliation against stored pages, and **Part III** says how each is computed and where
+its inputs and its errors) with what each figure agrees with, and **Part III** says how each is computed and where
 its inputs come from.
 
 ### Contents
 
 - **Part I · Using them**
-  - [1. What changed for you](#1-what-changed-for-you)
+  - [1. How they behave](#1-how-they-behave)
   - [2. LEIG: an ownership group](#2-leig-an-ownership-group)
   - [3. LEIC: a country](#3-leic-a-country)
   - [4. SIC: a sector](#4-sic-a-sector)
   - [5. ECG: a country group](#5-ecg-a-country-group)
   - [6. USEQ, FACT and IDX: margins, changes and totals](#6-useq-fact-and-idx-margins-changes-and-totals)
   - [7. PXH: returns, volatility and beta](#7-pxh-returns-volatility-and-beta)
-  - [8. Old ids, links and commands](#8-old-ids-links-and-commands)
+  - [8. Ids, links and commands](#8-ids-links-and-commands)
 - **Part II · The data contract**
   - [9. The contract at a glance](#9-the-contract-at-a-glance)
   - [10. lei-group](#10-lei-group)
@@ -69,7 +67,7 @@ its inputs come from.
   - [13. country-group](#13-country-group)
   - [14. The USEQ ratios](#14-the-useq-ratios)
   - [15. The PXH analytics](#15-the-pxh-analytics)
-  - [16. Reconciliation: stored against computed](#16-reconciliation-stored-against-computed)
+  - [16. What the figures agree with](#16-what-the-figures-agree-with)
 - **Part III · How they are computed**
   - [17. The derived connector](#17-the-derived-connector)
   - [18. The price analytics](#18-the-price-analytics)
@@ -82,20 +80,19 @@ its inputs come from.
 
 ## Part I · Using them
 
-### 1. What changed for you
+### 1. How they behave
 
 Very little on the screen, a lot underneath:
 
-- **The commands, ids and links are the same.** `LEIG 8I5DZWZKVSZI1NUHU748`, `LEIC GB`, `SIC 3674`, and `ECG ECG-SAS` open as
-  before; a bookmark, a link from another page, an export or a BI dataset that names one of them reads the computed page. The `ALL`
+- **One id, one command, one link.** `LEIG 8I5DZWZKVSZI1NUHU748`, `LEIC GB`, `SIC 3674`, and `ECG ECG-SAS` open the page; a bookmark, a link from another page, an export or a BI dataset that names one of them reads the computed page. The `ALL`
   directories (`LEIG ALL`, `LEIC ALL`, `SIC ALL`) are computed too.
-- **No cap.** A group lists every member the lake holds, a country every entity (the stored country page listed the first 400).
+- **No cap.** A group lists every member the lake holds, a country every entity.
 - **The pill says computed.** Each page's title pill ends in *(computed)*, and an explainer on the right says how.
-- **New figures** that the stored pages could not have: LEIG's lapsed registrations and each member's level, SIC's net margin and the
+- **Figures only a computed page has:** LEIG's lapsed registrations and each member's level, SIC's net margin and the
   number of filers not reporting in USD, ECG's median inflation and every member economy, PXH's returns,
   volatility and beta.
-- **Gone:** the stored figures themselves (the `lei-group`, `lei-country` and `sic-sector` snapshots, the stored country groups and the
-  stored ratios). [Section 16](#16-reconciliation-stored-against-computed) explains every difference.
+- **Nothing is stored:** there is no `lei-group`, `lei-country` or `sic-sector` snapshot, no stored country group and no stored ratio
+  to search or export. [Section 16](#16-what-the-figures-agree-with) says what each figure agrees with.
 
 The pages are computed **once per business date** and shared by every reader (a refresh of 60 seconds, rebuilt when the lake loads), so
 opening one is fast. A date picked in the top bar computes that date's pages from that date's entities.
@@ -144,7 +141,7 @@ LEIC GB <GO>
 | Lapsed | 225 |
 | Late renewals | 227 late: renewal failed |
 
-Every one of the 1,274 entities is listed by name (the stored page stopped at 400), with its city and the late flag; a click opens the
+Every one of the 1,274 entities is listed by name (no cap), with its city and the late flag; a click opens the
 entity. The groups table counts each ownership group's entities here, largest first (the group key, a link to `LEIG`). On the right:
 entities by legal form and by city (`LONDON` 494, `London` 245, `EDINBURGH` 36: GLEIF keeps the city as each entity wrote it).
 `LEIC US`: 2,704 entities, 521 groups present, 451 headquartered, 713 lapsed, 724 late. `LEIC ALL`: 133 countries, 9,937 entities,
@@ -183,8 +180,7 @@ South Asia, a World Bank region, computed from its six member economies:
 
 Below: the largest economies, every member economy (a click opens it), and the GDP path, the members' GDP summed by year. `ECG ECG-WLD`
 (the world): 213 economies, 117,327bn USD, 8,161.8m people, 14,375 USD a head, growth 2.80%, median inflation 3.11%. `ECG ECG-HIC` (high
-income): 84 economies, 75,910bn, 54,209 a head, growth 1.88%: the stored page had **no figures** for the income groups, the computed one
-has them all.
+income): 84 economies, 75,910bn, 54,209 a head, growth 1.88%. The four income groups have figures too.
 
 ### 6. USEQ, FACT and IDX: margins, changes and totals
 
@@ -213,18 +209,18 @@ the connector has just read: the 1, 3 and 6 month returns and the return over th
 log returns, the largest drawdown, and beta and correlation against the benchmark (`SPY` unless the site sets `DRISHTI_US_EQUITIES_BENCHMARK`).
 Nothing is stored: the analytics are as fresh, and as internal, as the prices. With the connector off the page has no data.
 
-### 8. Old ids, links and commands
+### 8. Ids, links and commands
 
-| Old | Now |
+| Id, command or field | What it is |
 |---|---|
-| `LEIG <LEI>`, `/v/lei-group/<LEI>`, `LEIG ALL` | the same ids, computed from the entities (no member cap); `MEMBERS_IN_GLEIF` from the ultimate parent's `GLEIF_GROUP_SIZE` |
-| `LEIC <cc>`, `/v/lei-country/<cc>`, `LEIC ALL` | the same ids, computed (no 400-row cap) |
-| `SIC <code>`, `/v/sic-sector/<code>`, `SIC ALL` | the same ids, computed from the companies |
-| `ECG ECG-<code>`, `/v/country-group/ECG-<code>` | the same ids, computed from the economies |
-| [`us-company`](../../contracts/packs/us-equities.md#example-us-equities-us-company) ([contract](../../contracts/packs/us-equities.md#useq-us-company-us-company)) fields `NET_MARGIN`, `REVENUE_GROWTH`, `FINANCIALS[].NET_MARGIN`; `index-membership` `ROWS[].NET_MARGIN` | removed from the records; the pages compute them (a saved search on `NET_MARGIN` finds nothing) |
-| [`financial-fact`](../../contracts/packs/us-equities.md#example-us-equities-financial-fact) ([contract](../../contracts/packs/us-equities.md#fact-financial-fact-financial-fact)) `CHANGE_PCT`, `HISTORY[].CHANGE_PCT` | removed; the page computes the change |
-| [`index-membership`](../../contracts/packs/us-equities.md#example-us-equities-index-membership) ([contract](../../contracts/packs/us-equities.md#idx-index-members-index-membership)) `SECTORS`, `REVENUE`, `NET_INCOME`, `BY_SECTOR` | removed; the page sums the members' rows (the membership and `MEMBERS` stay) |
-| the search form of `lei-group` (`FORM gleif`) | gone: the type-ahead finds a group by its name, and the `LEIG ALL` search finds entities |
+| `LEIG <LEI>`, `/v/lei-group/<LEI>`, `LEIG ALL` | a group computed from the entities (no member cap); `MEMBERS_IN_GLEIF` from the ultimate parent's `GLEIF_GROUP_SIZE` |
+| `LEIC <cc>`, `/v/lei-country/<cc>`, `LEIC ALL` | a country computed from the entities (no row cap) |
+| `SIC <code>`, `/v/sic-sector/<code>`, `SIC ALL` | a sector computed from the companies |
+| `ECG ECG-<code>`, `/v/country-group/ECG-<code>` | a country group computed from the economies |
+| [`us-company`](../../contracts/packs/us-equities.md#example-us-equities-us-company) ([contract](../../contracts/packs/us-equities.md#useq-us-company-us-company)) fields `NET_MARGIN`, `REVENUE_GROWTH`, `FINANCIALS[].NET_MARGIN`; `index-membership` `ROWS[].NET_MARGIN` | not in the records; the pages compute them (a saved search on `NET_MARGIN` finds nothing) |
+| [`financial-fact`](../../contracts/packs/us-equities.md#example-us-equities-financial-fact) ([contract](../../contracts/packs/us-equities.md#fact-financial-fact-financial-fact)) `CHANGE_PCT`, `HISTORY[].CHANGE_PCT` | not in the records; the page computes the change |
+| [`index-membership`](../../contracts/packs/us-equities.md#example-us-equities-index-membership) ([contract](../../contracts/packs/us-equities.md#idx-index-members-index-membership)) `SECTORS`, `REVENUE`, `NET_INCOME`, `BY_SECTOR` | not in the records; the page sums the members' rows (the membership and `MEMBERS` stay) |
+| the search form of `lei-group` (`FORM gleif`) | none: the type-ahead finds a group by its name, and the `LEIG ALL` search finds entities |
 
 ---
 
@@ -320,7 +316,7 @@ One page per SIC code reported by at least one us-equities company, and `ALL`.
 | `BY_DIVISION` | record list | `group(ROWS[USD], 'SECTOR', 'REVENUE')`, largest first |
 | `PROVENANCE` | record | the first company's (SEC EDGAR, public domain) |
 
-**Why USD only:** a sum of USD, CAD, GBP and EUR figures means nothing; the stored pages did the same, so the totals reconcile exactly.
+**Why USD only:** a sum of USD, CAD, GBP and EUR figures means nothing, so every total is of USD reporters only.
 
 ### 13. country-group
 
@@ -344,7 +340,7 @@ each counts at its latest year (`YEAR`).
 | `GDP_PATH` | record list | `group(flatten(ROWS[*].GDP_PATH), 'YEAR', 'GDP')`: each year's GDP summed over the members with a figure that year (`label` year, `value` USD bn, `count` members) | |
 | `PROVENANCE` | record | the first member's (World Bank WDI CC BY 4.0, IMF, CIA Factbook) | |
 
-The stored page's `GROWTH_PATH` (the World Bank's aggregate growth by year) is not computed: a GDP-weighted growth per year needs each
+A group's `GROWTH_PATH` (the World Bank's aggregate growth by year) is not computed: a GDP-weighted growth per year needs each
 member's GDP and growth of the same year joined, which the page does not do; each member economy's page has its own growth path.
 
 ### 14. The USEQ ratios
@@ -385,21 +381,21 @@ Computed by the price connector (the `yfinance` plugin, `PriceAnalytics`) from t
 All are fractions (0.123 is 12.3%). The benchmark's history is read through the same connector and cache; when it cannot be read, beta
 and correlation are empty and the rest is shown.
 
-### 16. Reconciliation: stored against computed
+### 16. What the figures agree with
 
 On the committed data (gleif 2026-10-25, us-equities 2026-10-24, world-economy's World Bank and IMF data of 2026-10-10, market data on
-2026-09-30), the stored pages against the computed ones:
+2026-09-30), the computed pages hold these figures, and these rules decide the edge cases:
 
-| Kind | Pages | Same | Different, and why |
+| Kind | Pages | What the page holds | Rules that decide the edge cases |
 |---|---|---|---|
-| `lei-group` | 590 groups + ALL | members 589, countries 590, late renewals 589, levels 571; ALL: groups 590, entities 9,937, countries 133, late 2,288 | **Levels, 19 groups:** the stored depth was set in the order members were listed, so a member listed before its parent got its parent's depth as 0 (`VGRQXHF3J8VDLUA7XE92`: stored 2, computed 3); the computed depth walks the parent chain. **Members and late, 1 group:** BorgWarner Propulsion Systems (`254900XW4597ZTRCMN82`) was in two groups' fetch lists; its record names one group, so `549300DSFX2IE88NSX47` counts 36 members (stored 37) and 3 late (stored 4). **Members in GLEIF:** equal on every group (`GLEIF_GROUP_SIZE` is the figure the stored page held); 86 groups capped (stored 85: the group above now holds 36 of the 37 GLEIF lists) |
-| `lei-country` | 133 countries + ALL | every count on every country | the stored page listed the first 400 entities of the six largest countries; the computed one lists all |
-| `sic-sector` | 342 codes + ALL | companies, revenue and net income on every code (USD reporters); ALL 2,508 companies, 20,864,367,917,471 revenue, 2,369,560,849,586 net income | none |
-| `country-group` | 12 groups | members on every group | the stored figures were the **World Bank's own aggregates** for 2025, which estimate members that have not reported; the computed ones add up the members, each at its latest year. GDP within 3% (ECG-EAS 32,711 against 33,657: three members' latest GDP is from 2022), population within 2.1%, growth within 0.32 points (ECG-MEA 3.06 against 2.75), inflation as the median within 0.5 points (ECG-LCN 2.58 against 2.08). The four income groups had no stored figures; they have computed ones now |
-| USEQ ratios | 2,508 companies | net margin on the 2,129 that report revenue and net income, and every year of the financials; revenue growth on 2,152 | **44 companies** whose previous fiscal year is missing from the financials (for example SNA, SWK and TXT: 2024, 2026): the stored growth compared with the last year reported (two years earlier); the computed growth is against the previous fiscal year only, and empty when it is missing |
-| PXH analytics | live only | nothing was stored | new |
-| FACT changes | 4,026 facts, 38,632 yearly rows | every change, on every row and every strip | none |
-| IDX totals | 6 indices and lists | revenue, net income and divisions on all 6 (USD reporters, as stored) | the divisions are listed alphabetically, not largest first |
+| `lei-group` | 590 groups + ALL | members, countries, late renewals and levels for every group; ALL: groups 590, entities 9,937, countries 133, late 2,288 | The level of a member is the length of its parent chain (`VGRQXHF3J8VDLUA7XE92` is level 3), never the order the members were listed in. An entity belongs to the one group its record names: BorgWarner Propulsion Systems (`254900XW4597ZTRCMN82`) is counted in `549300DSFX2IE88NSX47` only. **Members in GLEIF** is the ultimate parent's `GLEIF_GROUP_SIZE` |
+| `lei-country` | 133 countries + ALL | every count on every country | the six largest countries list all their entities |
+| `sic-sector` | 342 codes + ALL | companies, revenue and net income on every code (USD reporters); ALL 2,508 companies, 20,864,367,917,471 revenue, 2,369,560,849,586 net income | USD reporters only |
+| `country-group` | 12 groups | members on every group | the figures add up the members, each at its latest year, so they are not the World Bank's own regional aggregates (which estimate members that have not reported): GDP within 3% of the aggregate (ECG-EAS 32,711 against 33,657: three members' latest GDP is from 2022), population within 2.1%, growth within 0.32 points, inflation as the median within 0.5 points. The four income groups have figures too |
+| USEQ ratios | 2,508 companies | net margin on the 2,129 that report revenue and net income, and every year of the financials; revenue growth on 2,152 | growth is against the previous fiscal year only, and empty when that year is missing from the financials (44 companies, for example SNA, SWK and TXT) |
+| PXH analytics | live only | worked out from the prices as they are read | none stored |
+| FACT changes | 4,026 facts, 38,632 yearly rows | every change, on every row and every strip | |
+| IDX totals | 6 indices and lists | revenue, net income and divisions on all 6 (USD reporters) | the divisions are listed alphabetically, not largest first |
 
 ---
 
@@ -571,9 +567,9 @@ A ticker's daily prices, read live when PXH opens: the returns, volatility and b
 An ownership group, a country's legal entities, a SIC sector, a World Bank region, a company's margin and a
 stock's volatility are all **derived** from data the packs already hold. Drishti computes them when you open them, from that
 data, instead of keeping stored copies that drift. In this tutorial you open each one on the committed data, see where every number comes
-from, and run the guard that keeps the stored copies from coming back. Each step shows the
+from, and run the guard that keeps stored copies out. Each step shows the
 UI, the command line and the YAML behind it; the outputs were captured as the user `rita` with sign-in off, on a lake built on 2026-10-26. Everything else (every column, formula, input, error and the reconciliation with the
-retired pages) is in the one reference, [BI_GUIDE.md](README.md); each step ends with its
+stored figures) is in the reference above; each step ends with its
 sections.
 
 ### Time to complete
@@ -597,7 +593,7 @@ The GLEIF, SEC and World Bank figures are published data (CC0, public domain, CC
 - how a derived connector groups a kind's documents into pages, with no member cap, and what `then`, `tree` and `also-group-by` add;
 - why sector totals add the USD reporters only, and why a region's inflation is a median;
 - that the USEQ ratios and PXH analytics are worked out as the page is drawn, and why PXH stays internal and off;
-- how the old ids and links keep working, and the guard that fails the build if a stored copy returns.
+- how ids and links name a page, and the guard that fails the build if a stored copy appears.
 
 ### Step 1 · An ownership group, from its entities
 
@@ -741,7 +737,7 @@ Key figures
 ```
 
 You should see **Entities 1,274**, **Groups present 263**, **Groups headquartered 27**, **Lapsed 225** and **227 late**; the entities
-table listing all 1,274 by name (the stored page stopped at 400); the groups present with their entities here, largest first; and cities on
+table listing all 1,274 by name; the groups present with their entities here, largest first; and cities on
 the right (`LONDON` 494 and `London` 245: GLEIF keeps the city as each entity wrote it). `LEIC ALL` lists the 133 countries.
 
 ![LEIC GB: every British entity, the groups present and the entities by legal form and city](../../tutorials/img/t27/03-leic-country.jpg)
@@ -837,7 +833,7 @@ Key figures
 You should see **Net margin 26.9 %** (fiscal 2025: 112.01bn of net income on 416.16bn of revenue) and **Revenue growth +6.4 %** against
 fiscal 2024; the financials table's net margin for every year. Press F9 (raw): the record has `REVENUE`, `NET_INCOME` and `FINANCIALS`, and
 no `NET_MARGIN` or `REVENUE_GROWTH` any more. The same holds one level down and one level up: `FACT AAPL-REVENUE` works out each
-year's change from the values (no `CHANGE_PCT` stored), and `IDX SP500` adds up its members' revenue and divisions as it opens.
+year's change from the values (no `CHANGE_PCT` is stored), and `IDX SP500` adds up its members' revenue and divisions as it opens.
 
 ![USEQ AAPL: the net margin and revenue growth worked out on the page from the financial facts](../../tutorials/img/t27/06-useq-ratios.jpg)
 
@@ -886,7 +882,7 @@ Key figures
 
 You should see for South Asia **Economies 6**, **GDP 4,578** USD bn, **GDP per capita 2,705**, **Population 1,692.26** m, **Real growth
 7.07%**, **Inflation (median) 3.10%**, every member at its latest year (2025 for all six); India first among its members (3,956bn at 7.57%). For the high-income group,
-84 economies, 75,910bn and growth 1.88%: figures the stored page did not have.
+84 economies, 75,910bn and growth 1.88%: figures that exist only because the page computes them.
 
 ![ECG ECG-SAS: South Asia computed from its six economies, the largest economies and every member](../../tutorials/img/t27/07-ecg-region.jpg)
 
@@ -939,12 +935,10 @@ python3 tools/drishti.py contract show LEIG
 ```yaml
 computed-in-place:
   lei-group:
-    release: 2.9.2
-    contract: BI_GUIDE.md
+    contract: ../guides/rupaka/GROUPINGS_AND_ANALYTICS.md
     measure: the derived connector gleif-groupings (from lei-entity)
 removed:
   us-company:
-    release: 2.9.2
     figures: [NET_MARGIN, REVENUE_GROWTH, "FINANCIALS[].NET_MARGIN"]
 ```
 
@@ -955,6 +949,6 @@ Further: [guide section 20](#20-the-retirement-guard).
 
 ### Next steps
 
-- The [groupings and analytics guide](GROUPINGS_AND_ANALYTICS.md): every column and formula, and the reconciliation with the
-  retired pages ([section 16](#16-reconciliation-stored-against-computed)).
+- The [groupings and analytics guide](GROUPINGS_AND_ANALYTICS.md): every column and formula, and the reconciliation against the data
+  ([section 16](#16-what-the-figures-agree-with)).
 - The data contracts of every command: [docs/contracts/packs/](../../contracts/packs/README.md).

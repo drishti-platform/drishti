@@ -40,7 +40,7 @@ to another; one guide per store follows.
 | Plain files | `files` | `files` | a local folder of JSON Lines day files | a small lake you read and edit with ordinary tools | `root` | [Files](files.md) |
 | In memory | `mem://<store>` root, Delta tables | `memory` | the server's memory, under a hard cap | a feed that may never reach a disk | `root: mem://<store>`, `memory: {max-mb, chunk-kb, contract, owner, idle-trim-minutes}` | [In memory](memory.md) |
 
-Where a lake can live (local disk, S3 and compatible stores, memory; what is not a location in this release) is one page:
+Where a lake can live (local disk, S3 and compatible stores, memory; what is not a location) is one page:
 [locations](locations.md).
 
 **What every store does.** Load whole business dates (each date replaced in one commit, or appended with a batch recorded so a retry commits
@@ -55,6 +55,8 @@ vectors, `_load_id` and `_source_file`.
 | A catalog | none (the log) | none, REST, S3 Tables, JDBC | the schema | the namespace | none | none |
 | Survives a restart | yes | yes | yes | yes | yes | no, by design |
 | Hot memory | yes | yes | yes | yes | yes | no (reads cold, by design) |
+
+Hot memory (the resident, mapped and cold dates a connector keeps, `drishti.hot.*`) sits above the store and is the same on every store that persists: its operator section is [OPERATIONS_GUIDE.md section 7.7](../OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates).
 
 ## Choosing a store
 
@@ -107,8 +109,8 @@ Upload** into the lake after its file changed. A table the lake file pins to a s
 
 ## Row retention
 
-A table can drop rows for their age, not only whole business dates. The option is one block, `retention:`, and it means the same in all four stores
-(the in-memory store, a Delta table, an Iceberg table and a files store); a table's scalar `retention: 7y` ([DATA_LAKE_GUIDE.md section 2.6](../DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)) is
+A table can drop rows for their age, not only whole business dates. The option is one block, `retention:`, and it means the same in every store
+(memory, Delta, Iceberg, PostgreSQL, Aerospike and files); a table's scalar `retention: 7y` ([DATA_LAKE_GUIDE.md section 2.6](../DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)) is
 unchanged, and a block may carry both (`dates: 7y`):
 
 ```yaml
@@ -125,7 +127,7 @@ tables:
 | The age | The field `on`. Without `on`: the column `arrived_at` (a memory table aged by arrival writes it), else the row's business date. A row whose age cannot be read is never dropped |
 | `ttl`, `max-rows` | Rows older than `ttl` go; of the rest the newest `max-rows` stay, and rows tied at the cut all stay. Either alone is fine |
 | Absent | No limit; nothing changes |
-| Who applies it | One rule, one class (`RowRetention`), so the four stores leave the same rows. A parity test loads the same rows into all four with the same block and compares what is left, and reads the Delta result with delta-rs |
+| Who applies it | One rule, one class (`RowRetention`), so every store leaves the same rows. A parity case loads the same rows into each store with the same block and compares what is left, and reads the Delta result with delta-rs |
 | When | On the store's own upkeep, never a second scheduler |
 
 | Store | Where it runs | What it does |
@@ -133,6 +135,8 @@ tables:
 | Memory | the compaction ([memory, section 6](memory.md#6-maintenance)) | the rewrite leaves out the dropped rows |
 | Delta | `drishti.py lake maintain` (a step before compaction and vacuum; Admin → Lakes → Maintain, its schedules) | each business date holding a dropped row is rewritten without it, one Delta commit per date (a date left empty has its files removed); the files the commit stopped using are removed by the table's vacuum (`maintenance.vacuum`). Any Delta reader sees the result, and delta-rs and Spark read it |
 | Iceberg | the same run (`lake maintain --format iceberg`, with `--ttl --on --max-rows`) | each day holding a dropped row is replaced by one Iceberg commit (a day left empty: its partition is deleted); the old files go when snapshot expiry (`maintenance.expire-snapshots`) says |
+| PostgreSQL | the same run (`lake maintain`, a database lake) | each date holding a dropped row is replaced by one commit of the segment log; the segments the commit stopped using are removed by the sweep (`--vacuum-hours`) |
+| Aerospike | the same run | the same: each affected date is written again without the dropped rows, one log entry; no record expires on its own, so this is the one way a row leaves |
 | Files | the same run for a maintenance lake of `format: files` (`<root>/<domain>/<date>/<kind>.jsonl`) | each affected day file is rewritten through a temporary file moved into place, so a running server never reads half a day |
 
 Where the block is written: a lake file's table entry (the table's own), or `row-retention:` in the maintenance file's lake or table settings

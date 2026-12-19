@@ -37,7 +37,7 @@ compute worker: both are in [DEVELOPER_GUIDE.md section 12.5](DEVELOPER_GUIDE.md
   host: not `com.ash.drishtiplatform.framework`, not a `drishti.` setting, not Spring or a servlet type (SPEC 17.1). The same JAR runs in the kit with no host.
 - Rows come only through `Inputs` (and `Supplier` ports); an engine never reads a file, a socket or a store itself (SPEC 8.4).
 - One engine API version is stated in the descriptor (`api`), and the host blocks a JAR built for an API it does not provide, in one sentence
-  naming both versions (`ENG-1002`; SPEC 17.5). This guide describes engine API 0.1.4 (the one `lib/engines` of this release is built against: `/api/v1/engines/platform` states it).
+  naming both versions (`ENG-1002`; SPEC 17.5). This guide describes engine API 0.1.4 (the one the installed `lib/engines` is built against: `/api/v1/engines/platform` states it).
 
 ## 2. The API you implement
 
@@ -142,8 +142,13 @@ descriptor may throw `XYZ-nnnn` codes for refusals particular to it, each listed
    coverage and the scan.
 3. **Drop in.** Copy the JAR to `<home>/lib/engines`, write the engine file `config/engines/<id>.yaml`, restart the node. The host lists the JAR
    with its SHA-384 and every engine it registers; an engine with a JAR and no file is `not configured`, and the host offers a template made
-   from the descriptor. The drop-in test proves the copy, suspend, licence, version and removal steps with the server jar as built every
-   release ([TEST_HARNESS.md section 3.33](../architecture/TEST_HARNESS.md#333-the-drop-in-test-plug-and-play-proven-every-release)).
+   from the descriptor. The drop-in test proves the copy, suspend, licence, version and removal steps with the server jar as built ([TEST_HARNESS.md section 3.33](../architecture/TEST_HARNESS.md#333-the-drop-in-test-plug-and-play-proven-every-release)).
+
+**Shipped in a module, and engines in Python.** A module carries its engines as JARs: `engines/<name>.jar`, named in `engines: {jars: [<name>.jar]}` of
+`module.yaml`, with each engine's settings in `engines/<id>.yaml`; `module pack --jar` places a given JAR there. The engine host installs them with the
+node's own, under the same rules as above. A computation written in Python is an engine JAR too (a Maven project `engines/<project>/` with the generated
+worker shell and the Python package; the worker runs in the host's supervised pool): the SA-CVA module (`sa_cva_py`) is the worked shape, and
+[DEVELOPER_GUIDE.md section 1.6d](DEVELOPER_GUIDE.md#16d-a-module-written-in-python) describes the layout.
 
 **The engine file** (SPEC 9; `config/engines/wmean.yaml`, the specification's example):
 

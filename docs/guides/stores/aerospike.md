@@ -131,6 +131,7 @@ consistent namespace, or accept the risk with `accept-ap-risk: true` in the `dat
 | Server-side filters | none: every row is tested by the same filter as in the other stores |
 | Tables another engine wrote | not read: the store reads only tables it wrote |
 | Mem and S3 locations | not applicable, because a database is no folder |
+| Hot memory | yes ([OPERATIONS_GUIDE.md section 7.7](../OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates)) |
 
 ## 10. Health check and monitoring
 

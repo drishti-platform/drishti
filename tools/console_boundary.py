@@ -306,19 +306,23 @@ def _entity_names(fn: ast.AST) -> frozenset:
     return frozenset(out)
 
 
-def published_paths() -> set[str]:
-    """The paths the published API reference lists (``| `GET` | `/x/{id}` |`` rows, also a row of several methods: ``| `GET` · `PUT` |``),
-    ``{}`` for a hole, the query left off. A path cell may name more paths after the first, each after a ``·``: a full path, or one segment
-    that takes the place of the first path's last (``/alerts/acknowledge` · `/resolve`` is ``/alerts/resolve`` too)."""
-    text = (ROOT / "docs" / "guides" / "API_REFERENCE.md").read_text(encoding="utf-8")
+def reference_paths(text: str) -> set[str]:
+    """The paths of a reference text's route rows (``| `GET` | `/x/{id}` |``, also a row of several methods: ``| `GET` · `PUT` |``), as
+    written (variables named), the query left off. A path cell may name more paths after the first, each after a ``·``: a full path, or
+    one segment that takes the place of the first path's last (``/alerts/acknowledge` · `/resolve`` is ``/alerts/resolve`` too)."""
     method = r"`(?:GET|POST|PUT|DELETE|PATCH)[^`]*`"
     out = set()
     for m in re.finditer(rf"^\| {method}(?: (?:·|/) {method})* \| (`/[^`]*`(?: · `/[^`]*`)*)", text, re.M):
         cell = re.findall(r"`(/[^`]*)`", m.group(1))
         first = cell[0].split("?")[0]
-        paths = [first] + [q if q.count("/") > 1 else first.rsplit("/", 1)[0] + q for q in (c.split("?")[0] for c in cell[1:])]
-        out |= {re.sub(r"\{[^}]*\}", "{}", q) for q in paths}
+        out |= {first} | {q if q.count("/") > 1 else first.rsplit("/", 1)[0] + q for q in (c.split("?")[0] for c in cell[1:])}
     return out
+
+
+def published_paths() -> set[str]:
+    """The paths the published API reference lists (:func:`reference_paths`), ``{}`` for a hole."""
+    text = (ROOT / "docs" / "guides" / "API_REFERENCE.md").read_text(encoding="utf-8")
+    return {re.sub(r"\{[^}]*\}", "{}", q) for q in reference_paths(text)}
 
 
 def unpublished_paths() -> set[str]:

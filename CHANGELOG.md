@@ -25,6 +25,14 @@
   that names an entity through `entity_path` is `{kind}/{id}`, a two-word choice (`pause` or `resume`) gives both paths, and a reference
   row of several methods or several paths counts each. Of the 34 paths the baseline counted, 21 were already listed in a form the guard
   could not read. Baseline R5 34 → 0.
+- **API 1.0: the HTTP surface is pinned (C4).** drishti-api's `spec/http/surface-1.0.txt` lists every `/api/v1` route with its stability
+  (`stable`, `preview`, `console`; API_REFERENCE section 1). `kernel/drishti-server` `HttpSurfaceGuardTest` reads the server's OpenAPI
+  document in a booted test context and fails when a `stable` route is removed or renamed, or a route has no line (the pin comes from the
+  `drishti-plugin-api` artefact on the class path); `HttpSurfaceTest` holds the rule's cases. `python tools/api_surface.py --write|--check`
+  writes the pin from the routes the guard found: a new route is `console` when section 42 lists it, `stable` when it is
+  `/api/v1/version` or an entity, view, search, BI query or export route that sections 1 to 12 list and a Java test already calls, else
+  `preview` (today 17 stable, 692 preview, 6 console; `tools/test_api_surface.py`). A new server route therefore needs its line in
+  drishti-api first.
 
 ## 2.9.11.i11.3 (2026-12-17; tag `v2.9.11.i_11.3`)
 

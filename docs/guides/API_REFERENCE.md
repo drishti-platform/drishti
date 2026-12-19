@@ -71,6 +71,10 @@ Conventions in the tables: `{kind}` is an entity kind such as `economy` or `coun
 "as-of" means the endpoint follows the business date (below); "admin" means the caller needs a role
 with `admin: true` (otherwise `403 DRS-5002`).
 
+**Stability (API 1.0).** Every route under `/api/v1` has one stability in the published surface, the file `spec/http/surface-1.0.txt`
+of drishti-api: `stable` (kept until 2.0; a minor release only adds), `preview` (may change in a minor release) or `console` (serves the
+console only, section 42). A build of the server fails when a `stable` route goes or a route is served with no line there.
+
 **An id a path cannot carry.** Every endpoint that names an entity as `{kind}/{id}` (views and their panel
 records and streams, raw documents, history, impact, notes, Studio's inferred Sutra) also takes `~` in place of the id
 and the id as the `id` query parameter. Use it for an id with a `/` or `\` (the server refuses them percent-encoded in a

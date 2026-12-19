@@ -281,16 +281,16 @@ def cmd_sized(a) -> int:
 
 
 #: each lane's wall budget in seconds (the 50-minute drill: the gate in 7 minutes, every lane at once in the 43 after it); the drill prints
-#: them at the start and names a lane over its budget at the end. java-core and java-it: the Java 21 verify split in two concurrent lanes.
-LANE_BUDGETS = {"gate": 420, "browser": 2100, "other": 600, "tools-a": 600, "tools-b": 600, "java21": 2400, "java-core": 2400,
-                "java-it": 2400, "java25": 2700, "containers": 2700, "anywhere": 1200, "dropin": 900, "total": 3000}
+#: them at the start and names a lane over its budget at the end. java-core and java-it: the Java verify split in two concurrent lanes.
+LANE_BUDGETS = {"gate": 420, "browser": 2100, "other": 600, "tools-a": 600, "tools-b": 600, "java": 2400, "java-core": 2400,
+                "java-it": 2400, "containers": 2700, "anywhere": 1200, "dropin": 900, "total": 3000}
 
 
 #: each lane's memory share in GB: ONE budget for the drill (DRILL_MEMORY_GB, default 48 of the 61 GB machine): the lanes that start at once must
-#: fit it; java25 and the Testcontainers run start after the browser lane (they are not counted against it). browser: its ceiling (DRILL_BROWSER_MAX_GB).
-LANE_GB = {"browser": 16, "other": 3, "tools-a": 3, "tools-b": 3, "java21": 14, "java-core": 8, "java-it": 10, "java25": 5, "containers": 2,
+#: fit it; the Testcontainers run starts after the browser lane (it is not counted against it). browser: its ceiling (DRILL_BROWSER_MAX_GB).
+LANE_GB = {"browser": 16, "other": 3, "tools-a": 3, "tools-b": 3, "java": 14, "java-core": 8, "java-it": 10, "containers": 2,
            "anywhere": 2, "dropin": 1}
-AFTER_BROWSER = ("java25",)   # started once the browser lane has finished (memory), when it runs
+AFTER_BROWSER: tuple[str, ...] = ()   # lanes started once the browser lane has finished (memory), when they run: none today
 
 
 def lane_gb(lane: str) -> int:

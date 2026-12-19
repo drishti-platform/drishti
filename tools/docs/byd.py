@@ -531,7 +531,7 @@ def render(repo: Path, k: Kind, sibs: list[Kind] | None = None) -> str:
     L.append("")
 
     L += ["### 4c. A script straight into the lake", ""]
-    L.append(f"No server needed: `lake build` writes the table itself, one commit per business date ({ctx.guide('build')}). It needs Java 21 and "
+    L.append(f"No server needed: `lake build` writes the table itself, one commit per business date ({ctx.guide('build')}). It needs Java 25 and "
              "the server jar in `lib` (`drishti.py build jar`).")
     L.append("")
     args = f"--lake {r0.lake} --pack {pack_dir} --kind {k.name} --connector {r0.connector}" + (f" --key {key}" if key else "")

@@ -13,14 +13,14 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The lake loader and maintenance image for Amazon ECS (docs/architecture/AWS_DELTA_LAKE.md): the scripts of deploy/aws/delta-lake
-# with what they run, and nothing else: Java 21 and the server's exec jar (Drishti's Delta writer, `lake build`), Python with
+# with what they run, and nothing else: Java 25 and the server's exec jar (Drishti's Delta writer, `lake build`), Python with
 # deltalake, pyarrow and pyyaml (`lake publish`, `lake maintain`), the AWS CLI v2, the tools and the shipped modules' packs (layouts,
 # ingest keys). The install layout of every Drishti image and install (docs/DEPLOYMENT_AND_QA_GUIDE.md section 1.4): the install folder
 # /opt/drishti (DRISHTI_HOME, read only), its tools/, modules/ and lib/ with the one server jar, where every tool finds it.
 # Build from the repository root after python tools/drishti.py build all (the jar and the module packages):
 #   docker build -f deploy/docker/ecs/loader.Dockerfile -t drishti-loader-ecs:$(python3 tools/version.py) .
 # The task mounts one EFS access point at /opt/drishti/data (scratch lakes, locks, temp, home); the root file system is read-only.
-ARG BASE_IMAGE=eclipse-temurin:21-jre
+ARG BASE_IMAGE=eclipse-temurin:25-jre
 FROM ${BASE_IMAGE}
 ARG AWSCLI_VERSION=2.17.0
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip curl unzip ca-certificates \

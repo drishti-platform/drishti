@@ -96,7 +96,7 @@ _DESCRIPTION = re.compile(r'<section class="(?:class|package)-description" id="(
 
 
 def undocumented_in_page(page: str, name: str) -> list[str]:
-    """The undocumented parts of one Javadoc page (JDK 21 and 25 standard doclet): the type or package without a description, and
+    """The undocumented parts of one Javadoc page (the JDK 25 standard doclet): the type or package without a description, and
     each member detail without a ``block`` (an overriding method's copied comment and the generated ones of records and enums count)."""
     out = []
     desc = _DESCRIPTION.search(page)

@@ -15,8 +15,8 @@
 # Drishti server image for Amazon ECS with EFS (docs/architecture/AWS_DEPLOYMENT.md section 5). Build from the repository
 # root after python tools/drishti.py build all (the jar and the module packages):
 #   docker build -f deploy/docker/ecs/server.Dockerfile -t drishti-server-ecs:$(python3 tools/version.py) .
-# Java 21 by default; Java 25: --build-arg BASE_IMAGE=eclipse-temurin:25-jre
-ARG BASE_IMAGE=eclipse-temurin:21-jre
+# Drishti runs on Java 25 (Temurin 25 JRE)
+ARG BASE_IMAGE=eclipse-temurin:25-jre
 FROM ${BASE_IMAGE}
 # curl: the health check and the task metadata endpoint (the task's ARN for task.lock)
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \

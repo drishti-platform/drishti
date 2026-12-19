@@ -43,7 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Review D1 (owner Q1) on the Drishti host: a switch-off stops new asks, waits a bounded time for the calls in flight, cancels them, waits
  * again, and never unmaps what a live call holds: the mapping is pinned and released when the last holder ends. The mapping here is the
- * kernel's own ({@link FileMaps}: on Java 21 an unmap at once), read by a "call" on another thread throughout, so a premature unmap is a
+ * kernel's own ({@link FileMaps}: an unmap at once), read by a "call" on another thread throughout, so a premature unmap is a
  * fault of the process (the JVM would not survive the test).
  */
 @Tag("kernel")

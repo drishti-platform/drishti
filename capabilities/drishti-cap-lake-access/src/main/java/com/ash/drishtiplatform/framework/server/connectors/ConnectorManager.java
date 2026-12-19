@@ -97,7 +97,7 @@ public final class ConnectorManager {
     private final List<String> bootstrapMessages;
     private volatile ConnectorFileDrift fileDrift;
     private volatile WriteCheck writeCheck;
-    private final ReentrantLock scanLock = new ReentrantLock();   // file reads and writes: a ReentrantLock, not synchronized (Java 21 pins virtual threads)
+    private final ReentrantLock scanLock = new ReentrantLock();   // file reads and writes: a ReentrantLock, not synchronized (blocking work takes a lock, never a monitor)
     /** Connectors that must not run: the ones only unloaded packs, or hidden sample packs, used. Their files stay on disk. */
     private volatile Set<String> suppressed;
     private volatile DirectoryWatcher watcher;

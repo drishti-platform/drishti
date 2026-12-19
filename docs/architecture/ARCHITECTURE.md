@@ -60,7 +60,7 @@ Entities and Sutras ship in the stock packs under `modules/*/packs/*/` (for exam
                                                 │ REST + SSE under /api/v1 (JSON ViewModel, frames of patches; Arrow on request, 16.1)
                                                 │ Authorization: Bearer <HS256 token minted per call>
                                    ┌────────────▼────────────┐
-                                   │  drishti-server         │  Java 21+ · Spring Boot 3.5
+                                   │  drishti-server         │  Java 25 · Spring Boot 3.5
                                    │  (port 18480)           │  virtual threads
                                    │  ┌───────────────────┐  │
                                    │  │ drishti-engine    │  │  fetch → match → fingerprint
@@ -689,7 +689,7 @@ connectors, starter workspaces, help guides and sample data.
 
 ## 13. Module layout (Java)
 
-Maven multi-module reactor on `spring-boot-starter-parent`, `groupId com.ash.drishtiplatform.framework`, Java 21 or newer (production runs 21; 25 also supported), packages
+Maven multi-module reactor on `spring-boot-starter-parent`, `groupId com.ash.drishtiplatform.framework`, Java 25 (production runs 21; 25 also supported), packages
 `com.ash.drishtiplatform.framework.<module>…`, `package-info.java` everywhere.
 
 The kernel's Maven modules and the four parts (kernel, module, engine, connector) are [MICROKERNEL.md](MICROKERNEL.md) section 1; the module layout a developer works in is [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section 1.
@@ -731,7 +731,7 @@ and never kept from gossip).
 | CPU work (bind) | Bounded `ForkJoinPool` (`drishti.engine.bind-parallelism`, 0 = one per core); panels bound in parallel |
 | Live state | One topic per `EntityRef`, one source subscription each (connected exactly once, even when subscribers arrive together); ticks land in a latest-wins slot and a single flush per frame delivers them; frames are timed by a small platform-thread scheduler (`drishti-frame-*`); one drainer per view stream, failed rebuilds retried with backoff |
 | Caching | Caffeine in the engine: layouts (`layout-cache-size`, 10,000, keyed by Sutra version, kind and fingerprint), fingerprints (`fingerprint-cache-size`, 100,000, keyed by entity, generation and date), compiled expressions (`drishti.rachana.expression-cache-size`, 10,000). Connectors keep their own caches (Delta partitions by size, `cache-mb`; Kafka documents; RocksDB disk caches). The Delta plugin's loads that do I/O use async caches loading on virtual threads, so no lock is held during I/O. A Sutra change clears the layout cache. Admins see and purge the engine's, history's and the connectors' caches at **Admin → Caches** (`GET /api/v1/admin/caches`); a module engine has its own `reload`, BI its dataset refresh. Every cache and memory-mapped file, its bound and the proposals to bound them all are in [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#15-sizing-memory-cpu-and-disk) |
-| Locks | `ReentrantLock` around anything that can block (file I/O, network, subscribes): Java 21 pinned a virtual thread blocked in `synchronized` to its carrier (Java 24 and later do not; the rule stays, so locks that may block remain explicit). `synchronized` remains only around short in-memory sections. Read-modify-write of shared records happens under the record's lock on the *current* value |
+| Locks | `ReentrantLock` around anything that can block (file I/O, network, subscribes): on Java 25 `synchronized` no longer pins a virtual thread (JEP 491); the code base keeps `ReentrantLock` for blocking work as its one way (`NoBlockingUnderSynchronizedTest`). `synchronized` remains only around short in-memory sections. Read-modify-write of shared records happens under the record's lock on the *current* value |
 | Publication | State that readers need together is published in one volatile write of an immutable snapshot (Sutra registry, search index); readers never lock |
 | Native resources | RocksDB generations are reference counted: a call enters the current generation and leaves after, and a retired generation closes only when its last caller has left, so a nightly clear or a purge never frees memory under a running read |
 | Schedulers | The plugins' shared scheduler runs on virtual-thread workers, so a slow refresh or scan never delays another plugin's ticks or the nightly cache clearing |
@@ -1179,8 +1179,8 @@ each edit; invalid YAML is marked at its line and the visual side keeps the last
 
 *Product owner: "Key is we maintain abstractions and have fallbacks so we can run on any environment."* Every native integration of the
 server sits behind a Drishti interface with a pure-Java implementation that always works, so Drishti runs anywhere. It realises the seam
-of [HIGH_PERFORMANCE_NATIVE.md section 2.8](../plans/HIGH_PERFORMANCE_NATIVE.md#28-two-builds-one-code-base-the-baseline-and-the-accelerated-path-side-by-side)
-on Java 21 (JNI through JavaCPP) and keeps room for the Java 25 paths of that design (FFM, the Vector API) as further implementations of
+of [HIGH_PERFORMANCE_NATIVE.md section 2.8](../plans/HIGH_PERFORMANCE_NATIVE.md#28-one-code-base-the-baseline-and-the-accelerated-path-side-by-side)
+on Java 25 (JNI through JavaCPP today) and keeps room for the further paths of that design (FFM, the Vector API) as further implementations of
 the same interfaces.
 
 **What runs today.** Linear algebra: OpenBLAS (bundled through bytedeco for Linux and Windows x86-64) behind `LinearAlgebra` in
@@ -1531,7 +1531,7 @@ change. Not built: models as sources of the pivot screen, and BI's rollups as ro
 
 ### 26.10 The module: engine-analytics
 
-A plain Java 21 library of drishti-platform-engines (`engine-analytics`, package `engines.analytics`), no Spring, holding everything that aggregates; the analytics host calls it in process, one copy on the class path. Its dependencies are `drishti-api`, the tools, Rachana's core and DuckDB (`duckdb_jdbc`, provided by the host). **No other module re-implements aggregation**: a build test (`AggregationOwnerTest`) fails any class
+A plain Java 25 library of drishti-platform-engines (`engine-analytics`, package `engines.analytics`), no Spring, holding everything that aggregates; the analytics host calls it in process, one copy on the class path. Its dependencies are `drishti-api`, the tools, Rachana's core and DuckDB (`duckdb_jdbc`, provided by the host). **No other module re-implements aggregation**: a build test (`AggregationOwnerTest`) fails any class
 in the framework that implements the function SPI's steps or emits `GROUP BY` for a pivot.
 
 | Package | Holds |
@@ -2163,7 +2163,7 @@ Python, and the administrator's part, is [NOTEBOOK_AND_PYTHON.md](../guides/rupa
 [CONFIGURATION.md](../admin/CONFIGURATION.md#compute-workers-configcomputecomputeyaml).
 
 The fixed decisions: Python runs in **out-of-process workers** with data passed as **Arrow**, **as the user**, from a **pinned
-environment**; **no FFI and no embedded CPython** in the server (no Panama/FFM, no JEP or GraalPy; Java stays on 21); a native library is
+environment**; **no embedded CPython** in the server (no FFI binding to Python, no JEP or GraalPy); a native library is
 never loaded by the server; libraries a connector needs are **approved by an administrator** before use.
 
 ### 29.1 One Python runtime

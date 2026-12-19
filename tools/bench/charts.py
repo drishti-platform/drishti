@@ -251,7 +251,7 @@ def chart_rps(sizes, to):
                     if s not in series:
                         series.append(s)
     return grouped_bars(to / "rps-by-users.svg", "Requests a second at 50, 100 and 200 users",
-                        "VaR and trades mix (50/50), Java 21, G1; single server against a three-node cluster on one machine",
+                        "VaR and trades mix (50/50), measured on Java 21, G1; single server against a three-node cluster on one machine",
                         ["50 users", "100 users", "200 users"], series, vals, "requests / s")
 
 
@@ -267,7 +267,7 @@ def chart_p99(sizes, to):
         cats = [lab for k, lab in KINDS if any(c == lab for c, _ in vals)]
         name = f"p99-by-request-{size_label(p).lower()}.svg"
         if grouped_bars(to / name, f"p99 latency by request type, {p:,} positions",
-                        "single server, Java 21, G1; VaR and trades mix", cats, ["50 users", "100 users", "200 users"], vals, "seconds", width=900):
+                        "single server, measured on Java 21, G1; VaR and trades mix", cats, ["50 users", "100 users", "200 users"], vals, "seconds", width=900):
             done.append(name)
     return done
 
@@ -288,7 +288,7 @@ def chart_first_open(sizes, to):
                 d = {name: secs * sum(share.get(k, 0) or 0 for k in keys) for name, keys in STAGE_SEGS}
                 rows.append((f"{size_label(p)} {run.split('-')[0]} {st['businessDate'][5:]}", d))
     return stacked_hbars(to / "first-open-stages.svg", "A date's first open, split by stage",
-                         "Java 21, G1; seconds end to end, split by the load's CPU samples (JFR); one bar a date",
+                         "measured on Java 21, G1; seconds end to end, split by the load's CPU samples (JFR); one bar a date",
                          rows, [n for n, _ in STAGE_SEGS], "seconds")
 
 
@@ -311,12 +311,12 @@ def chart_heap(sizes, to):
                 vals[(cat, s)] = v / 1000
     cats = [f"{p:,} positions" for p in sizes]
     return grouped_bars(to / "heap-vs-formula.svg", "Heap and resident memory against the sizing formulas",
-                        "single server, Java 21, G1, two dates open; formulas of section 12.1", cats, series, vals, "GB", width=900)
+                        "single server, measured on Java 21, G1, two dates open; formulas of section 12.1", cats, series, vals, "GB", width=900)
 
 
 def chart_gc(sizes, to):
     vals, series = {}, []
-    configs = [("single-21-g1", "Java 21 G1"), ("single-25-g1", "Java 25 G1"), ("single-21-zgc", "Java 21 ZGC"), ("single-25-zgc", "Java 25 ZGC")]
+    configs = [("single-21-g1", "measured on Java 21, G1"), ("single-25-g1", "Java 25 G1"), ("single-21-zgc", "measured on Java 21, ZGC"), ("single-25-zgc", "Java 25 ZGC")]
     for p, rs in sizes.items():
         s = f"{p:,} positions"
         for run, lab in configs:
@@ -339,7 +339,7 @@ def chart_frames(sizes, to):
             rows = [(x["name"], x["pct"]) for x in m[0]["value"][:12]]
             fn = f"hot-frames-{name}-{size_label(p).lower()}.svg"
             if hbars(to / fn, f"Where the time goes: hottest CPU frames, {what}, {p:,} positions",
-                     "share of JFR execution samples (top frame), single server, Java 21, G1", rows, "% of samples", PALETTE[0 if name == "first-open" else 2]):
+                     "share of JFR execution samples (top frame), single server, measured on Java 21, G1", rows, "% of samples", PALETTE[0 if name == "first-open" else 2]):
                 done.append(fn)
     return done
 
@@ -367,7 +367,7 @@ def chart_disk(sizes, to):
             v = one(rs, "loader-java", m)
             if v is not None:
                 vals2[(f"{p:,} positions", s)] = v
-    b = grouped_bars(to / "load-time.svg", "Load time with the Java loader", "two dates of JSON Lines into Delta, Java 21",
+    b = grouped_bars(to / "load-time.svg", "Load time with the Java loader", "two dates of JSON Lines into Delta, measured on Java 21",
                      [f"{p:,} positions" for p in sizes], series2, vals2, "seconds", width=560)
     return a, b
 
@@ -384,7 +384,7 @@ def chart_1m_before_after(sizes, to):
         return False
     w, h = 980, 400
     svg = Svg(w, h, "1,000,000 positions: the earlier configuration against the current one",
-              "single server, Java 21, G1; heap after GC by phase (GB) and requests a second by users (no failure in the current run)")
+              "single server, measured on Java 21, G1; heap after GC by phase (GB) and requests a second by users (no failure in the current run)")
     svg.legend([lab for _, lab in runs], 64, 62)
     panels = [("heap after GC (GB)", [lab for _, lab in PHASES],
                {(lab, s): v / 1000 for run, s in runs for m, lab in PHASES
@@ -428,7 +428,7 @@ def chart_p99_current_1m(sizes, to):
                 vals[(lab, f"{r['users']} users")] = d["p99"]
     cats = [lab for k, lab in KINDS if any(c == lab for c, _ in vals)]
     return grouped_bars(to / "p99-by-request-1m-6g.svg", "p99 latency by request type, 1,000,000 positions, -Xmx6g",
-                        "single server, Java 21, G1; VaR and trades mix; the current run", cats, ["50 users", "100 users", "200 users"],
+                        "single server, measured on Java 21, G1; VaR and trades mix; the current run", cats, ["50 users", "100 users", "200 users"],
                         vals, "seconds", width=900)
 
 

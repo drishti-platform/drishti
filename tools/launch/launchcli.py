@@ -62,7 +62,7 @@ def add_options(p: argparse.ArgumentParser, verb: str, what: str) -> None:
         p.add_argument("--port", type=int, help="the server's port (default DRISHTI_PORT, else server.port of the settings files, else 18480)")
         p.add_argument("--heap", metavar="SIZE", help="the heap limit, -Xmx (default drishti.launch.heap of the settings files: 4g in the demo profile; else 2g)")
         p.add_argument("--jar", metavar="FILE", help="a server jar for a one-off run (default the newest in <home>/lib: drishti.py build jar)")
-        p.add_argument("--java-home", metavar="DIR", help="the JDK (default drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 21+)")
+        p.add_argument("--java-home", metavar="DIR", help="the JDK (default drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 25)")
         p.add_argument("--packs", metavar="LIST", help="the packs to load, beating any settings file (default drishti.packs.enabled of the settings files, else DRISHTI_PACKS, else the packs of the modules that are on)")
         p.add_argument("--lake-root", metavar="DIR", help="the Delta lake root (DRISHTI_DELTA_ROOT)")
         p.add_argument("--iceberg", action="store_true", help="serve the stores from Iceberg tables: the connectors folder is config/connectors.examples/iceberg (settings only; nothing is written)")
@@ -301,7 +301,7 @@ def register(groups, add) -> None:
                        description="Builds the server's exec jar with the install's Maven wrapper (Java from the one lookup: --java-home, "
                                    "drishti.java.home, DRISHTI_JAVA_HOME, JAVA_HOME, the PATH); Maven itself installs it into <home>/lib, where every tool finds it.",
                        epilog=f"examples:\n  {P} build jar\n  {P} build jar --offline\n  {P} build jar --no-copy")
-    bj.add_argument("--java-home", metavar="DIR", help="the JDK to build with (Java 21+)")
+    bj.add_argument("--java-home", metavar="DIR", help="the JDK to build with (Java 25)")
     bj.add_argument("--offline", action="store_true", help="Maven offline (-o)")
     bj.add_argument("--maven-repo", metavar="DIR", help="the local Maven repository (-Dmaven.repo.local); default DRISHTI_LOCAL_MAVEN_REPO, else Maven's own (~/.m2)")
     bj.add_argument("--engines-home", metavar="DIR", help="the drishti-engines checkout (-Ddrishti.engines.home); default DRISHTI_ENGINES_HOME, else the sibling drishti-platform-engines or drishti-engines")
@@ -310,7 +310,7 @@ def register(groups, add) -> None:
     bj.set_defaults(func=cmd_build)
     bk = bs.add_parser("sdk", help="build sdk: the Module SDK folder <home>/sdk (a Maven file repository and the parent pom), for building a module with no kernel source",
                        formatter_class=RAW, description=__import__("sdkbuild").__doc__, epilog=f"examples:\n  {P} build sdk\n  {P} build sdk --offline")
-    bk.add_argument("--java-home", metavar="DIR", help="the JDK to build with (Java 21+)")
+    bk.add_argument("--java-home", metavar="DIR", help="the JDK to build with (Java 25)")
     bk.add_argument("--offline", action="store_true", help="Maven offline (-o)")
     bk.add_argument("--maven-repo", metavar="DIR", help="the local Maven repository (-Dmaven.repo.local); default DRISHTI_LOCAL_MAVEN_REPO, else Maven's own (~/.m2)")
     bk.add_argument("--no-maven", action="store_true", help="no Maven: assemble from the jars and poms an earlier build left in target/ (the archetype's jar is then left out)")
@@ -327,7 +327,7 @@ def register(groups, add) -> None:
                            epilog=f"examples:\n  {P} build {verb}" + (f"\n  {P} build modules banking trading_systems   (only those packages are installed)" if verb == "modules" else f"\n  {P} build all --no-copy"))
         if verb == "modules":
             bm.add_argument("ids", nargs="*", metavar="ID", help="only these modules (default: every module folder under <home>/modules)")
-        bm.add_argument("--java-home", metavar="DIR", help="the JDK to build with (Java 21+)")
+        bm.add_argument("--java-home", metavar="DIR", help="the JDK to build with (Java 25)")
         bm.add_argument("--offline", action="store_true", help="Maven offline (-o)")
         bm.add_argument("--maven-repo", metavar="DIR", help="the local Maven repository (-Dmaven.repo.local); default DRISHTI_LOCAL_MAVEN_REPO, else Maven's own (~/.m2)")
         bm.add_argument("--engines-home", metavar="DIR", help="the drishti-engines checkout (-Ddrishti.engines.home); default DRISHTI_ENGINES_HOME, else the sibling drishti-platform-engines or drishti-engines")
@@ -336,7 +336,7 @@ def register(groups, add) -> None:
         bm.set_defaults(func=cmd_build)
 
     for verb, fn in (("start", cmd_start), ("stop", cmd_stop)):
-        g = groups.add_parser(verb, help=f"{verb} server|console|all|cluster: " + ("start Drishti (Java 21+, the jar of <home>/lib, logs and pid files under the data folder)"
+        g = groups.add_parser(verb, help=f"{verb} server|console|all|cluster: " + ("start Drishti (Java 25, the jar of <home>/lib, logs and pid files under the data folder)"
                                                                                   if verb == "start" else "stop by the pid files only (never by name)"))
         sub = g.add_subparsers(dest="what", metavar="WHAT", required=True)
         for what, text in (("server", "the server, alone or as a cluster node"), ("console", "the console (the web front end)"),

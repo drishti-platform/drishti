@@ -84,7 +84,7 @@ class Parts(unittest.TestCase):
             self.assertTrue(set(p.after) <= names, p.name)
             self.assertTrue(set(p.windows) <= set(D.WINDOWS), p.name)
             self.assertIn(p.lane, set(L.LANES) | {"gate"}, p.name)
-            self.assertIn(p.letter, set(D.LETTERS) | {"G", "C", "J25"}, p.name)
+            self.assertIn(p.letter, set(D.LETTERS) | {"G", "C"}, p.name)
             self.assertTrue(set(p.servers) <= {"S1", "S2", "own"}, p.name)
         self.assertEqual(set(D.LETTERS) - {p.letter for p in D.PARTS}, set())
 
@@ -357,7 +357,7 @@ class SetupStreak(unittest.TestCase):
 
 class Lanes(unittest.TestCase):
     def test_parts_by_name_or_lane(self):
-        self.assertEqual(L.select_parts(["java21"]), [p.name for p in D.parts() if p.admitted and p.lane in ("java-core", "java-it")])
+        self.assertEqual(L.select_parts(["java"]), [p.name for p in D.parts() if p.admitted and p.lane in ("java-core", "java-it")])
         self.assertEqual(L.select_parts(["N-tools", "other"]), ["N-console", "N-tools"])
         with self.assertRaises(ValueError):
             L.select_parts(["nope"])

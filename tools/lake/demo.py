@@ -382,7 +382,7 @@ class DemoLake:
         if javaload.command(getattr(self.a, "jar", None), getattr(self.a, "java", None)):
             return "java", "the parallel lake loader in the server's exec jar"
         name, why = writers.choose("auto", getattr(self.a, "jar", None), getattr(self.a, "java", None))
-        return name, (f"the parallel loader was not found: looked for {javaload.looked_for(getattr(self.a, 'jar', None))}, or Java 21; "
+        return name, (f"the parallel loader was not found: looked for {javaload.looked_for(getattr(self.a, 'jar', None))}, or Java 25; "
                       f"fell back to the {name} engine ({why})")
 
     @staticmethod
@@ -996,7 +996,7 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--jobs", type=int, metavar="N", help="datasets loaded at the same time (default: half of the build's threads, at most 6; one loader JVM each)")
     p.add_argument("--memory-mb", type=int, metavar="MB", help="the loaders' heaps together, shared by the jobs (default: 1024 MB a job)")
     p.add_argument("--jar", help="the drishti-server exec jar for the Java loader (default: the newest in <home>/lib, made by drishti.py build jar)")
-    p.add_argument("--java", help="the java executable (default: drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 21+)")
+    p.add_argument("--java", help="the java executable (default: drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 25)")
     p.add_argument("--with-real", metavar="FILE[,FILE]", help="LOCAL ONLY: real extracts the test data's local-extras builder adds to the local "
                    "lake, never to the test data")
     p.add_argument("--only", metavar="PREFIX[,PREFIX]", help="only these datasets: a folder prefix (trades/, core/counterparty) or a pack name")

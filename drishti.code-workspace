@@ -3,7 +3,7 @@
 // Drishti in VS Code: File, Open Workspace from File. The tasks and launch configurations carry the SAME names as the JetBrains run
 // configurations in run-configs/ (the launcher standard: docs/plans/LAUNCHER_STANDARD.md). Generated from tools/launch/launchers.yaml by
 // python tools/drishti.py launchers: never edit this file, edit the table. The settings folder is the environment variable DRISHTI_ENVS; Python is py -3.13 on Windows and
-// python3 elsewhere; Java is the JDK 21 of JAVA_HOME (no machine path here).
+// python3 elsewhere; Java is the JDK 25 of JAVA_HOME (no machine path here).
 // Build and run in the IDE: README.md#build-and-run-in-the-ide.
 {
   "folders": [

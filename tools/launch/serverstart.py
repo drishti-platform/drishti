@@ -14,7 +14,7 @@
 
 """``drishti.py start server`` and ``stop server``: a Drishti server, alone or as a node of a Drishti*net cluster.
 
-Java 21+ (the one lookup: --java-home, drishti.java.home of --settings, DRISHTI_JAVA_HOME, JAVA_HOME, the PATH), the newest server jar, the temporary folder, the native
+Java 25 (the one lookup: --java-home, drishti.java.home of --settings, DRISHTI_JAVA_HOME, JAVA_HOME, the PATH), the newest server jar, the temporary folder, the native
 memory settings and the logs under the data folder; waits for /actuator/health and prints the address other machines open. The options
 and the environment are in ``drishti.py start server --help`` and docs/DEPLOYMENT_AND_QA_GUIDE.md section 6."""
 from __future__ import annotations
@@ -336,7 +336,7 @@ def start(a, env: dict | None = None) -> int:
     if dev:
         warn(devsecrets.warning(dev))
 
-    # the one way a Drishti tool starts a JVM (tools/javacmd.py): the flags above win; it adds compact object headers on Java 25+
+    # the one way a Drishti tool starts a JVM (tools/javacmd.py): the flags above win; it adds compact object headers and native access
     cmd = javacmd.java_cmd(java, [*flags, "-jar", str(jar), *args], cwd=workdir, env=env)
     # the launcher's stop key: the server answers POST /launcher/stop with it (procs.stop_pid_file), the same stop on every OS
     fields = dict(port=port, url=url, health=health, data=server_data, distribution=env.get("DRISHTI_DISTRIBUTION") or "all",

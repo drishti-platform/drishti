@@ -67,7 +67,7 @@ codes and, where it helps scripts, `--json`.
 
 | Group | Commands | Runs | Section |
 |---|---|---|---|
-| `sutra` | `shape`, `design`, `lint`, `test`, `preview`, `gen` | the Java tool in the exec jar; `tools/sutragen.py` (JDK 21+) | [4](#4-sutra-shape-design-gen-lint-test-preview) |
+| `sutra` | `shape`, `design`, `lint`, `test`, `preview`, `gen` | the Java tool in the exec jar; `tools/sutragen.py` (JDK 25) | [4](#4-sutra-shape-design-gen-lint-test-preview) |
 | `pack` | `make`, `new`, `regenerate`, `diff`, `catalogue`, `i18n`, `check`, `about-check`, `bundle`, `verify`, `deploy`, `rollback`, `publish`, `keygen`, `install` | `tools/packgen/pack_from_jsonl.py`, the Java tool, `tools/packreg/packreg.py`; REST for `install` | [5](#5-pack-make-new-regenerate-diff-catalogue-i18n-check-about-check-bundle-verify-deploy-rollback-publish-keygen-install) |
 | `data` | `profile`, `ingest`, `load`, `landed`, `loads`, `get` | `tools/ingest_jsonl.py`, `tools/storeload.py`; REST for `landed`, `loads`, `get` | [6](#6-data-profile-ingest-and-load) |
 | `dataload` | `status`, `run`, `retry`, `ready`, `undo` (the data inbox) | REST | [6](#dataload-the-data-inbox) |
@@ -260,7 +260,7 @@ positional arguments:
     build       build jar|modules|all|sdk: the server jar (copied into
                 <home>/lib) and the modules (packages in <home>/modules), with
                 Maven, never install
-    start       start server|console|all|cluster: start Drishti (Java 21+, the
+    start       start server|console|all|cluster: start Drishti (Java 25, the
                 jar of <home>/lib, logs and pid files under the data folder)
     stop        stop server|console|all|cluster: stop by the pid files only
                 (never by name)
@@ -308,7 +308,7 @@ DRISHTI_TOKEN or --token-file and is never printed.
 | Python 3.11 or newer (the release is tested on 3.13) | everything | `python3 --version` |
 | PyYAML | `pack`, `data ingest`, `design create --from-sutra` | `python3 -c "import yaml"` |
 | `deltalake` and `pyarrow` | `data ingest --store delta`, `pack new --lake` | only when you write a Delta lake |
-| JDK 21 or newer | `sutra`, `pack new`, `pack check`, `pack about-check` | `java -version` (the tool prefers `drishti.java.home` of the settings file, then `JAVA_HOME`, then `/usr/lib/jvm/java-21-openjdk-amd64`, then `java`) |
+| JDK 25 | `sutra`, `pack new`, `pack check`, `pack about-check` | `java -version` (the tool prefers `drishti.java.home` of the settings file, then `JAVA_HOME`, then `/usr/lib/jvm/java-25-openjdk-amd64`, then `java`) |
 | the exec jar `lib/drishti-server-<version>-exec.jar` | the same | `python tools/drishti.py build jar` (Maven builds it and installs it into `<home>/lib`), or pass `--jar` for a one-off run |
 | `openssl` | `pack keygen` | `openssl version` |
 | Playwright | `docs shots` | see [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) |
@@ -332,7 +332,7 @@ then the newest `lib/drishti-server-*-exec.jar` of the install (`<home>/lib`; ma
 
 **Environment variables** the program reads:
 
-- `JAVA_HOME`: the JDK that runs it (default `/usr/lib/jvm/java-21-openjdk-amd64`, then `java` on the `PATH`).
+- `JAVA_HOME`: the JDK that runs it (default `/usr/lib/jvm/java-25-openjdk-amd64`, then `java` on the `PATH`).
 - `DRISHTI_SERVER`: the server's base URL (else the settings file's `console.backend.url` or a profile's `server.port`; none: a command
   that needs a server refuses, there is no default server).
 - `DRISHTI_TOKEN`: the bearer token (never printed; default none).
@@ -589,7 +589,7 @@ gets a designed screen (rather than an inferred one); `--min-docs N` skips group
 skeleton, optionally a Delta lake or files) instead of Sutra files only, use `pack new` with the same options
 ([below](#pack-new-a-complete-pack-from-json-lines)).
 
-It needs the built server jar (`./mvnw package -DskipTests`) and a JDK 21: all groups are designed in one Java run.
+It needs the built server jar (`./mvnw package -DskipTests`) and a JDK 25: all groups are designed in one Java run.
 
 ### A Sutra of an unsupported language level
 
@@ -2370,7 +2370,7 @@ On the quick-start server (the demo lakes, sign-in on, the token in `DRISHTI_TOK
 at a folder this machine does not have (counts and times elided):
 
 ```text
-status DEGRADED  version <version>  java 21.0.12.1  uptime <n>s
+status DEGRADED  version <version>  java 25.0.5.1  uptime <n>s
 packs <n>  sources <n> (degraded 0, down 1)  packs with problems 1  failed to start 0
   orders-lake                 DOWN      DOWN: no directory /srv/lake/orders
   macro-store                 UP        UP (engine: native)
@@ -2516,7 +2516,7 @@ stack is up: it signs in to the console (`--console URL`, default `http://127.0.
 administrator and runs the acceptance checks the installed distribution or application supplies (a framework-only install runs the stock check);
 `--wait SECONDS` waits for the console; `--expect CHECK=VALUE` (repeatable) names a figure to find instead of the declared one, by the name the check prints; exit 0 only when every check passes. `--server URL` names the server it checks (default the settings files' `server.port`, else 18480). It signs in as the development administrator only on a demo stack: `--profile demo`, or a server whose `/public/about` says `"profile": "demo"` (started with `--demo`); otherwise it stops with one `[FAIL]` and the command that fixes it. Its calls never go through a proxy.
 
-Green, yellow and red lines, each with a fix; exit 1 on any red. It checks Java (on `JAVA_HOME` or the PATH, 21 or newer, vendor),
+Green, yellow and red lines, each with a fix; exit 1 on any red. It checks Java (on `JAVA_HOME` or the PATH, 25 or newer, vendor),
 the server jar (and its version), Python and the optional libraries (`pyyaml`, `deltalake`, `pyarrow`, with install hints), the
 repository layout (`config/packs/`), the directories you configured (`DRISHTI_DELTA_ROOT`, `DRISHTI_FILES_ROOT`,
 `DRISHTI_PACKS_INSTALLED`, `DRISHTI_PACKS_DIR`: readable, writable), and ports 18480 and 17480 (override with `DRISHTI_DOCTOR_PORTS=18971:server,17971:console` to check other ports instead; free, or in use by Drishti; only a
@@ -2525,7 +2525,7 @@ and whether the token is accepted, with the exact id, scopes and expiry of the t
 
 ```
 $ python3 tools/drishti.py doctor --server http://localhost:18971
-GREEN  java                    /usr/lib/jvm/java-21-openjdk-amd64/bin/java: Java 21.0 (Ubuntu)
+GREEN  java                    /usr/lib/jvm/java-25-openjdk-amd64/bin/java: Java 25.0 (Ubuntu)
 GREEN  server jar              <your folder>/lib/drishti-server-<version>-exec.jar (version <version>)
 GREEN  python                  /usr/bin/python3: Python 3.14.4
 GREEN  python pyyaml           installed
@@ -2537,7 +2537,7 @@ GREEN  repo packs/                    <your folder>/modules/<module>/packs
 GREEN  configured directories  none of DRISHTI_DELTA_ROOT, DRISHTI_FILES_ROOT, DRISHTI_PACKS_INSTALLED is set
 GREEN  port 18971              in use by Drishti: status UP
 GREEN  port 17971              free (the default console port)
-YELLOW server                  http://localhost:18971: version <version>, java 21.0.12.1, status DEGRADED
+YELLOW server                  http://localhost:18971: version <version>, java 25.0.5.1, status DEGRADED
 YELLOW token                   none given: calls run anonymously or as --user
                                fix: set DRISHTI_TOKEN or --token-file (My account, API tokens)
 doctor: 0 red, 5 yellow
@@ -2658,14 +2658,14 @@ folder `tools/drishti.py` lives in; a named one must be an absolute path (a rela
 folder is refused, a settings file or `DRISHTI_HOME` naming one is a WARNING and the tools' own folder is used. The data folder is `--data-dir`, else `drishti.data.dir` of the settings file, else `DRISHTI_DATA_DIR`, else
 `<home>/data`; the modules folder is `drishti.modules.home` of the settings file, else `DRISHTI_MODULES_HOME`, else `<home>/modules`; its `run/` (pid files), `logs/` and `tmp/` hold what a started process leaves. Drishti's own server jar (exactly one; `start` refuses two) is in
 `<home>/lib`; the site's jars (JDBC drivers, connector plugins) are in `<home>/lib/ext` (`drishti.lib.path`, `DRISHTI_LIB_PATH`), kept on an upgrade. **Java** is found in one order:
-`--java FILE`, `--java-home`, `drishti.java.home` of the settings file, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH`; a Java older than 21 is refused.
+`--java FILE`, `--java-home`, `drishti.java.home` of the settings file, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH`; a Java older than 25 is refused.
 
 **`drishti.py setup`** prepares the machine and is safe to repeat. It has two parts and a command for each:
 
 | Command | What it does |
 |---|---|
 | `setup` | the Drishti part, then the check of the libraries of the Python running it |
-| the Drishti part | checks the Python and Java 21+, makes the data folder's layout (`run/ logs/ tmp/ dumps/ delta/ dataload/`), copies `config/settings.examples/dev.ini` to `<settings folder>/dev.ini` with its paths filled in (one whose `drishti.home` names this checkout is kept as it is, also when its data folder is elsewhere: setup then makes nothing there unless `--data-dir` is passed; one whose `drishti.home` names another folder, or that names none and a folder outside this checkout, is moved into a dated folder, `<settings folder>/replaced-YYYY-MM-DD-HHMM`, and a fresh one written; `--check` says what it would move), writes the IDE server launchers' JVM options (`<settings folder>/jvm-<profile>.args`; one that differs is moved into the same dated folder: setup never overwrites a file (it adds only `drishti.python`, once, to a kept `dev.ini`) and makes no folder outside this checkout, the settings folder and an explicit `--data-dir`; a `DRISHTI_*` folder variable naming another folder is a WARNING and never used), checks the server jar and the modules |
+| the Drishti part | checks the Python and Java 25, makes the data folder's layout (`run/ logs/ tmp/ dumps/ delta/ dataload/`), copies `config/settings.examples/dev.ini` to `<settings folder>/dev.ini` with its paths filled in (one whose `drishti.home` names this checkout is kept as it is, also when its data folder is elsewhere: setup then makes nothing there unless `--data-dir` is passed; one whose `drishti.home` names another folder, or that names none and a folder outside this checkout, is moved into a dated folder, `<settings folder>/replaced-YYYY-MM-DD-HHMM`, and a fresh one written; `--check` says what it would move), writes the IDE server launchers' JVM options (`<settings folder>/jvm-<profile>.args`; one that differs is moved into the same dated folder: setup never overwrites a file (it adds only `drishti.python`, once, to a kept `dev.ini`) and makes no folder outside this checkout, the settings folder and an explicit `--data-dir`; a `DRISHTI_*` folder variable naming another folder is a WARNING and never used), checks the server jar and the modules |
 | the library check | the libraries of the Python running setup: the pinned Lake wheel first, then `drishti-console/requirements.txt` and `config/compute/locks/python.lock`, checked name by name; **nothing is installed**. Missing or wrong: one `[FAIL] libraries` line naming them and the pip command to run (exit 1); all in order: `[  ok] libraries` and the closing line "Drishti is ready." |
 
 Drishti never makes a virtual environment: the Python is yours (the system's, a dedicated one, or a virtual environment you made yourself; run setup with it, or name it in `drishti.python`).
@@ -3675,7 +3675,7 @@ that re-runs is safe; the details are in `tools/storeload.py`. The connectors' g
 | `tools/api_home.py` | where the drishti-api checkout is: `DRISHTI_API_HOME`, default the sibling folder `drishti-api` (imported by the tools that read the API checkout) |
 | `tools/distmerge.py` | merges an application's distribution into the site's (`tools/app.py install`): a first install starts from the base the file names, a later one keeps the site's edits and adds the new modules and lenses; a repeat install changes nothing |
 | `tools/packs_to_modules.py` | the one-off that moved the first-party packs into their modules and rewrites every path naming them (idempotent) |
-| `tools/bench/scale.sh`, `tools/bench/pinning.sh` | the scale benchmark per store and size, and the virtual-thread pinning comparison (Java 21 / 25); they start and stop their own servers by process id |
+| `tools/bench/scale.sh`, `tools/bench/pinning.sh` | the scale benchmark per store and size, and the virtual-thread pinning check (Java 25, with a JFR recording); they start and stop their own servers by process id |
 
 The examples in this guide read the committed test data (`data/testdata`); it holds
 the same bytes on every Python version and machine.
@@ -3684,7 +3684,7 @@ the same bytes on every Python version and machine.
 
 | Tool | What it is for |
 |---|---|
-| `tools/drill.sh` | "Drill it" ([DEVELOPER_GUIDE.md section 2.6](DEVELOPER_GUIDE.md#26-the-drill-toolsdrillsh)): first a gate of a few minutes (licence headers, the generated documents and data that must be current, the docs and help console tests, the quick file checks (every test marked `static`), and one Java 21 build of the working tree with Javadoc, doclint and Spotless that runs only the rule tests), stopping at its first failure; then at once the console suite in a browser lane (handed out by test on as many workers as the memory available holds, its memory sampled, files over the 300 s per-file budget flagged; [TEST_HARNESS.md](../architecture/TEST_HARNESS.md)) and an other lane (by file), each longest first, the Python tool tests in two lanes (every `tools/**/test_*.py` and `tests/` folder, found rather than listed, one pytest process a file, a failed file listed after all have run), and the Java 21 verify and the Java 25 lane (the whole tree compiled, the tests of what a JDK version can change: `tools/drill-java25.txt`), each in a copy of the committed tree, and the containers lane (both images built and booted on the host network beside the browser lane: health, a golden answer through the API, four console pages; every Testcontainers test after the browser lane only when the diff since the last release touches the Dockerfiles, the JDK, native code or a module with container tests, or with `DRILL_CONTAINERS=full`; `tools/drillkit/container_smoke.py`); failed console tests run once more file by file (flakes logged, `tools/drill-known.txt` lists accepted failures); a check that the tests left no file under `config/` and wrote nothing to the data folder (a server running from the repository turns the data check into a listed warning); then push develop, merge into main, push main; nothing is pushed unless all pass. `--docs` for a docs-only change, `--no-push` to verify only, `--keep-going` to see every failure, `--gate` for the gate alone, `--affected [--base REF]` for only what a diff can reach (a builder's iterations). **Fix drills:** `--fix` runs the gate and then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach (each lane's last pass is kept in `<data>/drill/lanes-state.json`; a path no rule names reaches every lane; a console lane that failed in some files runs those files and the files the fix reaches); it never skips a lane the commits touch, and pushes like a full drill when everything it ran passed. `--lanes browser,java21` runs the gate and those lanes only, to verify (no push). A gate that passed at this commit with a clean tree is not run again (`--regate` forces it); `--staged` runs the browser lane alone and then the others. The release drill is the full one (`--full`). Once per release wave. |
+| `tools/drill.sh` | "Drill it" ([DEVELOPER_GUIDE.md section 2.6](DEVELOPER_GUIDE.md#26-the-drill-toolsdrillsh)): first a gate of a few minutes (licence headers, the generated documents and data that must be current, the docs and help console tests, the quick file checks (every test marked `static`), and one Java 25 build of the working tree with Javadoc, doclint and Spotless that runs only the rule tests), stopping at its first failure; then at once the console suite in a browser lane (handed out by test on as many workers as the memory available holds, its memory sampled, files over the 300 s per-file budget flagged; [TEST_HARNESS.md](../architecture/TEST_HARNESS.md)) and an other lane (by file), each longest first, the Python tool tests in two lanes (every `tools/**/test_*.py` and `tests/` folder, found rather than listed, one pytest process a file, a failed file listed after all have run), and the Java lanes (`java-core` and `java-it`, the Java 25 verify, each in a copy of the committed tree), and the containers lane (both images built and booted on the host network beside the browser lane: health, a golden answer through the API, four console pages; every Testcontainers test after the browser lane only when the diff since the last release touches the Dockerfiles, the JDK, native code or a module with container tests, or with `DRILL_CONTAINERS=full`; `tools/drillkit/container_smoke.py`); failed console tests run once more file by file (flakes logged, `tools/drill-known.txt` lists accepted failures); a check that the tests left no file under `config/` and wrote nothing to the data folder (a server running from the repository turns the data check into a listed warning); then push develop, merge into main, push main; nothing is pushed unless all pass. `--docs` for a docs-only change, `--no-push` to verify only, `--keep-going` to see every failure, `--gate` for the gate alone, `--affected [--base REF]` for only what a diff can reach (a builder's iterations). **Fix drills:** `--fix` runs the gate and then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach (each lane's last pass is kept in `<data>/drill/lanes-state.json`; a path no rule names reaches every lane; a console lane that failed in some files runs those files and the files the fix reaches); it never skips a lane the commits touch, and pushes like a full drill when everything it ran passed. `--lanes browser,java` runs the gate and those lanes only, to verify (no push). A gate that passed at this commit with a clean tree is not run again (`--regate` forces it); `--staged` runs the browser lane alone and then the others. The release drill is the full one (`--full`). Once per release wave. |
 | `tools/drillkit/drill_plan.py` | the drill's console planner: `lanes` (the browser lane holds every file that drives a browser or uses the scratch ports, the other lane the rest; each longest first from `data/drill/durations.json`), `merge` (a run's per-file seconds into the durations), `rerun` (each failed test once more, file by file, under a time limit of twice the file's recorded time and at least ten minutes; every outcome reported; known failures from `tools/drill-known.txt` accepted), `workers` (the browser lane's workers from the memory available, the CPU threads and the scratch ports' limit of 12), `budget` (the browser files of a run over the 300 s per-file budget; `tools/drill-budgets.txt` lists the files allowed over it with their reasons), `static` (the quick file checks the gate runs: the console files with a test marked `static`, or `--kind tools` the tools files marked so) |
 | `tools/drillkit/gate_static.py` | the drill gate's static part, for a lane: `gate_static.py commands` (the generated-content checks the drill runs) and `run` (`drishti.py gate static`, above) |
 | `tools/drillkit/drill_monitor.py` | what a test run holds in memory: `watch` samples, every few seconds, the server JVMs, other JVMs, Chromium processes, consoles and pytest processes (count and resident memory) and the machine's available memory into a CSV (`--under PID` for one lane); `summary` prints the peaks. The drill samples its browser lane into `data/drill/monitor-browser.csv` |
@@ -3807,7 +3807,7 @@ python3 tools/api_docs.py zip              # drishti-console/web/apidocs/drishti
 
 * **Doclint**: the `api-docs` profile runs Javadoc right after a documented module compiles, with `-Xdoclint:all,-missing` and warnings
   failing the build, so a broken `{@link}`, bad HTML or a malformed tag stops it there. It adds a few seconds to a build. The drill's
-  Java 21 verify runs with the profile.
+  Java 25 verify runs with the profile.
 * **Undocumented members**: `check-java` reads the built Javadoc and names each public or protected type, member or package without a
   comment; `check-python` reads each Python module without importing it and names each public function, class or method without a
   docstring or a type hint on a parameter or the return (a module's `__all__` says what is public).
@@ -3916,7 +3916,7 @@ A GitHub Actions job (the jar is built once and reused):
 
 ```yaml
 - uses: actions/setup-java@v4
-  with: { distribution: temurin, java-version: 21 }
+  with: { distribution: temurin, java-version: 25 }
 - run: ./mvnw -B -q -DskipTests package    # the jar and the modules
 - uses: actions/setup-python@v5
   with: { python-version: "3.13" }
@@ -4061,7 +4061,7 @@ Some commands add codes of their own, each named in its section:
 |---|---|---|
 | `no server jar in <home>/lib: run python tools/drishti.py build jar` | the Java commands need the exec jar | `python tools/drishti.py build jar` |
 | `drishti: jar not found: ...` | `--jar` names a missing file | fix the path |
-| `drishti: cannot run java: ...; pass --java or set drishti.java.home in the settings file` | no JDK found | set `drishti.java.home` in your settings file (or `JAVA_HOME`) to a JDK 21+ |
+| `drishti: cannot run java: ...; pass --java or set drishti.java.home in the settings file` | no JDK found | set `drishti.java.home` in your settings file (or `JAVA_HOME`) to a JDK 25 |
 | `drishti: PyYAML is not installed ...` | the Python you run Drishti with lacks its libraries | the pip command above for that Python (`setup` then checks; Drishti installs nothing) |
 | `drishti: deltalake is not installed in this Python ...` | a Delta write needs them | install the libraries with the pip commands `setup` prints (it only checks; Drishti installs nothing), or use `--store files` |
 | `drishti: cannot reach http://localhost:18480: [Errno 111] Connection refused; is the server running?` | nothing listens there | start the server; check `--server` / `DRISHTI_SERVER`; the port is `DRISHTI_PORT` |

@@ -62,7 +62,7 @@ def load(rows, root, domain: str, table: str, workdir: pathlib.Path, fmt: str = 
     base = javaload.command(jar, java)
     if not base:
         raise LoadError("the Iceberg, PostgreSQL and Aerospike writer is Drishti Lake's loader: it needs the server's exec jar (python tools/drishti.py build jar; "
-                        "--jar) or LAKE_CLASSPATH, and Java 21")
+                        "--jar) or LAKE_CLASSPATH, and Java 25")
     feed = workdir / "rows"
     feed.mkdir(parents=True, exist_ok=True)
     handles: dict[str, object] = {}

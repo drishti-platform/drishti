@@ -16,7 +16,7 @@
 following the cards and the cards following typed YAML, reordered by Alt+Down, the controls kept as one step of the log (undo brings the old
 ones back), a mistake located, and the small preview working the controls (the console's own drishti_controls.js) over the sample.
 
-Skipped when Playwright, its Chromium, the server jar or a JDK 21 is missing."""
+Skipped when Playwright, its Chromium, the server jar or a JDK 25 is missing."""
 import json
 import re
 

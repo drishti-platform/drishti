@@ -3743,10 +3743,10 @@ pictures is `tools/docs/shots/panels.py` (driver: `tools/docs/screenshots.py`). 
 - add its panel id to `KIND_PANEL` (the picture `kind-<kind>.jpg` is taken from the showcase in the workbench);
 - for states, add a Sutra line to `EMPTY_PANEL` (an empty state needs a document that lacks the data) and the kind to
   `FAMILIES` when it is the representative of a family;
-- run it against **scratch ports**, never the usual ones (a JDK 21 or newer for the server):
+- run it against **scratch ports**, never the usual ones (a JDK 25 for the server):
 
   ```bash
-  export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+  export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
   ./mvnw -o -q package -DskipTests -pl :drishti-app,:drishti-modules -am          # the driver starts the packaged server on :18997 and the console on :17997
   python3 tools/docs/screenshots.py --guide panels --only metric
   python3 tools/docs/screenshots.py --list --guide panels
@@ -3831,7 +3831,7 @@ The browser tests use the **packaged** server jar, so build first, or they test 
 1-minute load below 16; one heavy job at a time.
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64            # or any JDK 21 or newer
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64            # or any JDK 25
 ./mvnw -o -q install -N                                         # the parent POM, once
 # the engine, grammar and your test:
 ./mvnw -o -q test -pl :drishti-rachana,:drishti-engine,:drishti-server -am -Dtest='MetricPanelTest,StudioTest,AutoDesignerTest,OpApplierTest,ExamplePreviewTest' -Dsurefire.failIfNoSpecifiedTests=false
@@ -5727,7 +5727,7 @@ The console adds `POST /build/designs/{id}/ops|undo|redo|check|suggest|preview-f
 options from the shape (the server refuses a panel without them) and the inspector marks them to check; a dropped field binds when it
 lands inside a panel and asks for suggestions when it lands on a panel's rim, between panels or on empty space; the suggestions call the
 Design's shape then `/builder/suggest`. Browser tests run against the real
-server jar (`drishti-console/tests/wb_live.py`; skipped when the jar or a JDK 21 or newer is missing).
+server jar (`drishti-console/tests/wb_live.py`; skipped when the jar or a JDK 25 is missing).
 
 **Propose, fragments, CLI, binding, sharing.** *Propose with evidence:* `POST /builder/designs/{id}/propose {note}` (the workbench's *Submit for review*) re-runs the check and calls `SutraGovernance.propose(text, note, who, evidence)`; `Proposal` has an `evidence` field
 (design id, name, owner, revision, base, notes, `sampleNames`, `syntheticSamples`, the matrix; never sample contents), shown on

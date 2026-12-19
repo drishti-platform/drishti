@@ -95,7 +95,7 @@ class HotFreshnessTest {
         return svc.lease("tvar", d);
     }
 
-    /** The health reasons that are about freshness (the resident-mode note depends on the JVM: Java 21 has no lock). */
+    /** The health reasons that are about freshness (the resident-mode note depends on the JVM and the OS: lock may be refused). */
     private List<String> freshnessReasons() {
         return svc.health().reasons().stream().filter(r -> !r.startsWith("resident mode")).toList();
     }

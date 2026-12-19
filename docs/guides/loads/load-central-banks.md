@@ -17,7 +17,7 @@
 
 Policy rates and market series of the central banks: the Federal Reserve through FRED and the Bank of Canada. One command pulls the source, writes the day's files under `<data>/datafeeds/central-banks/<date>/` and loads them into the lake **`worldlake`**, replacing only the business date it pulled. Feed `central-banks`, table(s) `central-bank`, `rate-series`. Licence: FRED API terms (the default series: US government works, public domain); Bank of Canada terms (free use with attribution).
 
-Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 21 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
+Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 25 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
 
 ## Every day
 

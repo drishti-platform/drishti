@@ -42,15 +42,15 @@ FREE_FLOOR_GB = 12.0
 
 
 def is_java(p) -> bool:
-    """A part that runs Maven in a copy of the tree: the Java parts, the Java 25 re-run and the containers part."""
-    return p.kind == "java" or p.lane in ("java25", "containers")
+    """A part that runs Maven in a copy of the tree: the Java parts and the containers part."""
+    return p.kind == "java" or p.lane == "containers"
 
 
 def builds_alone(p) -> bool:
-    """A part that compiles and packages in its own copy (J25 runs ``clean verify``, the containers part ``package``), where the Java parts only
-    run Surefire on the gate's classes: it shares the one Maven repository and the gate's jars with them, so it never runs beside another Java
-    part (J25 ended 1 after 6 s when it started while T-java was building)."""
-    return p.lane in ("java25", "containers")
+    """A part that compiles and packages in its own copy (the containers part runs ``package``), where the Java parts only run Surefire on the
+    gate's classes: it shares the one Maven repository and the gate's jars with them, so it never runs beside another Java part (a part that
+    built beside T-java ended 1 after 6 s)."""
+    return p.lane == "containers"
 
 
 def java_clash(p, others) -> bool:

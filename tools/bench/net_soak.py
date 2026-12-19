@@ -242,7 +242,7 @@ class Soak:
         self.events: list[dict] = []
         self.t0 = time.time()
         jars = sorted(javacmd.lib_dir(ROOT).glob(javacmd.JAR_GLOB), key=os.path.getmtime, reverse=True)
-        self.java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
+        self.java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64") + "/bin/java"
         if not HOST:
             raise SystemExit("this machine has no address but loopback: a Drishti*net member never advertises one")
         if not jars or not Path(self.java).exists():

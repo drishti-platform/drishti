@@ -668,7 +668,7 @@ def build(brand: dict | None = None) -> dict:
         if name == "Collector":
             inp.validations.append(f'<dataValidation type="list" allowBlank="0" showErrorMessage="1" sqref="B{r}"><formula1>"auto,G1,ZGC"</formula1></dataValidation>')
         if name == "JavaVersion":
-            inp.validations.append(f'<dataValidation type="list" allowBlank="0" showErrorMessage="1" sqref="B{r}"><formula1>"21,25"</formula1></dataValidation>')
+            inp.validations.append(f'<dataValidation type="list" allowBlank="0" showErrorMessage="1" sqref="B{r}"><formula1>"25"</formula1></dataValidation>')
         if name in ("StressOn", "ExposureOn"):
             inp.validations.append(f'<dataValidation type="list" allowBlank="0" showErrorMessage="1" sqref="B{r}"><formula1>"0,1"</formula1></dataValidation>')
         r += 1

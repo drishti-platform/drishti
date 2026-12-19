@@ -75,7 +75,7 @@ public final class SamplePolicy {
 
     /** Saves the mode as the administrator's setting; it overrides the property until {@link #clear()}. */
     public void set(String mode) {
-        lock.lock();                   // writes a file: a ReentrantLock, not synchronized (Java 21 pins virtual threads)
+        lock.lock();                   // writes a file: a ReentrantLock, not synchronized (blocking work takes a lock, never a monitor)
         try {
             String m = normalise(mode, null);
             if (m == null) {
@@ -97,7 +97,7 @@ public final class SamplePolicy {
 
     /** Removes the saved setting: the property decides again. */
     public void clear() {
-        lock.lock();                   // writes a file: a ReentrantLock, not synchronized (Java 21 pins virtual threads)
+        lock.lock();                   // writes a file: a ReentrantLock, not synchronized (blocking work takes a lock, never a monitor)
         try {
             try {
                 Files.deleteIfExists(file);

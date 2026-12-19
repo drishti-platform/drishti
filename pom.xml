@@ -120,34 +120,42 @@
     <drishti.api.home>${maven.multiModuleProjectDirectory}/../drishti-api</drishti.api.home>
     <drishti.engines.home>${maven.multiModuleProjectDirectory}/../${drishti.engines.dir}</drishti.engines.home>
     <drishti.home.engines>${drishti.home.lib}/engines</drishti.home.engines>
-    <java.version>21</java.version>
-    <maven.compiler.release>21</maven.compiler.release>
+    <java.version>25</java.version>
+    <!-- build and test tools newer than Spring Boot 3.5.16 manages (i12 versions refresh: latest stable patch/minor; one version across the repositories) -->
+    <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
+    <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
+    <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
+    <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
+    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+    <junit-jupiter.version>5.14.5</junit-jupiter.version>
+    <mockito.version>5.25.0</mockito.version>
+    <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <caffeine.version>3.2.4</caffeine.version>
+    <caffeine.version>3.3.1</caffeine.version>
     <jctools.version>4.0.7</jctools.version>
     <hdrhistogram.version>2.2.2</hdrhistogram.version>
-    <archunit.version>1.5.0</archunit.version>
-    <errorprone.version>2.36.0</errorprone.version>
-    <spotless.version>3.10.2</spotless.version>
+    <archunit.version>1.5.1</archunit.version>
+    <errorprone.version>2.54.0</errorprone.version>
+    <spotless.version>3.12.0</spotless.version>
     <jmh.version>1.37</jmh.version>
-    <springdoc.version>2.9.1</springdoc.version>
+    <springdoc.version>2.10.2</springdoc.version>
     <delta-kernel.version>4.4.0</delta-kernel.version>
     <hadoop.version>3.4.3</hadoop.version>
     <testcontainers.version>2.0.5</testcontainers.version>
-    <greenmail.version>2.1.5</greenmail.version>
-    <activemq.version>6.3.2</activemq.version>
-    <rabbitmq.version>5.36.0</rabbitmq.version>
-    <avro.version>1.12.0</avro.version>
-    <awssdk.version>2.55.9</awssdk.version>
+    <greenmail.version>2.1.18</greenmail.version>
+    <activemq.version>6.4.0</activemq.version>
+    <rabbitmq.version>5.39.0</rabbitmq.version>
+    <avro.version>1.12.2</avro.version>
+    <awssdk.version>2.61.4</awssdk.version>
     <!-- in-process S3 simulator for tests; 4.12.x is the last line on Spring Boot 3.5 (5.x needs Boot 4) -->
     <s3mock.version>4.12.4</s3mock.version>
     <!-- Kotlin is used only by S3Mock (tests): its runtime needs the stdlib it was built with, not Boot 3.5's 1.9 -->
     <kotlin.version>2.2.21</kotlin.version>
-    <rocksdb.version>11.0.4</rocksdb.version>
+    <rocksdb.version>11.14.0</rocksdb.version>
     <!-- the Apache Cassandra Java driver (also ScyllaDB, Astra, Keyspaces): pure Java, no native library -->
-    <cassandra-driver.version>4.19.3</cassandra-driver.version>
-    <lettuce.version>6.8.2.RELEASE</lettuce.version>
-    <zstd-jni.version>1.5.7-6</zstd-jni.version>
+    <cassandra-driver.version>4.19.4</cassandra-driver.version>
+    <lettuce.version>6.9.0.RELEASE</lettuce.version>
+    <zstd-jni.version>1.6.0-2</zstd-jni.version>
     <!-- 1.10.x reads and writes Parquet 1.16, the version Delta Kernel uses: one Parquet on the server's classpath -->
     <iceberg.version>1.10.1</iceberg.version>
     <parquet.version>1.18.0</parquet.version>
@@ -157,7 +165,7 @@
     <lz4-java.version>1.10.2</lz4-java.version>
     <duckdb.version>1.5.6.0</duckdb.version>
     <!-- Apache Arrow Java, one version for every Arrow artifact (format, vector, memory, Flight, Flight SQL): the official IPC writers and
-         readers (no hand-written Arrow), and Arrow Flight (drishti-flight). Arrow Java 19 runs on Java 11+, so on Java 21; it needs
+         readers (no hand-written Arrow), and Arrow Flight (drishti-flight). Arrow Java 19 runs on Java 11+, so on Java 25; it needs
          add-opens java.base/java.nio for its memory module (see drishti-flight and the server launch flags) -->
     <arrow.version>19.0.0</arrow.version>
     <!-- BLAS (HIGH_PERFORMANCE_NATIVE.md section 6): JavaCPP's OpenBLAS preset, the library bundled per platform; only the linux-x86_64 and
@@ -349,7 +357,7 @@
              with its first working file, and on Windows the first class (a @TempDir test) can come before that -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-antrun-plugin</artifactId>
-        <version>3.1.0</version>
+        <version>3.2.0</version>
         <executions>
           <execution>
             <id>test-tmp-dir</id>
@@ -363,7 +371,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>flatten-maven-plugin</artifactId>
-        <version>1.6.0</version>
+        <version>1.10.1</version>
         <configuration>
           <updatePomFile>true</updatePomFile>
           <flattenMode>resolveCiFriendliesOnly</flattenMode>
@@ -396,9 +404,10 @@
                their native code through Files.createTempFile, which reads java.io.tmpdir once, at JVM start, so only the command line moves
                it; a fork killed at a timeout leaves its copy behind, and mvn clean removes it. Surefire's own working files (tempDir)
                go in the same folder, which is how it exists before the first fork starts. Keep @{argLine} first: a module or a
-               coverage agent may add its own. -->
+               coverage agent may add its own. Java 25: native access granted (DuckDB, SQLite, RocksDB, zstd, OpenBLAS load native code;
+               without it a warning per library now, a refusal in a later JDK). -->
           <tempDir>tmp</tempDir>
-          <argLine>@{argLine} -Xmx${drishti.test.heap} -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=${drishti.test.dumps} -Djava.io.tmpdir=${project.build.directory}/tmp</argLine>
+          <argLine>@{argLine} --enable-native-access=ALL-UNNAMED -Xmx${drishti.test.heap} -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=${drishti.test.dumps} -Djava.io.tmpdir=${project.build.directory}/tmp</argLine>
           <systemPropertyVariables>
             <!-- as the server does at start (ProxySettings.allowBasicThroughTunnels): the JDK reads this once, at its first
                  HTTP client, so a test that makes a client before a proxy test would otherwise fix the default (Basic refused) -->
@@ -443,27 +452,27 @@
           <execution>
             <id>enforce-java</id>
             <goals><goal>enforce</goal></goals>
-            <configuration><rules><requireJavaVersion><version>[21,)</version><message>Drishti needs Java 21 or newer (any vendor; production runs Java 21). Maven is running on Java ${java.specification.version} from ${java.home}: set JAVA_HOME to a JDK 21 or newer and check with ./mvnw -v.</message></requireJavaVersion></rules></configuration>
+            <configuration><rules><requireJavaVersion><version>[25,26)</version><message>Drishti needs Java 25 (any vendor). Maven is running on Java ${java.specification.version} from ${java.home}: set JAVA_HOME to a JDK 25 and check with ./mvnw -v.</message></requireJavaVersion></rules></configuration>
           </execution>
-          <!-- production runs on Java 21: no class file in the product, ours or a library's, may need a newer JVM.
-               the compiler release setting (21) covers our code; this covers every runtime dependency, so `mvn package` fails instead of
-               producing a jar that stops on Java 21 with UnsupportedClassVersionError. -->
+          <!-- production runs on Java 25: no class file in the product, ours or a library's, may need a newer JVM.
+               the compiler release setting (25) covers our code; this covers every runtime dependency, so `mvn package` fails instead of
+               producing a jar that stops on Java 25 with UnsupportedClassVersionError. -->
           <execution>
-            <id>enforce-bytecode-21</id>
+            <id>enforce-bytecode</id>
             <goals><goal>enforce</goal></goals>
             <configuration>
               <rules>
                 <enforceBytecodeVersion>
-                  <maxJdkVersion>21</maxJdkVersion>
+                  <maxJdkVersion>25</maxJdkVersion>
                   <ignoredScopes><ignoredScope>test</ignoredScope></ignoredScopes>
-                  <message>A dependency needs a JVM newer than Java 21, which production runs. Pin an older version of it.</message>
+                  <message>A dependency needs a JVM newer than Java 25, which production runs. Pin an older version of it.</message>
                 </enforceBytecodeVersion>
               </rules>
             </configuration>
           </execution>
         </executions>
         <dependencies>
-          <dependency><groupId>org.codehaus.mojo</groupId><artifactId>extra-enforcer-rules</artifactId><version>1.10.0</version></dependency>
+          <dependency><groupId>org.codehaus.mojo</groupId><artifactId>extra-enforcer-rules</artifactId><version>1.14.0</version></dependency>
         </dependencies>
       </plugin>
       <plugin>
@@ -543,7 +552,7 @@
          tools/api_docs.py check-java fails on a public or protected member without a comment (doclint's "missing" group would also
          demand an @param and @return on every method, which this code base's prose comments do not use). Self-contained: no link to
          an online JDK reference is made, nothing is fetched. The HTML goes to <module>/target/reports/apidocs (never committed);
-         tools/api_docs.py build gathers it for the console's Help -> Developer. The drill's Java 21 verify runs with this profile. -->
+         tools/api_docs.py build gathers it for the console's Help -> Developer. The drill's Java verify runs with this profile. -->
     <profile>
       <id>api-docs</id>
       <properties>

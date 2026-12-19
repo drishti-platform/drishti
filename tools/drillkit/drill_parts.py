@@ -118,7 +118,7 @@ class Part:
 WINDOWS = ("G", "W1", "W2", "W3", "W4")
 _S1_CLIENTS = ("E-pristine", "E-console", "E-java", "P-console", "P-java")
 _ALL_BUT_T = ("N-console", "N-tools", "N-java", "E-pristine", "E-console", "E-java", "P-console", "P-java", "V-console", "O-console", "O-tools",
-              "O-java", "O-anywhere", "O-dropin", "L-tools", "X-console", "C-containers", "J25")
+              "O-java", "O-anywhere", "O-dropin", "L-tools", "X-console", "C-containers")
 
 PARTS: tuple[Part, ...] = (
     Part("G", "G", "gate", "gate", (), "marked static; the docs and help console files; testing/drishti-it and the rule classes the gate's build runs",
@@ -148,8 +148,6 @@ PARTS: tuple[Part, ...] = (
          2, 2, 3, ("W2",), 5, 1200, filler=True),
     Part("O-tools", "O", "tools", "tools-b", ("own",), "tools/test_own_tool_servers.py OWN",
          1, 0.5, 1, ("W2",), 5, 900, filler=True),
-    Part("J25", "J25", "job", "java25", (), "the tests of tools/drill-java25.txt again on JDK 25 (a re-run: no members of its own)",
-         2, 2, 3, ("W2", "W3"), 6, 1500, filler=True),
     Part("C-containers", "C", "job", "containers", (), "the images' smoke test; the Testcontainers classes (org.testcontainers) when the diff needs them",
          2, 2, 3, ("W2", "W3"), 6, 2400, filler=True),
     Part("O-anywhere", "O", "job", "anywhere", ("own",), "drishti-console/tests/test_release_from_other_folder.py (the release from another folder)",
@@ -543,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "field":
         p = part(a.part)
         if a.field == "nice":   # the part's priority on the machine: the Java parts 10 (their forks inherit it), fillers 5, the rest 0
-            print(10 if p.kind == "java" or p.lane == "java25" else 5 if p.filler else 0)
+            print(10 if p.kind == "java" else 5 if p.filler else 0)
         elif a.field == "servers":
             print(" ".join(p.servers))
         else:

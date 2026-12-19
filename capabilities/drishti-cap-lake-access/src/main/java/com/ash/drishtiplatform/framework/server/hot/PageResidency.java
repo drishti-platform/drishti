@@ -129,7 +129,7 @@ interface PageResidency {
         }
     }
 
-    /** mlock / munlock through java.lang.foreign, all by reflection (the code is compiled for Java 21, where that API is a preview). */
+    /** mlock / munlock through java.lang.foreign, all by reflection (still by reflection; calling it directly is plan item J6). */
     final class Lock implements PageResidency {
         final String refusal;
         private final MethodHandle mlock;

@@ -107,10 +107,8 @@ nothing comes from a CDN.
 
 ## 2. Java 25 as the baseline
 
-Java 21 is being retired; Java 25 (an LTS release) becomes the only runtime. Today the build compiles with `--release 21`
-(`pom.xml`), the drill verifies on 21 and runs a forward-compatibility verify on 25 (`tools/drill.sh`), and Java 25-only features are
-reached at run time by reflection (`FileMaps`) or by flags added only on 25 (`tools/drishti.py start server`). With 25 as the baseline
-those workarounds go.
+Java 25 (an LTS release) is the only runtime: the build compiles with `--release 25` (`pom.xml`) and the drill verifies on 25
+(`tools/drill.sh`). The Foreign Function and Memory API (FFM) is final in 25.
 
 ### 2.1 The features and where Drishti uses them
 
@@ -122,7 +120,7 @@ change; "incubator" lives in a `jdk.incubator.*` module and may change.
 | **Foreign Function & Memory API** (`MemorySegment`, `Arena`, `Linker`) | JEP 454, **final** (since Java 22) | `FileMaps` (drishti-api) maps through a shared `Arena` found by reflection and hands out a `ByteBuffer`; `MappedMatrix` (drishti-compute) maps rows in pieces of at most 2 GB because a buffer cannot be larger; `VarHotFile`, `ExposureHotFile`, `RowSpill`; native calls to BLAS and other libraries (sections 5, 6) | one mapping per matrix of any size, no 2 GB pieces, no reflection, no `sun.misc.Unsafe` cleaner fallback, reads straight from the segment without the scratch copy |
 | **Vector API** (`jdk.incubator.vector`) | JEP 508, **incubator** (tenth incubation) | `MappedMatrix.addRangeInto` (float32 rows widened into float64 sums), `VarMath.addInto`, `ExposureMath.addInto`, `mean`, `positive` | fewer instructions per value; matters where a path is compute-bound (the heap tier, exposure); little once the bus is full |
 | **Compact object headers** | JEP 519, **final** (a product option, off by default: `-XX:+UseCompactObjectHeaders`) | the whole server; already passed on Java 25 by `tools/drishti.py start server` and the benchmark | 5.2% less heap measured at 200,000 positions; more where objects are small and many (the ids and strings of a date's skeleton) |
-| **Generational ZGC** | JEP 439 (Java 21); generational is ZGC's only mode since Java 24 (JEP 490); **final** | an option for large heaps (`-XX:+UseZGC`); G1 stays the default | low pauses at large heaps; measured RSS is higher (section 2.4) |
+| **Generational ZGC** | generational is ZGC's only mode (JEP 490); **final** | an option for large heaps (`-XX:+UseZGC`); G1 stays the default | low pauses at large heaps; measured RSS is higher (section 2.4) |
 | **AOT class loading and linking** | JEP 483, **final** (Java 24) | server and loader start-up | faster start: classes found, loaded and linked from the cache |
 | **AOT command-line ergonomics** (`-XX:AOTCacheOutput`) | JEP 514, **final** (Java 25) | building the cache in one training run | one step instead of two to make the cache |
 | **AOT method profiling** | JEP 515, **final** (Java 25) | warm-up: the JIT starts from profiles recorded in training | the first requests near warm speed |
@@ -161,8 +159,8 @@ With Java 25 as the baseline:
   copies.
 - **The arena is the guard**: closing a shared arena unmaps; a stray read afterwards throws instead of crashing. `MappedMatrix` keeps its
   reader count so a close waits for readers rather than failing them.
-- **No reflection, no `sun.misc.Unsafe`**: the Java 21 branches of `FileMaps` (the cleaner through `Unsafe`, the reflective lookup of
-  `Arena`) are deleted. `GET /status` then always says "shared arena".
+- **No reflection, no `sun.misc.Unsafe`**: `FileMaps` needs neither the cleaner through `Unsafe` nor the reflective lookup of
+  `Arena`. `GET /status` then always says "shared arena".
 - **Alignment is already right**: the hot file's matrices are 64-byte aligned (`VarHotFile`), so aligned vector loads are possible.
 - **Huge pages and advice**: `madvise(MADV_SEQUENTIAL / MADV_WILLNEED)` on a date about to be summed whole, called through FFM on Linux
   only, optional (`drishti.native.madvise.enabled`); measured against the first touch of a date from NVMe (about 0.7 s at 1M positions,
@@ -189,8 +187,7 @@ The incubator warning printed at start is expected and documented. When the API 
 | generational ZGC | heap 925 MB, RSS 7.0 GB | an option for heaps above about 32 GB where pause times matter more than resident memory |
 | Generational Shenandoah | not measured | to measure |
 
-The server image (`deploy/docker/server.Dockerfile`) starts generational ZGC today and picks its flags by Java version in its entry
-point (compact headers on 25, `-XX:+ZGenerational` on 21). With 25 as the only runtime the version branch goes; whether the image keeps
+The server image (`deploy/docker/server.Dockerfile`) starts generational ZGC (compact headers are always on); whether the image keeps
 ZGC or moves to G1 is decided by the benchmark's users rows (p99 and RSS at the image's usual heap), not by default.
 
 ### 2.5 Start-up: the AOT cache
@@ -209,33 +206,31 @@ function**. Drishti's native calls are long (a DuckDB query, a RocksDB read, a B
   waits on it without pinning;
 - the benchmark's "pinned virtual-thread events (≥ 20 ms)" row is the check (BENCHMARK.md section 4.4).
 
-### 2.7 What changes when Java 21 is retired
+### 2.7 What Java 25 as the only runtime changes
 
 | Area | Change |
 |---|---|
 | Build | `maven.compiler.release` 25; `--enable-native-access=ALL-UNNAMED` in surefire and the exec jar's manifest (`Enable-Native-Access: ALL-UNNAMED`) |
 | Code | `FileMaps` without reflection; `MappedMatrix` on `MemorySegment`; scoped values for request context |
-| Drill | one Java stage (25); the forward-compatibility copy goes |
+| Drill | one Java stage (25) |
 | Start scripts and Dockerfiles | Java 25 images; `-XX:+UseCompactObjectHeaders` always; the AOT cache where built |
 | Docs | the supported runtime is Java 25 in every guide |
 
-### 2.8 Two builds, one code base: the baseline and the accelerated path side by side
+### 2.8 One code base: the baseline and the accelerated path side by side
 
-Decided with the product owner (2026-11-01): **a build made with Java 25 uses the accelerated paths automatically; a build made with Java
-21 runs exactly the code of today.** Both come from the same sources, so the gain of every step is measured on the same data, and the
-Java 21 build stays the reference until Java 21 is retired.
+Decided with the product owner (2026-11-01): **the accelerated paths are used automatically when their needs are met; today's code stays as the baseline and the fallback.** Both come from the same sources, so the gain of every step is measured on the same data.
 
 | Part | How |
 |---|---|
 | The seam | each hot path sits behind a small Java interface (for example `VarKernels`: sum a scope's rows, select the k-th, sum many scopes; `ExposureKernels`; `HotFileReader`; `GzipReader`; `JsonIntake`). Today's code becomes the **baseline** implementation of each, unchanged |
-| The accelerated module | `drishti-native` ([DRISHTI_NATIVE.md](../architecture/ARCHITECTURE.md#25-drishti-native-native-maths-behind-abstractions-with-java-fallbacks)) holds the Java 25 implementations beside its Java 21 ones (no separate `drishti-accel` module): `MemorySegment` readers, Vector API kernels, the FFM bindings to BLAS, libdeflate and zstd. It is built only by a Maven profile active on JDK 25 (`<activation><jdk>[25,)</jdk></activation>`); a Java 21 build leaves it out, and nothing else depends on it at compile time |
+| The accelerated module | `drishti-native` ([DRISHTI_NATIVE.md](../architecture/ARCHITECTURE.md#25-drishti-native-native-maths-behind-abstractions-with-java-fallbacks)) holds the accelerated implementations beside the baseline ones (no separate `drishti-accel` module): `MemorySegment` readers, Vector API kernels, the FFM bindings to libdeflate and zstd. BLAS today runs through the JNI/JavaCPP OpenBLAS provider; an FFM provider is planned. Nothing else depends on the module at compile time |
 | Discovery | `java.util.ServiceLoader` finds the accelerated implementations when the module is on the class path; each says what it needs (the Java version, the incubator module, a native library on disk) and is offered only when that is present |
-| The choice | `drishti.native.mode`: **`auto`** (the default) uses each accelerated implementation whose needs are met and keeps the baseline for the rest; `off` uses the baseline everywhere, also on a Java 25 build; `on` fails the start when an enabled implementation cannot load. Per-path switches (section 9.3) can still turn one path off. On a machine without the native libraries (the Windows QA machine) `auto` quietly keeps the baseline for those paths and says so |
+| The choice | `drishti.native.mode`: **`auto`** (the default) uses each accelerated implementation whose needs are met and keeps the baseline for the rest; `off` uses the baseline everywhere; `on` fails the start when an enabled implementation cannot load. Per-path switches (section 9.3) can still turn one path off. On a machine without the native libraries (the Windows QA machine) `auto` quietly keeps the baseline for those paths and says so |
 | The canary | at start each chosen implementation answers a fixed check against the baseline (the parity rule of section 6.2); a mismatch drops it back to the baseline and is logged and shown |
 | What is used | Admin → Health → Native (section 9.4), `/api/v1/admin/native` and the start log list, path by path, the implementation in use and why |
-| Measuring the gain | the benchmark runs the same Java 25 build twice, `drishti.native.mode=off` and `auto` (the library's effect alone, the JVM unchanged), and the Java 21 build once (the runtime's effect); [BENCHMARK.md](../admin/BENCHMARK.md) shows the three side by side |
+| Measuring the gain | the benchmark runs the same Java 25 build twice, `drishti.native.mode=off` and `auto` (the library's effect alone, the JVM unchanged); [BENCHMARK.md](../admin/BENCHMARK.md) shows the two side by side |
 | Parity | the drill runs the parity suite (section 9.1) with `mode=off` and `mode=auto`, on Java 25 |
-| After Java 21 | when Java 21 is retired the profile is always active; the baseline implementations stay as the fallback and the `off` switch, since the Windows QA machine and any machine without the native libraries still need them |
+| The baseline | the baseline implementations stay as the fallback and the `off` switch, since the Windows QA machine and any machine without the native libraries still need them |
 
 ---
 
@@ -270,7 +265,7 @@ not one per request); the heap after collection with the date open within the fo
 ### 3.3 What still lives on the heap for each open date
 
 The mapped tier keeps the rows off the heap, but the 1M-position benchmark in its earlier configuration (1,000,000 positions, 15,000
-portfolios, 509 scenarios, Java 21, G1, `-Xmx16g`; BENCHMARK.md section 4.8)
+portfolios, 509 scenarios, G1, `-Xmx16g`; measured on Java 21; BENCHMARK.md section 4.8)
 measured large per-date structures **on** the heap:
 
 | | Heap after collection | Of which, per open date |
@@ -290,7 +285,7 @@ the hot file, outside the heap.
 | 0.8 | **Evict by bytes, not by count.** Open dates are capped today by `drishti.module.<domain>.var.hot-dates` (the newest dates plus the one just used); each date may also hold a book for each reporting currency built ahead (`drishti.var.currencies`) and its stress book. Product owner, 2026-11-01: **a configured number of dates in memory, least recently used out first.** `drishti.module.<domain>.var.hot-dates` becomes that number, **default 10** (two weeks of business dates; product owner, 2026-11-01) (least recently used, not newest first; the date just used and the newest business date always stay; pinned dates, such as quarter-ends and the stress window, optional and counted); a date's currency books and stress book go with it and leave before it when room is short. A byte budget over every open book is the safety net: when the dates in memory would exceed it, the least recently used leaves early, even below the count. Exposure the same | `VarService.evictOld`, `ExposureService`, `VarProperties` |
 | 0.7 | **Correct the sizing formula from the measurement**, then re-measure: the target is a heap per open date of at most a few hundred bytes a position, so that 1M positions and two dates open fit in `-Xmx6g` again | RESOURCES_AND_SCALE section 9.5, BENCHMARK section 11 |
 
-**Built (plain Java, Java 21 and 25).** Node members are runs, not bitmaps of the date (the 1.69 GB of `long[]`); the aggregates are read
+**Built (plain Java, Java 25).** Node members are runs, not bitmaps of the date (the 1.69 GB of `long[]`); the aggregates are read
 from the hot file's `AGGS` section, mapped (the 642 MB of `double[]`), and written to it a batch at a time; every book reports
 `heapBytes()`; dates leave least recently used first with `hot-dates` 10, a byte safety net over every open book's heap closes currency
 and stress books first; refusals for room are remembered; the mapped tier is bounded by the disk, not a share of the heap; pinned dates
@@ -301,10 +296,9 @@ with two (0.58 and 0.86 GB a date, 0.72 on average) and 2.4 GB after 200 users, 
 their indexes, the high-cardinality dictionaries (mapped primitive and string sections, a hot-file format 3), and the per-trade-currency
 totals (`CTOT`, a fixed mapped layout); the build's per-book currency sums (`perBook`) spilled.
 
-**Java 21 too.** Every change of this step (0.1 to 0.7) is plain Java and runs on Java 21 as well as 25: the off-heap arrays use
-`MappedByteBuffer` views over the date's tier file, which Java 21 has, and fastutil and RoaringBitmap are ordinary libraries; on Java 25
-the accelerated path of section 2.8 reads the same file through `MemorySegment`. Step 0 is therefore not held back by the Java 21
-retirement (product owner, 2026-11-01: memory work in 2.9.9).
+**Plain Java.** Every change of this step (0.1 to 0.7) is plain Java: the off-heap arrays use
+`MappedByteBuffer` views over the date's tier file, and fastutil and RoaringBitmap are ordinary libraries; the accelerated path
+of section 2.8 reads the same file through `MemorySegment` (product owner, 2026-11-01: memory work in 2.9.9).
 
 ### 3.4 Precision of the hot file
 
@@ -452,9 +446,9 @@ and the identical-scenario check prevent that.
   Fortran BLAS), with two implementations: `JavaBlas` (pure Java, the reference loop orders, so a loop written the same way gives the same
   bits) and `NativeBlas` (OpenBLAS). Callers see only the interface; the binding is chosen once at start (`Blas`), and an ArchUnit rule
   keeps every class but `NativeBlas` away from the binding library.
-- **Bundled, on Java 21**: JavaCPP's OpenBLAS preset (`org.bytedeco:openblas` 0.3.26-1.5.10 and `org.bytedeco:javacpp` 1.5.10, the
+- **Bundled**: JavaCPP's OpenBLAS preset (`org.bytedeco:openblas` 0.3.26-1.5.10 and `org.bytedeco:javacpp` 1.5.10, the
   `linux-x86_64` and `windows-x86_64` builds only, never `openblas-platform`), about 44 MB of jars. No system package, no Foreign Function
-  API (that waits for a Java 25 decision). JavaCPP unpacks the library into `drishti.native.cache-dir` (default `<data>/native-cache`, set
+  API (FFM is final in Java 25; an FFM provider is planned). JavaCPP unpacks the library into `drishti.native.cache-dir` (default `<data>/native-cache`, set
   as `org.bytedeco.javacpp.cachedir`), never a hidden folder in a home directory.
 - **Platforms**: the architecture is checked before anything is loaded: a 32-bit JVM, ARM (Linux, Windows or Apple silicon) and any
   system other than Linux and Windows on x86-64 go to Java at once, the reason naming the platform (`no bundled OpenBLAS for macosx-aarch64`).
@@ -626,7 +620,7 @@ The BLAS settings are built (section 6.3; [CONFIGURATION.md](../admin/CONFIGURAT
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `drishti.native.mode` | `auto` | `auto`: on a Java 25 build use every accelerated implementation whose needs are met (section 2.8); `off`: today's code everywhere; `on`: fail the start if an enabled one cannot load. A Java 21 build has only today's code |
+| `drishti.native.mode` | `auto` | `auto`: use every accelerated implementation whose needs are met (section 2.8); `off`: today's code everywhere; `on`: fail the start if an enabled one cannot load |
 | `drishti.native.enabled` | `false` | the native libraries (BLAS, libdeflate, zstd) as a group; `auto` still uses the pure-Java accelerations (`MemorySegment`, Vector API) when this is off |
 | `drishti.native.threads` | 0 (the cores) | the platform threads that run native calls (section 2.6) |
 | `drishti.native.vector.enabled` | `false` | the Vector API kernels (also needs `--add-modules jdk.incubator.vector`) |
@@ -700,12 +694,12 @@ Next in line: libdeflate for `.gz` input (P4), simdjson-java for parsing (P4), c
 2. **OpenBLAS only.** OpenBLAS (BSD) is the one BLAS named, built and tested, so Drishti is not tied to Intel processors; Intel MKL is
    left for later. Apple Accelerate stays a macOS option to evaluate.
 3. **Parity.** Not "to the cent": the rule of section 6.2 (bit-exact for SIMD; a relative 1e-12 and the identical scenario for BLAS).
-4. **Java 21.** To be retired by **2026-12-25** at the latest, possibly as early as about 2026-11-11 (not final). Until then a Java 21
-   build runs today's code and a Java 25 build the accelerated paths (section 2.8), which is how each step's gain is measured.
+4. **Java 25 only.** The accelerated paths of section 2.8 are used when their needs are met; `drishti.native.mode=off` gives today's code,
+   which is how each step's gain is measured.
 
 ### 11.1 Decisions of the product owner (2026-11-03)
 
-1. **BLAS on Java 21 now**, bundled: JavaCPP's `org.bytedeco:openblas` 0.3.26-1.5.10, `linux-x86_64` and `windows-x86_64` only (the
+1. **BLAS bundled**: JavaCPP's `org.bytedeco:openblas` 0.3.26-1.5.10, `linux-x86_64` and `windows-x86_64` only (the
    Windows QA machine accepts DLLs Java unpacks). Not the Foreign Function API yet; not a system OpenBLAS.
 2. **Never fail to start** because of BLAS: `auto` falls back to Java loudly (banner, DEGRADED, notice, alert, metric); `java` is the
    chosen, quiet Java path; no refusing mode.

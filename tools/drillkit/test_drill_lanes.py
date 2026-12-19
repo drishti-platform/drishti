@@ -40,14 +40,14 @@ class Reach(unittest.TestCase):
         for p in ("kernel/drishti-server/src/main/java/A.java", "modules/banking/java/banking-service/src/main/java/B.java", "pom.xml",
                   "plugins/drishti-plugin-kafka/src/test/java/KTest.java", "kernel/drishti-engine/src/main/resources/x.yaml", ".java-version"):
             got = L.lanes_for(p)
-            self.assertTrue({"java21", "java25", "browser", "tools-a", "tools-b", "containers"} <= got, (p, got))
+            self.assertTrue({"java", "java-core", "java-it", "browser", "tools-a", "tools-b", "containers"} <= got, (p, got))
 
     def test_the_console_reaches_every_lane_and_its_tests_only_the_console_lanes(self):
         self.assertEqual(L.lanes_for("drishti-console/web/static/js/drishti_x.js"), L.ALL)   # Java and tools tests read the console's files
         self.assertEqual(L.lanes_for("drishti-console/tests/snapshots/var-desk/1366-dark.png"), {"browser", "other"})
 
     def test_documents_reach_their_readers(self):
-        self.assertTrue({"browser", "other", "java21", "tools-a"} <= L.lanes_for("modules/banking/guides/VAR_GUIDE.md"))
+        self.assertTrue({"browser", "other", "java", "tools-a"} <= L.lanes_for("modules/banking/guides/VAR_GUIDE.md"))
 
     def test_shared_data_and_config_reach_every_lane(self):
         for p in ("config/profiles/demo.ini", "data/testdata/core/desk/a.jsonl.gz", "vendor/drishti-elements/any/data/formats.yaml"):
@@ -72,8 +72,8 @@ class FixPlan(unittest.TestCase):
 
     def test_a_lane_never_passed_runs(self):
         state = dict(self.STATE)
-        del state["java25"]
-        self.assertEqual(set(self.plan([], state)), {"java25"})
+        del state["containers"]
+        self.assertEqual(set(self.plan([], state)), {"containers"})
 
     def test_a_failed_lane_runs_and_untouched_passed_lanes_do_not(self):
         state = dict(self.STATE)

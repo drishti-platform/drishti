@@ -193,7 +193,7 @@ def render(home: Path, ide: str, row: dict) -> str:
 
 def workspace(doc: dict) -> str:
     """The VS Code workspace: a task for every launcher (Maven through mvnw, the Python ones through the interpreter, a server through
-    drishti.py start server) and a debugpy launch of the same name for every Python one; JDK 21 (LAUNCHER_STANDARD.md section 4)."""
+    drishti.py start server) and a debugpy launch of the same name for every Python one; JDK 25 (LAUNCHER_STANDARD.md section 4)."""
     import json
     tasks, launches = [], []
     for ide in FOLDERS:
@@ -219,7 +219,7 @@ def workspace(doc: dict) -> str:
             "//\n// Drishti in VS Code: File, Open Workspace from File. The tasks and launch configurations carry the SAME names as the JetBrains run\n"
             "// configurations in run-configs/ (the launcher standard: docs/plans/LAUNCHER_STANDARD.md). Generated from tools/launch/launchers.yaml by\n"
             "// python tools/drishti.py launchers: never edit this file, edit the table. The settings folder is the environment variable DRISHTI_ENVS; Python is py -3.13 on Windows and\n"
-            "// python3 elsewhere; Java is the JDK 21 of JAVA_HOME (no machine path here).\n"
+            "// python3 elsewhere; Java is the JDK 25 of JAVA_HOME (no machine path here).\n"
             "// Build and run in the IDE: README.md#build-and-run-in-the-ide.\n")
     body = {"folders": [{"name": "drishti", "path": "."}],
             "extensions": {"recommendations": ["ms-python.python", "ms-python.debugpy", "vscjava.vscode-java-pack", "redhat.vscode-yaml"]},

@@ -110,6 +110,7 @@ keys:   # server: drishti.bi.<tail>; reader decides the new prefix (decision 2);
     - { old: drishti.bi.designer, kind: browser-storage, new: kept, note: "a key of the user's browser storage, not a setting (wire, kept)" }
     - { old: drishti.bi.dir, kind: key, owner: items, new: drishti.items.dir, readers: [drishti, the-application, drishti-rupaka] }
     - { old: drishti.bi.enabled, kind: key, owner: retired, new: retired, note: "no successor: the rupaka module switch is the one way (BEHAVIOUR CHANGE, owner OK)" }
+    - { old: drishti.bi.report.painter, kind: key, owner: retired, new: retired, note: "the report page has one painter (A3b D1): no setting of this name any more" }
     - { old: drishti.bi.exec, kind: family, owner: analytics, new: drishti.analytics.exec }
     - { old: drishti.bi.exec.background, kind: key, owner: analytics, new: drishti.analytics.exec.background, readers: [drishti] }
     - { old: drishti.bi.exec.background-share, kind: key, owner: analytics, new: drishti.analytics.exec.background-share, readers: [drishti] }

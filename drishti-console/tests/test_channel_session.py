@@ -158,3 +158,50 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+class LiveBackend:
+    """Records what a live table's subscription asks the server for."""
+
+    def __init__(self):
+        self.asked = []
+
+    async def sse(self, path, me, opened=None):
+        self.asked.append(("GET", path, None))
+        yield "msg", "{}"
+        await asyncio.sleep(30)
+
+    async def sse_post(self, path, me, body, node=None, opened=None):
+        self.asked.append(("POST", path, body))
+        yield "msg", "{}"
+        await asyncio.sleep(30)
+
+
+def test_a_live_table_subscription_asks_the_server_to_conflate_at_the_redraw_interval():
+    import base64
+
+    filt = base64.urlsafe_b64encode(json.dumps({"op": "==", "args": [{"col": "CCY"}, {"lit": "EUR"}]}).encode()).decode().rstrip("=")
+
+    async def go(**kw):
+        backend = LiveBackend()
+        session = make(backend, "alice", **kw)
+        await read(session, ["live:trade", f"live:trade~{filt}"], 3)
+        return backend.asked
+
+    default = asyncio.run(go())
+    assert ("GET", "/rdp/changes?table=trade&everyMs=250", None) in default, "the default is the redraw rule's 250 ms"
+    post = [a for a in default if a[0] == "POST"][0]
+    assert post[1] == "/rdp/changes" and post[2]["conflate"] == {"everyMs": 250} and post[2]["table"] == "trade"
+    slow = asyncio.run(go(every_ms=500))
+    assert ("GET", "/rdp/changes?table=trade&everyMs=500", None) in slow
+    low = asyncio.run(go(every_ms=0))
+    assert ("GET", "/rdp/changes?table=trade&everyMs=100", None) in low, "0 is not allowed from the console: held to the lowest bound"
+
+
+def test_the_one_interval_is_read_in_one_place():
+    from core import live_rate
+
+    assert live_rate.min_interval_ms(None) == 250
+    assert live_rate.min_interval_ms({"rupaka.live.min_interval_ms": 40}) == 100
+    assert live_rate.min_interval_ms({"rupaka.live.min_interval_ms": "x"}) == 250
+    assert live_rate.bounded(99999) == 5000

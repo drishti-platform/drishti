@@ -143,7 +143,7 @@ def test_the_real_table_has_one_row_per_s3_key_and_unique_new_names():
     real = rk.Keys(os.path.join(HERE, "bi-renames.yaml"))
     assert len(set(real.exact.values())) == len(real.exact), "two old keys map to one new key"
     assert not (set(real.exact.values()) & set(real.exact)), "a new key is also an old key"
-    assert real.retired == {"drishti.bi.enabled", "bi.enabled", "DRISHTI_BI_ENABLED"}
+    assert real.retired == {"drishti.bi.enabled", "bi.enabled", "DRISHTI_BI_ENABLED", "drishti.bi.report.painter"}
     assert set(real.heads) == {"ai", "report", "exec", "expr", "governance", "live", "mq", "plan", "query", "refresh", "runs", "sql", "transform"}
     d = yaml.safe_load(open(os.path.join(HERE, "bi-renames.yaml"), encoding="utf-8"))
     rows = [r for r in d["keys"]["server"] if r.get("owner") in ("analytics", "items", "model") and r["kind"] == "key"]

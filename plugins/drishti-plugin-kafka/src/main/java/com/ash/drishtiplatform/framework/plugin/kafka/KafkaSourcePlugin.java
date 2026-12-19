@@ -557,12 +557,15 @@ public final class KafkaSourcePlugin implements SourcePlugin {
 
     /**
      * Every entity of the kind as the topics hold it now, in one pass: a separate consumer reads each partition from the beginning to
-     * its end offset and keeps the latest document per entity (a live blotter's first rows, a memory table's fill). False in ticks mode.
+     * its end offset and keeps the latest document per entity (a live blotter's first rows, a memory table's fill). False in ticks mode, and while the broker is waiting or lost (the lake's snapshot answers, live is marked paused).
      */
     @Override
     public boolean documents(String kind, com.ash.drishtiplatform.api.AsOf asOf, Consumer<EntityDocument> sink) throws Exception {
         if (ticksOnly || consumerProps == null) {
             return false;
+        }
+        if (health().livePausedOnly()) {
+            return false;                  // the broker is waiting or lost (BrokerWaiting): not listable now, so the router serves the lake's snapshot at once; live deltas start when the supervisor reconnects
         }
         boolean mappedKind = kindOfTopic.containsValue(kind) || kind.equals(defaultKind);
         Map<String, String> latest = KafkaWrites.snapshot(consumerProps, topicsOf(kind), valueDeserializer, sourceName, r -> {

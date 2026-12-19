@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased (i12)
+
+- **API reference: the Rūpaka page view `POST /api/v1/bi/reports/{id}/pages/{page}/view` (A9b).** One page of a report as one ViewModel (every visual by the same answer builder as `/query`, the slicers as its controls row); listed in the reports table with stability `console`.
+
 ## 2.9.11.i11.3 (2026-12-17; tag `v2.9.11.i_11.3`)
 
 - **ISDA SIMM is removed from the platform (owner decision 2026-12-17).** The framework keeps no SIMM trace: the demo lake's `collateral.simm` and `collateral.simm-parameters` tables and the risk factor's `SIMM_RISK_CLASS`/`SIMM_BUCKET` promoted columns, the Iceberg example's `collateral.simm` table, the `simm` Sutra-next fixture, the banking pack generators' `simm`/`simm-parameters` kinds, `SIMM`/`SIMMP` words, data, about text and Calc snippet, the `DRISHTI_SIMM_ROUTE` test switch, the `simm` console segment and fake engine of the tests, and the domain-boundary word lists' SIMM entries are gone; tests that used SIMM as an example engine or function now use FRTB-SA. The customer decks (Design and Evidence, VaR Engine) no longer mention SIMM. The framework's error code DRS-5333 is retired (never raised; no Drishti API release in this patch).

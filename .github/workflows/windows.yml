@@ -57,8 +57,8 @@ jobs:
         run: |
           git clone -q --depth 1 --branch $env:ENGINE_REF "https://github.com/drishti-platform/drishti-api.git" "$env:RUNNER_TEMP/drishti-api"
           Push-Location "$env:RUNNER_TEMP/drishti-api/java"; ./mvnw.cmd -B -q install -DskipTests; if ($LASTEXITCODE -ne 0) { throw "build of drishti-api failed" }; Pop-Location
-          git clone -q --depth 1 --branch $env:ENGINES_REF "https://github.com/drishti-platform/drishti-platform-engines.git" "$env:GITHUB_WORKSPACE/../drishti-platform-engines"
-          Push-Location "$env:GITHUB_WORKSPACE/../drishti-platform-engines/java"; ./mvnw.cmd -B -q package -DskipTests; if ($LASTEXITCODE -ne 0) { throw "build of drishti-platform-engines failed" }; Pop-Location
+          git clone -q --depth 1 --branch $env:ENGINES_REF "https://github.com/drishti-platform/drishti-platform-engines.git" "$env:GITHUB_WORKSPACE/../drishti-engines"
+          Push-Location "$env:GITHUB_WORKSPACE/../drishti-engines/java"; ./mvnw.cmd -B -q package -DskipTests; if ($LASTEXITCODE -ne 0) { throw "build of drishti-platform-engines failed" }; Pop-Location
       - name: Build (no tests)
         run: ./mvnw.cmd -B -q install -DskipTests
       - name: Tests of the lake host, the Delta and Iceberg connectors and the server

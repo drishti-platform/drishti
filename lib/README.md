@@ -52,6 +52,6 @@ only the platform packages the server provides and its own classes. Each engine 
 lists each JAR with its SHA-384, its engines and versions. A JAR that references `System.exit`, `Runtime.exit` or `Runtime.halt` is refused at discovery (`ENG-1018`). Restart after a change. Only administrators should write here: what is in it runs
 inside the server (trust `folder`); under `drishti.engine-lib.trust: pinned` an engine also needs its version and SHA-384 in its engine file.
 The build also places the three platform engines of drishti-platform-engines here (five JARs with Risk's two) (`engine-capacity`, `engine-indicators` and
-`engines-python`, version from `drishti.engines.version`; the checkout is `drishti.engines.home`, default `../drishti-platform-engines`): the
+`engines-python`, version from `drishti.engines.version`; the checkout is `drishti.engines.home`, default `../drishti-engines`): the
 packaging build stops with words when one is missing, and replaces an older JAR of these names. `engine-analytics` (the pivot engine) is not here: it is one copy on the class path.
 The repository keeps the folder empty. Details: docs/architecture/ENGINES_IN_DRISHTI.md (section 8).

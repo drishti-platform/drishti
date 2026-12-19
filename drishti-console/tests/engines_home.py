@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Puts the worker package (``drishti_engine_python``, from the drishti-platform-engines checkout) on the module path: ONE named root,
-``DRISHTI_ENGINES_HOME``, else the sibling folder ``drishti-platform-engines`` (or ``drishti-engines``). The same rule as tools/engines_home.py.
+``DRISHTI_ENGINES_HOME``, else the sibling folder ``drishti-engines``. The same rule as tools/engines_home.py.
 With none found a test FAILS in words (the package is the contract these tests hold). Standard library only."""
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]          # drishti-console/tests -> the drishti repository
-SIBLINGS = ("drishti-platform-engines", "drishti-engines")
+SIBLINGS = ("drishti-engines",)
 
 
 def worker_src() -> Path:
@@ -32,7 +32,7 @@ def worker_src() -> Path:
         if (h / "python" / "worker" / "src" / "drishti_engine_python").is_dir():
             return h / "python" / "worker" / "src"
     raise AssertionError("the worker package drishti_engine_python was not found: set DRISHTI_ENGINES_HOME to the drishti-platform-engines checkout "
-                         "(or put it beside this repository as drishti-platform-engines)")
+                         "(or put it beside this repository as drishti-engines)")
 
 
 def put_on_path() -> None:

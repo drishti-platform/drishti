@@ -215,9 +215,7 @@ def test_build_names_the_maven_repository_and_the_engines_folder(tmp_path):
     home.mkdir(parents=True)
     assert modulesbuild.engines_properties(home, None, {}) == []
     (tmp_path / "home" / "drishti-engines").mkdir()
-    assert modulesbuild.engines_properties(home, None, {}) == ["-Ddrishti.engines.dir=drishti-engines"]
-    (tmp_path / "home" / "drishti-platform-engines").mkdir()
-    assert modulesbuild.engines_properties(home, None, {}) == []
+    assert modulesbuild.engines_properties(home, None, {}) == []      # the pom default is this folder: nothing to pass
     explicit = tmp_path / "elsewhere"
     explicit.mkdir()
     assert modulesbuild.engines_properties(home, None, {"DRISHTI_ENGINES_HOME": str(explicit)}) == [f"-Ddrishti.engines.home={explicit}"]

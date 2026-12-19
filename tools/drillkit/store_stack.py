@@ -188,6 +188,8 @@ def server_checksums(env: dict, work: Path, lake: Path, port: int, heap: str, mo
             (d / name).symlink_to(target, target_is_directory=True)
     saved = dict(os.environ)
     os.environ.update({k: v for k, v in env.items() if k.startswith(("LAKE_", "APP_TEST_"))})
+    if (d / "lakes").exists():                           # the lake files the build prepared for the store: without them the server reads config/lakes (Delta)
+        os.environ["LAKE_LAKES_DIR"] = str(d / "lakes")
     try:
         server = sp.Server(work, "server", port, heap, modules, jar)
     finally:

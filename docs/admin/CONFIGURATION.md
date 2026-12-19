@@ -4730,7 +4730,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `index.kinds.*` | string | none |  | `aerospike` connectors | Per-kind override of any index setting (index.kinds.&lt;kind&gt;.days) | live (the connector restarts) |  | admin |
 | `format` | one of delta, iceberg, files, postgres, aerospike | none |  | `aerospike` connectors | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set | live (the connector restarts) |  | admin |
 | `uri` | string | none |  | `aerospike` connectors | `rest`: the catalog's URI | live (the connector restarts) |  | admin |
-| `catalog` | string | `hadoop` |  | `aerospike` connectors | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) | live (the connector restarts) |  | admin |
+| `catalog` | string | `hadoop` |  | `aerospike` connectors | `hadoop` (path-based tables), `rest`, `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) or `jdbc` (iceberg-core's JDBC catalog: the standard `iceberg_tables` rows in a PostgreSQL database; `url`, `user`, `password-env`, `catalog-name`, `warehouse`) | live (the connector restarts) |  | admin |
 | `table-bucket-arn` | string | none |  | `aerospike` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
 
 #### `cassandra` (TLS)
@@ -4819,7 +4819,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `hosts` | string | none |  | `delta` connectors | The seed hosts, host:port comma separated; from the lake file's database: block | live (the connector restarts) |  | admin |
 | `namespace` | string | none |  | `delta` connectors | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file | live (the connector restarts) |  | admin |
 | `uri` | string | none |  | `delta` connectors | `rest`: the catalog's URI | live (the connector restarts) |  | admin |
-| `catalog` | string | `hadoop` |  | `delta` connectors | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) | live (the connector restarts) |  | admin |
+| `catalog` | string | `hadoop` |  | `delta` connectors | `hadoop` (path-based tables), `rest`, `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) or `jdbc` (iceberg-core's JDBC catalog: the standard `iceberg_tables` rows in a PostgreSQL database; `url`, `user`, `password-env`, `catalog-name`, `warehouse`) | live (the connector restarts) |  | admin |
 | `table-bucket-arn` | string | none |  | `delta` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
 
 #### `demo`
@@ -5149,7 +5149,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `hosts` | string | none |  | `lake` connectors | The seed hosts, host:port comma separated; from the lake file's database: block | live (the connector restarts) |  | admin |
 | `namespace` | string | none |  | `lake` connectors | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file | live (the connector restarts) |  | admin |
 | `uri` | string | none |  | `lake` connectors | `rest`: the catalog's URI | live (the connector restarts) |  | admin |
-| `catalog` | string | `hadoop` |  | `lake` connectors | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) | live (the connector restarts) |  | admin |
+| `catalog` | string | `hadoop` |  | `lake` connectors | `hadoop` (path-based tables), `rest`, `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) or `jdbc` (iceberg-core's JDBC catalog: the standard `iceberg_tables` rows in a PostgreSQL database; `url`, `user`, `password-env`, `catalog-name`, `warehouse`) | live (the connector restarts) |  | admin |
 | `table-bucket-arn` | string | none |  | `lake` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
 
 #### `mongodb` (TLS)
@@ -5262,7 +5262,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `hosts` | string | none |  | `postgres` connectors | The seed hosts, host:port comma separated; from the lake file's database: block | live (the connector restarts) |  | admin |
 | `namespace` | string | none |  | `postgres` connectors | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file | live (the connector restarts) |  | admin |
 | `uri` | string | none |  | `postgres` connectors | `rest`: the catalog's URI | live (the connector restarts) |  | admin |
-| `catalog` | string | `hadoop` |  | `postgres` connectors | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) | live (the connector restarts) |  | admin |
+| `catalog` | string | `hadoop` |  | `postgres` connectors | `hadoop` (path-based tables), `rest`, `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) or `jdbc` (iceberg-core's JDBC catalog: the standard `iceberg_tables` rows in a PostgreSQL database; `url`, `user`, `password-env`, `catalog-name`, `warehouse`) | live (the connector restarts) |  | admin |
 | `table-bucket-arn` | string | none |  | `postgres` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
 
 #### `rabbitmq` (TLS)

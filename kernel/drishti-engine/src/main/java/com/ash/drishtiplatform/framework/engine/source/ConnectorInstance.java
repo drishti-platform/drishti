@@ -155,9 +155,9 @@ final class ConnectorInstance implements SourcePlugin, com.ash.drishtiplatform.f
     }
 
     @Override
-    public void declareHot(java.util.function.Predicate<String> readBefore) {
+    public void declareHot(java.util.function.BiPredicate<String, String> wanted) {
         if (delegate instanceof com.ash.drishtiplatform.framework.common.support.HotDeclares d && !switchedOff()) {
-            d.declareHot(readBefore);
+            d.declareHot((target, kind) -> serves(kind) && wanted.test(target, kind));
         }
     }
 

@@ -112,7 +112,7 @@ public final class HotWarmup {
                 first.add(t.spec.target());
             }
         }
-        first.forEach(this::roll);
+        inOrder().stream().map(t -> t.spec.target()).filter(first::contains).forEach(this::roll);
         String at = svc.config().warmupAt();
         if (at == null || at.isBlank()) {
             return;                                                      // the clock trigger is off
@@ -123,6 +123,13 @@ public final class HotWarmup {
             work.execute(() -> runAll("missed run at start"));                              // the server was down at warmup.at
         }
         arm();
+    }
+
+    /** The tables first, then what the modules build from them. */
+    private List<HotMemoryService.Target> inOrder() {
+        return svc.targets().values().stream().sorted(java.util.Comparator
+                .comparing((HotMemoryService.Target t) -> !(t.spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld))
+                .thenComparing(t -> t.spec.target())).toList();
     }
 
     private void arm() {
@@ -141,7 +148,7 @@ public final class HotWarmup {
     /** The warm-up of every enabled target now (a trigger of any kind); the answer is done when all are built. */
     public java.util.concurrent.CompletableFuture<Void> runAll(String why) {
         List<java.util.concurrent.CompletableFuture<Void>> all = new ArrayList<>();
-        for (HotMemoryService.Target t : svc.targets().values()) {
+        for (HotMemoryService.Target t : inOrder()) {
             all.add(svc.roll(t.spec.target()));
         }
         svc.audit("hot warm-up started (" + why + ") for " + all.size() + " targets");
@@ -163,7 +170,7 @@ public final class HotWarmup {
     }
 
     private void ready(String table) {
-        for (HotMemoryService.Target t : svc.targets().values()) {
+        for (HotMemoryService.Target t : inOrder()) {
             if (t.spec.tables().contains(table)) {
                 svc.check(t.spec.target());                       // a loaded date: rebuild only what changed (freshness), then roll the window
                 svc.roll(t.spec.target());

@@ -422,8 +422,8 @@ public class LakeSourcePlugin implements SourcePlugin, com.ash.drishtiplatform.f
         return lakeTables.heldDates(kind);
     }
     @Override
-    public void declareHot(java.util.function.Predicate<String> readBefore) {
-        lakeHot.declare(readBefore);
+    public void declareHot(java.util.function.BiPredicate<String, String> wanted) {
+        lakeHot.declare(wanted);
     }
     @Override
     public Map<LocalDate, Long> inventory(String kind, int maxDates) {

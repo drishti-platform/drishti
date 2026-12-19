@@ -1092,9 +1092,11 @@ weekends and holidays never take a slot. A date older than the window is read th
 
 **What is hot.** Each lake table read through the lake source plugin is a target named `lake-<connector>-<kind>`; its file is an Arrow
 IPC file of the date's columns (`arrow-day-1`: the same bytes on every store, vector columns as fixed-size lists in the type the table holds). A module registers
-its own targets (for example `var` and `exposure`, over its own files; a reporting currency's or a shard's book is a *variant* of its date). A table becomes a target when it is
-first read in bulk; after a restart the tables that were targets before are targets again at once. A module's file is built when the module opens its date, whatever the date, and is kept while the
-date is in the window (or pinned, or open). Files are
+its own targets (for example `var` and `exposure`, over its own files; a reporting currency's or a shard's book is a *variant* of its date). A table is a target from
+the start of the server when a module's target is built from it, when its own setting says so (`drishti.hot.target.<name>.enabled: true`) or when it was hot before the restart; any other table
+becomes one when it is first read in bulk. The window of every target is built ahead on low-priority threads, the newest date first: after the start, after each load and at `warmup.at`, the tables before the modules' files.
+A request never waits behind that work. A module's file for a date outside the window is built when the module opens that date, and goes with the next clean-up once nobody reads it. Each target can be set on its own:
+`drishti.hot.target.<name>.enabled`, `.resident-dates` and `.window-dates` win over what the module declares, which wins over the node's values. Files are
 under `drishti.hot.dir` (default `<data folder>/hot/<node>`) as `<module>/<target>/<date>/[<variant>/]<format>-<digest>.hot`: visible names and an
 explicit root. The server refuses to start when that folder is, holds or lies inside a lake root, the data tmp folder or the id-map folder.
 

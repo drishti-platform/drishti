@@ -188,14 +188,14 @@ final class LakeHot {
         return hot instanceof com.ash.drishtiplatform.framework.common.support.HotColdDates w && w.cold(target, date);
     }
 
-    /** Declares the targets of the tables read before a restart ({@code readBefore} knows them by name), so their window is warm before the first read. */
-    void declare(java.util.function.Predicate<String> readBefore) {
+    /** Declares the targets of the tables {@code wanted} accepts (the target, the kind), so their window is warm before the first read. */
+    void declare(java.util.function.BiPredicate<String, String> wanted) {
         if (p.context == null || p.memoryOnly || p.context.hot().isEmpty()) {
             return;
         }
         HotAccess hot = p.context.hot().get();
         for (String kind : List.copyOf(p.promoted.keySet())) {
-            if (readBefore.test(targetOf(p.sourceName == null ? "lake" : p.sourceName, kind))) {
+            if (wanted.test(targetOf(p.sourceName == null ? "lake" : p.sourceName, kind), kind)) {
                 register(hot, kind);
             }
         }

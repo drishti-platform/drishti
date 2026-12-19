@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.common.support;
 
-import java.util.function.Predicate;
+import java.util.function.BiPredicate;
 
-/** A source plugin that declares its hot targets when they are first read, and can declare the ones read before a restart at once. */
+/** A source plugin that declares the hot target of a table when it is first read, and can declare known ones before any read. */
 public interface HotDeclares {
 
-    /** Declares the targets whose name {@code readBefore} knows; the others wait for their first read. */
-    void declareHot(Predicate<String> readBefore);
+    /** Declares the targets of the tables {@code wanted} accepts (the target's name, the kind); the others wait for their first read. */
+    void declareHot(BiPredicate<String, String> wanted);
 }

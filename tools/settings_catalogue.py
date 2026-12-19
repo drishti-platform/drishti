@@ -696,6 +696,9 @@ HOT_KEYS = [
     ("warmup.threads", "int", "2", "2", "how many entries warm-up builds at once (minimum-priority threads).", "restart"),
     ("freshness.interval", "duration", '"15m"', "15m", "how often every hot entry's day stamps are compared with the store's; `0` leaves only the load events. A changed entry is rebuilt and swapped; health is DEGRADED after two missed checks.", "restart"),
     ("strict-scopes", "boolean", "false", "false", "on: a hot book read with no reader scope is refused; off: it is counted (`drishti.hot.unscoped-reads`), warned once per call site, and health is DEGRADED. Tests and drill servers run with it on.", "restart"),
+    ("target.<name>.enabled", "boolean", "", "true", "one target's own switch. `<name>` is the target as Admin → Caches → Hot memory lists it: `lake-<connector>-<kind>` for a table, `var` or `exposure` for a module's books. `false`: never kept hot (a table is read through the lake, a module's book goes with its last reader). `true` on a table: its window is warm from the first start, before anyone reads it. Wins over the module's and the node's settings.", "restart"),
+    ("target.<name>.resident-dates", "int", "", "the module's, else `drishti.hot.resident-dates`", "K of this target.", "restart"),
+    ("target.<name>.window-dates", "int", "", "the module's, else `drishti.hot.window-dates`", "N of this target; at least its `resident-dates`.", "restart"),
 ]
 HOT_SOURCE_KEYS = [
     ("drishti.source.handover.flight", "string", "", "the Arrow Flight endpoint a worker is handed a ticket for (for example `grpc://host:port`); empty: no Flight hand-over."),

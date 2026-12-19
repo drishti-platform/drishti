@@ -166,3 +166,44 @@ def test_the_contract_list_names_test_files_that_exist_and_the_plugin_marks_them
     items = [Item(tests / sorted(names)[0]), Item(tests / "conftest.py")]
     harness_plugin.mark_store_stack(items)
     assert items[0].marks == ["store_stack"] and items[1].marks == []
+
+
+def _args(tmp_path, store="iceberg", compare=None, no_pytest=True):
+    import argparse
+    return argparse.Namespace(store=store, work=str(tmp_path / "w"), compare=compare, port=18900, heap="1g", modules=None, jar=None,
+                              no_pytest=no_pytest, pytest_arg=[], clean=False)
+
+
+def _stub(monkeypatch, tmp_path, sums, lake_files=None):
+    lake = tmp_path / "cache" / "delta"
+    (lake.parent / "lakes").mkdir(parents=True)
+    storelakes.prepare(lake.parent / "lakes", "iceberg")
+    monkeypatch.setattr(store_stack, "build_lake", lambda env, work: lake)
+    monkeypatch.setattr(store_stack, "server_checksums", lambda *a, **k: sums)
+
+
+def test_a_run_whose_server_answers_no_table_fails_in_words_never_passes_vacuously(monkeypatch, tmp_path, capsys):
+    _stub(monkeypatch, tmp_path, {})
+    assert store_stack.run(_args(tmp_path)) == 1
+    assert "answered no table" in capsys.readouterr().out
+
+
+def test_a_run_equal_to_the_reference_passes_and_one_differing_row_fails(monkeypatch, tmp_path, capsys):
+    ref = tmp_path / "ref"
+    ref.mkdir()
+    sums = _sums(**{"core/desk": {"2026-11-06": (10, "aa")}})
+    (ref / "checksums.json").write_text(json.dumps(sums))
+    _stub(monkeypatch, tmp_path, sums)
+    assert store_stack.run(_args(tmp_path, compare=str(ref))) == 0
+    summary = json.loads((tmp_path / "w" / "summary.json").read_text())
+    assert summary["compare"] == "equal" and summary["checksums"] == {"tables": 1, "table_dates": 1, "rows": 10} and summary["lake_files"] == {"iceberg": len(DEMO["tables"])}
+    _stub(monkeypatch, tmp_path / "again", _sums(**{"core/desk": {"2026-11-06": (11, "aa")}}))
+    assert store_stack.run(_args(tmp_path / "again", compare=str(ref))) == 1
+    assert "checksums differ, first: reference | iceberg: core/desk 2026-11-06" in capsys.readouterr().out
+
+
+def test_a_store_whose_lake_files_name_none_of_its_tables_fails(monkeypatch, tmp_path, capsys):
+    _stub(monkeypatch, tmp_path, _sums(**{"core/desk": {"2026-11-06": (10, "aa")}}))
+    storelakes.prepare(tmp_path / "cache" / "lakes", "delta")                       # the lake files say Delta: nothing ran on Iceberg
+    assert store_stack.run(_args(tmp_path)) == 1
+    assert "name no iceberg table" in capsys.readouterr().out

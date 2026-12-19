@@ -748,7 +748,7 @@ class DemoLake:
         self._dated = None
         _fmt, root, words = self.store_of(domain, table, self.lake)
         argv = ["--from", str(folder), "--pack", str(self.packs.folder(self.packs.owner(ds["pack"], ds["connector"]))), "--kind", ds["kind"], "--connector", ds["connector"],
-                "--key", ds["key"], "--mode", REPLACE, "--lake", self.lake_name, "--lake-root", str(root), *words, *self.engine_args(),
+                "--key", ds["key"], "--mode", REPLACE, "--lake", self.lake_name, *lakeconfig.root_words(self.lake_name, root), *words, *self.engine_args(),
                 "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
         if code:
@@ -825,7 +825,7 @@ class DemoLake:
             self.staged[tag] = self.stage_days(ds, table, days_dir, key)
         rows, key = self.staged[tag]
         argv = ["--from", str(days_dir), "--pack", str(self.packs.folder(self.packs.owner(pack, connector))), "--kind", kind, "--connector", connector, "--key", key or "id",
-                "--mode", mode, "--lake", lake_name, "--lake-root", str(lake_root), *words, *self.engine_args(), "-q", "--no-stamp"]
+                "--mode", mode, "--lake", lake_name, *lakeconfig.root_words(lake_name, lake_root), *words, *self.engine_args(), "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
         if code:
             print(f"  {domain}/{table}: {summary.get('status')} {summary.get('error', '')}", file=sys.stderr)

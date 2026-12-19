@@ -192,13 +192,13 @@ def wanted(a, files: list[pathlib.Path], jar: str | None, java: str | None) -> t
     return True, "the parallel lake loader (the default engine)"
 
 
-def config(a, p: dict, as_of, lake: str, iceberg: bool, workdir: pathlib.Path, env: dict) -> dict:
+def config(a, p: dict, as_of, lake: str, non_delta: bool, workdir: pathlib.Path, env: dict) -> dict:
     """The loader's configuration for this build. A secret among --iceberg-set (a REST catalog's token or credential) goes to the
     loader through its environment, never into the file."""
     import writers
     partition = list(p["partition_by"])
     promote = list(p["promote"])
-    if iceberg:                                    # an Iceberg table of the layout keeps partition fields as columns, as loaderows does
+    if non_delta:                                  # a table of any store but Delta keeps partition fields as columns, as loaderows does
         promote = partition + [x for x in promote if x not in partition]
         partition = []
     src = {"files": [str(s) for s in a.src], "recursive": bool(a.recursive), "id": p["key"], "promote": promote,
@@ -239,14 +239,14 @@ def config(a, p: dict, as_of, lake: str, iceberg: bool, workdir: pathlib.Path, e
         # else --key, or the lake entry's id: (lake_layout took it): the loader checks it agrees with the entry, and an entry without
         # id: (a lake made by its first load before it took the kind's key) loads with it instead of rejecting every row
     else:                                          # a folder (--lake DIR, or --lake-root): the table's path, its layout given here
-        target = {"format": "iceberg" if iceberg else "delta", "path": path, "domain": p["domain"], "kind": p["kind"]}
+        target = {"format": getattr(a, "format", None) or ("iceberg" if non_delta else "delta"), "path": path, "domain": p["domain"], "kind": p["kind"]}
         if target_mode:
             target["mode"] = target_mode
     if p.get("table"):
         target["table"] = p["table"]
     if getattr(a, "batch_id", None):              # an append's batch: each date's commit records it, never appended twice
         target["batch-id"] = a.batch_id
-    if not iceberg:
+    if not non_delta:
         props = writers.retention_properties(path)
         if props:
             target["properties"] = props
@@ -266,7 +266,7 @@ def config(a, p: dict, as_of, lake: str, iceberg: bool, workdir: pathlib.Path, e
             "rejects": {"file": str(workdir / "rejects.jsonl")}}
 
 
-def run(a, p: dict, as_of, lake: str, iceberg: bool, workdir: pathlib.Path, progress_file: str | None = None) -> dict:
+def run(a, p: dict, as_of, lake: str, non_delta: bool, workdir: pathlib.Path, progress_file: str | None = None) -> dict:
     """Runs the loader for this build (the lock is the caller's); returns its summary. Raises LoaderError with the loader's own words
     when it fails (nothing of a date that did not commit changed)."""
     base = command(getattr(a, "jar", None), getattr(a, "java", None))
@@ -275,7 +275,7 @@ def run(a, p: dict, as_of, lake: str, iceberg: bool, workdir: pathlib.Path, prog
                           "python tools/drishti.py build jar; or LAKE_CLASSPATH) and Java 21")
     workdir.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
-    cfg = config(a, p, as_of, lake, iceberg, workdir, env)
+    cfg = config(a, p, as_of, lake, non_delta, workdir, env)
     cfg_file = workdir / "loader.json"
     cfg_file.write_text(json.dumps(cfg, indent=1), encoding="utf-8")
     summary_file = workdir / "loader-summary.json"

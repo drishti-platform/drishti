@@ -32,7 +32,7 @@ connector) and the key and date fields (its ingest: block) come from the pack; o
 Modes: overwrite-dates (default) replaces the business dates present in the input and keeps every other date, so re-running a day
 replaces that day only; overwrite-partitions replaces only the (date, partition values) present; append adds rows.
 
-Formats (--format): delta (the default, as every connector file of the packs reads) or iceberg: the same staged rows written into an
+Formats (--format): delta (the default, as every connector file of the packs reads), or iceberg, files, postgres, aerospike (Drishti Lake's loader writes every store but Delta): the same staged rows written into an
 Apache Iceberg table <lake>/<domain>/<table> by Drishti's Iceberg loader in the server's exec jar (every mode; partition columns
 are kept as columns, the table is partitioned by business date; tools/lake/loaderows.py). Iceberg is chosen by this flag, never by
 default. An Iceberg lake may be in object storage (--lake s3://bucket/prefix, or a REST catalog such as AWS Glue's through
@@ -527,7 +527,7 @@ def _run_table(a, say=print) -> tuple[int, dict]:
     try:
         if not a.src:
             raise BuildError("give --from (a file or a folder)")
-        if remote and getattr(a, "format", "delta") != "iceberg" and getattr(a, "engine", "auto") != "java":
+        if remote and getattr(a, "format", "delta") == "delta" and getattr(a, "engine", "auto") != "java":
             raise BuildError("--lake s3://... is for --format iceberg: a Delta table in object storage is built locally and published with lake publish")
         if not lake and not remote and not named and not a.dry_run and not getattr(a, "plan", False):
             raise BuildError("give --lake DIR (the Delta root the connector reads)")
@@ -539,7 +539,7 @@ def _run_table(a, say=print) -> tuple[int, dict]:
             remote = "://" in str(a.lake) and not str(a.lake).startswith("file:")
             lake = pathlib.Path(a.lake) if not remote else None
             summary.update(lake=a.lake, lakeEntry=p["lake_entry"], mode=a.mode)
-            if remote and a.format != "iceberg" and getattr(a, "engine", "auto") != "java":
+            if remote and a.format == "delta" and getattr(a, "engine", "auto") != "java":
                 raise BuildError(f"lake {p['lake_entry']} is in object storage ({a.lake}): a Delta table there is built locally with "
                                  "--lake-root DIR and published with lake publish, or written by --engine java")
         if getattr(a, "plan", False):
@@ -620,8 +620,8 @@ def _go(a, p, as_of, lake, table, summary, prog, started, say, remote_root: str 
         if old.is_dir():                                   # left by a run of this table that died: we hold its lock
             shutil.rmtree(old, ignore_errors=True)
         staging = old / summary["run"]
-    iceberg = getattr(a, "format", "delta") == "iceberg"
-    summary["format"] = "iceberg" if iceberg else "delta"
+    non_delta = getattr(a, "format", "delta") != "delta"      # every store but Delta is written by Drishti Lake's loader (delta-rs writes Delta only)
+    summary["format"] = getattr(a, "format", "delta")
     engine = getattr(a, "engine", "auto")
     if any(str(s).startswith(("s3://", "s3a://")) for s in a.src) and engine != "java":
         raise BuildError("--from s3://... is read by the parallel loader: add --engine java")
@@ -630,14 +630,14 @@ def _go(a, p, as_of, lake, table, summary, prog, started, say, remote_root: str 
         use, why = (True, "--engine java: the parallel lake loader") if engine == "java" else \
             javaload.wanted(a, jsonstream.input_files(a.src, a.recursive, table=p["table"] or p["kind"]), a.jar, a.java)
         if use:
-            return _go_java(a, p, as_of, lake, table, summary, prog, started, say, staging, remote_root, iceberg, why)
+            return _go_java(a, p, as_of, lake, table, summary, prog, started, say, staging, remote_root, non_delta, why)
     st = stage.Stager(staging, p["key"], p["date"], as_of, p["partition_by"], p["promote"], p.get("flatten"), p.get("vectors"),
                       p.get("latest_by"))
     st.date_from = p["date_from"]
     st.set = p.get("set") or {}
     st.run = summary["run"]
     try:
-        if table and not iceberg:                                          # a table of another partitioning fails before anything is read
+        if table and not non_delta:                                          # a table of another partitioning fails before anything is read
             writers.check_layout(writers.Table(table, [stage.column_name(c) for c in p["partition_by"]], {}, a.mode, a.batch_rows, []))
         files = jsonstream.input_files(a.src, a.recursive, table=p["table"] or p["kind"], tar_table=getattr(a, "_tar_table", None))
         if not files:
@@ -686,7 +686,7 @@ def _go(a, p, as_of, lake, table, summary, prog, started, say, remote_root: str 
             return _finish(a, lake, summary, EXIT_OK, started, say)
         if not by_day:
             raise BuildError("no document could be loaded (every one was rejected: see rejects)")
-        engine, why = ("iceberg-native", "--format iceberg: Drishti's Iceberg loader in the server's exec jar") if iceberg \
+        engine, why = (f"{a.format}-native", f"--format {a.format}: Drishti Lake's loader in the server's exec jar") if non_delta \
             else writers.choose(a.engine, a.jar, a.java)
         summary["engine"], summary["engineWhy"] = engine, why
         promoted = st.types()
@@ -699,7 +699,7 @@ def _go(a, p, as_of, lake, table, summary, prog, started, say, remote_root: str 
 
         def tick(done, total):
             prog.update(phase="writing", partsDone=done, partsTotal=total)
-        if iceberg:
+        if non_delta:
             import loaderows
             res = loaderows.write(remote_root or lake, p["domain"], table.rstrip("/").rsplit("/", 1)[-1], by_day, names, staging, a.jar, a.java,
                                   progress=tick, settings=getattr(a, "iceberg_set", None), types=promoted, fmt=a.format, mode=a.mode)
@@ -737,7 +737,7 @@ def _written(a, p, lake, table, summary, prog, started, say, rejected: int) -> t
     return _finish(a, lake, summary, code, started, say)
 
 
-def _go_java(a, p, as_of, lake, table, summary, prog, started, say, staging, remote_root, iceberg: bool, why: str) -> tuple[int, dict]:
+def _go_java(a, p, as_of, lake, table, summary, prog, started, say, staging, remote_root, non_delta: bool, why: str) -> tuple[int, dict]:
     """The whole build by the parallel lake loader (tools/lake/javaload.py): this run holds the lock and keeps the run log."""
     import tempfile
     import javaload
@@ -752,7 +752,7 @@ def _go_java(a, p, as_of, lake, table, summary, prog, started, say, staging, rem
     try:
         if a.dry_run:
             a.loader_set = list(getattr(a, "loader_set", None) or []) + ["report.dry-run=true"]
-        res = javaload.run(a, p, as_of, target, iceberg, staging, a.progress)
+        res = javaload.run(a, p, as_of, target, non_delta, staging, a.progress)
         javaload.merge(summary, res)
         if a.dry_run:
             summary["status"] = "dry-run"
@@ -962,8 +962,8 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     g.add_argument("--table", help="the table's folder under the domain when it is not the kind (trade_endur); default: the connector's table.<kind>")
     g.add_argument("--pack-name", help="the pack's name for --signal when there is no --pack folder")
     g = p.add_argument_group("how")
-    g.add_argument("--format", choices=("delta", "iceberg"), default="delta",
-                   help="delta (default) or iceberg: the table format written (Iceberg by Drishti's Iceberg loader in the server's exec jar)")
+    g.add_argument("--format", choices=("delta", "iceberg", "files", "postgres", "aerospike"), default="delta",
+                   help="the table format written: delta (default), or iceberg, files, postgres, aerospike (by Drishti Lake's loader in the server's exec jar; a table of a lake file has its own, which this must agree with)")
     g.add_argument("--iceberg-set", action="append", metavar="KEY=VALUE",
                    help="--format iceberg: a setting for the Iceberg loader (s3.region=eu-west-2, catalog=rest, uri=..., warehouse=..., "
                         "catalog.rest.signing-name=glue); repeatable")

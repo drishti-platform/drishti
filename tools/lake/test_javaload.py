@@ -34,7 +34,7 @@ def args(**kw):
 
 
 def test_the_options_become_the_loaders_configuration(tmp_path):
-    a = args(src=["/data/pv"], recursive=True, iceberg_set=["s3.region=eu-west-2", "token=s3cr3t"])
+    a = args(src=["/data/pv"], recursive=True, format="iceberg", iceberg_set=["s3.region=eu-west-2", "token=s3cr3t"])
     p = {"key": "POSITION_ID", "date": "BUSINESS_DATE", "domain": "risk", "kind": "scenario-pv", "table": None, "promote": ["DESK", "LEGAL_ENTITY"],
          "partition_by": ["LEGAL_ENTITY"], "vectors": ["SCENARIO_PV"], "flatten": {"NOTIONAL": "LEGS[0].NOTIONAL"}}
     env = {}
@@ -142,3 +142,19 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_every_store_but_delta_is_loaded_in_its_own_format_by_the_loader(tmp_path):
+    """The loader's target names the store the build's format names (i12 storage T11: files, postgres and aerospike were loaded as Delta)."""
+    p = {"key": "ID", "date": "BUSINESS_DATE", "domain": "core", "kind": "desk", "table": None, "promote": ["DESK"], "partition_by": [], "vectors": []}
+    for fmt in ("iceberg", "files", "postgres", "aerospike"):
+        a = args(src=["/d"], format=fmt)
+        assert javaload.config(a, p, None, "/lake", True, tmp_path, {})["target"]["format"] == fmt
+        assert "properties" not in javaload.config(a, p, None, "/lake", True, tmp_path, {})["target"]      # Delta's retention properties are Delta's
+    assert javaload.config(args(src=["/d"]), p, None, "/lake", False, tmp_path, {})["target"]["format"] == "delta"
+
+
+def test_the_build_accepts_the_format_of_every_store():
+    for fmt in ("delta", "iceberg", "files", "postgres", "aerospike"):
+        assert args(format=fmt).format == fmt
+        assert build.build_parser().parse_args(["--format", fmt]).format == fmt

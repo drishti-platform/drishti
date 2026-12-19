@@ -27,14 +27,14 @@ About 40 minutes.
 
 ## Before you start
 
-- [Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done: the built server jar and modules (`./mvnw -B clean package -DskipTests`, or `python3 tools/drishti.py build all`), the console's Python, the demo lakes.
+- [Tutorial 1, Part A](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on) done: the built server jar and modules (`./mvnw -B clean package -DskipTests`, or `python3 tools/drishti.py build all`), the console's Python, the demo lakes.
 - Three free ports for the servers (here 18783, 18784, 18785) and one for the console (17784). On three machines, use each machine's address.
 - A cluster key: one secret of at least 32 bytes, the same on every node, given to each server as `DRISHTI_NET_SECRET`. Generate it, never
   invent it: `openssl rand -hex 32`.
 - Without a `config/net/` folder (or with `enabled: false`) a server runs alone: nothing in this tutorial changes a single
   server.
 
-The outputs of the command line below were captured on this version; paths are shortened to `<your folder>`.
+The outputs of the command line below are real captures; paths are shortened to `<your folder>`, and `<version>` stands for the version of your install.
 
 **The ready-made local cluster: `deploy/stack/`.** This tutorial builds a cluster by hand so that you see each file. To have one running
 without the steps, use `deploy/stack/` at the repository's root: `python tools/drishti.py start cluster` starts the servers described in
@@ -190,19 +190,19 @@ dashed band, and the centre counts the members alive. Hover an arc for the kinds
 $ drishti.py net members --server http://$IP:18784
 3 member(s); this node drishti-b
   node                   state  address                 version  tags                   latency  incarnation
-  drishti-b (this node)  alive  http://192.168.1.20:18784  2.4.0    region:emea            -        1
-  drishti-a              alive  http://192.168.1.20:18783  2.4.0    region:emea,tier:core  6.4 ms   1
-  drishti-c              alive  http://192.168.1.20:18785  2.4.0    region:apac            8.8 ms   1
+  drishti-b (this node)  alive  http://192.168.1.20:18784  <version>  region:emea            -        1
+  drishti-a              alive  http://192.168.1.20:18783  <version>  region:emea,tier:core  6.4 ms   1
+  drishti-c              alive  http://192.168.1.20:18785  <version>  region:apac            8.8 ms   1
 ```
 
 **You should see:** the three `alive` on every node within a few gossip rounds (rounds of 1 s). In the in-process test of three servers
 (`NetMembershipTest`), they listed each other about 50 ms after the third started; on three real servers the console listed all three 1.5 s
-after it started ([OPERATIONS_GUIDE.md › Drishti*net: running several servers as one, section 13](../guides/CLUSTER_GUIDE.md#11-operations-and-disaster-recovery)). A node killed is `suspect` after `suspect-after`
+after it started ([CLUSTER_GUIDE.md, operations and disaster recovery](../guides/CLUSTER_GUIDE.md#11-operations-and-disaster-recovery)). A node killed is `suspect` after `suspect-after`
 and `dead` after `dead-after` more (gossip.yaml; with the 3 s and 10 s used here every node saw it in about 3 s), and its data is then asked of
 the other holders.
 
 **The capability map** (**Admin → Cluster → Capability map**) shows, for each kind, the nodes that render it with their pack's version, and the
-nodes that hold its data with the connector and the table it reads:
+nodes that hold its data with the connector and the table it reads. **From the command line** there is no command for it (the page reads `GET /api/v1/net/capabilities`; see [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)); **the YAML** is none, it is derived from each node's packs and connectors.
 
 
 ## Step 4 · A record only one node holds
@@ -234,7 +234,7 @@ read from.
 
 ## Step 5 · The console with several servers
 
-The console's `config/application.yaml` (or `DRISHTI_SERVERS`):
+**The YAML.** The console's settings file (or `DRISHTI_SERVERS`; the `backend.*` rows of [CONFIGURATION.md](../admin/CONFIGURATION.md)):
 
 ```yaml
 backend:
@@ -245,6 +245,8 @@ backend:
   fail_after: 2                            # failures in a row before a server is set aside
   data_dir: <your folder>/console              # keeps net/servers.json, so a restart knows the cluster even if the named server is down
 ```
+
+**From the command line:** `python3 tools/drishti.py status --cluster deploy/stack/stack.yaml` lists the console's servers for the ready-made stack; `net members` (Step 3) lists the cluster as one server sees it.
 
 **In the UI:** **Admin → Cluster → Members**, the box **This console's servers**: every server it knows, configured or discovered, and whether it
 is healthy. **Admin → Health** shows the same list and the failovers.
@@ -264,12 +266,12 @@ roles:
     nodes: [region:emea]
 ```
 
-**In the UI:** **Admin → Cluster → Access** edits it and shows the members each role reaches now.
+**From the command line:** `drishti.py net set access.roles.viewer.nodes region:emea` writes the same file. **In the UI:** **Admin → Cluster → Access** edits it and shows the members each role reaches now.
 
 ![Admin → Cluster → Access: the roles and the nodes each may reach, this node's tags and peer-only packs](img/t19/07-access.jpg) A forwarded request whose roles may not reach a
 node is refused there (`403 DRS-5054`), whatever the forwarding node thought. A pack listed in `peer-only-packs` in node.yaml is served to the
 other nodes but hidden from the node's own users. **Admin → Cluster → Security** shows the key's state (never the key), the previous key during a
-rotation and refused calls; the key rotates in three steps with no downtime ([OPERATIONS_GUIDE.md › Drishti*net: running several servers as one, section 6](../guides/CLUSTER_GUIDE.md#16-security-the-key-mutual-tls-nodes-per-role)).
+rotation and refused calls; the key rotates in three steps with no downtime ([CLUSTER_GUIDE.md, the key, mutual TLS and nodes per role](../guides/CLUSTER_GUIDE.md#16-security-the-key-mutual-tls-nodes-per-role)).
 
 ![Admin → Cluster → Security: the cluster key set (never shown), no previous key, mutual TLS off, and no refused calls](img/t19/08-security.jpg)
 
@@ -278,7 +280,7 @@ no refused calls.
 
 ## Step 7 · Drain a node, then stop one
 
-**Drain** (Admin → Cluster → Members, **Drain**, or `POST /api/v1/net/drain`): the node stops taking forwarded traffic and searches and the other
+**In the UI** and **from the command line**, below. **Drain** (Admin → Cluster → Members, **Drain**, or `POST /api/v1/net/drain`): the node stops taking forwarded traffic and searches and the other
 nodes see it within a gossip round; requests for data it shares with another node go to that node. **Undrain** brings it back. Drain before
 maintenance; then stop it, and it leaves the cluster cleanly.
 
@@ -304,7 +306,7 @@ drishti:
 The servers' Docker and ECS images and the systemd unit run this drain by themselves on a stop; a whole cluster is upgraded one node at a
 time with `python tools/drishti.py cluster roll` ([OPERATIONS_GUIDE.md, upgrades](../guides/OPERATIONS_GUIDE.md#18-upgrades-and-rollback)).
 
-Now stop node a, the one the console was given. Within `fail_after` failed requests or health checks the console sets a aside and moves your
+Now stop node a, the one the console was given (`python3 tools/drishti.py stop server --node drishti-a --data-dir <your folder>/a/data` stops it by its pid file). **The YAML:** none; the console's `backend.*` settings of Step 5 decide how it moves. Within `fail_after` failed requests or health checks the console sets a aside and moves your
 session to another server: a read that failed is retried once there, a write is never repeated (it fails with an error naming the server, and you check and make it again). The
 open page carries on, its live view ticking on through the new server with no reload, and you stay signed in (your sign-in session is copied
 to every node). When a comes back it is used again for new sessions after a minute.
@@ -321,9 +323,9 @@ console: console moved from http://192.168.1.20:18783 to http://192.168.1.20:187
 $ drishti.py net members --server http://$IP:18784
 3 member(s); this node drishti-b
   node                   state  address                 version  tags                   latency  incarnation
-  drishti-b (this node)  alive  http://192.168.1.20:18784  2.4.0    region:emea            -        1
-  drishti-a              left   http://192.168.1.20:18783  2.4.0    region:emea,tier:core  6.1 ms   1
-  drishti-c              alive  http://192.168.1.20:18785  2.4.0    region:apac            6.7 ms   1
+  drishti-b (this node)  alive  http://192.168.1.20:18784  <version>  region:emea            -        1
+  drishti-a              left   http://192.168.1.20:18783  <version>  region:emea,tier:core  6.1 ms   1
+  drishti-c              alive  http://192.168.1.20:18785  <version>  region:apac            6.7 ms   1
 ```
 
 ![Admin → Cluster → Members on c after a stopped: drishti-a left, b and c alive; this console's servers: 18783 set aside, 18785 in use](img/t19/09-after-a-stopped.jpg)
@@ -336,6 +338,8 @@ At a phone's width (390 px) the page keeps its tabs and its summary: the cluster
 open live view still ticking; **Admin → Health** counts the failover, and the server is told of it (audited).
 
 ## Step 8 · What follows you
+
+**In the UI** the saved search, layout and pivot are simply there on the other node. **From the command line:** the calls below. **The YAML:** `user-state` in `routing.yaml` (default on).
 
 Save a search on a, make a layout or a pivot: they are on b and c within a second (`POST /api/v1/net/state`, the newest write wins), so after
 the failover of Step 7 they are where you are. A node that was down is given what it lacks when it comes back. Alerts, monitors and scheduled

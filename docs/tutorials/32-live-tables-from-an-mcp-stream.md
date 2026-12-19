@@ -29,7 +29,7 @@ About 25 minutes.
 
 ## Before you start
 
-- The server running ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)) with Drishti AI installed (the MCP client is its part), signed in as an administrator; a token with administrator rights for the command line (`DRISHTI_TOKEN`).
+- The server running ([tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)) with Drishti AI installed (the MCP client is its part), signed in as an administrator; a token with administrator rights for the command line (`DRISHTI_TOKEN`).
 - An MCP server with a streaming tool: SAJHA (`sajhamcpserver`) 8.22 or later, with an API key (`SAJHA_API_KEY`). The examples use a tool named `fx_quotes_stream` that takes a `book` argument and serves rows with a `symbol` and a `last`; name your own tool and columns.
 - Without such a server every step up to Step 4 still works: the table is declared and empty, with the reason in words.
 
@@ -54,7 +54,7 @@ DRISHTI_AI_ENABLED=true DRISHTI_MCP_ENABLED=true java -jar lib/drishti-server-*-
 
 ```yaml
 transport: streamable-http
-url: http://localhost:3002/mcp               # SAJHA's server.port
+url: http://<SAJHA host address>:3002/mcp    # SAJHA's server.port
 timeout: 30s
 headers:
   X-API-Key: ${SAJHA_API_KEY}
@@ -86,6 +86,8 @@ streams:
     fx-quotes: { tool: fx_quotes_stream, arguments: { book: G10 } }
 ```
 
+**In the UI.** Nothing to open yet. **From the command line.** Save the file; the server reloads it (`GET /api/v1/admin/ai` lists the server and its state, as in Step 1).
+
 **You should see** nothing yet on a page: no stream tool is called until a reader arrives. The file is reloaded when saved; a feed name that is the name of one of Drishti's own kinds is refused (kinds are never served through an MCP server).
 
 ## Step 3 · Declare the live table
@@ -104,6 +106,8 @@ columns: [{ name: symbol, type: string }, { name: last, type: number }]
 
 A declaration that names `mcp:<feed>` in only one of the two, or two different feeds, is **set aside at load** with those words (DRS-9307; the Admin pages list it, [ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#2728-live-tables-from-mcp-streaming-tools)); a table that is declared and cannot be fed is never an error.
 
+**In the UI.** The table is listed where tables are chosen (for example the `/live` pages). **From the command line**, list the tables:
+
 **You should see** `fx-quotes` in `GET /api/v1/rdp/tables`:
 
 ```bash
@@ -116,6 +120,14 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/
 
 ![The fx-quotes live table following the feed](img/mcp-feeds/01-live.jpg)
 *(screenshot filled in the heavy run: `python3 tools/docs/screenshots.py --guide mcpfeeds`)*
+
+**From the command line**, read the table's current rows (the same route every table has):
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H "Content-Type: application/json" -d '{"limit": 5}' http://localhost:18480/api/v1/rdp/tables/fx-quotes/query
+```
+
+**YAML.** The page reads the declaration of Step 3; it sets nothing more. A busy feed does not flood the page: it redraws at most four times a second and shows the newest value of each row.
 
 **You should see** one row per `symbol`, updating as events arrive. An event is a whole row by the key; a `tombstone` is a deletion; a second copy of an event is dropped; a gap (retention, a log reset) or an expired subscription reads the
 state view again and the readers resync. A state view over SAJHA's 200 rows or 32 KB is refused in words, never shown partly: narrow the feed (the tool's arguments) or raise `streams.limits.max_state_rows` in SAJHA.
@@ -134,7 +146,7 @@ A page shows the feed's state as one chip, and the table's paused words say why:
 ![A feed that is off: the table declared, empty, with its reason](img/mcp-feeds/02-feed-off.jpg)
 *(screenshot filled in the heavy run)*
 
-**Try it.** Set `streams.enabled: false` and save, and reload the page.
+**Try it.** **YAML:** set `streams.enabled: false` in the SAJHA server file of Step 2 and save; **In the UI:** reload the page. **From the command line:** `curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/admin/health` shows the figure `mcp-feeds` of Step 7.
 
 **You should see** the table empty and the chip **Feed off** with `off: ...` naming the setting. Set it back and reload. Then stop SAJHA: the chip says **Feed waiting**, then **Feed stale** after 30 seconds without an answer. Start it
 again: the feed resumes by itself. Close the page and wait `linger`: the feed closes, and opens again when a page reads the table.
@@ -146,6 +158,8 @@ features must name `mcp-feeds` where it should be allowed. The credential is the
 
 **Who may read.** A feed table is a live table like any other: a person opens it when a role of theirs may open the table's kind (the declaration's `kind:`, else its name; grant it in the role like any kind), and the kind's row rules and masks apply to its rows. A person without the
 role is refused as for any other table; nothing per person is held by the feed.
+
+**In the UI.** Admin → Audit log. **From the command line:** `curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "http://localhost:18480/api/v1/admin/audit?limit=200"`. **YAML.** The policy keys named above (`drishti.mcp.server-roles`, `tool-roles`, `server-features`) in the settings, and the role of the person in Admin → Roles.
 
 **You should see**, in Admin → Audit log, the `mcp` lines for the user `mcp-feeds` when a feed opens and closes, and no line per read. Keep secrets out of a tool's error text: a feed's reason words carry up to 160 characters of SAJHA's own error text, shown to readers of the table.
 
@@ -162,7 +176,7 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/
 ```
 
 **You should see** `feeds` (each feed the host has opened, with its `state`, since when and why) and `degraded`: empty while every feed that is on is live, one reason per feed while one is waiting or stale. A feed that is off by configuration, or closed with no reader, is no fault.
-GenUI's `describe_data` says the same as `feed: {state, since}` (`live`, `waiting`, `stale`, `off`), the state only: never an event, a row or the tool behind it.
+**YAML.** None: this step only reads. GenUI's `describe_data` says the same as `feed: {state, since}` (`live`, `waiting`, `stale`, `off`), the state only: never an event, a row or the tool behind it.
 
 ## Next steps
 

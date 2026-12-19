@@ -16,11 +16,11 @@
 # Tutorial 26 · Your Home
 
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments). The Homes have no `drishti.py` command; the
-> API calls below use `curl` with a token (see [tutorial 1](01-first-15-minutes.md), Step 12).
+> API calls below use `curl` with a token (see [tutorial 1](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line), step 9).
 
 **Your Home** is the page you land on when you sign in: the panels of your role, drawn from figures the server already holds for you. In this tutorial you open
 your Home, pick another layout, arrange and hide a panel, read the YAML behind a Home, add a layout of your own in a site copy, put a panel from the library into it
-with `requires`, and see the same Home on a phone. Each step shows the UI, the API call and the YAML. The reference is
+with `requires`, and see the same Home on a phone. Each step shows the UI, the command line (a `curl` call: the Homes have no `drishti.py` command) and the YAML. The reference is
 [ROLE_HOME_SUTRAS.md](../architecture/ROLE_HOME_SUTRAS.md); the user's page is [USER_GUIDE.md](../guides/USER_GUIDE.md#your-home).
 
 ## Time to complete
@@ -48,7 +48,7 @@ and what needs you first, and the **launch bar** of your commands at the bottom.
 
 ![Your Home: the panels of your role](img/yourhome/01-home.jpg)
 
-**From the API.** The Homes you are offered, the one to open first marked, and the Home built for you:
+**From the command line.** The Homes you are offered, the one to open first marked, and the Home built for you:
 
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" http://localhost:18480/api/v1/homes
@@ -72,7 +72,7 @@ drishti:
 **In the UI.** The page head has **Layout**: the Home's variants, for example the operations Home's **Wall** (shown first) and **Cockpit**. Pick **Cockpit**; the same panels are placed with the exceptions first.
 Your choice is kept on the server, so it follows you to every browser.
 
-**From the API.**
+**From the command line.**
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -103,7 +103,7 @@ Press **Hide** on the engines and modules panel: it leaves the page, and **Hidde
 
 ![Arrange: move, hide and show the panels](img/yourhome/03-arrange.jpg)
 
-**From the API.**
+**From the command line.**
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"action":"hide","panel":"components"}' http://localhost:18480/api/v1/homes/state
@@ -116,9 +116,15 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/
 
 ## Step 4 · The YAML behind a Home
 
-**In the UI.** Admin → Roles shows which Home each role opens; the Home picker in the page head lists the Homes you are offered.
+**In the UI.** Admin → Roles shows which Home each role opens; the Home picker in the page head lists the Homes you are offered, and **View as** (an administrator's) opens another Home for a while:
 
-**From the file.** A Home is three files beside each other under `config/homes/<module>/`: the Home, its measures, and the panel library of its module and the kernel.
+```bash
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"action":"viewas","panel":"administrator"}' http://localhost:18480/api/v1/homes/state
+```
+
+Anyone but an administrator is refused (`FORBIDDEN`).
+
+**From the command line.** A Home is three files beside each other under `config/homes/<module>/`: the Home, its measures, and the panel library of its module and the kernel.
 Read the operations Home's:
 
 ```bash
@@ -138,7 +144,7 @@ export DRISHTI_HOMES_DIR=<site folder>/homes      # then start the server as in 
 
 ## Step 5 · Add a layout of your own
 
-**In the file.** In `<site folder>/homes/core/operations.home.yaml` add a third variant under `layouts`, placing panels of the library in areas:
+**YAML.** In `<site folder>/homes/core/operations.home.yaml` add a third variant under `layouts`, placing panels of the library in areas:
 
 ```yaml
   focus:
@@ -151,7 +157,7 @@ export DRISHTI_HOMES_DIR=<site folder>/homes      # then start the server as in 
       log: [load-log]
 ```
 
-**From the API.** Ask the server to read the Home files again (administrator):
+**From the command line.** Ask the server to read the Home files again (administrator):
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $TOKEN" http://localhost:18480/api/v1/homes/admin/reload
@@ -161,14 +167,14 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" http://localhost:18480/api/v1/
 
 ## Step 6 · A panel from the library, with `requires`
 
-**In the file.** The panel library is the `*.panels.yaml` beside the Homes; a panel is a table, the home tables it reads, an optional mnemonic it `requires` and how it is drawn
-(`place`). Read the kernel's first panel:
+**YAML.** The panel library is the `*.panels.yaml` beside the Homes; a panel is a table, the home tables it reads, an optional mnemonic it `requires` and how it is drawn
+(`place`). **From the command line**, read the kernel's first panel:
 
 ```bash
 sed -n 15,40p config/homes/core/core.panels.yaml
 ```
 
-**You should see** keys `tables`, `place{present, draw, rows, open}` and `sutra`, and, on a panel that has one, `requires`. A panel with `requires: <mnemonic>` is left out while that mnemonic is not active for the site or the role (Admin → Functions); a panel whose table nobody serves is left out too, and its neighbours take its room (the `calendar` and `news` panels are absent until a module serves their tables).
+**You should see** keys `tables`, `place{present, draw, rows, open}` and `sutra`, and, on a panel that has one, `requires`. **In the UI**, Admin → Functions switches a mnemonic on or off for the site or a role; reload the Home to see the panel come and go. A panel with `requires: <mnemonic>` is left out while that mnemonic is not active for the site or the role (Admin → Functions); a panel whose table nobody serves is left out too, and its neighbours take its room (the `calendar` and `news` panels are absent until a module serves their tables).
 
 ## Step 7 · The same Home on a phone
 
@@ -177,6 +183,8 @@ sed -n 15,40p config/homes/core/core.panels.yaml
 ![The same Home on a phone](img/yourhome/07-phone.jpg)
 
 **You should see** one column of panels, no sideways scroll, and the same status line and figures as on the desktop.
+
+**From the command line:** none; the console draws the phone page. **YAML:** none; the order of the panels is the order the layout lists them (Step 2). A Home's figures follow the live-data rule: a page redraws at most four times a second, with the newest values.
 
 ## Next steps
 

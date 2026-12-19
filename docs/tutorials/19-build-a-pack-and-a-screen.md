@@ -17,7 +17,7 @@
 
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments).
 
-From your own data to a pack and a screen. Part A turns a schema and a folder of data into a pack and deploys it. Part B reads a shipped screen with a map panel and opens it in the Build workbench. The next tutorials continue on the same page: [the Sutra designer on a live page](24-customize-a-live-page.md) and [computed panels](25-computed-panels.md). Every step shows the UI, the command line and the YAML.
+From your own data to a pack and a screen. Part A turns a schema and a folder of data into a pack and deploys it. Part B reads a shipped screen with a map panel and opens it in the Build workbench. The next tutorials continue on the same page: [the Sutra designer on a live page](24-customize-a-live-page.md) and [computed panels](25-computed-panels.md). Every step shows the UI, the command line and the YAML. (A pack can also carry Python: a Python module or engine from the module template is built the same way and deployed as a `.dmod`; see [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) and the [module SDK](../guides/DEVELOPER_GUIDE.md#16-the-module-sdk).)
 
 ## Time to complete
 
@@ -28,9 +28,9 @@ About 35 minutes in all; each part can be done on its own day.
 
 ## Before you start
 
-- [Tutorial 15](15-connect-your-data.md) done: the connector `desk-quotes` exists and runs (check with `python3 tools/drishti.py connector list --origin file`).
+- [Tutorial 15](15-connect-your-data.md) done: the connector `desk-quotes` exists and runs (check with `python3 tools/drishti.py connector get desk-quotes`: origin `admin`, state `running`).
 - Signed in as the development administrator. The server needs `DRISHTI_STUDIO_SAVE=true` ([tutorial 1, step 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), and deploying a pack needs the administrator.
-- The console's Python ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)) for the command-line part: it has the Drishti Lake wheel and `pyarrow`, which `pack make` uses to write its Delta store.
+- The console's Python for the command-line part (the interpreter you already run Drishti with; nothing is installed for you, `python3 tools/drishti.py setup` only checks it): it has the Drishti Lake wheel and `pyarrow`, which `pack make` uses to write its Delta store, and the server's jar (Java 25) for the Sutra drafts.
 - The data: `docs/tutorials/data/schemas/desk-quote.schema.json` (a JSON Schema titled *Desk quote*, with a description for every field) and `docs/tutorials/data/desk-quotes/` (the ten day folders, one `desk-quote.jsonl` each).
 - For Part B (the workbench): a running server and console with the `world-economy` pack (on by default), signed in, and the server started with `DRISHTI_STUDIO_SAVE=true`.
 
@@ -59,12 +59,21 @@ do the same from the command line with `pack make`.
 
 ## Step 1 · Bring the sources
 
-Open **Build**, then **New pack**. Choose the file `desk-quote.schema.json`, then **Choose a folder** and pick `docs/tutorials/data/desk-quotes`.
+**In the UI.** Open **Build**, then **New pack**. Choose the file `desk-quote.schema.json`, then **Choose a folder** and pick `docs/tutorials/data/desk-quotes`.
 
 ![Step 1: one schema and ten data files read in the browser, with their rows, sizes and a sample of each](img/t05/01-sources.jpg)
 
 You should see the schema listed, then the ten `desk-quote.jsonl` files with their rows (6 each), sizes and *6 documents sampled*, and a total line: `1 schema, 10 data files, 60 rows read`. **Your files are
 read in your browser**: a reservoir sample of each, with the counts and the schema, goes to the console, never the whole folder. Press **Next**.
+
+**From the command line** the whole of Steps 1 to 5 is one command (schema first, then the data folder; the options are in [BUILD_GUIDE.md section 8.6](../guides/BUILD_GUIDE.md#86-the-command-line)):
+
+```bash
+python3 tools/drishti.py pack make --schema docs/tutorials/data/schemas/desk-quote.schema.json docs/tutorials/data/desk-quotes/2026-09-30/desk-quote.jsonl \
+    --name desk-quotes --code DQP --mnemonic desk-quote=DQ --connector desk-quotes --out build/desk-quotes-schema
+```
+
+You should see the key, the date and the Sutras it drafts and the closing line `pack check passed, pack verify passed`, as in Step 7. **The YAML:** none yet; the sources are the schema file and the JSON Lines, and the step only reads them.
 
 ## Step 2 · Read what was detected
 
@@ -75,7 +84,7 @@ You should see one kind, **desk-quote** (named from the schema's title, *Desk qu
 the field list (8 fields). The amber line says `no id-like field is unique in all 60 sample documents: ID`. That is a heads-up, not an error: every day has a quote with the same
 id, because each day is a snapshot of the same six instruments. Within one day `ID` is unique, and the business date separates the days.
 
-The card is where you decide: rename the kind, pick another key, split into Sutras by a field (a Sutra is one screen layout) or add links. Every change redoes the plan. Had you
+The card is where you decide: rename the kind, pick another key, split into Sutras by a field (a Sutra is one screen layout) or add links. Every change redoes the plan. **From the command line** the same choices are `--kind`, `--key`, `--date`, `--match` and `--mnemonic`; **in the YAML** they end up as `kinds:` and `graph.fields` in `pack.yaml` (Step 5). Had you
 named the kind `quote`, the card would flag it: *another pack already defines it* (`news-and-markets`). Press **Next**.
 
 ## Step 3 · Name the pack
@@ -83,10 +92,12 @@ named the kind `quote`, the card would flag it: *another pack already defines it
 ![Step 3: the pack's name, code, title, version and description; the kind's source and connector name](img/t05/03-pack.jpg)
 
 Set name `desk-quotes`, title `Desk quotes`, a description, leave the version `1.0.0` and set the code `DQP` (typed alone on the command line, `DQP` opens the pack's overview).
-In the table of kinds set the **Source** of `desk-quote` to *File connector (JSON Lines per day)* and its **connector name** to `desk-quotes`: a pack refers to its data by a
+**From the command line** these are `--name`, `--title`, `--version`, `--code` and `--connector`. **The YAML** is the head of `pack.yaml`: `name`, `title`, `version`, `code`, and the `connectors:` and `routes:` that name the connector (a pack's template, read in memory; the site's own file or Admin override of the same name decides over it, [DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)). In the table of kinds set the **Source** of `desk-quote` to *File connector (JSON Lines per day)* and its **connector name** to `desk-quotes`: a pack refers to its data by a
 logical connector name only, and that is the connector you made in tutorial 15. You should see the table read `desk-quote | DQ | File connector | desk-quotes`. Press **Next**.
 
 ## Step 4 · Preview every screen
+
+**From the command line** the drafts are `sutra design` (inside `pack make`), and `python3 tools/drishti.py sutra preview <file>` renders one on its samples. **The YAML** is the Sutra, shown in the Sutra tab below.
 
 ![Step 4: one Sutra drafted, rendered on a real sample, with tabs Preview, Sutra, About text, Samples and Checks](img/t05/04-preview.jpg)
 
@@ -102,6 +113,9 @@ You should see the screen as text: a `match` (kind desk-quote), a `title`, a `st
 
 ## Step 5 · Output and deploy
 
+**From the command line:** `pack bundle`, `pack verify` and `server packs deploy` (Step 7 has them with their output). **The YAML:** `pack.yaml` (kinds, mnemonics, `connectors:`, `routes:`), `sutras/<kind>/*.sutra.yaml`, `config/about.yaml` ([BUILD_GUIDE.md section 8.7](../guides/BUILD_GUIDE.md#87-the-pack-that-comes-out)).
+
+**In the UI.**
 ![Step 5: the bundle with its checksum, how to verify it, and the hand-off to Admin → Packs](img/t05/06-output.jpg)
 
 You should see the **bundle** `desk-quotes-1.0.0.tar.gz` with its SHA-256 and the command that verifies it (`drishti.py pack verify`). Press **Check and deploy in Admin → Packs**.
@@ -131,7 +145,7 @@ the server puts the old files back by itself (the history says *reverted*); rena
 
 ## Step 6 · Deploy again, and roll back
 
-Build the pack a second time with the version `1.1.0` (it takes the same steps) and deploy it. Admin → Packs now keeps the version it replaced.
+**In the UI.** Build the pack a second time with the version `1.1.0` (it takes the same steps) and deploy it. Admin → Packs now keeps the version it replaced.
 
 ![Versions kept for a rollback, and the history of deployments](img/t05/10-versions-kept.jpg)
 
@@ -142,9 +156,11 @@ You should see a table **Versions kept for a rollback**: `desk-quotes 1.0.0`, wi
 You should see a new line in the history, `rollback desk-quotes 1.0.0`, replacing `1.1.0`. A rollback is itself kept, so it can be undone. If a new version cannot be started the server puts the old
 files back by itself, and the history says *reverted*.
 
-**From the command line**, Steps 5 and 6 are `server packs deploy` and `server packs rollback` on the bundle the page downloaded (Step 7 shows both with real output).
+**From the command line**, Steps 5 and 6 are `server packs deploy` (`--preview` first) and `server packs rollback desk-quotes --version 1.0.0` on the bundle the page downloaded; `server packs history --pack desk-quotes` lists the deploys and the versions kept ([BUILD_GUIDE.md section 10.1](../guides/BUILD_GUIDE.md#101-after-pack-make-the-folder-verify-preview-deploy-history-and-rollback) shows them with real output). **The YAML:** only `version:` in `pack.yaml` changes between the two builds.
 
 ## Step 7 · The same from the command line: `pack make`
+
+**In the UI** this is the wizard of Steps 1 to 5. **The YAML** it writes is the folder `build/desk-quotes/pack/desk-quotes` (`pack.yaml`, the Sutras, tests and `config/about.yaml`).
 
 Without the page: one command turns a folder of JSON Lines into one folder you can deploy: the pack, the data in a Delta Lake partitioned by business date, a checksummed bundle, a server
 configuration and start scripts. `pack make` wants the ids in what it reads to be unique, so give it one day's file (later days are added with `data ingest`):
@@ -215,6 +231,8 @@ A screen in Drishti is a **Sutra**: a small YAML file that says which entities i
 
 ## Step 8 · A map on a screen
 
+**From the command line:** `python3 tools/drishti.py view get jurisdiction/JUR-AUS` prints the page as text tables. **The YAML** is the Sutra panel below.
+
 A panel of kind **`map`** draws a world map from a country code in the document, with shapes that ship with the console (no tiles, no map service, nothing fetched from the internet). Look at one that is already in the world-economy pack: type `JUR JUR-AUS` and press Enter, the jurisdiction of Australia.
 
 ![The page of JUR-AUS: the strip (Australia, Canberra, population 27.61, area), the panel "Where it is": the world map with Australia in the accent colour and its name, small countries as dots, and "Open a country" under it](img/t06/12-map-live.jpg)
@@ -248,9 +266,11 @@ You should see `map` among the kinds with an **Add** button (or drag it onto the
 
 ## Step 9 · Save it, and how it goes live
 
+**The YAML:** a design is a Sutra (`design get <id> --yaml` prints it; `design save` replaces it with a file).
+
 The design is yours (see **My drafts** on the Build home). To make it live for everyone: **Submit for review**, a reviewer with the approve power reads the diff and the evidence, and approves; or export it as a pack
 fragment (**Ship**) and put it in a pack. [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) walks through proposing and approving as two people; from the command line,
-`drishti.py design create|save|check|propose|approve` do the same over REST ([CLI_REFERENCE.md](../guides/CLI_REFERENCE.md)).
+`drishti.py design create|save|check|propose` and `drishti.py approvals approve` do the same over REST ([CLI_REFERENCE.md](../guides/CLI_REFERENCE.md)).
 
 You should see, under **Create → Build home → My drafts**, your copy of the map example with the status *draft* and your edits listed.
 
@@ -264,6 +284,7 @@ commands work on it.
 
 - [Tutorial 24 · Customize a live page](24-customize-a-live-page.md): change an existing page in plain words.
 - [BUILD_GUIDE.md section 8](../guides/BUILD_GUIDE.md#8-the-pack-designer-create--new-pack) lists every rule (keys, links, formats, enums, splitting a kind); [CLI_REFERENCE.md](../guides/CLI_REFERENCE.md) the commands; [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md) how a pack is laid out; [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying) how to promote a pack between servers.
+- Where the pack's data may live: [the stores guide](../guides/stores/README.md) (Delta, Iceberg, PostgreSQL and Aerospike are equal lake stores); to keep the newest dates in memory, see [hot memory](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates).
 - [Tutorial 14 · Load files with the data inbox](14-load-files-with-the-data-inbox.md) keeps the screens' data fresh.
 - [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) is the workbench reference; [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#panels-the-twenty-two-kinds-and-developing-a-new-one) shows each of the 22 panel kinds with a picture.
 - [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#11-what-a-sutra-is-and-when-one-applies) is the language guide; its [section 20.1](../guides/BUILD_GUIDE.md#201-fragments-events-children-refresh-and-forms) writes a screen by hand.

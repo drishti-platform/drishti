@@ -25,8 +25,9 @@ About 25 minutes.
 
 ## Before you start
 
-- [Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done: a running server and console with the `world-economy` pack (on by default) and the demo lakes, signed in. Anyone may design; saving a design to make it live for everyone needs a reviewer.
-- The designer switched on. It is off by default; in the console's `config/application.yaml` set `ui.designer: true`, or start the console with `DRISHTI_UI_DESIGNER=true` ([CONFIGURATION.md](../admin/CONFIGURATION.md)), and restart the console. Off, there is no **Customize** button.
+- [Tutorial 1, Part A](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on) done: a running server and console with the `world-economy` pack (on by default) and the demo lakes, signed in. Anyone may design; saving a design to make it live for everyone needs a reviewer.
+- The designer switched on. It is off by default; in the console's settings file set `ui.designer: true`, or start the console with `DRISHTI_UI_DESIGNER=true` ([CONFIGURATION.md](../admin/CONFIGURATION.md)), and restart the console. Off, there is no **Customize** button.
+- For the command-line parts: `export B="$DRISHTI_SERVER/api/v1"` (the server's address, the way `DRISHTI_SERVER` is set in [tutorial 15](15-connect-your-data.md)) and an API token in `DRISHTI_TOKEN`.
 
 ## What you will learn
 
@@ -68,14 +69,14 @@ panels:
 
 A hidden panel is kept in the design's notes, not in the Sutra, so *Show* restores it exactly.
 
-**Command line.** The pack's page as your token sees it, in text tables, and which Sutra draws it and why:
+**From the command line.** The pack's page as your token sees it, in text tables, and which Sutra draws it and why:
 
 ```bash
 python3 tools/drishti.py view get economy/ECON-ABW
 python3 tools/drishti.py view explain economy/ECON-ABW
 ```
 
-Your change is drawn at once but not kept until **Done** (step 3).
+**The YAML** of this step is the page's own Sutra, the block above. Your change is drawn at once but not kept until **Done** (step 3).
 
 ## Step 2 · Refresh every 30 seconds
 
@@ -86,6 +87,8 @@ panels, pauses the page.
 
 When a source is behind, the panel says *stale* in amber; when it fails, the panel keeps what it showed and names the source and the time
 of what it shows.
+
+A live page follows one rule: a panel redraws at most four times a second and always with the newest values, however fast data arrives, so a quick feed never makes the page flicker.
 
 **You should see** *updated … s ago* ticking in the panel's header, and the panel fetched again every 30 seconds with the page left where
 you scrolled.
@@ -100,7 +103,7 @@ you scrolled.
 
 Never faster than the console's `views.refresh_min_seconds` (default 5).
 
-**Command line.** Your pause and interval choices are kept for you, per screen, in your settings:
+**From the command line.** Your pause and interval choices are kept for you, per screen, in your settings:
 
 ```bash
 curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $B/me/settings            # ... "refresh": {"economy/my-economy": {...}}
@@ -115,7 +118,7 @@ Customize again to go on; **Share** makes a read-only link to your design; **Res
 
 **You should see** the page without the yellow bar, with *Your page* in its header and your changes in place.
 
-**Command line.** Your page is an ordinary design in **Create → Build home → My drafts**, so the `design` commands work on it, and a flag says
+**From the command line.** Your page is an ordinary design in **Create → Build home → My drafts**, so the `design` commands work on it, and a flag says
 which design is your version of each kind's page:
 
 ```bash
@@ -127,7 +130,7 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $B/me/pages            # {"eco
 curl -s -X DELETE -H "Authorization: Bearer $DRISHTI_TOKEN" $B/me/pages/economy   # Reset: the pack's page again
 ```
 
-Edit `my-page.sutra.yaml` in your editor and `design save <id> my-page.sutra.yaml` puts it back: the page shows your edit.
+**The YAML** is `my-page.sutra.yaml`, the file above. Edit it in your editor and `design save <id> my-page.sutra.yaml` puts it back: the page shows your edit.
 
 ## Step 4 · Outline and Grid: the same draft, other views
 
@@ -145,7 +148,7 @@ Grid offers Outline.
 
 **You should see** the same draft in each mode: a change made in Outline is there in Grid and in Customize.
 
-**Command line.** The mode you open first is a setting of yours (`customize`, `describe`, `outline` or `grid`; **Open first** beside
+**From the command line.** The mode you open first is a setting of yours (`customize`, `describe`, `outline` or `grid`; **Open first** beside
 the modes does the same):
 
 ```bash
@@ -153,7 +156,7 @@ curl -s -X PATCH -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: app
      -d '{"designerMode": "grid"}' $B/me/settings
 ```
 
-With Grid or Outline, Customize on a page then opens that mode with the page's draft.
+With Grid or Outline, Customize on a page then opens that mode with the page's draft. **The YAML** of Outline and Grid is the same Sutra: Grid writes `layout.areas` and `layout.columns`, Outline the order of `panels:` and each panel's `area` and `refresh`.
 
 #### What you have, and what comes next
 

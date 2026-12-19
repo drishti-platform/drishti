@@ -53,6 +53,7 @@ About 30 minutes.
 Providers are files in one folder, `config/ai/`, one YAML per provider; the AI layer is off until a setting turns it on. Copy the tutorial's mock provider into the folder:
 
 ```bash
+mkdir -p config/ai
 cp docs/tutorials/data/ai/mock.yaml config/ai/mock.yaml
 ```
 
@@ -67,7 +68,7 @@ mock:
     - match: "TASK: draft-report"          # "Describe a report": answer with this YAML
       reply: |
         ```yaml
-        rachana: 1.2
+        rachana: 1
         report: gdp-by-region
         ...
     - match: "(?i)QUESTION: [^\\n]*per capita"     # "Ask the data": answer with a query (names only)
@@ -127,6 +128,16 @@ $ curl -s -b cookies -X POST $DRISHTI_CONSOLE/admin/ai/api/test/mock
 
 `network` says whether a call left the console; `fast` was not even tried.
 
+**The YAML.** The provider file is what the test reads: `enabled: false` in a file is the whole reason for the first answer, and the address in `local-model.yaml` is what was asked:
+
+```yaml
+# config/ai/local-model.yaml (from docs/tutorials/data/ai/local-model.yaml)
+type: ollama
+enabled: true
+base-url: http://127.0.0.1:18945      # a port where nothing runs
+default-model: llama3.2
+```
+
 You should see one line for each press. (The same page shows the **server's** layer below the console's; the server has its own list. Keys live there: the recommended console provider is `type: server`, which hands the call to the server so the key stays in one place.)
 
 ## Step 3 · What the model is sent, and who may ask
@@ -179,6 +190,8 @@ drishti:
 
 You should see it work in step 6: a person the policy does not list is refused before any model is called.
 
+**From the command line,** the prompt is not shown by any command (the page and the log never hold one). What the policy allows is the setting above, in the server's settings file; the keys are in [CONFIGURATION.md](../admin/CONFIGURATION.md#ai-and-mcp-policy-settings), and `drishti.rupaka.ai.values` (`labels-only` by default) is in the `drishti.rupaka.ai` section.
+
 ## Step 4 · Report from words
 
 **Describe a report**, **Suggest visuals** and the **AI helper** (step 8) are the **authoring** hooks. They read the **model** you design on: its
@@ -188,7 +201,7 @@ You should see it work in step 6: a person the policy does not list is refused b
 
 ![Describe a report: the box with "GDP by region as a bar chart and the total as a card", the line "The draft passed the report check. Nothing is saved.", the YAML, and Draft it, Use this draft and Close](img/t15/03-describe.jpg)
 
-Type `GDP by region as a bar chart and the total as a card` and press **Draft it**. You should see `The draft passed the report check. Nothing is saved.` and the **YAML of the draft**: `rachana: 2` and `model: world-economics@1`, a report on the model, as every report in 2.2 is. What happened: the model (the mock here) was told the report grammar and the names of `world-economics@1` (each table is an alias of the model, `economies`, with its dataset `world-economics-economies 1.0.0`) and answered with YAML; Drishti **stripped a code fence, pinned the report to the model (`model:` in place of whatever `dataset:` it wrote), and ran
+Type `GDP by region as a bar chart and the total as a card` and press **Draft it**. You should see `The draft passed the report check. Nothing is saved.` and the **YAML of the draft**: `rachana: 2` and `model: world-economics@1`, a report on the model, as every report on a model is. What happened: the model (the mock here) was told the report grammar and the names of `world-economics@1` (each table is an alias of the model, `economies`, with its dataset `world-economics-economies 1.0.0`) and answered with YAML; Drishti **stripped a code fence, pinned the report to the model (`model:` in place of whatever `dataset:` it wrote), and ran
 the report checker** on it, the same one **Check** and **Save** use. A draft that fails is repaired once (the model is told the problems, names only) and, if it still fails, refused as `DRS-4020` and **not shown**. Press **Use this draft**.
 
 ![The designer after using the draft: a GDP card with 117,327 and a bar chart of GDP for each region](img/t15/04-draft-used.jpg)
@@ -281,6 +294,15 @@ Sign in as **sue** (a steward: she holds `bi`, but the policy opens `bi-ask` onl
 
 ![Sue asks: DRS-4018 feature 'bi-ask' is not open to your roles](img/t15/08-policy-refusal.jpg)
 
+**From the command line,** the same refusal with a token of `sue` (a token she made on **My account**):
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $SUE_TOKEN" -H 'Content-Type: application/json' \
+    -d '{"report": "file:report:world-economics", "question": "GDP by region"}' "$DRISHTI_SERVER/api/v1/bi/ai/ask"
+```
+
+You should see a `403` problem answer whose `code` is `DRS-4018`. **The YAML.** The policy of step 3 (`drishti.ai.policy.features`, `"[bi-ask]": { roles: [admin, bi-writer] }`); `sue` is refused because her roles are not in that list.
+
 You should see `DRS-4018 feature 'bi-ask' is not open to your roles`: the model was never called. Every call that is made, or refused, is audited twice (the policy's access-log row: who, feature, model, sizes, tokens, outcome; and a BI audit row such as `bi-ai-ask`), and **neither holds a prompt or an answer**. The codes you can meet:
 
 | Code | Meaning |
@@ -320,7 +342,7 @@ api-key: ${GROQ_API_KEY}              # an ${ENV_NAME} placeholder; export GROQ_
 default-model: llama-3.3-70b-versatile
 ```
 
-Everything about each type (settings, model catalogue, proxy, TLS, retries, errors that never carry a response body) is in [AI_GUIDE.md](../guides/ADMIN_GUIDE.md#271-model-providers) section 11; the BI side (what the hooks send, `aggregates` mode, limits) is [../guides/rupaka/README.md section 29](../guides/rupaka/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number). Then use **Test connection** on the new row: the first honest answer tells you whether the key, the address and the network are right,
+Everything about each type (settings, model catalogue, proxy, TLS, retries, errors that never carry a response body) is in [ADMIN_GUIDE.md, model providers](../guides/ADMIN_GUIDE.md#271-model-providers); the BI side (what the hooks send, `aggregates` mode, limits) is [GOVERNANCE_AND_AI.md, AI in BI](../guides/rupaka/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number). Then use **Test connection** on the new row: the first honest answer tells you whether the key, the address and the network are right,
 before anyone asks the data a question. You should see `OK` or the reason on the new row.
 
 ## Step 8 · Suggestions, plain-words checks and the dataset helper
@@ -405,12 +427,12 @@ fields:
 ```
 
 (Asked of the shipped model itself, `{"dataset": "file:model:world-economics"}`, it proposes the same three items, but **Accept** needs a model you may
-edit. Asked of a version 1 dataset by its id, the helper still answers in that dataset's own YAML: `region: { type: string, description: ... }`.) The same layer writes the **summary at the top of a subscription's email** ([the reports tutorial, Part D](../guides/rupaka/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself), step 37). [../guides/rupaka/README.md sections 9 to 11](../guides/rupaka/DISTRIBUTION_AND_ALERTS.md#13-subscriptions).
+edit. Asked of a version 1 dataset by its id, the helper still answers in that dataset's own YAML: `region: { type: string, description: ... }`.) The same layer writes the **summary at the top of a subscription's email** ([the reports tutorial, Part D](../guides/rupaka/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself), step 37). The subscriptions are in [DISTRIBUTION_AND_ALERTS.md](../guides/rupaka/DISTRIBUTION_AND_ALERTS.md#13-subscriptions).
 
 ## Next steps
 
 - [Tutorial 20](20-embed-drishti.md): put a view or a report on another web page.
-- [../guides/rupaka/README.md section 29](../guides/rupaka/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number), [AI_GUIDE.md](../guides/ADMIN_GUIDE.md#271-model-providers) and the policy settings in [CONFIGURATION.md](../admin/CONFIGURATION.md#ai-and-mcp-policy-settings).
+- [GOVERNANCE_AND_AI.md](../guides/rupaka/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number), [ADMIN_GUIDE.md, model providers](../guides/ADMIN_GUIDE.md#271-model-providers) and the policy settings in [CONFIGURATION.md](../admin/CONFIGURATION.md#ai-and-mcp-policy-settings).
 
 ## If something goes wrong
 

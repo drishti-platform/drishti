@@ -30,7 +30,7 @@ About 25 minutes.
 
 ## Before you start
 
-- The server running with the demo lakes ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)), signed in as an administrator.
+- The server running with the demo lakes ([tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), signed in as an administrator.
 - The compute workers need a Python 3.13; the one you run Drishti with (`drishti.python`) is enough: the sample engine uses the standard library only.
 
 The compute-demo pack is **synthetic** (a seeded random walk): nothing in it is market data.
@@ -150,6 +150,10 @@ panels:
     y: PNL
 ```
 
+A panel redraws at most four times a second and always with the newest value, so a fast progress never floods the page.
+
+**On the command line.** Step 4 asks the same computation without a page.
+
 **You should see** the panels computing, then ready; open the same book again: it is answered from the cache at once (*updated 0 s
 ago*). Pick **20**: a new parameter is a new question, computed once more.
 
@@ -160,7 +164,11 @@ python3 tools/drishti.py compute run path-sum-java path-sum-java BOOK-FX --param
 python3 tools/drishti.py compute run path-sum-python path-sum BOOK-FX --wait 15000
 ```
 
-**You should see** (captured on a workstation, 2026-10-25):
+**In the UI.** The same two kinds open by id in the browser (below).
+
+**YAML.** The command reads the connector file of Step 2: the kind, its `params` and its `engine`; nothing is written.
+
+**You should see**, for example:
 
 ```text
 path-sum-java BOOK-FX~delay-ms=20  READY  (req-mvncbp26-22d83e2f83dc)
@@ -185,6 +193,10 @@ The id carries the parameters: `BOOK-FX~delay-ms=20`. The same id opens the comp
 
 ## Step 5 · A parameter out of bounds is refused in words
 
+**YAML.** The bounds are the kind's `params` in the connector file of Step 2: `delay-ms: { type: int, default: 0, min: 0, max: 500 }`.
+
+**On the command line.**
+
 ```bash
 python3 tools/drishti.py compute run path-sum-java path-sum-java BOOK-FX --param delay-ms=900; echo "exit $?"
 ```
@@ -204,7 +216,7 @@ only; the rest of the screen is drawn as usual. Nothing was read or computed.
 
 ## Step 6 · An event recomputes what somebody watches
 
-Keep `PBOOK BOOK-FX` open in the browser. As an administrator, send the event a saved change will send once write-back lands (W6):
+Keep `PBOOK BOOK-FX` open in the browser. As an administrator, send by hand the event that a saved change of a live table sends (write-back):
 
 ```bash
 python3 tools/drishti.py compute event write-back chg-101 --kind path-strip --entity STRIP-FX-001 \
@@ -222,7 +234,13 @@ fill again. The new stamp says `watermark: {L3: 13}` and `trigger: {type: write-
 its next read. A burst of events is coalesced (`coalesce: { quiet: 250ms, max-wait: 2s }`): twenty changes in a second are one or two
 computations.
 
+**YAML.** What an event touches is the `triggers:` list of the connector file (Step 2): `on: write-back, kinds: [path-strip], affects: "{payload.BOOK_ID}"`; the burst handling is the file's `coalesce:` key (default `{ quiet: 250ms, max-wait: 2s }`).
+
 ## Step 7 · What Admin sees
+
+**In the UI.** Admin → Compute shows the pools and workers behind the Python connector.
+
+**On the command line.**
 
 ```bash
 python3 tools/drishti.py compute reactive
@@ -233,6 +251,8 @@ python3 tools/drishti.py compute reactive
 Each reactive connector with its kinds and parameters, engine, `available` (*ready*, or why not: *compute is off on this server*), the
 cache (results, hits, misses, late results dropped), coalescing (events in, computations), computations running, joined and failed, and
 each kind's latency. The pools and workers behind the Python one are under Admin → Compute.
+
+**YAML.** None: this step only reads.
 
 ## Next steps
 

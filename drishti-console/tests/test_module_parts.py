@@ -208,3 +208,20 @@ def test_the_stand_in_server_answers_a_listing_asked_in_the_consoles_name(backen
     parts.ident = lambda: "console-service"
     assert asyncio.run(backend.public("/public/modules/console", ident="console-service")) is not None
     assert asyncio.run(parts.refresh(backend, force=True)) in (True, False)      # raised TypeError (unexpected keyword ident) before
+
+
+def test_the_command_bar_suggests_a_module_page_word_that_enter_opens(client, backend, monkeypatch, tmp_path):
+    """A page word of an installed module (GREETER) is offered by its first letters, as Enter opens it; off or removed, it is not."""
+    reg = Registry({"console/plugin.yaml": NO_API.encode()})
+    c = _console(client, tmp_path, reg, backend, monkeypatch)
+    reg.state = "active"
+    c.get("/t")
+    got = c.get("/api/search", params={"q": "GREE", "in": "command"}).json()["items"]
+    hit = [s for s in got if s.get("mnemonic") == "GREETER"]
+    assert hit and hit[0]["complete"] == "GREETER" and hit[0]["href"].startswith("/m/greeter/hello")
+    typed = c.get("/api/search", params={"q": "GREETER asha", "in": "command"}).json()["items"]
+    assert [s["href"] for s in typed if s.get("mnemonic") == "GREETER"] == ["/m/greeter/hello/asha"]
+    assert c.get("/go", params={"q": "GREETER asha"}, follow_redirects=False).headers["location"] == "/m/greeter/hello/asha"
+    reg.state = "removed"
+    c.get("/t")
+    assert not [s for s in c.get("/api/search", params={"q": "GREE", "in": "command"}).json()["items"] if s.get("mnemonic") == "GREETER"]

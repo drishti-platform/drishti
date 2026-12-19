@@ -565,6 +565,11 @@ class ModuleParts:
                 return p, r
         return None
 
+    def page_words(self) -> list:
+        """Every ``(part, route)`` whose route is a composed page with a function word (CVAPLAY): the words the command bar opens by
+        :meth:`word`, listed for its type-ahead."""
+        return [(p, r) for p in self.snapshot.parts.values() for r in p.routes if r.function and r.page]
+
     def alias(self, path: str):
         """``(part, route, path variables)`` of a declared alias address (``/page/DESK:RATES``), or None. The console asks this only after
         its own routes missed (core/notfound.py), so an alias never shadows a kernel page."""

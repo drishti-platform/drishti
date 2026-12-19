@@ -30,7 +30,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import rupaka_report_stack  # noqa: E402
-from rupaka_report_helpers import card_value, clean, open_report, settled, sign_in  # noqa: E402
+from rupaka_report_helpers import card_value, clean, control_values, open_report, row_settled, settled, sign_in  # noqa: E402
 from select_helpers import has_option
 
 pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
@@ -127,6 +127,10 @@ def browser(stack):
         b.close()
 
 
+#: the relative-date slicer's control id (the report's Sutra control: <page>_<slicer>)
+WHEN = "main_when"
+
+
 def opened(browser, user="rita", **ctx):
     page = sign_in(browser, user, **ctx)
     open_report(page, REPORT)
@@ -179,14 +183,17 @@ def test_the_dataset_page_runs_its_expected_values_and_says_which_fail(stack, br
 
 def test_a_relative_date_slicer_narrows_every_visual_by_dates_worked_out_on_the_server(stack, browser):
     page = opened(browser)
+    row_settled(page)
     assert card_value(page, "count") == TRADES                                                       # the default is "all": no restriction
-    page.select_option('[data-visual="when"] [data-relative]', "last-1-days")                        # the day the report ends on: 8 October, 60 trades
+    when = f'[data-controls] [data-ctl="{WHEN}"] drishti-select'                                    # the slicer is a dropdown control of the controls row (A9b)
+    assert control_values(page, WHEN) in ("all", "All dates")
+    page.select_option(when, "last-1-days")                                                          # the day the report ends on: 8 October, 60 trades
     page.wait_for_function("() => document.querySelector('[data-visual=\"count\"] :is(.bi-card-value, .dv-metric-value)')?.textContent.trim() === '60'", timeout=30000)
     assert "Last 1 days" in page.locator("[data-chip=slicer]").inner_text() or "Last day" in page.locator("[data-chip=slicer]").inner_text()
-    page.select_option('[data-visual="when"] [data-relative]', "last-2-days")                        # both days
+    page.select_option(when, "last-2-days")                                                          # both days
     page.wait_for_function("() => document.querySelector('[data-visual=\"count\"] :is(.bi-card-value, .dv-metric-value)')?.textContent.trim() === '120'", timeout=30000)
-    page.select_option('[data-visual="when"] [data-relative]', "all")
-    settled(page)
+    page.select_option(when, "all")
+    row_settled(page)
     assert card_value(page, "count") == TRADES
     clean(page)
     page.context.close()

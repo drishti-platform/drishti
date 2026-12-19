@@ -43,7 +43,7 @@ The file and the look of a report, and the paginated statement. The designer tha
 #### 1.1 Where a report lives
 
 * **A file** in the BI folder, `config/rupaka/reports/<id>.report.yaml`: a published, read-only item of *Shipped content* (id
-  `file:report:<id>`), watched live (section 4.6).
+  `file:report:<id>`), watched live ([Reports and the designer, section 4.6](REPORTS.md#46-shipped-content-the-samples-and-bi-settings)).
 * **An item** of a workspace: a `report` item whose YAML body is a draft you edit in the designer, then publish like any item. Publishing checks
   it and refuses a report with errors (`DRS-9030`).
 
@@ -82,23 +82,23 @@ tests:                         # section 9.12
 | `report`, `version`, `title`, `description` | the name (also the file name), your own version number, the catalogue's title and description |
 | `sample` | `true`: sample content, hidden from people who may not see samples |
 | `model` | the model it reads (`<name>@<major>`, or `table:<name>` for a table's implicit model); not found or not readable: `DRS-9034`. Older reports name `dataset:` |
-| `perspective`, `measures` | the model's perspective the Fields pane shows; the report's own measures (section 8.3) |
+| `perspective`, `measures` | the model's perspective the Fields pane shows; the report's own measures ([Reports and the designer, section 7.3](REPORTS.md#73-a-report-on-a-model-fields-own-measures-mq-or-sql)) |
 | `theme` | a theme item's name (`theme: corporate`, or `{ use: corporate }`), or a palette: `default` (following light, dark and high contrast), `colour-blind` (Okabe-Ito) or `mono`; optional `palette` and `background` over the theme's |
-| `as-of`, `dates` | which date it reads (section 7) |
-| `board`, `statement` | the settings of its board pages (section 14) and its paper (section 12) |
-| `filters`, `bookmarks`, `links`, `pages` | sections 9.8, 9.10, 9.13 and below |
-| `layouts`, `tests` | sections 8.4 and 9.12 |
+| `as-of`, `dates` | which date it reads ([Reports and the designer, section 6](REPORTS.md#6-which-date-a-report-reads)) |
+| `board`, `statement` | the settings of its board pages ([Live reports and boards, section 2](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles)) and its paper ([section 4](#4-statements-paginated-reports-page-exact-one-per-reader)) |
+| `filters`, `bookmarks`, `links`, `pages` | [section 1.8](#18-filters), [1.10](#110-interactions-tooltip-pages-drill-through-and-bookmarks), [1.13](#113-reports-over-several-models) and below |
+| `layouts`, `tests` | [Reports and the designer, section 7.4](REPORTS.md#74-phone-and-tablet-layouts) and [section 1.12](#112-expected-values-in-a-report) |
 
 A **page** has `id` (made from the title when missing), `title`, `filters`, `visuals`, and optionally `layout` (`grid`, the default; `board`,
-section 14; `statement`, section 12), `drillthrough: { fields: [table.column] }` (a **drill-through target**, left out of the tabs),
-`tooltip: true` (a **tooltip page**) and `interactions:` (section 9.10). At most 30 pages, 60 visuals a page.
+[Live reports and boards, section 2](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles); `statement`, [section 4](#4-statements-paginated-reports-page-exact-one-per-reader)), `drillthrough: { fields: [table.column] }` (a **drill-through target**, left out of the tabs),
+`tooltip: true` (a **tooltip page**) and `interactions:` ([section 1.10](#110-interactions-tooltip-pages-drill-through-and-bookmarks)). At most 30 pages, 60 visuals a page.
 
-A **visual** has `id` (unique on the page), `type` (section 9.3), `title`, `at` (`{ x, y, w, h }`: column `x` 0 to 11, `w` 1 to 12 with
+A **visual** has `id` (unique on the page), `type` ([section 1.3](#13-the-visuals-and-their-wells)), `title`, `at` (`{ x, y, w, h }`: column `x` 0 to 11, `w` 1 to 12 with
 `x + w` at most 12, row `y`, `h` 1 to 40 rows of 56 px), `wells`, its own `filters`, `sort: { by, desc }` and `limit`, `hierarchy` (a model
-hierarchy it drills down), `drillthrough: { page, field }`, `format` (section 10), `tooltip` (a tooltip page's id), `interacts: false` (other
+hierarchy it drills down), `drillthrough: { page, field }`, `format` ([section 2](#2-format-conditional-formatting-and-themes)), `tooltip` (a tooltip page's id), `interacts: false` (other
 visuals' selections do not filter it), the `text` of a text visual or button, an image's `src` (this site's `/static/...` or a `data:image/`
 URI, never another address) and `alt` (also a text alternative for any visual), a button's `action: { navigate: <page> }` or
-`{ bookmark: <name> }`, and a tile's `from` and `alert` (section 14). The keyboard order is the picture's: top to bottom, then left to right.
+`{ bookmark: <name> }`, and a tile's `from` and `alert` ([Live reports and boards, section 2](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles)). The keyboard order is the picture's: top to bottom, then left to right.
 
 #### 1.3 The visuals and their wells
 
@@ -107,7 +107,7 @@ vendored chart library; everything else is plain elements. Required wells must b
 
 | Type | Wells (kind, how many) | What it draws |
 |---|---|---|
-| `bar` | `axis` field (1, required), `legend` field (1), `values` measures (required), `split` field (1) | horizontal bars ranked by the first measure; one series per measure or per legend value; with `split`, **small multiples** (section 10.4) |
+| `bar` | `axis` field (1, required), `legend` field (1), `values` measures (required), `split` field (1) | horizontal bars ranked by the first measure; one series per measure or per legend value; with `split`, **small multiples** ([section 2.4](#24-number-formats-and-small-multiples)) |
 | `column`, `line`, `area` | as `bar` | vertical columns (`stacked`, `percent`); lines in axis order (a date axis in date order); filled lines |
 | `combo` | `axis` (1, required), `values` (required), `secondary` measures | columns for `values`, lines for `secondary` on a second axis |
 | `scatter` | `details` field (1, required), `x`, `y` measures (1 each, required), `size` measure (1) | a point per value of `details` |
@@ -118,24 +118,24 @@ vendored chart library; everything else is plain elements. Required wells must b
 | `calendar` | `axis` date field (1, required), `values` measure (1, required) | a square per day on a month grid (limit breaches, exceptions); a day with no row is left hollow |
 | `decomposition` | no wells; `format: { source, measure, splits: [...] }` | one measure split level by level through the [pivot engine](PIVOT.md): see below |
 | `heatmap` | `axis` and `legend` fields (1 each, required), `values` measure (1, required) | a grid coloured by the measure |
-| `bubble` | `details` field (1, required), `x`, `y` and `size` measures (1 each, required) | a scatter sized by `size` (section 9.4) |
+| `bubble` | `details` field (1, required), `x`, `y` and `size` measures (1 each, required) | a scatter sized by `size` ([section 1.4](#14-the-map-funnel-histogram-box-plot-and-bubble)) |
 | `funnel` | `axis` field (1, required), `values` measure (1, required) | stages from the largest down |
 | `histogram` | `axis` field (1, required), `values` measure (1, required); `format: { bins: 10 }` | how many members of `axis` fall in each band of the measure, binned by the server |
 | `box` | `axis` field (1), `details` field (1, required), `values` measure (1, required) | a box plot of the measure over the members of `details`, one box per value of `axis` |
-| `map` | `location` field (1) **or** `latitude` and `longitude` fields; `details` (1), `values` measure (1, required) | countries or regions shaded by the measure, or points (section 9.4) |
+| `map` | `location` field (1) **or** `latitude` and `longitude` fields; `details` (1), `values` measure (1, required) | countries or regions shaded by the measure, or points ([section 1.4](#14-the-map-funnel-histogram-box-plot-and-bubble)) |
 | `card` | `values` measure (1, required) | one number |
 | `multirow-card` | `axis` field (1), `values` measures (required) | a row per value of `axis`, or the measures as rows |
 | `kpi` | `values` measure (1, required), `target` measure (1), `axis` field (1) | the value against the target, a sparkline over `axis` |
 | `gauge` | `values` measure (1, required), `target` measure (1) | a dial; `format: { min, max }` |
-| `table` | `columns` fields and measures (required) | the fields grouped, the measures added up; sortable titles; data bars and colours; key and reference columns link to the entity in the terminal; `format: { totals: true }` adds a true total row (section 9.7) |
-| `matrix` | `rows` fields (required, any number), `columns` field (1), `values` measures (required) | rows by columns, with subtotals at every level and true totals (section 10.5) |
-| `slicer` | `field` (1, required) | section 9.9 |
+| `table` | `columns` fields and measures (required) | the fields grouped, the measures added up; sortable titles; data bars and colours; key and reference columns link to the entity in the terminal; `format: { totals: true }` adds a true total row ([section 1.7](#17-true-totals)) |
+| `matrix` | `rows` fields (required, any number), `columns` field (1), `values` measures (required) | rows by columns, with subtotals at every level and true totals ([section 2.5](#25-the-matrix)) |
+| `slicer` | `field` (1, required) | [section 1.9](#19-slicers) |
 | `text`, `image`, `button` | none | `text`; `src` and `alt`; `text` and `action` |
-| `live-chart` | `values` measures (1 to 4, required) | a **rolling line** of a live report: a point per update, the latest `format.window` (5 to 1,000) points (section 13.1) |
-| `vega-lite` | `axis` fields, `legend` (1), `values` measures: at least one | a Vega-Lite specification in `format.spec`, its data the rows of the wells (section 9.6) |
-| `python` | `columns` fields, `values` one Python measure | what a Python item returns for your rows ([BI_GUIDE.md](NOTEBOOK_AND_PYTHON.md)) |
-| `entity-view` | `key` (1, required): a field holding an entity's id | the Drishti view of the entity selected on the page (section 9.5) |
-| `tile` | none: `from: { report, visual, page }` | a visual of another report on a board page (section 14) |
+| `live-chart` | `values` measures (1 to 4, required) | a **rolling line** of a live report: a point per update, the latest `format.window` (5 to 1,000) points ([Live reports and boards, section 1.1](LIVE_REPORTS_AND_BOARDS.md#11-a-live-report)) |
+| `vega-lite` | `axis` fields, `legend` (1), `values` measures: at least one | a Vega-Lite specification in `format.spec`, its data the rows of the wells ([section 1.6](#16-vega-lite-visuals)) |
+| `python` | `columns` fields, `values` one Python measure | what a Python item returns for your rows ([The Notebook and Python](NOTEBOOK_AND_PYTHON.md)) |
+| `entity-view` | `key` (1, required): a field holding an entity's id | the Drishti view of the entity selected on the page ([section 1.5](#15-the-entity-view)) |
+| `tile` | none: `from: { report, visual, page }` | a visual of another report on a board page ([Live reports and boards, section 2](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles)) |
 | `perspective-grid`, `perspective-pivot`, `perspective-chart` | `columns` / `rows`, `columns`, `values` fields of one table | drawn as Drishti's own grid of the rows the server sends, masked; for a pivot use a `matrix`, for a chart a chart type |
 
 Reserved and refused with `DRS-9033`: `shape`. A measure in a field well, a field in a measure well, an unknown well, a required well left
@@ -238,7 +238,7 @@ its wells**, asked as the person looking and put in as `data.values`; put no dat
 
 A total of a ratio, an average, a distinct count, a percentile, a minimum or a maximum is **not** the sum or the average of the figures shown.
 Every total and subtotal of a matrix, and the total row of a table with `format: { totals: true }`, is computed by the **pivot engine**
-([BI_GUIDE.md section 22](PIVOT.md#22-bi-on-the-pivot-engine)) over the model's rows as the reader may see them, each level from the rows
+([BI on the pivot engine](PIVOT.md#22-bi-on-the-pivot-engine)) over the model's rows as the reader may see them, each level from the rows
 of its own group, in one statement; the page adds nothing up. A measure that reads beyond its group's rows (time intelligence, running,
 context, Python) has no total. The answer carries them as `totals` (one entry per level: `by`, the measures, the rows); a level the engine
 refuses, or a measure masked for the reader, stays `–` with its reason in the cell's title. The cap is `drishti.rupaka.report.totals-max-rows`
@@ -345,7 +345,7 @@ N is 1 to 3,660. `default` applies until the person chooses (and in exports and 
 
 For each visual the server builds one model query from the visual and the state of the page, in this order of authority: the report's
 filters, the page's, the visual's, the slicers in scope, the marks selected on **other** visuals, the values carried by a drill-through, the
-drill-down path. It runs it **as the person looking**. A finished answer is shared with everyone of the same **access profile** (section 15.6).
+drill-down path. It runs it **as the person looking**. A finished answer is shared with everyone of the same **access profile** ([Live reports and boards, section 3.6](LIVE_REPORTS_AND_BOARDS.md#36-the-same-answer-for-the-same-access-profile)).
 
 | Part | Rule |
 |---|---|
@@ -353,7 +353,7 @@ drill-down path. It runs it **as the person looking**. A finished answer is shar
 | measures | the `values`, `secondary`, `target`, `x`, `y`, `size` wells |
 | order | a date axis in date order; else the first measure, largest first; a table, matrix, heatmap or slicer has the engine's order (never on a masked column); `sort` overrides |
 | rows | `limit`, else the chart, table or slicer default (`drishti.rupaka.report.chart-rows`, 500; `table-rows`, 1,000; `slicer-values`, 1,000) |
-| dates | section 7 |
+| dates | [Reports and the designer, section 6](REPORTS.md#6-which-date-a-report-reads) |
 | selections | a selected mark on another visual filters this one; with highlight on, a chart asks twice (the whole and the highlighted part); `interacts: false` and slicers are not touched |
 | drill-down | the first axis field moves down the hierarchy one level per value clicked, and those values become filters (past the last level: `DRS-9035`) |
 | show the rows | the visual's own filters and selection, every column of the table it reads, up to `show-rows` (1,000) |
@@ -365,7 +365,7 @@ fixes it. A model field may name a period itself: `<table>.<date column>.month_s
 
 #### 1.12 Expected values in a report
 
-A report may declare what its numbers should be (the keys of section 5.8, plus `visual`: what a visual shows, its first measure, one row, asked
+A report may declare what its numbers should be (the keys of [Tables and models, section 1.8](TABLES_AND_MODELS.md#18-expected-values-tests), plus `visual`: what a visual shows, its first measure, one row, asked
 as the viewer asks it; and `column`, the measure column to read). **Check** runs them and shows each as passed, failed or could-not-run;
 **publishing is refused while one fails** (`409 DRS-9043`) unless a `bi-admin` forces it (audited `FORCED over N failing test(s)`).
 
@@ -393,7 +393,7 @@ POST /api/v1/bi/items/bi-d73f79cdbc/tests     {"role": "writer"}
 
 #### 1.13 Reports over several models
 
-A report reads **one model**; put facts that belong together in one model with several fact tables (section 5.3). Only across teams that own
+A report reads **one model**; put facts that belong together in one model with several fact tables ([Tables and models, section 1.3](TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins)). Only across teams that own
 different models may a visual name its own `model:` (or `dataset:`), with the report's `links:` saying which fields of different models mean
 the same, so a slicer or a click on one model's visual filters the visuals of another. Each visual is still asked as the reader against its
 own model.
@@ -423,8 +423,8 @@ audited).
 | `DRS-9034` | the model cannot be found or has errors | `no dataset 'x' (a catalogue id, a file name such as world-economics, or the dataset's name)` |
 | `DRS-9035` | a visual question names a page, visual or slicer the report lacks, or its state is not valid | `the hierarchy 'Region and income group' has 2 levels; there is nothing below economies.INCOME_NAME` |
 | `DRS-9036` | a theme item is not valid, or (a warning) the report names a theme that cannot be found | `palette[1]: 'red' is not a colour (#rrggbb)` |
-| `DRS-9037` | a well's field parameter is not one, or a choice does not fit the well (section 11) | `...wells.values: the values well takes measures, and the field parameter 'breakdown' can be economies.REGION_NAME, economies.INCOME_NAME, fields: put it in a field well` |
-| `DRS-9038` | a statement is not valid (section 12.8) | `statement.paper: paper is one of [A3, A4, A5, Legal, Letter], not 'B5'` |
+| `DRS-9037` | a well's field parameter is not one, or a choice does not fit the well ([section 3](#3-field-parameters)) | `...wells.values: the values well takes measures, and the field parameter 'breakdown' can be economies.REGION_NAME, economies.INCOME_NAME, fields: put it in a field well` |
+| `DRS-9038` | a statement is not valid ([section 4.8](#48-checks-drs-9038)) | `statement.paper: paper is one of [A3, A4, A5, Legal, Letter], not 'B5'` |
 
 #### 1.15 Security of a report
 
@@ -460,7 +460,7 @@ range and hint, so whatever the pane offers the server accepts.
 | Edit interactions | Format, *Interactions*, or **Edit on the canvas** | `interactions: { column-1: { matrix-1: none } }` |
 | Page information, Allow use as tooltip; Format, Tooltip, Page | Page: *Use as a tooltip page*; visual: Format, *Tooltip*, **New tooltip page** | `tooltip: true` (page), `tooltip: tip1` (visual) |
 | Sync slicers | Format, *Slicer*, *Sync group* | `format: { syncGroup: ccy }` |
-| View, Themes, Customize current theme | Format, *Report*, *Theme*; **Make a theme** | `theme: corporate`; a `theme` item (section 10.3) |
+| View, Themes, Customize current theme | Format, *Report*, *Theme*; **Make a theme** | `theme: corporate`; a `theme` item ([section 2.3](#23-themes)) |
 
 | Key | For | Meaning |
 |---|---|---|
@@ -470,15 +470,15 @@ range and hint, so whatever the pane offers the server accepts.
 | `stacked`, `percent`, `smooth` | bar, column, area; line, area, combo | stack; 100% stacked; smooth the line |
 | `valueAxis`, `categoryAxis`, `axisTitles`, `legend` | charts | `{ min, max, log, gridlines, show }`; `{ rotate, show }`; `{ x, y }`; `bottom`, `top`, `right`, `none` |
 | `colour`, `seriesColours` | charts | one colour for a one-series chart; a colour per series or, for a pie, per category |
-| `period` | charts on a date axis | `auto`, `day`, `week`, `month`, `quarter`, `year` (section 9.11) |
+| `period` | charts on a date axis | `auto`, `day`, `week`, `month`, `quarter`, `year` ([section 1.11](#111-how-a-visual-becomes-a-query)) |
 | `numberFormat` | charts, cards, tables | `amount0`, `signed0`, `signed2`, `compact`, `pct`, `share`; else the measure's own format |
 | `rules`, `dataBars` | cards, KPIs, gauges, tables, matrices, bar, column; table, matrix | conditional formatting (10.2); measures drawn as bars in the cell |
 | `calloutSize`, `showLabel`, `goodWhen`, `min`, `max` | card, KPI, gauge | the number's size; show the measure's name; better `higher` or `lower` than the target; the dial's range |
 | `totals`, `rowBanding`, `wrap`, `fontSize` | table | a true total row; banded rows; wrap text; text size |
-| `subtotals`, `rowSubtotals`, `columnSubtotals`, `stepped`, `expandTo`, `valuesOn` | matrix | section 10.5 |
-| `mode`, `style`, `scope`, `syncGroup`, `default`, `options` | slicer | section 9.9 |
+| `subtotals`, `rowSubtotals`, `columnSubtotals`, `stepped`, `expandTo`, `valuesOn` | matrix | [section 2.5](#25-the-matrix) |
+| `mode`, `style`, `scope`, `syncGroup`, `default`, `options` | slicer | [section 1.9](#19-slicers) |
 | `size`, `align` | text, button | `heading`; left, centre, right |
-| `bins`, `level`, `drill` | histogram; map | section 9.4 |
+| `bins`, `level`, `drill` | histogram; map | [section 1.4](#14-the-map-funnel-histogram-box-plot-and-bubble) |
 
 A theme's visual defaults are applied under a visual's own format: what the visual says wins.
 
@@ -566,7 +566,7 @@ value axis for all (the default).
 | `expandTo` | every level | the level it opens at (`0` the first row field only); *Expand all* and *Collapse all* above the matrix |
 | `valuesOn` | `columns` | `rows` lists the measures down the rows |
 
-A total of a measure that adds up is the sum of the figures shown; one that does not is the engine's (section 9.7). A click on a row's name
+A total of a measure that adds up is the sum of the figures shown; one that does not is the engine's ([section 1.7](#17-true-totals)). A click on a row's name
 selects its value, which filters the other visuals like any mark.
 
 **One report with all of it**, made in the designer without the YAML tab (the YAML is what the designer writes):
@@ -654,7 +654,7 @@ pages:
   asked (`422 DRS-9037`). `param.<name>` works in a model query's `select.measures` and `sort` too.
 
 What-if parameters (a number with a min, max and step, shown as a slider) and calculation groups (*Show as*) appear above the page in the same
-way (section 13.3).
+way ([Live reports and boards, section 1.3](LIVE_REPORTS_AND_BOARDS.md#13-parameter-slicers-and-explain)).
 
 ![Build: param.breakdown in the axis well, param.metric in the values well, each marked as a field parameter](../img/rupaka-wave-d/field-parameter-wells.jpg)
 
@@ -702,7 +702,7 @@ pages:
 
 A statement page's visuals are **bands**: `text`, `card`, `multirow-card`, `kpi`, `gauge`, `table` and `matrix`. A table, a matrix and a
 multirow card run over pages, so each has its row to itself; text and cards share a row by their columns. A report may mix grid, board and
-statement pages. Every band is the visual's ordinary question, asked as the reader (section 9.11).
+statement pages. Every band is the visual's ordinary question, asked as the reader ([section 1.11](#111-how-a-visual-becomes-a-query)).
 
 ![Page 1 of a statement: the header (title, period), a heading, three cards, the Positions table under its column titles, the first region's group](../img/rupaka-wave-d/statement-page-1.jpg)
 
@@ -751,7 +751,7 @@ The server lays the pages out, so the PDF, the preview and the Excel print setup
 
 #### 4.4 The period, the date and the parameters
 
-A statement's **date** is the subscription's business date (`today`, `previous` or `load`, section 18.3), the date given to a preview or the
+A statement's **date** is the subscription's business date (`today`, `previous` or `load`, [Distribution and alerts, section 1.3](DISTRIBUTION_AND_ALERTS.md#13-subscriptions)), the date given to a preview or the
 command line, else the view state's `dates.to`, else the latest business date. Its `period` is worked out from it: dated 2026-10-01 with
 `period: previous-month`, it covers *September 2026*. With `dates: end` every band reads the period's last day; with `dates: window` every day
 of it (for flows rather than positions). The run's view state carries the model's **parameters** (`params`; a subscription's
@@ -858,8 +858,8 @@ Two things a Power BI or SSRS author expects are built. **Field parameters in a 
 down by and which measure it shows. **Statements**: a report page laid out on paper, page by page (paper size, margins, a header and footer with page
 numbers, page breaks, column titles on every page, groups kept together), made as a PDF or Excel and sent by a subscription to many people, **each made as
 that person**. This part builds a model with two field parameters, a report whose chart the reader switches, and a monthly statement that bursts to a
-role. Each step shows the UI, the command line and the YAML. The references are [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 21](#3-field-parameters)
-and [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 24](#4-statements-paginated-reports-page-exact-one-per-reader).
+role. Each step shows the UI, the command line and the YAML. The references are [Field parameters](#3-field-parameters)
+and [Statements: paginated reports, page-exact, one per reader](#4-statements-paginated-reports-page-exact-one-per-reader).
 
 ### Step 24 · A model with two field parameters
 
@@ -1030,7 +1030,7 @@ Move the report to a shared workspace and publish it (Part G). Then on the repor
 `role:region-lead` (or the people), *When* `monthly 1 07:30 business`, *Data for* `previous` (the business day before the run: the statement covers that
 month). **Run now** in the subscription's history: one mail per person, each with their own PDF, *Monthly statement October 2026 hana.pdf*; the history
 shows each delivery with `statement: true` and its page count. A regional lead's statement holds their region's economies only; an analyst's has Growth masked;
-two people with the same rights get the same pages but their name ([BI_GUIDE.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 2](DISTRIBUTION_AND_ALERTS.md#13-subscriptions)).
+two people with the same rights get the same pages but their name ([Subscriptions](DISTRIBUTION_AND_ALERTS.md#13-subscriptions)).
 
 **From the command line.** A subscription is yours, so it is saved and run from the console while you are signed in: saving one
 (`PUT /api/v1/me/subscriptions/{name}`) or running it (`POST …/{name}/run`) with a personal API token answers `403 DRS-5002 API tokens
@@ -1044,7 +1044,7 @@ $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $DRISHTI_SERVER/api/v1/me/su
 ```
 
 and make your own statement as a file, which only reads (step 28's `drishti.py bi statement file`, or
-`POST /api/v1/bi/reports/statement/file`, [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 24](#4-statements-paginated-reports-page-exact-one-per-reader)).
+`POST /api/v1/bi/reports/statement/file`, [Statements: paginated reports, page-exact, one per reader](#4-statements-paginated-reports-page-exact-one-per-reader)).
 
 **You should see:** after **Run now**, one mail per person in `role:region-lead`, each with their own PDF (*Monthly statement October 2026
 hana.pdf*), and in the subscription's history one delivery per person with `statement: true` and its page count; a regional lead's PDF holds

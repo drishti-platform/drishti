@@ -77,7 +77,7 @@ public class HotMemoryService implements HotMemory {
         final HotSpec spec;
         final Map<Key, HotEntry> entries = new ConcurrentHashMap<>();                  // changed under this; read anywhere
         final Map<Key, CompletableFuture<HotStamp>> flights = new java.util.HashMap<>();   // guarded by this
-        final Map<LocalDate, Tier> pins = new ConcurrentHashMap<>();
+        final Map<LocalDate, Tier> pins = new ConcurrentHashMap<>();                    // changed under this, with the entries' pinned flag
         final List<HotEntry> onDisk = new ArrayList<>();                               // guarded by this
         final java.util.Set<Path> claims = new java.util.HashSet<>();                  // files a refresh is about to reuse or build; guarded by this
         final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // out of the entries, still leased or unmapping: their files are live; changed under this
@@ -431,16 +431,15 @@ public class HotMemoryService implements HotMemory {
         HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
         HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, variant, dest, digest, Files.size(dest), view, maps, stamp, in.dayStamps());
         fresh.lastUsedMillis = clock.millis();
-        Tier pin = t.pins.get(date);
-        fresh.pinned = pin != null;
-        if (pin == Tier.RESIDENT) {
-            applyTier(t, fresh, Tier.RESIDENT);
-        }
         HotEntry old;
+        boolean resident;
         synchronized (t) {
+            Tier pin = t.pins.get(date);                           // read with the swap: a pin or unpin comes before it or finds the new entry
+            fresh.pinned = pin != null;
             t.leftBehind.remove(dest);                             // a name that is served again is not left behind
             t.onDisk.removeIf(o -> o.file.equals(dest));           // the kept file is this entry's now
             old = t.entries.put(fresh.key(), fresh);               // the one reference swap: new requests see the new entry
+            resident = pin == Tier.RESIDENT || old != null && old.tier() == Tier.RESIDENT;   // a rebuilt date keeps its tier
             if (old != null) {
                 old.deletePending = true;
                 t.closing.add(old);
@@ -448,6 +447,9 @@ public class HotMemoryService implements HotMemory {
         }
         if (old != null && old.retire()) {
             finish(t, old);
+        }
+        if (resident) {
+            applyTier(t, fresh, Tier.RESIDENT);
         }
         if (old == null) {
             audit.accept("hot " + spec.target() + " " + date + " built " + dest.getFileName() + " " + fresh.bytes + " bytes");
@@ -712,7 +714,12 @@ public class HotMemoryService implements HotMemory {
                 if (digest.equals(e.digest)) {
                     refreshStamp(e, now);
                 } else {
-                    warm(target, e.date, e.variant);            // single flight; only this date and variant
+                    // single flight; only this date and variant. The build it joins may have read the inputs before this change: then once more
+                    warm(target, e.date, e.variant).thenAccept(st -> {
+                        if (!st.inputsDigest().equals(digest)) {
+                            warm(target, e.date, e.variant);
+                        }
+                    });
                 }
             } catch (IOException | RuntimeException ex) {
                 failure = ex.getMessage() == null ? ex.toString() : ex.getMessage();
@@ -875,19 +882,23 @@ public class HotMemoryService implements HotMemory {
             throw new IllegalArgumentException("a pin is RESIDENT or MAPPED");
         }
         Target t = target(target);
-        t.pins.put(date, tier);
-        for (HotEntry e : t.ofDate(date)) {                 // the variants of a date move together
-            e.pinned = true;
-            applyTier(t, e, tier);
+        List<HotEntry> now;
+        synchronized (t) {
+            t.pins.put(date, tier);
+            now = t.ofDate(date);                           // the variants of a date move together
+            now.forEach(e -> e.pinned = true);
         }
+        now.forEach(e -> applyTier(t, e, tier));
         audit.accept("hot " + target + " " + date + " pinned " + tier);
     }
 
     @Override
     public void unpin(String target, LocalDate date) {
         Target t = target(target);
-        t.pins.remove(date);
-        t.ofDate(date).forEach(e -> e.pinned = false);
+        synchronized (t) {
+            t.pins.remove(date);
+            t.all().stream().filter(e -> e.date.equals(date)).forEach(e -> e.pinned = false);
+        }
         audit.accept("hot " + target + " " + date + " unpinned");
     }
 
@@ -936,6 +947,9 @@ public class HotMemoryService implements HotMemory {
             List<HotEntry> hit;
             synchronized (t) {
                 hit = t.entries.values().stream().filter(asked).toList();
+                if (f.variant().isEmpty()) {
+                    hit.forEach(e -> t.pins.remove(e.date));
+                }
                 for (HotEntry e : t.closing) {                    // left the window or replaced, still read: its file goes with the last lease, not with the grace
                     if (asked.test(e) && !e.deletePending) {
                         e.deletePending = true;
@@ -961,9 +975,6 @@ public class HotMemoryService implements HotMemory {
             for (HotEntry e : hit) {
                 if (!t.leave(e, true)) {
                     continue;                                     // replaced or rolled out meanwhile
-                }
-                if (f.variant().isEmpty()) {
-                    t.pins.remove(e.date);
                 }
                 if (!e.retire()) {                                // a reader holds it: its file goes with the last lease
                     marked++;

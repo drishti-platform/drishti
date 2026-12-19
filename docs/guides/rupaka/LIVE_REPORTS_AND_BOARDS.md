@@ -41,7 +41,7 @@ Live reports and standing queries, boards of live tiles for a wall, kiosk mode, 
 
 **The redraw rule.** A live page limits its redraws per second, and every redraw shows the newest answer: each followed visual holds only the latest pushed answer and is drawn at most once per `rupaka.live.min_interval_ms` (default 250 ms, so 4 a second); the first answer draws at once, an older one is never drawn after a newer one, the last one always appears, and a hidden tab draws nothing until it is shown, then the newest once. One scheduler does it for every page (`Drishti.pace` of the Elements kernel, called by `consume.follow`). A live grid (a live table on a page) is written through the same rule, and the console asks the server to push a live table's changes conflated to the same interval (`everyMs`, the newest row per key), so a Kafka-rate feed costs a browser at most 4 frames a second per table. The three rate layers (push, re-asks, draws) are described once, in [ARCHITECTURE.md, section 10](../../architecture/ARCHITECTURE.md#10-live-updates), "Live data: three rate layers".
 
-Nothing in a report says "live": a report whose model reads a **live table** (section 5.7) is live. Open **Live trading desk** from the
+Nothing in a report says "live": a report whose model reads a **live table** ([Tables and models, section 1.7](TABLES_AND_MODELS.md#17-live-tables)) is live. Open **Live trading desk** from the
 catalogue. Above the pages is the **live indicator**:
 
 ![The Live trading desk: cards, a bar, a rolling line and two tables, redrawn as the trade valuations tick](../img/rupaka-live/live-desk.png)
@@ -58,7 +58,7 @@ The visuals redraw **in place** as the table changes, at most four times a secon
 every update): a chart keeps its keyboard cursor, a table its scroll position, a card flashes when its number changes (unless reduced motion
 is asked for). A visual whose update fails keeps the old picture with a dashed border and the reason under it. Slicers keep their open state.
 A **rolling line** (`live-chart`) adds a point per update and keeps the latest `format.window` points in the browser from the moment the page
-opened; for a line that is there when the page opens, chart the model's **history** (section 5.7). The page uses the browser's one shared
+opened; for a line that is there when the page opens, chart the model's **history** ([Tables and models, section 1.7](TABLES_AND_MODELS.md#17-live-tables)). The page uses the browser's one shared
 channel ([DATA_ARCHITECTURE.md](../../architecture/DATA_ARCHITECTURE.md#1-live-updates)), so nothing costs a connection of its own.
 
 Pages of the sample: *Desk* (cards, net MTM by desk, a rolling line, the worst trades, the latest changes), *Every trade* (a grid of every
@@ -97,7 +97,7 @@ back-dated load moves only that date's answers.
 #### 1.3 Parameter slicers and Explain
 
 A report on a model with parameters or calculation groups shows them above the page: a what-if number as a slider (its min, max and step), a
-field parameter as a choice of fields (section 11), and each calculation group as *Show as*. A value other than the default is a chip in the
+field parameter as a choice of fields ([The report file, section 3](REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters)), and each calculation group as *Show as*. A value other than the default is a chip in the
 filter line; the visuals are asked again with the values (`mq: 2`, `params`, `calc`).
 
 ![The shock slider at 0.5 and the chip shock: 0.5: MTM shocked is Sum of MTM times 1.5 (DESK-EQD 425,000 to 637,500)](../img/rupaka-wave-b/parameter-slicer.jpg)
@@ -151,7 +151,7 @@ and `python-wall.report.yaml`; the walk-through is [the reports tutorial, Part F
 * The board page's own visuals (a slicer, a card, a chart over the report's model) are ordinary report visuals. Tiles are **not filtered** by
   them: a tile is answered by its own report.
 * Tiles over a live table redraw in place; tiles over a cached table show the data as it was read. A tile whose question takes longer than the
-  inline wait shows the run card (section 15); live tiles stay streams.
+  inline wait shows the run card ([section 3](#3-background-runs-long-bi-questions)); live tiles stay streams.
 * A report whose pages are all board pages of tiles needs no `model:`. A board **sends nothing by itself**, unless a tile's alert says `notify:`.
 
 #### 2.2 The file
@@ -191,7 +191,7 @@ exist*); the rest of the wall draws. A tile on a grid page, or without `from:`, 
 
 **Python tiles.** A tile may show a **python visual** of its report (a Python measure as bars, a Python chart, a Python Vega-Lite visual); it runs
 for the person looking on the server's compute pool and shows *Python · item · target · ms · rows* under it. A Python tile has no `alert:` of
-its own: make an alert on the Python measure instead (section 19.1).
+its own: make an alert on the Python measure instead ([Distribution and alerts, section 2.1](DISTRIBUTION_AND_ALERTS.md#21-what-can-be-watched)).
 
 ```yaml
 - { id: vol,   type: tile, title: Desk P&L volatility, from: { report: python-desk-risk, visual: volatility }, at: { x: 0, y: 0, w: 6, h: 6 } }
@@ -215,7 +215,7 @@ or **critical** in words. With `warn: lt 100`, `crit: lt 50`, `hysteresis: 10`: 
 normal. Thresholds are compared with the reader's own number; a masked value never crosses one.
 
 **Notifications.** Add `notify` to a tile's `alert` and the **server** judges the tile for every person who may read the report and tells them
-when it **enters** the colour, each on their own number (the machinery of section 19):
+when it **enters** the colour, each on their own number (the machinery of [Distribution and alerts, section 2](DISTRIBUTION_AND_ALERTS.md#2-alerts-on-numbers)):
 
 ```yaml
 board:
@@ -245,7 +245,7 @@ pages:
 A person is told again only after the tile has dropped below the level and the cooldown has passed. A person whose number is masked is told
 nothing. The message is the tile and its colour, never a figure (`Desk wall · Mark to market — is now red`); it opens the board. A report with
 more readers than `drishti.alerts.max-audience` (300) tells nobody and says so in the history. Administrators see the tiles that notify at
-**Alerts, Everyone's alerts** (section 19.6).
+**Alerts, Everyone's alerts** ([Distribution and alerts, section 2.6](DISTRIBUTION_AND_ALERTS.md#26-everyones-alerts-and-the-phone)).
 
 #### 2.4 The viewer, kiosk and rotation
 
@@ -329,7 +329,7 @@ A visual whose question takes longer than the inline wait shows a run card inste
 * **Progress**, a bar with its percentage and what is happening ("building 12 of 41 dates"), measured, never guessed; when it cannot be
   measured the card says "progress is not measured for this one" and shows no bar.
 * **Cancel** stops the run and frees everything it holds at once. **Open in Runs** opens it in the Runs tab.
-* **Export CSV**, **Export Excel** and **Export JSONL**, once the run is done (section 15.9).
+* **Export CSV**, **Export Excel** and **Export JSONL**, once the run is done ([section 3.9](#39-export)).
 
 When the run finishes while the page is open, the card turns into the chart without a reload; if you have left, the bell counts it.
 
@@ -360,7 +360,7 @@ need a long scan instead, the visual says so at once, before anything is read:
  [ Run in background ]   [ Not now ]
 ```
 
-**Run in background** starts it as a visible run, with its card. The model's owner can add a rollup at that grain (section 15.14), and then the
+**Run in background** starts it as a visible run, with its card. The model's owner can add a rollup at that grain ([section 3.14](#314-rollup-suggestions)), and then the
 same selection is instant.
 
 #### 3.4 The Runs tab
@@ -391,12 +391,12 @@ versions** lists each table), the estimate beside the actual, the tier and the e
 | **Open** | a report's run opens the report with `?run=<id>`: the visual is drawn from the stored result and a line says so; any other run opens its result |
 | **Run again** (choose in **Run again as**) | *Same as before (as of D)*: the same dates and data versions, **reused** at once when the result is still stored; *With the latest data*: relative dates worked out again. The new run is highlighted at the top, the drawer follows it, and the old row says *superseded by* it |
 | **Cancel** | stops a queued or running run (*Cancelled: cancelled by you*) |
-| **Export CSV** · **Export Excel** · **Export JSONL** | the stored result as a file, your own version of it (section 15.9) |
-| **Promote…** | a model query's or SQL run's result to a table snapshot or a report on it (section 15.10) |
+| **Export CSV** · **Export Excel** · **Export JSONL** | the stored result as a file, your own version of it ([section 3.9](#39-export)) |
+| **Promote…** | a model query's or SQL run's result to a table snapshot or a report on it ([section 3.10](#310-promote-a-run)) |
 | **Keep longer** | 90 days, 180 days or a year, instead of 30 days after the last open |
 | **Delete result** | removes the stored result now; the run stays listed, as expired |
-| **Share…** · **Unshare** | section 15.7 |
-| **Schedule…** · **Edit** · **Pause** · **Remove** | section 15.8 |
+| **Share…** · **Unshare** | [section 3.7](#37-sharing-a-run) |
+| **Schedule…** · **Edit** · **Pause** · **Remove** | [section 3.8](#38-schedules) |
 | **Run in background / Discard** | for a run waiting for your confirmation |
 
 An expired run says when its result was removed, and offers Run again.
@@ -443,7 +443,7 @@ it never borrows anyone's rights). Choose a preset and the form writes the sched
 | Monthly, the last business day at | `monthly last 18:00 business` |
 | Written out | anything in the same grammar, typed |
 
-The grammar is the subscriptions' (section 18.3); `after-load` is not offered for runs. **On** chooses the newest data (relative dates worked
+The grammar is the subscriptions' ([Distribution and alerts, section 1.3](DISTRIBUTION_AND_ALERTS.md#13-subscriptions)); `after-load` is not offered for runs. **On** chooses the newest data (relative dates worked
 out at each firing) or the same dates; times are the server's zone. The drawer's **Schedule** line says what it is and when it fires next
 ("business-days 07:30 on the newest data · next 2026-10-22 07:30 UTC"); **Edit**, **Pause** / **Resume** and **Remove** (the runs it made stay).
 Each firing is a visible background run and a notice on the bell.
@@ -458,7 +458,7 @@ the masked columns). A very large result is cut at the export row limit, with a 
 #### 3.10 Promote a run
 
 **Promote…** asks for a **Name** (prefilled from the run's title), a **Title**, and **To**: *a dataset snapshot* keeps the result as a read-only
-table and makes a draft table in My workspace (`from: { run: … }`, section 5.11); *a report on it* also makes a draft report with one table of
+table and makes a draft table in My workspace (`from: { run: … }`, [Tables and models, section 1.11](TABLES_AND_MODELS.md#111-a-runs-result-as-a-table-snapshot)); *a report on it* also makes a draft report with one table of
 every column. The rows are kept as you see them: a column masked for you stays masked for every reader. The drawer then says *Promoted to
 name@1* with links to the drafts, which follow the normal review; the reviewer sees as whom the data was computed. Only the runner promotes,
 with `bi-author`, and only a model query or a SQL run. The same name again is version 2. A name another person promoted is refused (*That
@@ -797,7 +797,7 @@ You should see `layer live (rollup byDeskBook)`, and the FROM reads `live_3_agg0
 `{"rollup": "byDeskBook", "groups": 603, "incremental": 24948, "recomputedGroups": 8580}` after about half a minute of ticks (603 groups; 24,948 rows moved by
 difference; 8,580 groups whose minimum or maximum was read again). The reader's row rules and masks still apply on top. A measure that is not a plain
 sum, count, minimum or maximum of a column (`Losses` has a condition inside) is computed over the rows; `drishti.analytics.live.incremental-aggregates:
-false` turns this off. [BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 7.1](TABLES_AND_MODELS.md#17-live-tables).
+false` turns this off. [Live tables](TABLES_AND_MODELS.md#17-live-tables).
 
 ### Step 47 · A report that follows it
 
@@ -826,7 +826,7 @@ You should see `Live` again and the page **catch up at once** to the table as it
 ![The Every trade page: the grid of all the trades, ticking](../../tutorials/img/t12/07-live-grid.jpg)
 
 You should see every trade with its id, desk, portfolio, product type, currency, buy/sell code, trader, notional, MTM and P&L, the rows redrawn as they
-tick. It is Drishti's own grid of the rows the server sends: no BI page computes anything in the browser (a 2.1 report's `perspective-grid`,
+tick. It is Drishti's own grid of the rows the server sends: no BI page computes anything in the browser (a `perspective-grid`,
 `perspective-pivot` or `perspective-chart` visual is drawn the same way, and the server does the grouping). Everything is **as you**: sign in as someone
 whose role does not hold the raw power and the same page shows `•••` in the `TRADER_ID` column on every tick (the dataset's `masked: [TRADER_ID]`),
 because each tick makes your page ask again, as you.
@@ -860,7 +860,7 @@ its own type, and nothing says "live" because the dataset does:
 ### Step 48 · A wall for the desk: a board
 
 A **board** puts the visuals of several reports on one screen. A board is a **report whose pages have `layout: board`**: its tiles are visuals of other
-reports, and it may hold its own visuals too ([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 23](#2-boards-report-pages-of-live-tiles)). Open **Catalogue → Desk wall** (`/bi/r/file:report:desk-wall`; the 2.3 address
+reports, and it may hold its own visuals too ([Boards: report pages of live tiles](#2-boards-report-pages-of-live-tiles)). Open **Catalogue → Desk wall** (`/bi/r/file:report:desk-wall`; the 2.3 address
 `/bi/b/file:board:desk-wall` opens it too).
 
 ![The Desk wall: tiles from the trading desk report, two of them outlined amber](../../tutorials/img/t12/08-board.jpg)
@@ -882,7 +882,7 @@ pages:
 ```
 
 A tile is a visual of a report (the report supplies the data, **as the person looking**) placed on a 12-column grid, with an optional `alert`: amber when the `warn` condition holds, red when `crit` does, and the footer says the word as well, so colour is never the only signal. Net MTM below 0 is a warning, below -1 billion critical (Losses: below -1.5 billion, below -2.5 billion);
-the live net MTM here (`-310,188,982`) is below 0 but above -1 billion, hence amber, and Losses (`-1,789,927,256`) likewise. A tile that turns red can also **tell people** (`notify:` on its alert; [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 23](#2-boards-report-pages-of-live-tiles) section 4). The second page is another report over another live dataset:
+the live net MTM here (`-310,188,982`) is below 0 but above -1 billion, hence amber, and Losses (`-1,789,927,256`) likewise. A tile that turns red can also **tell people** (`notify:` on its alert; [Boards: report pages of live tiles](#2-boards-report-pages-of-live-tiles), [section 2.4](#24-the-viewer-kiosk-and-rotation)). The second page is another report over another live dataset:
 
 ![The second page: Counterparty exposure tiles](../../tutorials/img/t12/09-board-exposure.jpg)
 
@@ -896,7 +896,7 @@ file:report:desk-wall report    promoted  published v1   Desk wall  (Shipped con
   tags: sample, trading, counterparties-pack, live, streaming, tutorial   views: 0   audience: {'roles': [], 'users': [], 'packs': []}
 ```
 
-(`--body` prints its YAML: modules/<domain>/rupaka/reports/desk-wall.report.yaml.) A board file of 2.3 (`board:` with `tiles:`) is read as such a report; `POST /api/v1/bi/boards/convert` shows the report it becomes, to save as `config/rupaka/reports/<name>.report.yaml` ([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 12](#26-designing-a-board)).
+(`--body` prints its YAML: modules/<domain>/rupaka/reports/desk-wall.report.yaml.) A board file in the `board:` form (with `tiles:`) is read as such a report; `POST /api/v1/bi/boards/convert` shows the report it becomes, to save as `config/rupaka/reports/<name>.report.yaml` ([Designing a board](#26-designing-a-board)).
 
 ### Step 49 · Kiosk mode
 
@@ -943,7 +943,7 @@ Open the **Live trading desk** report again, wait a minute, and scroll to the bo
 
 ![The last-hour line: net MTM and losses, one point every ten seconds, drawn from the server](../../tutorials/img/t12/11-history-line.jpg)
 
-You should see a line titled *Net MTM and losses, last hour* with a point for every ten seconds the dataset has been open (the sample dataset is sampled only while someone has it open, so on a freshly started server the line begins when you opened the page; reload it and the points are still there). The line is an ordinary `line` visual over the dataset table `history`: its axis is `history.ts` and its values are the generated measures `MTM history` and `Losses history`. [BI_GUIDE.md](TABLES_AND_MODELS.md#17-live-tables) has the rest (grouping by a column, masks, the limits). **On the command line** the points are one visual's answer (twelve samples, the first two minutes; captured):
+You should see a line titled *Net MTM and losses, last hour* with a point for every ten seconds the dataset has been open (the sample dataset is sampled only while someone has it open, so on a freshly started server the line begins when you opened the page; reload it and the points are still there). The line is an ordinary `line` visual over the dataset table `history`: its axis is `history.ts` and its values are the generated measures `MTM history` and `Losses history`. [Live tables](TABLES_AND_MODELS.md#17-live-tables) has the rest (grouping by a column, masks, the limits). **On the command line** the points are one visual's answer (twelve samples, the first two minutes; captured):
 
 ```text
 $ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' -d '{"page":"desk","visual":"last-hour","state":{}}' \

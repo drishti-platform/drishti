@@ -92,3 +92,42 @@ def test_demo_all_refuses_every_store_but_all(tmp_path, capsys, bad):
     assert e.value.code == 2
     err = capsys.readouterr().err
     assert "--store" in err and ("all=<delta|iceberg>" in err or "give <system|domain|all>=<format>" in err)
+
+
+# --- a column null on every row is still a column (the native path; replaces the copy's null-column test) ---
+
+def _null_column_docs():
+    return [{"SPV_ID": f"SPV-{i}", "TRADE_ID": f"P{i}", "POSITION_ID": None, "BASE_PV": 1000.0 + i, "BUSINESS_DATE": "2026-09-30"} for i in range(5)]
+
+
+@pytest.mark.parametrize("fmt", ["delta", "iceberg"])
+def test_a_column_null_on_every_row_is_still_a_column_in_both_formats(tmp_path, fmt, monkeypatch):
+    """The scenario PVs' POSITION_ID is null on every trade-grain row: lake build (the one writer of demo tables) still makes it a column of the
+    table, in Delta and in Iceberg, so the layout check finds every column the pack declares (risk-store reported 'scenario-pv (30 of 32 columns)')."""
+    import json
+    import build
+    monkeypatch.setenv("DRISHTI_ITEMS_STORE", str(tmp_path / "bi-store"))
+    if fmt == "iceberg":
+        try:
+            stores.loader_command(tmp_path, main="com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli")
+        except SystemExit:
+            pytest.skip("needs Java and the server's exec jar (or LAKE_CLASSPATH)")
+    else:
+        pytest.importorskip("deltalake")
+    src = tmp_path / "scenario-pv.2026-09-30.jsonl"
+    src.write_text("\n".join(json.dumps(d) for d in _null_column_docs()) + "\n", encoding="utf-8")
+    lake = tmp_path / "lake"
+    a = build.build_parser().parse_args(["--from", str(src), "--lake", str(lake), "--domain", "risk", "--kind", "scenario-pv", "--key", "SPV_ID",
+                                         "--promote", "TRADE_ID,POSITION_ID,BASE_PV", "--format", fmt, "-q", "--no-stamp"])
+    code, summary = build.run(a, say=lambda *x, **k: None)
+    assert code == 0, summary
+    table = lake / "risk" / "scenario-pv"
+    if fmt == "delta":
+        from deltalake import DeltaTable
+        t = DeltaTable(str(table)).to_pyarrow_table()
+    else:
+        import pyarrow.parquet as pq
+        t = pq.ParquetDataset(sorted(str(f) for f in (table / "data").rglob("*.parquet")), partitioning=None).read()
+    assert {"TRADE_ID", "POSITION_ID", "BASE_PV"} <= set(t.schema.names)
+    rows = t.to_pylist()
+    assert len(rows) == 5 and all(r["POSITION_ID"] is None for r in rows) and sorted(r["BASE_PV"] for r in rows)[0] == 1000.0

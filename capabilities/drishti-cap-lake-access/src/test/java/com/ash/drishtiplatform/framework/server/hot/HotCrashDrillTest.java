@@ -20,10 +20,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.hot.HotLease;
 import com.ash.drishtiplatform.api.hot.HotUnavailable;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,7 +79,7 @@ class HotCrashDrillTest {
             for (Path f : s.sorted().toList()) {
                 if (Files.isRegularFile(f)) {
                     lines.add(dir.relativize(f) + " " + Files.size(f) + " " + Files.getLastModifiedTime(f).toMillis() + " "
-                            + java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(f))));
+                            + Hashes.sha256Hex(Files.readAllBytes(f)));
                 } else {
                     lines.add(dir.relativize(f) + "/");
                 }

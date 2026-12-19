@@ -527,7 +527,7 @@ python3 tools/drishti.py lake build --from drop/economy.2026-11-06.jsonl.gz --la
 ```
 
 ```text
-  economy.2026-11-06.jsonl.gz: table economy of pack world-economy, business date 2026-11-06 from the file name, mode overwrite-dates
+  economy.2026-11-06.jsonl.gz: table economy of pack world-economy, business date 2026-11-06 from the file name, mode replace-date
 ```
 
 ```bash
@@ -554,7 +554,7 @@ The useful options (the full list: `drishti.py lake build --help`, [CLI_REFERENC
 | `--lake NAME` | the lake file; `--lake-root DIR` writes its layout under another folder (a scratch copy) |
 | `--table`, `--kind`, `--pack` | which entry; the pack's key, date and recommended layout when the lake file has no entry |
 | `--as-of YYYY-MM-DD`, `--date-from name` | the business date (section 5.2) |
-| `--mode overwrite-dates` / `append` | `overwrite-dates` is replace (section 5.3); `--batch-id ID` with `--engine java` for an append table |
+| `--mode replace-date` / `append` | `replace-date` replaces the business dates the file holds (section 5.3); `--batch-id ID` with `--engine java` for an append table |
 | `--engine java` | the parallel loader (3.3) instead of the default writer; `--loader-set KEY=VALUE` for its settings |
 | `--plan`, `--dry-run` | say what would happen; read and count without writing |
 | `--signal URL` | tell the server afterwards (needs a token with `loads:write`) |
@@ -677,7 +677,7 @@ A tar:     push_inbox.py --inbox ... --tar eod-2026-11-06 --part economy:2026-11
                --folders economy=world-economy,macro_indicator=world-economy --lake examplelake
 
 The data file is written in <dataload>/staging/ and renamed into the inbox when complete (one atomic rename); its .ready file,
-with the SHA-256 and the row count, is written LAST, the same way. A re-run of a day is safe with mode: replace-date."""
+with the SHA-256 and the row count, is written LAST, the same way. A re-run of a day is safe with --mode replace-date."""
 from __future__ import annotations
 
 import argparse
@@ -773,7 +773,7 @@ def main() -> int:
     ap.add_argument("--folders", help="table=pack,... for --tar")
     ap.add_argument("--lake"), ap.add_argument("--pack"), ap.add_argument("--kind"), ap.add_argument("--connector")
     ap.add_argument("--key", help="the id field (default: the lake entry's id:, else the kind's key from its pack: ECONOMY_ID)")
-    ap.add_argument("--mode", default="replace", choices=["replace", "append"])
+    ap.add_argument("--mode", default="replace-date", choices=["replace-date", "append"])
     ap.add_argument("--hold", action="store_true", help="the inbox waits until hold is removed from the .ready file")
     a = ap.parse_args()
     a.inbox.mkdir(parents=True, exist_ok=True)
@@ -799,11 +799,11 @@ options win over it):
 
 ```bash
 python3 tools/drishti.py lake build --from economy.2026-11-05.jsonl.gz --lake examplelake \
-    --pack modules/external_data/packs/world-economy --connector macro-store --key ECONOMY_ID --mode overwrite-dates
+    --pack modules/external_data/packs/world-economy --connector macro-store --key ECONOMY_ID --mode replace-date
 ```
 
 ```text
-… lake-build ok exit=0 … domain=macro kind=economy engine=java-loader mode=overwrite-dates rows=100 rejected=0 dates=1 partitions=4 seconds=2.573
+… lake-build ok exit=0 … domain=macro kind=economy engine=java-loader mode=replace-date rows=100 rejected=0 dates=1 partitions=4 seconds=2.573
 ```
 
 #### (b) Java: the JDK alone
@@ -847,7 +847,7 @@ import java.util.zip.GZIPOutputStream;
  * </pre>
  *
  * The rows (one JSON object a line) are written gzipped into &lt;dataload&gt;/staging/ and renamed into the inbox when complete; the
- * .ready file, with the given keys, mode replace, the SHA-256 and the row count, is written last the same way. Your program passes its
+ * .ready file, with the given keys, mode replace-date, the SHA-256 and the row count, is written last the same way. Your program passes its
  * own JSON lines to {@link #push}.
  */
 public final class PushInbox {
@@ -872,7 +872,7 @@ public final class PushInbox {
             }
         }
         Map<String, String> note = new LinkedHashMap<>(keys);
-        note.putIfAbsent("mode", "replace");                              // a re-run of the day replaces it
+        note.putIfAbsent("mode", "replace-date");                        // a re-run of the day replaces it
         note.put("sha256", sha256(tmp));
         note.put("rows", Long.toString(rows));
         Path data = Files.move(tmp, inbox.resolve(name), StandardCopyOption.ATOMIC_MOVE);
@@ -919,11 +919,11 @@ without `id:` takes it, else the kind's key), or the loader alone from the serve
 
 ```bash
 python3 tools/drishti.py lake build --from economy.2026-11-05.jsonl.gz --lake demo \
-    --pack modules/external_data/packs/world-economy --connector macro-store --mode overwrite-dates --engine java
+    --pack modules/external_data/packs/world-economy --connector macro-store --mode replace-date --engine java
 ```
 
 ```text
-… lake-build ok exit=0 … domain=macro kind=economy engine=java-loader mode=overwrite-dates rows=100 rejected=0 dates=1 partitions=4 seconds=2.129
+… lake-build ok exit=0 … domain=macro kind=economy engine=java-loader mode=replace-date rows=100 rejected=0 dates=1 partitions=4 seconds=2.129
 ```
 
 ```bash
@@ -1124,7 +1124,7 @@ rows: 26
 ```
 
 `lake build --plan` says where each value came from: `indicators.jsonl: table macro-indicator …, business date 2026-11-06
-from the .ready file, mode overwrite-dates (indicators.ready)`.
+from the .ready file, mode replace-date (indicators.ready)`.
 
 ### 4.3 A gz held until the upstream run is signed off
 
@@ -1275,7 +1275,7 @@ table and one date**; a tar is the one container for several.
 
 The mode of a load, first match wins: `--mode` or the `.ready` file's `mode:`; the table's `load-mode` in its lake file (`replace` when
 not set); the inbox's `default-mode`; `append`. **So a table in a lake file loads in replace mode unless its entry, the `.ready` file or
-the command line says `append`.** (`lake build` writes replace as `--mode overwrite-dates`.) A loaded file's report (`.loaded.json`, and the ledger's line) says the mode
+the command line says `append`.** (`lake build` writes replace as `--mode replace-date`.) A loaded file's report (`.loaded.json`, and the ledger's line) says the mode
 the load ran: `route.mode` `replace` or `append` and `route.modeFrom` (*given (--mode or the .ready file)*, *the lake file's entry*, *the
 inbox's default-mode*); an archive whose tables ran in different modes says `per table` (each table's `load.mode`).
 

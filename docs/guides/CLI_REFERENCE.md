@@ -2026,6 +2026,11 @@ the snapshot it writes is real data from Yahoo Finance and Google News, for inte
 A nightly `lake build` from cron or a systemd timer, safe re-runs and what a scheduler does with each exit code are in
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md).
 
+`tools/lake/stack_parity.py` proves that the one source plugin gives the same data over both stores: the same demo load is built into
+Delta and into Iceberg (`lake demo --store all=iceberg`), a server is started over each, and every table and business date is compared by
+its row count and the SHA-256 of its sorted rows (with `--var`, a module's risk answer is compared bit for bit, and against the last release's with
+`--baseline`). Exit 0 means the checksums are equal; the first difference is printed and the run stops there.
+
 ### 7.11 lake publish: a built day into a Delta table in S3
 
 `lake build` writes tables on local disk or a network file system (EFS) only: its lock, its staging and Drishti's Java writer are
@@ -2394,6 +2399,22 @@ purge is safe at any time; it needs an administrator and is written to the audit
 ```bash
 python3 tools/drishti.py server caches purge macro-groupings
 python3 tools/drishti.py server caches purge <name> --date 2026-09-29 --cluster
+```
+
+### `hot`: the hot memory from a terminal
+
+`hot` is **Admin → Caches → Hot memory** over REST (`/api/v1/admin/hot`); it needs an administrator and every change is written to the
+audit log. `hot status` lists what is hot, one line per entry: module, target, business date, variant, tier (resident or mapped) and size,
+filtered by `--module`, `--target`, `--date` and `--variant`. `hot load --target T --date D` warms a date now (`--variant`, and
+`--tier resident|mapped` to choose the tier), or at the instant given by `--at` (ISO-8601, UTC). `hot pin --target T --date D` keeps a
+date resident and `hot unpin` releases the pin. `hot delete` removes entries and needs a filter or `--all`. `hot schedules` lists the
+scheduled loads and `hot health` prints the hot memory's health (the same as the Health page). `--json` prints the server's document.
+
+```bash
+python3 tools/drishti.py hot status --module <module> --date 2026-12-17
+python3 tools/drishti.py hot load --target <target> --date 2026-12-17 --tier resident
+python3 tools/drishti.py hot pin --target <target> --date 2026-12-17
+python3 tools/drishti.py hot delete --target <target> --date 2026-12-10
 ```
 
 ### `admin capacity`: Admin → Capacity from a terminal
@@ -3784,7 +3805,7 @@ The group modules live beside it and are not run on their own: `tools/authoring.
 `tools/ingest_jsonl.py` and `tools/ingest_watch.py` (`data ingest`), `tools/packbundle.py` (`pack bundle|verify|deploy|rollback`),
 `tools/serverpacks.py`, `tools/serverconnectors.py`, `tools/servernet.py` (`net`), `tools/hostaddr.py` (this machine's real address for Drishti*net members), `tools/matrix_oracles.py` (the three checks of the first-run tests: files written, output lines, no network), `drishti.py lake demo-all` (every demo lake start to finish: `lake demo` over all sixty days, then your own files one per date, `--dry-run` to look first), `tools/smoke.py`, `tools/doctor.py`, `tools/viewcmd.py`, `tools/completion.py`,
 `tools/approvalscli.py` (`approvals`), `tools/bilang.py`, `tools/bimodel.py`, `tools/biitem.py`, `tools/bistatement.py` (`bi statement preview|file`), `tools/historycmd.py` (`history`), `tools/datacli.py` (`data get`), and `tools/lake/cli.py` with `tools/lake/build.py`, `tools/lake/scan.py`,
-`tools/lake/jsonstream.py`, `tools/lake/stage.py`, `tools/lake/writers.py`, `tools/lake/icebergwrite.py` (`lake build --format iceberg`, section 7.5), `tools/lake/childload.py` (child kinds in `lake build`: each array the pack declares is built as a table of its own after its parent), `tools/test_child_parity.py` (child tables give the same rows in Delta, Iceberg and files), `tools/lake/demo.py` (`lake demo`), `tools/lake/undo.py` (`lake undo`), `tools/lake/delete.py` (`lake delete`), `tools/lake/feedroute.py` (a feed file paired with its `.ready` file and routed to a pack and kind), `tools/lake/feedfiles.py` (our own generators' dated feed files, by the load rules), `tools/lake/memory_cli.py` (`lake memory status|jobs|refill`), `tools/enginescli.py` (`server engines list|show|on|off|history`), `tools/dataloadcli.py` (`dataload status|run|retry`), `tools/lake/memory_caps.py` (the launchers' direct-memory limit from the stores' caps), `tools/lake/compare_lakes.py` (two Delta lakes compared table by table, partition by partition, by row counts from their logs: `compare_lakes.py LAKE_A LAKE_B [--out result.json]`, exit 1 on any difference), `tools/lake/stores.py` (a source system's trades copied into Iceberg, its connector file switched; `lake demo-all --store`) and `tools/lake/laketables.py` (the tables `lake status` lists). `tools/connector_upgrade_fixture.py` is not a `drishti.py` group: it writes connector files from templates, the fixture of the connector upgrade drill (`ConnectorUpgradeTest`, [DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) "Upgrades").
+`tools/lake/jsonstream.py`, `tools/lake/stage.py`, `tools/lake/writers.py`, `tools/lake/childload.py` (child kinds in `lake build`: each array the pack declares is built as a table of its own after its parent), `tools/test_child_parity.py` (child tables give the same rows in Delta, Iceberg and files), `tools/lake/demo.py` (`lake demo`), `tools/lake/undo.py` (`lake undo`), `tools/lake/delete.py` (`lake delete`), `tools/lake/feedroute.py` (a feed file paired with its `.ready` file and routed to a pack and kind), `tools/lake/feedfiles.py` (our own generators' dated feed files, by the load rules), `tools/lake/memory_cli.py` (`lake memory status|jobs|refill`), `tools/enginescli.py` (`server engines list|show|on|off|history`), `tools/dataloadcli.py` (`dataload status|run|retry`), `tools/lake/memory_caps.py` (the launchers' direct-memory limit from the stores' caps), `tools/lake/compare_lakes.py` (two Delta lakes compared table by table, partition by partition, by row counts from their logs: `compare_lakes.py LAKE_A LAKE_B [--out result.json]`, exit 1 on any difference), `tools/lake/stores.py` (a source system's trades copied into Iceberg, its connector file switched; `lake demo-all --store`) and `tools/lake/laketables.py` (the tables `lake status` lists). `tools/connector_upgrade_fixture.py` is not a `drishti.py` group: it writes connector files from templates, the fixture of the connector upgrade drill (`ConnectorUpgradeTest`, [DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) "Upgrades").
 
 ### Running the tools from PyCharm (and the Java `sutra` from IntelliJ)
 

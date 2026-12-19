@@ -41,7 +41,7 @@ import java.util.zip.GZIPOutputStream;
  * </pre>
  *
  * The rows (one JSON object a line) are written gzipped into &lt;dataload&gt;/staging/ and renamed into the inbox when complete; the
- * .ready file, with the given keys, mode replace, the SHA-256 and the row count, is written last the same way. Your program passes its
+ * .ready file, with the given keys, mode replace-date, the SHA-256 and the row count, is written last the same way. Your program passes its
  * own JSON lines to {@link #push}.
  */
 public final class PushInbox {
@@ -66,7 +66,7 @@ public final class PushInbox {
             }
         }
         Map<String, String> note = new LinkedHashMap<>(keys);
-        note.putIfAbsent("mode", "replace");                              // a re-run of the day replaces it
+        note.putIfAbsent("mode", "replace-date");                        // a re-run of the day replaces it
         note.put("sha256", sha256(tmp));
         note.put("rows", Long.toString(rows));
         Path data = Files.move(tmp, inbox.resolve(name), StandardCopyOption.ATOMIC_MOVE);

@@ -113,6 +113,7 @@ moved:
   - {from: 'docs/guides/examples/tree-table.md', to: 'docs/guides/examples/README.md', how: merge}
   - {from: 'docs/lenses/mockups/admin-modules/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/lenses/mockups/bi-depth/README.md', to: 'docs/architecture/LENSES.md', how: merge}
+  - {from: 'docs/lenses/mockups/hot-memory/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/lenses/mockups/pivot-fields/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/lenses/mockups/ready-upload/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/lenses/mockups/trading-blotter/README.md', to: 'docs/architecture/LENSES.md', how: merge}

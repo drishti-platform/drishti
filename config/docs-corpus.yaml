@@ -325,6 +325,7 @@ files:
   - {path: 'docs/knowledge/world.md', class: keep, lane: A}
   - {path: 'docs/lenses/mockups/admin-modules/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/bi-depth/README.md', class: merge, lane: B}
+  - {path: 'docs/lenses/mockups/hot-memory/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/pivot-fields/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/ready-upload/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/trading-blotter/README.md', class: merge, lane: B}
@@ -532,9 +533,9 @@ files:
   - {path: 'plugins/drishti-plugin-cassandra/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-duckdb/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-iceberg-external/README.md', class: connector, lane: C}
-  - {path: 'plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-jdbc/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-kafka/README.md', class: connector, lane: C}
+  - {path: 'plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-lake/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-mongodb/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-rabbitmq/README.md', class: connector, lane: C}

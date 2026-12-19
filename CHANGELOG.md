@@ -6469,9 +6469,9 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   `catalog: s3tables` and one setting, `table-bucket-arn`; the S3 Tables Iceberg REST endpoint, SigV4 under `s3tables`, the region,
   the warehouse, the REST prefix and the namespace follow from the ARN (`S3Tables` in drishti-iceberg), kinds are read as S3 Tables
   names (`pnl-vector` is `pnl_vector`), the native engine only, idle until the ARN is set; the loaders and `iceberg-external` take the
-  same settings ([ICEBERG_CONNECTOR.md section 20](plugins/drishti-plugin-iceberg/README.md#aws-s3-tables)). Delta Lake on S3: the
+  same settings ([ICEBERG_CONNECTOR.md section 20](plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-s3-tables)). Delta Lake on S3: the
   `delta` connector with `root: s3://<bucket>/<prefix>` and credentials from the AWS default chain
-  ([DELTA_CONNECTOR.md section 17](plugins/drishti-plugin-delta/README.md#delta-lake-on-aws-s3)). Templates in
+  ([DELTA_CONNECTOR.md section 17](plugins/drishti-plugin-lake/README.md#delta-lake-on-aws-s3)). Templates in
   `config/connectors.examples/s3tables/` and `delta-s3/` (`risk-store.yaml`, `trade-endur.yaml`, each folder with its README). Tool
   scripts in Python with `boto3` (no AWS CLI; `.sh` and `.ps1` wrappers): `deploy/aws/s3-tables/` and `deploy/aws/delta-s3/` create,
   check (one table read end to end as Drishti reads it) and remove the buckets, the namespace or prefix and the IAM policy, with
@@ -8587,7 +8587,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   packs' Delta connectors `us-equities-store` and `gleif-store` serve it; `samples/` keeps a few reference documents. The generators
   write the snapshot (`tools/testdata/publicsnap.py`); the refresh scripts, gleif's `fetch.py` and the tests read it;
   `make_testdata.py` keeps and lists it. The pack guides and READMEs say where the data lives and to rebuild the lake after a refresh.
-- **Delta connector: `layout.<kind>.type-ahead`** ([DELTA_CONNECTOR.md](plugins/drishti-plugin-delta/README.md)): promoted columns whose
+- **Delta connector: `layout.<kind>.type-ahead`** ([DELTA_CONNECTOR.md](plugins/drishti-plugin-lake/README.md)): promoted columns whose
   values the type-ahead also matches, so `USEQ Ford` finds `F` and a legal name finds its LEI; read from the day's promoted columns.
 - **Never rely on the demo connector to serve a pack's data** ([PACK_DEVELOPER_GUIDE.md](docs/guides/BUILD_GUIDE.md#317-step-16-real-data-a-connector-and-a-route)):
   `PacksServedWithoutDemoTest` fails the build when a kind of a shipped pack has no default-on Delta connector with committed test data
@@ -9779,7 +9779,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   refused by name. `engine: library` is today's Apache Iceberg Java code, kept for tables in Azure, Google Cloud Storage or HDFS;
   **`native` is the default** (every Iceberg test passes on it), and left to the default a root it cannot reach is read by the
   library; `engine: library` (or `DRISHTI_ICEBERG_ENGINE=library`) brings back the old behaviour, `auto` keeps the library on Linux. On 10,000 trades a day the native engine started the connector in 0.6 s (library 1.8 s) and read a trade
-  in 54 ms median (75 ms) ([ICEBERG_CONNECTOR.md section 17](plugins/drishti-plugin-iceberg/README.md#the-reader-and-caches)).
+  in 54 ms median (75 ms) ([ICEBERG_CONNECTOR.md section 17](plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#the-reader-and-caches)).
   `tools/windows/load-iceberg.ps1` loads Iceberg tables on Windows, `tools/windows/start-server.ps1 -Iceberg` serves them;
   GETTING_STARTED's Windows table loses its Iceberg row. Proven by a pyiceberg interop suite (fixtures written by pyiceberg, read
   back equal; tables written by drishti-iceberg read back by pyiceberg), every plugin test on both engines, a class-loader test that
@@ -11227,7 +11227,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
     pack opts in its netting set's member trades, its book P&L and its trade searches.
   - `drishti.pivot.*` settings (`enabled`/`DRISHTI_PIVOT_ENABLED`, `max-records`, `max-row-keys`, `max-column-keys`,
     `document-scan`, `drill-page`, `budget`); the access log records the new reads.
-- **Delta Lake without Hadoop; Drishti on Windows** ([DELTA_CONNECTOR.md › Engines](plugins/drishti-plugin-delta/README.md#the-reader-drishti-lake),
+- **Delta Lake without Hadoop; Drishti on Windows** ([DELTA_CONNECTOR.md › Engines](plugins/drishti-plugin-lake/README.md#the-reader-drishti-lake),
   [WINDOWS.md](docs/guides/OPERATIONS_GUIDE.md#4-drishti-on-windows)). A new module, `drishti-deltalake`, is a Delta Kernel engine (`NativeEngine`)
   that never touches Hadoop's file systems: local lakes through `java.nio` (drive letters, backslashes and UNC shares),
   S3 through the AWS SDK v2, Parquet through parquet-java over its own input files (row groups pruned by statistics
@@ -11310,7 +11310,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
 - **Unconfigured plugins stay idle.** The MongoDB and Iceberg plugins no longer show `DOWN` when nobody configured them: without `uri` (or `root`) they are idle, as Redis is.
 - **The ActiveMQ and RabbitMQ state store is durable by default and bounded per connector** ([ACTIVEMQ_CONNECTOR.md](plugins/drishti-plugin-activemq/README.md#durability-and-disk-budget), [RABBITMQ_CONNECTOR.md](plugins/drishti-plugin-rabbitmq/README.md#durability-and-disk-budget)). `state.durability`: `sync` (default; the write-ahead log is synced on every write, so neither a crash nor a power loss loses an acknowledged message, at one disk sync per message), `wal` (survives a crash of the process) or `none` (the old behaviour: a crash can lose up to the 32 MB write buffer). A message is acknowledged only once the store has kept it; one it cannot keep is not acknowledged (RabbitMQ requeues it, ActiveMQ redelivers it a second later) and health reads `DOWN: <reason> (messages are not acknowledged and come again)`; unreadable messages are still acknowledged and counted as `rejected`. The store keeps only the latest value of each entity (level compaction instead of FIFO, write-ahead log capped at 64 MB), so disk follows the entities held, not the messages. `state.max-gb` is each connector's budget: `state.when-full: evict-oldest` (default) removes the entities written longest ago to stay under 90% of it and compacts, logged and counted in `evicted`, checked every `state.check-seconds` (60); `warn` keeps everything and says so in health. Cache figures add `durability`, `budgetMb` and `evicted`. The Kafka disk cache is unchanged.
 - **Seven new panel kinds, twenty in all** ([PANELS.md](docs/guides/RACHANA_REFERENCE.md#panels-the-twenty-two-kinds-and-developing-a-new-one)): `waterfall` (P&L explain on every trade and on `pnl-explain`), `histogram` (the VaR scenario vector with VaR, ES and mean lines), `scatter` (books' VaR against P&L on legal entities), `candlestick` (daily bars on equities and commodities), `graph` (a counterparty's group, agreement, CSA and netting sets, nodes open their entity), `timeline` (each trade's lifecycle, from the new `lifecycle.timeline`) and `pivot` (MTM by book and currency, trades by book and family on desks). The server computes running totals, bins, aggregates and sort order within `drishti.panels` limits; `charts.js` draws them with the vendored ECharts, with a *Data* table under each chart; option values are checked at load (`DRS-2029`); CSV export, Studio snippets and the landing page count follow.
-- **Delta Lake at scale** ([DELTA_CONNECTOR.md](plugins/drishti-plugin-delta/README.md)). A pack declares a kind's lake layout (`layout.<kind>`: promoted columns, rows sorted by id, files of 250,000 rows, row groups of 1,000), and the writers and nightly maintenance keep it.
+- **Delta Lake at scale** ([DELTA_CONNECTOR.md](plugins/drishti-plugin-lake/README.md)). A pack declares a kind's lake layout (`layout.<kind>`: promoted columns, rows sorted by id, files of 250,000 rows, row groups of 1,000), and the writers and nightly maintenance keep it.
   - **Reads:** the connector never loads a day. An id map per day finds an entity's file; one row group is read per entity; type-ahead comes from the id column.
   - **Columns:** searches, pick lists, derived kinds, impact and reverse lookups read a day's promoted columns, cached and warmed for the newest day. A search over a million trades takes 120–320 ms and is exact, no longer `partial`.
   - **Log:** statistics leave out the document, so the log stays small. Maintenance re-sorts only the days that drifted from the layout.
@@ -11328,7 +11328,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   - `ids.<kind>`: type-ahead from memory.
   - `columns.<kind>`: a day's promoted fields for searches, pick lists, derived kinds and impact.
   - `reverse.<kind>`: reverse lookups with `:target`.
-- **Apache Iceberg connector** ([ICEBERG_CONNECTOR.md](plugins/drishti-plugin-iceberg/README.md)): path-based tables, or REST catalogs (Polaris, Snowflake Open Catalog, Glue).
+- **Apache Iceberg connector** ([ICEBERG_CONNECTOR.md](plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md)): path-based tables, or REST catalogs (Polaris, Snowflake Open Catalog, Glue).
   - **Layout and reads:** the same as Delta Lake (promoted columns, rows sorted by id, small row groups).
   - **Correctness:** every read applies delete files; *known at* reads use snapshot time travel.
   - **Tooling:** `IcebergLoader` sorts each day externally; `IcebergMaintenance` handles retention, relayout and manifests. The `iceberg` profile and `tools/load-iceberg.sh`.

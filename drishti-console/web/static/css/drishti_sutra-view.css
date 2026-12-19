@@ -17,7 +17,7 @@
 .sv { max-width: 62rem; margin: 0 auto; padding: var(--d-sp-14_4) var(--d-sp-8); min-width: 0; }
 .sv-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--d-sp-5_6); overflow-wrap: anywhere; }
 .sv-ver { color: var(--d-muted); font-weight: 500; }
-.sv-kind { font-size: .75em; border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 0 var(--d-sp-5_6); color: var(--d-muted); }
+.sv-kind { font-size: var(--d-fs-12); border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 0 var(--d-sp-5_6); color: var(--d-muted); }
 .sv-actions { display: flex; flex-wrap: wrap; gap: var(--d-sp-8); align-items: center; }
 .sv-code { border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); min-width: 0; overflow-x: auto; }
 .sv-plain { margin: 0; padding: var(--d-sp-8); white-space: pre; }

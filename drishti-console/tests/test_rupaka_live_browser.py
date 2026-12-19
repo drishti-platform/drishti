@@ -201,7 +201,7 @@ def test_coalescing_and_backpressure_keep_the_rounds_bounded(stack, browser):
     page.wait_for_function(f"() => ({ROUND})() > {first}", timeout=60000)
     # the ceiling is the coalescing: counted over 4 s from a round
     before = page.evaluate(ROUND)
-    page.wait_for_timeout(4000)
+    page.wait_for_timeout(4000)   # wait-ok: the 4 s window the redraw rate is counted over (the rate is the behaviour under test)
     after = page.evaluate(ROUND)
     ticks_a_second = (after - before) / 4
     assert ticks_a_second <= 4.5, f"{ticks_a_second} redraw rounds a second: at most one every 250 ms (rupaka.live.min_interval_ms), however fast the source ticks"
@@ -220,7 +220,7 @@ def test_a_report_live_round_rate_stays_within_the_bound_under_a_burst(stack, br
     first = page.evaluate(ROUND)
     page.wait_for_function(f"() => ({ROUND})() > {first}", timeout=60000)
     before = page.evaluate(ROUND)
-    page.wait_for_timeout(3000)
+    page.wait_for_timeout(3000)   # wait-ok: the 3 s window the rounds are counted over (the pace is the behaviour under test)
     rounds_in_3s = page.evaluate(ROUND) - before
     assert rounds_in_3s <= 3 * 1000 / min_ms + 2, f"{rounds_in_3s} rounds in 3 s with a {min_ms} ms interval"
     page.wait_for_function(f"() => ({ROUND})() > {before + rounds_in_3s}", timeout=60000)      # still following: the last value is not stuck behind the limiter

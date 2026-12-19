@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **Static gate after the live-data merge.** The two rate windows of `test_rupaka_live_browser.py` (4 s and 3 s, the redraw pace under test) carry their `# wait-ok:` reason; the G20 `tier1.other` ceiling is lowered to today's count (1639).
 - **`DRISHTI_CONTRACTS_OUT` is in the environment variable index.** The contract pages' output folder (read by `tools/contracts.py`) is declared in `tools/settings_schemas.yaml` and listed in `docs/admin/CONFIGURATION.md`, so `settings_catalogue.py --check` passes again.
 - **No broker: the blotter snapshot comes from the lake at once (L8b).** `KafkaSourcePlugin.documents` answered a snapshot read with a 10 s Kafka metadata timeout when the broker was absent. While the broker is waiting or lost (the existing `BrokerWaiting` state) it now answers `false`, so the router serves the lake's snapshot immediately, live stays marked paused in health, and the live deltas start when the supervisor reconnects. No timeout was lowered. `KafkaBrokerAbsentTest` asserts it (under 2 s, no rows from Kafka, DEGRADED not DOWN).
 - **Docs: Live data, three rate layers (L9).** One section in `ARCHITECTURE.md` section 10 says who limits what (server push, client re-asks, client draws), the one interval, the stream caps and what a Kafka-fed blotter already has; the Rūpaka live guide and the Elements `VIEWS.md` link to it.

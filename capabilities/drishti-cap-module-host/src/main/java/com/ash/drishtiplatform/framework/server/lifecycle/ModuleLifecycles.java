@@ -53,6 +53,14 @@ public final class ModuleLifecycles {
     /** What the module call guard says of a module (null: nothing of it is failed): a surface out makes it DEGRADED, every surface DOWN. */
     private volatile java.util.function.BiFunction<String, Instant, Health> guard = (i, t) -> null;
 
+    /** What the hot memory says of a module's targets (null: it has none or they are well), joined into its health (i12 H12). */
+    private volatile java.util.function.BiFunction<String, Instant, Health> hot = (i, t) -> null;
+
+    public ModuleLifecycles hot(java.util.function.BiFunction<String, Instant, Health> h) {
+        this.hot = h == null ? (i, t) -> null : h;
+        return this;
+    }
+
     /** The module call guard's verdict of a module, joined into its health. */
     public ModuleLifecycles guard(java.util.function.BiFunction<String, Instant, Health> g) {
         this.guard = g == null ? (i, t) -> null : g;
@@ -257,6 +265,10 @@ public final class ModuleLifecycles {
         Health gh = guard.apply(id, now);
         if (gh != null) {
             h = h.with(gh, null);
+        }
+        Health hh = hot.apply(id, now);
+        if (hh != null) {
+            h = h.with(hh, "hot memory");
         }
         List<com.ash.drishtiplatform.api.kernel.module.DrishtiModule> own = entries.apply(id);
         for (int i = 0; i < own.size(); i++) {

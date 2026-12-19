@@ -14,7 +14,7 @@
 
 # The hand-written text of config/connectors.examples/iceberg/README.md; tools/connector_readmes.py writes the README from this and the folder's files (`{{files}}` is their table). Edit here, not there.
 summary: The domain data domains read from Apache Iceberg tables through the iceberg connector, path-based under a root or through a REST catalog; they replace the former application-iceberg.yaml profile.
-doc: plugins/drishti-plugin-iceberg/README.md
+doc: plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md
 body: '# Iceberg connector templates
 
 
@@ -64,7 +64,7 @@ body: '# Iceberg connector templates
 
   The root (or catalog) holds one Iceberg table per kind, in the layout of the
 
-  [iceberg connector README](../../../plugins/drishti-plugin-iceberg/README.md): columns `id`, `doc`, `business_date` and the promoted
+  [iceberg connector README](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md): columns `id`, `doc`, `business_date` and the promoted
 
   fields, partitioned by `identity(business_date)`, sorted by `id`.
 
@@ -128,7 +128,7 @@ body: '# Iceberg connector templates
   ## See also
 
 
-  - [The Iceberg connector](../../../plugins/drishti-plugin-iceberg/README.md) and the [iceberg connector README](../../../plugins/drishti-plugin-iceberg/README.md).
+  - [The Iceberg connector](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) and the [iceberg connector README](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md).
 
   - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.
 

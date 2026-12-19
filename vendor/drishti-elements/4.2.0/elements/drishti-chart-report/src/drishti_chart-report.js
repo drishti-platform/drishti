@@ -74,8 +74,6 @@ export class OptionChart {
     if (!this.E) { throw new Error('drishti-chart needs ECharts (vendor/echarts/echarts.min.js): load it first'); }
     const size = this.o.width ? { width: this.o.width, height: this.o.height } : {};
     this.engine = this.E.init(el, null, Object.assign({ renderer: this.o.renderer || 'canvas' }, size));
-    // an element that is laid out after the instance was made (its style sheet arrives late, or it was drawn while hidden) is measured at 0: a box that changes
-    // size fits the drawing again (an instance given a fixed width and height keeps it)
     const win = el.ownerDocument && el.ownerDocument.defaultView;
     if (!size.width && win && typeof win.ResizeObserver === 'function') {
       this.ro = new win.ResizeObserver(() => this.resize());
@@ -203,7 +201,7 @@ export function mountReport(host, built, spec, env) {
   host.appendChild(live);
   const openMark = (m, x, y) => { if (env.interactive && env.onMark && m) { env.onMark({ visual: spec.id, field: state.marks.field, value: m.value, label: m.label }, { x, y, el: box }); } };
   const markOf = (p) => (p.name ? state.marks.byName(p.name) : null) || state.marks.items[p.seriesType === 'heatmap' || p.seriesType === 'custom' ? (p.value || [])[0] : p.dataIndex];
-  if (env.onHover) {                                                                // a tooltip page: the hovered mark, after a short pause
+  if (env.onHover) {
     chart.on('mouseover', (p) => {
       const m = markOf(p), ev = p.event && p.event.event;
       if (m) { env.onHover({ visual: spec.id, field: state.marks.field, value: m.value, label: m.label }, { x: ev ? ev.clientX : 0, y: ev ? ev.clientY : 0, el: box }); }
@@ -297,7 +295,7 @@ export function sparkline(el, categories, values, colour, o) {
 // selects it (the cross-filter, as ever) and opens its regions; the breadcrumb "World > Australia" goes back. The level is kept per
 // visual while the page is open.
 const ISO_REGION = /^([A-Za-z]{2})-[A-Za-z0-9]{1,3}$/;
-const mapLevel = {};                                    // visual id -> the iso3 of the country its map has opened; null: the world
+const mapLevel = {};
 
 function place(G, w, raw) {
   if (raw == null) { return null; }
@@ -330,7 +328,7 @@ function drawPoints(host, spec, env, tb, w, o) {
   // the helper projects each point onto the world's shapes and sizes the bubbles by area; drawn in the palette's first colour
   const g = env.geo.option({ level: 'world', geo: w, t: env.t, items: [], numText: (v) => env.compact(v),
     bubbles: pts.map((r) => ({ lon: r[lon], lat: r[lat], value: Math.abs(Number(r[o.mi]) || 0), name: nameOf(r), text: o.text(r[o.mi]) })) });
-  g.series = g.series.filter((x) => x.name !== 'places');                      // the shapes alone under the points: no country is a mark here
+  g.series = g.series.filter((x) => x.name !== 'places');
   g.geo.silent = true;
   const bub = g.series.find((x) => x.name === 'bubbles');
   if (bub) { bub.itemStyle = { color: env.palette[0], opacity: 0.8 }; }
@@ -346,7 +344,7 @@ function drawPlaces(host, spec, env, tb, w, o) {
   const li = tb.at(loc);
   const drill = f.drill !== false;
   if (!(spec.id in mapLevel)) { mapLevel[spec.id] = startLevel(G, w, spec); }
-  const level = mapLevel[spec.id];                       // an iso3, or null for the world
+  const level = mapLevel[spec.id];
   const parsed = tb.rows.map((r) => ({ raw: r[li], p: place(G, w, r[li]), v: typeof r[mi] === 'number' ? r[mi] : null })).filter((x) => x.raw != null);
   const missing = parsed.filter((x) => !x.p).map((x) => String(x.raw));
   const sel = selectedOf(env, spec);
@@ -374,7 +372,6 @@ function drawPlaces(host, spec, env, tb, w, o) {
   };
 
   if (!level) {
-    // the world: one figure per country (a country with only regional rows shows their sum), a dot for the countries the shapes are too small for
     const by = new Map();
     parsed.filter((x) => x.p).forEach((x) => {
       const k = x.p.c.iso3;
@@ -392,7 +389,7 @@ function drawPlaces(host, spec, env, tb, w, o) {
     marks.pick = (mark) => {
       if (!drill || !mark) { return false; }
       mapLevel[spec.id] = mark.iso;
-      const selects = mark.value != null && env.interactive && env.onMark;          // a selection redraws the visual itself; otherwise redraw here
+      const selects = mark.value != null && env.interactive && env.onMark;
       if (!selects) { redraw(); }
       return !selects;
     };
@@ -426,7 +423,7 @@ function drawPlaces(host, spec, env, tb, w, o) {
     if (!items.length) { host.appendChild(make(doc, 'p', clsOf(env, 'note'), { 'data-map-noregions': level }, 'No figures at region level for ' + (country ? country.name : level) + ': the location field holds countries, not their regions.')); }
   }).catch(() => {
     if (dead) { return; }
-    mapLevel[spec.id] = null;                             // a country with no region file: back to the world, and say so
+    mapLevel[spec.id] = null;
     redraw();
     host.appendChild(make(doc, 'p', clsOf(env, 'note'), { 'data-map-noregions': level }, 'No regions are available for ' + (country ? country.name : level) + '.'));
   });
@@ -552,7 +549,6 @@ export function tableChartOption(model, settings, t, o) {
   const dashOf = (i) => (i < pal.length ? 'solid' : ['dashed', 'dotted'][Math.floor(i / pal.length - 1) % 2]);
   const ax = { axisLine: { lineStyle: { color: t.border } }, axisLabel: { color: t.muted, fontFamily: t.mono, fontSize: 10 },
     splitLine: { lineStyle: { color: t.border, opacity: 0.5 } }, nameTextStyle: { color: t.muted, fontSize: 10 } };
-  // the tooltip is an element built with the DOM (a formatter that returns a string is written with innerHTML: a Trusted Types sink)
   const tipOf = (params) => {
     const doc = globalThis.document, list = Array.isArray(params) ? params : [params];
     const box = doc.createElement('div'), head = doc.createElement('div');

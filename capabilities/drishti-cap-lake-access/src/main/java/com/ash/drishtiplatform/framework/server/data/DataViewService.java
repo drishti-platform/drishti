@@ -243,14 +243,31 @@ public class DataViewService {
      */
     public Walk walk(Dataset ds, LocalDate date, DataSelection sel, List<String> out, UnaryOperator<DataNode> redactor, boolean push,
             long deadline, RowSink sink) throws IOException {
-        List<String> paths = columnPaths(ds, sel, out);
+        return walk(ds, date, null, sel, out, redactor, push, deadline, sink);
+    }
+
+    /**
+     * As {@link #walk(Dataset, LocalDate, DataSelection, List, UnaryOperator, boolean, long, RowSink)}, as the data was known at
+     * {@code knownAt} (null: now). A read as known at an instant goes through the source's documents (the source's own time travel);
+     * the column scan has no knowledge time.
+     */
+    public Walk walk(Dataset ds, LocalDate date, java.time.Instant knownAt, DataSelection sel, List<String> out, UnaryOperator<DataNode> redactor,
+            boolean push, long deadline, RowSink sink) throws IOException {
+        List<String> paths = knownAt == null ? columnPaths(ds, sel, out) : null;
         if (redactor == null && paths != null) {
             Optional<Walk> w = scan(ds, date, sel, out, paths, push, deadline, sink);
             if (w.isPresent()) {
                 return w.get();
             }
         }
-        return documents(ds, date, sel, out, redactor, deadline, sink);
+        return documents(ds, date, knownAt, sel, out, redactor, deadline, sink);
+    }
+
+    /** Refuses in words (DRS-1007) a read as known at {@code knownAt} when a source of the kind keeps no earlier versions. */
+    public void requireKnownAt(Dataset ds, LocalDate date, java.time.Instant knownAt) {
+        if (knownAt != null) {
+            router.requireTimeTravel(ds.kind(), new AsOf(date, knownAt));
+        }
     }
 
     /**
@@ -330,7 +347,7 @@ public class DataViewService {
         return Optional.of(new Walk(seen, kept, push && !filters.isEmpty(), stopped, "column read of " + ds.connector()));
     }
 
-    private Walk documents(Dataset ds, LocalDate date, DataSelection sel, List<String> out, UnaryOperator<DataNode> redactor, long deadline,
+    private Walk documents(Dataset ds, LocalDate date, java.time.Instant knownAt, DataSelection sel, List<String> out, UnaryOperator<DataNode> redactor, long deadline,
             RowSink sink) throws IOException {
         final class Enough extends RuntimeException {
             Enough() {
@@ -348,7 +365,7 @@ public class DataViewService {
         long[] n = new long[2];
         boolean[] stopped = {false};
         boolean read;
-        AsOf asOf = date == null ? AsOf.LATEST : AsOf.of(date);
+        AsOf asOf = knownAt != null ? new AsOf(date, knownAt) : date == null ? AsOf.LATEST : AsOf.of(date);
         java.util.function.Consumer<com.ash.drishtiplatform.api.EntityDocument> each = d -> {
                 if (d.deleted()) {
                     return;

@@ -104,7 +104,7 @@ with the applications; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) an
 | `capabilities/` | the server's capabilities as jars of their own: analytics, API, cluster, collaboration, entitlements, GenUI, items, lake access, links, live tables (with the MCP feeds and frame queries), model layer, module host, pivot, Rachana host |
 | `compute/` | the compute libraries: the workers and the function catalogue (`drishti-compute`), Rachana, tables, inference |
 | `modules/` | the `.dmod` modules (external_data, market_data, news_and_events, reference_data) with their packs |
-| `plugins/` | the connector plugins, `plugins/drishti-plugin-*/` (activemq, cassandra, delta, duckdb, iceberg, iceberg-external, jdbc, kafka, mongodb, rabbitmq, redis, s3), each with its README; their jars are packed into the server jar |
+| `plugins/` | the connector plugins, `plugins/drishti-plugin-*/` (activemq, cassandra, duckdb, iceberg-external, jdbc, kafka, lake, mongodb, rabbitmq, redis, s3), each with its README; their jars are packed into the server jar |
 | `drishti-console/` | the web console (Python), its launchers and its tests ([README](drishti-console/README.md)) |
 | `tools/` | the one command line, `tools/drishti.py`, the launcher table and the checks |
 | `config/` | settings, profiles, distributions, packs, lakes, feeds, lenses and the Python lock file |

@@ -74,6 +74,7 @@ codes and, where it helps scripts, `--json`.
 | `testdata` | `capture-market` | a scratch server and the market connectors | [6](#testdata-capture-market-the-market-snapshot-for-offline-demos) |
 | `lake` | `build`, `scan`, `status`, `publish`, `demo`, `show`, `check`, `maintain`, `undo`, `memory` | `tools/lake/`; the server jar's writer and parallel loader | [7](#7-lake-a-large-json-export-into-a-delta-lake) |
 | `server`, `admin` | `server health`, `caches`, `packs`, `commands`, `smoke`, `engines`, `blas`; `admin capacity` (also `admin engines`, `admin blas`) | REST `/api/v1/admin/...` (an administrator) | [8](#8-server-health-and-packs) |
+| `hot` | `status`, `load`, `pin`, `unpin`, `delete`, `schedules`, `health` | REST `/api/v1/admin/hot` (an administrator, audited) | [8](#hot-the-hot-memory) |
 | `doctor` | `drishti.py doctor` | this machine, and with `--server` the server | [8](#doctor-is-this-machine-ready) |
 | `upgrade` | `check <new-release-dir>` | read-only: the new release's folder, Python pins and libraries, site settings keys and modules against the running release | [8](#upgrade-check-before-switching-to-a-new-release) |
 | `connector` | `list`, `get`, `apply`, `delete`, `test`, `plugins`, `enable`, `disable`, `reset`, `history` | REST (Admin → Connectors) | [9](#connector-list-get-apply-delete-test-plugins-enable-disable-reset-history) |
@@ -1369,12 +1370,11 @@ its business date by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-r
 `lake build`'s words (*ir-curve.2026-07-08.jsonl: business date 2026-07-08 from the file name*). `--date FIELD` (or the pack's ingest
 `date`) is optional: it names the field the documents carry their own date in, and rows that say another date are only counted.
 
-`--mode append` (the default for Delta and the files store) adds the documents; `overwrite-dates` replaces only the dates in your input, so
-re-running a day is safe; `replace` rebuilds the kind. Documents without a date or id are counted and left out, never silently dropped.
+`--mode append` (the default, on every store) adds the documents; `overwrite-dates` replaces only the dates in your input, so
+re-running a day is safe (a whole-table replace is refused in the same words on every store). Documents without a date or id are counted and left out, never silently dropped.
 
 `--store iceberg --lake DIR` writes Apache Iceberg tables instead of Delta ones (the same rows and promoted columns, by Drishti's Iceberg loader
-in the server's exec jar; `--jar`, `--java`, `--iceberg-set KEY=VALUE`); each business date of the input replaces that date, so `--mode` is
-`overwrite-dates` only (its default). A pack's child kinds (arrays of records, [BUILD_GUIDE section 8.1.4](BUILD_GUIDE.md#814-child-tables-an-array-of-records-as-a-kind-of-its-own))
+in the server's exec jar; `--jar`, `--java`, `--iceberg-set KEY=VALUE`); `--mode` means the same as for Delta (`append`, or `overwrite-dates` to replace the dates in the input). A pack's child kinds (arrays of records, [BUILD_GUIDE section 8.1.4](BUILD_GUIDE.md#814-child-tables-an-array-of-records-as-a-kind-of-its-own))
 are written beside their parent in all three stores.
 
 **The business date from outside.** Each file is one kind and one business date: `--as-of`, else its `.ready` file's `business-date:`,
@@ -1595,7 +1595,7 @@ dropped in a folder, loaded by the server; module `tools/dataloadcli.py`). Admin
 | `dataload status [--json]` | the inbox on or off, the node, the next cycle, the folder lock's holder; every file waiting and why (ready, not stable yet, no `.ready` yet, refused at the next cycle), markers without a file; the failed files with their reasons; the last cycles (done, skipped and why, failed) with their files' outcomes and notices |
 | `dataload run` | Load now: a cycle starts at once; while a run still loads none starts and it says *skipped: run 20261103T150000Z-drishti-main still loading (12 min)* (runs never overlap). `--wait` waits for the cycle and prints each file's outcome, rows and rejects with their reasons: exit 0 all loaded, 2 loaded with rejected rows, 1 a file failed (`--wait-seconds`, default 3600) |
 | `dataload retry FILE` | a failed file and its `.ready` back into the inbox (an empty `.ready` when it had none); the next cycle, or `run`, loads it |
-| `dataload ready --file F \| --inbox NAME [--table T --lake L --date D --mode append\|replace --key K --hold] [--new-table --pack P --kind K] [--check] [--push] [--yes-replace]` | Uploads a file (or takes one in `inbox/`), prints its exact `.ready`; `--check` prints the checks, `--push` pushes it (a refusal stops it, exit 1). `--yes-replace` says yes to a replace of rows already in the table. The token comes from the environment. Same endpoints as Admin → Data loads → Upload ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md) section 3.5) |
+| `dataload ready --file F \| --inbox NAME [--table T --lake L --date D --mode append\|replace-date --key K --hold] [--new-table --pack P --kind K] [--check] [--push] [--yes-replace]` | Uploads a file (or takes one in `inbox/`), prints its exact `.ready`; `--check` prints the checks, `--push` pushes it (a refusal stops it, exit 1). `--yes-replace` says yes to a replace of rows already in the table. The token comes from the environment. Same endpoints as Admin → Data loads → Upload ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md) section 3.5) |
 | `dataload undo LOAD [--lake NAME] [--yes]` | removes one load's rows from the lake it went to, found in the ledger |
 
 ```bash
@@ -1619,7 +1619,7 @@ Exit codes: `0` done, `1` the server said no (a file that is not in `failed/`), 
 | `lake maintain` | keeps a lake small and fast, on a timer ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md)) |
 | `lake undo` | one load's rows removed by its load id ([DATA_LAKE_GUIDE.md section 5.5](DATA_LAKE_GUIDE.md#55-undo-a-load)) |
 | `lake delete` | whole business dates removed from one table, one commit, then the server told ([7.15](#715-lake-delete-whole-business-dates-out-of-a-table)) |
-| `lake memory` | the in-memory lake's stores, jobs and refills (`status`, `jobs`, `refill`; [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#13-the-in-memory-lake)) |
+| `lake memory` | the in-memory lake's stores, jobs and refills (`status`, `jobs`, `refill`; [the in-memory store](stores/memory.md)) |
 
 The commands above are built from these scripts in `tools/lake/`; a person runs a command, and the script is the file to read when one does not behave:
 
@@ -1852,7 +1852,7 @@ output says which ran and why.
 
 All of them write the same table and obey the same rules and guards (the business date of a file, replace and append, the future-date, zone and drop
 guards, one archive rule): they are written once, in Lake's [LOADER.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md) and [PYTHON.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/PYTHON.md). The Delta protocol itself
-is Lake's ([DATA_LAKE_GUIDE.md section 14](DATA_LAKE_GUIDE.md#14-delta-protocol-compliance)).
+is Lake's ([the Delta store](stores/delta.md#9-features-and-limits)).
 
 ### 7.7 Exit codes, the lock, the log and the summary
 
@@ -2026,6 +2026,11 @@ the snapshot it writes is real data from Yahoo Finance and Google News, for inte
 A nightly `lake build` from cron or a systemd timer, safe re-runs and what a scheduler does with each exit code are in
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md).
 
+`tools/lake/stack_parity.py` proves that the one source plugin gives the same data over both stores: the same demo load is built into
+Delta and into Iceberg (`lake demo --store all=iceberg`), a server is started over each, and every table and business date is compared by
+its row count and the SHA-256 of its sorted rows (with `--var`, a module's risk answer is compared bit for bit, and against the last release's with
+`--baseline`). Exit 0 means the checksums are equal; the first difference is printed and the run stops there.
+
 ### 7.11 lake publish: a built day into a Delta table in S3
 
 `lake build` writes tables on local disk or a network file system (EFS) only: its lock, its staging and Drishti's Java writer are
@@ -2070,7 +2075,7 @@ with the reason, what the simulator does not honour.
 
 ```bash
 # Java: the content store and the Iceberg table on S3Mock (and MinIO when it can run)
-./mvnw -q -pl :drishti-identity,plugins/drishti-plugin-iceberg -am test \
+./mvnw -q -pl :drishti-identity,plugins/drishti-plugin-lake -am test \
   -Dtest='S3ContentStoreTest,S3MockContentStoreTest,MinioContentStoreTest,NativeOnS3SimulatorTest' -Dsurefire.failIfNoSpecifiedTests=false
 # Python: moto (once, into the Python you test with: python3 -m pip install "moto[server]==5.2.3")
 python3 -m unittest -v tools/lake/test_s3_simulators.py
@@ -2194,7 +2199,7 @@ target:
   lake: s3://acme-lake/delta
   domain: market
   kind: ir-curve                          # the table s3://acme-lake/delta/market/ir-curve
-  mode: replace                           # the date replaced on a re-run (append is the default)
+  mode: replace-date                          # the date replaced on a re-run (append is the default)
   storage-options: {region: us-east-1}
   layout: {sort-by: [CURRENCY, id], file-size-mb: 256, shard-aligned: true}
 parallel: {writers: 16}
@@ -2276,8 +2281,8 @@ same); `.sh` and `.ps1` wrappers start them with the Python you run Drishti with
 
 | Script | Connector | `create` | `check` | `remove` |
 |---|---|---|---|---|
-| `deploy/aws/s3-tables/s3-tables.sh` (`.ps1`) | `iceberg` with `catalog: s3tables` ([ICEBERG_CONNECTOR.md section 20](../../plugins/drishti-plugin-iceberg/README.md#aws-s3-tables)) | the table bucket, a namespace, the policy `drishti-s3tables-<bucket>` | the resources, then one table read end to end through the Iceberg REST endpoint signed as Drishti signs it, its metadata, manifests and first data file | the namespace and the policy; tables with `--delete-tables`, the bucket with `--delete-bucket` |
-| `deploy/aws/delta-s3/delta-s3.sh` (`.ps1`) | `delta` with `root: s3://<bucket>/<prefix>` ([DELTA_CONNECTOR.md section 17](../../plugins/drishti-plugin-delta/README.md#delta-lake-on-aws-s3)) | a private, encrypted bucket, the prefix, the policy `drishti-delta-s3-<bucket>` | the resources, then one table read end to end: the log replayed from its last checkpoint, the first live file's footer and first row group | the policy; the prefix's objects with `--purge`, the bucket with `--delete-bucket` |
+| `deploy/aws/s3-tables/s3-tables.sh` (`.ps1`) | `iceberg` with `catalog: s3tables` ([ICEBERG_CONNECTOR.md section 20](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#aws-s3-tables)) | the table bucket, a namespace, the policy `drishti-s3tables-<bucket>` | the resources, then one table read end to end through the Iceberg REST endpoint signed as Drishti signs it, its metadata, manifests and first data file | the namespace and the policy; tables with `--delete-tables`, the bucket with `--delete-bucket` |
+| `deploy/aws/delta-s3/delta-s3.sh` (`.ps1`) | `delta` with `root: s3://<bucket>/<prefix>` ([DELTA_CONNECTOR.md section 17](../../plugins/drishti-plugin-lake/README.md#delta-lake-on-aws-s3)) | a private, encrypted bucket, the prefix, the policy `drishti-delta-s3-<bucket>` | the resources, then one table read end to end: the log replayed from its last checkpoint, the first live file's footer and first row group | the policy; the prefix's objects with `--purge`, the bucket with `--delete-bucket` |
 
 Each also has `policy` (the IAM document printed, no AWS call). Every command takes `--region` and `--profile` (else `AWS_REGION`
 and `AWS_PROFILE`), `--env FILE` and `--dry-run`; a removal needs `--yes`. Credentials come from the AWS default chain and are never
@@ -2394,6 +2399,22 @@ purge is safe at any time; it needs an administrator and is written to the audit
 ```bash
 python3 tools/drishti.py server caches purge macro-groupings
 python3 tools/drishti.py server caches purge <name> --date 2026-09-29 --cluster
+```
+
+### `hot`: the hot memory from a terminal
+
+`hot` is **Admin → Caches → Hot memory** over REST (`/api/v1/admin/hot`); it needs an administrator and every change is written to the
+audit log. `hot status` lists what is hot, one line per entry: module, target, business date, variant, tier (resident or mapped) and size,
+filtered by `--module`, `--target`, `--date` and `--variant`. `hot load --target T --date D` warms a date now (`--variant`, and
+`--tier resident|mapped` to choose the tier), or at the instant given by `--at` (ISO-8601, UTC). `hot pin --target T --date D` keeps a
+date resident and `hot unpin` releases the pin. `hot delete` removes entries and needs a filter or `--all`. `hot schedules` lists the
+scheduled loads and `hot health` prints the hot memory's health (the same as the Health page). `--json` prints the server's document.
+
+```bash
+python3 tools/drishti.py hot status --module <module> --date 2026-12-17
+python3 tools/drishti.py hot load --target <target> --date 2026-12-17 --tier resident
+python3 tools/drishti.py hot pin --target <target> --date 2026-12-17
+python3 tools/drishti.py hot delete --target <target> --date 2026-12-10
 ```
 
 ### `admin capacity`: Admin → Capacity from a terminal
@@ -2742,6 +2763,26 @@ python tools/drishti.py stop all
 python tools/drishti.py start cluster --cluster deploy/stack/stack.yaml drishti-b console
 ```
 
+### `hot`: the hot memory
+
+`drishti.py hot <command>` calls the node's hot-memory routes (`/api/v1/admin/hot`) as an administrator; each answer is the API's JSON, printed as it is, and every change is audited. What the tiers are, the
+settings and the Admin page are [OPERATIONS_GUIDE.md section 7.7](OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates). Server URL and token follow section 3.
+
+| Command | Does | Options |
+|---|---|---|
+| `hot status` | one row per entry (module, target, date, variant, state, tier, pinned, bytes, leases, readers, stamp) and each target's warm-up progress | `--module`, `--target`, `--date`, `--variant` |
+| `hot load` | warm a date now (joins a build in flight), or at an instant | `--target` and `--date` (required), `--variant`, `--tier mapped\|resident` (default `mapped`), `--at 2026-12-31T22:00:00Z` (a UTC instant: schedule it) |
+| `hot pin`, `hot unpin` | keep a date (every variant) in a tier, outside the roll and the clean-up; release it | `--target`, `--date` (required); `pin`: `--tier resident\|mapped` (default `resident`) |
+| `hot delete` | delete hot files only, never the lake; a file being read is marked and goes when its last reader leaves | at least one of `--module`, `--target`, `--date`, `--variant`, or `--all` (without one the command exits 2) |
+| `hot schedules`, `hot health` | the scheduled loads; UP, DEGRADED or DOWN with the reasons | |
+
+```
+python tools/drishti.py hot status --target var --date 2026-11-30
+python tools/drishti.py hot load --target var --date 2026-12-31 --tier resident --at 2026-12-31T22:00:00Z
+python tools/drishti.py hot pin --target var --date 2026-11-30
+python tools/drishti.py hot delete --date 2026-10-30
+```
+
 ## 9. `connector` and `net`
 
 ### `connector`: list, get, apply, delete, test, plugins, enable, disable, reset, history
@@ -2754,7 +2795,7 @@ connector does not work; **2** usage (no such file, unknown option). The server 
 
 | Command | Does | Options |
 |---|---|---|
-| `connector list` | every connector: where it is defined, plugin, kinds, state, which packs use it, problems | `--origin file\|pack\|application`, `--status running\|disabled\|failed\|idle\|not_loaded` |
+| `connector list` | every connector: where it is defined, plugin, kinds, state, which packs use it, problems | `--origin file\|pack\|application\|admin`, `--status running\|disabled\|failed\|idle\|not_loaded` |
 | `connector get NAME` | the effective settings (credentials masked), the file's path, kinds, state and **version** (the ETag) | `--yaml` prints only the file's text |
 | `connector apply FILE` | create or change a connector from a YAML file; the name is the file name without `.yaml` | `--name N` (override), `--if-match V` (the version you expect; default: read it now), `--test-first` (try the settings on the real source and apply only if they work), `--confirm` (go ahead although it switches off a connector packs use) |
 | `connector delete NAME` | switch the connector off and hide it (no file is removed: the answer names the file or pack that still defines it, for you to remove); a connector only an Admin edit defines is gone with it | `--if-match V`, `--confirm` |
@@ -3784,7 +3825,7 @@ The group modules live beside it and are not run on their own: `tools/authoring.
 `tools/ingest_jsonl.py` and `tools/ingest_watch.py` (`data ingest`), `tools/packbundle.py` (`pack bundle|verify|deploy|rollback`),
 `tools/serverpacks.py`, `tools/serverconnectors.py`, `tools/servernet.py` (`net`), `tools/hostaddr.py` (this machine's real address for Drishti*net members), `tools/matrix_oracles.py` (the three checks of the first-run tests: files written, output lines, no network), `drishti.py lake demo-all` (every demo lake start to finish: `lake demo` over all sixty days, then your own files one per date, `--dry-run` to look first), `tools/smoke.py`, `tools/doctor.py`, `tools/viewcmd.py`, `tools/completion.py`,
 `tools/approvalscli.py` (`approvals`), `tools/bilang.py`, `tools/bimodel.py`, `tools/biitem.py`, `tools/bistatement.py` (`bi statement preview|file`), `tools/historycmd.py` (`history`), `tools/datacli.py` (`data get`), and `tools/lake/cli.py` with `tools/lake/build.py`, `tools/lake/scan.py`,
-`tools/lake/jsonstream.py`, `tools/lake/stage.py`, `tools/lake/writers.py`, `tools/lake/icebergwrite.py` (`lake build --format iceberg`, section 7.5), `tools/lake/childload.py` (child kinds in `lake build`: each array the pack declares is built as a table of its own after its parent), `tools/test_child_parity.py` (child tables give the same rows in Delta, Iceberg and files), `tools/lake/demo.py` (`lake demo`), `tools/lake/undo.py` (`lake undo`), `tools/lake/delete.py` (`lake delete`), `tools/lake/feedroute.py` (a feed file paired with its `.ready` file and routed to a pack and kind), `tools/lake/feedfiles.py` (our own generators' dated feed files, by the load rules), `tools/lake/memory_cli.py` (`lake memory status|jobs|refill`), `tools/enginescli.py` (`server engines list|show|on|off|history`), `tools/dataloadcli.py` (`dataload status|run|retry`), `tools/lake/memory_caps.py` (the launchers' direct-memory limit from the stores' caps), `tools/lake/compare_lakes.py` (two Delta lakes compared table by table, partition by partition, by row counts from their logs: `compare_lakes.py LAKE_A LAKE_B [--out result.json]`, exit 1 on any difference), `tools/lake/stores.py` (a source system's trades copied into Iceberg, its connector file switched; `lake demo-all --store`) and `tools/lake/laketables.py` (the tables `lake status` lists). `tools/connector_upgrade_fixture.py` is not a `drishti.py` group: it writes connector files from templates, the fixture of the connector upgrade drill (`ConnectorUpgradeTest`, [DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) "Upgrades").
+`tools/lake/jsonstream.py`, `tools/lake/stage.py`, `tools/lake/writers.py`, `tools/lake/childload.py` (child kinds in `lake build`: each array the pack declares is built as a table of its own after its parent), `tools/test_child_parity.py` (child tables give the same rows in Delta, Iceberg and files), `tools/lake/demo.py` (`lake demo`), `tools/lake/undo.py` (`lake undo`), `tools/lake/delete.py` (`lake delete`), `tools/lake/feedroute.py` (a feed file paired with its `.ready` file and routed to a pack and kind), `tools/lake/feedfiles.py` (our own generators' dated feed files, by the load rules), `tools/lake/memory_cli.py` (`lake memory status|jobs|refill`), `tools/enginescli.py` (`server engines list|show|on|off|history`), `tools/dataloadcli.py` (`dataload status|run|retry`), `tools/lake/memory_caps.py` (the launchers' direct-memory limit from the stores' caps), `tools/lake/compare_lakes.py` (two Delta lakes compared table by table, partition by partition, by row counts from their logs: `compare_lakes.py LAKE_A LAKE_B [--out result.json]`, exit 1 on any difference), `tools/lake/stores.py` (a source system's trades copied into Iceberg, its connector file switched; `lake demo-all --store`) and `tools/lake/laketables.py` (the tables `lake status` lists). `tools/connector_upgrade_fixture.py` is not a `drishti.py` group: it writes connector files from templates, the fixture of the connector upgrade drill (`ConnectorUpgradeTest`, [DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) "Upgrades").
 
 ### Running the tools from PyCharm (and the Java `sutra` from IntelliJ)
 

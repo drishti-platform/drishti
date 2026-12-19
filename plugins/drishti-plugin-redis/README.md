@@ -213,7 +213,7 @@ varint (0 for null); `P` the count, then each value's length plus one as a varin
 ### Which fields are columns
 
 The pack declares the fields to promote on the connector that stores the kind, as for Delta Lake (how to choose them:
-[the delta connector](../drishti-plugin-delta/README.md)); a connector file flattens it to `layout.<kind>.columns`. A file replaces
+[the delta connector](../drishti-plugin-lake/README.md)); a connector file flattens it to `layout.<kind>.columns`. A file replaces
 the pack's template wholesale, so it repeats the promoted layout the pack declared. The loader takes the values from each line's
 `columns` object. The layout's `sort-by`, `file-rows` and `row-group-rows` concern files and do not apply to Redis.
 

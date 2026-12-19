@@ -4513,7 +4513,7 @@ The same tiers apply to pages that are not Sutra pages, set and capped by `ui.ph
 | Page | Phone default |
 |---|---|
 | Lens landings | the command line, the tiles and the first card must; other tables at a glance; charts, maps and quick links under *More* |
-| BI reports | the report's `layouts.phone`, and `phone: desk` on a visual |
+| BI reports | the report's `phone` layout (under `layouts`), and `phone: desk` on a visual |
 | Admin → Capacity | the four states and what breaks first must; the headroom bars at a glance; this server beside the plan and growth under *More*; editing the plan, the JVM arguments, the command line, the sliders and the download on the desktop |
 | Admin pages, designers, the Build workbench | desk, with a short *Open on desktop* page |
 

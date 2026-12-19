@@ -175,7 +175,7 @@ class ChildKinds(unittest.TestCase):
         an = PFJ.analyse(opts([self.src]), quiet)
         pack = pack_yaml(self.dir / "pack", an)
         root = self.dir / "files"
-        IJ.ingest(ingest_args(self.src, pack=pack, store="files", root=root, kind="deal", mode="replace"), quiet)
+        IJ.ingest(ingest_args(self.src, pack=pack, store="files", root=root, kind="deal", mode="overwrite-dates"), quiet)
         day = root / "deals" / "2026-11-03"
         legs = [json.loads(x) for x in (day / "deal-leg.jsonl").read_text().splitlines()]
         self.assertEqual(100, len(legs))
@@ -197,7 +197,7 @@ class ChildKinds(unittest.TestCase):
                                                                                 "layout": {k: {"columns": cols[k], "sort-by": "id"} for k in cols}}}
         pack = pack_yaml(self.dir / "pack", an, conn)
         lake = self.dir / "lake"
-        IJ.ingest(ingest_args(self.src, pack=pack, lake=lake, kind="deal", mode="replace"), quiet)
+        IJ.ingest(ingest_args(self.src, pack=pack, lake=lake, kind="deal", mode="overwrite-dates"), quiet)
         rows = deltalake.DeltaTable(str(lake / "deals" / "deal-leg")).to_pyarrow_table().to_pylist()
         self.assertEqual(100, len(rows))
         r = next(x for x in rows if x["id"] == "T001:3")

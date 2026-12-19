@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.genui;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import java.util.List;
 import java.util.function.Predicate;
 
 /**
@@ -49,6 +50,16 @@ public final class GenUiVisibility {
 
         /** The module that owns the pack (a manifest lists it), or null. */
         String moduleOfPack(String pack);
+
+        /** The modules whose manifest names the fragment library ({@code libraries:}), in the registry's order; none by default. */
+        default List<String> modulesOfLibrary(String library) {
+            return List.of();
+        }
+
+        /** True when the library is everyone's: a framework library, or a site folder's that no module names. True by default. */
+        default boolean libraryEveryones(String library) {
+            return true;
+        }
     }
 
     private final Access access;
@@ -59,12 +70,46 @@ public final class GenUiVisibility {
 
     /** The test of one caller for what is LISTED: entitled and active (activation only decides listings, i9f module model section 3.3). */
     public Predicate<GenUiCatalogue.Entry> of(Principal who) {
-        return e -> sees(who, e.pack(), e.module()) && listed(who, e.pack(), e.module());
+        return e -> sees(who, e.pack(), e.module()) && listed(who, e.pack(), e.module()) && (!isLibrary(e) || listsLibrary(who, e.library()));
     }
 
     /** The test of one caller for a CALL (fetching one fragment by name): entitled, active or not. */
     public Predicate<GenUiCatalogue.Entry> ofCall(Principal who) {
-        return e -> sees(who, e.pack(), e.module());
+        return e -> sees(who, e.pack(), e.module()) && (!isLibrary(e) || seesLibrary(who, e.library()));
+    }
+
+    /** A Rachana library's fragment (not the UI kit's or the site's own vocabulary, which are everyone's). */
+    private static boolean isLibrary(GenUiCatalogue.Entry e) {
+        return "library".equals(e.origin()) && !"kit".equals(e.library()) && !"site".equals(e.library());
+    }
+
+    /**
+     * Whether the caller may FETCH the fragments of a Rachana library: it is everyone's, or some module that names it is on here and the
+     * caller is entitled to it. Switches are read at every call; nothing per person is held.
+     */
+    public boolean seesLibrary(Principal who, String library) {
+        if (access.libraryEveryones(library)) {
+            return true;
+        }
+        for (String m : access.modulesOfLibrary(library)) {
+            if (access.moduleOn(m) && access.moduleAllowed(who, m)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the library's fragments are LISTED for the caller: {@link #seesLibrary}, and (when not everyone's) the module is also in the caller's Drishti (activation). */
+    public boolean listsLibrary(Principal who, String library) {
+        if (access.libraryEveryones(library)) {
+            return true;
+        }
+        for (String m : access.modulesOfLibrary(library)) {
+            if (access.moduleOn(m) && access.moduleAllowed(who, m) && access.moduleActive(who, m)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean listed(Principal who, String pack, String module) {

@@ -390,6 +390,10 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
             cmd += ["--token-file", str(a.token_file.expanduser().resolve())]
         if a.only:
             cmd += ["--only", a.only]
+        for v in stores.split_domains(a.store)[1].items():   # a domain's store (risk=iceberg), straight into it: no Delta copy
+            cmd += ["--store", f"{v[0]}={v[1]}"]
+        for s in sorted(plan.rebuilt):                   # each rebuilt system in the store it has now or was moved to
+            cmd += ["--store", f"{s}={plan.target[s]}"]
         if a.connectors_dir:
             cmd += ["--connectors-dir", str(a.connectors_dir.expanduser().resolve())]
         cmd += ["--names", str(a.names.expanduser().resolve())]
@@ -400,39 +404,29 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
         said = server_said(run(cmd, a.dry_run, "1/3 lake demo", lake, capture=bool(a.server)))
         if a.server:
             outcomes.append(outcome(said) or ("dry" if a.dry_run else ""))
-        for s in sorted(plan.rebuilt):
-            if plan.target[s] == "iceberg" and not (files and s == system and not a.keep_synthetic_endur):
-                plan.to_iceberg(s, lake / "trading" / f"trade_{s}", replace=True)
 
     if files:
         iceberg = plan.target[system] == "iceberg"
-        into = plan.stage if iceberg else lake                 # Iceberg: built as Delta in a staging folder, then copied
+        into = plan.ice if iceberg else lake                   # Iceberg: loaded straight into the Iceberg root by the one writer
         table = stores.table(plan.target[system], system, lake, plan.ice)
         print(f"2/3 your {system.upper()} files ({len(files)}: {files[0][0]} … {files[-1][0]}) into {table}" + (" (Iceberg)" if iceberg else ""))
         if not a.keep_synthetic_endur:
             print(f"  the synthetic {system.upper()} table is removed first: {table}")
             if not a.dry_run and table.exists():
                 shutil.rmtree(table)
-        if iceberg and not a.dry_run:
-            shutil.rmtree(into, ignore_errors=True)
         for day, path in files:                          # each file's dates from its name (a tar's from its folders): the load rules
             run([py, str(DRISHTI), "lake", "build", "--from", str(path),
                  "--pack", str(system_pack(system)), "--connector", f"trade-{system}", "--key", "TRADE_ID",
-                 "--mode", REPLACE, "--lake", "demo", "--lake-root", str(into)], a.dry_run,     # the layout: config/lakes/demo.yaml
+                 "--mode", REPLACE, "--lake", "demo", "--lake-root", str(into)] + (["--format", "iceberg"] if iceberg else []), a.dry_run,     # the layout: config/lakes/demo.yaml
                 f"2/3 {path.name} ({day})", into / "trading" / f"trade_{system}")
-        if iceberg:
-            plan.to_iceberg(system, into / "trading" / f"trade_{system}", replace=False)
-            if not a.dry_run:
-                shutil.rmtree(into, ignore_errors=True)
-                plan.tidy_stage()
     else:
         print("2/3 no --endur-dir or --source-dir: the synthetic trades stay")
     plan.finish()
     domain_lines = [move_domain(d, store, a, plan) for d, store in sorted(domains.items())]
 
     told = None
-    if a.server and (files or plan.copied):              # your files, or trades copied into Iceberg: one signal, the trades' newest date
-        told = tell(a.server, token, "trading", "trade", files[-1][0] if files else (plan.newest or as_of), a.dry_run)
+    if a.server and files:                               # your files: one signal, the trades' newest date (lake demo tells of its own tables)
+        told = tell(a.server, token, "trading", "trade", files[-1][0], a.dry_run)
         print(f"  the server: {told}")
         outcomes.append(outcome(told))
     print(f"3/3 done in {time.time() - t0:.0f} s{' (dry run: nothing changed)' if a.dry_run else ''}.")
@@ -471,11 +465,8 @@ class StorePlan:
         self.a, self.lake, self.dry = a, lake, a.dry_run
         self.data = demo.demo_data_dir(argparse.Namespace(data_dir=None), lake)
         self.ice = stores.iceberg_root(lake)
-        self.stage = self.data / "build" / "iceberg-stage"
         self.folder = stores.connectors_dir(a.connectors_dir)
         self.now = stores.current(self.folder)
-        self.copied: list[str] = []
-        self.newest: str | None = None
         self.notes: list[str] = []
         self.problem, self.added = "", []
         only = [x.strip() for x in (a.only or "").split(",") if x.strip()]
@@ -497,26 +488,6 @@ class StorePlan:
                 return
             self.added.append(f"trades/{s}")
             self.rebuilt.add(s)
-
-    def to_iceberg(self, s: str, delta_table: Path, replace: bool) -> None:
-        """Copies a system's Delta table into Iceberg (a heartbeat while it runs), then removes the Delta table."""
-        print(f"  {s.upper()} into Iceberg: {delta_table} → {stores.table('iceberg', s, self.lake, self.ice)}", flush=True)
-        cmd = [sys.executable, str(STORES_PY), "--from", str(delta_table), "--root", str(self.ice), "--table", f"trade_{s}",
-               "--data-dir", str(self.data)] + (["--replace"] if replace else [])
-        out = run(cmd, self.dry, f"{s.upper()} into Iceberg", None, capture=True)   # the loader says its own progress
-        m = re.search(r"newest business date (\d{4}-\d{2}-\d{2})", out)
-        if m and (self.newest is None or m.group(1) > self.newest):
-            self.newest = m.group(1)
-        self.copied.append(s)
-        if not self.dry and delta_table.is_relative_to(self.lake):
-            shutil.rmtree(delta_table, ignore_errors=True)        # one store per system: the Delta copy goes
-
-    def tidy_stage(self) -> None:
-        for p in (self.stage, self.stage.parent):
-            try:
-                p.rmdir()
-            except OSError:
-                pass
 
     def finish(self) -> None:
         """Each rebuilt system's table in the other store removed, and the connector files switched to the store each system uses."""

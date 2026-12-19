@@ -122,6 +122,18 @@ public class BiQueryConfiguration {
         return service;
     }
 
+    /** The freshness push of hot memory: each {@code hot.refreshed} event moves the standing queries that read the refreshed table's date (no hot memory, no listener). */
+    @Bean
+    public com.ash.drishtiplatform.framework.server.analytics.host.query.HotRefreshNotices hotRefreshNotices(QueryService queries, DatasetService datasets,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.hot.HotMemoryConfiguration.HotNode> hot) {
+        var notices = new com.ash.drishtiplatform.framework.server.analytics.host.query.HotRefreshNotices(queries.bus(), datasets::published, key -> queries.layers().generation(key));
+        com.ash.drishtiplatform.framework.server.hot.HotMemoryConfiguration.HotNode node = hot.getIfAvailable();
+        if (node != null) {
+            node.service().onRefreshed(notices::onRefreshed);
+        }
+        return notices;
+    }
+
     @Bean(destroyMethod = "close")
     public DatasetRefresher datasetRefresher(QueryService queries, DatasetService datasets, BiRefreshProperties props, BusinessDates dates, AuditLog audit,
             org.springframework.core.env.Environment env, QueryProperties queryProps) {

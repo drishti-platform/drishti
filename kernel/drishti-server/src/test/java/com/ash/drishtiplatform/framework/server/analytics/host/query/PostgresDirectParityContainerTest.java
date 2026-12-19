@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
-import com.ash.drishtiplatform.framework.plugin.delta.PostgresSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 import com.ash.drishtiplatform.framework.server.analytics.items.Tables;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
@@ -153,7 +153,7 @@ class PostgresDirectParityContainerTest {
         Map<String, String> env = Map.of("postgres.user", DbContainers.PG_USER, "postgres.password-env", "PD_PG_PASSWORD", "PD_PG_PASSWORD", DbContainers.PG_PASSWORD);
         DrishtiLake.use(DrishtiLake.build(env::get, env::keySet));
         TestLake gen = new TestLake(true);
-        PostgresSourcePlugin pg = new PostgresSourcePlugin();
+        LakeSourcePlugin pg = LakeSourcePlugin.of("postgres");
         QueryService service = null;
         try {
             for (LocalDate day : List.of(D1, D2)) {

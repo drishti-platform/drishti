@@ -77,3 +77,14 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_native_store_values_system_then_domain_then_all():
+    named = stores.parse_native(["all=iceberg", "endur=delta", "risk=delta"])
+    assert stores.native_format(named, "trading", "trade_endur") == "delta"
+    assert stores.native_format(named, "trading", "trade_calypso") == "iceberg"
+    assert stores.native_format(named, "risk", "var_vectors") == "delta"
+    assert stores.native_format(named, "core", "counterparty") == "iceberg"
+    assert stores.native_format({}, "core", "counterparty") == "delta"
+    with pytest.raises(ValueError, match="--store endur=parquet"):
+        stores.parse_native(["endur=parquet"])

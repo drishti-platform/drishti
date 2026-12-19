@@ -225,6 +225,23 @@ public final class DrishtiRachana {
     }
 
     /**
+     * The functions the platform and the started modules add to Sutra expressions ({@link #addFunctions}), by name, each with who provides it
+     * ({@code call}: "the function catalogue"). BI's own expression catalogue does not hold them.
+     */
+    public static Map<String, String> hostFunctions() {
+        Map<String, String> out = new java.util.TreeMap<>();
+        synchronized (LOCK) {
+            MODULES.values().forEach(d -> {
+                FunctionProvider p = d.peek();
+                if (p != null) {
+                    p.functions().forEach(f -> out.putIfAbsent(f.name(), p.source()));
+                }
+            });
+        }
+        return out;
+    }
+
+    /**
      * A started module's functions join Core's table; the returned action takes them out (a stop), and a Sutra that still calls one is told
      * the module is off ({@link #drs(com.ash.drishtiplatform.rachana.SutraProblem)}).
      */

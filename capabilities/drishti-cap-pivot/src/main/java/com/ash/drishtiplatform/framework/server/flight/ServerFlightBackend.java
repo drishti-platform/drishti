@@ -154,6 +154,25 @@ public final class ServerFlightBackend implements FlightBackend {
     // ------------------------------------------------------------------------------------------------------------ reads
 
     @Override
+    public FlightRequest resolve(Caller caller, FlightRequest request) {
+        if (!request.request().isObject() || !request.request().path("ticket").isTextual()) {
+            return request;
+        }
+        try {
+            String json = com.ash.drishtiplatform.api.HandoverTickets.shared().redeem(request.request().get("ticket").asText(), principal(caller).user());
+            com.fasterxml.jackson.databind.JsonNode q = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
+            if (!q.isObject() || !q.path("kind").isTextual() || q.get("kind").asText().startsWith("mapped:")) {
+                throw new FlightRefusal(ErrorCode.FLIGHT_TICKET_RELEASED, "this hand-over ticket is a mapped file, not a Flight ticket: its hold is released");
+            }
+            return new FlightRequest(q.has("lake") ? FlightRequest.Form.LAKE : FlightRequest.Form.KIND, q, request.part(), request.stream(), request.resume());
+        } catch (com.ash.drishtiplatform.api.HandoverTickets.Refused e) {
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, e.getMessage());
+        } catch (java.io.IOException e) {
+            throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, "this hand-over ticket cannot be read");
+        }
+    }
+
+    @Override
     public Plan plan(Caller caller, FlightRequest request) {
         Principal p = principal(caller);
         FlightForm f = form(request);
@@ -169,11 +188,54 @@ public final class ServerFlightBackend implements FlightBackend {
     public BatchSource open(Caller caller, FlightRequest request, int part) {
         Principal p = principal(caller);
         FlightForm f = form(request);
+        // the stream's hot reader scope (i12 H8-4): bound around the form's open and every next(), ended by close() (end, error, cancel)
+        com.ash.drishtiplatform.api.hot.HotScope hs = com.ash.drishtiplatform.api.hot.HotScope.open("flight " + request.form().name().toLowerCase(java.util.Locale.ROOT)
+                + " part " + part);
+        boolean handed = false;
         try {
             scope(caller, p, f, request);
-            return f.open(p, request, part, batchRows);
+            BatchSource src = f.open(p, request, part, batchRows);
+            com.ash.drishtiplatform.api.hot.HotScope stream = hs.detach();
+            handed = true;
+            return new ScopedSource(src, stream);
         } catch (DrishtiException e) {
             throw FlightBackends.refusal(e);
+        } finally {
+            if (!handed) {
+                hs.close();
+            }
+        }
+    }
+
+    /** A form's batches read inside the stream's reader scope; the scope ends when the stream is closed. */
+    static final class ScopedSource implements BatchSource {
+        private final BatchSource src;
+        private final com.ash.drishtiplatform.api.hot.HotScope scope;
+
+        ScopedSource(BatchSource src, com.ash.drishtiplatform.api.hot.HotScope scope) {
+            this.src = src;
+            this.scope = scope;
+        }
+
+        @Override
+        public org.apache.arrow.vector.types.pojo.Schema schema() {
+            return src.schema();
+        }
+
+        @Override
+        public boolean next(org.apache.arrow.vector.VectorSchemaRoot root) {
+            try (com.ash.drishtiplatform.api.hot.HotScope.Binding bound = scope.bind()) {
+                return src.next(root);
+            }
+        }
+
+        @Override
+        public void close() {
+            try {
+                src.close();
+            } finally {
+                scope.close();
+            }
         }
     }
 

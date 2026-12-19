@@ -57,6 +57,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -253,8 +254,30 @@ def _save_evidence(d: Path, state: dict) -> None:
                 shutil.copy2(f, out / f"{work.name}.{f.name}")   # per work folder: work-1's log never overwrites work-0's
 
 
+UNSCOPED_AT_STOP: list[str] = []   # "<server> <count>" of each server stopped with drishti.hot.unscoped-reads above 0 (i12 H8-4 drill check)
+_UNSCOPED = re.compile(r"^drishti_hot_unscoped_reads\S*\s+([0-9.eE+-]+)\s*$", re.MULTILINE)
+
+
+def unscoped_reads(state: dict) -> float | None:
+    """The server's ``drishti.hot.unscoped-reads`` (``/actuator/prometheus``), or None when it cannot be read (off, not answering, no such series)."""
+    url = state.get("url")
+    if not url:
+        return None
+    auth = state.get("authorization")
+    req = urllib.request.Request(url + "/actuator/prometheus", headers={"Authorization": auth} if auth else {})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            found = _UNSCOPED.findall(r.read().decode("utf-8", "replace"))
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+    return max((float(v) for v in found), default=None)
+
+
 def _stop_locked(d: Path, state: dict | None) -> None:
     if state:
+        n = unscoped_reads(state)
+        if n:   # a refused read inside a swallowed background catch leaves no other trace: the drill fails on it
+            UNSCOPED_AT_STOP.append(f"{d.name} {int(n)}")
         _kill([p for p in state.get("pids", []) if p])
         _save_evidence(d, state)
         wd = state.get("watchdog")
@@ -512,7 +535,7 @@ def start_from(spec: dict) -> Callable[[Path], dict]:
             _kill([p.pid])
             raise RuntimeError(f"the lane server's setup failed: {e}: {tail(log)}") from e
         wait(s.get("ready", []))
-        return {"pids": [p.pid], "url": url, "port": port, "log": str(log), "jar": _jar_of(argv)}
+        return {"pids": [p.pid], "url": url, "port": port, "log": str(log), "jar": _jar_of(argv), "authorization": s.get("authorization")}
     return start
 
 
@@ -545,6 +568,14 @@ def ensure(base: Path, key: str, pids: list[int], spec: dict) -> dict:
     return attach(base, key, start_from(spec), healthy, pids=pids)
 
 
+def _unscoped_verdict() -> int:
+    """1 (and says which servers) when a server stopped just now had read hot books with no reader scope; else 0."""
+    if UNSCOPED_AT_STOP:
+        print(f"lane servers: FAILED: drishti.hot.unscoped-reads above 0 at the end: {', '.join(UNSCOPED_AT_STOP)}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "ensure":
         import argparse
@@ -575,10 +606,10 @@ def main(argv: list[str]) -> int:
         return 0
     if len(argv) == 2 and argv[0] == "stop":
         print(f"lane servers: {stop_all(Path(argv[1]))} stopped under {argv[1]}")
-        return 0
+        return _unscoped_verdict()
     if len(argv) == 2 and argv[0] == "stop-one":
         print(f"lane servers: {'stopped' if stop_one(Path(argv[1])) else 'none running in'} {argv[1]}")
-        return 0
+        return _unscoped_verdict()
     if argv and argv[0] == "reap":
         bases = [Path(a) for a in argv[1:]] or [lane_dir(Path())] if (argv[1:] or os.environ.get(ENV_SERVERS) or os.environ.get(ENV_DIR)) else []
         print(f"lane servers: {sum(reap(b) for b in bases)} idle stopped under {', '.join(map(str, bases)) or '(no registry)'}")

@@ -53,7 +53,7 @@ def test_the_complete_example_has_every_key_and_parses():
     keys = _feedroute().READY_KEYS
     assert set(doc) == set(keys), f"the guide's example: missing {sorted(set(keys) - set(doc))}, unknown {sorted(set(doc) - set(keys))}"
     assert re.fullmatch(r"[a-z0-9][a-z0-9_-]*", doc["lake"])
-    assert str(doc["business-date"]) == "2026-11-06" and doc["mode"] in ("replace", "append")
+    assert str(doc["business-date"]) == "2026-11-06" and doc["mode"] in ("replace-date", "append")
     assert re.fullmatch(r"[0-9a-f]{64}", str(doc["sha256"])) and isinstance(doc["rows"], int)
     assert isinstance(doc["folders"], dict) and isinstance(doc["hold"], bool) and isinstance(doc["new-table"], bool)
 

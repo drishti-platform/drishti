@@ -838,6 +838,31 @@ def cmd_server_health(a, extra) -> int:
     return 0 if h.get("status") == "UP" else 1
 
 
+def cmd_hot(a, extra) -> int:
+    """hot status|load|pin|unpin|delete|schedules|health: the hot memory's admin routes (/api/v1/admin/hot, administrator, audited); the answer is
+    the API's JSON, printed as is (HM section 3)."""
+    api, root, act = Api.from_args(a), "/api/v1/admin/hot", a.hot_cmd
+    def qs(**kv) -> str:
+        return "&".join(f"{k}={q(str(v))}" for k, v in kv.items() if v not in (None, ""))
+    def path(tail: str, **kv) -> str:
+        return root + tail + (f"?{qs(**kv)}" if qs(**kv) else "")
+    if act == "status":
+        res = api.json("GET", path("", module=a.module, target=a.target, date=a.date, variant=a.variant))
+    elif act == "load":
+        res = api.json("POST", path("/load", target=a.target, date=a.date, variant=a.variant, tier=a.tier, at=a.at))
+    elif act in ("pin", "unpin"):
+        res = api.json("POST", path("/" + act, target=a.target, date=a.date, **({"tier": a.tier} if act == "pin" else {})))
+    elif act == "delete":
+        if not (a.date or a.module or a.target or a.variant or a.all):
+            print("hot delete: name what to delete (--date, --module, --target, --variant) or pass --all", file=sys.stderr)
+            return 2
+        res = api.json("DELETE", path("", date=a.date, module=a.module, target=a.target, variant=a.variant, all="true" if a.all else None))
+    else:
+        res = api.json("GET", path("/" + act))
+    say_json(res)
+    return 0
+
+
 def _mb(b) -> str:
     return "" if b is None else f"{b / 1048576:,.1f} MB"
 

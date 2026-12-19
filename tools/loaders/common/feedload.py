@@ -227,7 +227,7 @@ def via_inbox(files: list[dict], lake: str, feed: str, run_id: str, opts: dict, 
         shutil.copyfile(f["path"], part)
         part.replace(dest)
         _ready(dest.with_name(dest.name + ".ready"), {"lake": lake, "pack": f["pack"], "kind": f["kind"], "table": f["table"],
-                                                      "business-date": f["businessDate"], "mode": "replace",
+                                                      "business-date": f["businessDate"], "mode": "replace-date",
                                                       "sha256": f["sha256"], "rows": f["rows"]})
         out["loads"].append({"file": dest.name, "rows": f["rows"]})
         log(f"  dropped {dest.name} ({f['rows']} rows) into {inbox} for lake {lake}")
@@ -246,7 +246,7 @@ def via_inbox(files: list[dict], lake: str, feed: str, run_id: str, opts: dict, 
     folders = {}
     for f in files:
         folders[f["table"]] = f["pack"]
-    _ready(dest.with_name(dest.name + ".ready"), {"lake": lake, "folders": folders, "mode": "replace", "sha256": _sha(dest),
+    _ready(dest.with_name(dest.name + ".ready"), {"lake": lake, "folders": folders, "mode": "replace-date", "sha256": _sha(dest),
                                                   "rows": out["rows"]})
     out["loads"].append({"file": name, "rows": out["rows"], "tables": sorted(folders), "dates": days})
     log(f"  dropped {name} ({len(files)} files, {out['rows']} rows) into {inbox} for lake {lake}")

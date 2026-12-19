@@ -15,6 +15,6 @@ plugin: delta
 kinds:
   - trade
 settings:
-  root: "../../plugins/drishti-plugin-delta/src/test/resources/lake-layout"
+  root: "../../plugins/drishti-plugin-lake/src/test/resources/lake-layout"
   domain: "desk"
   layout.trade.columns: "mtm,book,nettingSet,counterparty.id"

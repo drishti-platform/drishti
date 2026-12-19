@@ -14,7 +14,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Proves that Drishti's own Iceberg engine works against the real AWS Glue Iceberg REST catalog (and, with --s3-tables, S3 Tables) in your
-# account: GlueLiveTest of plugins/drishti-plugin-iceberg creates a Glue database and a table of P&L vectors with Drishti's loader, reads
+# account: GlueLiveTest of plugins/drishti-plugin-lake creates a Glue database and a table of P&L vectors with Drishti's loader, reads
 # them back through the connector (documents and vectors(), bit for bit), then drops both. Nothing else in the account is touched. The
 # test is skipped everywhere else (it runs only with DRISHTI_GLUE_LIVE=1, which this script sets).
 USAGE="check-glue.sh [--s3-tables ARN] [--keep] [--dry-run] [--env FILE]
@@ -47,9 +47,9 @@ say "as ${who:-<the default chain>} in $AWS_REGION"
 envs=(DRISHTI_GLUE_LIVE=1 "DRISHTI_GLUE_REGION=$AWS_REGION" "DRISHTI_GLUE_CATALOG_ID=${GLUE_CATALOG_ID:-${AWS_ACCOUNT_ID:-}}"
       "DRISHTI_GLUE_WAREHOUSE=s3://$LAKE_BUCKET/$ICEBERG_PREFIX/_drishti-glue-check" "DRISHTI_GLUE_KEEP=$KEEP")
 [[ -n "$S3T" ]] && envs+=(DRISHTI_S3TABLES_LIVE=1 "DRISHTI_S3TABLES_ARN=$S3T")
-run env "${envs[@]}" "$REPO_DIR/mvnw" -q -f "$REPO_DIR/pom.xml" -pl plugins/drishti-plugin-iceberg -am test -Dtest=GlueLiveTest \
+run env "${envs[@]}" "$REPO_DIR/mvnw" -q -f "$REPO_DIR/pom.xml" -pl plugins/drishti-plugin-lake -am test -Dtest=GlueLiveTest \
   -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
-report="$REPO_DIR/plugins/drishti-plugin-iceberg/target/glue-live-report.txt"
+report="$REPO_DIR/plugins/drishti-plugin-lake/target/glue-live-report.txt"
 if [[ "$DRY_RUN" == 0 && -f "$report" ]]; then
   cat "$report"
 fi

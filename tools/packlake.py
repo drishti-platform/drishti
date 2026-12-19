@@ -90,7 +90,7 @@ def lake_form(manifest: dict, lake: str = DEMO_LAKE, partitions: dict[str, list[
         m["lake"] = {}
     tables = m["lake"].setdefault("tables", {})
     for name, c in (m.get(key) or {}).items():
-        if not isinstance(c, dict) or c.get("plugin") not in ("delta", "iceberg"):
+        if not isinstance(c, dict) or c.get("plugin") not in ("delta", "iceberg", "lake"):
             continue
         st = dict(c.get("settings") or {})
         if "lake" in st:

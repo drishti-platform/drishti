@@ -36,7 +36,7 @@ class SourceSystemReadyRuleTest {
     private static ReadyRule.Input input(String kind, String... systems) {
         ObjectMapper m = new ObjectMapper();
         List<JsonNode> rows = Arrays.stream(systems).map(s -> (JsonNode) m.valueToTree(Map.of("SOURCE_SYSTEM", s))).toList();
-        return new ReadyRule.Input(kind, LocalDate.of(2026, 11, 13), "replace", rows, k -> Map.of());
+        return new ReadyRule.Input(kind, LocalDate.of(2026, 11, 13), "replace-date", rows, k -> Map.of());
     }
 
     private static SourceSystems installed(boolean endurOn) {

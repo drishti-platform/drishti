@@ -142,6 +142,13 @@ public final class HomeFacts implements HomeTable {
     }
 
     private List<Map<String, Object>> compute(Principal person, List<FactService.PackFacts> mine, LocalDate day) {
+        // i12 H8-4: the cached future outlives the request that started it, so it is its own unit of work (no person in the name)
+        try (com.ash.drishtiplatform.api.hot.HotScope scope = com.ash.drishtiplatform.api.hot.HotScope.open("home-facts " + day)) {
+            return computeScoped(person, mine, day);
+        }
+    }
+
+    private List<Map<String, Object>> computeScoped(Principal person, List<FactService.PackFacts> mine, LocalDate day) {
         List<Map<String, Object>> rows = List.of();
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             HomeFactFetcher f = new HomeFactFetcher(person, day, HomeFacts::source, searches, reads, json);

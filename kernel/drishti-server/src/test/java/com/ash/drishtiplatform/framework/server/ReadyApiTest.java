@@ -166,9 +166,9 @@ class ReadyApiTest {
         mvc.perform(post("/api/v1/admin/dataload/ready/read").header("Authorization", as("someone", "viewer")).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"text\":\"table: thing\"}")).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/admin/dataload/ready/read").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"text\":\"table: thing\\nbusiness-date: 2026-11-02\\nmode: replace\\nkey: THING_ID\\nnew-table: true\"}"))
+                .content("{\"text\":\"table: thing\\nbusiness-date: 2026-11-02\\nmode: replace-date\\nkey: THING_ID\\nnew-table: true\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.table").value("thing")).andExpect(jsonPath("$.businessDate").value("2026-11-02"))
-                .andExpect(jsonPath("$.mode").value("replace")).andExpect(jsonPath("$.key").value("THING_ID")).andExpect(jsonPath("$.newTable").value(true));
+                .andExpect(jsonPath("$.mode").value("replace-date")).andExpect(jsonPath("$.key").value("THING_ID")).andExpect(jsonPath("$.newTable").value(true));
         mvc.perform(post("/api/v1/admin/dataload/ready/read").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"colour: red\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.refused").value(org.hamcrest.Matchers.containsString("colour")));
         mvc.perform(post("/api/v1/admin/dataload/ready/read").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"mode: sideways\"}"))

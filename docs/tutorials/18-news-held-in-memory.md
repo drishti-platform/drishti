@@ -39,7 +39,7 @@ About 20 minutes.
 - how the store's cap, eviction and compaction show on Admin → Lakes and Health;
 - how to go back to the disk lake.
 
-The reference is the [in-memory lake guide](../guides/DATA_LAKE_GUIDE.md#13-the-in-memory-lake); the design is [IN_MEMORY_LAKE.md](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
+The reference is the [in-memory lake guide](../guides/stores/memory.md); the design is [IN_MEMORY_LAKE.md](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
 
 ## Step 1 · Point the news connector at memory
 
@@ -247,11 +247,11 @@ Restart. `NEWS Apple` reads the disk lake; Admin → Lakes does not show *Held i
 
 You held a whole pack in memory only, filled by server jobs from its feed, read through the same connector, guarded at every place
 Drishti writes, measured and compacted by itself, and went back. The reference is the
-[in-memory lake guide](../guides/DATA_LAKE_GUIDE.md#13-the-in-memory-lake); the design is [IN_MEMORY_LAKE.md](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
+[in-memory lake guide](../guides/stores/memory.md); the design is [IN_MEMORY_LAKE.md](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
 
 ## Next steps
 
-- The [in-memory lake guide](../guides/DATA_LAKE_GUIDE.md#13-the-in-memory-lake): every setting, the replenish sources and the guard.
+- The [in-memory lake guide](../guides/stores/memory.md): every setting, the replenish sources and the guard.
 - The design: [IN_MEMORY_LAKE.md](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
 
 ## If something goes wrong

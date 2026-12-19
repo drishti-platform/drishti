@@ -213,7 +213,7 @@ public final class ProductionProfile {
     }
 
     /** The retired environment names of the server's address (rule R2) and their replacement: a server and a console share one settings file and one environment. */
-    static final Map<String, String> RETIRED_NAMES = Map.of("DRISHTI_BACKEND_URL", "DRISHTI_SERVER", "DRISHTI_BACKEND_URLS", "DRISHTI_SERVERS",
+    public static final Map<String, String> RETIRED_NAMES = Map.of("DRISHTI_BACKEND_URL", "DRISHTI_SERVER", "DRISHTI_BACKEND_URLS", "DRISHTI_SERVERS",
             "DRISHTI_SERVER_URL", "DRISHTI_SERVER", "DRISHTI_NODE_URL", "DRISHTI_SERVER", "DRISHTI_SIGNAL_URL", "DRISHTI_SERVER");
 
     /** One line for each retired name that is set (the same list as {@code drishti-console/core/settings_ini.py}), naming its replacement. */

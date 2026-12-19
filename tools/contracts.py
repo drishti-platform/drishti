@@ -597,7 +597,7 @@ class Draft:
         out = {}
         if self.conn.get("plugin") in COMPUTED_PLUGINS:
             out["computed"] = True
-        if self.conn.get("plugin") == "delta":
+        if self.conn.get("plugin") in ("delta", "lake"):
             table = (s.get("table") or {}).get(self.kind) if isinstance(s.get("table"), dict) else s.get(f"table.{self.kind}")
             out["lake-table"] = f"{s.get('domain', '')}.{table or self.kind}"
             layout = (s.get("layout") or {}).get(self.kind) or {}

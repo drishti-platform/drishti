@@ -265,7 +265,7 @@ def test_inbox_one_file_gets_its_ready_file(spec, data, tmp_path):
     data_file = inbox / "lei-mapping.2026-11-07.jsonl.gz"
     ready = yaml.safe_load((inbox / "lei-mapping.2026-11-07.jsonl.gz.ready").read_text())
     assert ready == {"lake": "feedtestlake", "pack": "gleif", "kind": "lei-mapping", "table": "lei-mapping", "business-date": "2026-11-07",
-                     "mode": "replace", "sha256": hashlib.sha256(data_file.read_bytes()).hexdigest(), "rows": 3}
+                     "mode": "replace-date", "sha256": hashlib.sha256(data_file.read_bytes()).hexdigest(), "rows": 3}
     sys.path.insert(0, str(ROOT / "tools" / "lake"))
     import feedroute
     assert set(ready) <= set(feedroute.READY_KEYS)

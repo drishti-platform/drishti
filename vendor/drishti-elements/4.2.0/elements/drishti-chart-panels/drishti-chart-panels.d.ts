@@ -19,6 +19,7 @@ export interface PanelChartsOptions {
   gl?: (() => Promise<void>);
   geo?: (() => Promise<Record<string, any>>);
   graph?: (() => Promise<Record<string, any>>);
+  report?: (() => Promise<Record<string, any>>);
   onLink?: ((a0: Record<string, any>, a1: HTMLElement) => void);
   onPoint?: ((a0: Record<string, any>, a1: HTMLElement) => void);
   interactOf?: ((a0: HTMLElement) => Record<string, any> | null);
@@ -41,8 +42,6 @@ export declare function panelCompact(v: number): string;
 export declare function panelLineCompact(v: number): string;
 /** The theme's colours as the console names them (--d-ink, --d-link, ...) and its mono font, read from an element of the view. */
 export declare function panelTokens(el: Element): Record<string, string>;
-/** Where a waterfall's step labels go: flat above the bars, turned up, or none, from the step count and the chart's size. */
-export declare function labelFit(steps: { text: string }[], size?: { width: number; height: number }): { mode: ('flat' | 'up' | 'none'); top: number };
 /** A panel's chart option: the console's, from the panel's data and the theme's tokens (panelTokens). */
 export declare function panelOption(kind: string, data: Record<string, any>, tokens: Record<string, string>, size?: { width: number; height: number }, view?: ('heatmap' | '3d')): Record<string, any>;
 /** The panel charts of one rendered view (a shadow root or an element): draw, redraw after a theme change, dispose. */
@@ -62,5 +61,13 @@ export declare class PanelCharts {
   dispose(): void;
   [member: string]: any;
 }
-/** The mark a click on a panel chart chose, when it carries its row (contract 1.2 ev): a line's or an area's point (the series' ev beside x, else the chart's), a surface's cell (its ev), else the record the option item holds (a point, a step, a candle, an event). */
+/** The mark a click on a panel chart chose, when it carries its row (contract 1.2 ev): a surface's cell (its ev), else the record the option item holds (a point, a step, a candle, an event). */
 export declare function pointOf(kind: string, d: Record<string, any>, p: Record<string, any>): { ev: string; series: (string | undefined); set: (Record<string, any> | undefined) } | null;
+/** The panel kinds drawn by the report part (the others are PanelCharts' own: candlestick, graph, surface). */
+export declare const VIA_REPORT: any;
+/** Where a waterfall's step labels go: flat above the bars, turned up, or none, from the step count and the chart's size. */
+export declare function labelFit(steps: { text: string }[], size?: { width: number; height: number }): { mode: ('flat' | 'up' | 'none'); top: number };
+/** The visual and the answer of a console panel kind, for the report part's reportOption. */
+export declare function panelVisualOf(kind: string, data: Record<string, any>, env?: Record<string, any>): { spec: Record<string, any>; res: Record<string, any>; evs: Record<string, any>[] };
+/** The report part's adapter for a console panel: the view's colour tokens, palette and number words (the panel's figures are the server's text or the compact tick). */
+export declare function panelReportEnv(t: Record<string, string>, size?: { width: number; height: number }, kind?: string): Record<string, any>;

@@ -24,8 +24,19 @@ import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
 
 /** The engine's implementation of {@link SourceContext}, one per plugin. */
-record EngineSourceContext(Map<String, String> settings, JsonCodec codec, ScheduledExecutorService scheduler, com.ash.drishtiplatform.api.EntityReader reader)
-        implements SourceContext {
+record EngineSourceContext(Map<String, String> settings, JsonCodec codec, ScheduledExecutorService scheduler, com.ash.drishtiplatform.api.EntityReader reader,
+        java.util.function.Supplier<com.ash.drishtiplatform.api.hot.HotAccess> hotSource) implements SourceContext {
+
+    EngineSourceContext(Map<String, String> settings, JsonCodec codec, ScheduledExecutorService scheduler, com.ash.drishtiplatform.api.EntityReader reader) {
+        this(settings, codec, scheduler, reader, null);
+    }
+
+    /** The node's hot memory, once it is up (it may start after the plugin); empty before, and on a host without one. */
+    @Override
+    public java.util.Optional<com.ash.drishtiplatform.api.hot.HotAccess> hot() {
+        return hotSource == null ? java.util.Optional.empty() : java.util.Optional.ofNullable(hotSource.get());
+    }
+
 
     /** A connector with no settings gets an empty map, not null (the Delta start's NullPointerException, retried until it was lucky). */
     EngineSourceContext {

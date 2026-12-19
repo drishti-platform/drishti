@@ -15,7 +15,7 @@
 # <domain>/<table>) instead of the local lake. It replaces the pack's connector of the same name (settings are not merged). Set
 # DRISHTI_DELTA_S3_BUCKET and DRISHTI_DELTA_S3_PREFIX (deploy/aws/delta-s3/delta-s3.sh create makes them) and AWS_REGION. No key is
 # written here: credentials come from the AWS default chain (the ECS task role, a profile, AWS_ACCESS_KEY_ID); an S3-compatible
-# store adds s3.endpoint and keys as ${ENV} references (other/customer-lake.yaml). Guide: plugins/drishti-plugin-delta/README.md section 17.
+# store adds s3.endpoint and keys as ${ENV} references (other/customer-lake.yaml). Guide: plugins/drishti-plugin-lake/README.md section 17.
 # The lake (delta, its root or catalog, storage and tables) is config/lakes.examples/delta-s3/s3.yaml: copy it to
 # config/lakes/s3.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md). This file keeps only what the connector reads.
 plugin: delta

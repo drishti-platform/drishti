@@ -313,7 +313,7 @@ The connector does not declare `pushes(ref)`: it ticks only entities it holds it
 - **Start time** grows with the number of entities (the store is iterated once).
 - **Throughput:** one consumer thread per connector, no batching, no parallelism across its queues; split a heavy feed over several
   connectors by kind or queue.
-- **Millions of entities a day** belong in a dated store ([delta](../drishti-plugin-delta/README.md),
+- **Millions of entities a day** belong in a dated store ([delta](../drishti-plugin-lake/README.md),
   [jdbc](../drishti-plugin-jdbc/README.md), [aerospike](../../docs/guides/DATA_LAKE_GUIDE.md)); a queue is a fine carrier for many
   *changes* a day of a few thousand entities.
 

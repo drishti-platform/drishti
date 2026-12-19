@@ -156,6 +156,14 @@ def backend_preview(yaml_text: str, document: dict, kind: str = "trade") -> dict
     return json.load(urllib.request.urlopen(req, timeout=60))
 
 
+def elements_url() -> str:
+    """Where the console serves the pinned Drishti Elements tree (``ELEMENTS_DIR``: /static/vendor/drishti-elements/<version>): the design tokens
+    live there, not under /static/css, so a page assembled by hand (the panel guides' cards) names the sheet from here."""
+    folders = sorted(p.name for p in (ROOT / "vendor" / "drishti-elements").iterdir() if p.is_dir())
+    assert len(folders) == 1, f"exactly one Drishti Elements folder is expected, found {folders}"
+    return f"/static/vendor/drishti-elements/{folders[0]}"
+
+
 def render_panel(panel: dict) -> str:
     """One panel view rendered by the console's own Jinja macro (_macros/panels.html), as the view page does on first paint."""
     import jinja2

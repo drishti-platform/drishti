@@ -28,7 +28,7 @@ from __future__ import annotations
 import copy
 import json
 
-from shotlib import EXAMPLES, ROOT, Ctx, backend_preview, register, render_panel, showcase  # noqa: F401
+from shotlib import EXAMPLES, ROOT, Ctx, elements_url, backend_preview, register, render_panel, showcase  # noqa: F401
 
 shot = register("panels")
 MASK = "•••"
@@ -86,7 +86,7 @@ def card(c: Ctx, name: str, panel: dict, theme: str = "light", width: int = 620,
     html = f"""<!doctype html><html lang="en" data-theme="{theme}"><head><meta charset="utf-8"><base href="{c.base}/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css"><link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
-<link rel="stylesheet" href="/static/css/drishti_tokens.css"><link rel="stylesheet" href="/static/css/drishti_theme.css"><link rel="stylesheet" href="/static/css/drishti_terminal.css">
+<link rel="stylesheet" href="{elements_url()}/css/drishti_tokens.css"><link rel="stylesheet" href="/static/css/drishti_theme.css"><link rel="stylesheet" href="/static/css/drishti_terminal.css">
 <link rel="stylesheet" href="/static/css/drishti_layout.css"></head>
 <body class="terminal" style="padding:16px"><main class="view-main">{render_panel(panel)}</main></body></html>"""
     c.page.set_viewport_size({"width": width, "height": height})

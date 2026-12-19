@@ -178,4 +178,132 @@ class FlightServerTest {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/admin/data-out/streams/no-such-read/stop")
                 .header("Authorization", admin)).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
     }
+
+    // ---- i12 P1: the source contract's request fields (on, columns, ids, vectors, known_at) and hand-over tickets ----------------------
+
+    static byte[] request(com.fasterxml.jackson.databind.node.ObjectNode o) {
+        return new FlightRequest(FlightRequest.Form.KIND, o, -1, false, -1).toBytes();
+    }
+
+    /** The rows of a request as {@code column -> values}, read as the token's person. */
+    java.util.Map<String, List<String>> read(FlightClient c, CallOption auth, byte[] command) throws Exception {
+        FlightInfo info = c.getInfo(FlightDescriptor.command(command), auth);
+        java.util.Map<String, List<String>> out = new java.util.LinkedHashMap<>();
+        try (FlightStream s = c.getStream(info.getEndpoints().get(0).getTicket(), auth)) {
+            s.getSchema().getFields().forEach(f -> out.put(f.getName(), new java.util.ArrayList<>()));
+            while (s.next()) {
+                var root = s.getRoot();
+                for (int i = 0; i < root.getRowCount(); i++) {
+                    for (var f : root.getSchema().getFields()) {
+                        out.get(f.getName()).add(String.valueOf(root.getVector(f.getName()).getObject(i)));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    @Test
+    void kindFormProjectsColumnsAndTheOldRequestShapeIsUnchanged() throws Exception {
+        String t = token("ivan", Set.of("trades-only"), List.of("data:read"));
+        try (BufferAllocator a = ArrowMemory.child("flight-server-test", 0); FlightClient c = connect(a)) {
+            CallOption auth = c.authenticateBasicToken("ivan", t).orElseThrow();
+            var viaPaths = read(c, auth, kind("trade", List.of("tradeId", "productType")));
+            var o = JsonNodeFactory.instance.objectNode().put("kind", "trade");
+            o.putArray("columns").add("tradeId").add("productType");
+            assertThat(read(c, auth, request(o))).isEqualTo(viaPaths);
+            assertThat(viaPaths.keySet()).containsExactly("tradeId", "productType");
+        }
+    }
+
+    @Test
+    void kindFormRefusesIdsWithoutAKeyAndAnOnDateIsReadLikeADate() throws Exception {
+        String t = token("jade", Set.of("trades-only"), List.of("data:read"));
+        try (BufferAllocator a = ArrowMemory.child("flight-server-test", 0); FlightClient c = connect(a)) {
+            CallOption auth = c.authenticateBasicToken("jade", t).orElseThrow();
+            // trade has a composite key: ids are refused in words, never silently ignored
+            var o = JsonNodeFactory.instance.objectNode().put("kind", "trade");
+            o.putArray("columns").add("productType");
+            o.putArray("ids").add("T1");
+            assertThat(refusal(c, auth, request(o))).contains("no single key column");
+            // the same words for a date that is no date, whether it comes as date or as on
+            var viaOn = JsonNodeFactory.instance.objectNode().put("kind", "trade").put("on", "no-such-day");
+            var viaDate = JsonNodeFactory.instance.objectNode().put("kind", "trade").put("date", "no-such-day");
+            String on = refusal(c, auth, request(viaOn));
+            assertThat(on).isEqualTo(refusal(c, auth, request(viaDate)));
+        }
+    }
+
+    String refusal(FlightClient c, CallOption auth, byte[] command) {
+        try {
+            c.getInfo(FlightDescriptor.command(command), auth);
+        } catch (FlightRuntimeException e) {
+            return e.getMessage();
+        }
+        throw new AssertionError("the request was not refused");
+    }
+
+    @Test
+    void kindFormMaskedColumnIsMaskedAndAMaskedVectorIsRefusedByName() throws Exception {
+        String t = token("kara", Set.of("trades-only"), List.of("data:read"));
+        try (BufferAllocator a = ArrowMemory.child("flight-server-test", 0); FlightClient c = connect(a)) {
+            CallOption auth = c.authenticateBasicToken("kara", t).orElseThrow();
+            var named = JsonNodeFactory.instance.objectNode().put("kind", "trade");
+            named.putArray("columns").add("tradeId").add("dv01");
+            assertThat(read(c, auth, request(named)).keySet()).doesNotContain("dv01");
+            var vec = JsonNodeFactory.instance.objectNode().put("kind", "trade").put("vectors", "dv01");
+            assertThat(refusal(c, auth, request(vec))).contains("dv01").contains("masked");
+            var late = JsonNodeFactory.instance.objectNode().put("kind", "trade").put("known_at", "2026-01-01T00:00:00Z");
+            // the test store is not dated: it holds only current rows, so a read as known at an instant gives them (the source contract);
+            // a dated store without time travel is refused in words (SourceRouterHistoryTest), one with it answers as of the instant
+            assertThat(read(c, auth, request(late))).isEqualTo(read(c, auth, request(JsonNodeFactory.instance.objectNode().put("kind", "trade"))));
+            var bad = JsonNodeFactory.instance.objectNode().put("kind", "trade").put("known_at", "yesterday");
+            assertThat(refusal(c, auth, request(bad))).contains("known_at").contains("not an instant");
+        }
+    }
+
+    @Test
+    void aHandoverTicketIsServedAsItsCallerOnceOnly() throws Exception {
+        String mine = token("lena", Set.of("trades-only"), List.of("data:read"));
+        String other = token("milo", Set.of("trades-only"), List.of("data:read"));
+        var q = JsonNodeFactory.instance.objectNode().put("kind", "trade");
+        q.putArray("columns").add("tradeId");
+        var book = com.ash.drishtiplatform.api.HandoverTickets.shared();
+        try (BufferAllocator a = ArrowMemory.child("flight-server-test", 0); FlightClient c = connect(a)) {
+            CallOption lena = c.authenticateBasicToken("lena", mine).orElseThrow();
+            CallOption milo = c.authenticateBasicToken("milo", other).orElseThrow();
+            String ticket = book.issue("lena", q.toString(), null);
+            var byTicket = JsonNodeFactory.instance.objectNode().put("ticket", ticket);
+            assertThat(refusal(c, milo, request(byTicket))).contains("someone else");
+            assertThat(read(c, lena, request(byTicket)).keySet()).containsExactly("tradeId");
+            assertThat(refusal(c, lena, request(byTicket))).contains("already used");
+        }
+    }
+
+    @Test
+    void redeemingAMappedTicketThroughFlightEndsWithItsOwnCodeAndReleasesTheHold() throws Exception {
+        String mine = token("lena", Set.of("trades-only"), List.of("data:read"));
+        var q = JsonNodeFactory.instance.objectNode().put("kind", "mapped:trade");
+        var book = com.ash.drishtiplatform.api.HandoverTickets.shared();
+        try (BufferAllocator a = ArrowMemory.child("flight-server-test", 0); FlightClient c = connect(a)) {
+            CallOption lena = c.authenticateBasicToken("lena", mine).orElseThrow();
+            java.util.concurrent.atomic.AtomicInteger released = new java.util.concurrent.atomic.AtomicInteger();
+            String ticket = book.issue("lena", q.toString(), released::incrementAndGet);
+            var byTicket = JsonNodeFactory.instance.objectNode().put("ticket", ticket);
+            String words = refusal(c, lena, request(byTicket));
+            assertThat(words).contains("DRS-5611").doesNotContain("DRS-5603");
+            assertThat(released.get()).as("the host's hold was released").isEqualTo(1);
+        }
+    }
+
+    @Test
+    void kindFormSendsVectorsAsFixedSizeList() {
+        var rows = List.<java.util.Map<String, Object>>of(java.util.Map.of("id", "a", "pnl", List.of(1.0, 2.0, 3.0)),
+                java.util.Map.of("id", "b", "pnl", new double[] {4.0, 5.0, 6.0}), java.util.Map.of("id", "c", "pnl", List.of(1.0)));
+        var table = PushedBatches.table(List.of("id", "pnl"), List.of(com.ash.drishtiplatform.framework.compute.arrow.ArrowTable.Type.UTF8,
+                com.ash.drishtiplatform.framework.compute.arrow.ArrowTable.Type.FLOAT64_VECTOR), java.util.Map.of("pnl", 3), rows);
+        var schema = com.ash.drishtiplatform.framework.compute.arrow.ArrowIpc.schema(table);
+        assertThat(schema.findField("pnl").getType()).isEqualTo(new org.apache.arrow.vector.types.pojo.ArrowType.FixedSizeList(3));
+        assertThat(table.rows()).isEqualTo(3);
+    }
 }

@@ -34,7 +34,8 @@ ROOT = Path(__file__).resolve().parents[1]
 _SPEC = importlib.util.spec_from_file_location("drishti_memory_caps", ROOT / "tools" / "lake" / "memory_caps.py")
 CAPS = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(CAPS)
-FLAGS = (f"-XX:MaxDirectMemorySize={CAPS.BASE_MB}m", "-XX:TrimNativeHeapInterval=60000", "-Djdk.nio.maxCachedBufferSize=262144", "-XX:NativeMemoryTracking=summary")
+FLAGS = (f"-XX:MaxDirectMemorySize={CAPS.BASE_MB}m", "-XX:TrimNativeHeapInterval=60000", "-Djdk.nio.maxCachedBufferSize=262144", "-XX:NativeMemoryTracking=summary",
+         "--add-opens=java.base/java.nio=ALL-UNNAMED")   # the hot memory's zero-copy reads (H12 health is DEGRADED without it)
 DIAGNOSTICS = ("HeapDumpOnOutOfMemoryError", "HeapDumpPath=", "-Xlog:gc*:file=", "filecount=5,filesize=20m")
 PRODUCTION = ("tools/launch/serverstart.py", "deploy/jvm/server-service.args", "deploy/jvm/server-container.args")   # the images and the unit run java @server.args
 LAUNCHERS = {  # file: whether it sets MALLOC_ARENA_MAX too (drishti.py start server sets it everywhere: Windows ignores it)

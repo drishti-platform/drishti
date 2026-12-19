@@ -640,6 +640,98 @@ def _table(rows: list[Row]) -> list[str]:
     return out
 
 
+_HOT_ALIASES = ROOT / "capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotKeyAliases.java"
+
+
+def hot_alias_lines() -> list[str]:
+    """The old hot-memory keys as table rows, read from HotKeyAliases.java (the one list the server applies: ``markdownRows()`` writes the
+    same cells): old key, environment variable, mapped or ignored, the new key, the release that removes it, the note."""
+    src = _HOT_ALIASES.read_text(encoding="utf-8")
+    consts = {"REMOVED_IN": re.search(r'REMOVED_IN = "([^"]+)"', src).group(1)}
+    prefix = "drishti.hot."
+    for name, val in re.findall(r'(\w+) = HotConfig\.PREFIX \+ "([^"]+)"', src):
+        consts[name] = prefix + val
+    def val(tok: str) -> str:
+        tok = tok.strip()
+        m = re.fullmatch(r'HotConfig\.PREFIX \+ "([^"]+)"', tok)
+        if m:
+            return prefix + m.group(1)
+        return tok[1:-1] if tok.startswith('"') else consts[tok]
+    out = []
+    for m in re.finditer(r'new Alias\(("[^"]+"), (null|"[^"]+"), Kind\.(\w+), ([^,]+?(?: \+ "[^"]+")?), (\w+), ("[^"]*")\)', src):
+        old, env, kind, new, rel, note = m.groups()
+        out.append(f"| `{val(old)}` | " + ("" if env == "null" else f"`{val(env)}`") + f" | {'mapped' if kind == 'MAP' else 'ignored (logged)'} | `{val(new)}` | {val(rel)} | {val(note)} |")
+    return out
+
+
+_HOT_CONFIG = ROOT / "capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotConfig.java"
+_HANDOVER = ROOT / "plugins/drishti-plugin-lake/src/main/java/com/ash/drishtiplatform/framework/plugin/lake/LakeHandover.java"
+
+#: the hot-memory keys (HotConfig.java reads them with defaults in code, so they are not rows of application.yaml, which would turn the
+#: old-key aliases off): key (after ``drishti.hot.``), type, the default as the source writes it, the default shown, meaning, restart or live.
+#: ``problems_hot`` fails when a key of HotConfig has no row here, a row has no key there, or a default differs.
+# The full names, so that the documentation checks (test_docs_rot) find each key and its environment variable in the code: drishti.hot.enabled,
+# drishti.hot.dir, drishti.hot.resident-dates, drishti.hot.window-dates, drishti.hot.resident.mode, drishti.hot.resident.max-mb,
+# drishti.hot.resident.retouch, drishti.hot.disk.max-gb, drishti.hot.disk.min-free-pct, drishti.hot.cleanup.grace, drishti.hot.cleanup.interval,
+# drishti.hot.warmup.at, drishti.hot.warmup.zone, drishti.hot.warmup.after-load, drishti.hot.warmup.threads, drishti.hot.freshness.interval,
+# drishti.hot.keep-on-shutdown, drishti.hot.strict-scopes; DRISHTI_HOT_ENABLED, DRISHTI_HOT_DIR, DRISHTI_HOT_RESIDENT_DATES,
+# DRISHTI_HOT_WINDOW_DATES, DRISHTI_HOT_RESIDENT_MODE, DRISHTI_HOT_RESIDENT_MAX_MB, DRISHTI_HOT_RESIDENT_RETOUCH, DRISHTI_HOT_DISK_MAX_GB,
+# DRISHTI_HOT_DISK_MIN_FREE_PCT, DRISHTI_HOT_CLEANUP_GRACE, DRISHTI_HOT_CLEANUP_INTERVAL, DRISHTI_HOT_WARMUP_AT, DRISHTI_HOT_WARMUP_ZONE,
+# DRISHTI_HOT_WARMUP_AFTER_LOAD, DRISHTI_HOT_WARMUP_THREADS, DRISHTI_HOT_FRESHNESS_INTERVAL, DRISHTI_HOT_KEEP_ON_SHUTDOWN, DRISHTI_HOT_STRICT_SCOPES.
+HOT_KEYS = [
+    ("enabled", "boolean", "true", "true", "off: every read is COLD (read through the lake); modules still work and the hot admin pages say so.", "restart"),
+    ("dir", "path", 'dataHome.resolve("hot").toString()', "`<data folder>/hot`", "the hot folder, resolved to an absolute path and logged at start. It must not be, contain or lie inside a lake root, the data tmp folder or the id-map folder (the server refuses to start otherwise). Only files under it are ever deleted.", "restart"),
+    ("resident-dates", "int", "5", "5", "K: the newest business dates a target's tables HOLD that are kept RESIDENT.", "restart"),
+    ("window-dates", "int", "15", "15", "N: the newest held dates kept hot (RESIDENT plus MAPPED, so 10 mapped by default); must be at least `resident-dates`. Older dates are COLD.", "restart"),
+    ("resident.mode", "enum", '"auto"', "auto", "`auto` (lock where the JVM and the OS allow it, else touch), `lock` (mlock; refused at start in words when the JVM or the OS limit forbids it), `touch` (pre-touch at promotion, re-touch on a timer) or `off` (RESIDENT behaves as MAPPED). Health names the mode in force.", "restart"),
+    ("resident.max-mb", "int", "Math.max(256, ramMb / 4)", "a quarter of the machine's RAM, at least 256", "the most RESIDENT bytes on this node; above it the oldest unpinned resident date is demoted to MAPPED and health is DEGRADED with the numbers.", "restart"),
+    ("resident.retouch", "duration", '"60s"', "60s", "`touch` mode: how often the keeper re-reads the resident pages and measures how many are still in RAM (under 90 per cent is DEGRADED).", "restart"),
+    ("disk.max-gb", "number", '"50"', "50", "the most the hot folder may hold (GB); `0` means no byte cap (the free-space floor still applies). The least recently used files go first.", "restart"),
+    ("disk.min-free-pct", "int", "10", "10", "the free-space floor of the hot folder's disk (per cent).", "restart"),
+    ("cleanup.grace", "duration", '"1d"', "1d", "age after which a file of a date outside the window is deleted (unless pinned or leased).", "restart"),
+    ("cleanup.interval", "duration", '"1h"', "1h", "how often the clean-up sweep runs (it also runs at start).", "restart"),
+    ("warmup.at", "time", '"06:00"', "06:00", "the daily warm-up time (local time of `warmup.zone`, plus up to 60 s of random delay per node); empty turns the clock trigger off.", "restart"),
+    ("warmup.zone", "zone", '""', "empty: the business calendar's zone", "the zone of `warmup.at`.", "restart"),
+    ("warmup.after-load", "boolean", "true", "true", "warm the dates of a table when its load is ready.", "restart"),
+    ("warmup.threads", "int", "2", "2", "how many entries warm-up builds at once (minimum-priority threads).", "restart"),
+    ("freshness.interval", "duration", '"15m"', "15m", "how often every hot entry's day stamps are compared with the store's; `0` leaves only the load events. A changed entry is rebuilt and swapped; health is DEGRADED after two missed checks.", "restart"),
+    ("keep-on-shutdown", "boolean", "true", "true", "keep hot files across a restart; a file is reused only when its digest still matches.", "restart"),
+    ("strict-scopes", "boolean", "false", "false", "on: a hot book read with no reader scope is refused; off: it is counted (`drishti.hot.unscoped-reads`), warned once per call site, and health is DEGRADED. Tests and drill servers run with it on.", "restart"),
+]
+HOT_SOURCE_KEYS = [
+    ("drishti.source.handover.flight", "string", "", "the Arrow Flight endpoint a worker is handed a ticket for (for example `grpc://host:port`); empty: no Flight hand-over."),
+    ("drishti.source.handover.mapped", "boolean", "false", "true: a worker the host launched on the same machine may be given the mapped hot file of a date that is hot (and is not a time-travel read); otherwise a Flight ticket."),
+    ("drishti.source.handover.ttl-seconds", "int", "60", "how long a hand-over ticket stays valid; it is bound to the caller and redeemed once."),
+]
+
+
+def problems_hot() -> list[str]:
+    src = _HOT_CONFIG.read_text(encoding="utf-8")
+    found = {k for k in re.findall(r'get, "([a-z.\-]+)"', src) if not k.endswith(".")}
+    have = {k for k, *_ in HOT_KEYS if "<name>" not in k}
+    out = [f"HotConfig.java reads `drishti.hot.{k}` but tools/settings_catalogue.py HOT_KEYS has no row for it" for k in sorted(found - have)]
+    out += [f"HOT_KEYS has `drishti.hot.{k}` but HotConfig.java does not read it" for k in sorted(have - found)]
+    for k, _t, lit, *_ in HOT_KEYS:
+        if "<name>" not in k and lit and f'"{k}", {lit}' not in src:
+            out.append(f"HOT_KEYS default of `drishti.hot.{k}` ({lit}) differs from HotConfig.java")
+    handover = _HANDOVER.read_text(encoding="utf-8")
+    out += [f"HOT_SOURCE_KEYS names `{k}` but LakeHandover.java does not" for k, *_ in HOT_SOURCE_KEYS if k not in handover]
+    return out
+
+
+def hot_lines() -> list[str]:
+    env = lambda k: "`DRISHTI_HOT_" + re.sub(r"[^A-Za-z0-9]+", "_", k).upper().strip("_") + "`" if "<" not in k else ""
+    out = ["| Key | Type | Default | Env var | Meaning | Restart or live | Tier |", "|---|---|---|---|---|---|---|"]
+    for k, t, _lit, shown, meaning, change in HOT_KEYS:
+        d = shown if shown.startswith("`") else _code(shown) if " " not in shown else _text(shown)
+        out.append(f"| `drishti.hot.{k}` | {t} | {d} | {env(k)} | {_text(meaning)} | {change} | admin |")
+    out += ["", "The hand-over settings of the one lake source plugin (the data a Python or Flight worker is given, "
+            "[INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md)):", "",
+            "| Key | Type | Default | Meaning | Tier |", "|---|---|---|---|---|"]
+    out += [f"| `{k}` | {t} | {_code(d) if d else "empty"} | {_text(m)} | admin |" for k, t, d, m in HOT_SOURCE_KEYS]
+    return out
+
+
 def render(rows: list[Row], env: list[dict]) -> str:
     counts = {a.id: sum(1 for r in rows if r.area == a.id) for a in AREAS}
     out = [BEGIN, "", "## Every setting", "",
@@ -670,6 +762,19 @@ def render(rows: list[Row], env: list[dict]) -> str:
             if g:
                 out += [f"#### {g if ('`' in g or ' ' in g) else _code(g)}", ""]
             out += _table(rs) + [""]
+    out += ["### Hot memory: `drishti.hot.*`", "",
+            "The hot memory ([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates)) "
+            "keeps the newest business dates of the lake tables, and each module's own files (a risk module's measures), as one mapped file per date. "
+            "The keys are read by `HotConfig` with their defaults in code, so they are rows of this table and not of `application.yaml`; "
+            "set them in `application.local.yaml`, the environment (the key in upper case with `_`: `drishti.hot.window-dates` is "
+            "`DRISHTI_HOT_WINDOW_DATES`) or on the command line. A key an old release used is in [Old hot memory keys](#old-hot-memory-keys).", ""]
+    out += hot_lines() + [""]
+    aliases = hot_alias_lines()
+    out += ["### Old hot memory keys", "",
+            "The per-module hot-file keys were replaced by the one `drishti.hot.*` set. While the window lasts a *mapped* old key still "
+            "takes effect (the server logs a warning naming the new key); an *ignored* key has no effect, because the hot memory does the "
+            "job itself. The retired keys stop being read in the release named.", "",
+            "| Old key | Old environment variable | What happens | New key | Removed in | Note |", "|---|---|---|---|---|---|"] + aliases + [""]
     out += ["### Environment variable index", "",
             "Every environment variable a source names (`${NAME:default}`) or the code reads, and what it sets. Any server key can also be "
             "set by Spring's relaxed name (`DRISHTI_HISTORY_MAXDAYS` is `drishti.history.max-days`) and any console key by "
@@ -694,7 +799,7 @@ def _slug(title: str) -> str:
 # ---- check, write ----------------------------------------------------------------------------------------------------------------
 
 def problems(rows: list[Row], env_problems: list[str], schema_problems: list[str]) -> list[str]:
-    out = list(schema_problems) + list(env_problems)
+    out = list(schema_problems) + list(env_problems) + problems_hot()
     for r in rows:
         if not r.meaning:
             out.append(f"{r.file}:{r.line}: `{r.key}` has no meaning: write a comment for it in the source")

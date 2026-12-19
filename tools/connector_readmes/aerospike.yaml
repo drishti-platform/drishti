@@ -14,7 +14,7 @@
 
 # The hand-written text of config/connectors.examples/aerospike/README.md; tools/connector_readmes.py writes the README from this and the folder's files (`{{files}}` is their table). Edit here, not there.
 summary: The framework's data domains (trading, reference, market) read from an Aerospike lake (one namespace of Drishti Lake tables) through the aerospike connector, written by the Lake loader.
-doc: plugins/drishti-plugin-delta/README.md
+doc: plugins/drishti-plugin-lake/README.md
 body: '# Aerospike connector templates
 
 
@@ -124,7 +124,7 @@ body: '# Aerospike connector templates
   ## See also
 
 
-  - [The Delta connector README](../../../plugins/drishti-plugin-delta/README.md): the lake connectors'' reads, caches and settings.
+  - [The Delta connector README](../../../plugins/drishti-plugin-lake/README.md): the lake connectors'' reads, caches and settings.
 
   - [The data lake guide](../../../docs/guides/DATA_LAKE_GUIDE.md): lake files, the Aerospike lake and its consistency.
 

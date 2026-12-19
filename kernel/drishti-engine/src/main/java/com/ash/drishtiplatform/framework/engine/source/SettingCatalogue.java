@@ -98,8 +98,9 @@ public final class SettingCatalogue {
         return java.util.Collections.unmodifiableMap(byPlugin);
     }
 
+    /** The plugin's settings; an older plugin name (an alias of {@code lake}, {@link PluginAliases}) answers the lake plugin's: one row, one lookup. */
     public PluginSpec of(String plugin) {
-        return byPlugin.get(plugin);
+        return byPlugin.get(PluginAliases.target(plugin));
     }
 
     private static Map<String, Object> load() {

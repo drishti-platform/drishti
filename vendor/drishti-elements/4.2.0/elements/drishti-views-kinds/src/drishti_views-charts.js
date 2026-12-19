@@ -125,9 +125,8 @@ function engineKind(kind) {
           const marks = marksOf(cur);
           if (!marks.some(hasEffects)) { return; }
           const d = e && e.data ? e.data : null;
-          const find = (m) => { let i = marks.indexOf(m); if (i < 0 && m) { const t = JSON.stringify(m); i = marks.findIndex((x) => JSON.stringify(x) === t); } return i; };   // the engine may hold a copy
           const trig = kind === 'hbar' ? 'bar-click' : 'point-click';                // the donut's slices are the bars (contract 1.2)
-          let ix = kind === 'hbar' ? find(d && d.bar) : kind === 'scatter' ? find(d && d.point) : kind === 'waterfall' ? find(d && d.step) : kind === 'treemap' ? find(d && d.cell) : kind === 'surface' ? surfaceIndex(d, cur.data) : e.dataIndex;
+          let ix = el.__markAt ? el.__markAt(e) : kind === 'surface' ? surfaceIndex(d, cur.data) : e.dataIndex;
           if (kind === 'candlestick' && e.seriesIndex > 0) { ix = -1; }
           if (Number.isInteger(ix) && ix >= 0) { ctx.fire(String(cur.id), trig, ix); }
         });

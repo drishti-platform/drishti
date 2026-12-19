@@ -274,6 +274,7 @@ files:
   - {path: 'docs/guides/OPERATIONS_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/PVF_LOADING.md', class: rename, lane: A}
   - {path: 'docs/guides/RACHANA_REFERENCE.md', class: keep, lane: A}
+  - {path: 'docs/guides/STORAGE.md', class: keep, lane: A}
   - {path: 'docs/guides/UI_KIT_FRAGMENTS.md', class: keep, lane: A}
   - {path: 'docs/guides/USER_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/VIEWS_GUIDE.md', class: keep, lane: A}
@@ -320,11 +321,19 @@ files:
   - {path: 'docs/guides/rupaka/REPORTS.md', class: keep, lane: A}
   - {path: 'docs/guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md', class: keep, lane: A}
   - {path: 'docs/guides/rupaka/TABLES_AND_MODELS.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/aerospike.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/delta.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/files.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/iceberg.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/locations.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/memory.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/postgresql.md', class: keep, lane: A}
   - {path: 'docs/knowledge/README.md', class: keep, lane: A}
   - {path: 'docs/knowledge/data.md', class: keep, lane: A}
   - {path: 'docs/knowledge/world.md', class: keep, lane: A}
   - {path: 'docs/lenses/mockups/admin-modules/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/bi-depth/README.md', class: merge, lane: B}
+  - {path: 'docs/lenses/mockups/hot-memory/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/pivot-fields/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/ready-upload/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/trading-blotter/README.md', class: merge, lane: B}
@@ -530,12 +539,12 @@ files:
   - {path: 'plugins/drishti-connectors/src/test/resources/RECORDED.md', class: notdoc, lane: C}
   - {path: 'plugins/drishti-plugin-activemq/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-cassandra/README.md', class: connector, lane: C}
-  - {path: 'plugins/drishti-plugin-delta/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-duckdb/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-iceberg-external/README.md', class: connector, lane: C}
-  - {path: 'plugins/drishti-plugin-iceberg/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-jdbc/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-kafka/README.md', class: connector, lane: C}
+  - {path: 'plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md', class: connector, lane: C}
+  - {path: 'plugins/drishti-plugin-lake/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-mongodb/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-rabbitmq/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-redis/README.md', class: connector, lane: C}

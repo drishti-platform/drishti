@@ -100,7 +100,7 @@ def layouts_for_domain(domain: str, packs: pathlib.Path = PACKS) -> dict[str, La
         manifest = _view(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
         for conn in (manifest.get("connectors") if isinstance(manifest.get("connectors"), dict) else {}).values():
             settings = conn.get("settings") or {}
-            if conn.get("plugin") != "delta" or settings.get("domain") != domain:
+            if conn.get("plugin") not in ("delta", "lake") or settings.get("domain") != domain:
                 continue
             for kind in conn.get("kinds") or []:
                 lay = Layout.from_settings(settings, kind)
@@ -122,7 +122,7 @@ def layouts_by_table(domain: str, packs: pathlib.Path = PACKS) -> dict[str, tupl
         manifest = _view(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
         for conn in (manifest.get("connectors") if isinstance(manifest.get("connectors"), dict) else {}).values():
             settings = conn.get("settings") or {}
-            if conn.get("plugin") != "delta" or settings.get("domain") != domain:
+            if conn.get("plugin") not in ("delta", "lake") or settings.get("domain") != domain:
                 continue
             named = settings.get("table") if isinstance(settings.get("table"), dict) else {}
             for kind in conn.get("kinds") or []:

@@ -46,7 +46,7 @@ class NetHistoryMasksTest {
         cluster.connector(node, "finance-lake", "settings:", "  root: " + NetNodes.yaml(root), "  domain: desk");
     }
 
-    static final String TEST_LAKE = "../../plugins/drishti-plugin-delta/src/test/resources/lake";
+    static final String TEST_LAKE = "../../plugins/drishti-plugin-lake/src/test/resources/lake";
     static final String MASK = "--drishti.security.redact=mtm";
     static final ObjectMapper JSON = new ObjectMapper();
 

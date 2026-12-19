@@ -23,6 +23,7 @@ import '../../../vendor/drishti-elements/4.2.0/elements/drishti-views-kinds/src/
 import * as ChartLib_0 from '../../../vendor/drishti-elements/4.2.0/elements/drishti-chart-core/src/drishti_index.js';
 import * as ChartLib_1 from '../../../vendor/drishti-elements/4.2.0/elements/drishti-chart-kinds/src/drishti_index.js';
 import * as ChartLib_2 from '../../../vendor/drishti-elements/4.2.0/elements/drishti-chart-panels/src/drishti_index.js';
+import * as ChartLib_6 from '../../../vendor/drishti-elements/4.2.0/elements/drishti-chart-report/src/drishti_index.js';      // the one option builder of a console panel's donut, treemap, scatter, histogram, waterfall, line and area (A9a)
 import * as ChartLib_3 from '../../../vendor/drishti-elements/4.2.0/elements/drishti-chart-vega/src/drishti_index.js';
 import * as ChartLib_4 from '../../../vendor/drishti-elements/4.2.0/elements/drishti-maps/src/drishti_index.js';
 import * as ChartLib_5 from '../../../vendor/drishti-elements/4.2.0/elements/drishti-chart-maps/src/drishti_index.js';
@@ -51,7 +52,7 @@ import { signInFor, gate } from './drishti_signin.js';
 const ELEMENTS_SRC = '../../../vendor/drishti-elements/4.2.0/elements/';
 const part = (file) => import(ELEMENTS_SRC + file);                      // a part of the views family is a library of its own since 3.7.0: its entry module
 const LIBRARIES = {
-  'drishti-chart-core': ChartLib_0, 'drishti-chart-kinds': ChartLib_1, 'drishti-chart-panels': ChartLib_2, 'drishti-chart-vega': ChartLib_3, 'drishti-maps': ChartLib_4, 'drishti-chart-maps': ChartLib_5,
+  'drishti-chart-core': ChartLib_0, 'drishti-chart-kinds': ChartLib_1, 'drishti-chart-panels': ChartLib_2, 'drishti-chart-report': ChartLib_6, 'drishti-chart-vega': ChartLib_3, 'drishti-maps': ChartLib_4, 'drishti-chart-maps': ChartLib_5,
   'drishti-graph-core': GraphLib_0, 'drishti-graph-table': GraphLib_1, 'drishti-events-core': EventsLib_0, 'drishti-events-link': EventsLib_1,
   'drishti-data-core': DataLib_0, 'drishti-data-rdp': DataLib_1,
   'drishti-inputs-core': InputsLib_0, 'drishti-inputs-dates': InputsLib_1, 'drishti-inputs-code': InputsLib_2, 'drishti-inputs-forms': InputsLib_3, 'drishti-inputs-filters': InputsLib_4,

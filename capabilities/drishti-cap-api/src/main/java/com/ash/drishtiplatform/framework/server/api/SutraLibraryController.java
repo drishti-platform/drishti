@@ -62,6 +62,11 @@ public class SutraLibraryController {
         return visibility.sees(who, pack, visibility.moduleOfPack(pack));
     }
 
+    /** Whether the fragments of a Rachana library are listed for the caller ({@link com.ash.drishtiplatform.framework.server.genui.GenUiVisibility#listsLibrary}). */
+    public boolean listsLibrary(com.ash.drishtiplatform.api.kernel.security.Principal who, Map<String, Object> libraryFragment) {
+        return visibility.listsLibrary(who, String.valueOf(libraryFragment.get("library")));
+    }
+
     @GetMapping
     public Map<String, Object> library(@RequestParam(name = "blocks", defaultValue = "false") boolean blocks,
             @org.springframework.web.bind.annotation.RequestAttribute(com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE)
@@ -69,7 +74,8 @@ public class SutraLibraryController {
         List<Map<String, Object>> out = new ArrayList<>();
         com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().blocks().stream().filter(b -> blocks || b.fragment()).filter(b -> sees(who, b))
                 .forEach(b -> out.add(describe(b, false)));
-        out.addAll(com.ash.drishtiplatform.framework.rachana.DrishtiLibraries.fragments(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.libraries()));   // Rachana libraries: core/..., finance/...
+        com.ash.drishtiplatform.framework.rachana.DrishtiLibraries.fragments(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.libraries()).stream()   // Rachana libraries: core/..., finance/...
+                .filter(m -> visibility.listsLibrary(who, String.valueOf(m.get("library")))).forEach(out::add);   // the libraries the caller's modules name (unseen is absent)
         return Map.of("fragments", out, "count", out.size());
     }
 
@@ -79,7 +85,7 @@ public class SutraLibraryController {
             com.ash.drishtiplatform.api.kernel.security.Principal who) {
         return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().find(name + "@" + version).filter(b -> sees(who, b)).map(b -> describe(b, true))
                 .or(() -> com.ash.drishtiplatform.framework.rachana.DrishtiLibraries.fragments(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.libraries()).stream()
-                        .filter(m -> (name + "@" + version).equals(m.get("ref"))).findFirst())
+                        .filter(m -> (name + "@" + version).equals(m.get("ref")) && visibility.seesLibrary(who, String.valueOf(m.get("library")))).findFirst())
                 .orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, "no fragment " + name + "@" + version));
     }
 

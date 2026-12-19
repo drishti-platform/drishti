@@ -27,12 +27,12 @@ import java.util.TreeMap;
 
 /**
  * One business date's shard map (DATA_ARCHITECTURE.md section 13), for any measure sharded across Drishti*net: the date's rows cut into contiguous
- * ranges of the shard key (for VaR the legal entity, then the desk), in the order the measure keeps its rows, each near the target size, a
+ * ranges of the shard key (for the risk measure the legal entity, then the desk), in the order the measure keeps its rows, each near the target size, a
  * key value (a desk) never split. A pure function of the date's row
  * counts per key, so every member that reads the same data version computes the same map; its {@link #digest()} is sent with every
  * partial sum and skeleton, and an answer built from another map is refused. The digest names the cut, not the data: the date, the key, the
  * target and the shards' first and last keys (an intraday batch that adds rows without moving a cut keeps the map; a shard's data is
- * named by its own data digest, VaR: its hot file's).
+ * named by its own data digest, the risk measure: its hot file's).
  *
  * <p>Shard {@code i} holds every key from its first one up to (excluded) the next shard's first: the ranges cover the whole key space, so
  * a row whose key was not counted (it cannot be, at one data version) still has exactly one shard.
@@ -109,7 +109,7 @@ public record ShardMap(LocalDate date, String version, List<String> key, List<Sh
     }
 
     /**
-     * Checks a configured shard key against the order a measure keeps its rows in ({@code order}; VaR: legal entity, desk): a non-empty prefix
+     * Checks a configured shard key against the order a measure keeps its rows in ({@code order}; the risk measure: legal entity, desk): a non-empty prefix
      * of it, else the ranges would not be runs of the measure's rows. None given: the whole order.
      */
     public static List<String> checkKey(List<String> key, List<String> order) {
@@ -149,7 +149,7 @@ public record ShardMap(LocalDate date, String version, List<String> key, List<Sh
 
     /**
      * Cuts a date into shards: the keys in order, a shard closed when the next key would take it over {@code targetBytes} (a shard holds at
-     * least one key, however large), each key's bytes its rows × {@code bytesPerRow} (VaR: the scenarios × 4, a float32 row).
+     * least one key, however large), each key's bytes its rows × {@code bytesPerRow} (a scenario vector: the scenarios × 4, a float32 row).
      *
      * @param rowsByKey rows per key value (each list as long as {@code key}), sorted by {@link #compare}
      */

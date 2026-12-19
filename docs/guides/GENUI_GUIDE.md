@@ -120,6 +120,25 @@ To pick a model other than the AI layer's default, set `drishti.genui.ask.model`
 `POST /api/v1/admin/ai/test` (administrator, scope `ai:admin`) makes one real call through the policy. With no usable provider file there is no
 model, and Ask is simply absent from the command line.
 
+**A small local model: the direct profile.** A model that cannot hold the tool loop (a few billion parameters on a local model server) answers through the
+direct profile instead. The server does the finding: the caller's tables the question names (at most five, as `describe_data` would show them: names, types,
+masked and not-additive marks, never a row) and the fragments the catalogue's own search matches to them (`drishti.genui.ask.direct.fragments`, 5). The model
+writes **one** JSON answer, `{reasoning, panels: [{use, with}]}`, held by the model server to a schema built for that question: `use` can only be an offered
+fragment and a column list only the caller's columns (Rachana's `AnswerSchema`, sent as `response_format: json_schema`). The server writes the Sutra
+around the panels and checks it as the caller. A refused answer goes back with each problem's code, message, place, expected names and fix; after three
+refused answers (`drishti.genui.ask.checks`) the person gets the plain table, as with the tool loop. A reasoning that starts with `DECLINED:` or `ASK:`
+ends the question in words (the one panel such an answer still carries is never drawn).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `drishti.genui.ask.profile` | `auto` | `tools`, `direct`, or `auto`: direct for a model whose provider file gives it `json-schema` and not `tool-calls` |
+| `drishti.genui.ask.direct.card` | empty | the direct profile's prompt card, a file; Rachana's reference card is `eval/cards/sutra-direct.md`. It must teach the `DECLINED:` and `ASK:` openings; with none, or a refused one, the direct profile answers *switched off* |
+| `drishti.genui.ask.direct.shots` | `3` | examples shown before the question, made from the offered fragments' own examples |
+| `drishti.genui.ask.direct.seed` | `-1` | a sampling seed sent with every answer, for repeatable answers; `-1` sends none |
+
+The model's own decoding (temperature, answer length, its thinking mode) is in its provider file: Drishti AI's `config/ai/sutra-local.yaml.example`
+(off as shipped) is the reference one for a local model server. Every setting is in [CONFIGURATION.md](../admin/CONFIGURATION.md).
+
 ## 4. Ask, step by step
 
 **Step 1: type the question.** In the console's command line type `ask` and a question, then press Enter. The line offers one row for it. Pressing Enter sends the question to the server (a form post, so it is in no address); a *link* to `/genui/ask?q=...` opens the page with the question and an **Ask** button and asks nothing until you press it. When

@@ -182,7 +182,7 @@ collection per data domain with two small indexes answers everything:
   out as JSON on every read, so a point read is faster as text and BSON is a little smaller on disk. Choose `bson` only when operators query fields that are not promoted.
 
 The pack declares the promoted fields on the connector that stores the kind, as for Delta Lake (how to choose them:
-[the delta connector](../drishti-plugin-delta/README.md)); a connector file flattens them to `layout.<kind>.columns` and, replacing
+[the delta connector](../drishti-plugin-lake/README.md)); a connector file flattens them to `layout.<kind>.columns` and, replacing
 the pack's template wholesale, repeats them. The collection is the `collection` setting, else the `domain`. A path becomes a field of
 `c` with its dots as two underscores (`MongoLayout.field`); numbers are stored as doubles and read as numeric columns, the rest as
 text. The layout's `sort-by`, `file-rows` and `row-group-rows` do not apply.

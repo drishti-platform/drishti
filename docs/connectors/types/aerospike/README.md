@@ -74,6 +74,10 @@ settings:
 - index.reload-every
 - index.block-cache
 - index.kinds.*
+- format
+- uri
+- catalog
+- table-bucket-arn
 - tls.*
 auth: The cluster login comes from the database block of the lake file (user, password-env or ${ENV}; internal, external or pki through auth-mode); TLS through database.tls and tls-name (TLS needs Aerospike Enterprise Edition).
 licence: Aerospike Java client for JDK 25 (Apache-2.0), bundled; no native library.
@@ -82,7 +86,7 @@ doc: docs/guides/DATA_LAKE_GUIDE.md
 ---
 # The aerospike connector
 
-Plugin `aerospike` (the Delta plugin's engine, `plugins/drishti-plugin-delta`, on an Aerospike namespace): the same reads, type-ahead,
+Plugin `aerospike` (the Delta plugin's engine, `plugins/drishti-plugin-lake`, on an Aerospike namespace): the same reads, type-ahead,
 searches and derived kinds as the delta connector, over the tables of a Drishti Lake that the Lake loader keeps in one namespace. It reads
 only. Aerospike is the place for the recent days: give a kind this connector and a Delta one, and the source router reads the first that holds the day.
 
@@ -127,13 +131,13 @@ than the namespace's write block is rejected at load, in words. No record expire
 | `cache-mb` | int |  | Memory for whole days of small tables, in MB; not set: the shared cache of every Aerospike connector, 5 % of the heap; set: a cache of this connector's own |
 | `doc-cache-mb` | int |  | Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own |
 | `doc-disk-cache.enabled` | bool | `true` | Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart |
-| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-delta/README.md › Opening one entity) |
+| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity) |
 | `doc-disk-cache.max-gb` | number | `1` | Its size cap; the oldest files go first |
 | `doc-disk-cache.ttl` | duration | `12h` | Entries written longer ago go (compacted hourly) |
 | `doc-disk-cache.reset-at` | string | `02:00` | Daily clearing time |
 | `doc-disk-cache.zone` | string | `America/New_York` | Zone of the daily clearing |
 | `id-map-disk.enabled` | bool | `true` | Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts |
-| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day) |
+| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day) |
 | `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
 | `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3) |
 | `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
@@ -148,6 +152,10 @@ than the namespace's write block is rejected at load, in words. No record expire
 | `index.reload-every` | string | `10m` | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh |
 | `index.block-cache` | int | `16` | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none |
 | `index.kinds.*` | string |  | Per-kind override of any index setting (index.kinds.<kind>.days) |
+| `format` | one of delta, iceberg, files, postgres, aerospike |  | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set |
+| `uri` | string |  | `rest`: the catalog's URI |
+| `catalog` | string | `hadoop` | `hadoop` (path-based tables), `rest`, `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) or `jdbc` (iceberg-core's JDBC catalog: the standard `iceberg_tables` rows in a PostgreSQL database; `url`, `user`, `password-env`, `catalog-name`, `warehouse`) |
+| `table-bucket-arn` | string |  | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only |
 
 Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `union` (docs/guides/DATA_GUIDE.md section 9). It takes the shared `tls.*` settings (docs/guides/DATA_GUIDE.md section 10).
 <!-- settings:end -->
@@ -184,6 +192,6 @@ Ready-made files: `config/connectors.examples/aerospike/`, the lake file `config
 
 ## See also
 
-- [The lake guide, section 2.9: an Aerospike lake](../../../guides/DATA_LAKE_GUIDE.md#29-an-aerospike-lake)
-- [The delta connector](../../../../plugins/drishti-plugin-delta/README.md) (the engine and its cache settings)
+- [The Aerospike store](../../../guides/stores/aerospike.md)
+- [The delta connector](../../../../plugins/drishti-plugin-lake/README.md) (the engine and its cache settings)
 - [Connector templates for aerospike](../../../../config/connectors.examples/aerospike/README.md)

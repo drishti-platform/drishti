@@ -337,7 +337,7 @@
         if (chart && chart.convertToPixel) {
           for (let p = 0; p < n; p++) {
             const it = m.spec.items[m.spec.order[p]];
-            const v = m.spec.kind === 'scatter' ? chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [it.x, it.y]) : chart.convertToPixel({ xAxisIndex: 0 }, m.spec.kind === 'histogram' ? it.mid : it.label);   // a histogram's axis is values: a bin sits at its middle
+            const v = m.spec.kind === 'scatter' ? chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [it.x, it.y]) : chart.convertToPixel({ xAxisIndex: 0 }, m.spec.kind === 'histogram' ? (this.bandAxis(chart) ? m.spec.order[p] : it.mid) : it.label);   // a histogram's axis is values: a bin sits at its middle
             const x = Array.isArray(v) ? v[0] : v;
             if (typeof x !== 'number' || !isFinite(x)) { out.length = 0; break; }
             out.push(x);
@@ -348,6 +348,7 @@
         for (let p = 0; p < n; p++) { out.push(n === 1 ? w / 2 : pad + p * (w - 2 * pad) / (n - 1)); }
         return out;
       }
+      bandAxis(chart) { const o = chart.getOption && chart.getOption(), a = o && o.xAxis && o.xAxis[0]; return !!a && a.type === 'category'; }
       toData(px, py) {
         const m = this.model, chart = this.chartEl ? this.chartOf(this.chartEl) : null;
         if (chart && chart.convertFromPixel) { const v = chart.convertFromPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [px, py]); if (Array.isArray(v) && isFinite(v[0]) && isFinite(v[1])) { return { x: v[0], y: v[1] }; } }

@@ -16,7 +16,7 @@
 /* Export: a table (columns and rows of values) as CSV (RFC 4180, UTF-8 with a byte-order mark so Excel reads the accents) or as an Excel
    workbook (.xlsx) written here, with no library and no server: numbers stay numbers with the column's number format (amount0 is
    #,##0, pct2 is 0.00%), dates are dates, the heading row is bold and frozen, and group rows keep Excel's outline levels (+ and -).
-   The console's server-side workbooks (the VaR, SIMM and FRTB exports, made in Java) stay where they are: this is for a grid's own rows,
+   The console's server-side workbooks (the VaR and FRTB exports, made in Java) stay where they are: this is for a grid's own rows,
    with or without a Drishti server. The CSV writer is drishti-core's (the chart's data exports the same way). */
 import { namedFormat, isoDate } from '../../drishti-values/src/drishti_index.js';
 import { escapeHtml } from '../../drishti-kernel/src/drishti_index.js';

@@ -39,7 +39,7 @@
   __m["src/drishti_arrow.js"] = (function () {
     var staticUrl = __lib("drishti-kernel").staticUrl, loadScript = __lib("drishti-kernel").loadScript, endpoint = __lib("drishti-kernel").endpoint, pad = __lib("drishti-kernel").pad, fetcher = __lib("drishti-kernel").fetcher;
     const ARROW_MEDIA = 'application/vnd.apache.arrow.stream';
-    const ARROW_VENDOR = 'vendor/apache-arrow/21.1.0/Arrow.es2015.min.js';
+    const ARROW_VENDOR = 'vendor/apache-arrow/21.2.0/Arrow.es2015.min.js';
     const SAFE = typeof BigInt === 'function' ? BigInt(Number.MAX_SAFE_INTEGER) : null;
     function arrowLib(given) {
       const root = typeof window !== 'undefined' ? window : globalThis;

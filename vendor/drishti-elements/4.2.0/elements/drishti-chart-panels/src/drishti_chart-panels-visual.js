@@ -17,9 +17,9 @@
    draws (spec, res), so a console panel and a report visual of the same figures are drawn by the same code. One adapter per kind: it reads the server's panel data
    (bars, cells, points, bins, steps, series) and writes the wells and rows of a visual; the server's own words (a figure's text, a total, a limit's label) go in the
    visual's format, and the ev and link of each mark stay beside it (`evs`: its name in the option, its place `at` in the panel's own list, its ev, set and link), so a click gives the host the same point as before. Nothing is added up here. */
+import { isFiniteNumber as num } from '../../drishti-kernel/src/drishti_index.js';
 import { panelCompact, panelLineCompact } from './drishti_chart-panels.js';
 
-const num = (v) => typeof v === 'number' && isFinite(v);
 const table = (names, rows) => ({ columns: names.map((name) => ({ name })), rows, meta: {} });
 const ev = (r) => (r && r.ev !== undefined && r.ev !== null ? { ev: String(r.ev) } : {});
 
@@ -31,8 +31,8 @@ const lineOf = (type) => (d) => {
   src.forEach((q, i) => { if (q.mark || q.axis === 'right') { looks[names[i]] = { mark: q.mark, axis: q.axis }; } if (q.tone) { tones[names[i]] = q.tone; } });
   const bars = src.some((q) => q.mark === 'bar'), evs = [];
   src.forEach((q, si) => x.forEach((_, i) => {
-    const e = Array.isArray(q.ev) ? q.ev[i] : Array.isArray(d.ev) ? d.ev[i] : null;
-    if (e !== null && e !== undefined) { evs.push(Object.assign({ name: String(x[i]), at: i, s: si, i, ev: String(e), series: q.label }, Array.isArray(d.set) && d.set[i] ? { set: d.set[i] } : {})); }
+    const e = Array.isArray(q.ev) ? q.ev[i] : Array.isArray(d.ev) ? d.ev[i] : null;     // every point is a mark (its place `at`), as for the other kinds; the ev only where the server gave one
+    evs.push(Object.assign({ name: String(x[i]), at: i, s: si, i, series: q.label }, ev({ ev: e }), Array.isArray(d.set) && d.set[i] ? { set: d.set[i] } : {}));
   }));
   return { spec: { type, wells: { axis: ['x'], values: names }, format: { legend: 'none', series: looks, tones, step: d.step ? true : undefined, markAt: d.mark, valueAxis: { scale: type !== 'area' && !bars },
       limit: num(d.limit) ? { value: d.limit, label: d.limitLabel } : undefined } },

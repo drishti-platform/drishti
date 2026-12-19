@@ -553,7 +553,8 @@ def gen_manifest(m: dict) -> str:
                "entry": name + "/" + spec["entry"], "global": short(name).replace("-", "_"),
                "requires": list(spec.get("requires") or []), "css": list(spec.get("css") or []),
                "scripts": list(spec.get("scripts") or []), "module": str(spec.get("module") or "core")}
-        for k in ("uses", "needs", "legacy"):                 # present only where a library says something (the ten of 3.6.0 say nothing)
+        # no `uses`: a build-time fact (each library's manifest and the index keep it for the guard, the pack and the docs); no code reads it at run time
+        for k in ("needs", "legacy"):                         # present only where a library says something (the ten of 3.6.0 say nothing)
             if spec.get(k):
                 row[k] = list(spec[k])
         if spec.get("provides"):

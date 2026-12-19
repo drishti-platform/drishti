@@ -26,6 +26,7 @@ import { InputBase, normalizeOptions, searchOptions, uid } from './drishti_input
  * @property {string} id
  * @property {string} label
  * @property {string} [detail] a second line of words, searched too
+ * @property {string} [keywords] words searched but never shown (synonyms, ids, the long text of a catalogue entry)
  * @property {string} [group] the heading it sits under (top-level items)
  * @property {NavItem[]} [children] makes it a branch
  * @property {boolean} [disabled]
@@ -89,7 +90,7 @@ export class NavList extends InputBase {
   matching() {
     const q = this.query.value.trim();
     if (!q) { return null; }
-    const opts = this.flat.map((n) => Object.assign(normalizeOptions([{ value: n.item.id, label: n.item.label, detail: (n.item.detail || '') + ' ' + n.group }])[0], { n: n }));
+    const opts = this.flat.map((n) => Object.assign(normalizeOptions([{ value: n.item.id, label: n.item.label, detail: (n.item.detail || '') + ' ' + (n.item.keywords || '') + ' ' + n.group }])[0], { n: n }));
     const keep = new Set();
     searchOptions(opts, q).forEach((x) => { for (let n = x.n; n; n = n.parent) { keep.add(n); } });
     return keep;

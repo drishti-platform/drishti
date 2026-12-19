@@ -533,7 +533,7 @@
   --d-heat-ok: #6fd29a;
   --d-heat-near: #f0b54a;
   --d-heat-breach: #ff7a7a;
-  --d-frtb-line: #26345a;             /* FRTB-SA and SIMM: drawn in the Terminal colours in every theme */
+  --d-frtb-line: #26345a;             /* FRTB-SA: drawn in the Terminal colours in every theme */
   --d-frtb-panel: #1b2744;
   --d-frtb-link: #7fb2ff;
   --d-frtb-amber: #e8a33a;

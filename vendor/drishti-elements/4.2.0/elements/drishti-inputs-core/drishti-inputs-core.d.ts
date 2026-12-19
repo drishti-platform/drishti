@@ -89,6 +89,7 @@ export interface NavItem {
   id: string;
   label: string;
   detail?: string;
+  keywords?: string;
   group?: string;
   children?: NavItem[];
   disabled?: boolean;

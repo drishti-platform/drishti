@@ -1637,7 +1637,7 @@
       matching() {
         const q = this.query.value.trim();
         if (!q) { return null; }
-        const opts = this.flat.map((n) => Object.assign(normalizeOptions([{ value: n.item.id, label: n.item.label, detail: (n.item.detail || '') + ' ' + n.group }])[0], { n: n }));
+        const opts = this.flat.map((n) => Object.assign(normalizeOptions([{ value: n.item.id, label: n.item.label, detail: (n.item.detail || '') + ' ' + (n.item.keywords || '') + ' ' + n.group }])[0], { n: n }));
         const keep = new Set();
         searchOptions(opts, q).forEach((x) => { for (let n = x.n; n; n = n.parent) { keep.add(n); } });
         return keep;

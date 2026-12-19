@@ -221,7 +221,7 @@ export class PanelBrush {
     if (chart && chart.convertToPixel) {
       for (let p = 0; p < n; p++) {
         const it = m.spec.items[m.spec.order[p]];
-        const v = m.spec.kind === 'scatter' ? chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [it.x, it.y]) : chart.convertToPixel({ xAxisIndex: 0 }, m.spec.kind === 'histogram' ? it.mid : it.label);   // a histogram's axis is values: a bin sits at its middle
+        const v = m.spec.kind === 'scatter' ? chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [it.x, it.y]) : chart.convertToPixel({ xAxisIndex: 0 }, m.spec.kind === 'histogram' ? (this.bandAxis(chart) ? m.spec.order[p] : it.mid) : it.label);   // a histogram's axis is values: a bin sits at its middle
         const x = Array.isArray(v) ? v[0] : v;
         if (typeof x !== 'number' || !isFinite(x)) { out.length = 0; break; }
         out.push(x);
@@ -232,6 +232,9 @@ export class PanelBrush {
     for (let p = 0; p < n; p++) { out.push(n === 1 ? w / 2 : pad + p * (w - 2 * pad) / (n - 1)); }
     return out;
   }
+
+  /** @private true when the chart's x axis is a category axis (the one chart path draws a histogram's bins as bands: a bin is then its position, not its value) */
+  bandAxis(chart) { const o = chart.getOption && chart.getOption(), a = o && o.xAxis && o.xAxis[0]; return !!a && a.type === 'category'; }
 
   /** @private pixel to data for a rectangle on a scatter */
   toData(px, py) {

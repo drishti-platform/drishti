@@ -28,7 +28,7 @@ import { staticUrl, loadScript, endpoint, pad, fetcher } from '../../drishti-ker
 /** The media type of an Arrow IPC stream. */
 export const ARROW_MEDIA = 'application/vnd.apache.arrow.stream';
 /** The vendored Arrow JS, relative to the static root. */
-export const ARROW_VENDOR = 'vendor/apache-arrow/21.1.0/Arrow.es2015.min.js';
+export const ARROW_VENDOR = 'vendor/apache-arrow/21.2.0/Arrow.es2015.min.js';
 const SAFE = typeof BigInt === 'function' ? BigInt(Number.MAX_SAFE_INTEGER) : null;
 
 /**

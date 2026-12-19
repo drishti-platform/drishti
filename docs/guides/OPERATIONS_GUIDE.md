@@ -1135,13 +1135,15 @@ so no user is part of any key; the status is for administrators only because fil
 | Mode | What it does | What it needs |
 |---|---|---|
 | `lock` | locks the resident pages in RAM (`mlock` through the foreign-function API, found at run time) so the system cannot drop them | Java 22 or later, and a memory-lock limit that covers `resident.max-mb`; Java 25 prints a restricted-methods warning unless the server starts with `--enable-native-access=ALL-UNNAMED` |
-| `touch` | reads every page at promotion; a keeper re-reads them every `resident.retouch` (60 s) and reports how much is still in RAM (under 90 per cent is DEGRADED) | nothing; works in containers |
+| `touch` | reads every page at promotion; a keeper re-reads them every `resident.retouch` (60 s) | nothing; works in containers |
 | `off` | resident behaves as mapped | |
 
 For production with `lock`, raise the process's memory-lock limit to at least `resident.max-mb` plus headroom before the server starts. Check it with `ulimit -l` in the
 service's shell (kilobytes; `unlimited` is fine). Set `LimitMEMLOCK=` in the systemd unit (or a `memlock` line in `/etc/security/limits.conf`); in Docker `--ulimit memlock=-1:-1`
-and, where the runtime requires it, `--cap-add IPC_LOCK`; in ECS the `memlock` entry of the task definition's `ulimits`. When the limit forbids it, `lock` is refused at start in
-words and `auto` falls back to `touch` with the reason in health. The Java heap never holds a copy and never grows with the hot memory;
+and, where the runtime requires it, `--cap-add IPC_LOCK`; in ECS the `memlock` entry of the task definition's `ulimits`. The server reads its own limit at start (Linux; a process with
+the capability `CAP_IPC_LOCK` has none) and compares it with `resident.max-mb`. When the limit is below it, `lock` is refused at start in
+words and `auto` falls back to `touch` with the reason in health: at the first refused lock the whole node changes to `touch` until its next start, the locks already taken are released and those dates stay resident. Where the limit cannot be read (no `/proc`), an explicit `lock` that the system refuses later leaves
+that date mapped, and health is DEGRADED with the reason. The Java heap never holds a copy and never grows with the hot memory;
 `resident.max-mb` caps the resident bytes (above it the oldest unpinned resident date is demoted to mapped and health is DEGRADED with the numbers).
 
 The server needs `--add-opens=java.base/java.nio=ALL-UNNAMED` to map its files for zero-copy reads (the shipped launchers, the Docker image and the units of section 5 carry it). Without it the
@@ -1183,8 +1185,9 @@ Drishti Lake) all call these routes, and a read never names a tier.
 3. *Check.* `python tools/drishti.py hot status --target var --date 2026-11-30` shows the row with `pinned: true`, `tier: RESIDENT` and the stamp (`asOf`, `refreshedAt`, `checkedAt`).
 4. *Undo.* **Unpin**, or `hot unpin`: the date leaves the resident tier at the next roll and its file at the first clean-up past the grace.
 
-**Health and metrics.** `GET /api/v1/admin/hot/health` and the node's health give UP when every enabled target has its window warm and checked within two intervals;
-DEGRADED with the reasons in words (*resident mode touch (lock refused: memlock limit 64 MB)*, *12 of 15 dates warm*, *disk 47 of 50 GB*,
+**Health and metrics.** `GET /api/v1/admin/hot/health` and the node's health give UP when every enabled target has its window warm and checked within two intervals (with a note when
+`auto` uses touch: *resident mode touch (lock not used: the memory-lock limit (ulimit -l) is 64 MB and drishti.hot.resident.max-mb needs 2048 MB)*);
+DEGRADED with the reasons in words (*12 of 15 dates warm*, *disk 47 of 50 GB*,
 *unchecked since 09:15*, *`--add-opens` missing*, *reads with no reader scope*); DOWN only when the hot folder is unusable (reads still go cold). It is part of the lake plugin's health and of
 each module's health for its own targets, and it never stops the start. `/actuator/prometheus` carries the `drishti.hot.*` series per tier and target.
 

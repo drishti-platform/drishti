@@ -64,7 +64,11 @@ class HotHealthMetricsTest {
     }
 
     private HotMemoryService service(ExecutorService pool) throws IOException {
-        HotMemoryService s = new HotMemoryService(HotConfig.from(Map.<String, String>of()::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), HotMappers.files(),
+        return service(pool, Map.of("drishti.hot.resident.mode", "touch"));      // the same on every machine, whatever its memory-lock limit
+    }
+
+    private HotMemoryService service(ExecutorService pool, Map<String, String> settings) throws IOException {
+        HotMemoryService s = new HotMemoryService(HotConfig.from(settings::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), HotMappers.files(),
                 (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool, Clock.systemUTC(), l -> { });
         s.register(new HotSpec("var", "sample", List.of("t"), new B(), OptionalInt.empty(), OptionalInt.empty(), false));
         s.register(new HotSpec("docs", "other", List.of("t"), new B(), OptionalInt.empty(), OptionalInt.empty(), false));
@@ -88,6 +92,25 @@ class HotHealthMetricsTest {
             assertThat(mh.state()).isEqualTo(com.ash.drishtiplatform.api.engine.Health.State.DEGRADED);
             assertThat(mh.reasons()).anyMatch(r -> r.contains("add-opens"));
             assertThat(HotModuleHealth.of(s, "no-targets", java.time.Instant.now())).isNull();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void aNoteOnTheResidentModeLeavesHealthUpAndIsNoModulesProblem() throws IOException {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            HotMemoryService s = service(pool);
+            s.arrowProbe(() -> true);
+            s.unscopedProbe(() -> 0);
+            s.residency(new PageResidency.Touch(java.util.Optional.of("lock not used: the limit")));
+            assertThat(s.health().level()).isEqualTo(HotHealth.Level.UP);
+            assertThat(s.health().reasons()).containsExactly("resident mode touch (lock not used: the limit)");
+            assertThat(s.problems()).isEmpty();
+            s.arrowProbe(() -> false);
+            assertThat(s.health().level()).isEqualTo(HotHealth.Level.DEGRADED);
+            assertThat(HotModuleHealth.of(s, "sample", java.time.Instant.now()).reasons()).as("the problem, without the note").hasSize(1).allMatch(r -> r.contains("add-opens"));
         } finally {
             pool.shutdownNow();
         }

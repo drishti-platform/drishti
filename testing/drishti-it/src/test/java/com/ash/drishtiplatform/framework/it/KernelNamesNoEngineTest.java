@@ -33,8 +33,8 @@ import org.junit.jupiter.api.Test;
  * kernel hosts any engine through the engine API alone. Examples in comments use neutral names ({@code alpha}).
  *
  * <p>{@link #KNOWN} lists the violations that stand today, each with its reason; the test fails on a new one and on a stale entry, so the list
- * only shrinks. Settings keys of the form {@code drishti.var.*} / {@code drishti.ccr.*} are a separate, larger class (the module-owned keys
- * move under {@code drishti.module.<id>.}) and are not scanned here.
+ * only shrinks. Settings keys of the form {@code drishti.ccr.*} are matched (the name after the dot is the engine's id); only keys of the form
+ * {@code drishti.var.*} escape: they are a separate, larger class (the module-owned keys move under {@code drishti.module.<id>.}).
  */
 @Tag("kernel")
 class KernelNamesNoEngineTest {
@@ -49,6 +49,8 @@ class KernelNamesNoEngineTest {
 
     /** File (below the repository root) to the reason it still names an engine. */
     static final java.util.Map<String, String> KNOWN = java.util.Map.of(
+            "capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotKeyAliases.java",
+            "six retired exposure alias rows, removed in i14 (G20)",
             "kernel/drishti-server/src/main/resources/capacity/planner.yaml",
             "the sizing planner sizes the exposure engine's settings and its ccr/hot folder; the module should bring its sizing lines (i9)",
             "kernel/drishti-server/src/main/resources/capacity/template/xl/worksheets/sheet1.xml",

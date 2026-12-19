@@ -58,6 +58,7 @@ public final class HotCacheReports implements CacheReport.Owner {
         stats.put("leases", in.stream().mapToInt(HotStatus.Entry::leases).sum());
         stats.put("deletePending", in.stream().filter(HotStatus.Entry::deletePending).count());
         stats.put("residentMode", s.residentMode());
+        s.residentNote().ifPresent(n -> stats.put("residentNote", n));
         return new CacheReport(name, "hot", type, where, null, bytes, null, (long) in.size(), null, null, null, null, null, "data-version", true, stats);
     }
 

@@ -7,6 +7,6 @@
 #     git clone https://github.com/drishti-platform/drishti-api.git && git -C drishti-api checkout <ref>
 #     uv build --wheel --offline drishti-api/python --out-dir <drishti home>/lib/wheels
 # or take it from the release bundle into <drishti home>/lib/wheels. Then `python tools/sdkwheel.py` checks it.
-ref=35811775b673c6c4fdcfe0cde93815d479dd7a0e
+ref=c82a8c90e3a3de9b3927cd0d67d634e2085e61d1
 version=0.11.0
-sha256=d8de7f02c6071f14c39a08bca131017df7d2fd6dd5cd7510cef2b368bc833281
+sha256=62c6e56492d8e610dd6a7774a6ad5f12795353b92d8c25242f29db15748fbb03

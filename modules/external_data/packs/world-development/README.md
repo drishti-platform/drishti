@@ -33,7 +33,7 @@ depends-on:
   connectors:
   - development-store
   plugins:
-  - delta
+  - lake
   settings:
   - DRISHTI_LAKE_ENABLED
 sources:
@@ -176,7 +176,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `development-store` | `delta` | `development-profile`, `development-series` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `development-store` | `lake` | `development-profile`, `development-series` | `${DRISHTI_LAKE_ENABLED:true}` |
 
 Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`.
 

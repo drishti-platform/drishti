@@ -40,8 +40,8 @@ depends-on:
   - gleif-groupings
   - gleif-store
   plugins:
-  - delta
   - derived
+  - lake
   settings:
   - DRISHTI_LAKE_ENABLED
 sources:
@@ -301,7 +301,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `gleif-store` | `delta` | `lei-entity`, `lei-relationship`, `lei-mapping` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `gleif-store` | `lake` | `lei-entity`, `lei-relationship`, `lei-mapping` | `${DRISHTI_LAKE_ENABLED:true}` |
 | `gleif-groupings` | `derived` | `lei-group`, `lei-country` | `${DRISHTI_LAKE_ENABLED:true}` |
 
 Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`.

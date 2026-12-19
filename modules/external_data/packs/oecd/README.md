@@ -33,7 +33,7 @@ depends-on:
   connectors:
   - oecd-store
   plugins:
-  - delta
+  - lake
   settings:
   - DRISHTI_LAKE_ENABLED
 sources:
@@ -167,7 +167,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `oecd-store` | `delta` | `oecd-country`, `oecd-series` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `oecd-store` | `lake` | `oecd-country`, `oecd-series` | `${DRISHTI_LAKE_ENABLED:true}` |
 
 Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`.
 

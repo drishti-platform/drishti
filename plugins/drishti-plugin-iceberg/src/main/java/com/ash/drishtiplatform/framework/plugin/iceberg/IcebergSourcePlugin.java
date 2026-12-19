@@ -530,7 +530,7 @@ public final class IcebergSourcePlugin implements SourcePlugin {
         }
 
         /**
-         * The quiet failure {@code e} is or carries. {@code join()} throws it as it is on JDK 21, but newer JDKs (25) throw a new
+         * The quiet failure {@code e} is or carries. {@code join()} on JDK 25 throws a new
          * {@code CancellationException("join")} with it as the cause: catching the type alone missed every failed load there, so a
          * moved table was never recorded (Health UP) and each read answered a generic 502 with a stack trace (QA4-01).
          */

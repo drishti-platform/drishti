@@ -397,7 +397,7 @@ The sections that follow show those with Drishti's commands and files.
 | | The data inbox (3.1) | `drishti.py lake build` (3.2) | The parallel loader (3.3) |
 |---|---|---|---|
 | Who starts it | the server, every 10 minutes, for files dropped in a folder | you, from a terminal or a scheduler | you or a scheduler, Java only |
-| Needs | the server running with the inbox on | the console's Python and the server's jar | Java 21 and the server's jar |
+| Needs | the server running with the inbox on | the console's Python and the server's jar | Java 25 and the server's jar |
 | Tells the server | always | with `--signal` | no (announce with `drishti.py data landed`) |
 | Best for | daily files from an upstream job | one-off loads and back-fills | very large loads, S3 to S3, machines without Python |
 

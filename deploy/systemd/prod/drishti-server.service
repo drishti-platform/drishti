@@ -30,7 +30,7 @@ EnvironmentFile=/etc/drishti/release.env
 EnvironmentFile=/etc/drishti/secrets.env
 Environment=MALLOC_ARENA_MAX=2
 ExecStartPre=/usr/bin/mkdir -p /srv/drishti/data/logs /srv/drishti/data/dumps/server /srv/drishti/data/tmp/server
-ExecStart=/bin/sh -c 'exec java @/etc/drishti/server.args -XX:+ZGenerational -Ddrishti.settings.file=/etc/drishti/prod.ini,/etc/drishti/secrets.ini -jar "$DRISHTI_HOME"/lib/drishti-server-*-exec.jar'
+ExecStart=/bin/sh -c 'exec java @/etc/drishti/server.args -XX:+UseCompactObjectHeaders -Ddrishti.settings.file=/etc/drishti/prod.ini,/etc/drishti/secrets.ini -jar "$DRISHTI_HOME"/lib/drishti-server-*-exec.jar'
 SuccessExitStatus=143
 TimeoutStopSec=300
 Restart=on-failure

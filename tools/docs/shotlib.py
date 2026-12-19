@@ -191,7 +191,7 @@ def start_servers(work: Path, extra_env: dict | None = None) -> list:
     jars = server_jars()
     if not jars:
         sys.exit("build the server first: python tools/drishti.py build jar")
-    java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
+    java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64") + "/bin/java"
     for name in ("config", "modules", "lib"):      # the server reads its config and its module folders beside where it runs
         if not (work / name).exists() and (ROOT / name).exists():
             (work / name).symlink_to(ROOT / name, target_is_directory=True)
@@ -222,7 +222,7 @@ def start_pack_servers(work: Path, packs: str, server_port: int, console_port: i
         sys.exit("build the server first: python tools/drishti.py build jar")
     if not (work / "config").exists():
         (work / "config").symlink_to(ROOT / "config")
-    java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
+    java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64") + "/bin/java"
     env = dict(os.environ, DRISHTI_PORT=str(server_port), DRISHTI_PACKS=packs, DRISHTI_LAKE_ENABLED="false")
     if data_dir is not None:
         env["DRISHTI_DATA_DIR"] = str(data_dir)

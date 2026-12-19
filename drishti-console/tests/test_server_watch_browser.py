@@ -53,7 +53,7 @@ def find_jar() -> str | None:
 
 
 def start_server(tmp: Path):
-    java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
+    java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64") + "/bin/java"
     jar = find_jar()
     if not jar or not Path(java).exists():
         testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")

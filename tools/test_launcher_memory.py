@@ -126,37 +126,40 @@ class LauncherMemory(unittest.TestCase):
         self.assertNotIn("-XX:MaxDirectMemorySize", text)
         self.assertIn('env.setdefault("MALLOC_ARENA_MAX", "2")', (ROOT / "tools/launch/serverstart.py").read_text(encoding="utf-8"))
 
-    def test_compact_headers_on_25_and_generational_zgc_on_21(self):
-        """2.9.7 (D5, PO-8): every launcher through javacmd adds -XX:+UseCompactObjectHeaders when the JVM is 25+, never on 21; the
-        images add it on 25 and -XX:+ZGenerational on 21 (their collector is ZGC); a real JVM of each version accepts what it gets."""
+    def test_compact_headers_and_native_access_on_25(self):
+        """2.9.7 (D5, PO-8) and i12 (Java 25 only): every launcher through javacmd adds -XX:+UseCompactObjectHeaders and
+        --enable-native-access=ALL-UNNAMED (a flag given wins); the images and the unit add compact headers with no version test and never
+        -XX:+ZGenerational (obsolete on 25: ZGC is generational only); a real JDK 25 accepts what it gets."""
         import sys
         sys.path.insert(0, str(ROOT / "tools"))
         import tempfile
         import javacmd
-        javacmd._VERSIONS.update({"/fake/java21": 21, "/fake/java25": 25})
         holder = tempfile.TemporaryDirectory(prefix="drishti-launcher-")
         self.addCleanup(holder.cleanup)
         self.tmp = Path(holder.name)
-        self.assertIn(javacmd.COMPACT, javacmd.java_cmd("/fake/java25", ["-version"], tmp=self.tmp))
-        self.assertNotIn(javacmd.COMPACT, javacmd.java_cmd("/fake/java21", ["-version"], tmp=self.tmp))
-        self.assertEqual(javacmd.java_cmd("/fake/java25", ["-XX:-UseCompactObjectHeaders"], tmp=self.tmp).count(
+        cmd = javacmd.java_cmd("/fake/java", ["-version"], tmp=self.tmp)
+        self.assertIn(javacmd.COMPACT, cmd)
+        self.assertIn(javacmd.NATIVE_ACCESS, cmd)
+        self.assertEqual(javacmd.java_cmd("/fake/java", ["-XX:-UseCompactObjectHeaders"], tmp=self.tmp).count(
             javacmd.COMPACT), 0, "a flag given wins")
-        for rel in ("deploy/docker/server.Dockerfile", "deploy/docker/ecs/server-entrypoint.sh"):
+        self.assertEqual(javacmd.java_cmd("/fake/java", ["--enable-native-access=M"], tmp=self.tmp).count(
+            javacmd.NATIVE_ACCESS), 0, "a flag given wins")
+        for rel in ("deploy/docker/server.Dockerfile", "deploy/docker/ecs/server-entrypoint.sh", "deploy/systemd/prod/drishti-server.service"):
             text = (ROOT / rel).read_text(encoding="utf-8")
             with self.subTest(rel):
-                self.assertIn("-ge 25 ]; then set -- -XX:+UseCompactObjectHeaders; else set -- -XX:+ZGenerational; fi", text)
+                self.assertIn("-XX:+UseCompactObjectHeaders", text)
+                self.assertNotIn("-XX:+ZGenerational", text)
+                self.assertNotIn("java.specification.version", text)    # no version branch: one JDK
                 self.assertIn("server.args", text)                     # the generated options: ZGC is there
         for rel in ("deploy/jvm/server-container.args", "deploy/jvm/server-service.args"):
             self.assertIn("-XX:+UseZGC", (ROOT / rel).read_text(encoding="utf-8"), rel)
-        for jdk, flag in (("/usr/lib/jvm/java-21-openjdk-amd64", "-XX:+ZGenerational"), ("/usr/lib/jvm/java-25-openjdk-amd64", javacmd.COMPACT)):
-            java = Path(jdk) / "bin" / "java"
-            if java.exists():
-                with self.subTest(jdk):
-                    self.assertEqual(javacmd.version_flags(java) == [javacmd.COMPACT], "25" in jdk)
-                    r = subprocess.run([str(java), "-XX:+UseZGC", flag, "-version"], capture_output=True, text=True, timeout=60)
-                    self.assertEqual(r.returncode, 0, r.stderr)
+        java = Path("/usr/lib/jvm/java-25-openjdk-amd64") / "bin" / "java"
+        if java.exists():
+            r = subprocess.run([str(java), "-XX:+UseZGC", *javacmd.version_flags(java), "-version"], capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotIn("WARNING", r.stderr)
 
-    def test_java_21_accepts_the_flags(self):
+    def test_java_accepts_the_flags(self):
         home = os.environ.get("JAVA_HOME")
         java = str(Path(home) / "bin" / "java") if home else shutil.which("java")
         if not java or not Path(java).exists() and not shutil.which(java):

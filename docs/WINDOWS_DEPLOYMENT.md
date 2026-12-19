@@ -32,32 +32,32 @@ prove it. Every command is PowerShell. **No `.exe` is placed on the machine**: o
 **From unreleased source** is the same step on a branch, and the tag changes nothing else in the step. In the commands, `<release>` is the release name (for example the one in the file names on the release page).
 
 **Conventions.** `C:\drishti-platform` is the platform folder (one folder per repository), `C:\drishti-platform\drishti` the install folder (`<drishti>`),
-`C:\drishti-wheels` the unpacked wheel pack, `C:\jdk-21` Java. Change a path everywhere or nowhere. Open **one PowerShell window** and use it for the whole walkthrough: the
+`C:\drishti-wheels` the unpacked wheel pack, `C:\jdk-25` Java. Change a path everywhere or nowhere. Open **one PowerShell window** and use it for the whole walkthrough: the
 variables of steps 2 and 7 live in that window only (nothing is written to the registry but the settings you may choose in step 2).
 
 ## 1. Check the two things you need
 
-You need **Java 21** (a 64-bit JDK) and **Python 3.13** with the `py` launcher, 64-bit, and nothing else.
+You need **Java 25** (a 64-bit JDK) and **Python 3.13** with the `py` launcher, 64-bit, and nothing else.
 
 ```powershell
 java -version                 # openjdk version "21.…"  (if java is not found, step 2 names the folder)
 py -3.13 --version            # Python 3.13.x
 ```
 
-If Java is missing: unzip the **Temurin 21 ZIP** (adoptium.net) to `C:\jdk-21` (no installer, no `.exe` of ours). If Python 3.13 is missing, ask for the
+If Java is missing: unzip the **Temurin 25 ZIP** (adoptium.net) to `C:\jdk-25` (no installer, no `.exe` of ours). If Python 3.13 is missing, ask for the
 python.org installer once (it adds `py`); Drishti never makes a virtual environment and never installs a library itself. Disk: 20 GB free on the drive of `C:\drishti-platform`
 (the build, the demo lake and the engines' working files). Ports 18480 and 17480 free (and 18791, 18792 for the cluster of step 12).
 
 ## 2. This window: the Java and the Maven settings
 
 ```powershell
-$env:JAVA_HOME = "C:\jdk-21"
-$env:DRISHTI_JAVA_HOME = "C:\jdk-21"
+$env:JAVA_HOME = "C:\jdk-25"
+$env:DRISHTI_JAVA_HOME = "C:\jdk-25"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 java -version
 ```
 
-*You should see* `openjdk version "21...`. To make the Java choice permanent (the only variable worth keeping): `setx DRISHTI_JAVA_HOME "C:\jdk-21"`, then open a new window.
+*You should see* `openjdk version "21...`. To make the Java choice permanent (the only variable worth keeping): `setx DRISHTI_JAVA_HOME "C:\jdk-25"`, then open a new window.
 Never set `DRISHTI_HOME`, `DRISHTI_DATA_DIR` or `DRISHTI_MODULES_HOME` permanently: the settings file of step 7 names the folders.
 
 **Behind a company network that re-signs HTTPS** (Maven says `PKIX path building failed`): let Java trust the Windows store, in this window and in new ones:
@@ -264,7 +264,7 @@ start, and run step 10 again. Your settings file and your data folder stay.
 | You see | Why, and the fix |
 |---|---|
 | `py` is not recognised | Python 3.13 is not installed with the launcher: ask for the python.org installer, tick the launcher |
-| `Drishti needs Java 21 or newer` | `JAVA_HOME` names an older Java: step 2 in this window |
+| `Drishti needs Java 25` | `JAVA_HOME` names an older Java: step 2 in this window |
 | Maven: `PKIX path building failed` | the company network re-signs HTTPS: the `MAVEN_OPTS` line of step 2 |
 | `setup` says `[FAIL] libraries …` | step 6's two commands have not run in this Python, or the wheels zip is not unpacked in `C:\drishti-wheels` |
 | `start` says the console's Python lacks libraries | the same: run step 6 with the Python that `drishti.python` names |

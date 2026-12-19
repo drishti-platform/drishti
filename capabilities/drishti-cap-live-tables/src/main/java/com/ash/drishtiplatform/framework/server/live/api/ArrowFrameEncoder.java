@@ -146,7 +146,7 @@ public final class ArrowFrameEncoder implements FrameEncoder {
 
     @Override
     public void write(Map<String, Object> delta, OutputStream out) throws IOException {
-        lock.lock();                                              // a lock, not synchronized: the stream write below may block (Java 21 pins a virtual thread inside synchronized)
+        lock.lock();                                              // a lock, not synchronized: the stream write below may block (blocking work takes a lock, never a monitor)
         try {
             writeFrame(delta, out);
         } finally {

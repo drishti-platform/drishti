@@ -154,7 +154,7 @@ def test_status_and_build_see_a_server_started_from_an_ide(tmp_path, monkeypatch
     """F20, F25 (D7): a server of this install run from IntelliJ (no pid file) is found by its command line; its port comes from the
     settings files it names; build refuses in one line while it runs."""
     home = ROOT
-    ide = (f"/usr/lib/jvm/java-21/bin/java @/home/u/drishti-envs/jvm-qa.args -Ddrishti.home={home} "
+    ide = (f"/usr/lib/jvm/java-25/bin/java @/home/u/drishti-envs/jvm-qa.args -Ddrishti.home={home} "
            f"-Ddrishti.settings.file={tmp_path / 'dev.ini'},{home / 'config' / 'profiles' / 'qa.ini'} -jar {home}/lib/drishti-server-exec.jar")
     (tmp_path / "dev.ini").write_text("drishti.home=/x\n", encoding="utf-8")
     console = f"python {home}/drishti-console/run_drishti_web.py --settings {tmp_path / 'dev.ini'} --profile qa"

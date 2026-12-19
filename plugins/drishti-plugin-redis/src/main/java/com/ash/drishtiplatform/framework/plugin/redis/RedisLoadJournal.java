@@ -83,7 +83,7 @@ final class RedisLoadJournal implements AutoCloseable {
         if (domains.contains(domain)) {
             return;
         }
-        guard.lock();                                                // a ReentrantLock: Redis round trips under it must not pin a virtual thread (Java 21)
+        guard.lock();                                                // a ReentrantLock: Redis round trips under it (blocking work takes a lock, never a monitor)
         try {
             if (domains.contains(domain)) {
                 return;

@@ -76,7 +76,7 @@ settings:
 - index.kinds.*
 - tls.*
 auth: The cluster login comes from the database block of the lake file (user, password-env or ${ENV}; internal, external or pki through auth-mode); TLS through database.tls and tls-name (TLS needs Aerospike Enterprise Edition).
-licence: Aerospike Java client for JDK 21 (Apache-2.0), bundled; no native library.
+licence: Aerospike Java client for JDK 25 (Apache-2.0), bundled; no native library.
 windows: Works the same on Windows (pure Java client); the server is yours to run, and python tools/drishti.py data load --store aerospike loads it from any system.
 doc: docs/guides/DATA_LAKE_GUIDE.md
 ---

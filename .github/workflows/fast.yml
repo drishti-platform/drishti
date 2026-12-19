@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '21' }
+        with: { distribution: temurin, java-version: '25' }
       - uses: actions/setup-python@v5
         with: { python-version: '3.13', cache: pip, cache-dependency-path: drishti-console/requirements-test.txt }
       - name: Maven repository cache (the three products are keyed on their tags)
@@ -80,29 +80,3 @@ jobs:
         run: python -m pytest -q tools/test_docs_generated.py
       - name: README standard
         run: python -m pytest -q tools/test_readmes.py
-  compile-25:
-    # Java 21 bytecode must also build and run on the newest JDK; the tests themselves run on 21 in the drill
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '25' }
-      - name: Maven repository cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository
-          key: m2-25-${{ runner.os }}-${{ env.TOOLS_TAG }}-${{ env.RACHANA_TAG }}-${{ env.LAKE_TAG }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: m2-25-${{ runner.os }}-${{ env.TOOLS_TAG }}-${{ env.RACHANA_TAG }}-${{ env.LAKE_TAG }}-
-      - name: Build the products from their tags, then Drishti
-        run: |
-          git clone -q --depth 1 --branch "$ENGINE_REF" "https://github.com/drishti-platform/drishti-api.git" "$RUNNER_TEMP/drishti-api"
-          (cd "$RUNNER_TEMP/drishti-api/java" && ./mvnw -B -q install -DskipTests)
-          git clone -q --depth 1 --branch "$ENGINES_REF" "https://github.com/drishti-platform/drishti-platform-engines.git" "$GITHUB_WORKSPACE/../drishti-platform-engines"
-          (cd "$GITHUB_WORKSPACE/../drishti-platform-engines/java" && ./mvnw -B -q package -DskipTests)
-          for spec in "drishti-tools:$TOOLS_TAG" "drishti-rachana:$RACHANA_TAG" "drishti-lake:$LAKE_TAG"; do
-            repo=${spec%%:*}; tag=${spec##*:}
-            git clone -q --depth 1 --branch "$tag" "https://github.com/drishti-platform/$repo.git" "$RUNNER_TEMP/$repo"
-            (cd "$RUNNER_TEMP/$repo/java" && ./mvnw -B -q install -DskipTests)
-          done
-          ./mvnw -B -q package -DskipTests

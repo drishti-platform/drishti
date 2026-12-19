@@ -14,7 +14,7 @@
 
 """``drishti.py setup`` (prepare this machine); the Maven every build runs (:func:`maven_command`; the builds: modulesbuild.py).
 
-``setup drishti``: checks Python and Java 21+ (says which java and why), shows the install folder (DRISHTI_HOME, read only), the data folder
+``setup drishti``: checks Python and Java 25 (says which java and why), shows the install folder (DRISHTI_HOME, read only), the data folder
 (DRISHTI_DATA_DIR, writable) and the modules folder with where each came from, makes the data folder's layout and the settings folder
 (~/drishti-envs; Windows %USERPROFILE%\\drishti-envs) with a copy of the example dev.ini (its paths filled in), writes the JVM arguments
 files and checks the server jar and the modules. A file setup writes in the settings folder that is already there and differs (a dev.ini
@@ -81,7 +81,7 @@ def dev_ini_text(home: Path, data: Path, modules: Path, java: Path | None = None
     text = (home / "config" / "settings.examples" / "dev.ini").read_text(encoding="utf-8")
     text = (text.replace(f"{PLACEHOLDER}/data", data.as_posix()).replace(f"{PLACEHOLDER}/modules", modules.as_posix())
             .replace(PLACEHOLDER, home.as_posix()))
-    if java is not None:   # the JDK 21+ setup found: the key written live (the example line stays commented otherwise)
+    if java is not None:   # the JDK 25 setup found: the key written live (the example line stays commented otherwise)
         text = re.sub(r"^# drishti\.java\.home=.*$", lambda m: f"drishti.java.home={java.as_posix()}", text, count=1, flags=re.M)
     return text
 
@@ -238,7 +238,7 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
             line("ok", "java", f"{j['java']}  Java {j['version']}  (from {j['why']})")
         else:
             line("FAIL", "java", j["problem"] + (f"  ({j['java']}, from {j['why']})" if j["java"] else ""))
-            problems.append(f"install Java 21 (a JDK, e.g. Temurin) and set JAVA_HOME to its folder, or set drishti.java.home in {ini} "
+            problems.append(f"install Java 25 (a JDK, e.g. Temurin) and set JAVA_HOME to its folder, or set drishti.java.home in {ini} "
                             "(or DRISHTI_JAVA_HOME) to it, or pass --java-home")
         # the settings folder and dev.ini
         if custom:
@@ -265,8 +265,8 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
             line("made", "settings file", f"{ini}  (from config/settings.examples/dev.ini, its paths filled in for this checkout" +
                  (f"; drishti.java.home={jdk.as_posix()}" if jdk else "") + ")")
             if jdk is None:
-                line("todo", "drishti.java.home", f"no Java 21+ found ({j['problem'] or 'none'}): in {ini} uncomment drishti.java.home and set it to a JDK 21 folder")
-                todo.append(f"set drishti.java.home in {ini} to a JDK 21 folder")
+                line("todo", "drishti.java.home", f"no Java 25 found ({j['problem'] or 'none'}): in {ini} uncomment drishti.java.home and set it to a JDK 25 folder")
+                todo.append(f"set drishti.java.home in {ini} to a JDK 25 folder")
         # the data folder and its layout
         missing = [d for d in DATA_LAYOUT if not (data / d).is_dir()]
         ours = explicit is not None or settingsfile.inside(data, home)     # setup makes nothing outside this checkout unless --data-dir

@@ -69,20 +69,20 @@ opt-in Java benchmarks that are never part of the default test run. Each is list
 | `pivot_bench.py` | the pivot engine at scale ([4](#4-the-pivot-engine-at-scale)): synthetic rows into a Delta lake of 5, 25 and 75 GB, views V1 to V5 on one node and three, cold and warm, with and without a rollup; the report with 100 GB to 3 TB extrapolated |
 | `elements_grid.mjs` | the grid engine of Drishti Elements at a million rows ([7](#7-drishti-elements-the-grid-engine-at-1000000-rows)) |
 | `measure.py`, `users.py` | one user, and a fixed number of simultaneous users against a server or a console ([8.3](#83-many-users-soaks-and-memory)) |
-| `pinning.sh` (`pinload.py`, `mqpublish.py`, `pinned_summary.py`) | virtual-thread pinning on Java 21 under 200 clients ([2.2](#22-java-21-and-25-and-pinning)) |
+| `pinning.sh` (`pinload.py`, `mqpublish.py`) | virtual-thread pinning on Java 25 under 200 clients, from a JFR recording ([2.2](#22-virtual-thread-pinning)) |
 | `net_soak.py`, `soak_check.py` | the Drishti\*net soak on real processes ([8.5](#85-drishtinet)) |
 | `HotPathBenchmark` (`drishti-benchmarks`) | micro-benchmarks of the innermost hot paths ([8.2](#82-how-to-measure-one-server)) |
 
 **Rules for a run.** Scratch on disk, never a memory-backed `/tmp` and never the repository's `data/`; one heavy job at a time; the
 machine otherwise idle (no other Drishti stack); each configuration alone.
 
-### 2.2 Java 21 and 25, and pinning
+### 2.2 Virtual-thread pinning
 
-`pinning.sh` runs the server on a scratch lake under 200 concurrent clients, on Java 21 with `-Djdk.tracePinnedThreads=full` (its log grouped by `pinned_summary.py`) and on Java 25 with `-XX:+UseCompactObjectHeaders`.
+`pinning.sh` runs the server on Java 25 on a scratch lake under 200 concurrent clients with a JFR recording; the `jdk.VirtualThreadPinned` events are printed with `jfr print`.
 
 ```bash
 tools/bench/pinning.sh data && tools/bench/pinning.sh rabbit-up
-tools/bench/pinning.sh run delta 21 150     # then 25; config: delta | duckdb | files
+tools/bench/pinning.sh run delta 150     # config: delta | duckdb | files; seconds optional
 tools/bench/pinning.sh rabbit-down
 ```
 
@@ -96,7 +96,7 @@ Every figure in this document was measured on one developer workstation:
 | Memory | 61 GB; swap 8 GB |
 | Disk | NVMe (Crucial P310, 1 TB) |
 | OS | Ubuntu, Linux 7.x |
-| JDKs | OpenJDK 21.0.12.1 and 25.0.4.1; on 25 the launcher (`tools/javacmd.py`) adds `-XX:+UseCompactObjectHeaders` |
+| JDKs | OpenJDK 25.0.4.1; the launcher (`tools/javacmd.py`) adds `-XX:+UseCompactObjectHeaders`. Runs marked "measured on Java 21" were made on OpenJDK 21.0.12.1 |
 
 The data of each benchmark is synthetic and made by the harness, the same every time for the same arguments (the pivot engine's in [4.2](#42-the-data), the grid's in [7](#7-drishti-elements-the-grid-engine-at-1000000-rows)).
 
@@ -201,7 +201,7 @@ SQL backend (ARCHITECTURE.md section 26) waits for measured common views over 5 
 
 ### 4.5 Server-side scale: a pivot and a thinned chart ask over 10,000,000 rows
 
-**Measured**, one run, 2026-12-11, on the reference workstation of section 6.2 (12 cores / 24 threads, 61 GB; Java 21) with two other lanes
+**Measured**, one run, 2026-12-11, on the reference workstation of section 6.2 (12 cores / 24 threads, 61 GB; measured on Java 21) with two other lanes
 running beside it (load average 3 to 5). The question: what does one server need to answer a pivot and a chart of it over 10 million
 trades, with the chart thinned on the server (`ChartAsk`, [PIVOT_SCALE_AND_CUBES.md section 7](../guides/rupaka/PIVOT_SCALE_AND_CUBES.md#7-large-answers-thinned-charts-partial-marks-and-a-fixed-order))?
 
@@ -307,7 +307,7 @@ It also checks the answer: the newest date's 10,000 rows are each counted once, 
 
 ### 6.2 Measured, and the budgets
 
-One run on the reference workstation (Ryzen AI 9 HX 370, 12 cores / 24 threads, 61 GB; Java 21; nothing else heavy running),
+One run on the reference workstation (Ryzen AI 9 HX 370, 12 cores / 24 threads, 61 GB; measured on Java 21; nothing else heavy running),
 2026-11-06:
 
 | Figure | Measured | Budget | Headroom |
@@ -503,7 +503,7 @@ per-topic + caches`.
 **Profiling, step by step.**
 
 ```bash
-JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseZGC -XX:+ZGenerational -XX:NativeMemoryTracking=summary \
+JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseZGC -XX:NativeMemoryTracking=summary \
   -Xlog:gc*:file=gc.log:time,uptime,level,tags:filecount=5,filesize=20m \
   -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=./dumps \
   -XX:StartFlightRecording=name=soak,settings=profile,maxage=6h,disk=true,filename=./dumps/soak.jfr" \
@@ -518,7 +518,7 @@ jfr summary ./dumps/soak.jfr; jfr print --events jdk.VirtualThreadPinned ./dumps
 Leak suspects are classes whose count grows with time but not with open views (maps keyed by something that never repeats). Open a dump in
 Eclipse Memory Analyzer (*Leak Suspects*, the dominator tree, the path to GC roots); `asprof -e alloc -d 60 -f alloc.html <pid>` shows who
 allocates when the problem is churn. In JFR: `jdk.ObjectAllocationSample` (who allocates), `jdk.OldObjectSample` (what survives),
-`jdk.GCHeapSummary` and `jdk.GarbageCollection`, `jdk.ExecutionSample` (CPU), `jdk.VirtualThreadPinned` (on 21), `jdk.FileRead` and
+`jdk.GCHeapSummary` and `jdk.GarbageCollection`, `jdk.ExecutionSample` (CPU), `jdk.VirtualThreadPinned`, `jdk.FileRead` and
 `jdk.FileWrite`. The console: `tracemalloc` snapshots, `memray run --live drishti-console/run_drishti_web.py` on a test machine, `py-spy dump
 --pid <pid>` when the event loop is stuck; watch live channels and hub subscriptions return to zero after tabs close. The browser: record
 `JSHeapUsedSize` and DOM node count through CDP every minute for an hour with a collection before each reading; on failure compare two heap
@@ -567,7 +567,7 @@ for views of entities that A holds, 4,000 requests a run, the protocols alternat
 | 2 (warm) | HTTP/1.1 | 76 ms | 370 ms | 753 | 227 |
 | 2 (warm) | HTTP/2 | 68 ms | **117 ms** | 939 | **1** |
 
-**The soak on real processes** (`tools/bench/net_soak.py`, one 60 GB workstation, JDK 21, each server `-Xmx1536m`): three servers from one
+**The soak on real processes** (`tools/bench/net_soak.py`, one 60 GB workstation, measured on Java 21, each server `-Xmx1536m`): three servers from one
 seed, **a** and **b** reading one Delta lake (replicas), **c** its own (a shard), overlapping packs;
 security on; one console given **a** alone with 20 users of `users.py` for 10 minutes; c killed (SIGKILL) at 2 minutes and restarted at 3.5,
 then a killed at 5.5 and restarted at 7 with no seed; a checker asking 420 fixed requests of a random running node all along and comparing
@@ -600,9 +600,9 @@ settings (repeatable, recorded in `soak.json` under `serverLaunch`). Give a new 
 report is `<work>/soak.json` and `<work>/soak-report.txt`; the exit code is 0 only when the verdict passes; the checker's logic is tested
 without servers by `tools/bench/test_net_soak.py`.
 
-### 8.6 Java 21 pinning
+### 8.6 Virtual-thread pinning
 
-Under `pinning.sh` (200 clients, `-Djdk.tracePinnedThreads=full`, [2.2](#22-java-21-and-25-and-pinning)) the one hot-path pin found was a day's
+Under `pinning.sh` (200 clients, [2.2](#22-virtual-thread-pinning); measured on Java 21) the one hot-path pin found was a day's
 JSON-lines index loaded inside a cache's compute in the file connector (and the same pattern in the S3 connector); after the change no pin.
 Pins that need no change: Hadoop's `Shell.runCommand` and RocksDB's libc check (once, at start), Hadoop security's `LoginContext` (once),
 DuckDB, lz4 and zstd JNI calls (they do not park).

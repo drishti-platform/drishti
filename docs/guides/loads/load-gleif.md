@@ -17,7 +17,7 @@
 
 The Global LEI Foundation's golden copy, the LEI records of the pack's universe and the ISIN, BIC and MIC to LEI mappings: the core reference data of every counterparty. One command pulls the source, writes the day's files under `<data>/datafeeds/gleif/<date>/` and loads them into the lake **`referencelake`**, replacing only the business date it pulled. Feed `gleif`, table(s) `lei-entity`, `lei-relationship`, `lei-mapping`. Licence: CC0 1.0 (attribution appreciated).
 
-Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 21 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
+Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 25 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
 
 ## Every day
 

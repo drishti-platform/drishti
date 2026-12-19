@@ -65,7 +65,7 @@ may be run but what you type yourself, [section 3](#3-manual-installation-step-b
 
 | Process | What it does | Port | Health | Runs on |
 |---|---|---|---|---|
-| **server** | one Java program, `drishti-server-<version>-exec.jar` in `<drishti>/lib` (the version is the one in `.mvn/maven.config`: `python3 tools/version.py` prints it; every Java library is inside it): reads the lakes and sources, computes every number (BI, tables), lays out every screen | **18480** | `/actuator/health` | Java 21 |
+| **server** | one Java program, `drishti-server-<version>-exec.jar` in `<drishti>/lib` (the version is the one in `.mvn/maven.config`: `python3 tools/version.py` prints it; every Java library is inside it): reads the lakes and sources, computes every number (BI, tables), lays out every screen | **18480** | `/actuator/health` | Java 25 |
 | **console** | the web pages people open, a Python program, `drishti-console/run_drishti_web.py`: renders what the server sends | **17480** | `/healthz`, `/readyz` | the Python you run Drishti with (`drishti.python`) |
 
 Both read from **one install folder** (`DRISHTI_HOME`, read only) and write everything under **one data folder** (`DRISHTI_DATA_DIR`):
@@ -79,7 +79,7 @@ there waits and says so, and the rest works). The two can run on one machine or 
 
 | Need | Windows 10/11, Server 2019+ | Linux (Ubuntu 22.04+, RHEL 9+) | macOS 13+ (Apple silicon or Intel) |
 |---|---|---|---|
-| **Java 21**, a JDK, 64-bit | Temurin 21 **ZIP** from adoptium.net unpacked to `C:\jdk-21` (no installer needed), or the MSI | `sudo apt install openjdk-21-jdk` / `sudo dnf install java-21-openjdk-devel`, or the Temurin 21 `.tar.gz` | `brew install openjdk@21`, or the Temurin 21 `.tar.gz` |
+| **Java 25**, a JDK, 64-bit | Temurin 25 **ZIP** from adoptium.net unpacked to `C:\jdk-25` (no installer needed), or the MSI | `sudo apt install openjdk-25-jdk` / `sudo dnf install java-25-openjdk-devel`, or the Temurin 25 `.tar.gz` | `brew install openjdk@25`, or the Temurin 25 `.tar.gz` |
 | **Python 3.11 or newer** (the release is tested on 3.13) | python.org's installer for Windows (it adds the `py` launcher), or its embeddable ZIP with pip | the distribution's `python3` when 3.11+ | `brew install python@3.13` |
 | The libraries | the offline wheel pack unzipped into `$DRISHTI_WHEELS`; you install it with one pip command ([1.6](#16-the-settings-file-and-drishtipy-setup)); `setup` only checks | the same, `$DRISHTI_WHEELS` | the same as Linux |
 | The commands | `py -3.13 tools\drishti.py …`  in PowerShell or `cmd` | `python3 tools/drishti.py …` | the same as Linux |
@@ -89,7 +89,7 @@ there waits and says so, and the rest works). The two can run on one machine or 
 | Ports | 18480 and 17480 open on the machine's firewall for the people who use it | the same | the same |
 
 **Windows without any `.exe` beyond Java and Python.** Drishti needs nothing else: no Hadoop (`winutils.exe`), no Docker, no MinIO, no
-uv, no bash. Java comes from the Temurin ZIP (`C:\jdk-21\bin\java.exe` is Java's own), Python from python.org; the libraries go into that
+uv, no bash. Java comes from the Temurin ZIP (`C:\jdk-25\bin\java.exe` is Java's own), Python from python.org; the libraries go into that
 Python by your own pip command from the offline wheel pack (Drishti installs nothing; no virtual environment, no package index); every command is `tools\drishti.py`. The
 demo lake is written by Drishti Lake's Java loader (`--engine java`, [section 6](#6-build-the-demo-lake)) and read by Drishti Lake's Delta
 reader: both are pure Java, and there is no Hadoop engine to choose. Native libraries the server unpacks itself (DLLs loaded by `java.exe`) are not programs and are allowed. What
@@ -113,7 +113,7 @@ sizing planner (`drishti.py admin capacity-workbook`, and **Admin → Capacity**
 | You see | Cause | Fix |
 |---|---|---|
 | Maven: `PKIX path building failed` on the first download | the company network re-signs HTTPS with its own root, which Windows trusts and the JDK does not | let Java trust the Windows store: `setx MAVEN_OPTS "-Djavax.net.ssl.trustStoreType=Windows-ROOT"`, open a new terminal; the same option goes into the IDE's Maven runner and importer ([IDE_GUIDE.md section 1.4](guides/IDE_GUIDE.md#14-maven-behind-a-company-network-pkix-path-building-failed)), and into the server's JVM options when it reaches public feeds on that network |
-| `Drishti needs Java 21 or newer`, or Maven names Java 8 | `JAVA_HOME` points at an older Java | `setx DRISHTI_JAVA_HOME "C:\jdk-21"` (the tools' own lookup, before `JAVA_HOME`) and set `JAVA_HOME` to the same folder for Maven |
+| `Drishti needs Java 25`, or Maven names Java 8 | `JAVA_HOME` points at an older Java | `setx DRISHTI_JAVA_HOME "C:\jdk-25"` (the tools' own lookup, before `JAVA_HOME`) and set `JAVA_HOME` to the same folder for Maven |
 | the browser tests say Chromium is missing | Playwright's browsers are installed once per user | check first: `py -3.13 -c "import playwright; print(playwright.__version__)"`; then you install it yourself: `py -3.13 -m playwright install chromium` (into your profile, no administrator rights; Drishti installs nothing) |
 | setup says `[FAIL] libraries ...` with a pip command, or `start` refuses with *the console's Python ... lacks libraries* | the Python you run Drishti with lacks a library; Drishti installs nothing (not setup, not start, not the server's compute environments) | unzip the wheel pack into `$DRISHTI_WHEELS` and run the two pip commands setup printed (1.6: `requirements.txt`, then `..\config\compute\locks\python.lock`, both `--no-index --find-links "$DRISHTI_WHEELS"` from `drishti-console`); then `py -3.13 tools\drishti.py setup` again (it says "Drishti is ready."); Linux and macOS the same with `python3.13` and `/` |
 | your pip fails with `401 Credentials not correct` (or 403, "could not be reached", "No matching distribution"), or a certificate error | you left out `--no-index --find-links`, so pip asked the company package index in `pip.ini`, which refuses it; the proxy re-signs HTTPS | use the wheel-pack command above (no index). On Windows pip uses the Windows certificate store itself |
@@ -198,7 +198,7 @@ None is required on a developer machine: the install folder is where `tools/dris
 | [`DRISHTI_HOME`](admin/CONFIGURATION.md#every-placeholder) | the install folder (read only). Must be the folder the tools come from: one release's tools never drive another's install (a variable naming another folder is a WARNING and ignored) | the folder `tools/drishti.py` is in | `/opt/drishti` / `C:\drishti` |
 | [`DRISHTI_DATA_DIR`](admin/CONFIGURATION.md#every-placeholder) | the data folder (writable) | `<drishti>/data` | `/srv/drishti-data` / `D:\drishti-data` |
 | [`DRISHTI_MODULES_HOME`](admin/CONFIGURATION.md#every-placeholder) | the modules folder | `<drishti>/modules` | rarely set |
-| [`DRISHTI_JAVA_HOME`](admin/CONFIGURATION.md#every-placeholder) | the JDK every Drishti tool uses, before `JAVA_HOME` | none | `/usr/lib/jvm/java-21-openjdk-amd64` / `C:\jdk-21` |
+| [`DRISHTI_JAVA_HOME`](admin/CONFIGURATION.md#every-placeholder) | the JDK every Drishti tool uses, before `JAVA_HOME` | none | `/usr/lib/jvm/java-25-openjdk-amd64` / `C:\jdk-25` |
 | `JAVA_HOME` | the usual JDK setting: used when `DRISHTI_JAVA_HOME` is not set | none | the same |
 | [`DRISHTI_PYTHON`](admin/CONFIGURATION.md#every-placeholder) | optional: the one Python (the console, the tools, the server's Python work), instead of `drishti.python` of the settings file | none | `/usr/bin/python3.13` |
 | [`DRISHTI_LIB_PATH`](admin/CONFIGURATION.md#every-placeholder) | your site's jar folder ([1.4](#14-drishtis-jars-and-your-jars)) | `<drishti>/lib/ext` | rarely set |
@@ -227,7 +227,7 @@ Rūpaka (BI) is **a module**, not part of the framework: `modules/` holds the fo
 | install folder | `--home`, `DRISHTI_HOME`, `drishti.home` in the settings file, the folder `tools/drishti.py` is in |
 | data folder | `--data-dir`, `DRISHTI_DATA_DIR`, `drishti.data.dir` in the settings file, `<drishti>/data` |
 | modules folder | `DRISHTI_MODULES_HOME`, `drishti.modules.home` in the settings file, `<drishti>/modules` |
-| Java | `--java-home` (`--java` for `lake demo`), `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH`; older than 21 is refused in words |
+| Java | `--java-home` (`--java` for `lake demo`), `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH`; older than 25 is refused in words |
 
 Every launch setting (the roots, the ports, a node's address) is read in one order: the command line, then the environment variable, then the settings file, then the default. A variable you exported therefore beats the file; the launcher hands the server the value it resolved (`-Ddrishti.data.dir`, `--server.port`), so the server never disagrees. A variable naming a folder outside this checkout is ignored when no settings file is given, and a `DRISHTI_HOME` naming another install is a warning and not used (`drishti.py setup` lists every such variable).
 
@@ -240,14 +240,14 @@ its unit or env-file ([section 8](#8-run-them-as-services)). Only the JDK may st
 
 ```bash
 # ~/.bashrc
-export DRISHTI_JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export DRISHTI_JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 ```
 
 Windows: `setx` writes your user's environment (seen by every window opened afterwards: open a new terminal, restart IntelliJ);
 **System Properties → Advanced → Environment Variables** (`Win+R`, `sysdm.cpl`) shows and deletes what an older guide had you set.
 
 ```powershell
-setx DRISHTI_JAVA_HOME "C:\jdk-21"
+setx DRISHTI_JAVA_HOME "C:\jdk-25"
 ```
 
 ### 1.6 The settings file and `drishti.py setup`
@@ -293,7 +293,7 @@ Its options: `--data-dir DIR` (another data folder), `--envs-dir DIR` (another s
 ```text
 Drishti setup on linux
   [  ok] python                 /usr/bin/python3 3.13.1
-  [  ok] java                   /usr/lib/jvm/java-21-openjdk-amd64/bin/java  Java 21  (from JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64)
+  [  ok] java                   /usr/lib/jvm/java-25-openjdk-amd64/bin/java  Java 25.0.5.1  (from JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64)
   [  ok] home (DRISHTI_HOME)    $DRISHTI_HOME  (the folder holding tools/drishti.py; the install, read only)
   [made] settings file          <settings folder>/dev.ini  (from config/settings.examples/dev.ini, its paths filled in for this checkout)
   [made] data (DRISHTI_DATA_DIR) $DRISHTI_HOME/data  (drishti.data.dir in the settings file): made run, logs, tmp, dumps, delta
@@ -308,7 +308,7 @@ Environment variables seen:
   DRISHTI_HOME             -
   DRISHTI_DATA_DIR         -
   …
-  JAVA_HOME                /usr/lib/jvm/java-21-openjdk-amd64
+  JAVA_HOME                /usr/lib/jvm/java-25-openjdk-amd64
   …
   DRISHTI_TOKEN_SECRET     -
 
@@ -318,7 +318,7 @@ Next steps:
   3. python tools/drishti.py --settings <settings folder>/dev.ini start all --demo   (server and console; drishti.py status, drishti.py stop all)
 ```
 
-A `FAIL` line says what to install (Java older than 21: *set DRISHTI_JAVA_HOME to a JDK 21 folder*), and `setup` exits 1. The settings
+A `FAIL` line says what to install (Java older than 25: *set DRISHTI_JAVA_HOME to a JDK 25 folder*), and `setup` exits 1. The settings
 file it made is what the IDE run configurations and the commands below pass with `--settings`; what it holds and its rules are in
 [section 5.1](#51-the-settings-file).
 
@@ -333,7 +333,7 @@ is listed in [CONFIGURATION.md › Profiles](admin/CONFIGURATION.md#profiles-con
 From nothing to the console in a browser, on one machine, with the demo lake. Each step says what you should see; the sections after this
 one have every option.
 
-**1 · Get the release.** Unpack the release ZIP (it carries the server jar in `lib/`), or get the platform's source and build it (JDK 21
+**1 · Get the release.** Unpack the release ZIP (it carries the server jar in `lib/`), or get the platform's source and build it (JDK 25
 only; every repository carries Maven as `mvnw`). The source is several repositories (and the index repository) under one folder, `<platform folder>/`
 (Windows `<platform folder>\`): download the source bundle from the index repository's release, or
 `git clone https://github.com/drishti-platform/drishti-platform.git` into that folder and run `clone_all.py --release <release>`; then
@@ -393,8 +393,8 @@ You should see `server: up on http://<host>:18480`, then `console: up on http://
 For a locked-down machine where `setup` may not run, or to know exactly what it does: the same result, by hand. Every fact behind a step
 has its home in [section 1](#1-prepare-your-environment); this section is the order.
 
-**1 · Java and Python.** Install a 64-bit **JDK 21** (Temurin from adoptium.net: the Windows ZIP unpacked to `C:\jdk-21`, the Linux
-`.tar.gz` under `/opt`, or the distribution's `openjdk-21-jdk`) and **Python 3.11 or newer** (3.13 is what the release is tested on;
+**1 · Java and Python.** Install a 64-bit **JDK 25** (Temurin from adoptium.net: the Windows ZIP unpacked to `C:\jdk-25`, the Linux
+`.tar.gz` under `/opt`, or the distribution's `openjdk-25-jdk`) and **Python 3.11 or newer** (3.13 is what the release is tested on;
 python.org on Windows). Verify: `java -version` says `21.…` (or newer), `python3 --version` (Windows `py -3.13 --version`) says `3.11` or newer.
 
 **2 · The install folder.** Unpack the release to its place (`/opt/drishti`, `C:\drishti`) and make it read only for the account that
@@ -584,7 +584,7 @@ connector with origin `pack` (a module's template), and nothing written to `conf
 
 ### 4.2 Windows: from the release bundle to a running server
 
-For the machine that has Java 21 and Python 3.13 ([1.2](#12-what-to-install-per-operating-system)) and no source tree. Nothing is built, installed by Drishti or placed as an `.exe`. Commands are PowerShell; `<drishti>` is the folder you unpack into (`C:\drishti`).
+For the machine that has Java 25 and Python 3.13 ([1.2](#12-what-to-install-per-operating-system)) and no source tree. Nothing is built, installed by Drishti or placed as an `.exe`. Commands are PowerShell; `<drishti>` is the folder you unpack into (`C:\drishti`).
 
 1. **Unpack the release bundle** into `<drishti>` (a new folder for a new release; on an upgrade keep the old one beside it until the new one passes). It holds
    `lib\drishti-server-<version>-exec.jar`, `lib\engines\` (the three platform engine JARs of drishti-platform-engines: `engine-capacity`, `engine-indicators` and `engines-python`),
@@ -777,7 +777,7 @@ python3 tools/drishti.py --settings <settings folder>/dev.ini lake demo --engine
 
 **Which Java.** The one order of every command: `--java FILE` (the `java` executable), `--java-home DIR`, `drishti.java.home` in the settings file
 (`--settings`; for a machine whose `JAVA_HOME` is an older Java), `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the
-`PATH`; older than 21 is refused in words. The jar: the newest `drishti-server-*-exec.jar` in `<drishti>/lib` (`--jar FILE` for another).
+`PATH`; older than 25 is refused in words. The jar: the newest `drishti-server-*-exec.jar` in `<drishti>/lib` (`--jar FILE` for another).
 
 In PyCharm: the run configuration **Drishti: build demo lakes** (it runs `lake demo --engine java` with the same settings file; build the jar first
 with IntelliJ's **Drishti: build all**; [IDE_GUIDE.md › 2.4](guides/IDE_GUIDE.md#24-the-demo-lakes-and-your-own-data-with-the-java-loader-pycharm)). Your own files go
@@ -836,7 +836,7 @@ environment. This section is the one place for the full list of options; `--help
 
 | Command | What it does |
 |---|---|
-| `start server` | finds Java 21 or newer ([the one order](#15-environment-variables)) and the server jar in `<drishti>/lib`, sets the temporary folder, the memory settings and the logs under the data folder, starts the server (in the foreground, or in the background with `--background`), waits for `/actuator/health` and prints the address other machines open. With `--node` it starts a node of a cluster |
+| `start server` | finds Java 25 ([the one order](#15-environment-variables)) and the server jar in `<drishti>/lib`, sets the temporary folder, the memory settings and the logs under the data folder, starts the server (in the foreground, or in the background with `--background`), waits for `/actuator/health` and prints the address other machines open. With `--node` it starts a node of a cluster |
 | `start console` | finds the one Python (`DRISHTI_PYTHON`, else `drishti.python` of the settings file, else the Python running `drishti.py`; start never makes an environment), refuses it with the missing list and the `setup` line when it lacks a library (before anything is made; `start all` asks before the server starts), points the console at the server (or a cluster's entry nodes), waits for `/healthz` and prints the address people open |
 | `stop server` | stops the server (or one node, or every node) **by its pid file only**, never by name, and only when the process with that id is ours (its full command line holds `-Ddrishti.data.dir=` with the pid file's data folder; on Windows read with PowerShell's `Get-CimInstance`, else `wmic`), so a reused process id never stops another JVM: the server is asked to stop itself over HTTP (`POST /launcher/stop` from this machine with the key of the pid file, the same graceful stop on every OS), forced after a timeout (SIGKILL; Windows `taskkill /F /PID`); removes the pid file. `stop console` is the same |
 | `stop console` | the same for the console |
@@ -859,7 +859,7 @@ command) adds the install's `config/profiles/<NAME>.ini` after them ([1.6](#16-t
 | `--port N` | `DRISHTI_PORT`, else `server.port` of the settings files (a profile's), else `18480` | the server's port |
 | `--heap SIZE` | `drishti.launch.heap` of the settings files (`4g` in the demo profile), else `2g` | the heap limit (`-Xmx`) |
 | `--jar FILE` | the newest `drishti-server-*-exec.jar` in `<drishti>/lib` | a server jar for a one-off run |
-| `--java-home DIR` | `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH` | the JDK (21 or newer; refused when older) |
+| `--java-home DIR` | `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH` | the JDK (Java 25; refused when older) |
 | `--home DIR` | `DRISHTI_HOME`, else `drishti.home` of the settings file, else the folder `tools/drishti.py` is in | the install folder; `--home` naming another install's folder is refused; a settings file or `DRISHTI_HOME` naming one is a WARNING and not used |
 | `--packs LIST` | `drishti.packs.enabled` of the settings files, else `DRISHTI_PACKS`, else the packs of the modules that are on | the packs to load (it beats a profile's list) |
 | `--data-dir DIR` | `DRISHTI_DATA_DIR`, else the settings files' `drishti.data.dir`, else `<drishti>/data` | the data folder; the pid, log and temporary files go under it, and the server is given it as `-Ddrishti.data.dir`, so the two always agree |
@@ -955,11 +955,11 @@ python3 tools/drishti.py start console --demo --server http://<host>:18480     #
 **You should see** (the warning names the development secrets in use):
 
 ```text
-Drishti server: drishti-server-<version>-exec.jar on Java 21, port 18480, heap 4g, packs core,market_data,…, data <drishti>/data
+Drishti server: drishti-server-<version>-exec.jar on Java 25, port 18480, heap 4g, packs core,market_data,…, data <drishti>/data
   home     <drishti>  (the folder holding tools/drishti.py)
   data     <drishti>/data  (drishti.data.dir in the settings file)
   modules  <drishti>/modules  (<home>/modules)
-  java     /usr/lib/jvm/java-21-openjdk-amd64/bin/java  (JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64)
+  java     /usr/lib/jvm/java-25-openjdk-amd64/bin/java  (JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64)
 warning: DEVELOPMENT secrets in use (NOT FOR PRODUCTION): DRISHTI_SEED_PASSWORD DRISHTI_TOKEN_SECRET DRISHTI_SESSION_SECRET. Put your own in an --env-file for anything shared.
 server: started (pid 1974114); log <drishti>/data/logs/server.log; waiting up to 300 s for http://127.0.0.1:18480/actuator/health
 server: up on http://192.168.2.77:18480
@@ -972,7 +972,7 @@ Open the console's address (the last line) in a browser and sign in as `drishti-
 server's log, within a minute:
 
 ```text
-INFO  … DrishtiApplication : Starting DrishtiApplication v<version> using Java 21.0.12.1 …
+INFO  … DrishtiApplication : Starting DrishtiApplication v<version> using Java 25.0.5.1 …
 INFO  … IdentityDatabase  : identity database ready: jdbc:sqlite:<drishti>/data/identity/drishti.db …
 WARN  … UserService       : Created development admin 'drishti-dev-admin' with the default password. Change it before any shared use.
 INFO  … DrishtiApplication : Started DrishtiApplication in 14.108 seconds (process running for 14.888)
@@ -995,7 +995,7 @@ from the stops:
 home     $DRISHTI_HOME  (the folder holding tools/drishti.py)
 data     $DRISHTI_HOME/data  (<home>/data)
 modules  $DRISHTI_HOME/modules  (<home>/modules)
-java     /usr/lib/jvm/java-21-openjdk-amd64/bin/java  (JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64)
+java     /usr/lib/jvm/java-25-openjdk-amd64/bin/java  (JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64)
 
 process                     pid  state      port   health     distribution     address
 server                  1974114  running    18480  UP         all              http://192.168.2.77:18480
@@ -1064,7 +1064,7 @@ machine and on three machines, are in [section 11.6](#116-start-order-and-joinin
 | The command says | Do this |
 |---|---|
 | `port 18480 is in use by another process` (exit 3) | another copy runs: `drishti.py status` (is it ours?), then `drishti.py stop server`; something else on the port: pick another with `--port` |
-| `no Java found` or `Drishti runs on Java 21 or newer; the java from … is Java …` | install Temurin JDK 21 and set `DRISHTI_JAVA_HOME` (it comes before `JAVA_HOME` and the `PATH`), or pass `--java-home`; on macOS `/usr/libexec/java_home -V` lists the JDKs |
+| `no Java found` or `Drishti runs on Java 25; the java from … is Java …` | install Temurin JDK 25 and set `DRISHTI_JAVA_HOME` (it comes before `JAVA_HOME` and the `PATH`), or pass `--java-home`; on macOS `/usr/libexec/java_home -V` lists the JDKs |
 | `no server jar in <drishti>/lib` | `python3 tools/drishti.py build jar` (Maven builds the jar and installs it there), or pass `--jar` |
 | `the modules beside the jar are not current` (a module named, with the command) | `python3 tools/drishti.py build modules <id>` (or `build all` after a new jar): a package is older than its module folder, missing, or stamped for another jar |
 | `DRISHTI_HOME is …, but these tools come from …` | `DRISHTI_HOME` (or `drishti.home` in the settings file) names another install: run that install's own `tools/drishti.py`, or unset it |
@@ -1166,7 +1166,7 @@ Copy the units into `/etc/systemd/system/` and enable both services as [OPERATIO
 
 **Windows (a scheduled task, no service wrapper `.exe`).** One task per process, run at start-up as the service account, whether or
 not anyone is signed in. The task runs `start server` in the foreground (so the task's state is the process's), with the secrets and
-settings in an env-file only the service account can read ([7.4](#74-the-secrets-in-an-env-file)): `DRISHTI_JAVA_HOME=C:\jdk-21`,
+settings in an env-file only the service account can read ([7.4](#74-the-secrets-in-an-env-file)): `DRISHTI_JAVA_HOME=C:\jdk-25`,
 `DRISHTI_TOKEN_SECRET=…`, `DRISHTI_SECURITY_ENABLED=true`, `DRISHTI_DEMO_ENABLED=false`.
 
 ```powershell
@@ -1194,7 +1194,7 @@ Python and Java is installed.
   <key>Label</key><string>com.example.drishti-server</string>
   <key>WorkingDirectory</key><string><install folder></string>
   <key>ProgramArguments</key><array>
-    <string>/opt/homebrew/opt/openjdk@21/bin/java</string><string>-Djava.io.tmpdir=<install folder>/data/tmp/server</string>
+    <string>/opt/homebrew/opt/openjdk@25/bin/java</string><string>-Djava.io.tmpdir=<install folder>/data/tmp/server</string>
     <string>-Xmx4g</string><string>-jar</string><string><install folder>/lib/drishti-server-<version>-exec.jar</string>
   </array>
   <key>EnvironmentVariables</key><dict>
@@ -1286,11 +1286,11 @@ once) into `<token file>`.
 
 ```text
 $ python3 tools/drishti.py doctor --server http://<host>:18480 --token-file <token file>
-GREEN  java                    …/bin/java: Java 21.0
+GREEN  java                    …/bin/java: Java 25.0
 GREEN  server jar              <drishti>/lib/drishti-server-<version>-exec.jar (version <version>)
 GREEN  python                  /usr/bin/python3.13: Python 3.13.15
 …
-GREEN  server                  http://<host>:18480: version <version>, java 21.0.12.1, status UP
+GREEN  server                  http://<host>:18480: version <version>, java 25.0.5.1, status UP
 GREEN  token                   accepted; this token '…' acts as drishti-dev-admin: scopes read
 doctor: 0 red, 0 yellow
 ```
@@ -1519,7 +1519,7 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 | # | Check | Expected | Windows | Linux | macOS |
 |---|---|---|---|---|---|
 | 0 | The platform is built: tools, Rachana, Lake, Drishti Math, the API (drishti-api), Drishti AI and the platform engines installed from their tags, then `build all` | `lib/drishti-server-<version>-exec.jar`, the three engine JARs in `lib/engines` and the module packages; versions as in COMPATIBILITY.md | ☐ | ☐ | ☐ |
-| 1 | `java -version`, Python 3.13, `doctor` | Java 21; `doctor: all clear` | ☐ | ☐ | ☐ |
+| 1 | `java -version`, Python 3.13, `doctor` | Java 25; `doctor: all clear` | ☐ | ☐ | ☐ |
 | 2 | Windows only: nothing installed but Java and Python | no `.exe` copied; every command is `py -3.13 tools\drishti.py …`; the lake written by `--engine java` | ☐ | — | — |
 | 2a | The settings file; an older install moved aside | `lake check` under your data folder; nothing left of 4.1's list | ☐ | ☐ | ☐ |
 | 3 | `lake demo` | `Demo lake ready: … tables, … business days …` | ☐ | ☐ | ☐ |
@@ -1874,7 +1874,7 @@ The rest: [CLUSTER_GUIDE.md › When something is wrong](guides/CLUSTER_GUIDE.md
 
 | What you see | Do this |
 |---|---|
-| `Drishti needs Java 21 or newer` (build or start) | `JAVA_HOME` (or `DRISHTI_JAVA_HOME`, or `--java-home`) at a JDK 21 |
+| `Drishti needs Java 25` (build or start) | `JAVA_HOME` (or `DRISHTI_JAVA_HOME`, or `--java-home`) at a JDK 25 |
 | PowerShell says `lake` is not recognized | `lake …` is a sub-command: `& py -3.13 "$tools\drishti.py" lake …` |
 | setup says *this Python is managed by the operating system* (Linux `python3`, PEP 668), or *the wheel pack is for Python 3.13; this Python is 3.14* | install a dedicated Python 3.13 (for example under `/opt/python3.13`) and run `setup` with it; Drishti never uses `--break-system-packages` and never makes a venv |
 | `start` refuses: *the console's Python ... lacks libraries* | the two pip commands that `python3 tools/drishti.py setup` prints for that Python (1.6) |
@@ -2056,10 +2056,10 @@ $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin
 {'version': '2.5.0', 'uptimeSeconds': 567, 'java': '21.0.12.1', 'heapUsedMb': 637, 'heapMaxMb': 15576, 'threads': 67, 'cpus': 24}
 ```
 
-On this 64 GB machine the ceiling is `15576` MB (a quarter). Set it on purpose in the service's environment, with a collector that suits a server (`-XX:+UseZGC -XX:+ZGenerational`, [OPERATIONS_GUIDE.md section 7](guides/OPERATIONS_GUIDE.md#53-running-as-services-systemd)):
+On this 64 GB machine the ceiling is `15576` MB (a quarter). Set it on purpose in the service's environment, with a collector that suits a server (`-XX:+UseZGC`, [OPERATIONS_GUIDE.md section 7](guides/OPERATIONS_GUIDE.md#53-running-as-services-systemd)):
 
 ```bash
-Environment=JAVA_TOOL_OPTIONS=-Xmx2g -XX:+UseZGC -XX:+ZGenerational     # in the systemd unit, or export it before starting the server
+Environment=JAVA_TOOL_OPTIONS=-Xmx2g -XX:+UseZGC     # in the systemd unit, or export it before starting the server
 ```
 
 ```text
@@ -2137,7 +2137,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```text
 $ python3 tools/drishti.py doctor --server http://localhost:18480
-GREEN  java                    /usr/lib/jvm/java-21-openjdk-amd64/bin/java: Java 21.0 (Ubuntu)
+GREEN  java                    /usr/lib/jvm/java-25-openjdk-amd64/bin/java: Java 25.0 (Ubuntu)
 GREEN  server jar              <your folder>/lib/drishti-server-<version>-exec.jar (version <version>)
 GREEN  python                  /usr/bin/python3: Python 3.14.4
 GREEN  python pyyaml           installed
@@ -2149,7 +2149,7 @@ GREEN  repo config/packs/      <your folder>/config/packs
 GREEN  configured directories  none of DRISHTI_DELTA_ROOT, DRISHTI_FILES_ROOT, DRISHTI_PACKS_INSTALLED is set
 GREEN  port 18480              in use by Drishti: status UP
 GREEN  port 17480              in use by Drishti: answers 404 on /actuator/health, as the Drishti console does
-YELLOW server                  http://localhost:18480: version <version>, java 21.0.12.1, status DEGRADED
+YELLOW server                  http://localhost:18480: version <version>, java 25.0.5.1, status DEGRADED
 GREEN  token                   accepted; this token acts as drishti-dev-admin: scopes bi:write, design:write, loads:write, packs:admin
 doctor: 0 red, 3 yellow
 ```

@@ -32,7 +32,7 @@ import drill_plan as P  # noqa: E402
 import drill_preflight as F  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-JAVA = "/usr/lib/jvm/java-21/bin/java -Xmx1g -jar some-lane-build.jar"
+JAVA = "/usr/lib/jvm/java-25/bin/java -Xmx1g -jar some-lane-build.jar"
 
 
 def proc(args, ppid=1):

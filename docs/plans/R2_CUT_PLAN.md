@@ -65,7 +65,7 @@ The engine JAR runs in the server's JVM, so the vectors are never copied at the 
 
 1. **A read-only view, owned by the host.** The engine API gains a vector view (working name `ScenarioVectors`: `rows()`, `width()`,
    `value(row, j)`, `sum(rows, into)`, a `DoubleBuffer`/`ByteBuffer` slice per row, read-only) over Drishti's existing stores: the heap
-   tier's `double[]` chunks and the mapped tier's hot file (`MappedByteBuffer` pieces through `FileMaps`). Java 21 only: no FFM preview.
+   tier's `double[]` chunks and the mapped tier's hot file (`MappedByteBuffer` pieces through `FileMaps`). No FFM.
    The host keeps the mapping's lifetime and the close guard (`MappedMatrix`'s reader count): a view used after its date is evicted
    answers "unloaded, ask again", never a crash. The engine reads in place; `MarketDay` and `MarketBooks` keep row indices into the view,
    never `double[]` copies (F3: today `Arrays.copyOf` per row, then `clone()` in the book).

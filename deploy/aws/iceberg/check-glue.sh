@@ -21,7 +21,7 @@ USAGE="check-glue.sh [--s3-tables ARN] [--keep] [--dry-run] [--env FILE]
 
 Needs: AWS credentials in the default chain (a profile, environment variables or an instance or task role) allowed glue:*Database*,
 glue:*Table*, s3:GetObject/PutObject/DeleteObject/ListBucket under s3://LAKE_BUCKET/ICEBERG_PREFIX/_drishti-glue-check/ (the policies of
-setup-iam.sh plus glue:DeleteTable and glue:DeleteDatabase), Java 21 and this repository (it runs ./mvnw).
+setup-iam.sh plus glue:DeleteTable and glue:DeleteDatabase), Java 25 and this repository (it runs ./mvnw).
 --s3-tables ARN  also the same test against S3 Tables' Iceberg REST endpoint (https://s3tables.<region>.amazonaws.com/iceberg, signing
                  name s3tables) on the table bucket ARN (arn:aws:s3tables:<region>:<account>:bucket/<name>); its result is recorded,
                  a failure is reported without failing the Glue check

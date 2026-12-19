@@ -945,7 +945,7 @@ drishti:
         client-ca: ""                            # a CA bundle here asks every client for a certificate (mutual TLS)
 ```
 
-**The start-up option.** Arrow's memory module needs one JVM option on Java 21: `--add-opens=java.base/java.nio=ALL-UNNAMED`. The server
+**The start-up option.** Arrow's memory module needs one JVM option on Java 25: `--add-opens=java.base/java.nio=ALL-UNNAMED`. The server
 jar's manifest carries it (`Add-Opens: java.base/java.nio`), so `java -jar` needs nothing more; a launcher that starts the server from
 its classes adds the option itself.
 
@@ -1352,7 +1352,7 @@ in-memory lake table, and a direct lake read for users who already hold lake acc
 ##### 2.14.7.2 Java
 
 **Install.** Maven: `org.apache.arrow:flight-core` and `org.apache.arrow:arrow-memory-netty`, version 19.0.0 or newer (the server's own).
-Start the JVM (Java 17 to 21) with `--add-opens=java.base/java.nio=ALL-UNNAMED` (Arrow's memory module needs it; Arrow 19's memory
+Start the JVM (Java 25) with `--add-opens=java.base/java.nio=ALL-UNNAMED` (Arrow's memory module needs it; Arrow 19's memory
 module does not start on Java 25).
 
 **Connect.**
@@ -1399,7 +1399,7 @@ A part on another node needs a client for that node's location (`e.getLocations(
 Flight SQL (section 2.14.6): read-only SQL over the BI models, answered by the same path as the BI SQL console.
 
 **Install.** The Apache Arrow Flight SQL JDBC driver: one jar, `org.apache.arrow:flight-sql-jdbc-driver`, version 19.0.0 or newer. No
-installer, so it runs on machines where no program may be installed. On Java 17 or later start the tool's JVM with
+installer, so it runs on machines where no program may be installed. On Java 25 start the tool's JVM with
 `--add-opens=java.base/java.nio=ALL-UNNAMED` (DBeaver: `dbeaver.ini`, a line under `-vmargs`).
 
 **Connect.**

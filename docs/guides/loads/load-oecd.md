@@ -17,7 +17,7 @@
 
 OECD Data Explorer series by country: GDP growth, inflation, unemployment and the composite leading indicator. One command pulls the source, writes the day's files under `<data>/datafeeds/oecd/<date>/` and loads them into the lake **`worldlake`**, replacing only the business date it pulled. Feed `oecd`, table(s) `oecd-country`, `oecd-series`. Licence: OECD terms and conditions (CC BY 4.0).
 
-Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 21 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
+Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 25 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
 
 ## Every day
 

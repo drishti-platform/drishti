@@ -73,7 +73,7 @@ public final class EngineHistory {
     }
 
     public void add(Change c) {
-        lock.lock();                    // a ReentrantLock, not synchronized: the file write blocks (Java 21 pins virtual threads)
+        lock.lock();                    // a ReentrantLock, not synchronized: the file write blocks (blocking work takes a lock, never a monitor)
         try {
             changes.add(c);
             trim();

@@ -29,7 +29,7 @@
 #   tools/drill.sh --plan       print the parts (tools/drillkit/drill_parts.py table) and their budget by window (drill_plan.py windows) and
 #                               stop; exit 1 when a window is over 20 threads, 40 GB or its server JVM limit (5 beside browser parts, 6 otherwise) (the drill refuses to start then too)
 #   tools/drill.sh --lanes a,b  the gate, then these parts only: a part by its name (E-console, N-java, ...) or every part of a lane (browser,
-#                               other, tools-a, tools-b, java-core, java-it, java21 = both, java25, containers, anywhere, dropin); verify only.
+#                               other, tools-a, tools-b, java-core, java-it, java = both, containers, anywhere, dropin); verify only.
 #                               --parts a,b is the same.
 #                               A gate that passed at this exact commit with a clean tree (marker <data>/drill/gate-passed.json, server jar in lib/
 #                               and modules built) is not run again by --lanes: one line says so. --regate runs it anyway.
@@ -52,15 +52,15 @@
 #   Priorities (nice): browser 0; other, tools-a, tools-b, containers, anywhere, dropin 5; the Java lanes 10 (their test forks inherit it)
 #   Budgets: each lane's wall budget (drill_plan.py budgets; DRILL_BUDGET_<LANE> overrides, e.g. DRILL_BUDGET_BROWSER=2400) is printed when the
 #                               lanes start; at the end every lane over its budget is named ("lane X over budget"), reported, never failed
-#   DRILL_JAVA_CORE_ARGS, DRILL_JAVA_IT_ARGS   the Java 21 verify as two concurrent Maven lanes, java-core and java-it, each in a copy of its own
+#   DRILL_JAVA_CORE_ARGS, DRILL_JAVA_IT_ARGS   the Java verify as two concurrent Maven lanes, java-core and java-it, each in a copy of its own
 #                               (Maven arguments after the goals; DRILL_JAVA_CORE_GOALS / DRILL_JAVA_IT_GOALS, default "clean verify"). When either
-#                               is set, a full drill runs java-core and java-it instead of java21 (the timing tests run in java-core, at the end)
+#                               is set, a full drill runs java-core and java-it instead of java (the timing tests run in java-core, at the end)
 #   DRILL_GATE_THREADS          Maven threads of the gate's build (default 1C: one per CPU)
 #   DRILL_BROWSER_RERUNS        browser-lane files re-run at a time (default 1); DRILL_LANE_LIMIT a console lane's time limit in seconds
 #
 # Full drill (docs/architecture/TEST_HARNESS.md, "Parts and admission"; Fable's i9b drill design):
 # 1. The gate, a few minutes, every job at once; the first failure stops the drill with the list: licence headers; the generated documents
-#    and data that must be current; the docs and help console tests; the quick file checks (every test marked static); and one Java 21 build
+#    and data that must be current; the docs and help console tests; the quick file checks (every test marked static); and one Java 25 build
 #    of the working tree (-P api-docs, Spotless) that runs only the rule tests and makes the server jar and the modules every later step uses.
 #    Then, still the gate, each a refusal: the ONE shared lake verified (never built in a drill: DRILL_BUILD_LAKE=1 builds it), HEAD, the jar's
 #    digest and the lake's hash pinned, the parts' budget by window checked (20 threads, 40 GB, at most 5 server JVMs beside browser parts, the owner's stack counted), S1 (auth) and S2
@@ -78,7 +78,9 @@
 set -euo pipefail
 shopt -s nullglob
 cd "$(dirname "$0")/.."
-export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"   # production runs Java 21; the console tests start the server on it
+# the ONE JDK of the drill (Java 25 only; the index repository's drill.env pins DRILL_JAVA_HOME): every Maven run, the console tests' server
+DRILL_JAVA_HOME="${DRILL_JAVA_HOME:-/usr/lib/jvm/java-25-openjdk-amd64}"
+export JAVA_HOME="$DRILL_JAVA_HOME"
 # No JVM of the drill unpacks native code (DuckDB 60 MB, RocksDB, CatBoost, jansi) into /tmp, whose per-user quota a killed fork
 # would fill: ./mvnw starts Maven with -Djava.io.tmpdir=<repo>/data/tmp/maven (in a copy, the copy's own), the test forks get
 # <module>/target/tmp (the parent pom's argLine), and the console and tool tests start java through tools/javacmd.py.
@@ -511,13 +513,13 @@ gate_docs() {   # the gate's console tests: they run the server jar (resolve --j
   console_files gate 4 2 "${GATE_CONSOLE[@]}"
 }
 
-# One Java 21 build of the working tree: compiles every module once (Error Prone, Javadoc with doclint, Spotless, the enforcer's
+# One Java 25 build of the working tree: compiles every module once (Error Prone, Javadoc with doclint, Spotless, the enforcer's
 # bytecode rule), packages the jars the console and the tool tests start, and runs only the rule tests. Maven threads build the
 # modules side by side; nothing is installed into Maven's default repository.
 gate_java() {
   set -e
   local rules; rules=$(cd testing/drishti-it/src/test/java && find . -name '*Test.java' -printf '%f\n' | sed 's/\.java$//' | sort | paste -sd, -)
-  JAVA_HOME="$JAVA21_HOME" ./mvnw -q -o clean package spotless:check -P api-docs -T "${DRILL_GATE_THREADS:-1C}" \
+  JAVA_HOME="$DRILL_JAVA_HOME" ./mvnw -q -o clean package spotless:check -P api-docs -T "${DRILL_GATE_THREADS:-1C}" \
     -Dtest="$rules,TokenScopeGuardTest,ArrowAnswersTest,TestPathsGuardTest,LakePathsGuardTest,LaunchRootsTest" -Dsurefire.failIfNoSpecifiedTests=false ${DRILL_MVN_ARGS:-}
   compgen -G 'kernel/drishti-server/target/drishti-server-*-exec.jar' >/dev/null || { echo "drill: the gate's build made no server jar" >&2; return 1; }
   # the build itself installed the exec jar into lib/ (it replaces any other server jar there; lib/ext is the site's) and every module's
@@ -746,19 +748,19 @@ java_part() {
     MVN_RUNS+=("$(printf '%q ' "${args[@]}")")
   done
   (( ${#MVN_RUNS[@]} )) || { echo "drill: $part: nothing left to run at this commit"; return 0; }
-  COPY_FROM_GATE=1 COPY_EXEC=$exec copy_verify "$part" "$JAVA21_HOME" check
+  COPY_FROM_GATE=1 COPY_EXEC=$exec copy_verify "$part" "$DRILL_JAVA_HOME" check
 }
 docker_test_classes() {   # every test class that uses Testcontainers, as Maven's -Dtest list
   grep -rl --include='*Test.java' -e 'org.testcontainers' "$REPO" --exclude-dir=.claude --exclude-dir=target 2>/dev/null \
     | sed -E 's#.*/##; s#\.java$##' | sort -u | paste -sd, -
 }
-java21_docker() {   # every Testcontainers test: the copy is built at once, its tests start once the browser lane has finished
+java_docker() {   # every Testcontainers test: the copy is built at once, its tests start once the browser lane has finished
   local classes; classes=$(docker_test_classes)
-  [[ -n "$classes" ]] || { echo "drill: java21-docker: no container tests found" >&2; return 1; }
+  [[ -n "$classes" ]] || { echo "drill: java-docker: no container tests found" >&2; return 1; }
   local wait=/dev/null   # the containers part is admitted as a filler: nothing to wait for
-  JAVA_LIST_LEFT=$classes; resume_java java21-docker "$classes"; classes=$JAVA_LIST_LEFT
-  [[ -n "$classes" ]] || { echo "drill: java21-docker: nothing left to run at this commit (every class passed before)"; return 0; }
-  COPY_THEN_WAIT="$wait" copy_verify java21-docker "$JAVA21_HOME" none -Dtest="$classes" -Dsurefire.failIfNoSpecifiedTests=false
+  JAVA_LIST_LEFT=$classes; resume_java java-docker "$classes"; classes=$JAVA_LIST_LEFT
+  [[ -n "$classes" ]] || { echo "drill: java-docker: nothing left to run at this commit (every class passed before)"; return 0; }
+  COPY_THEN_WAIT="$wait" copy_verify java-docker "$DRILL_JAVA_HOME" none -Dtest="$classes" -Dsurefire.failIfNoSpecifiedTests=false
 }
 # The anywhere lane (TEST_HARNESS.md, "The release from another folder"): a release blocker. The gate's server jar and a git archive of HEAD
 # unpacked as an install folder, started with tools/drishti.py start server from a different working folder over a small Java-loaded lake: VaR, explain,
@@ -783,7 +785,7 @@ release_dropin() {
 
 # The containers lane (TEST_HARNESS.md, "The container smoke test"): the images as shipped, built and booted on the host's network beside
 # the browser lane (no network change for Chromium): health, the VaR golden through the API, four console pages. Every Testcontainers test
-# too (java21_docker) only when the diff since the last release needs it (the Dockerfiles, the JDK, native code, a module with container
+# too (java_docker) only when the diff since the last release needs it (the Dockerfiles, the JDK, native code, a module with container
 # tests: tools/drillkit/container_smoke.py full-needed) or DRILL_CONTAINERS=full.
 containers() {
   set -e
@@ -794,36 +796,11 @@ containers() {
     smoke) ;;
     *) python3 tools/drillkit/container_smoke.py full-needed --base "${DRILL_CONTAINERS_BASE:-origin/main}" && full=1 || true ;;
   esac
-  if (( full )); then java21_docker & local jd=$!; fi
+  if (( full )); then java_docker & local jd=$!; fi
   "$PY" tools/drillkit/container_smoke.py run || rc=1
   if (( full )); then wait "$jd" || rc=1; else echo "drill: containers: the smoke test only (no Dockerfile, JDK, native or container-test module change since ${DRILL_CONTAINERS_BASE:-origin/main})"; fi
   return $rc
 }
-# Java 21 is what production runs; Java 25 checks forward compatibility: the whole tree compiles on it (a removed API fails here) and the tests of
-# the code the JDK version can change run on it (native maths and memory access, codecs, the store that relies on Unsafe or the Foreign API: the
-# lists in tools/drill-java25.txt, "@class" a test class, "module" every test of a module). It starts once 20 GB are free (the memory budget), not after both heavy
-# lanes, at lower priority with two test forks. Docker is hidden from it: the container tests ran on 21 and test the brokers, not the JVM.
-java25_tests() {   # Maven's -Dtest list
-  local line m out=()
-  while read -r line; do
-    line=${line%%#*}; line=${line//[[:space:]]/}; [[ -n "$line" ]] || continue
-    if [[ $line == @* ]]; then out+=("${line#@}"); else
-      [[ -d "$line/src/test/java" ]] || { echo "drill: tools/drill-java25.txt names no module $line" >&2; return 1; }
-      while read -r m; do out+=("$(basename "$m" .java)"); done < <(find "$line/src/test/java" -name '*Test.java')
-    fi
-  done < tools/drill-java25.txt
-  (( ${#out[@]} > 5 )) || { echo "drill: the Java 25 lane names only ${#out[@]} tests" >&2; return 1; }
-  local IFS=,; echo "${out[*]}"
-}
-java25_verify() {
-  echo "drill: java25 starts at $(date +%T)"   # admitted as a filler (its room checked by the admission)
-  local tests; tests=$(java25_tests)
-  export DOCKER_HOST=unix:///nonexistent/drill-java25 TESTCONTAINERS_RYUK_DISABLED=true
-  JAVA_LIST_LEFT=$tests; resume_java java25 "$tests"; tests=$JAVA_LIST_LEFT
-  [[ -n "$tests" ]] || { echo "drill: java25: nothing left to run at this commit (every class passed before)"; return 0; }
-  copy_verify java25 "$JAVA25_HOME" none -Ddrishti.test.forks=2 -Ddrishti.timing.skip=true -Dtest="$tests" -Dsurefire.failIfNoSpecifiedTests=false
-}
-
 # ---- the parts (tools/drillkit/drill_parts.py; TEST_HARNESS.md, "Parts and admission") -----------------------------------------
 # admission.sh's loop calls run_part, before_part and part_ended. Every part writes its own journal lines (DRILL_LANE = the part), its log
 # (part-<part>.log), its timings and its failed files; a part shed by the monitor resumes from the journal when it is admitted again.
@@ -881,7 +858,6 @@ run_part() {   # part: its work by its kind (admission.sh calls it in the part's
   case $1 in
     O-anywhere) part_resume O-anywhere; release_anywhere ;;
     O-dropin) release_dropin ;;
-    J25) java25_verify ;;
     C-containers) containers ;;
     *) case $(python3 "$PARTS_PY" field "$1" kind) in
          console) console_part "$1" ;;
@@ -1042,10 +1018,8 @@ data_unchanged() {
 }
 
 # ---- the run -----------------------------------------------------------------------------------------------------------------
-JAVA21_HOME="${JAVA21_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
-JAVA25_HOME="${JAVA25_HOME:-/usr/lib/jvm/java-25-openjdk-amd64}"
 if [[ "$MODE" != docs ]]; then
-  [[ -x "$JAVA21_HOME/bin/java" ]] || { echo "drill: no JDK 21 at $JAVA21_HOME (set JAVA21_HOME)" >&2; exit 1; }
+  [[ -x "$DRILL_JAVA_HOME/bin/java" ]] || { echo "drill: no JDK 25 at $DRILL_JAVA_HOME (set DRILL_JAVA_HOME)" >&2; exit 1; }
 fi
 
 t=$SECONDS
@@ -1130,10 +1104,6 @@ else
   else
     mapfile -t chosen < <(selected_parts)
   fi
-  if printf '%s\n' "${chosen[@]}" | grep -qx J25 && [[ ! -x "$JAVA25_HOME/bin/java" ]]; then
-    echo "drill: no JDK 25 at $JAVA25_HOME (set JAVA25_HOME): the forward-compatibility part J25 is left out" >&2
-    mapfile -t chosen < <(printf '%s\n' "${chosen[@]}" | grep -vx J25)
-  fi
   printf '%s\n' "${chosen[@]}" | grep -v '^$' > "$PARTS_DIR/selected.txt" || true
   parts_csv=$(paste -sd, "$PARTS_DIR/selected.txt")
   echo "drill: parts: ${parts_csv:-none}"
@@ -1148,7 +1118,7 @@ else
   mkdir -p "$DRISHTI_SERVERS_DIR"
   needs() { local p; for p in $(cat "$PARTS_DIR/selected.txt"); do [[ " $(python3 "$PARTS_PY" field "$p" servers) " == *" $1 "* && $(python3 "$PARTS_PY" field "$p" kind) == console ]] && return 0; done; return 1; }
   if needs S1 || needs S2; then   # the test servers' class-data archive, built once from the gate's jar (each server start about a quarter faster)
-    if python3 tools/drillkit/server_cds.py build --out "$DRILL_TMP/server-cds" --java "$JAVA21_HOME/bin/java" >/dev/null; then
+    if python3 tools/drillkit/server_cds.py build --out "$DRILL_TMP/server-cds" --java "$DRILL_JAVA_HOME/bin/java" >/dev/null; then
       export DRISHTI_TEST_SERVER_CDS="$DRILL_TMP/server-cds"
     else echo "drill: warning: no class-data archive for the test servers: they start from the jar" >&2; fi
   fi

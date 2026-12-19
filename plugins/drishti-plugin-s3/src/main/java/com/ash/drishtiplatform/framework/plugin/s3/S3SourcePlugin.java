@@ -285,7 +285,7 @@ public final class S3SourcePlugin implements SourcePlugin {
 
     private Optional<EntityDocument> read(EntityRef ref, String base, LocalDate date) {
         String key = base + ref.kind() + "/" + ref.id() + ".json";
-        return reads.get(key, cache::getIfPresent, k -> {          // not Cache.get(key, loader): that blocks inside synchronized (pins a virtual thread on Java 21)
+        return reads.get(key, cache::getIfPresent, k -> {          // not Cache.get(key, loader): that blocks other keys inside the cache's synchronized bin
             try (ResponseInputStream<GetObjectResponse> in = s3.getObject(GetObjectRequest.builder().bucket(bucket).key(k).build())) {
                 Instant modified = in.response().lastModified();
                 EntityDocument d = new EntityDocument(ref, context.parseJson((InputStream) in),

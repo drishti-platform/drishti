@@ -81,7 +81,7 @@
     {% if competitive %}<p><a class="btn-pill btn-accent" href="{{ BASE }}/help/competitive-analysis"><i class="bi bi-binoculars" aria-hidden="true"></i> Read the competitive analysis</a></p>{% endif %}</section>
   <section class="ab-sec" id="stack"><h2>Technology stack</h2>
     <ul class="about-list">
-      <li><b>Server:</b> one Spring Boot 3.5 application on Java 21 or newer with virtual threads; a Spring-free plugin SPI for sources; DuckDB for BI queries.</li>
+      <li><b>Server:</b> one Spring Boot 3.5 application on Java 25 with virtual threads; a Spring-free plugin SPI for sources; DuckDB for BI queries.</li>
       <li><b>Console:</b> FastAPI and server-rendered pages; Bootstrap, Bootstrap Icons, ECharts and CodeMirror, all vendored (Pyodide for Calc is installed on demand); a sandboxed Python runner for BI.</li>
       <li><b>Cluster:</b> {{ PRODUCT }}*net, membership by gossip over HTTP with calls signed by a cluster key, off by default.</li>
       <li><b>Security:</b> a strict content-security policy with no inline script or style, so it runs air-gapped; roles and masks enforced on the server.</li>

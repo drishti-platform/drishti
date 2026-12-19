@@ -604,7 +604,7 @@ the command line or in `JAVA_TOOL_OPTIONS`):
 | Flag | Why |
 |---|---|
 | `-XX:MaxDirectMemorySize=256m` | caps direct buffers |
-| `-Djdk.nio.maxCachedBufferSize=262144` | Java 21 keeps a temporary direct buffer as large as each channel read into a heap array cached on every thread; capping the cache at 256 KB stops that pinning the 256 MB (it failed every lake read after 13 hours). The lake loaders set it too |
+| `-Djdk.nio.maxCachedBufferSize=262144` | The JDK keeps a temporary direct buffer as large as each channel read into a heap array cached on every thread; capping the cache at 256 KB stops that pinning the 256 MB (it failed every lake read after 13 hours). The lake loaders set it too |
 | `-XX:TrimNativeHeapInterval=60000` | gives freed native memory back every minute |
 | `-XX:NativeMemoryTracking=summary` | `jcmd <pid> VM.native_memory summary` |
 | `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=<data dir>/dumps` | a heap dump when the heap runs out |

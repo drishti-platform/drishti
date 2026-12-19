@@ -3451,7 +3451,7 @@ surfaces (their modules). A module's `__all__`, when it has one, says what of it
 * **Python**: `tools/api_docs.py check-python` reads each surface without importing it and fails on a public function, class or method
   without a docstring or a type hint on each parameter and the return.
 
-The drill runs both: its Java 21 build uses the `api-docs` profile, and its tool tests run `tools/api_docs.py check`.
+The drill runs both: its Java 25 build uses the `api-docs` profile, and its tool tests run `tools/api_docs.py check`.
 
 ### Documenting what you add
 

@@ -61,7 +61,7 @@ LABEL = "drishti.drill=smoke"
 ABOUT, MANIFESTS = "/public/about", "/public/modules/manifests"
 #: the console pages opened through the console container: Home, Help, Admin -> Engines (kernel pages: no module's page)
 PAGES = ("/", "/help", "/admin/engines")
-#: what only the full in-container suite (every Testcontainers test, tools/drill.sh java21-docker) proves, by path (regular expressions)
+#: what only the full in-container suite (every Testcontainers test, tools/drill.sh java-docker) proves, by path (regular expressions)
 FULL_TRIGGERS = {
     r"^deploy/docker/": "the Dockerfiles or the compose files",
     r"(^|/)\.dockerignore$": "the images' build context",

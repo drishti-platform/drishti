@@ -664,16 +664,15 @@ RAM is the need ÷ 0.61 (39% headroom) rounded up to a machine size. A console s
 
 ### 4.4 JVM flags per role
 
-| Role | Java 21 | Java 25 |
-|---|---|---|
-| Large single server (heap ≥ 16 GB), BI, data-serving (heap 16–24 GB) | `-XX:+UseZGC -XX:+ZGenerational -XX:SoftMaxHeapSize=<0.8 × Xmx>` | `-XX:+UseZGC -XX:+UseCompactObjectHeaders` |
-| Small server, pilot, stack node (≤ 8 GB) | G1 (the default), `-XX:G1PeriodicGCInterval=60000` | G1, plus `-XX:+UseCompactObjectHeaders` |
-| Loader, batch tools | G1 or `-XX:+UseParallelGC` (throughput) | the same |
-| Every role | `-XX:MaxDirectMemorySize=256m -Djdk.nio.maxCachedBufferSize=262144 -XX:TrimNativeHeapInterval=60000`, `MALLOC_ARENA_MAX=2`, heap dumps to a capped folder | the same |
+| Role | JVM flags |
+|---|---|
+| Large single server (heap ≥ 16 GB), BI, data-serving (heap 16–24 GB) | `-XX:+UseZGC -XX:SoftMaxHeapSize=<0.8 × Xmx>` (compact object headers are always on) |
+| Small server, pilot, stack node (≤ 8 GB) | G1 (the default), `-XX:G1PeriodicGCInterval=60000` |
+| Loader, batch tools | G1 or `-XX:+UseParallelGC` (throughput) |
+| Every role | `-XX:MaxDirectMemorySize=256m -Djdk.nio.maxCachedBufferSize=262144 -XX:TrimNativeHeapInterval=60000`, `MALLOC_ARENA_MAX=2`, heap dumps to a capped folder |
 
-The server images (`deploy/docker/server.Dockerfile`, `deploy/docker/ecs/server-entrypoint.sh`) run ZGC and add `-XX:+ZGenerational` on 21
-and `-XX:+UseCompactObjectHeaders` on 25 by themselves; every tool that starts a JVM through `tools/javacmd.py` (the stack, the loaders)
-adds `-XX:+UseCompactObjectHeaders` on 25, never on 21. Why each flag: section 16.2 and 16.3.
+The server images (`deploy/docker/server.Dockerfile`, `deploy/docker/ecs/server-entrypoint.sh`) run ZGC by themselves (generational only); every tool that starts a JVM through `tools/javacmd.py` (the stack, the loaders)
+uses the same flags. Why each flag: section 16.2 and 16.3.
 
 ### 4.5 Disk and cache budgets per role
 
@@ -715,7 +714,7 @@ previous-secret: ${DRISHTI_NET_PREVIOUS_SECRET}
 ```ini
 # /etc/systemd/system/drishti-server.service (excerpt; the full unit is in the operations guide)
 Environment=MALLOC_ARENA_MAX=2
-ExecStart=/usr/bin/java -Xmx24g -XX:+UseZGC -XX:+ZGenerational -XX:MaxDirectMemorySize=256m \
+ExecStart=/usr/bin/java -Xmx24g -XX:+UseZGC -XX:MaxDirectMemorySize=256m \
   -Djdk.nio.maxCachedBufferSize=262144 -XX:TrimNativeHeapInterval=60000 -jar /opt/drishti/lib/drishti-server-<version>-exec.jar
 Environment=DRISHTI_DRAIN_WAIT=840
 # no ExecStop: on SIGTERM the server drains itself (drishti.node.drain.on-stop), waits for safeToStop (at most DRISHTI_DRAIN_WAIT), then stops
@@ -1338,7 +1337,7 @@ keeps the small, hot, per-node state. How Drishti reads a Delta table: [the Delt
 
 ### 13.2 First-time setup, step by step
 
-Run the steps from a workstation or the administration host with the AWS CLI v2, the repository, Java 21 and the console's virtual
+Run the steps from a workstation or the administration host with the AWS CLI v2, the repository, Java 25 and the console's virtual
 environment. Each script prints its AWS calls with `--dry-run` (each changing call as `+ aws …`, each read as `? aws …`): read it, then run
 without. Every script is safe to run again.
 
@@ -1806,7 +1805,7 @@ formula live) and `drishti.py admin capacity`. All three read one file,
   OS holds their pages; the OS takes those pages back when it needs them. Budget the machine or container for that (section 16.3).
 - **The collector per role** (section 4.4): generational ZGC on large servers (pauses under a millisecond
   whatever the heap; it needs headroom, hence the 1.5 ×); G1 on small servers (less overhead on a small heap; the periodic collection returns
-  memory); G1 or ParallelGC for one-shot loaders. Java 25's compact object headers save about 10% of heap on many small objects : on Java 21 give the server a little more `-Xmx`. `-XX:+AlwaysPreTouch` is not recommended.
+  memory); G1 or ParallelGC for one-shot loaders. Java 25's compact object headers save about 10% of heap on many small objects. `-XX:+AlwaysPreTouch` is not recommended.
 
 ### 15.7 CPU
 
@@ -1907,7 +1906,7 @@ timeout and the pending links are gone.
 **Example 2, many fast-ticking entities on a small server:**
 
 ```bash
-java -XX:+UseZGC -XX:+ZGenerational -jar drishti-server-<version>-exec.jar \
+java -XX:+UseZGC -jar drishti-server-<version>-exec.jar \
   --drishti.live.frame=100ms --drishti.live.max-streams=5000
 ```
 
@@ -1946,16 +1945,14 @@ ms from a segment file, both far below the 30 ms budget ([the operations guide](
 
 ### 16.2 JVM settings
 
-The server image runs `-XX:MaxRAMPercentage=75 -XX:+UseZGC` and adds `-XX:+ZGenerational` on Java 21 and `-XX:+UseCompactObjectHeaders` on
-25; when you run the jar yourself on Java 21:
+The server image runs `-XX:MaxRAMPercentage=75 -XX:+UseZGC` (generational only); when you run the jar yourself:
 
 ```bash
-JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseZGC -XX:+ZGenerational" java -jar drishti-server-<version>-exec.jar
+JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseZGC" java -jar drishti-server-<version>-exec.jar
 ```
 
 The collector per role is section 4.4. Check heap use under load in Admin → Health (`server.heapUsedMb`, `heapMaxMb`) or with
-`curl -s http://<server>:18480/actuator/metrics/jvm.memory.used`. Java 21 and 25 serve the same load within noise; on 21 the code never
-blocks inside `synchronized` (a virtual thread would pin its carrier), and a guard test keeps it so.
+`curl -s http://<server>:18480/actuator/metrics/jvm.memory.used`. On Java 25 `synchronized` no longer pins a virtual thread (JEP 491); the code keeps `ReentrantLock` for blocking work as its one way, and a guard test keeps it so.
 
 ### 16.3 Resident memory: two settings
 
@@ -1965,7 +1962,7 @@ JAVA_TOOL_OPTIONS="-Xmx2g -XX:MaxDirectMemorySize=256m -XX:TrimNativeHeapInterva
   java -jar drishti-server-<version>-exec.jar
 ```
 
-`-XX:MaxDirectMemorySize` caps direct buffers (the default cap is the heap size); `-XX:TrimNativeHeapInterval` (Java 21.0.1 and later)
+`-XX:MaxDirectMemorySize` caps direct buffers (the default cap is the heap size); `-XX:TrimNativeHeapInterval` (Java 25)
 returns freed native memory every minute; `-Djdk.nio.maxCachedBufferSize=262144` stops Java keeping a large temporary direct buffer cached on
 every thread. Every launcher Drishti ships sets them (`deploy/stack`, the Docker and ECS server images and `compose.yaml`, the IntelliJ run
 configurations, `tools/drishti.py start server`, which on Windows sets the JVM flags only: Windows' allocator has no arenas); the production

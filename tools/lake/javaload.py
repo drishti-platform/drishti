@@ -187,7 +187,7 @@ def wanted(a, files: list[pathlib.Path], jar: str | None, java: str | None) -> t
             engine = writers.choose("auto", jar, java)[0]
         except writers.WriteError:
             engine = "none (no other engine is available)"
-        return False, (f"the parallel loader was not found: looked for {looked_for(jar)}, or Java 21 (--java, JAVA_HOME): "
+        return False, (f"the parallel loader was not found: looked for {looked_for(jar)}, or Java 25 (--java, JAVA_HOME): "
                        f"fell back to the {engine} engine")
     return True, "the parallel lake loader (the default engine)"
 
@@ -272,7 +272,7 @@ def run(a, p: dict, as_of, lake: str, iceberg: bool, workdir: pathlib.Path, prog
     base = command(getattr(a, "jar", None), getattr(a, "java", None))
     if not base:
         raise LoaderError("--engine java needs the server's exec jar with the parallel loader (--jar, or <home>/lib: "
-                          "python tools/drishti.py build jar; or LAKE_CLASSPATH) and Java 21")
+                          "python tools/drishti.py build jar; or LAKE_CLASSPATH) and Java 25")
     workdir.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     cfg = config(a, p, as_of, lake, iceberg, workdir, env)

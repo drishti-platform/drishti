@@ -187,7 +187,7 @@ final class DuckDbFile {
      * A file that is missing or does not open leaves the current generation serving, and says why in {@link #problem()}.
      */
     void check() {
-        checkLock.lock();                                             // a ReentrantLock, not synchronized: stat + open + query block, which would pin a virtual thread's carrier on Java 21
+        checkLock.lock();                                             // a ReentrantLock, not synchronized: stat + open + query block (blocking work takes a lock, never a monitor)
         try {
             checkLocked();
         } finally {

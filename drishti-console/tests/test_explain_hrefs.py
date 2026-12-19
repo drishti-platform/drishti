@@ -14,7 +14,7 @@
 
 """Guard: every href an Explain payload carries (its links and workbook items) answers through the console: 200, or 303 to the login when
 signed out. A 404 fails the test: a retired route (``/api/var/...`` without ``/m/<module>``) is the class this catches. The payloads are the
-shapes the one Explain serves (the pivot stand-in's, a VaR one and a trade one with the module's links), the module hosted without a server."""
+shapes the one Explain serves (the pivot stand-in's, a risk-number one and a trade one with the module's links), the module hosted without a server."""
 from __future__ import annotations
 
 import asyncio
@@ -25,27 +25,28 @@ import pytest
 from module_api_fake import Calls, Upstream, host, module_folder
 from pivot_screen_backend import PivotBackend
 
-BANKING = """format: 2
-title: Banking
+# one neutral module serves every link the payloads carry (the pivot stand-in's in pivot_screen_backend.py names the same path)
+EXAMPLE = """format: 2
+title: Example
 routes:
-  - {id: home, path: /, page: home.html, title: Banking}
+  - {id: home, path: /, page: home.html, title: Example}
 api:
-  prefix: banking
+  prefix: example
   proxy:
-    - GET /var/explain.xlsx
-    - GET /var/explain/workbook.xlsx
+    - GET /risk/explain.xlsx
+    - GET /risk/explain/workbook.xlsx
 """
 
-VAR_LINKS = [
-    {"label": "Why it moved: every state and step as an Excel formula (.xlsx)", "href": "/m/banking/api/var/explain.xlsx?scope=BANK"},
-    {"label": "The number as a live-formula workbook", "href": "/m/banking/api/var/explain/workbook.xlsx?scope=BANK&measure=var"},
+MODULE_LINKS = [
+    {"label": "Why it moved: every state and step as an Excel formula (.xlsx)", "href": "/m/example/api/risk/explain.xlsx?scope=BANK"},
+    {"label": "The number as a live-formula workbook", "href": "/m/example/api/risk/explain/workbook.xlsx?scope=BANK&measure=var"},
 ]
 
 
 def _payloads() -> list[dict]:
     pivot = asyncio.run(PivotBackend().explain_number("GET", "", None, kind="pivot"))
-    var = {"kind": "var", "measure": "var", "workbook": {"links": VAR_LINKS}, "links": VAR_LINKS[:1]}
-    trade = {"kind": "trade", "measure": "notional", "workbook": {"links": VAR_LINKS[1:]}}
+    var = {"kind": "var", "measure": "var", "workbook": {"links": MODULE_LINKS}, "links": MODULE_LINKS[:1]}
+    trade = {"kind": "trade", "measure": "notional", "workbook": {"links": MODULE_LINKS[1:]}}
     return [pivot, var, trade]
 
 
@@ -67,7 +68,7 @@ def _answers(client, href: str) -> int:
 
 @pytest.mark.parametrize("payload", _payloads(), ids=lambda p: p["kind"])
 def test_every_explain_and_workbook_href_answers(client, backend, monkeypatch, tmp_path, payload):
-    host(client.app, monkeypatch, tmp_path, module_folder(tmp_path, "banking", BANKING))
+    host(client.app, monkeypatch, tmp_path, module_folder(tmp_path, "example", EXAMPLE))
     Calls(backend, monkeypatch, answer=lambda m, p: Upstream(b"PK", media="application/octet-stream"))
     hrefs = _hrefs(payload)
     assert hrefs, "the payload carries no link to check"

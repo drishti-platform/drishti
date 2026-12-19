@@ -349,6 +349,11 @@ than the inline wait becomes a background run with a card in place of the chart 
 (*first 500 of 2,340*) and offers **Show all** (up to 5,000 rows); a time series is asked again by week, month, quarter or year until the
 whole range fits, and says *by week* ([The report file, section 1.11](REPORT_FILE_FORMAT_STATEMENTS.md#111-how-a-visual-becomes-a-query)).
 
+The slicers of a page are one row of controls. Their options, their typed values and the relative windows (`last-30-days`, `previous-month`)
+come from one call for the page (`POST /api/v1/bi/reports/{id}/pages/{page}/view`), which answers a
+slicer's synced group as one control; the visuals are then asked under the state the controls hold. Rows, marks and totals are the
+server's: the page draws what it is sent.
+
 A visual's answer can also come as Apache Arrow (`POST /api/v1/bi/reports/{id}/query` with `Accept: application/vnd.apache.arrow.stream`)
 for clients that read Arrow; the page itself asks JSON, which measured as fast to draw ([DATA_GUIDE.md](../DATA_GUIDE.md#26-arrow-to-the-browser-where-it-pays)).
 

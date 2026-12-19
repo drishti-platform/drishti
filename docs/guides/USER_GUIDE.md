@@ -1314,7 +1314,7 @@ and blotters work in every distribution.
 ### One engine, and what uses it
 
 A **live table** (Rachana's live tables, `rachana-live`, served on the Data Protocol at `/api/v1/rdp`) is the snapshot of a kind's records
-from its durable store (Delta, Iceberg or files, through the bindings), plus the live changes of the kind's `live:` binding (Kafka,
+from its durable store (a lake in any [store](stores/README.md): Delta, Iceberg, PostgreSQL, Aerospike or files, through the bindings), plus the live changes of the kind's `live:` binding (Kafka,
 RabbitMQ, ActiveMQ), merged **by key and version**, plus an optional edit path and an optional retention. Drishti's adapter
 (`com.ash.drishtiplatform.framework.server.live`) gives the engine its snapshots, streams, rights and write-back. What uses it:
 
@@ -1468,7 +1468,7 @@ its checks, roles and approval rules are the write-back's own.
 
 One engine behind every blotter and every FORM result: Rachana's live tables, with Drishti's adapter (`com.ash.drishtiplatform.framework.server.live`):
 
-1. **Snapshot, paged from the store**: a kind a lake keeps as columns (Delta, Iceberg or files, through the bindings) is never read into
+1. **Snapshot, paged from the store**: a kind a lake keeps as columns (in any store, through the bindings) is never read into
    memory (the source's tier `columns`). For each order, filter and audience the table keeps an *index*: the keys of the rows that hold the
    condition, in order, with the sort column's values, read in one projection of the columns it lists. A page fetches only its own rows
    whole, by id; the total is the index's count. The index is read again when the store's version moves (a load). Other kinds are read
@@ -1547,8 +1547,8 @@ writes:
 | Idempotency | the message key is the change id (a command), the record's change-id field (a document); every message carries the header `drishti-change-id` | `already-applied` |
 | Confirmed by | the broker's acknowledgement | the statement's reply, or the next load |
 
-A change of several fields sends one message per field (`<id>#1`, `#2`); a document's later fields build on the earlier ones. The Delta,
-Iceberg and file connectors never write per change.
+A change of several fields sends one message per field (`<id>#1`, `#2`); a document's later fields build on the earlier ones. The lake connectors (every
+store) never write per change.
 
 ### The API
 
@@ -1639,9 +1639,9 @@ messaging connector) and gives the connector the `adjust-stock` command under `w
 ### Retention in every store
 
 `retention:` bounds the **live side** ([The engine: snapshot, deltas, scale, retention](#the-engine-snapshot-deltas-scale-retention)). The durable stores keep their own: the in-memory lake's tables carry
-`retention: {ttl: 1d, on: SOURCE_UPDATE_TIME}` and drop older rows at compaction; Delta and Iceberg tables drop whole partitions older than the
-period the lake's retention names, one partition at a time; the file store prunes its dated folders. The three behave alike
-([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)).
+`retention: {ttl: 1d, on: SOURCE_UPDATE_TIME}` and drop older rows at compaction; every durable store (Delta, Iceberg, PostgreSQL, Aerospike, files) drops whole dates older than the
+period the lake's retention names, and rows past a `ttl` or `max-rows` where the table asks for it, one date at a time. They behave alike
+([the stores](stores/README.md#row-retention), [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)).
 
 ### Tutorial: a Kafka feed, a ticking blotter, an edit with four eyes, written back, Pivot
 
@@ -1727,7 +1727,7 @@ With a date picked, the clock field beside it (**Known at**) asks *as known when
 are left out. The **×** clears it and returns to the latest knowledge. A thing that did not yet exist at that time is said in words, with a link to the day as it stands.
 
 Use it to answer "what did we report at 6 pm, before the restatement?". Sources that keep versions
-(Delta Lake, Iceberg) honour it. A dated store that keeps no versions (files, a database, Redis …) says so
+(the lake stores: Delta Lake, Iceberg, PostgreSQL and Aerospike) honour it. A dated store that keeps no versions (a database connector, Redis …) says so
 instead (`DRS-1007 … keeps no earlier versions`) rather than showing today's data as if it were what was known then;
 a search names it and says *partial*. Undated sources have only one version and show it.
 
@@ -1983,7 +1983,6 @@ The buttons in a view's title line, and the **↓** in each panel header.
 | Pivot as Excel, CSV or Arrow | **Export** (`X`) on the [pivot screen](#pivot-slice-a-table-your-way) | The pivot as shown with Excel's own outline levels, SUM formulas only where a figure adds up and a Provenance sheet; CSV one row per cell and measure, or the grid; the cell's rows; the view as YAML (rupaka/README.md section 10) |
 | Comparison as CSV or JSON Lines | **CSV** on the Compare page; the same address ending `.jsonl` | One row per change |
 | View as PDF, PNG, Excel, CSV or JSON Lines | **Export** in the title line | The view as you see it, with the controls and filters you set |
-
 | Document as JSON | **JSON** in the title line | The whole document, as your role may see it |
 | Print or PDF | **Print** | A clean light page without the top bar and buttons; choose *Save as PDF* in the print dialog |
 | Share | **Share** (`Alt+S`), or a panel's **send** icon | A [dialog](#share-a-view-with-a-note): send the view, or one panel, to people with a note; **Copy link** is in it |
@@ -2666,7 +2665,7 @@ The form says where (the site's policy may only make it stricter):
 | **Owned** (`owned`) | the record's value itself, in the Drishti database (Drishti is its system of record) | every page that reads the record |
 | **Source** (`source`) | a command of the connector's `writes:`, sent to the source system in its own transaction ([Writing to a source](ADMIN_GUIDE.md#284-writing-to-a-source-writes)) | the page shows the value as pending until the source confirms it; a refusal withdraws it and the page shows the source's value again |
 
-The lake's files (Delta, Iceberg) are never written per change: pages read the correction from the Drishti database and lay it over the
+The lake's tables (in any store) are never written per change: pages read the correction from the Drishti database and lay it over the
 source's record.
 
 ### The Approvals queue

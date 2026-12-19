@@ -88,8 +88,27 @@ def group_and_order(config, items: list) -> None:
     items.sort(key=lambda it: 1 if it.get_closest_marker("spread") else 0)
 
 
+STORE_STACK_LIST = Path(__file__).resolve().parents[2] / "tools" / "drillkit" / "store_stack.txt"
+
+
+def store_stack_files() -> set[str]:
+    """The test files of the store-stack contract (tools/drillkit/store_stack.txt, one file name a line, ``#`` comments): the tests that read the stack's
+    lake and nothing of their own, so they run on every store (``pytest -m store_stack``, tools/drillkit/store_stack.py)."""
+    if not STORE_STACK_LIST.is_file():
+        return set()
+    return {ln.split("#", 1)[0].strip() for ln in STORE_STACK_LIST.read_text(encoding="utf-8").splitlines() if ln.split("#", 1)[0].strip()}
+
+
+def mark_store_stack(items: list) -> None:
+    files = store_stack_files()
+    for item in items:
+        if Path(str(item.fspath)).name in files:
+            item.add_marker(pytest.mark.store_stack)
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
+    mark_store_stack(items)
     try:
         import rupaka_assets
     except ImportError:             # a test folder of an application: it has no framework BI tests

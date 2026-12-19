@@ -382,6 +382,12 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         # a share may carry a picture of the view (the share dialog's Include a picture: test_share_picture_browser.py)
         "DRISHTI_COLLAB_SNAPSHOTS_ENABLED": "true",
     }
+    lakes = lake.parent / "lakes"                    # a stack on another store (tools/drillkit/store_stack.py): the lake files the lake was built with
+    if (lakes / "demo.yaml").is_file():
+        out["LAKE_LAKES_DIR"] = str(lakes)
+        for var in ("LAKE_PG_PASSWORD", "LAKE_AS_PASSWORD"):      # a database lake's password: its variable, passed on as it is (never printed)
+            if os.environ.get(var):
+                out[var] = os.environ[var]
     if _tls_possible():                              # Arrow Flight on (a free port) with TLS (prepare writes the PKI): the Data out page's service
         out.update({"DRISHTI_FLIGHT_ENABLED": "true", "DRISHTI_FLIGHT_PORT": "0", "DRISHTI_FLIGHT_TLS_CERT": str(work / "flight-tls" / "server.pem"),
                     "DRISHTI_FLIGHT_TLS_KEY": str(work / "flight-tls" / "server.key")})

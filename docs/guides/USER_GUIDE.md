@@ -2683,11 +2683,12 @@ approvals tool (the badge beside the bell).
 | BI item | Data | a bi-steward, or a member of the workspace with the approve power | *Propose for review* on a dataset, model, report or board ([TABLES_AND_MODELS.md](rupaka/TABLES_AND_MODELS.md)) |
 | Pivot function | Data | an approver (a Java plug-in: an administrator); with a sharing scope | `pivot functions submit` |
 | Compute package | Access | an administrator (and the roles `compute.approval.roles` names) | a connector or pool that needs packages |
+| Module items | Risk, or the module's own | the approvers the module names | the module's own screens: the stress windows and report sign-offs of the risk modules (CLI kinds `stress-window`, `var-report`, `module`) |
 
 #### The list
 
 *Waiting for me* is your inbox: everything you may decide now, never your own. Items with a due date near (a scheduled run's due date)
-are **pinned on top** under *Due soon*; the rest are newest first. Filter by area (*Data · Screens · Access*) or by kind; *Mine
+are **pinned on top** under *Due soon*; the rest are newest first. Filter by area (*Data · Screens · Access*, and *Risk* where a module brings items) or by kind; *Mine
 sent* lists what you asked for; *Done* what was decided. How near a due date pins an item is a setting (`drishti.approvals`).
 
 #### One item
@@ -2926,6 +2927,6 @@ and the colleague sees the view **with their own permissions**.
    see it. **Open as it was** takes a reader to the data the comment was written against.
 
 Everything else (the recipient rules, the no-access page, edit and retract, resolve and follow, the email opt-outs on the account page,
-moderation) is in the user guide: [Share a view with a note](/help/user-guide#share-a-view-with-a-note),
-[Your inbox](/help/user-guide#your-inbox), [Discussion](/help/user-guide#discussion). If something did not arrive or
-opened the wrong data, see [Troubleshooting](/help/operations#21-troubleshooting).
+moderation) is above: [Share a view with a note](#share-a-view-with-a-note),
+[Your inbox](#your-inbox), [Discussion](#discussion). If something did not arrive or
+opened the wrong data, see [Troubleshooting](OPERATIONS_GUIDE.md#21-troubleshooting).

@@ -16,6 +16,7 @@
 reading what a chart really drew (ECharts instances, not pixels), clicking a mark by its coordinates, and the policy-violation listener."""
 import re
 
+import lane_profile  # tools/: the lane's one configuration (conftest puts it on the path)
 import rupaka_report_stack  # the console the stack started (rupaka_report_stack.CONSOLE_URL: the lane's, or an own stack's)
 from rupaka_report_stack import PASSWORD
 
@@ -43,6 +44,10 @@ MARK = """([vis, category]) => {
 
 
 def sign_in(browser, user, next_path="/bi/catalogue", **ctx):
+    """Signs ``user`` in. On the lane's shared server it is this worker's copy of the cast member (lane_profile.cast_user): workers sharing one user cancel each
+    other's runs of a report page (DRS-9083)."""
+    if rupaka_report_stack.SHARED_LANE:
+        user = lane_profile.cast_user(user)
     context = browser.new_context(**{"viewport": {"width": 1600, "height": 900}, **ctx})
     context.add_init_script(VIOLATIONS)
     page = context.new_page()

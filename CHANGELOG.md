@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **Report browser tests: each xdist worker signs in as its own copy of the cast member.** Workers sharing the one lane server and the user `rita` cancelled each other's runs of a page (409 `DRS-9083`). `lane_profile.cast_user` names the copy (`rita-w3`), the lane seeds it with the same roles, and `rupaka_report_helpers.sign_in` uses it on the shared lane; the supersede rules are unchanged.
 - **`test_a_git_ignored_generated_folder_is_not_scanned` runs on a temp copy.** It used to build and then delete the checkout's own `sdk/`; it now works in `tmp_path` and leaves the checkout alone.
 - **API reference lists `GET /bi/studio/libraries` and `POST /bi/themes/sample`.** Two Rūpaka routes were mapped by controllers but absent from `docs/guides/API_REFERENCE.md`; `test_docs_api_endpoints` names them no more.
 - **`test_explain_hrefs.py` hosts one neutral module.** After the live-data merge the pivot stand-in's workbook link names `/m/example/api/risk/...`; the guard now hosts that one `example` module for every payload (same check: every href answers 200 or 303), with no domain words added to the G20 counts.

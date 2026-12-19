@@ -71,7 +71,7 @@ class HttpSurfaceGuardTest {
             });
         }
         assertThat(served).as("the OpenAPI document lists the /api/v1 routes").contains("GET /api/v1/version");
-        Path out = Path.of("target", "http-surface", "routes.txt");
+        Path out = Path.of(System.getProperty("lake.module.root"), "target", "http-surface", "routes.txt");   // tools/api_surface.py reads it there
         Files.createDirectories(out.getParent());
         Files.writeString(out, String.join("\n", served) + "\n", StandardCharsets.UTF_8);
 

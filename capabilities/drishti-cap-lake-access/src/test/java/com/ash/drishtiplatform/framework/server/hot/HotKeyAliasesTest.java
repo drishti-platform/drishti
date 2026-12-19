@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 class HotKeyAliasesTest {
 
     private static HotConfig read(Map<String, String> settings, List<String> log) {
-        return HotConfig.from(HotKeyAliases.apply(settings::get, log::add), Path.of("data"));
+        return HotConfig.from(HotKeyAliases.apply(settings::get, log::add), Path.of(System.getProperty("lake.module.root"), "target", "data"));
     }
 
     @Test

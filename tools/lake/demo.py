@@ -182,7 +182,12 @@ class Packs:
         return s.get("domain", pack), ((s.get("table") or {}).get(kind) or kind)
 
     def delta_connectors(self, packs) -> dict[str, tuple[str, dict]]:
-        return {name: (pack, c) for pack in packs for name, c in (self.specs[pack].get("connectors") or {}).items() if c.get("plugin") == "delta"}
+        return {name: (pack, c) for pack in packs for name, c in (self.specs[pack].get("connectors") or {}).items() if _is_delta(c.get("plugin"), c.get("settings"))}
+
+
+def _is_delta(plugin, settings) -> bool:
+    """A connector that reads Delta: the old name, or plugin: lake with format delta (or none: the default)."""
+    return plugin == "delta" or (plugin == "lake" and str((settings or {}).get("format") or "delta") == "delta")
 
 
 def _key(doc: dict, key: str) -> str:
@@ -245,6 +250,8 @@ class DemoLake:
             self.jobs = max(1, min(self.jobs, self.default_memory_mb() // HEAP_MB))
         self.memory_mb = getattr(a, "memory_mb", None) or self.jobs * HEAP_MB
         self.engine = getattr(a, "engine", "auto")
+        import stores
+        self.stores = stores.parse_native(getattr(a, "store", None))           # --store <system|domain|all>=<format>: each table into its store
         sys.path.insert(0, str(ROOT / "tools"))
         import demonames
         # the bank's own names (config/demo/names.yaml, --names): rewritten as the documents are staged, never in data/testdata
@@ -411,6 +418,15 @@ class DemoLake:
         if self.lake == self.resolve(DEFAULT_ROOT):
             return name, pathlib.Path(lakeconfig.root(name)).resolve()
         return name, (self.lake.parent / name).resolve()
+
+    def store_of(self, domain: str, table: str, lake_root: pathlib.Path) -> tuple[str, pathlib.Path, list[str]]:
+        """The store a table is written to (``--store``: the system of a trade table, else the domain, else ``all``; Delta when none names
+        it): (format, root, the build's own words for it). The one writer is ``lake build``, which loads Iceberg through LakeLoads."""
+        import stores
+        fmt = stores.native_format(self.stores, domain, table)
+        if fmt == "delta" or lake_root != self.lake:
+            return "delta", lake_root, []
+        return fmt, stores.iceberg_root(self.lake), ["--format", fmt]
 
     def group_key(self, ds: dict) -> str:
         """Datasets that write one table (a shared table) or share a staged folder (one generator's datasets) form a group, loaded in order,
@@ -718,8 +734,9 @@ class DemoLake:
             done = [self.stage_dated_day(day) for day in days]
         rows, other = sum(r for r, _ in done), sum(o for _, o in done)
         self._dated = None
+        _fmt, root, words = self.store_of(domain, table, self.lake)
         argv = ["--from", str(folder), "--pack", str(self.packs.folder(self.packs.owner(ds["pack"], ds["connector"]))), "--kind", ds["kind"], "--connector", ds["connector"],
-                "--key", ds["key"], "--mode", REPLACE, "--lake", self.lake_name, "--lake-root", str(self.lake), *self.engine_args(),
+                "--key", ds["key"], "--mode", REPLACE, "--lake", self.lake_name, "--lake-root", str(root), *words, *self.engine_args(),
                 "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
         if code:
@@ -776,6 +793,7 @@ class DemoLake:
         pack, kind, connector = ds["pack"], ds["kind"], ds["connector"]
         domain, table = self.packs.table(pack, connector, kind)
         lake_name, lake_root = self.lake_of(ds)
+        _fmt, lake_root, words = self.store_of(domain, table, lake_root)    # --store: Iceberg tables are built straight into <data>/iceberg
         path = lakeconfig.locate_path(lake_root, domain, table)
         mode = ds.get("mode", REPLACE)                    # a shared table: each system replaces only its own partitions (SOURCE_SYSTEM)
         if not (getattr(self.a, "keep_other_dates", False) and ds.get("dated-by") and path.is_dir()):
@@ -795,7 +813,7 @@ class DemoLake:
             self.staged[tag] = self.stage_days(ds, table, days_dir, key)
         rows, key = self.staged[tag]
         argv = ["--from", str(days_dir), "--pack", str(self.packs.folder(self.packs.owner(pack, connector))), "--kind", kind, "--connector", connector, "--key", key or "id",
-                "--mode", mode, "--lake", lake_name, "--lake-root", str(lake_root), *self.engine_args(), "-q", "--no-stamp"]
+                "--mode", mode, "--lake", lake_name, "--lake-root", str(lake_root), *words, *self.engine_args(), "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
         if code:
             print(f"  {domain}/{table}: {summary.get('status')} {summary.get('error', '')}", file=sys.stderr)
@@ -870,7 +888,7 @@ class DemoLake:
             if e is None:
                 notes.append(f"{name}: {layered.unused.get(name) or 'no template and no file'}")
                 continue
-            if e.plugin != "delta":                              # a system stored elsewhere (lake demo-all --store calypso=iceberg)
+            if not _is_delta(e.plugin, e.settings):                              # a system stored elsewhere (lake demo-all --store calypso=iceberg)
                 notes.append(f"{name}: reads {e.plugin}, left as it is ({f})")
                 continue
             root = e.settings.get("root", DEFAULT_ROOT)
@@ -974,6 +992,8 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
                    "there (each date written is replaced): the VaR data's three dates are 2026-09-28 to 2026-09-30, `--as-of 2026-09-25 "
                    "--keep-other-dates` adds them again as 2026-09-23 to 2026-09-25, the scenario window moved with them (the scenario matrix, "
                    "the VaR tutorial, step 16); an undated table is rebuilt as always")
+    p.add_argument("--store", action="append", metavar="SYSTEM|DOMAIN|all=FORMAT", help="the store a table is built into, straight from the rows "
+                   "(no Delta copy): endur=iceberg, risk=iceberg, all=iceberg (repeatable; all first, then each name over it); default delta")
     p.add_argument("--dry-run", action="store_true", help="print the names mapping it would apply and build nothing")
     p.add_argument("-q", "--quiet", action="store_true", help="only the summary")
     return p

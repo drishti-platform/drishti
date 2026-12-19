@@ -18,7 +18,7 @@
     status [--json]          the files waiting and why, the last cycles, the failures with their reasons, the lock, the next cycle
     run                      Load now: a cycle at once; while a run still loads, none starts and it says so
     retry <file>             a failed file and its .ready back into the inbox; the next cycle (or run) loads it
-    ready --file F [--table T --lake L --date D --mode append|replace --key K --hold] [--check] [--push] [--yes-replace]
+    ready --file F [--table T --lake L --date D --mode append|replace-date --key K --hold] [--check] [--push] [--yes-replace]
                              the file uploaded to the server, its exact .ready printed, its checks with --check, pushed with --push (or a file
                              already in the inbox folder: --inbox NAME); the same endpoints as Admin, Data loads, Upload
     undo <load-id> [--yes]   what undoing a load would remove (a dry run), or with --yes the undo, in the lake the load wrote into
@@ -298,7 +298,7 @@ def register(groups, srv, ctx: dict) -> None:
             c.add_argument("--table", metavar="T", help="the table (default: from the file name); a tar names its own")
             c.add_argument("--lake", metavar="L", help="the lake (default: the inbox's)")
             c.add_argument("--date", metavar="D", help="the business date, YYYY-MM-DD (default: from the file name)")
-            c.add_argument("--mode", choices=("append", "replace"), help="append (the default) or replace")
+            c.add_argument("--mode", choices=("append", "replace-date"), help="append (the default) or replace-date")
             c.add_argument("--key", metavar="K", help="the field that identifies a row (default: the contract's)")
             c.add_argument("--pack", metavar="P", help="only for a new table, or a table name in two packs")
             c.add_argument("--kind", metavar="K", help="only for a new table")

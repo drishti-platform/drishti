@@ -69,18 +69,23 @@ public final class ConnectionProbe {
 
     /** The plugin names this server can probe. */
     public Set<String> plugins() {
-        return discovered.stream().map(p -> p.manifest().name()).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+        java.util.TreeSet<String> names = discovered.stream().map(p -> p.manifest().name()).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+        if (names.contains(PluginAliases.LAKE)) {
+            names.addAll(PluginAliases.names());            // the older names stay listed: Admin shows the same plugins
+        }
+        return names;
     }
 
     public Result probe(String plugin, List<String> kinds, Map<String, String> settings, int maxDates, long timeoutMs) {
         long t0 = System.nanoTime();
-        SourcePlugin proto = discovered.stream().filter(p -> p.manifest().name().equals(plugin)).findFirst().orElse(null);
+        SourcePlugin proto = discovered.stream().filter(p -> p.manifest().name().equals(plugin) || p.manifest().name().equals(PluginAliases.target(plugin))).findFirst().orElse(null);
+        Map<String, String> given = PluginAliases.withFormat(plugin, settings);
         if (proto == null) {
             return new Result(false, "DOWN", 0, "no plugin named '" + plugin + "' (installed: " + String.join(", ", plugins()) + ")", List.of());
         }
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-probe-", 0).factory());
         try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
-            Future<Result> f = exec.submit(() -> run(proto, kinds, settings, maxDates, scheduler, t0));
+            Future<Result> f = exec.submit(() -> run(proto, kinds, given, maxDates, scheduler, t0));
             try {
                 return f.get(timeoutMs, TimeUnit.MILLISECONDS);
             } catch (TimeoutException e) {
@@ -105,13 +110,14 @@ public final class ConnectionProbe {
     /** Starts a throwaway instance, reads up to {@code limit} records of {@code kind} (the whole day in one pass when the source can, else by search and fetch) and closes it. */
     public Sample sample(String plugin, String kind, Map<String, String> settings, LocalDate date, int limit, long timeoutMs) {
         long t0 = System.nanoTime();
-        SourcePlugin proto = discovered.stream().filter(p -> p.manifest().name().equals(plugin)).findFirst().orElse(null);
+        SourcePlugin proto = discovered.stream().filter(p -> p.manifest().name().equals(plugin) || p.manifest().name().equals(PluginAliases.target(plugin))).findFirst().orElse(null);
+        Map<String, String> given = PluginAliases.withFormat(plugin, settings);
         if (proto == null) {
             return new Sample(false, "no plugin named '" + plugin + "' (installed: " + String.join(", ", plugins()) + ")", 0, List.of());
         }
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-sample-", 0).factory());
         try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
-            Future<List<String>> f = exec.submit(() -> readSample(proto, kind, settings, date, limit, scheduler));
+            Future<List<String>> f = exec.submit(() -> readSample(proto, kind, given, date, limit, scheduler));
             try {
                 return new Sample(true, null, ms(t0), f.get(timeoutMs, TimeUnit.MILLISECONDS));
             } catch (TimeoutException e) {

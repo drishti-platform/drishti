@@ -85,6 +85,78 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
+  lake:
+    tls: true
+    proxy: true
+    settings:
+      - { name: lake, desc: "The lake this connector reads (config/lakes/<lake>.yaml, docs/guides/DATA_LAKE_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.<kind> and layout.<kind>.* are refused here. Not set: the older form (those keys in this file, one warning)", group: connection }
+      - { name: lake-tables, type: list, desc: "With lake: the lake file's entries this connector reads (trading.trade_endur), where a kind has several tables; not set: the one table of each kind", group: connection }
+      - { name: lake-name, desc: "Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand", group: connection }
+      - { name: root, type: path, default: "<data dir>/delta", desc: "Lake root (folder, or s3://bucket/prefix); default: the delta folder of the data directory", group: connection }
+      - { name: domain, desc: "The data-domain folder under the root; may not contain `..` or start with `/`", group: connection }
+      - { name: kinds, type: list, desc: "Kinds to serve (comma list); not set: every table found under the domain", group: mapping }
+      - { name: "mode.*", desc: "Per-kind read mode", group: mapping }
+      - { name: "layout.*", desc: "Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.<kind>.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (result-vector, scenario-values, profile-path, trade-valuation, regulatory capital sensitivity, position-input), so a connector with no layout keys searches every kind except the bulk ones", group: mapping }
+      - { name: "table.*", desc: "Per-kind table folder under the domain when it is not the kind's name (table.trade: trade_endur)", group: mapping }
+      - { name: date-column, default: "business_date", desc: "Business date column", group: mapping }
+      - { name: id-column, default: "id", desc: "Entity id column", group: mapping }
+      - { name: doc-column, default: "doc", desc: "Document column", group: mapping }
+      - { name: warm-dates, type: int, default: "3", desc: "After start, in the background, each table's newest N dates get their id map and one document read, so the first read of a recent past date is not the slow one (cold about 5x a warm read: 40-70 ms against 10 ms on the samples, more on a large day); the warm-up reads take their own read slots, so a page never waits behind them; `0` turns it off", group: tuning }
+      - { name: refresh-seconds, type: int, default: "10", desc: "How often each table's latest version is checked; the type-ahead index is rebuilt every six checks", group: tuning }
+      - { name: lookback-days, type: int, default: "10", desc: "How far back (days) a snapshot read looks for the newest day on or before the date asked; effective tables have no limit", group: tuning }
+      - { name: max-load-rows, type: int, default: "200000", desc: "The largest day loaded whole for reverse lookups when a table has no promoted columns", group: tuning }
+      - { name: max-concurrent-reads, type: int, default: "16", desc: "Single-document reads at once (each decodes one row group of documents)", group: tuning }
+      - { name: max-queued-reads, type: int, default: "4096", desc: "Document reads that may wait for a slot; more are refused at once, and a read whose caller has gone leaves the queue", group: tuning }
+      - { name: cache-mb, type: int, desc: "Memory for whole days of small tables, in MB; not set: the shared cache of every Delta connector, 5 % of the heap; set: a cache of this connector's own", group: tuning }
+      - { name: doc-cache-mb, type: int, desc: "Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own", group: tuning }
+      - { name: doc-disk-cache.enabled, type: bool, default: "true", desc: "Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart", group: tuning }
+      - { name: doc-disk-cache.dir, type: path, default: "<data dir>/cache/<connector>/docs", desc: "Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity)", group: tuning }
+      - { name: doc-disk-cache.max-gb, type: number, default: "1", desc: "Its size cap; the oldest files go first", group: tuning }
+      - { name: doc-disk-cache.ttl, type: duration, default: "12h", desc: "Entries written longer ago go (compacted hourly)", group: tuning }
+      - { name: doc-disk-cache.reset-at, default: "02:00", desc: "Daily clearing time", group: tuning }
+      - { name: doc-disk-cache.zone, default: "America/New_York", desc: "Zone of the daily clearing", group: tuning }
+      - { name: id-map-disk.enabled, type: bool, default: "true", desc: "Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts", group: tuning }
+      - { name: id-map-disk.dir, type: path, default: "<data dir>/cache/<connector>/idmaps", desc: "Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day)", group: tuning }
+      - { name: id-map-disk.max-gb, type: number, default: "5", desc: "The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
+      - { name: id-map-disk.ttl, type: duration, desc: "Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
+      - { name: id-map-disk.idle-release, type: duration, default: "30m", desc: "A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
+      - { name: columns-cache-mb, type: int, desc: "Memory for days' column sets, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own", group: tuning }
+      - { name: id-map-mb, type: int, desc: "Memory for days' id maps, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own", group: tuning }
+      - { name: s3.endpoint, desc: "An S3-compatible store (MinIO, Ceph); also sets path-style access and TLS by scheme", group: s3 }
+      - { name: s3.region, desc: "S3 region", group: s3 }
+      - { name: s3.path-style, type: boolean, desc: "Path-style S3 addressing; not set: used only with s3.endpoint", group: s3, default: "true" }
+      - { name: s3.access-key, secret: true, desc: "S3 access key: ${ENV_VAR} or file:/path", group: s3 }
+      - { name: s3.secret-key, secret: true, desc: "S3 secret key: ${ENV_VAR} or file:/path", group: s3 }
+      - { name: index.days, type: int, default: "1", desc: "Business days of ids kept for type-ahead (1 = the newest day only)", group: tuning }
+      - { name: index.max-memory, default: "600MB", desc: "Most memory the kept days may use; older days drop early above it (600MB, 2GB; 0 = no cap)", group: tuning }
+      - { name: index.warm, type: "enum:background|lazy", default: "background", desc: "Build past days in the background after start, or on the first search for them", group: tuning }
+      - { name: index.any-recent-day, type: boolean, default: "false", desc: "A bare id on the newest day also suggests ids seen only on earlier kept days (marked last seen)", group: tuning }
+      - { name: index.storage, type: "enum:heap|mmap", default: "heap", desc: "heap: closed days stay in memory until max-memory, then move to memory-mapped files; mmap: closed days go to files at once", group: tuning }
+      - { name: index.max-disk, default: "2GB", desc: "Most disk the connector's index segment files may use (under drishti.index.dir); the oldest days drop above it; 0 = no cap", group: tuning }
+      - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
+      - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
+      - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
+      - { name: source-name, desc: "The name the connector's documents carry as their source", group: mapping }
+      - { name: "metadata-location.*", desc: "A table named by its metadata file, read-only (metadata-location.<kind>: s3://…/v12.metadata.json)", group: connection }
+      - { name: relocate, desc: "`<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\\lake` or `C:/lake`, `\\\\fs\\share\\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\\old -> D:\\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so", group: connection }
+      - { name: vended-credentials, type: boolean, default: "true", desc: "`rest`: ask the catalog for each table's own S3 credentials (`X-Iceberg-Access-Delegation`), renewed before they expire", group: connection }
+      - { name: "catalog.*", desc: "Any Iceberg catalog property (catalog.<property>)", group: connection }
+      - { name: warehouse, desc: "REST catalog warehouse", group: connection }
+      - { name: credential, secret: true, desc: "REST catalog credential: ${ENV_VAR} or file:/path", group: connection }
+      - { name: layout-cache, type: int, desc: "Layout cache entries", group: tuning, default: "64" }
+      - { name: reverse-index, type: boolean, desc: "Build the reverse index", group: tuning, default: "true" }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: url, desc: "The database: jdbc:postgresql://host:port/database; from the lake file's database: block", group: connection }
+      - { name: schema, desc: "The schema that holds the lake's tables, its log and its segment registry; from the lake file", group: connection }
+      - { name: user, desc: "Database user", group: connection }
+      - { name: password, secret: true, desc: "Database password: ${ENV_VAR} or file:/path", group: connection }
+      - { name: password-env, desc: "The NAME of an environment variable that holds the password", group: connection }
+      - { name: "pool.*", desc: "pool.size and pool.timeout-seconds: the connections the lake keeps open at most and how long a read waits for one", group: connection }
+      - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
+      - { name: namespace, desc: "The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file", group: connection }
+      - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
+      - { name: catalog, desc: "`hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`)", group: connection, default: "hadoop" }
+      - { name: table-bucket-arn, desc: "`s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only", group: connection }
   delta:
     tls: true
     proxy: true
@@ -110,13 +182,13 @@ plugins:
       - { name: cache-mb, type: int, desc: "Memory for whole days of small tables, in MB; not set: the shared cache of every Delta connector, 5 % of the heap; set: a cache of this connector's own", group: tuning }
       - { name: doc-cache-mb, type: int, desc: "Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own", group: tuning }
       - { name: doc-disk-cache.enabled, type: bool, default: "true", desc: "Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart", group: tuning }
-      - { name: doc-disk-cache.dir, type: path, default: "<data dir>/cache/<connector>/docs", desc: "Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-delta/README.md › Opening one entity)", group: tuning }
+      - { name: doc-disk-cache.dir, type: path, default: "<data dir>/cache/<connector>/docs", desc: "Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity)", group: tuning }
       - { name: doc-disk-cache.max-gb, type: number, default: "1", desc: "Its size cap; the oldest files go first", group: tuning }
       - { name: doc-disk-cache.ttl, type: duration, default: "12h", desc: "Entries written longer ago go (compacted hourly)", group: tuning }
       - { name: doc-disk-cache.reset-at, default: "02:00", desc: "Daily clearing time", group: tuning }
       - { name: doc-disk-cache.zone, default: "America/New_York", desc: "Zone of the daily clearing", group: tuning }
       - { name: id-map-disk.enabled, type: bool, default: "true", desc: "Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts", group: tuning }
-      - { name: id-map-disk.dir, type: path, default: "<data dir>/cache/<connector>/idmaps", desc: "Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day)", group: tuning }
+      - { name: id-map-disk.dir, type: path, default: "<data dir>/cache/<connector>/idmaps", desc: "Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day)", group: tuning }
       - { name: id-map-disk.max-gb, type: number, default: "5", desc: "The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
       - { name: id-map-disk.ttl, type: duration, desc: "Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
       - { name: id-map-disk.idle-release, type: duration, default: "30m", desc: "A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
@@ -136,6 +208,12 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
+      - { name: namespace, desc: "The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file", group: connection }
+      - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
+      - { name: catalog, desc: "`hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`)", group: connection, default: "hadoop" }
+      - { name: table-bucket-arn, desc: "`s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only", group: connection }
   postgres:
     tls: true
     settings:
@@ -166,13 +244,13 @@ plugins:
       - { name: cache-mb, type: int, desc: "Memory for whole days of small tables, in MB; not set: the shared cache of every PostgreSQL connector, 5 % of the heap; set: a cache of this connector's own", group: tuning }
       - { name: doc-cache-mb, type: int, desc: "Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own", group: tuning }
       - { name: doc-disk-cache.enabled, type: bool, default: "true", desc: "Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart", group: tuning }
-      - { name: doc-disk-cache.dir, type: path, default: "<data dir>/cache/<connector>/docs", desc: "Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-delta/README.md › Opening one entity)", group: tuning }
+      - { name: doc-disk-cache.dir, type: path, default: "<data dir>/cache/<connector>/docs", desc: "Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity)", group: tuning }
       - { name: doc-disk-cache.max-gb, type: number, default: "1", desc: "Its size cap; the oldest files go first", group: tuning }
       - { name: doc-disk-cache.ttl, type: duration, default: "12h", desc: "Entries written longer ago go (compacted hourly)", group: tuning }
       - { name: doc-disk-cache.reset-at, default: "02:00", desc: "Daily clearing time", group: tuning }
       - { name: doc-disk-cache.zone, default: "America/New_York", desc: "Zone of the daily clearing", group: tuning }
       - { name: id-map-disk.enabled, type: bool, default: "true", desc: "Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts", group: tuning }
-      - { name: id-map-disk.dir, type: path, default: "<data dir>/cache/<connector>/idmaps", desc: "Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day)", group: tuning }
+      - { name: id-map-disk.dir, type: path, default: "<data dir>/cache/<connector>/idmaps", desc: "Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day)", group: tuning }
       - { name: id-map-disk.max-gb, type: number, default: "5", desc: "The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
       - { name: id-map-disk.ttl, type: duration, desc: "Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
       - { name: id-map-disk.idle-release, type: duration, default: "30m", desc: "A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
@@ -187,6 +265,12 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
+      - { name: namespace, desc: "The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file", group: connection }
+      - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
+      - { name: catalog, desc: "`hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`)", group: connection, default: "hadoop" }
+      - { name: table-bucket-arn, desc: "`s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only", group: connection }
   iceberg:
     tls: true
     proxy: true
@@ -212,7 +296,7 @@ plugins:
       - { name: source-name, desc: "The name the connector's documents carry as their source", group: mapping }
       - { name: "table.*", desc: "Per-kind table name under the namespace when it is not the kind's name (table.trade: trade_calypso)", group: mapping }
       - { name: "metadata-location.*", desc: "A table named by its metadata file, read-only (metadata-location.<kind>: s3://…/v12.metadata.json)", group: connection }
-      - { name: relocate, desc: "`<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-iceberg/README.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\\lake` or `C:/lake`, `\\\\fs\\share\\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\\old -> D:\\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so", group: connection }
+      - { name: relocate, desc: "`<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\\lake` or `C:/lake`, `\\\\fs\\share\\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\\old -> D:\\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so", group: connection }
       - { name: vended-credentials, type: boolean, default: "true", desc: "`rest`: ask the catalog for each table's own S3 credentials (`X-Iceberg-Access-Delegation`), renewed before they expire", group: connection }
       - { name: "catalog.*", desc: "Any Iceberg catalog property (catalog.<property>)", group: connection }
       - { name: warehouse, desc: "REST catalog warehouse", group: connection }
@@ -246,6 +330,11 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
+      - { name: doc-column, default: "doc", desc: "Document column", group: mapping }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: hosts, desc: "The seed hosts, host:port comma separated; from the lake file's database: block", group: connection }
+      - { name: lake-name, desc: "Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand", group: connection }
+      - { name: warm-dates, type: int, default: "3", desc: "After start, in the background, each table's newest N dates get their id map and one document read, so the first read of a recent past date is not the slow one (cold about 5x a warm read: 40-70 ms against 10 ms on the samples, more on a large day); the warm-up reads take their own read slots, so a page never waits behind them; `0` turns it off", group: tuning }
   iceberg-external:
     tls: true
     proxy: true
@@ -317,13 +406,13 @@ plugins:
       - { name: cache-mb, type: int, desc: "Memory for whole days of small tables, in MB; not set: the shared cache of every Aerospike connector, 5 % of the heap; set: a cache of this connector's own", group: tuning }
       - { name: doc-cache-mb, type: int, desc: "Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own", group: tuning }
       - { name: doc-disk-cache.enabled, type: bool, default: "true", desc: "Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart", group: tuning }
-      - { name: doc-disk-cache.dir, type: path, default: "<data dir>/cache/<connector>/docs", desc: "Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-delta/README.md › Opening one entity)", group: tuning }
+      - { name: doc-disk-cache.dir, type: path, default: "<data dir>/cache/<connector>/docs", desc: "Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity)", group: tuning }
       - { name: doc-disk-cache.max-gb, type: number, default: "1", desc: "Its size cap; the oldest files go first", group: tuning }
       - { name: doc-disk-cache.ttl, type: duration, default: "12h", desc: "Entries written longer ago go (compacted hourly)", group: tuning }
       - { name: doc-disk-cache.reset-at, default: "02:00", desc: "Daily clearing time", group: tuning }
       - { name: doc-disk-cache.zone, default: "America/New_York", desc: "Zone of the daily clearing", group: tuning }
       - { name: id-map-disk.enabled, type: bool, default: "true", desc: "Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts", group: tuning }
-      - { name: id-map-disk.dir, type: path, default: "<data dir>/cache/<connector>/idmaps", desc: "Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day)", group: tuning }
+      - { name: id-map-disk.dir, type: path, default: "<data dir>/cache/<connector>/idmaps", desc: "Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day)", group: tuning }
       - { name: id-map-disk.max-gb, type: number, default: "5", desc: "The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
       - { name: id-map-disk.ttl, type: duration, desc: "Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
       - { name: id-map-disk.idle-release, type: duration, default: "30m", desc: "A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3)", group: tuning }
@@ -338,6 +427,10 @@ plugins:
       - { name: index.reload-every, default: "10m", desc: "How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh", group: tuning }
       - { name: index.block-cache, type: int, default: "16", desc: "Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none", group: tuning }
       - { name: "index.kinds.*", desc: "Per-kind override of any index setting (index.kinds.<kind>.days)", group: tuning }
+      - { name: format, type: "enum:delta|iceberg|files|postgres|aerospike", desc: "The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set", group: connection }
+      - { name: uri, desc: "`rest`: the catalog's URI", group: connection }
+      - { name: catalog, desc: "`hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`)", group: connection, default: "hadoop" }
+      - { name: table-bucket-arn, desc: "`s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only", group: connection }
   cassandra:
     tls: true
     settings:

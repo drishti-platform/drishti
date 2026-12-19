@@ -226,7 +226,7 @@ public class DataLoadConfiguration {
             String files = String.join(", ", l.files());
             String source = "inbox: " + files;
             LoadService.Announcement a = new LoadService.Announcement(l.kind(), l.date().toString(), null, LoadRecord.READY, l.rows(), l.rejected(),
-                    source.length() > 200 ? source.substring(0, 197) + "..." : source, l.batch(), cut("loaded from the data inbox: " + files, 1000));
+                    source.length() > 200 ? source.substring(0, 197) + "..." : source, l.batch(), cut("loaded from the data inbox: " + files, 1000), l.dayStamp());
             try {
                 if (!s.announce(l.pack(), a, BY).duplicate()) {
                     forwarding.forward(l.pack(), a, self);

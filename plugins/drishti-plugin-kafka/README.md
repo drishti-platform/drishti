@@ -412,7 +412,7 @@ Configure the same kind on a dated store as well and the router does the rest
 | a picked date | `quote-store` (dated first) → `file` → `quotes-stream` | the lake for that date; Kafka's current document comes last, with the *No data held for <date>* banner |
 
 With `mode: ticks` the lake answers every read and Kafka only ticks the open views. Long history in the lake:
-[the delta connector](../drishti-plugin-delta/README.md).
+[the delta connector](../drishti-plugin-lake/README.md).
 
 ## Security: TLS, SASL and Confluent
 

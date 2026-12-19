@@ -22,6 +22,7 @@ import com.ash.drishtiplatform.framework.common.ConnectorSecrets;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.engine.source.ConnectionProbe;
+import com.ash.drishtiplatform.framework.engine.source.PluginAliases;
 import com.ash.drishtiplatform.framework.engine.source.SettingCatalogue;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourcesProperties;
@@ -1060,7 +1061,7 @@ public final class ConnectorManager {
     /** Checks a definition as the form or the file would save it. {@code strict} refuses literal credentials. */
     public List<Problem> validate(ConnectorFiles.Definition d, boolean strict) {
         List<Problem> out = new ArrayList<>();
-        var spec = catalogue.of(d.plugin());
+        var spec = catalogue.of(PluginAliases.target(d.plugin()));   // an older plugin name (delta, iceberg) is checked as the one lake plugin, as the registry runs it
         if (spec == null) {
             out.add(new Problem("error", "plugin", "no plugin named '" + d.plugin() + "' (installed: " + String.join(", ", new TreeSet<>(catalogue.all().keySet())) + ")"));
         }

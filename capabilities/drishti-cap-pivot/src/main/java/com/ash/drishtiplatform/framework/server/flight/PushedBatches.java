@@ -52,6 +52,7 @@ final class PushedBatches implements FlightBackend.BatchSource {
     private final List<String> names;
     private final List<ArrowTable.Type> types;
     private final Schema schema;
+    private final Map<String, Integer> widths;
     private final int batchRows;
     private final BlockingQueue<ArrowTable> queue = new ArrayBlockingQueue<>(2);
     private final Thread thread;
@@ -59,6 +60,12 @@ final class PushedBatches implements FlightBackend.BatchSource {
     private volatile Throwable failed;
 
     PushedBatches(List<String> names, List<ArrowTable.Type> types, int batchRows, Reader reader) {
+        this(names, types, Map.of(), batchRows, reader);
+    }
+
+    /** As above, with the width of each vector column (a {@code FLOAT64_VECTOR} is sent as a fixed-size list of that width). */
+    PushedBatches(List<String> names, List<ArrowTable.Type> types, Map<String, Integer> widths, int batchRows, Reader reader) {
+        this.widths = Map.copyOf(widths);
         this.names = List.copyOf(names);
         this.types = List.copyOf(types);
         this.batchRows = Math.max(1, batchRows);
@@ -151,11 +158,15 @@ final class PushedBatches implements FlightBackend.BatchSource {
 
     /** Rows as a table in the plan's types. */
     ArrowTable table(List<Map<String, Object>> rows) {
-        return table(names, types, rows);
+        return table(names, types, widths, rows);
     }
 
     /** Rows as a table in these columns' types (a value that does not fit is null). */
     static ArrowTable table(List<String> names, List<ArrowTable.Type> types, List<Map<String, Object>> rows) {
+        return table(names, types, Map.of(), rows);
+    }
+
+    static ArrowTable table(List<String> names, List<ArrowTable.Type> types, Map<String, Integer> widths, List<Map<String, Object>> rows) {
         int n = rows.size();
         ArrowTable.Builder b = ArrowTable.builder();
         for (int c = 0; c < names.size(); c++) {
@@ -186,6 +197,19 @@ final class PushedBatches implements FlightBackend.BatchSource {
                     }
                     b.column(new ArrowTable.Column(name, ArrowTable.Type.FLOAT64, 1, d, nulls));
                 }
+                case FLOAT64_VECTOR -> {
+                    int w = widths.getOrDefault(name, 0);
+                    double[] d = new double[n * w];
+                    for (int i = 0; i < n; i++) {
+                        double[] v = vector(rows.get(i).get(name), w);
+                        if (v == null) {
+                            nulls.set(i);
+                        } else {
+                            System.arraycopy(v, 0, d, i * w, w);
+                        }
+                    }
+                    b.column(new ArrowTable.Column(name, ArrowTable.Type.FLOAT64_VECTOR, w, d, nulls));
+                }
                 case BOOL -> {
                     boolean[] d = new boolean[n];
                     for (int i = 0; i < n; i++) {
@@ -213,6 +237,25 @@ final class PushedBatches implements FlightBackend.BatchSource {
             }
         }
         return b.build();
+    }
+
+    /** A vector cell as doubles; null when it is not a list of exactly {@code width} numbers. */
+    static double[] vector(Object v, int width) {
+        double[] out;
+        if (v instanceof double[] x) {
+            out = x;
+        } else if (v instanceof List<?> l) {
+            out = new double[l.size()];
+            for (int i = 0; i < out.length; i++) {
+                if (!(l.get(i) instanceof Number n)) {
+                    return null;
+                }
+                out[i] = n.doubleValue();
+            }
+        } else {
+            return null;
+        }
+        return out.length == width ? out : null;
     }
 
     private static Long asLong(Object v) {

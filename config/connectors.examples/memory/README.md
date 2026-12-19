@@ -56,7 +56,7 @@ A memory-only connector keeps no disk cache, no id-map files and no index segmen
 
 ## Data structure
 
-Each kind is a Delta table at `mem://news/<kind>` in the delta connector's layout ([its README](../../../plugins/drishti-plugin-delta/README.md)):
+Each kind is a Delta table at `mem://news/<kind>` in the delta connector's layout ([its README](../../../plugins/drishti-plugin-lake/README.md)):
 columns `id`, `doc`, `business_date` and the promoted fields a table's `columns` lists, Parquet files compressed with zstd.
 
 | Table | Key | Filled from (the example) |
@@ -93,7 +93,7 @@ python3 tools/drishti.py lake memory refill news
 ## See also
 
 - [The in-memory lake guide](../../../docs/guides/DATA_LAKE_GUIDE.md#13-the-in-memory-lake) and [its design](../../../docs/architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
-- [The delta connector README](../../../plugins/drishti-plugin-delta/README.md) and [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors).
+- [The delta connector README](../../../plugins/drishti-plugin-lake/README.md) and [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors).
 
 The Delta and Iceberg files here name a lake (`lake:`, `lake-tables:`); the lake itself, its root or catalog, storage and tables, is the matching
 file in [config/lakes.examples/memory/](../../lakes.examples/memory/): copy both (docs/guides/DATA_LAKE_GUIDE.md).

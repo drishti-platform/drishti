@@ -21,6 +21,42 @@ def test_admins_see_and_purge_caches(client):
     assert r.status_code == 200 and r.json()["purged"] == ["trading-stream"]
 
 
+def test_the_hot_memory_tab_lists_entries_and_acts(client, backend):
+    calls = []
+    real = backend.admin
+
+    async def spy(method, path, ident, body=None, **params):
+        calls.append((method, path, params))
+        return await real(method, path, ident, body, **params)
+    backend.admin = spy
+    page = client.get("/admin/caches/hot?target=var").text
+    assert "data-hot-membar" in page and page.count("data-hot-row") == 2 and "of 1.0 GB (0%) off-heap budget" in page and 'data-hot-tier="resident"' in page
+    assert "pinned" in page and "eur" in page and "S-3" in page and "UP" in page and 'data-hot-act="evict"' in page
+    assert ("GET", "/hot", {"target": "var"}) in calls
+    assert client.post("/admin/api/hot/pin?target=var&date=2026-12-16").json()["pinned"] == "RESIDENT"
+    assert client.post("/admin/api/hot/purge").status_code == 404
+    assert client.delete("/admin/api/hot/entries?target=var&date=2026-12-16&variant=eur").json()["deleted"] == 1
+    assert calls[-1] == ("DELETE", "/hot", {"target": "var", "date": "2026-12-16", "variant": "eur"})
+    assert "/admin/caches/hot" in client.get("/admin/caches").text
+
+
+def test_the_hot_memory_load_is_a_form_not_a_prompt(client, backend):
+    """i12: Load… opens a form (target, business date, variant, optional schedule instant) and posts what it holds; the budgets line shows."""
+    page = client.get("/admin/caches/hot").text
+    assert "data-hot-load-form" in page and "data-hot-load-fields" in page and "&#34;name&#34;:&#34;at&#34;" in page and "data-hot-load-go" in page
+    js = (Path(__file__).resolve().parents[1] / "web/static/js/drishti_admin-hot.js").read_text(encoding="utf-8")
+    assert "window.prompt" not in js and "data-hot-load-go" in js
+    calls = []
+    real = backend.admin
+
+    async def spy(method, path, ident, body=None, **params):
+        calls.append((method, path, params))
+        return await real(method, path, ident, body, **params)
+    backend.admin = spy
+    assert client.post("/admin/api/hot/load?target=var&date=2026-12-31&at=2026-12-31T22:00:00Z").status_code == 200
+    assert calls[-1] == ("POST", "/hot/load", {"target": "var", "date": "2026-12-31", "at": "2026-12-31T22:00:00Z"})
+
+
 def test_the_caches_page_shows_totals_sizes_dates_and_purges_a_date(client, backend):
     """2.9.7 (O1, O2): memory and disk totals; per cache where it lives, size against its limit, hit rate, last purge; a purge of one
     date, on this server or the whole cluster; a cache's dates drawn below its row."""
@@ -226,6 +262,7 @@ def test_the_tokens_page_says_what_each_token_may_do_and_whose_clock_last_used_i
 
 
 # --- test tags (tools/test_tags.py) ---
+from pathlib import Path
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])

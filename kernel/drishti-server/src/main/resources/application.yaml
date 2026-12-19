@@ -227,7 +227,7 @@ drishti:
     licence: ${DRISHTI_ENGINE_LIB_LICENCE:${drishti.site.dir}/licence.yaml}   # the products this installation may run (licence.products); no file: every product (development); an engine whose product is not listed is blocked (ENG-1014)
     poll-seconds: 10                 # how often the engines' health and stats are polled and their inputs' data versions looked at
     read-seconds: 60                 # the longest one input read through the router may take
-    store-format: delta              # the lake format a stored output (outputs.<name>.store) is written in: delta or iceberg
+    store-format: delta              # the lake format a stored output (outputs.<name>.store) is written in: any format the Lake registers
     answers-mb: 40                   # the HEAP tier of the host's one answer cache, every engine's (engine specification 13 rule 6; the memory budget never lends it past this; an answer over answers-spill-kb is kept in a mapped file instead, off the heap): answers kept by stamp (engine, options, the inputs' lake data versions the session read, the request and the viewer's visibility: a kept answer is only ever served to the same question over the same rows) and what modules shape from them, at most this many MB and within the memory budget's engine.answers pool; a new data version, a closed session or an options change drops them; Admin -> Caches lists (bytes) and purges it, whole or per business date; 0: off
     answers-spill-kb: 8              # a final answer weighing at least this many KB is written once to a file under <data>/engines/<id>/answers and read in place from its mapping, off the heap (only its handles stay on it); the folder is emptied at the host's start and close, a file goes when its entry leaves the cache, the mapping when the last reader of it is collected; 0: never spill
     answers-mapped-mb: 1024          # the most the spilled answers of all engines map together (MB, disk and page cache, never heap), shared among the engines like their heap share, and at most 16384 spilled answers an engine; the least recently used leave first; Admin -> Caches lists the mapped bytes
@@ -433,6 +433,7 @@ drishti:
       - /api/v1/pivot/blocks             # the grid's server rows (sort, filter, group, window) answered by the engine as the caller: reads, writes nothing
       - /api/v1/pivot/chart              # a pivot as a chart: the same answer thinned for the visual, computed as the caller, written nowhere (audited)
       - /api/v1/sources/inspect          # the shape of a file in a source root, as the caller's root access allows: reads, writes nothing
+      - /api/v1/sources/*/handover       # a hand-over ticket for a bulk read (bound to the caller, one use, 60 s): the data is read later as the caller, nothing is written
       - /api/v1/calc/stats/*             # one risk statistic over the numbers in the body (hhi, kupiec...): computes, writes nothing
       - /api/v1/explain                  # Explain any number with a body (a pivot cell's view): computed as the caller, written nowhere
       - /api/v1/tables/editor/check      # the table and model editors (rupaka/TABLES_AND_MODELS.md section 11): checks, previews and proposals that store nothing
@@ -682,6 +683,10 @@ drishti:
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)
+      - POST /api/v1/admin/hot/load        # hot memory admin (load, pin, unpin, evict): an administrator in the console or the CLI, never a token
+      - POST /api/v1/admin/hot/pin
+      - POST /api/v1/admin/hot/unpin
+      - DELETE /api/v1/admin/hot
       - POST /api/v1/homes/admin/reload     # Role Homes: read the Home files again (an administrator in the console)
       - POST /api/v1/bi/python/cell      # a Notebook cell: code a person writes, run on the compute pool from the console only
       - POST /api/v1/bi/python/steps     # a Transform's step-by-step run: an author in the console

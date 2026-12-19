@@ -381,8 +381,8 @@ The QA profile walked end to end in the IDEs, with no terminal: [IDE_GUIDE.md �
 
 Drishti runs natively on Windows 10 and 11 and Windows Server 2019 or later: no WSL, no Docker, no Hadoop. The Delta and Iceberg connectors read
 through Drishti Lake (Java's own file access for local disks, the AWS SDK for S3), so Hadoop's `winutils.exe` is never needed
-([the Delta reader](../../plugins/drishti-plugin-delta/README.md#the-reader-drishti-lake),
-[the Iceberg reader](../../plugins/drishti-plugin-iceberg/README.md#the-reader-and-caches)). The `windows` CI job builds, tests and starts the
+([the Delta reader](../../plugins/drishti-plugin-lake/README.md#the-reader-drishti-lake),
+[the Iceberg reader](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#the-reader-and-caches)). The `windows` CI job builds, tests and starts the
 server on `windows-latest`. No `.exe` beyond Java and Python is needed.
 
 ### 4.1 Install Java and Python
@@ -410,8 +410,8 @@ cd drishti
 dir lib\*-exec.jar, modules\*.dmod
 ```
 
-The Delta connector's tests: `.\mvnw.cmd -q verify -pl :drishti-lake-host,plugins/drishti-plugin-delta -am`; the Iceberg ones:
-`.\mvnw.cmd -q verify -pl :drishti-lake-host,plugins/drishti-plugin-iceberg -am` (Docker tests skip). Drishti Lake's own tests run in its repository.
+The Delta connector's tests: `.\mvnw.cmd -q verify -pl :drishti-lake-host,plugins/drishti-plugin-lake -am`; the Iceberg ones:
+`.\mvnw.cmd -q verify -pl :drishti-lake-host,plugins/drishti-plugin-lake -am` (Docker tests skip). Drishti Lake's own tests run in its repository.
 
 **Or copy** a release built elsewhere (Java bytecode is the same everywhere) into a folder such as `C:\drishti`: what goes in it is listed
 in [DEPLOYMENT_AND_QA_GUIDE.md › Get the release](../DEPLOYMENT_AND_QA_GUIDE.md#4-get-the-release) (the jar in `lib\`, `modules\`, `config\`,
@@ -987,7 +987,7 @@ settings:
   # hadoop.fs.s3a.connection.maximum: "200"     # any Hadoop S3A setting, prefixed hadoop.
 ```
 
-Every Delta setting: [the Delta connector](../../plugins/drishti-plugin-delta/README.md). Lake maintenance uses `s3://` for the same bucket.
+Every Delta setting: [the Delta connector](../../plugins/drishti-plugin-lake/README.md). Lake maintenance uses `s3://` for the same bucket.
 **Sizing**: a laid-out table takes about 1.7 KB per document per business day (1,000,000 documents a day: 1.6 GB a day, 35 GB a month, 2.8 TB
 for seven years); the server's memory does not grow with history (it keeps the days in use and bounded caches,
 [section 14](#14-memory-caches-and-capacity)). Millions of documents a day: [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md).
@@ -2471,7 +2471,7 @@ A connector names the libraries it needs:
 plugin: reactive
 requires:
   python: { version: "3.12", lock: requires/my-engine.lock, index: shipped }
-  plugins: [ { name: drishti-plugin-delta } ]
+  plugins: [ { name: drishti-plugin-lake } ]
 ```
 
 The lock pins every wheel by version and sha256 (`name==version --hash=sha256:...`; ranges and unhashed lines are refused); quote the Python version.
@@ -2902,7 +2902,7 @@ On a healthy server you should see `status: UP {…}`, `failed to start: {}` and
 |---|---|---|
 | `failedToStart` | `{"<source>": "<reason>"}` for plugins that threw while starting | Step 2 |
 | a source `DOWN` | it started but its health check fails now; `health` holds the plugin's reason | Step 3 |
-| a source `DEGRADED` | it serves, but `health` names tables and dates it cannot read and why (a Delta date in BROTLI or LZO pages, a truncated Parquet file, a log missing a commit); reads of them fail with `DRS-1003`, searches over them are `partial` | fix the data ([the Delta connector](../../plugins/drishti-plugin-delta/README.md#troubleshooting)) |
+| a source `DEGRADED` | it serves, but `health` names tables and dates it cannot read and why (a Delta date in BROTLI or LZO pages, a truncated Parquet file, a log missing a commit); reads of them fail with `DRS-1003`, searches over them are `partial` | fix the data ([the Delta connector](../../plugins/drishti-plugin-lake/README.md#troubleshooting)) |
 | `connectorsDown` of a pack | its connectors that are `DOWN` | Step 3 |
 | `connectorsOff` of a pack | connectors not running: switched off (a feed until its `DRISHTI_FEED_…` variable is `true`), idle, or failed to start | Step 2 if you expected it on |
 

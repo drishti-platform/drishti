@@ -178,7 +178,7 @@ def pack_tables(pack: pathlib.Path) -> list[tuple[str, str, str | None]]:
     out: list[tuple[str, str, str | None]] = []
     kinds = list((m.get("ingest") or {}).keys())
     for name, c in (defs or {}).items():
-        if not isinstance(c, dict) or c.get("plugin") not in ("delta", "iceberg"):
+        if not isinstance(c, dict) or c.get("plugin") not in ("delta", "iceberg", "lake"):
             continue
         st = c.get("settings") or {}
         for k in c.get("kinds") or []:

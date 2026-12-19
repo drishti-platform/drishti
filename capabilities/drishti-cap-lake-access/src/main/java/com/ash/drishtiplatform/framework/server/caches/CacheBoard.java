@@ -97,6 +97,7 @@ public final class CacheBoard {
         Map<String, Object> mem = new LinkedHashMap<>(memory.get());
         long used = rs.stream().filter(r -> "heap".equals(r.where()) && r.sizeBytes() != null).mapToLong(CacheReport::sizeBytes).sum();
         mem.put("cachesMeasuredBytes", used);
+        mem.put("offHeapMeasuredBytes", rs.stream().filter(r -> "mapped".equals(r.where()) && r.sizeBytes() != null).mapToLong(CacheReport::sizeBytes).sum());   // hot memory and other mapped files
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("memory", mem);
         DiskBudget d = disk.getIfAvailable();

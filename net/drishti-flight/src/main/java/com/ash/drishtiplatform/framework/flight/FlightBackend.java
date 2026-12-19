@@ -42,6 +42,14 @@ public interface FlightBackend {
      */
     Plan plan(Caller caller, FlightRequest request);
 
+    /**
+     * The request a caller's request stands for: a hand-over ticket ({@code {"ticket": ...}}) is redeemed once, as the caller it was
+     * issued to, for the request it names; any other request is returned as it is.
+     */
+    default FlightRequest resolve(Caller caller, FlightRequest request) {
+        return request;
+    }
+
     /** The batches of one part of a request, read here (the snapshot). Entitlements and masks are applied by the query layer. */
     BatchSource open(Caller caller, FlightRequest request, int part);
 

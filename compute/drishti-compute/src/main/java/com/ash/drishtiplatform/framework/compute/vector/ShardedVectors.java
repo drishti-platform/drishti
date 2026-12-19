@@ -95,6 +95,8 @@ public final class ShardedVectors implements Vectors, SetSums {
     }
 
     private static final ExecutorService ASK = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("drishti-var-shard-ask-", 0).factory());
+    /** The ask pool carrying the asking thread's hot reader scope onto each ask (i12 H8-4): a shard read here is the request's reader. */
+    private static final java.util.concurrent.Executor CARRY = r -> ASK.execute(com.ash.drishtiplatform.api.hot.HotScope.carry(r));
 
     private final int width;
     private final List<Part> parts;
@@ -155,7 +157,7 @@ public final class ShardedVectors implements Vectors, SetSums {
             double[] v = sums.sum(parts.get(i).rows(), slices[i]);
             remote.held(parts.get(i).shard(), ctx);
             return v;
-        }, i -> remote.sum(parts.get(i).shard(), slices[i], ctx), com.ash.drishtiplatform.api.kernel.shard.ShardGather.sum(width), ASK);
+        }, i -> remote.sum(parts.get(i).shard(), slices[i], ctx), com.ash.drishtiplatform.api.kernel.shard.ShardGather.sum(width), CARRY);
     }
 
     /** The index in {@link #parts} of the shard holding {@code row}. */
@@ -303,7 +305,7 @@ public final class ShardedVectors implements Vectors, SetSums {
                 List<OrdinalSet> sets = call.stream().map(Read::set).toList();
                 int shard = e.getKey();
                 calls.add(call);
-                asked.add(CompletableFuture.supplyAsync(() -> remote.sumAll(shard, sets, ctx), ASK));
+                asked.add(CompletableFuture.supplyAsync(() -> remote.sumAll(shard, sets, ctx), CARRY));
             }
         }
         Map<Read, double[]> got = before == null ? new HashMap<>() : new HashMap<>(before);
@@ -376,7 +378,7 @@ public final class ShardedVectors implements Vectors, SetSums {
                 int shard = parts.get(i).shard();
                 calls.add(call);
                 callPart.add(i);
-                asked.add(CompletableFuture.supplyAsync(() -> remote.sumAll(shard, rows, ctx), ASK));
+                asked.add(CompletableFuture.supplyAsync(() -> remote.sumAll(shard, rows, ctx), CARRY));
             }
         }
         // the held shards while the owners answer

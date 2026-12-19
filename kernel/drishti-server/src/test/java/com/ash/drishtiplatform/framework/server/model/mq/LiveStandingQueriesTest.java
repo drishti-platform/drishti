@@ -267,4 +267,27 @@ class LiveStandingQueriesTest {
         assertThatThrownBy(() -> standing.subscribe(who("rita"), MqParser.parse("{ mq: 1, model: live-desks, select: { measures: [MTM] }, time: { as-of: 2026-10-01 } }"),
                 Duration.ofMillis(1), "rows")).hasMessageContaining("DRS-9183");
     }
+
+    @Test
+    void aHotRefreshPushesTheNewAnswerOnce() throws Exception {
+        String q = "{ mq: 1, model: live-desks, select: { fields: [trades.desk], measures: [MTM, Trades] } }";
+        Map<String, Object> sub = standing.subscribe(who("rita"), MqParser.parse(q), Duration.ofMillis(1), "rows");
+        String id = (String) sub.get("subscription");
+        quiesce();
+        standing.poll(List.of(id));                                            // what the subscription had so far
+        com.ash.drishtiplatform.framework.server.analytics.host.query.HotRefreshNotices notices = new com.ash.drishtiplatform.framework.server.analytics.host.query.HotRefreshNotices(
+                service.bus(), () -> List.of(new com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset("live-desks", model.key(),
+                        TestLake.dataset().dataset(), "h")), key -> service.layers().generation(key));
+        java.time.Instant now = java.time.Instant.now();
+        service.layers().bump(model.key());                                    // the data the refreshed hot file holds moved the key's generation (as a source sync does)
+        assertThat(notices.onRefreshed(new com.ash.drishtiplatform.framework.server.hot.HotRefreshed("lake", "lake:trade", TestLake.DAY2,
+                new com.ash.drishtiplatform.api.hot.HotStamp("s", now, now, now, "d"), List.of("trade")))).containsExactly(model.key());
+        quiesce();
+        List<StandingQueries.Event> events = standing.poll(List.of(id)).stream().filter(e -> "answer".equals(e.name())).toList();
+        assertThat(events).as("one refresh, one answer").hasSize(1);
+        Held x = new Held();
+        x.apply(events.get(0), 1);
+        assertThat(StandingQueries.sameRows(x.rows, asked("rita", q))).as("the pushed answer equals the answer asked now").isTrue();
+        assertThat(standing.poll(List.of(id)).stream().filter(e -> "answer".equals(e.name()))).as("and nothing more").isEmpty();
+    }
 }

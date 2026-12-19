@@ -112,6 +112,18 @@ class SourceRouterHistoryTest {
     }
 
     @Test
+    void aWholeKindReadAsKnownAtIsRefusedInWordsBeforeAnyRowAndOnlyForAStoreWithoutTimeTravel() {
+        var at = new com.ash.drishtiplatform.api.AsOf(D30, Instant.parse("2026-09-30T00:00:00Z"));
+        var recent = new StoreAuthorityTest.Store("recent", Set.of(D29, D30), Set.of("MX-1"), true, false);
+        assertThatThrownBy(() -> router(recent).requireTimeTravel("trade", at)).isInstanceOf(DrishtiException.class)
+                .satisfies(e -> assertThat(((DrishtiException) e).errorCode()).isEqualTo(ErrorCode.NO_TIME_TRAVEL))
+                .hasMessageContaining("keeps no earlier versions");
+        var lake = new StoreAuthorityTest.Store("lake", Set.of(D25, D28, D29, D30), Set.of("MX-1"), true, true);
+        router(lake).requireTimeTravel("trade", at);                       // a store with time travel: nothing refused
+        router(recent).requireTimeTravel("trade", com.ash.drishtiplatform.api.AsOf.of(D30));   // no knowledge time asked: nothing refused
+    }
+
+    @Test
     void knownAtIsNotRefusedForAStoreThatHoldsNoneOfTheDates() {
         // QA1-04: the shipped file connector serves every kind but holds no date of it; the Delta lake behind it answers "as known at"
         var empty = new StoreAuthorityTest.Store("file", Set.of(), Set.of(), true, false);

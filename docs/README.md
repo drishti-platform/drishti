@@ -185,8 +185,8 @@ repeat.
 | Lay a report out on paper: statements, page-exact PDF and Excel, one per recipient | [guides/rupaka/README.md › Reports: the YAML, the visuals and how they behave, section 24](guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader), [the reports tutorial, Part C](guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#part-c--statements-and-field-parameters) |
 | See any entity over time (`EQ EQ-CSCA 3M`): one row per business day, changes only, DIFF | [USER_GUIDE › History](guides/USER_GUIDE.md#history-an-entity-over-time), [tutorial 5](tutorials/05-an-entity-over-time.md), [DATA_ARCHITECTURE.md › History queries: an entity over time](architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time) |
 | Choose a theme (ten, three of them Terminal hues) | [USER_GUIDE.md › Themes](guides/USER_GUIDE.md#themes) |
-| Serve millions of entities a day for years from Delta Lake | [DELTA_CONNECTOR.md](../plugins/drishti-plugin-delta/README.md) |
-| Run the server on Windows, or see how the Delta reader works | [OPERATIONS_GUIDE.md: Windows](guides/OPERATIONS_GUIDE.md#4-drishti-on-windows), [DELTA_CONNECTOR.md › The reader](../plugins/drishti-plugin-delta/README.md#the-reader-drishti-lake) |
+| Serve millions of entities a day for years from Delta Lake | [DELTA_CONNECTOR.md](../plugins/drishti-plugin-lake/README.md) |
+| Run the server on Windows, or see how the Delta reader works | [OPERATIONS_GUIDE.md: Windows](guides/OPERATIONS_GUIDE.md#4-drishti-on-windows), [DELTA_CONNECTOR.md › The reader](../plugins/drishti-plugin-lake/README.md#the-reader-drishti-lake) |
 | Serve millions of entities a day from Aerospike, with recent history there and years in Delta Lake | [The Aerospike lake](guides/DATA_LAKE_GUIDE.md#29-an-aerospike-lake) |
 | Read from Apache Cassandra, ScyllaDB or DataStax Astra: the table layout, the loader, days that appear whole | [CASSANDRA_CONNECTOR.md](../plugins/drishti-plugin-cassandra/README.md) |
 | Serve millions of entities a day from PostgreSQL | [POSTGRES_CONNECTOR.md](../plugins/drishti-plugin-jdbc/README.md) |
@@ -208,7 +208,7 @@ repeat.
 | Connect your data in the short version (a connector file) | [guides/DATA_GUIDE.md section 8](guides/DATA_GUIDE.md#8-connectors) |
 | Understand the sample data every pack ships, and its live ticks | [DEMO_CONNECTOR.md](../docs/connectors/types/demo/README.md) |
 | Read your own database with your own SQL: several queries per kind | [JDBC_QUERIES.md](../plugins/drishti-plugin-jdbc/README.md#query-mode-the-queries) |
-| Serve millions of entities a day from Apache Iceberg (Snowflake, Glue, Polaris, Trino) | [ICEBERG_CONNECTOR.md](../plugins/drishti-plugin-iceberg/README.md) |
+| Serve millions of entities a day from Apache Iceberg (Snowflake, Glue, Polaris, Trino) | [ICEBERG_CONNECTOR.md](../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) |
 | Serve Iceberg tables your Spark or Snowflake pipelines already write | [ICEBERG_EXTERNAL_CONNECTOR.md](../plugins/drishti-plugin-iceberg-external/README.md) |
 | Serve a large book from one embedded DuckDB file, with no database server | [DUCKDB_CONNECTOR.md](../plugins/drishti-plugin-duckdb/README.md) |
 | Serve entities from MongoDB documents | [MONGODB_CONNECTOR.md](../plugins/drishti-plugin-mongodb/README.md) |
@@ -372,8 +372,8 @@ Every file under `docs/`, by folder. Documents marked *moved* are short pointers
 | [DATA_GUIDE.md section 10: proxy](guides/DATA_GUIDE.md#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers) | a site reaches the internet only through a forward proxy: `proxy:` per connector, AI provider or MCP server, the site default `drishti.http.proxy.*`, no-proxy, https via CONNECT, masking, what each connector does, troubleshooting |
 | [DEMO_CONNECTOR.md](../docs/connectors/types/demo/README.md) | you want to know what the sample connector serves, how it ticks, how packs supply samples, and how to switch it off |
 | [FILE_CONNECTOR.md](../docs/connectors/types/file/README.md) | you serve data from JSON-lines files: the layout, one file per kind per day, the index of a day, loading, sizes, measurements |
-| [DELTA_CONNECTOR.md](../plugins/drishti-plugin-delta/README.md) | you run Drishti over a large Delta Lake (a million rows a day for seven years): layout, writers, reads, memory, maintenance, measurements, and the reader (Drishti Lake's, without Hadoop) |
-| [ICEBERG_CONNECTOR.md](../plugins/drishti-plugin-iceberg/README.md) | you run Drishti over Apache Iceberg: the layout, path-based and REST catalogs, delete files, time travel, the loader and maintenance, sizing, measurements, and the reader (Drishti Lake's, without Hadoop) |
+| [DELTA_CONNECTOR.md](../plugins/drishti-plugin-lake/README.md) | you run Drishti over a large Delta Lake (a million rows a day for seven years): layout, writers, reads, memory, maintenance, measurements, and the reader (Drishti Lake's, without Hadoop) |
+| [ICEBERG_CONNECTOR.md](../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) | you run Drishti over Apache Iceberg: the layout, path-based and REST catalogs, delete files, time travel, the loader and maintenance, sizing, measurements, and the reader (Drishti Lake's, without Hadoop) |
 | [ICEBERG_EXTERNAL_CONNECTOR.md](../plugins/drishti-plugin-iceberg-external/README.md) | you serve Iceberg tables other engines write (Spark, Snowflake, Glue, Flink, dbt): rows as documents, ids and dates from columns or the table's metadata, every column searchable, an id index for unsorted tables, read-only |
 | [DUCKDB_CONNECTOR.md](../plugins/drishti-plugin-duckdb/README.md) | you run Drishti on one embedded DuckDB file: the layout, the loader and its file swap, the shared read-only instance, read paths, retention, sizing, memory, measurements |
 | [POSTGRES_CONNECTOR.md](../plugins/drishti-plugin-jdbc/README.md) | you run Drishti on PostgreSQL at scale: partitioned table, promoted columns, COPY loader, monthly retention, sizing, measurements |

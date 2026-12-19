@@ -98,13 +98,16 @@ async def table_page(request: Request, lake: str = "", table: str = ""):
     return render(request, "admin/lake_table.html", t=t, lake=lake, table=table, loads=t.get("loads") or [], maint=maint, readers=readers)
 
 
+LAKE_PLUGINS = ("lake", "delta", "iceberg", "postgres", "aerospike", "files", "memory")      # kernel PluginAliases: lake and its aliases
+
+
 async def _readers(request: Request, me, t: dict) -> list[dict]:
     """The connectors that read this table: those whose kinds include the table's kind (a connector naming the lake names its tables)."""
     out = []
     try:
         listed = (await request.app.state.backend.admin("GET", "/connectors", me)).get("connectors", [])
         for c in listed:
-            if c.get("plugin") not in ("delta", "iceberg"):
+            if c.get("plugin") not in LAKE_PLUGINS:       # the server's own field: any plugin that is the Lake (lake, or an alias of it), any store
                 continue
             d = await request.app.state.backend.admin("GET", f"/connectors/{c['name']}", me)
             st = d.get("settings") or {}

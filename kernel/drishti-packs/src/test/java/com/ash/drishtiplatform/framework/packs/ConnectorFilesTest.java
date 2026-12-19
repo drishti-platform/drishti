@@ -179,7 +179,7 @@ class ConnectorFilesTest {
                 plugin: reactive
                 requires:
                   python: { version: "3.12", lock: requires/var-engine.lock }
-                  plugins: [ { name: drishti-plugin-delta } ]
+                  plugins: [ { name: drishti-plugin-lake } ]
                 """);
         assertThat(d.requires()).containsKeys("python", "plugins");
         String rendered = files.render("# form", "reactive", true, java.util.List.of(), "", java.util.Map.of(), d.requires());

@@ -16,7 +16,7 @@
 # merged). Set DRISHTI_S3TABLES_ARN to the table bucket's ARN (deploy/aws/s3-tables/s3-tables.sh create prints it); until then the
 # connector stays idle. The endpoint, the signing, the region and the namespace (the domain) follow from the ARN; the kinds are
 # read from the S3 Tables tables of the same names with underscores (fx-spot is fx_spot). No key is written here:
-# credentials come from the AWS default chain (the ECS task role, a profile, AWS_ACCESS_KEY_ID). Guide: plugins/drishti-plugin-iceberg/README.md section 20.
+# credentials come from the AWS default chain (the ECS task role, a profile, AWS_ACCESS_KEY_ID). Guide: plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md section 20.
 # The lake (iceberg, its root or catalog, storage and tables) is config/lakes.examples/s3tables/s3tables.yaml: copy it to
 # config/lakes/s3tables.yaml beside this file (docs/guides/DATA_LAKE_GUIDE.md). This file keeps only what the connector reads.
 plugin: iceberg

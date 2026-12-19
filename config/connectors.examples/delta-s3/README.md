@@ -21,7 +21,7 @@ connectors:
 - delta
 files:
 - market-store.yaml
-doc: plugins/drishti-plugin-delta/README.md
+doc: plugins/drishti-plugin-lake/README.md
 ---
 # Delta Lake on S3 connector templates
 
@@ -52,7 +52,7 @@ S3-compatible store (MinIO, Ceph) adds `s3.endpoint` and its keys as `${ENV}` re
 ## Data structure
 
 Each table is a Delta table (`_delta_log/` and Parquet files partitioned by `business_date`) in the delta connector's layout
-([its README](../../../plugins/drishti-plugin-delta/README.md)): columns `id`, `doc`, `business_date` and the promoted fields.
+([its README](../../../plugins/drishti-plugin-lake/README.md)): columns `id`, `doc`, `business_date` and the promoted fields.
 
 | Under `s3://<bucket>/<prefix>/` | Tables (one per kind) |
 |---|---|
@@ -83,7 +83,7 @@ deploy/aws/delta-s3/delta-s3.sh check --table market/ir-curve
 
 ## See also
 
-- [The delta connector README, Delta Lake on AWS S3](../../../plugins/drishti-plugin-delta/README.md#delta-lake-on-aws-s3).
+- [The delta connector README, Delta Lake on AWS S3](../../../plugins/drishti-plugin-lake/README.md#delta-lake-on-aws-s3).
 - [The tool scripts](../../../docs/guides/CLUSTER_GUIDE.md) and [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors).
 
 The Delta and Iceberg files here name a lake (`lake:`, `lake-tables:`); the lake itself, its root or catalog, storage and tables, is the matching

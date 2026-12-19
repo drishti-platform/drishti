@@ -45,7 +45,7 @@ class NetHistoryFreshTest {
 
     static NetNodes cluster;
     static Path lake;
-    static final Path SOURCE = Path.of(TestRoots.repo(), "plugins", "drishti-plugin-delta", "src", "test", "resources", "lake").toAbsolutePath();
+    static final Path SOURCE = Path.of(TestRoots.repo(), "plugins", "drishti-plugin-lake", "src", "test", "resources", "lake").toAbsolutePath();
     static final ObjectMapper JSON = new ObjectMapper();
 
     @BeforeAll

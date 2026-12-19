@@ -47,7 +47,7 @@ public final class LakeOutputStore implements Outputs.OutputStore {
 
     /**
      * @param resolve resolves placeholders and anchors a relative path to a named root ({@code ${lake.root}/risk}); the server's environment
-     * @param format  {@code delta} or {@code iceberg}
+     * @param format  any store the Lake registers ({@code delta}, {@code iceberg}, {@code postgres}, ...)
      */
     public LakeOutputStore(Function<String, String> resolve, String format) {
         this.resolve = resolve;

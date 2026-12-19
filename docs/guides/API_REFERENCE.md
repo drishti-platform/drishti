@@ -3141,6 +3141,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-5608 | 421 | Flight: not here | no node of a part answered, or this node does not hold the part; ask GetFlightInfo again |
 | DRS-5609 | 410 | Flight: resume gone | a stream's resume point is older than the node can send from; read a snapshot, then subscribe again |
 | DRS-5610 | 409 | Flight: stopped | an administrator stopped the stream (Admin → Data out) |
+| DRS-5611 | 400 | Flight: ticket released | a mapped-file hand-over ticket was redeemed through Flight and its hold released: the normal end of a mapped hand-over, not a refusal |
 | DRS-5031 | 422 | connector invalid | a connector file or body is not valid: bad name, unknown plugin or top-level key, missing required setting, wrong type, a `name:` that is not the file name, or a credential that is not an `${ENV_VAR}` or `file:` reference; `detail` names the setting |
 | DRS-5032 | 409 | connector conflict | a connector change conflicts (HTTP 409): the version you read is stale (reload and apply again), a file of that name exists and no `If-Match` was sent, or the change switches off or deletes a connector packs use (repeat with `confirm=true`/`--confirm` once you have read who uses it), or you tried to delete a connector a pack's template names (reset or disable it) |
 | DRS-5033 | 404 | no such connector | no connector of that name (a file, a pack template or the server's configuration) |

@@ -174,8 +174,8 @@ public final class NewestDate implements ReadinessGate {
         if (opening.compareAndSet(false, true)) {
             String k = key;
             Thread.ofVirtual().name("drishti-ready-" + name + "-" + latest).start(() -> {
-                try {
-                    engine.openNow(latest);
+                try (com.ash.drishtiplatform.api.hot.HotScope scope = com.ash.drishtiplatform.api.hot.HotScope.open("ready " + name + " " + latest)) {
+                    engine.openNow(latest);                            // one unit of work, one hot reader scope (i12 H8-4)
                 } catch (RuntimeException e) {
                     failed = k;
                     LOG.warn("readiness: {} could not open its newest date {} ({}); readiness does not wait for it", name, latest, e.getMessage());

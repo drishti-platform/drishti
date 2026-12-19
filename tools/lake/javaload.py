@@ -198,7 +198,7 @@ def config(a, p: dict, as_of, lake: str, iceberg: bool, workdir: pathlib.Path, e
     import writers
     partition = list(p["partition_by"])
     promote = list(p["promote"])
-    if iceberg:                                    # an Iceberg table of the layout keeps partition fields as columns, as icebergwrite does
+    if iceberg:                                    # an Iceberg table of the layout keeps partition fields as columns, as loaderows does
         promote = partition + [x for x in promote if x not in partition]
         partition = []
     src = {"files": [str(s) for s in a.src], "recursive": bool(a.recursive), "id": p["key"], "promote": promote,

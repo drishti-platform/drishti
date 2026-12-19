@@ -99,6 +99,17 @@ public final class MeasureSnapshotJob implements AutoCloseable {
     public synchronized int run(LocalDate day, LocalTime at) {
         List<HomeData.MeasureValue> values = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
+        // i12 H8-4: a timer thread has no request, so the snapshot is its own unit of work (the hot books it reads are held until it ends)
+        try (com.ash.drishtiplatform.api.hot.HotScope scope = com.ash.drishtiplatform.api.hot.HotScope.open("home-snapshot " + day)) {
+            readFollowed(day, values, seen);
+        }
+        store.putSnapshot(day, clock.cutoff(day, at), values);
+        lastDay = day;
+        lastCutoff = at.toString();
+        return values.size();
+    }
+
+    private void readFollowed(LocalDate day, List<HomeData.MeasureValue> values, Set<String> seen) {
         for (HomeDefinition d : catalogue.all()) {
             for (HomeDefinition.Follow f : d.measures().follow()) {
                 MeasureSource s = HomeSources.find(sources, f.engine());
@@ -111,10 +122,6 @@ public final class MeasureSnapshotJob implements AutoCloseable {
                 }
             }
         }
-        store.putSnapshot(day, clock.cutoff(day, at), values);
-        lastDay = day;
-        lastCutoff = at.toString();
-        return values.size();
     }
 
     @Override

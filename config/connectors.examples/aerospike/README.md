@@ -23,7 +23,7 @@ files:
 - market-store.yaml
 - reference-store.yaml
 - trading-store.yaml
-doc: plugins/drishti-plugin-delta/README.md
+doc: plugins/drishti-plugin-lake/README.md
 ---
 # Aerospike connector templates
 
@@ -93,6 +93,6 @@ seconds. The trading pack routes `trade` to `trade-endur`: save `trading-store.y
 
 ## See also
 
-- [The Delta connector README](../../../plugins/drishti-plugin-delta/README.md): the lake connectors' reads, caches and settings.
+- [The Delta connector README](../../../plugins/drishti-plugin-lake/README.md): the lake connectors' reads, caches and settings.
 - [The data lake guide](../../../docs/guides/DATA_LAKE_GUIDE.md): lake files, the Aerospike lake and its consistency.
 - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade connectors' names) and [TLS](../../../docs/guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy).

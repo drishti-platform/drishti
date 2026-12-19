@@ -231,6 +231,9 @@ final class RouterKindData implements KindData {
 
     @Override
     public boolean vectors(String kind, String column, List<String> texts, LocalDate date, VectorSink sink) throws Exception {
+        if (mapped(kind, column, texts, date, sink)) {
+            return true;
+        }
         if (router.vectors(kind, column, texts, asOf(date), sink)) {
             return true;
         }
@@ -264,5 +267,42 @@ final class RouterKindData implements KindData {
             any = true;
         }
         return any;
+    }
+
+    /**
+     * The vector column of a hot date read through {@code bulk} (views over the mapped entry, no heap copy of the column): each row is
+     * copied into the one reused array the sink contract gives, then the lease is released. False when no source answers mapped (a cold
+     * date, a text the entry does not hold as text): the caller then reads as it always did.
+     */
+    private boolean mapped(String kind, String column, List<String> texts, LocalDate date, VectorSink sink) throws Exception {
+        Optional<com.ash.drishtiplatform.api.BulkRead> got = router.bulk(
+                new com.ash.drishtiplatform.api.BulkRequest(kind, asOf(date), texts, List.of(column), null, null, true));
+        if (got.isEmpty()) {
+            return false;
+        }
+        try (com.ash.drishtiplatform.api.BulkRead b = got.get()) {
+            com.ash.drishtiplatform.api.engine.DoubleVectors v = b.doubles(column);
+            if (v == null) {
+                return false;                                          // held as floats here: the plain read decodes them
+            }
+            for (String t : texts) {
+                if (b.columns().carrier(t) != com.ash.drishtiplatform.api.engine.ColumnSchema.Carrier.TEXT) {
+                    return false;
+                }
+            }
+            double[] values = new double[v.width()];
+            String[] out = new String[texts.size()];
+            for (int i = 0; i < b.rows(); i++) {
+                int n = v.length(i);
+                if (n > 0) {
+                    v.row(i).get(values, 0, n);
+                }
+                for (int k = 0; k < out.length; k++) {
+                    out[k] = b.columns().text(texts.get(k), i);
+                }
+                sink.row(b.id(i), values, n, out);
+            }
+        }
+        return true;
     }
 }

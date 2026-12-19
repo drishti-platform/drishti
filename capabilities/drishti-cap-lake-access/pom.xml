@@ -17,6 +17,10 @@
   <artifactId>drishti-cap-lake-access</artifactId>
   <name>drishti-cap-lake-access</name>
   <description>Capability lake-access: the packages loads, lakes, memlake, dataload, datamap, feeds, data, caches, disk, connectors, metrics of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, cluster, collab</description>
+  <properties>
+    <!-- as the server launches: Arrow maps memory only with java.nio open (the hot memory reports DEGRADED without it) -->
+    <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>
+  </properties>
   <dependencies>
     <!-- capabilities below -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>

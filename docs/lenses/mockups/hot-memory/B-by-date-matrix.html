@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+
+  A screen mock-up (hot-memory/B-by-date-matrix.html), self-contained: system fonts, everything inline, nothing from a CDN.
+  Admin > Caches > "Hot memory" tab; see README.md beside it. Sample figures only. Dark theme by default; #light for light.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hot memory: B, date matrix with a detail drawer</title>
+<script>if(location.hash.indexOf('light')>=0)document.documentElement.classList.add('light');</script>
+<style>
+:root{--bg:#0e1628;--bg2:#121c33;--panel:#16213a;--panel2:#1b2744;--line:#26345a;--ink:#e7ecf5;--muted:#93a0b8;--amber:#e8a33a;--link:#7fb2ff;--ok:#5fd39a;--warn:#f2c14e;--bad:#ff7a7a;--onacc:#14100a;
+--res:#c79bff;--map:#7fb2ff;--cold:#6c7893;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+html.light{--bg:#f7f5f0;--bg2:#efebe3;--panel:#fff;--panel2:#faf8f4;--line:#e2dcd0;--ink:#172440;--muted:#55607a;--amber:#985b0a;--link:#1f5fc4;--ok:#1b784c;--warn:#8a6100;--bad:#b42323;--onacc:#fff;--res:#6b3fb5;--map:#1f5fc4;--cold:#60697e;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 var(--sans)}
+.mono{font-family:var(--mono)}.muted{color:var(--muted)}a{color:var(--link)}
+.bar{display:flex;gap:14px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}.brand{font-weight:700;letter-spacing:.12em;color:var(--amber)}
+.tabs{display:flex;gap:2px;padding:8px 12px 0;border-bottom:1px solid var(--line)}.tabs span{padding:6px 14px;border:1px solid transparent;border-radius:6px 6px 0 0;color:var(--muted)}
+.tabs span.on{background:var(--panel);border-color:var(--line);border-bottom-color:var(--panel);color:var(--ink);font-weight:600}
+.app{padding:12px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+h3{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 220px}
+.meter{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;overflow:hidden;display:flex}.meter i{display:block;height:100%}
+.res{background:var(--res)}.map{background:var(--map)}.cold{background:var(--cold)}
+.big{font-size:20px;font-weight:700}
+table{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-size:11.5px;font-weight:600;background:var(--panel2)}td.n,th.n{text-align:right}
+.pill{display:inline-block;padding:0 7px;border-radius:9px;font-size:11.5px;border:1px solid var(--line)}
+.pill.res{background:none;color:var(--res);border-color:var(--res)}.pill.map{background:none;color:var(--map);border-color:var(--map)}.pill.cold{background:none;color:var(--cold);border-color:var(--cold)}
+.pill.var{color:var(--amber);border-color:var(--amber);background:none}.pin{color:var(--amber)}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--ink)}button.pri{background:var(--amber);color:var(--onacc);border-color:var(--amber);font-weight:600}button.dng{color:var(--bad);border-color:var(--bad)}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;color:var(--ink)}
+.note{border-left:3px solid var(--amber);padding:6px 10px;background:var(--panel2);color:var(--muted);border-radius:0 6px 6px 0}
+</style>
+</head>
+<body>
+<div class="bar"><span class="brand">DRISHTI</span><span class="muted">Admin</span><span class="muted" style="margin-left:auto">ada (admin) &middot; node 18480</span></div>
+<div class="tabs"><span>Overview</span><span>Users</span><span>Modules</span><span class="on">Caches</span><span>Audit</span></div>
+<div class="tabs" style="padding-top:4px;border:0"><span>Caches by name</span><span class="on">Hot memory</span><span>Purge</span></div>
+<div class="app">
+
+<style>.cell{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel2);min-width:118px}.cell.res{border-color:var(--res)}.cells{display:flex;flex-wrap:wrap;gap:8px}
+.split{display:grid;grid-template-columns:1fr 380px;gap:12px}@media(max-width:1000px){.split{grid-template-columns:1fr}}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg span{padding:3px 10px;color:var(--muted)}.seg .on{background:var(--panel2);color:var(--ink)}</style>
+<div class="card"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+ <b>Memory</b>
+ <div style="flex:1 1 420px"><div class="meter" style="height:16px"><i class="res" style="width:19%" title="resident 1.8 GB"></i><i class="map" style="width:45%" title="mapped 4.3 GB"></i></div>
+ <div class="muted">resident 1.8 GB of 3 GB &middot; mapped 4.3 GB (window 15 dates) &middot; free 2.9 GB of 9.5 GB budget</div></div>
+ <span class="ok"><b>UP</b></span><span class="muted">checked 4 min ago &middot; next 11 min</span>
+ <div class="seg"><span class="on">by date</span><span>by target</span><span>list</span></div>
+</div></div>
+<div class="split">
+ <div class="card"><h3>Newest 15 business dates (the window rolls with each load; older dates are cold)</h3><div class="cells"><div class="cell res"><div class="mono"><b>12-17</b> <span class=pin>&#9679;</span></div><span class="pill res">resident</span><div class="muted">5 var, exp</div></div><div class="cell res"><div class="mono"><b>12-16</b> <span class=pin>&#9679;</span></div><span class="pill res">resident</span><div class="muted">var +2</div></div><div class="cell res"><div class="mono"><b>12-15</b> </div><span class="pill res">resident</span><div class="muted">var, exp</div></div><div class="cell res"><div class="mono"><b>12-14</b> </div><span class="pill res">resident</span><div class="muted">var</div></div><div class="cell res"><div class="mono"><b>12-13</b> </div><span class="pill res">resident</span><div class="muted">var</div></div><div class="cell map"><div class="mono"><b>12-12</b> </div><span class="pill map">mapped</span><div class="muted">var</div></div><div class="cell map"><div class="mono"><b>12-11</b> </div><span class="pill map">mapped</span><div class="muted">var</div></div><div class="cell map"><div class="mono"><b>12-10</b> </div><span class="pill map">mapped</span><div class="muted">var, exp</div></div><div class="cell map"><div class="mono"><b>12-09</b> </div><span class="pill map">mapped</span><div class="muted">var</div></div><div class="cell map"><div class="mono"><b>12-08</b> </div><span class="pill map">mapped</span><div class="muted">var</div></div><div class="cell map"><div class="mono"><b>12-05</b> </div><span class="pill map">mapped</span><div class="muted">var</div></div><div class="cell map"><div class="mono"><b>12-04</b> </div><span class="pill map">mapped</span><div class="muted">var</div></div><div class="cell map"><div class="mono"><b>12-03</b> </div><span class="pill map">mapped</span><div class="muted">var</div></div><div class="cell map"><div class="mono"><b>12-02</b> </div><span class="pill map">mapped</span><div class="muted">var</div></div><div class="cell map"><div class="mono"><b>11-30</b> <span class=pin>&#9679;</span></div><span class="pill map">mapped</span><div class="muted">month end</div></div></div>
+  <div class="muted" style="margin-top:8px"><span class="pill res">resident</span> locked in RAM (newest 5) &nbsp; <span class="pill map">mapped</span> page cache (next 10) &nbsp; <span class="pin">&#9679;</span> pinned &nbsp; older dates: cold, read from the lake</div></div>
+ <div class="card"><h3>2026-12-16 &middot; detail</h3>
+  <table><tr><th>Target</th><th>Variant</th><th class="n">Size</th><th>Leases</th></tr>
+  <tr><td class="mono">var</td><td class="muted">base</td><td class="n">412 MB</td><td>2 readers</td></tr>
+  <tr><td class="mono">var</td><td><span class="pill var">eur</span></td><td class="n">96 MB</td><td>0</td></tr>
+  <tr><td class="mono">var</td><td><span class="pill var">shard-3</span></td><td class="n">71 MB</td><td>0</td></tr>
+  <tr><td class="mono">exposure</td><td class="muted">base</td><td class="n">520 MB</td><td>0</td></tr></table>
+  <p>As of <span class="mono">12-16 21:00</span> &middot; refreshed 12-17 06:02 &middot; checked <span class="ok">4 min ago</span><br><span class="muted">inputs digest 9f3a1c07 (day stamps of the tables)</span></p>
+  <div class="row" style="gap:6px"><button class="pri">Pin resident</button><button>Pin mapped</button><button>Unpin</button><button>Load variant...</button><button>Schedule...</button><button class="dng">Delete date</button></div>
+  <div class="note" style="margin-top:8px">Delete takes every variant of the date; entries still being read are marked and go when the last reader closes. Every action is audited.</div></div>
+</div>
+</div></body></html>

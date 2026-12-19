@@ -841,6 +841,68 @@ async def caches(request: Request):
     return render(request, "admin/caches.html", view=_cache_view(view), caches=view.get("caches") or [])
 
 
+@router.get("/caches/hot")
+async def caches_hot(request: Request, module: str = "", target: str = "", date: str = "", variant: str = ""):
+    """Admin > Caches > Hot memory (i12 H11): tiers, entries, schedules and health from the server's /admin/hot routes."""
+    me = ident(request)
+    if not me.is_admin:
+        return _forbidden(request)
+    be = request.app.state.backend
+    q = {"module": module, "target": target, "date": date, "variant": variant}
+    status, health, schedules, budget, error = None, None, [], 0, None
+    try:
+        status = await be.admin("GET", "/hot", me, **{k: v for k, v in q.items() if v})
+    except BackendError as e:
+        error = f"{e.code}: {e.detail}" if e.status != 404 else None
+    if status is not None:
+        try:
+            health = await be.admin("GET", "/hot/health", me)
+            schedules = ((await be.admin("GET", "/hot/schedules", me)) or {}).get("schedules") or []
+        except BackendError:
+            pass
+        try:   # the off-heap budget the bar is drawn against, when the server reports one (the mapped pool of the cache budget)
+            caches = await be.admin("GET", "/caches", me)
+            budget = max([(p.get("limitBytes") or 0) for p in ((caches or {}).get("memory") or {}).get("offHeap", []) if "mapped" in (p.get("pool") or "")] or [0])
+        except BackendError:
+            pass
+    budgets = {}
+    if status is not None:
+        try:   # the drishti.hot.* budgets (resident bytes, disk max-gb, min-free-pct); an older server has no such route
+            budgets = await be.admin("GET", "/hot/budgets", me) or {}
+        except BackendError:
+            pass
+        if not budget and budgets:    # no cache-budget pool reported: draw against the hot budgets themselves
+            budget = (budgets.get("residentMaxBytes") or 0) + int((budgets.get("diskMaxGb") or 0) * (1 << 30))
+    entries = (status or {}).get("entries") or []
+    counts = {t: sum(1 for e in entries if e.get("tier") == t) for t in ("RESIDENT", "MAPPED")}
+    checks = sorted(str((e.get("stamp") or {}).get("checkedAt") or "") for e in entries)
+    newest = (checks[-1][:16].replace("T", " ") if checks and checks[-1] else "")
+    return render(request, "admin/caches_hot.html", status=status, entries=entries, health=health, schedules=schedules, budget=budget, budgets=budgets,
+                  counts=counts, newest_check=newest, q=q, error=error)
+
+
+@router.post("/api/hot/{action}")
+async def hot_act(request: Request, action: str, target: str = "", date: str = "", variant: str = "", tier: str = "", at: str = ""):
+    """Pin, unpin or load one hot entry (admin only; the server audits and refuses in its own words)."""
+    if action not in ("pin", "unpin", "load"):
+        return JSONResponse({"code": "DRS-4004", "detail": "unknown action"}, status_code=404)
+    params = {k: v for k, v in (("target", target), ("date", date), ("variant", variant), ("tier", tier), ("at", at)) if v}
+    try:
+        return await request.app.state.backend.admin("POST", f"/hot/{action}", ident(request), **params)
+    except BackendError as e:
+        return _problem(e)
+
+
+@router.delete("/api/hot/entries")
+async def hot_evict(request: Request, module: str = "", target: str = "", date: str = "", variant: str = ""):
+    """Evicts the hot entries matching the filter; the server requires at least one filter."""
+    params = {k: v for k, v in (("module", module), ("target", target), ("date", date), ("variant", variant)) if v}
+    try:
+        return await request.app.state.backend.admin("DELETE", "/hot", ident(request), **params)
+    except BackendError as e:
+        return _problem(e)
+
+
 _CACHE_KEYS = ("name", "owner", "type", "where", "path", "sizeBytes", "limitBytes", "entries", "limitEntries", "ttlSeconds",
                "oldestAgeSeconds", "hits", "misses", "freshness", "dates", "lastPurge", "stats")
 _MEMORY_KEYS = ("budgetBytes", "usedBytes", "heapMaxBytes", "heapUsedBytes", "squeezed")

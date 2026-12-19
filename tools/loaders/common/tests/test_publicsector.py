@@ -136,7 +136,7 @@ def test_the_files_carry_what_a_load_needs(pulled, feed, tmp_path):
     res = L.load("inbox", run.files, run.spec.lake, run.spec.name, run.run_id, tmp_path / "work", {"inbox": str(tmp_path / "inbox")}, log=lambda *_: None)
     assert res["status"] == "ok"
     ready = [yaml.safe_load(p.read_text()) for p in (tmp_path / "inbox").glob("*.ready")]
-    assert len(ready) == 1 and ready[0]["lake"] == run.spec.lake and ready[0]["mode"] == "replace"
+    assert len(ready) == 1 and ready[0]["lake"] == run.spec.lake and ready[0]["mode"] == "replace-date"
     assert ready[0]["rows"] == sum(f["rows"] for f in run.files)
 
 

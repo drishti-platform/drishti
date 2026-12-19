@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.it;
 
-import com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin;
+import com.ash.drishtiplatform.framework.plugin.lake.LakeSourcePlugin;
 
 import com.ash.drishtiplatform.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,7 +47,7 @@ class DeltaAfterMaintenanceTest {
             wheel |= wheels.anyMatch(f -> f.getFileName().toString().startsWith("drishti_lake-"));
         }
         PackagedServer.need(wheel, "the drishti-lake wheel is not in lib/wheels (and LAKE_PYTHON is not set)");
-        Path src = Path.of(TestRoots.repo(), "plugins", "drishti-plugin-delta", "src", "test", "resources", "lake");
+        Path src = Path.of(TestRoots.repo(), "plugins", "drishti-plugin-lake", "src", "test", "resources", "lake");
         try (var files = Files.walk(src)) {
             for (Path f : files.toList()) {
                 Path to = root.resolve(src.relativize(f).toString());
@@ -69,7 +69,7 @@ class DeltaAfterMaintenanceTest {
         Process p = pb.start();
         assertThat(p.waitFor(5, TimeUnit.MINUTES) && p.exitValue() == 0).as("maintenance ran").isTrue();
         assertThat(Files.list(root.resolve("desk/trade/_delta_log")).anyMatch(f -> f.toString().endsWith(".checkpoint.parquet"))).isTrue();
-        DeltaSourcePlugin plugin = new DeltaSourcePlugin();
+        LakeSourcePlugin plugin = LakeSourcePlugin.of("delta");
         plugin.start(DatedSourceContract.context(Map.of("root", root.toString(), "domain", "desk", "mode.counterparty", "effective")));
         try {
             for (LocalDate d : new LocalDate[] {DatedSourceContract.D1, DatedSourceContract.D2, DatedSourceContract.D3}) {

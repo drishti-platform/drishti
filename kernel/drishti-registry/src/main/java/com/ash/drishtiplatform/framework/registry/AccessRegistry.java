@@ -107,6 +107,17 @@ public interface AccessRegistry {
         return Optional.empty();
     }
 
+    /** The ids of the modules whose manifest names the fragment library (the bare name, no {@code @major}), in {@link #modules()} order. */
+    default List<String> modulesOfLibrary(String name) {
+        List<String> out = new java.util.ArrayList<>();
+        for (ModuleState s : modules()) {
+            if (manifest(s.id()).map(m -> m.libraries().contains(name)).orElse(false)) {
+                out.add(s.id());
+            }
+        }
+        return List.copyOf(out);
+    }
+
     /** The ids of the modules the person is entitled to ({@link #moduleAllowed}), the core first. */
     List<String> modulesFor(Subject subject);
 

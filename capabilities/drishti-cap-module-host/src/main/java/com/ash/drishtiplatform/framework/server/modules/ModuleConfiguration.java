@@ -95,6 +95,32 @@ public class ModuleConfiguration {
         return r;
     }
 
+    /**
+     * The Rachana library names the installed modules list ({@code module.yaml libraries:}): the union over every INSTALLED module, switched
+     * on or off, so only an install or a removal changes it. Rachana resolves these libraries (one writer, {@code RachanaConfiguration}); who sees
+     * one is decided per request ({@code GenUiVisibility}).
+     */
+    @Bean
+    public com.ash.drishtiplatform.framework.rachana.ModuleLibraryNames moduleLibraryNames(AccessRegistry registry) {
+        return new com.ash.drishtiplatform.framework.rachana.ModuleLibraryNames() {
+            @Override
+            public java.util.Collection<String> names() {
+                java.util.Set<String> out = new java.util.TreeSet<>();
+                for (ModuleState s : registry.modules()) {
+                    if (s.installed()) {
+                        registry.manifest(s.id()).ifPresent(m -> out.addAll(m.libraries()));
+                    }
+                }
+                return java.util.List.copyOf(out);
+            }
+
+            @Override
+            public AutoCloseable onChange(Runnable r) {
+                return registry.onChange(r);
+            }
+        };
+    }
+
     /** The module set's store over the cluster's override store (scope module); none on a server with no override store (a test that makes its own). */
     @Bean
     public com.ash.drishtiplatform.framework.module.runtime.ModuleSetStore moduleSetStore(ObjectProvider<com.ash.drishtiplatform.framework.identity.OverrideStore> overrides) {

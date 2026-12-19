@@ -41,11 +41,13 @@ import java.util.Map;
  * @param connectors the connectors and connector plugins it owns (names)
  * @param api        the server API prefixes it answers (as the module's manifest writes them)
  * @param functions  the functions it brings (command words: {@code VAR}, {@code EXP}, {@code TRD}), each with the APIs behind it
+ * @param libraries  the Rachana fragment libraries it names (module.yaml {@code libraries:}), without the {@code @major}: the names the
+ *                   framework resolves and offers to the people the module is entitled to
  * @param source     where the manifest was read, in words
  */
 public record ModuleManifest(String id, String domain, String title, String about, String version, List<String> requires, String feature,
         boolean code, boolean shipped, boolean installed, List<String> packages, List<String> engines, List<String> packs,
-        List<String> connectors, List<String> api, List<FunctionSpec> functions, String source) {
+        List<String> connectors, List<String> api, List<FunctionSpec> functions, List<String> libraries, String source) {
 
     /** The core's id: always installed, licensed and on; it cannot be switched off. */
     public static final String CORE = "core";
@@ -53,7 +55,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
     /** The core as a manifest. */
     public static final ModuleManifest CORE_MODULE = new ModuleManifest(CORE, CORE, "Core", "The generic platform: entities, packs, Rachana, Pivot, BI, "
             + "lakes, search, security, the cluster", "", List.of(), CORE, true, true, true, List.of(), List.of(), List.of(),
-            List.of(), List.of(), List.of(), "built in");
+            List.of(), List.of(), List.of(), List.of(), "built in");
 
     public ModuleManifest {
         id = id(id);
@@ -69,6 +71,8 @@ public record ModuleManifest(String id, String domain, String title, String abou
         connectors = clean(connectors);
         api = clean(api);
         functions = functions == null ? List.of() : functions.stream().filter(f -> f != null && !f.word().isEmpty()).toList();
+        String src = source;
+        libraries = libraries == null ? List.of() : libraries.stream().filter(x -> x != null && !x.isBlank()).map(x -> libraryName(x, src)).distinct().toList();
         source = source == null ? "" : source;
     }
 
@@ -84,7 +88,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
         return new ModuleManifest(String.valueOf(id), str(m.get("domain")), str(m.get("title")), str(m.get("about")), str(m.get("version")),
                 list(m.get("requires")), str(m.get("feature")), !Boolean.FALSE.equals(bool(m.get("code"))), !Boolean.FALSE.equals(bool(m.get("enabled"))),
                 installed, list(c.get("packages")), list(c.get("engines")), list(c.get("packs")), list(c.get("connectors")), list(c.get("api")),
-                functions(c.get("functions")), source);
+                functions(c.get("functions")), list(m.get("libraries")), source);
     }
 
     /**
@@ -125,7 +129,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
         }
         return new ModuleManifest(String.valueOf(id), str(m.get("domain")), str(m.get("title")), str(m.get("about")), str(m.get("version")),
                 requires, str(licence.get("feature")), m.get("java") != null, true, installed, list(java.get("packages")), engines,
-                list(packs.get("list")), list(compute.get("connectors")), paths, functions(m.get("functions")), source);
+                list(packs.get("list")), list(compute.get("connectors")), paths, functions(m.get("functions")), list(m.get("libraries")), source);
     }
 
     /**
@@ -184,6 +188,18 @@ public record ModuleManifest(String id, String domain, String title, String abou
             }
         }
         return List.copyOf(out);
+    }
+
+    private static final java.util.regex.Pattern LIBRARY = java.util.regex.Pattern.compile("^[a-z][a-z0-9-]*(@[0-9]+)?$");
+
+    /** A library name as a manifest writes it ({@code name} or {@code name@major}), as the bare name; anything else is refused with the words. */
+    private static String libraryName(String entry, String source) {
+        String x = entry.strip();
+        if (!LIBRARY.matcher(x).matches()) {
+            throw new IllegalArgumentException(source + ": `libraries` entry '" + x + "' is not a library name (name or name@major)");
+        }
+        int at = x.indexOf('@');
+        return at < 0 ? x : x.substring(0, at);
     }
 
     /** A name as the registry compares it: stripped and lower case (domains, lens ids, role action keys; never mapped). */

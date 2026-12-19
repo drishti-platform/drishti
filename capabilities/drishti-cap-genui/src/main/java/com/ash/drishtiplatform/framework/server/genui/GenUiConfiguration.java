@@ -122,8 +122,20 @@ public class GenUiConfiguration {
 
     @Bean
     GenUiVisibility genUiVisibility(AccessRegistry registry, PackAccess packs, Entitlements entitlements,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.module.ActiveModules> activation) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.module.ActiveModules> activation,
+            com.ash.drishtiplatform.framework.rachana.LibraryProperties libraryProps) {
         return new GenUiVisibility(new GenUiVisibility.Access() {
+            @Override
+            public java.util.List<String> modulesOfLibrary(String library) {
+                return registry.modulesOfLibrary(library);
+            }
+
+            /** A framework library, or one no module names (a site folder's: platform and site vocabulary is everyone's). */
+            @Override
+            public boolean libraryEveryones(String library) {
+                return libraryProps.bundledNames().contains(library) || registry.modulesOfLibrary(library).isEmpty();
+            }
+
             @Override
             public boolean moduleOn(String module) {
                 return registry.moduleOn(module);

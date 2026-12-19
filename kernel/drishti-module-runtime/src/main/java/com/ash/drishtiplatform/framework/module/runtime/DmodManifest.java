@@ -66,7 +66,7 @@ public record DmodManifest(int format, String id, String version, String title, 
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
             "api", "console", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "events", "parts", "resources", "health", "blotters",
             "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli", "landing", "family",
-            "standalone", "language");
+            "standalone", "language", "libraries");
 
     /** The languages a module's code is written in ({@code language:}); {@code none} is a module of content only. */
     public static final Set<String> LANGUAGES = Set.of("java", "python", "none");
@@ -252,7 +252,7 @@ public record DmodManifest(int format, String id, String version, String title, 
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "blotters",
                 "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli",
-                "landing", "family", "standalone", "language")) {
+                "landing", "family", "standalone", "language", "libraries")) {
             if (m.containsKey(k)) {
                 rest.put(k, m.get(k));
             }
@@ -288,6 +288,7 @@ public record DmodManifest(int format, String id, String version, String title, 
         if ("python".equals(language) && !id.endsWith("_py")) {
             throw new ModuleRefusedException("V1", label + ": `language: python` belongs to an id ending in _py (found " + id + ")");
         }
+        librariesKey(m, label);
         Object sources = map(m.get("data")).get("sources");
         if (sources != null) {
             if (!(sources instanceof List<?> l) || l.isEmpty()) {
@@ -297,6 +298,23 @@ public record DmodManifest(int format, String id, String version, String title, 
                 if (str(o) == null || !DATA_SOURCES.contains(str(o))) {
                     throw new ModuleRefusedException("V1", label + ": `data.sources` holds public, customer or synthetic (found " + o + ")");
                 }
+            }
+        }
+    }
+
+    private static final Pattern LIBRARY_NAME = Pattern.compile("^[a-z][a-z0-9-]*(@[0-9]+)?$");
+
+    /** V1 for {@code libraries}: a list of fragment library names, each {@code name} or {@code name@major}. */
+    private static void librariesKey(Map<String, Object> m, String label) {
+        if (!m.containsKey("libraries")) {
+            return;
+        }
+        if (!(m.get("libraries") instanceof List<?> l)) {
+            throw new ModuleRefusedException("V1", label + ": `libraries` is a list of fragment library names, such as [finance@1, genomics]");
+        }
+        for (Object o : l) {
+            if (!(o instanceof String x) || !LIBRARY_NAME.matcher(x).matches()) {
+                throw new ModuleRefusedException("V1", label + ": `libraries` entry '" + o + "' is not a library name (name or name@major)");
             }
         }
     }

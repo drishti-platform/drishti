@@ -17,6 +17,10 @@
 
 ## Unreleased (i12)
 
+- **Fragment libraries by module (A13).** A module manifest names the Rachana libraries it brings (`libraries: [finance@1, ...]`); the framework resolves what the installed
+  modules name (`ModuleLibraryNames`, one writer in `RachanaConfiguration`, re-resolved when a module is installed or removed) and `GenUiVisibility` decides per person who sees and
+  who is listed a library's fragments (`seesLibrary`, `listsLibrary`): the library listing, the fragment fetch, the UI kit listing and the GenUI catalogue apply it. A framework
+  library, or one from a site folder that no module names, stays everyone's. `LibraryOffer` is the facade for Rūpaka.
 - **Python load tools follow the load-mode words (i12).** `replace-date` is the word in `.ready` files (`feedroute`) and `ingest_jsonl --mode` (the old words `replace` and `overwrite-dates` still read, refused from i14); `test_vectors` reads the loader summary's `commit.dates`. Three `tools/lake` tests that failed on the memory base pass again.
 - **Health, Disk: the hot folder has its row (i12 ruling A2).** `$.disk.folders` gains `hot`: the node's hot folder, the bytes of its files, and the cap that governs it (`drishti.hot.disk.max-gb`, in bytes; 0 when the setting is 0). It frees nothing itself (the hot clean-up alone frees). `var/hot` and `ccr/hot` stay as the modules' shares, same path, no cap of their own.
 - **`HotMemoryService` is reached only through the API (i12 ruling A1).** `HotMemory.root()` (the node's hot folder) is the `@Override` of the service's `root()`; `HotUnavailable` moved to `api.hot`. A module no longer casts the injected `HotMemory` to the service or imports `framework.server.hot`.

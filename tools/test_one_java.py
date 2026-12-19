@@ -44,11 +44,11 @@ ALLOWED = {
     "RELEASE_NOTES.md": "history",
     "docs/products/**": "the vendored Rachana documents of a released version: they move with the pin, written in the Rachana repository",
     "docs/admin/images/benchmark/*.svg": "charts of dated runs measured on Java 21 (tools/bench/charts.py draws them from the results)",
-    "kernel/drishti-server/src/main/resources/capacity/**": "held back (i12, owner question 6): the planner's calibration was measured on Java 21; "
-                                                            "offering Java 25 only re-baselines its figures",
-    "kernel/drishti-server/src/test/resources/capacity/**": "the planner's test vectors (held back with the planner)",
-    "docs/architecture/Drishti-Sizing-Planner.xlsx": "the planner's workbook (held back with the planner)",
-    "tools/sizing_planner.py": "the planner's workbook text (held back with the planner)",
+    "kernel/drishti-server/src/main/resources/capacity/**": "the planner offers Java 25 only; its calibration sources name the runs measured on Java 21 "
+                                                            "(the same text as the capacity engine's planner.yaml)",
+    "kernel/drishti-server/src/test/resources/capacity/**": "the planner's test vectors carry those source texts",
+    "docs/architecture/Drishti-Sizing-Planner.xlsx": "the planner's workbook carries those source texts",
+    "tools/sizing_planner.py": "the workbook's notes name the Java 21 runs the calibration was measured on",
     "tools/test_one_java.py": "this guard",
     "tools/test_launch.py": "asserts that a Java 21 is refused in words",
 }

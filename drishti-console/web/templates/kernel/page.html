@@ -23,6 +23,9 @@
 {% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
 {% block head %}<meta name="drishti-module-page" content="{{ module.id }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid-view.css?v={{ ASSET_V }}">
 <link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-live/drishti_grid-live.css?v={{ ASSET_V }}">
-<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid-cells.css?v={{ ASSET_V }}">{# elements.grid's sheet (base.html loads its script) #}{% block assets %}{% endblock %}{% endblock %}
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid-cells.css?v={{ ASSET_V }}">{# elements.grid's sheet (base.html loads its script) #}
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-head.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-print.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-tail.css?v={{ ASSET_V }}">{# elements.chart's sheets (base.html loads its scripts) #}{% block assets %}{% endblock %}{% endblock %}
 {% block content %}<div class="ib" data-module-page="{{ module.id }}"{% if route %} data-module-route="{{ route.id }}"{% endif %}>{% block page %}{% endblock %}{% block aside %}{% endblock %}</div>{% endblock %}
 {% block footer %}{% include "_footer.html" %}{% endblock %}

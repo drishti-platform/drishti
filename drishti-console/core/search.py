@@ -169,6 +169,29 @@ def ask_words(request: Request, text: str, q: str) -> list | None:
              "subtitle": "Enter: a model composes a view from the data you may read, the server checks it; it opens here, marked as generated"}]
 
 
+def module_page_words(request: Request, text: str) -> list:
+    """The module page words the typed text begins (``CVAPLAY`` for ``CVAP``; ``GREETER asha`` fills the page's path variables): the words
+    Enter opens through ``ModuleParts.word`` (routes/terminal_routes.py), so the type-ahead offers every one it opens. Only pages of a
+    module that is on."""
+    from core import modules
+
+    toks = text.split()
+    if not toks:
+        return []
+    head = toks[0].upper()
+    out = []
+    for part, route in request.app.state.module_parts.page_words():
+        word = route.function.upper()
+        if not (word == head if len(toks) > 1 or text.endswith(" ") else word.startswith(head)) or not modules.module_on(part.id):
+            continue
+        names = re.findall(r"{(\w+)}", route.path)
+        args = toks[1:]
+        out.append({"mnemonic": word, "title": route.title or word, "subtitle": f"Enter opens the {route.title or word} page of the module {part.id}",
+                    "complete": " ".join([word, *args]).strip() if len(toks) > 1 else word, "href": route.url(part.id, **dict(zip(names, args))),
+                    "type": part.id})
+    return out
+
+
 async def command_line(request: Request, q: str, limit: int | None) -> list:
     """The command line's type-ahead as it always was: a reserved word's own suggestions, else the server's (entities and commands)."""
     ed = getattr(request.state, "edition", None) or request.app.state.editions.instance     # the words an edition (or lens) keeps
@@ -216,7 +239,7 @@ async def command_line(request: Request, q: str, limit: int | None) -> list:
     m = re.match(r"(?i)^\s*form(?:\s+(\S*))?(?:\s+(\S*))?\s*$", text)
     if m and ed.word_on("FORM"):                           # FORM: packs you may open, then their kinds
         return await form_words(request, m.group(1), m.group(2), q.endswith(" "))
-    keyword = plugins.hint_lines(ed, q) + keyword                                  # a module's lines first (a VAR command's horizons)
+    keyword = module_page_words(request, text) + plugins.hint_lines(ed, q) + keyword                                  # a module's lines first (a VAR command's horizons)
     from core import modules
     return modules.allowed(keyword + await request.app.state.backend.suggest(q, _ident(request), limit))   # a function off: not offered
 

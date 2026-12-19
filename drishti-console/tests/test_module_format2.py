@@ -92,6 +92,15 @@ def test_an_alias_answers_the_same_page_with_its_canonical_address(hosted):
     assert c.get("/things-home").status_code == 200                    # an alias with no variable: the page's name is empty
 
 
+def test_a_module_page_links_the_grid_and_the_chart_stylesheets_itself(hosted):
+    """kernel/page.html links both Elements families' sheets, so a module page links none of them."""
+    c, _ = hosted
+    page = c.get("/m/things/item/asha").text
+    for sheet in ("drishti-grid-view/drishti_grid-view.css", "drishti-grid-view/drishti_grid-cells.css", "drishti-chart-core/drishti_chart-head.css",
+                  "drishti-chart-core/drishti_chart-print.css", "drishti-chart-core/drishti_chart-tail.css"):
+        assert page.count(sheet) == 1, sheet
+
+
 def test_a_rest_of_path_variable_keeps_its_slashes(hosted):
     c, _ = hosted
     assert '<p id="d">a/b/c</p>' in c.get("/m/things/deep/a/b/c").text

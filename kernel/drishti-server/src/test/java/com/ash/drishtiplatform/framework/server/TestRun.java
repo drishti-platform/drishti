@@ -144,6 +144,9 @@ public final class TestRun {
 
         private static void customize(ConfigurableApplicationContext context, MergedContextConfiguration config) {
             context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("drishti-test-run", java.util.Map.of(PROPERTY, ROOT.toString())));
+            // several contexts live in one JVM, each a server of its own: a hot folder each (a test that names one keeps it)
+            context.getEnvironment().getPropertySources().addLast(new MapPropertySource("drishti-test-hot",
+                    java.util.Map.of("drishti.hot.dir", ROOT.resolve("hot").resolve(java.util.UUID.randomUUID().toString()).toString())));
             CONTEXTS.removeIf(ConfigurableApplicationContext::isClosed);      // evicted from Spring's cache: nothing left to wait for
             CONTEXTS.add(context);
             context.addApplicationListener(new org.springframework.context.ApplicationListener<org.springframework.boot.availability.AvailabilityChangeEvent<?>>() {

@@ -1093,8 +1093,14 @@ weekends and holidays never take a slot. A pin keeps a date (every variant of it
 **What is hot.** Each lake table read through the lake source plugin is a target named `lake-<connector>-<kind>`; its file is an Arrow
 IPC file of the date's columns (`arrow-day-1`: the same bytes on every store, vector columns as fixed-size lists in the type the table holds). A module registers
 its own targets (for example `var` and `exposure`, over its own files; a reporting currency's or a shard's book is a *variant* of its date). Files are
-under `drishti.hot.dir` (default `<data folder>/hot`) as `<module>/<target>/<date>/[<variant>/]<format>-<digest>.hot`: visible names and an
+under `drishti.hot.dir` (default `<data folder>/hot/<node>`) as `<module>/<target>/<date>/[<variant>/]<format>-<digest>.hot`: visible names and an
 explicit root. The server refuses to start when that folder is, holds or lies inside a lake root, the data tmp folder or the id-map folder.
+
+**One folder, one server.** `<node>` is the node's name: `drishti.net.node-id` when set, else the host name and the port. So nodes that share a data folder keep their
+files apart, and a node finds its own again after a restart. While a server runs it holds an exclusive lock on `hot.lock` in its folder; a second server on the same folder, on
+this machine or in the same process, is refused at start with the folder, its owner (node, process, since when) and the setting to change. The lock ends with the process, also after a crash, so
+nothing has to be removed by hand. Where the host name changes at every start (containers), set `drishti.net.node-id` (`DRISHTI_NET_NODE_ID`), or each start
+begins with an empty folder and leaves the last one behind.
 
 **What reads cold, and says why.** A date is never refused for its size: each column is mapped on its own, and only a column whose buffer is over 1.9 GB
 is read cold while the others stay hot. The reason is in words in the target's last error (Admin and `hot status`) and in the health reasons. A table with deletes,
@@ -1190,8 +1196,8 @@ Drishti Lake) all call these routes, and a read never names a tier.
 
 **Health and metrics.** `GET /api/v1/admin/hot/health` and the node's health give UP when every enabled target has its window warm and checked within two intervals (with a note when
 `auto` uses touch: *resident mode touch (lock not used: the memory-lock limit (ulimit -l) is 64 MB and drishti.hot.resident.max-mb needs 2048 MB)*);
-DEGRADED with the reasons in words (*12 of 15 dates warm*, *disk 47 of 50 GB*,
-*unchecked since 09:15*, *`--add-opens` missing*, *reads with no reader scope*); DOWN only when the hot folder is unusable (reads still go cold). It is part of the lake plugin's health and of
+DEGRADED with the reasons in words: a date whose last build failed, by target, with how much of the window is warm (*lake-delta-trade: 12 of 15 dates warm; 2026-12-16: … (and 2 more)*), until it is built or
+leaves the window; *unchecked since …* for a store that cannot be asked; *no freshness check has ended since …* when nothing is being checked; a date kept out of the resident tier; `--add-opens` missing; reads with no reader scope. A reason goes when its cause is gone; DOWN only when the hot folder is unusable (reads still go cold). It is part of the lake plugin's health and of
 each module's health for its own targets, and it never stops the start. `/actuator/prometheus` carries the `drishti.hot.*` series per tier and target.
 
 **Troubleshooting.**
@@ -1200,7 +1206,8 @@ each module's health for its own targets, and it never stops the start. `/actuat
 |---|---|---|
 | every read is cold, health says `--add-opens` | the JVM was started without the flag | add `--add-opens=java.base/java.nio=ALL-UNNAMED` |
 | resident mode `touch` although `lock` was asked | the memory-lock limit or the Java version forbids it (the reason is in health) | raise the limit (above), or keep `touch` |
-| the server refuses to start naming the hot folder | `drishti.hot.dir` overlaps a lake root, the tmp folder or the id-map folder | point it at a folder of its own on local disk |
+| the server refuses to start: the hot folder *is in use by node …* | another running server has the same folder (the same `drishti.hot.dir`, or the same node name on one data folder) | give this server its own `drishti.hot.dir`, or each node its own `drishti.net.node-id`; or stop the process named |
+| the server refuses to start: the hot folder *overlaps* | `drishti.hot.dir` overlaps a lake root, the tmp folder or the id-map folder | point it at a folder of its own on local disk |
 | a date or a column reads cold | a column over 1.9 GB, a table with deletes, an effective table, time travel, a memory lake | the reason is in the target's last error; the last four are by design |
 | health: *unchecked since …* | the store could not be asked | restore the store; the entry is still served |
 | a deleted file is still listed | a request is reading it (*marked*) | it goes when the reader leaves; a reader that never ends is shown with its scope and age |

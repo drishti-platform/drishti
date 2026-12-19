@@ -44,8 +44,9 @@ public class HotMemoryConfiguration {
     public HotNode hotNode(Environment env, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) throws IOException {
+        String node = com.ash.drishtiplatform.framework.identity.IdentityConfiguration.nodeName(env);
         Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()));
-        HotConfig cfg = HotConfig.from(HotKeyAliases.apply(env::getProperty, m -> org.slf4j.LoggerFactory.getLogger(HotMemoryConfiguration.class).warn(m)), data);
+        HotConfig cfg = HotConfig.from(HotKeyAliases.apply(env::getProperty, m -> org.slf4j.LoggerFactory.getLogger(HotMemoryConfiguration.class).warn(m)), HotConfig.nodeFolder(data, node));
         // a hot read with no reader scope (H8-4): refused when strict (tests, drills), else counted, one WARN per call site, health DEGRADED
         com.ash.drishtiplatform.api.hot.HotScope.strict(cfg.strictScopes());
         com.ash.drishtiplatform.api.hot.HotScope.onUnscoped(w -> org.slf4j.LoggerFactory.getLogger("drishti.hot").warn(
@@ -58,6 +59,18 @@ public class HotMemoryConfiguration {
             }
         }
         HotPaths paths = new HotPaths(cfg.dir(), forbidden);
+        HotFolderLock lock = HotFolderLock.take(paths.root(), node);   // before anything is read or deleted in it
+        try {
+            return hotNode(cfg, paths, lock, loads, dates, sources);
+        } catch (RuntimeException e) {
+            lock.close();                                              // this server does not start: the folder is free again
+            throw e;
+        }
+    }
+
+    private static HotNode hotNode(HotConfig cfg, HotPaths paths, HotFolderLock lock, ObjectProvider<LoadService> loads,
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates,
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) {
         java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.ExecutorService builders = Executors.newFixedThreadPool(Math.max(1, cfg.warmupThreads()), r -> {
             Thread th = new Thread(r, "drishti-hot-build-" + n.incrementAndGet());
@@ -89,7 +102,7 @@ public class HotMemoryConfiguration {
         log.info("hot memory: folder {}, window {} dates ({} resident), resident mode {}", paths.root(), cfg.windowDates(), cfg.residentDates(), svc.residentMode());
         every(timers, 30, "tick", svc::tick, log);
         every(timers, Math.max(5, cfg.retouch().toSeconds()), "re-touch", svc::retouch, log);
-        return new HotNode(svc, warmup, builders, timers);
+        return new HotNode(svc, warmup, builders, timers, lock);
     }
 
     /** Runs {@code job} {@code seconds} after its last run ended, for as long as the timers run: no failure of a run, a Java Error neither, ends the series. */
@@ -114,11 +127,38 @@ public class HotMemoryConfiguration {
     }
 
     /** The node's hot memory with the things to stop. */
-    public record HotNode(HotMemoryService service, HotWarmup warmup, java.util.concurrent.ExecutorService builders, ScheduledExecutorService timers) {
-        /** Stops the timers and the builders; hot files stay (keep-on-shutdown) and are reused at the next start when their digest matches. */
+    public record HotNode(HotMemoryService service, HotWarmup warmup, java.util.concurrent.ExecutorService builders, ScheduledExecutorService timers,
+            HotFolderLock lock) {
+        /**
+         * Stops the timers and the builders, then gives the folder up; hot files stay (keep-on-shutdown) and are reused at the next start when their digest
+         * matches. A build that does not end keeps the folder locked until it does (or the process is gone).
+         */
         public void stop() {
             timers.shutdownNow();
             builders.shutdownNow();
+            service.close();
+            if (!released(java.time.Duration.ofSeconds(10))) {
+                org.slf4j.LoggerFactory.getLogger("drishti.hot").warn("hot memory: a build is still running; the folder {} stays locked until it ends", service.root());
+                Thread.ofVirtual().name("drishti-hot-release").start(() -> released(java.time.Duration.ofDays(1)));
+            }
+        }
+
+        /** Waits for the builders and the timers, then releases the folder; false when they did not end in time. */
+        private boolean released(java.time.Duration wait) {
+            try {
+                long end = System.nanoTime() + wait.toNanos();
+                if (!builders.awaitTermination(wait.toNanos(), java.util.concurrent.TimeUnit.NANOSECONDS)
+                        || !timers.awaitTermination(Math.max(0, end - System.nanoTime()), java.util.concurrent.TimeUnit.NANOSECONDS)) {
+                    return false;
+                }
+                lock.close();
+                return true;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException("the hot folder's lock cannot be released", e);
+            }
         }
     }
 

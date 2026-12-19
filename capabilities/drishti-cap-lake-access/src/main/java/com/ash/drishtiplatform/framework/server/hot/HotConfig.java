@@ -22,7 +22,7 @@ import java.util.function.Function;
 /**
  * The hot-memory settings (docs/admin/CONFIGURATION.md, {@code drishti.hot.*}). Read through the server one settings resolver (the
  * Spring environment: command line, then environment variable, then settings file, then the default here), so precedence is its, not ours.
- * The keys with their defaults: {@code drishti.hot.enabled} true, {@code drishti.hot.dir} (hot folder under the data home),
+ * The keys with their defaults: {@code drishti.hot.enabled} true, {@code drishti.hot.dir} ({@code hot/<node>} under the data folder),
  * {@code drishti.hot.resident-dates} 5, {@code drishti.hot.window-dates} 15, {@code drishti.hot.keep-on-shutdown} true,
  * {@code drishti.hot.cleanup.grace} 1d, {@code drishti.hot.cleanup.interval} 1h, {@code drishti.hot.freshness.interval} 15m,
  * {@code drishti.hot.disk.max-gb} 50, {@code drishti.hot.disk.min-free-pct} 10, {@code drishti.hot.strict-scopes} false.
@@ -44,12 +44,18 @@ public record HotConfig(boolean enabled, Path dir, int residentDates, int window
         }
     }
 
-    /** @param get the settings resolver (null for a key that is not set); {@code dataHome} anchors the default folder */
-    public static HotConfig from(Function<String, String> get, Path dataHome) {
+    /** The folder of a node under the data folder: {@code hot/<node>}, so nodes that share a data folder never share hot files. */
+    static Path nodeFolder(Path dataHome, String node) {
+        String name = node.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-").replaceAll("^[.-]+", "");
+        return dataHome.resolve("hot").resolve(name.isEmpty() ? "node" : name);
+    }
+
+    /** @param get the settings resolver (null for a key that is not set); {@code defaultDir} is the folder when {@code drishti.hot.dir} is not set */
+    public static HotConfig from(Function<String, String> get, Path defaultDir) {
         long ramMb = com.ash.drishtiplatform.framework.common.support.KernelMemory.heapBytes() / (1 << 20);   // the default is refined to 25% of machine RAM by the tier code (H3)
         return new HotConfig(
                 bool(get, "enabled", true),
-                Path.of(str(get, "dir", dataHome.resolve("hot").toString())),
+                Path.of(str(get, "dir", defaultDir.toString())),
                 (int) num(get, "resident-dates", 5), (int) num(get, "window-dates", 15),
                 str(get, "resident.mode", "auto").toLowerCase(java.util.Locale.ROOT),
                 num(get, "resident.max-mb", Math.max(256, ramMb / 4)),

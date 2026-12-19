@@ -53,7 +53,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance", "drishti.loads.scheduler=false",
         "drishti.loads.dir=${drishti.test.dir}/loads-${random.uuid}", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.identity.iterations=1000",
-        "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db", "drishti.hot.dir=${drishti.test.dir}/hot-${random.uuid}",
+        "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db",
         "drishti.hot.resident.mode=touch", "drishti.hot.freshness.interval=1h"})
 class HotLakeServerTest {
 

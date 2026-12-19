@@ -105,7 +105,7 @@ final class HotCleanup {
                     boolean old = svc.outsideWindow(t, date) && ageMs(f, now) > graceMs;   // asked before the target's monitor: it may read the store's dates
                     hotFile(t, new HotMemoryService.Key(date, variant), abs, atStart && LEGACY_NAME.matcher(name).matches(), old, n, bytes, refused);
                 }
-            } else if (!rel.getName(0).toString().equals("state")) {   // state/ holds the warm-up's last-run date: ours, left alone
+            } else if (!rel.getName(0).toString().equals("state") && !rel.toString().equals(HotFolderLock.FILE)) {   // the warm-up's last-run date and the folder's lock: ours, left alone
                 unknown.add(rel.toString());
             }
         }
@@ -196,6 +196,9 @@ final class HotCleanup {
     }
 
     private void deletePart(Path f, String rule, int[] n, long[] bytes, List<String> refused) {
+        if (svc.closed()) {
+            return;
+        }
         try {
             count(f, new HotMemoryService.Freed(true, svc.paths().delete(f), null), rule, n, bytes, refused);
         } catch (IOException e) {

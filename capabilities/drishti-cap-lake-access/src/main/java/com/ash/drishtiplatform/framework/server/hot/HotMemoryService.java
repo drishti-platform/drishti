@@ -89,6 +89,7 @@ public class HotMemoryService implements HotMemory {
         volatile LocalDate inWork;
         volatile Instant lastStart;
         volatile Instant lastFinish;
+        boolean closed;                                                                // the memory has ended: no file of its is deleted any more; guarded by this
 
         /** The wanted dates that are hot now. */
         int warmed() {
@@ -338,6 +339,13 @@ public class HotMemoryService implements HotMemory {
             t.flights.put(key, f);
         }
         CompletableFuture<HotStamp> mine = f;
+        if (closed) {
+            synchronized (t) {
+                t.flights.remove(key);
+            }
+            mine.completeExceptionally(new HotUnavailable("hot " + target + " " + date + ": the hot memory is closed, read through the lake", null));
+            return mine;
+        }
         Runnable job = () -> {
             HotStamp built = null;
             Exception failed = new IllegalStateException("the build ended with a Java Error (the server log has it)");   // stands only when an Error leaves the try
@@ -887,6 +895,23 @@ public class HotMemoryService implements HotMemory {
         static final Freed KEPT = new Freed(false, 0, null);
     }
 
+    /** True once this memory is closed: its folder is, or will be, another's, so nothing is built or deleted in it any more. */
+    private volatile boolean closed;
+
+    boolean closed() {
+        return closed;
+    }
+
+    /** The end: dates that are leased stay readable until their readers leave, but no file is built or deleted from here on. Returns when no delete is running. */
+    void close() {
+        closed = true;
+        for (Target t : targets.values()) {
+            synchronized (t) {
+                t.closed = true;                                // passed only when a delete that had begun is done; the next one finds it closed
+            }
+        }
+    }
+
     /**
      * The one delete of a {@code .hot} file: only when no claim and no entry of the target names it. The caller holds the target's monitor and has taken
      * its own entry out of the sets, so the question and the delete are one step. A delete that fails is remembered ({@link Target#leftBehind}) for the sweep.
@@ -894,6 +919,9 @@ public class HotMemoryService implements HotMemory {
     Freed deleteFile(Target t, Path file) {
         if (!Thread.holdsLock(t)) {
             throw new IllegalStateException("a hot file is deleted under its target's monitor");
+        }
+        if (t.closed) {
+            return Freed.KEPT;
         }
         if (t.claims.contains(file) || t.names(file)) {
             return Freed.KEPT;

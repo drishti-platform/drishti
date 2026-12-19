@@ -222,11 +222,16 @@ def run(a: argparse.Namespace) -> int:
         summary["wall_s"]["build"] = round(time.monotonic() - t)
         summary["lake_files"] = storelakes.stores_of(lake.parent / "lakes") if (lake.parent / "lakes").is_dir() else {"delta": 0}
         t = time.monotonic()
-        sums = server_checksums(env, work, lake, a.port, a.heap, Path(a.modules) if a.modules else None, a.jar)
+        modules = Path(a.modules) if a.modules else (ROOT / "modules" if any((ROOT / "modules").glob("*.dmod")) else None)    # all modules ON: the packages this checkout built
+        summary["modules"] = len(list(modules.glob("*.dmod"))) if modules else 0
+        sums = server_checksums(env, work, lake, a.port, a.heap, modules, a.jar)
         summary["wall_s"]["checksums"] = round(time.monotonic() - t)
         (work / "checksums.json").write_text(json.dumps(sums, indent=1, sort_keys=True), encoding="utf-8")
         summary["checksums"] = totals(sums)
         code = 0
+        if not sums:
+            print("the server answered no table: nothing was checked (are the module packages built? python3 tools/drishti.py build modules)")
+            code = 1
         if store != "delta" and summary["lake_files"].get(store, 0) == 0:
             print(f"the lake files name no {store} table: nothing ran on the store")
             code = 1

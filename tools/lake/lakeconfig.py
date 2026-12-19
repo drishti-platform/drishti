@@ -72,6 +72,22 @@ def is_lake_name(ref: str | None, folder: pathlib.Path | None = None) -> bool:
     return folder is None and any(pathlib.Path(f).name == f"{ref}.yaml" for f in module_lake_files())
 
 
+def is_database_lake(name: str) -> bool:
+    """Whether lake ``name`` is a database (a ``database:`` block, no root: PostgreSQL or Aerospike). Its tables are written where the lake file says; a
+    ``--lake-root`` folder cannot name them (docs: Lake guide, "A postgres lake")."""
+    import yaml
+    f = lakes_dir() / f"{name}.yaml"
+    if not f.is_file():
+        return False
+    doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    return isinstance(doc, dict) and bool(doc.get("database"))
+
+
+def root_words(name: str, root) -> list[str]:
+    """The words that give a build the folder of its lake (``--lake-root ROOT``); none for a database lake, whose root the lake file holds."""
+    return [] if is_database_lake(name) else ["--lake-root", str(root)]
+
+
 def _version_key(v: str) -> tuple:
     return tuple(int(x) if x.isdigit() else -1 for x in v.replace("-", ".").split("."))
 

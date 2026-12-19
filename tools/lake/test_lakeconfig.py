@@ -212,3 +212,13 @@ def test_a_module_lake_is_read_by_the_one_reader(tmp_path, monkeypatch):
     monkeypatch.setattr(lakeconfig, "module_lake_files", lambda: [str(dup)])
     with pytest.raises(lakeconfig.LakeConfigError, match="defined twice"):
         lakeconfig.dump()
+
+
+def test_a_database_lake_gets_no_folder_and_a_folder_lake_does(tmp_path, monkeypatch):
+    """A build of a database lake (postgres, aerospike) is not given ``--lake-root``: the lake file's database block is its root (i12 storage T11)."""
+    (tmp_path / "pg.yaml").write_text("lake: pg\nformat: postgres\ndatabase: {url: 'jdbc:postgresql://h:5432/db', schema: s, user: u, password-env: PW}\ntables: {}\n", encoding="utf-8")
+    (tmp_path / "dir.yaml").write_text("lake: dir\nformat: delta\nroot: /somewhere\ntables: {}\n", encoding="utf-8")
+    monkeypatch.setenv("LAKE_LAKES_DIR", str(tmp_path))
+    assert lakeconfig.is_database_lake("pg") and not lakeconfig.is_database_lake("dir") and not lakeconfig.is_database_lake("nothere")
+    assert lakeconfig.root_words("pg", tmp_path / "x") == []
+    assert lakeconfig.root_words("dir", tmp_path / "x") == ["--lake-root", str(tmp_path / "x")]

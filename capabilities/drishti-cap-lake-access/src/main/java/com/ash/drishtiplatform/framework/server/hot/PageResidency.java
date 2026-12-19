@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.server.hot;
 
 import com.ash.drishtiplatform.api.hot.HotMapping;
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandleProxies;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Optional;
@@ -43,20 +44,30 @@ interface PageResidency {
     /** Re-reads the pages (touch) so the OS keeps them; a no-op for lock. */
     long retouch(HotMapping m);
 
-    /** The mode for a setting {@code auto|lock|touch|off}; {@code lock} refused in words when this JVM or OS cannot (never silently weakened). */
-    static PageResidency choose(String setting) {
-        Lock lock = Lock.probe();
+    /**
+     * The mode for a setting {@code auto|lock|touch|off} on this machine. The lock must be able to hold {@code maxMb} ({@code resident.max-mb}): where this
+     * JVM, the OS or the process's limit forbids it, {@code lock} is refused in words (never silently weakened) and {@code auto} is touch with the reason.
+     */
+    static PageResidency choose(String setting, long maxMb) {
+        return choose(setting, maxMb, LockLimit.ofThisProcess());
+    }
+
+    static PageResidency choose(String setting, long maxMb, java.util.OptionalLong lockable) {
         return switch (setting) {
             case "off" -> new Off();
             case "touch" -> new Touch(Optional.empty());
-            case "lock" -> {
-                if (lock.refusal != null) {
-                    throw new IllegalStateException("drishti.hot.resident.mode=lock cannot be used: " + lock.refusal
-                            + " (use auto or touch, or raise the limit: ulimit -l / the container IPC_LOCK capability)");
+            default -> {
+                Lock lock = Lock.probe();
+                String why = lock.refusal != null ? lock.refusal : LockLimit.tooLow(lockable, maxMb).orElse(null);
+                if (why == null) {
+                    yield lock;
                 }
-                yield lock;
+                if (setting.equals("lock")) {
+                    throw new IllegalStateException("drishti.hot.resident.mode=lock cannot be used: " + why + " (use auto or touch, or raise the limit to at least"
+                            + " resident.max-mb: LimitMEMLOCK= in the systemd unit, --ulimit memlock= in Docker, or the capability CAP_IPC_LOCK)");
+                }
+                yield new Touch(Optional.of("lock not used: " + why));
             }
-            default -> lock.refusal == null ? lock : new Touch(Optional.of("lock not used: " + lock.refusal));
         };
     }
 
@@ -132,11 +143,16 @@ interface PageResidency {
     /** mlock / munlock through java.lang.foreign, all by reflection (still by reflection; calling it directly is plan item J6). */
     final class Lock implements PageResidency {
         final String refusal;
-        private final MethodHandle mlock;
-        private final MethodHandle munlock;
+        private final PageCall mlock;
+        private final PageCall munlock;
         private final Method ofBuffer;
 
-        private Lock(String refusal, MethodHandle mlock, MethodHandle munlock, Method ofBuffer) {
+        /** {@code int mlock(const void *addr, size_t len)} and munlock as a plain Java call: it declares no Throwable, so a Java Error is never caught here. */
+        public interface PageCall {
+            int call(Object segment, long bytes);
+        }
+
+        private Lock(String refusal, PageCall mlock, PageCall munlock, Method ofBuffer) {
             this.refusal = refusal;
             this.mlock = mlock;
             this.munlock = munlock;
@@ -167,7 +183,7 @@ interface PageResidency {
                 Method of = fdC.getMethod("of", layoutC, java.lang.reflect.Array.newInstance(layoutC, 0).getClass());
                 Method down = linkerC.getMethod("downcallHandle", segC, fdC, java.lang.reflect.Array.newInstance(optC, 0).getClass());
                 Object[] noOpts = (Object[]) java.lang.reflect.Array.newInstance(optC, 0);
-                MethodHandle[] hs = new MethodHandle[2];
+                PageCall[] hs = new PageCall[2];
                 String[] names = {"mlock", "munlock"};
                 for (int i = 0; i < 2; i++) {
                     Optional<?> sym = (Optional<?>) find.invoke(lookup, names[i]);
@@ -178,7 +194,7 @@ interface PageResidency {
                     java.lang.reflect.Array.set(layouts, 0, addr);
                     java.lang.reflect.Array.set(layouts, 1, jLong);
                     Object fd = of.invoke(null, jInt, layouts);
-                    hs[i] = (MethodHandle) down.invoke(linker, sym.get(), fd, noOpts);
+                    hs[i] = MethodHandleProxies.asInterfaceInstance(PageCall.class, (MethodHandle) down.invoke(linker, sym.get(), fd, noOpts));
                 }
                 return new Lock(null, hs[0], hs[1], segC.getMethod("ofBuffer", java.nio.Buffer.class));
             } catch (ReflectiveOperationException | RuntimeException e) {
@@ -216,17 +232,15 @@ interface PageResidency {
             return 0;                                               // locked pages stay
         }
 
-        private void call(MethodHandle h, HotMapping m, String what) {
+        private void call(PageCall h, HotMapping m, String what) {
             try {
                 Object seg = ofBuffer.invoke(null, m.buffer());
-                int rc = (int) h.invoke(seg, (long) m.buffer().limit());
+                int rc = h.call(seg, m.buffer().limit());
                 if (rc != 0) {
                     throw new IllegalStateException(what + " refused by the OS (rc " + rc + "): the locked-memory limit (ulimit -l) is below the size of the hot files");
                 }
-            } catch (RuntimeException e) {
-                throw e;
-            } catch (Throwable t) {
-                throw new IllegalStateException(what + " failed: " + t, t);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(what + " failed: " + e, e);
             }
         }
     }

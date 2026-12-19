@@ -564,7 +564,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
         if (ticksOnly || consumerProps == null) {
             return false;
         }
-        if (health().livePausedOnly()) {
+        if (livePaused().isPresent()) {
             return false;                  // the broker is waiting or lost (BrokerWaiting): not listable now, so the router serves the lake's snapshot at once; live deltas start when the supervisor reconnects
         }
         boolean mappedKind = kindOfTopic.containsValue(kind) || kind.equals(defaultKind);

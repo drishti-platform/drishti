@@ -48,6 +48,7 @@ ALLOWED = {
                                                             "(the same text as the capacity engine's planner.yaml)",
     "kernel/drishti-server/src/test/resources/capacity/**": "the planner's test vectors carry those source texts",
     "docs/architecture/Drishti-Sizing-Planner.xlsx": "the planner's workbook carries those source texts",
+    "tools/docs/merge_log_N_I9E.txt": "history: the merge log quotes the dropped headings word for word",
     "tools/sizing_planner.py": "the workbook's notes name the Java 21 runs the calibration was measured on",
     "tools/test_one_java.py": "this guard",
     "tools/test_launch.py": "asserts that a Java 21 is refused in words",

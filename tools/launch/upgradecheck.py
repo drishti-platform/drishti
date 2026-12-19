@@ -30,7 +30,7 @@ from pathlib import Path
 
 import procs
 import pylibs
-import settingsfile  # noqa: E402  (tools/, on the path through procs)
+import fwsettings
 from procs import LaunchError, say
 
 OK, TODO, FAIL = "ok", "todo", "fail"
@@ -107,7 +107,7 @@ def profile(add, keys: dict, new: Path) -> str:
     own when the new release has none): ``production``, ``demo`` or ``development``; a name outside the list is a FAIL (the new release refuses
     to start with it) and counts as production here, so its production checks still run."""
     raw = (keys.get("drishti.profile") or os.environ.get("DRISHTI_PROFILE") or "").strip().lower()
-    spelt = settingsfile.profile_spellings(new)
+    spelt = fwsettings.profile_spellings(new)
     if raw not in spelt:
         add(FAIL, f"drishti.profile is {raw!r}, which is not a profile name: the new release refuses to start with it. Known: "
                   f"{', '.join(sorted(set(spelt.values())))} (and {', '.join(repr(k) for k in sorted(spelt) if k not in spelt.values())}). Fix it in the site settings")

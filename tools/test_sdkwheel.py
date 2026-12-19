@@ -19,6 +19,7 @@ import hashlib
 import importlib
 import pathlib
 import re
+import shutil
 import sys
 import types
 import zipfile
@@ -37,8 +38,15 @@ def _pinned(home: pathlib.Path) -> str:
 
 
 def _load(monkeypatch, home: pathlib.Path):
-    monkeypatch.setenv("DRISHTI_HOME", str(home))
+    """sdkwheel as the copy in ``home``'s tools folder: the pin and the wheel are always its own checkout's (never DRISHTI_HOME's)."""
     monkeypatch.delenv("DRISHTI_API_HOME", raising=False)
+    monkeypatch.setattr(sys, "path", list(sys.path))      # the copy's folder (sdkwheel adds its own too) leaves with the test
+    if home.resolve() != ROOT:
+        (home / "tools").mkdir(exist_ok=True)
+        for name in ("sdkwheel.py", "wheelpin.py"):
+            shutil.copy2(HERE / name, home / "tools" / name)
+        monkeypatch.syspath_prepend(str(home / "tools"))
+        monkeypatch.delitem(sys.modules, "wheelpin", raising=False)
     sys.modules.pop("sdkwheel", None)
     stub = types.ModuleType("drishti_sdk")                  # importing sdkwheel must not need the wheel: find() is under test
     stub.__version__ = _pinned(home)
@@ -63,6 +71,13 @@ def _real_wheel(tmp_path, version="0.11.0"):
         z.writestr(f"drishti_client-{version}.dist-info/METADATA", f"Metadata-Version: 2.4\nName: drishti-client\nVersion: {version}\n")
     (tmp_path / "lib" / "api-wheel.pin").write_text(f"ref={'a' * 40}\nversion={version}\nsha256={hashlib.sha256(wheel.read_bytes()).hexdigest()}\n")
     return wheel
+
+
+def test_another_copys_drishti_home_is_not_followed(monkeypatch, tmp_path):
+    """The SDK is the one this checkout's pin names: a DRISHTI_HOME of another copy (the tools warn about it) moves neither pin nor wheel."""
+    monkeypatch.setenv("DRISHTI_HOME", str(tmp_path / "elsewhere"))
+    sdk = _load(monkeypatch, ROOT)
+    assert sdk.PIN == ROOT / "lib" / "api-wheel.pin" and sdk.WHEELS == ROOT / "lib" / "wheels"
 
 
 def test_requirements_name_the_pinned_version(monkeypatch):

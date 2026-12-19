@@ -81,10 +81,8 @@ def module_dir(name: str) -> Path:
 
 def version() -> str:
     """The product version, from its one home (.mvn/maven.config; the release the reference belongs to)."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("drishti_product_version", ROOT / "drishti-console" / "core" / "product_version.py")
-    pv = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(pv)
+    import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+    from drishti_sdk import version as pv
     found = pv.current(ROOT / "tools" / "api_docs.py", default="")
     if not found:
         raise SystemExit("api_docs: no version in .mvn/maven.config")

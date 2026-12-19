@@ -39,11 +39,11 @@ from pathlib import Path
 
 FLAG = "-Djava.io.tmpdir="
 
-# The optional settings file (tools/settingsfile.py, --settings): when a tool was given one, every JVM it starts gets
+# The optional settings file (drishti_sdk.settings, --settings): when a tool was given one, every JVM it starts gets
 # -Ddrishti.settings.file=<the same absolute path>, unless the arguments already carry one.
 SETTINGS_FLAG = "-Ddrishti.settings.file="
 _SETTINGS: list = []
-#: the keys the settings files set (tools/settingsfile.py ``read_all``): a launch root they name is not added as a -D, which would beat them
+#: the keys the settings files set (drishti_sdk.settings ``read_all``): a launch root they name is not added as a -D, which would beat them
 _SETTINGS_KEYS: dict = {}
 
 
@@ -405,8 +405,8 @@ def launch_roots(home=None, data_dir=None, env=None, keys=None) -> dict:
 def _first_folder(name: str, value: str, key: str, why: str, out: dict) -> tuple:
     """The root a value names: its folder resolved; for the modules root a list of folders ``a,b`` gives the first as the root (where a tool
     builds into) and the whole list, as written, under ``modules_list`` (what the server is given): nothing joins or anchors the list as one path."""
-    import settingsfile
-    parts = settingsfile.folder_list(value, key) if name == "modules" else [value]
+    import fwsettings
+    parts = fwsettings.folder_list(value, key) if name == "modules" else [value]
     if name == "modules":
         out["modules_list"] = (",".join(parts), why)
     return (Path(parts[0]).expanduser().resolve(), why)

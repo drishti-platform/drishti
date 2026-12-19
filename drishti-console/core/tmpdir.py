@@ -56,9 +56,9 @@ def _data_root() -> str:
 
 def may_make(base: Path) -> bool:
     """Whether :func:`start` may make ``base``: only under this checkout, its data folder, or the system temp folder (a test's scratch)."""
-    from core import settings_ini
+    from drishti_sdk import _launcher as launch_rules
     roots = (Path(__file__).resolve().parents[2], Path(_data_root()).expanduser().resolve(), Path(tempfile.gettempdir()).resolve())
-    return any(settings_ini.inside(base, r) for r in roots)
+    return any(launch_rules.inside(base, r) for r in roots)
 
 
 def _alive(pid: int) -> bool:

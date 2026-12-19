@@ -17,6 +17,16 @@
 
 ## Unreleased (i12)
 
+- **One settings reader: the Drishti API's Python SDK (Fable ruling 1, step 4).** The flat copies are gone: `tools/settingsfile.py`,
+  `tools/settings_layers.py`, `drishti-console/core/settings_ini.py` and `drishti-console/core/product_version.py`. The tools import
+  `drishti_sdk.settings` (the file format, profiles, layers), `drishti_sdk._launcher` (`--settings`/`--profile`, the retired names, the
+  trust rule of the launch roots) and `drishti_sdk.version` from the pinned wheel; `tools/drishti.py` and `tools/conftest.py` import
+  `tools/sdkwheel.py` first. What only the framework needs moved, not into the SDK: the tools' launch roots, folder lists, profile names,
+  named server and dated folders to `tools/fwsettings.py`; the console's setup line to `drishti-console/core/setup_hint.py`;
+  `tools/version.py` stays the release tool (`--tag`, `--check`) with its own `tag_of`. The console imports the installed `drishti_sdk`
+  (`drishti-client` in `run_drishti_web.py`'s `NEEDS`): install the wheel once, offline, from `lib/wheels`. The SDK's pin and wheel are
+  always the checkout's own (`tools/sdkwheel.py` no longer follows `DRISHTI_HOME`). The loader image copies `lib/wheels/` and
+  `lib/*.pin` (step 5). Merges together with drishti-banking's, drishti-genomics' and drishti-rupaka's `i12/api-1-0`.
 - **The kernel API's `Freshness` is preview (Fable ruling 2).** drishti-api moves it to `api.kernel.preview` and removes
   `Kernel.freshness()`; `KernelServices` implements `preview.FreshnessSource`, and a module reads `Freshness.of(kernel)`
   (`KernelFreshnessTest`). Merges together with drishti-api's and drishti-rupaka's `i12/api-1-0`.

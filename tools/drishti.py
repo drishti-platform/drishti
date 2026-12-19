@@ -47,10 +47,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+try:
+    import sdkwheel  # noqa: F401  (FIRST: the pinned Drishti API wheel on the path, tools/sdkwheel.py; nothing is installed for you)
+except ImportError as _e:
+    raise SystemExit(f"[FAIL] the Drishti API's Python SDK: {_e}") from None
 import drishti_parser
 import javacmd
-import settingsfile
-import settings_layers
+from drishti_sdk import settings as drishti_settings
+from drishti_sdk import _launcher as launch_rules
+import fwsettings
 from javacmd import cli_tmp, java_cmd
 
 TOOLS = pathlib.Path(__file__).resolve().parent
@@ -262,9 +267,9 @@ class Api:
         token = token or os.environ.get("DRISHTI_TOKEN") or None
         wait = getattr(a, "wait_busy", False) or os.environ.get("DRISHTI_WAIT_BUSY", "").lower() in ("1", "true", "yes")
         # the address: --server, DRISHTI_SERVER, else the settings files' (console.backend.url, or a profile's server.port); no implicit server
-        server = settingsfile.named_server(getattr(a, "server", None), javacmd.settings()[1])
+        server = fwsettings.named_server(getattr(a, "server", None), javacmd.settings()[1])
         if not server:
-            raise CliError(settingsfile.NO_SERVER)
+            raise CliError(fwsettings.NO_SERVER)
         return cls(server, token, getattr(a, "user", None) or os.environ.get("DRISHTI_USER"), getattr(a, "timeout", 60), wait)
 
     def request(self, method: str, path: str, body: object = None, data: bytes | None = None, ctype: str | None = None,
@@ -1124,7 +1129,7 @@ def cmd_doctor(a, extra) -> int:
                                     server=(a.server or os.environ.get("DRISHTI_SERVER") or "").split(",")[0].strip() or None, expect=expect)
         say_json({"ok": doctor.exit_code(results) == 0, "checks": results}) if a.json else doctor.render(results)
         return doctor.exit_code(results)
-    api = Api.from_args(a) if settingsfile.named_server(a.server, javacmd.settings()[1]) else None
+    api = Api.from_args(a) if fwsettings.named_server(a.server, javacmd.settings()[1]) else None
     own = ROOT / "data"                          # a data folder named elsewhere (settings file or DRISHTI_DATA_DIR) is a scratch run
     named = (os.environ.get("DRISHTI_DATA_DIR") or javacmd.settings()[1].get("drishti.data.dir") or "").strip()
     scratch = bool(named) and pathlib.Path(named).expanduser().resolve() != own.resolve() and api is None
@@ -1178,11 +1183,11 @@ def pop_app(argv: list[str]) -> tuple[list[str], str | None]:
         if argv[i] == "--app" or argv[i].startswith("--app="):
             if argv[i] == "--app":
                 if i + 1 >= len(argv):
-                    raise settingsfile.SettingsError("--app needs the application's name (acme, beta)")
+                    raise drishti_settings.SettingsError("--app needs the application's name (acme, beta)")
                 value, i = argv[i + 1], i + 2
             else:
                 value, i = argv[i].split("=", 1)[1], i + 1
-            app = settings_layers.check_app(value.strip())
+            app = drishti_settings.check_app(value.strip())
         else:
             step = 2 if argv[i] in ("--settings", "--profile") else 1
             out += argv[i:i + step]
@@ -1249,10 +1254,10 @@ def default_settings() -> str | None:
     if not ini.is_file():
         return None
     try:
-        entries = settingsfile.read_all(str(ini))
-    except (settingsfile.SettingsError, OSError):
+        entries = drishti_settings.read_all(str(ini))
+    except (drishti_settings.SettingsError, OSError):
         return None
-    if settingsfile.names_home(entries, ROOT):
+    if launch_rules.names_home(entries, ROOT):
         return str(ini)
     print(f"[WARN] {ini} belongs to {(entries.get('drishti.home') or '').strip() or 'no checkout'}: not used here (Fix: "
           f"{procs_command('setup')})", file=sys.stderr)
@@ -1271,7 +1276,7 @@ def use_tmp_dir() -> None:
     base = (os.environ.get("DRISHTI_TMP_DIR") or "").strip()
     if not base:
         return
-    if not settingsfile.inside(base, ROOT) and (is_setup(sys.argv[1:]) or not pathlib.Path(base).is_dir()):
+    if not launch_rules.inside(base, ROOT) and (is_setup(sys.argv[1:]) or not pathlib.Path(base).is_dir()):
         # a folder outside this checkout is never made here (an old setx from an earlier copy): setup reports the variable itself; any
         # other command says so once and uses the default temp folder
         if not is_setup(sys.argv[1:]):
@@ -1312,14 +1317,14 @@ def main(argv: list[str] | None = None) -> int:
 def _main(argv: list[str] | None = None) -> int:
     """Runs one command (``argv``, else the process's arguments); the exit code: 0 ok, 1 problems found, 2 usage."""
     try:
-        retired = settingsfile.retired_env(os.environ)      # R2: a retired name of the server's address is refused, never read as an alias
+        retired = launch_rules.retired_env(os.environ)      # R2: a retired name of the server's address is refused, never read as an alias
         if retired:
             print("[FAIL] the environment: " + "; ".join(retired), file=sys.stderr)
             return 2
-        # --settings /absolute/drishti.ini: the optional settings file (tools/settingsfile.py), handed on to every java this command starts
-        argv, settings = settingsfile.pop_option(list(sys.argv[1:] if argv is None else argv))
+        # --settings /absolute/drishti.ini: the optional settings file (drishti_sdk.settings; tools/fwsettings.py), handed on to every java this command starts
+        argv, settings = fwsettings.pop_option(list(sys.argv[1:] if argv is None else argv))
         # --app NAME: the layered files of this install and application, base.ini + NAME.ini + secrets.ini of the folder DRISHTI_ENVS names
-        # (tools/settings_layers.py); one way to name the files, so it is refused beside --settings
+        # (drishti_sdk.settings.layered); one way to name the files, so it is refused beside --settings
         argv, app = pop_app(argv)
         refused = start_cluster_with_app(argv, app)
         if refused:
@@ -1327,34 +1332,34 @@ def _main(argv: list[str] | None = None) -> int:
             return 2
         if app:
             if settings:
-                raise settingsfile.SettingsError("--app and --settings both name the settings files: use one (--app reads base.ini, "
+                raise drishti_settings.SettingsError("--app and --settings both name the settings files: use one (--app reads base.ini, "
                                                  f"{app}.ini and secrets.ini of DRISHTI_ENVS)")
             if not is_setup(argv):
-                settings = settings_layers.named(app)
+                settings = drishti_settings.named(app)
         if not settings and not is_setup(argv):
             # the trust rule (FIRST_RUN_ROBUSTNESS.md R5): with no --settings, a DRISHTI_* folder variable naming a folder outside this
             # checkout (an old setx) is ignored by every command, said once; only a settings file named on purpose points elsewhere
             scratch = tempfile.gettempdir()     # a folder under the system temp folder is a run's scratch (a test's), never another clone
             settings = default_settings()        # ~/drishti-envs/dev.ini of this checkout: no --settings needed on the command line
-            mine = settingsfile.read_all(settings) if settings else {}
+            mine = drishti_settings.read_all(settings) if settings else {}
             # a scratch folder, or the very folder this checkout's settings file names (a re-run), is kept (the console's rule too)
-            for line in settingsfile.drop_foreign_vars(os.environ, ROOT, mine, scratch):
+            for line in launch_rules.drop_foreign_vars(os.environ, ROOT, mine, scratch):
                 print(line, file=sys.stderr)
         # --profile demo|samples|qa: a committed settings file of this install (config/profiles/<name>.ini), after --settings (it wins)
         lead = 0                                # only before the command: a command's own options are its own
         while lead < len(argv) and (argv[lead] == "--profile" or argv[lead].startswith("--profile=")):
             lead += 2 if argv[lead] == "--profile" else 1
-        head, profiles = settingsfile.pop_profile(argv[:lead])
+        head, profiles = launch_rules.pop_profile(argv[:lead])
         argv = head + argv[lead:]
-        settings = settingsfile.with_profiles(settings, ROOT, profiles)
-        entries = settingsfile.read_all(settings) if settings else {}
+        settings = drishti_settings.with_profiles(settings, ROOT, profiles)
+        entries = drishti_settings.read_all(settings) if settings else {}
         if is_setup(argv):
             # setup decides the roots itself (an old dev.ini named here is the file it moves aside): the file's roots are neither put
             # into the environment nor handed on, so `--settings <old dev.ini> setup` goes ahead instead of being refused
-            entries = {k: v for k, v in entries.items() if k not in settingsfile.ROOTS}
+            entries = {k: v for k, v in entries.items() if k not in fwsettings.ROOTS}
         else:
-            settingsfile.apply_roots(entries)       # the Python side reads the roots the files name, as the JVMs do
-            warning = None if is_upgrade(argv) else settingsfile.other_home(entries)   # `upgrade check` runs the NEW release's tools on the running site's settings
+            fwsettings.apply_roots(entries)       # the Python side reads the roots the files name, as the JVMs do
+            warning = None if is_upgrade(argv) else fwsettings.other_home(entries)   # `upgrade check` runs the NEW release's tools on the running site's settings
             if warning:
                 print(warning, file=sys.stderr)
         javacmd.set_settings(settings, entries)
@@ -1373,7 +1378,7 @@ def _main(argv: list[str] | None = None) -> int:
         if extra and extra[0] == "--":
             extra = extra[1:]
         return a.func(a, extra) or 0
-    except settingsfile.SettingsError as e:          # the one shape (E1): [FAIL] <what>: <why>. Fix: <command>
+    except drishti_settings.SettingsError as e:          # the one shape (E1): [FAIL] <what>: <why>. Fix: <command>
         print(_fail_line(e, "the settings file", "setup"), file=sys.stderr)
         return 2
     except javacmd.ResolveError as e:

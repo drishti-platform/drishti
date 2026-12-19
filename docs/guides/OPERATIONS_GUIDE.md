@@ -1096,8 +1096,8 @@ its own targets (for example `var` and `exposure`, over its own files; a reporti
 under `drishti.hot.dir` (default `<data folder>/hot/<node>`) as `<module>/<target>/<date>/[<variant>/]<format>-<digest>.hot`: visible names and an
 explicit root. The server refuses to start when that folder is, holds or lies inside a lake root, the data tmp folder or the id-map folder.
 
-**One folder, one server.** `<node>` is the node's name: `drishti.net.node-id` when set, else the host name and the port. So nodes that share a data folder keep their
-files apart, and a node finds its own again after a restart. While a server runs it holds an exclusive lock on `hot.lock` in its folder; a second server on the same folder, on
+**One folder, one server.** Each node has its own data folder. `<node>` is the node's name: `drishti.net.node-id` when set, else the host name and the port. A node finds its own
+files again after a restart. While a server runs it holds an exclusive lock on `hot.lock` in its folder; a second server on the same folder, on
 this machine or in the same process, is refused at start with the folder, its owner (node, process, since when) and the setting to change. The lock ends with the process, also after a crash, so
 nothing has to be removed by hand. Where the host name changes at every start (containers), set `drishti.net.node-id` (`DRISHTI_NET_NODE_ID`), or each start
 begins with an empty folder and leaves the last one behind.

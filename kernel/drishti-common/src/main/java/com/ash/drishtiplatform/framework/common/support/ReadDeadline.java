@@ -30,7 +30,8 @@ import java.util.function.Supplier;
  */
 public final class ReadDeadline {
 
-    private static final ThreadLocal<ReadDeadline> CURRENT = new ThreadLocal<>();
+    /** Bound for the extent of {@link #within} (a scoped value, Java 25); a nested read restores the outer deadline on leaving. */
+    private static final ScopedValue<ReadDeadline> CURRENT = ScopedValue.newInstance();
 
     private final long deadlineNanos;
     private final BooleanSupplier gone;
@@ -47,22 +48,12 @@ public final class ReadDeadline {
      * @param gone true once the caller has stopped waiting earlier (its future completed, it was cancelled)
      */
     public static <T> T within(long deadlineNanos, BooleanSupplier gone, Supplier<T> body) {
-        ReadDeadline before = CURRENT.get();
-        CURRENT.set(new ReadDeadline(deadlineNanos, gone));
-        try {
-            return body.get();
-        } finally {
-            if (before == null) {
-                CURRENT.remove();
-            } else {
-                CURRENT.set(before);
-            }
-        }
+        return ScopedValue.where(CURRENT, new ReadDeadline(deadlineNanos, gone)).call(body::get);
     }
 
     /** The deadline of the read running on this thread, if the engine set one. */
     public static Optional<ReadDeadline> current() {
-        return Optional.ofNullable(CURRENT.get());
+        return CURRENT.isBound() ? Optional.of(CURRENT.get()) : Optional.empty();
     }
 
     /** Nanoseconds left; zero or less once the deadline has passed. */

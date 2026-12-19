@@ -248,7 +248,7 @@ listed companies with a quote, a price chart and these headlines
 this connector never starts, whatever its file says, and shows *off (offline mode)* in Admin → Connectors. The `news-and-markets` pack's
 `news-store` then serves `news` from a snapshot captured through this connector (`drishti.py testdata capture-market`;
 BUILD_GUIDE.md); it can also be held in
-the in-memory lake ([DATA_LAKE_GUIDE.md section 13](../../../guides/DATA_LAKE_GUIDE.md#13-the-in-memory-lake)).
+the in-memory lake ([the in-memory store](../../../guides/stores/memory.md)).
 
 ## How it is built
 

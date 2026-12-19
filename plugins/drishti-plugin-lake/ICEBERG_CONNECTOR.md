@@ -405,7 +405,7 @@ safely (a hard link on local disk, a conditional PUT on S3, the catalog's requir
 wrongly: format version 3 deletion vectors and variant columns, encrypted tables, ORC and Avro data files, unknown types, S3 remote signing. File paths are opened as
 written, never percent-decoded (a partition folder `g=a%2Fb` another writer made is that folder). The loader writes only tables
 partitioned by `business_date` alone and refuses one another engine re-partitioned. The full feature table, both directions:
-[DATA_LAKE_GUIDE.md section 15](../../docs/guides/DATA_LAKE_GUIDE.md#15-iceberg-spec-compliance).
+[the Iceberg store](../../docs/guides/stores/iceberg.md#9-features-and-limits).
 
 **Caches.** The reader reads each Parquet footer once and keeps it (`-Dlake.parquet.footer-cache-mb`, 64, shared with Delta), plus parsed
 manifests and delete files (`lake.iceberg.delete-cache-rows`). A purge of the connector empties every cache.
@@ -494,7 +494,7 @@ S3 file IO gets the SDK's proxy configuration (`https://` tunnelled, `tls.*` kep
 - Only promoted fields are fast; effective-mode kinds are not read as columns; live overlays are not in column searches.
 - Only Parquet data files; no encrypted tables; format version 3 is refused. Time travel reaches back only as far as snapshots are kept.
   Branches and tags other than `main` are not read by name (expiry keeps their snapshots). Spec compliance, feature by feature:
-  [DATA_LAKE_GUIDE.md section 15](../../docs/guides/DATA_LAKE_GUIDE.md#15-iceberg-spec-compliance).
+  [the Iceberg store](../../docs/guides/stores/iceberg.md#9-features-and-limits).
 
 1. Choose the catalog: a REST catalog when other engines also write the tables; path-based tables when only Drishti's loader does.
 2. Declare `layout.<kind>.columns` for every large kind and write the layout, or let `lake maintain` (compaction) bring other

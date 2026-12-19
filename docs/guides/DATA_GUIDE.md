@@ -1081,11 +1081,11 @@ Which definition wins (the file, then the pack's or module's template) is
 | in Iceberg tables behind a catalog (REST, Glue, AWS S3 Tables) | `iceberg` | the same at scale on Iceberg | [iceberg](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md) |
 | in Iceberg tables other engines write (Spark, Flink, Trino, Glue), read-only | `iceberg-external` | reading an existing lakehouse in its own layout | [iceberg-external](../../plugins/drishti-plugin-iceberg-external/README.md) |
 | in an existing database schema, with your own SQL | `jdbc` query mode | one SQL statement per kind; `:asOf` makes it dated | [jdbc](../../plugins/drishti-plugin-jdbc/README.md#query-mode-the-queries) |
-| in PostgreSQL loaded for Drishti | `postgres` (a lake) | one table per table in a schema, partitioned by business date, written by the Lake loader | [lake guide, section 2.8](DATA_LAKE_GUIDE.md) |
+| in PostgreSQL loaded for Drishti | `postgres` (a lake) | one table per table in a schema, partitioned by business date, written by the Lake loader | [the PostgreSQL store](stores/postgresql.md) |
 | in DuckDB | `duckdb` | a dataset in one embedded file, one machine | [duckdb](../../plugins/drishti-plugin-duckdb/README.md) |
 | in MongoDB | `mongodb` | a document per entity per day, read as columns | [mongodb](../../plugins/drishti-plugin-mongodb/README.md) |
 | in Redis | `redis` | a million rows a day in memory, TTL retention | [redis](../../plugins/drishti-plugin-redis/README.md) |
-| in Aerospike | `aerospike` (a lake) | recent days with key reads, written by the Lake loader | [lake guide, section 2.9](DATA_LAKE_GUIDE.md) |
+| in Aerospike | `aerospike` (a lake) | recent days with key reads, written by the Lake loader | [the Aerospike store](stores/aerospike.md) |
 | in Apache Cassandra, ScyllaDB, DataStax Astra or Amazon Keyspaces | `cassandra` | a partition per business day; a day appears whole or not at all | [cassandra](../../plugins/drishti-plugin-cassandra/README.md) |
 | JSON objects in a bucket (S3, MinIO, Ceph) | `s3` | documents another system writes, one per entity; no reverse lookups | [s3](../../plugins/drishti-plugin-s3/README.md) |
 | behind an in-house HTTP/JSON API | `rest` | one GET per entity, the owner's current answer; no search, undated | [rest](../../docs/connectors/types/rest/README.md) |
@@ -2308,7 +2308,7 @@ Every setting of this part, with its type, default, environment variable, meanin
 | PostgreSQL / any JDBC ([POSTGRES_CONNECTOR.md](../../plugins/drishti-plugin-jdbc/README.md#connection-pool)) | JDBC connections, opened on first use | all settings above; the loader takes `--pool-size` |
 | MongoDB ([MONGODB_CONNECTOR.md](../../plugins/drishti-plugin-mongodb/README.md#connection-pool)) | the driver's pool (`maxPoolSize`, `minPoolSize`, `maxWaitTime`) | the statement timeout is the socket read timeout |
 | Redis ([REDIS_CONNECTOR.md](../../plugins/drishti-plugin-redis/README.md#connection-pool)) | Lettuce connections, each multiplexed | another is opened only when the open ones are busy (`pool-pipeline-depth`); `pool-max-lifetime` and `pool-connection-timeout` do not apply |
-| Aerospike ([lake guide, section 2.9](DATA_LAKE_GUIDE.md)) | the client's pool **per node**, one client per cluster | the lake file's `database:` block; borrows are not timed |
+| Aerospike ([the Aerospike store](stores/aerospike.md)) | the client's pool **per node**, one client per cluster | the lake file's `database:` block; borrows are not timed |
 | The identity database on PostgreSQL | a Hikari pool (`drishti.identity.database-pool-size`, else the site default) | leak detection is Hikari's |
 | **SQLite** (the default identity database) and **DuckDB** | **not pooled** | see below |
 

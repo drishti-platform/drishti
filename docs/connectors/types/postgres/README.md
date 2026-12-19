@@ -191,6 +191,6 @@ Ready-made files: `config/connectors.examples/postgres/` and the lake file `conf
 
 ## See also
 
-- [The lake guide, section 2.8: a PostgreSQL lake](../../../guides/DATA_LAKE_GUIDE.md#28-a-postgresql-lake)
+- [The PostgreSQL store](../../../guides/stores/postgresql.md)
 - [The delta connector](../../../../plugins/drishti-plugin-lake/README.md) (the engine and its cache settings)
 - [Connector templates for postgres](../../../../config/connectors.examples/postgres/README.md)

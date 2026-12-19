@@ -192,6 +192,6 @@ Ready-made files: `config/connectors.examples/aerospike/`, the lake file `config
 
 ## See also
 
-- [The lake guide, section 2.9: an Aerospike lake](../../../guides/DATA_LAKE_GUIDE.md#29-an-aerospike-lake)
+- [The Aerospike store](../../../guides/stores/aerospike.md)
 - [The delta connector](../../../../plugins/drishti-plugin-lake/README.md) (the engine and its cache settings)
 - [Connector templates for aerospike](../../../../config/connectors.examples/aerospike/README.md)

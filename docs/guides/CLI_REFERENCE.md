@@ -1619,7 +1619,7 @@ Exit codes: `0` done, `1` the server said no (a file that is not in `failed/`), 
 | `lake maintain` | keeps a lake small and fast, on a timer ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md)) |
 | `lake undo` | one load's rows removed by its load id ([DATA_LAKE_GUIDE.md section 5.5](DATA_LAKE_GUIDE.md#55-undo-a-load)) |
 | `lake delete` | whole business dates removed from one table, one commit, then the server told ([7.15](#715-lake-delete-whole-business-dates-out-of-a-table)) |
-| `lake memory` | the in-memory lake's stores, jobs and refills (`status`, `jobs`, `refill`; [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#13-the-in-memory-lake)) |
+| `lake memory` | the in-memory lake's stores, jobs and refills (`status`, `jobs`, `refill`; [the in-memory store](stores/memory.md)) |
 
 The commands above are built from these scripts in `tools/lake/`; a person runs a command, and the script is the file to read when one does not behave:
 
@@ -1852,7 +1852,7 @@ output says which ran and why.
 
 All of them write the same table and obey the same rules and guards (the business date of a file, replace and append, the future-date, zone and drop
 guards, one archive rule): they are written once, in Lake's [LOADER.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md) and [PYTHON.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/PYTHON.md). The Delta protocol itself
-is Lake's ([DATA_LAKE_GUIDE.md section 14](DATA_LAKE_GUIDE.md#14-delta-protocol-compliance)).
+is Lake's ([the Delta store](stores/delta.md#9-features-and-limits)).
 
 ### 7.7 Exit codes, the lock, the log and the summary
 

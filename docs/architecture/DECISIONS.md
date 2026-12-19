@@ -900,7 +900,7 @@ Python authors had two doors: approved code items on the python engine, and a mo
 ### Decision
 One Java class, `WorkerEngine`, hosts an engine written in another language: the descriptor's `worker: <kind>:<module>:<Class>` names the language and the entry, the language is named in one table of kinds, and the shell speaks to supervised
 workers only in the wire's frames (a JSON header and Arrow files). The author writes a Python class and a descriptor; the build generates the one-line Java subclass. The engine installs as a JAR, the only way an engine installs, and a module ships its JAR
-in `engines/`. The engine API is unchanged. The module's older `python.engines` route is frozen and is to be removed.
+in `engines/`. The engine API is unchanged. The one way is `engines.jars`; the module's older `python.engines` form is read with one log line and not extended, and an engine named in both is refused.
 
 ### Consequences
 A Python engine has every property of an engine: switch, slice of the engines pool, API gate, routing, health and the kit. A new kind of worker is one row, one API kind and a frame loop that passes the same kit cases. The sample module

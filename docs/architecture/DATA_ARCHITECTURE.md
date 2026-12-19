@@ -130,6 +130,7 @@ and the per-store documents; bulk intake is the parallel lake loader ([section 1
 10. [The parallel lake loader (lake-load)](#10-the-parallel-lake-loader-lake-load)
 11. [Arrow Flight: Drishti's data to any client](#11-arrow-flight-drishtis-data-to-any-client)
 12. [Computed and derived attributes](#12-computed-and-derived-attributes)
+13. [The hot memory and the source plugin](#13-the-hot-memory-and-the-source-plugin)
 
 ## 1. Live updates
 
@@ -3659,3 +3660,36 @@ when it does not add up.
 **Sum currency.** A sum over members in more than one currency is made in one stated currency, each member converted at the market_data pack's close mid
 for *d* **before** it is added, never added unconverted, and a member that cannot be converted is counted as missing. A derived kind reads one source kind and cannot
 join FX, so a derived total over members in more than one currency says *not converted*; the converted figure is an engine's.
+
+## 13. The hot memory and the source plugin
+
+**One source plugin for the lake stores.** `plugin: lake` (`LakeSourcePlugin`, `plugins/drishti-plugin-lake`) reads every store the Lake serves (Delta, Iceberg, files, PostgreSQL, Aerospike and the in-memory lake) through the Lake's one read API; the store is the `format` setting. The names `delta`, `postgres` and `aerospike` in a connector file are read as `lake` aliases. Its parts (`LakeTables` with the one version watcher, `LakeCaches`, `LakeIdMaps`, `LakeDocs`, `LakeSearch`, `LakeBulk`, `LakeStatus`, `LakeHot`, `LakeHandover`) answer the same on every store, which the parity suite checks read for read on one fixture loaded into each. The plugin's own guide is [its README](../../plugins/drishti-plugin-lake/README.md).
+
+**The hot memory** is one framework service per node (`HotMemory`, API package `api.kernel.hot`; implementation `framework.server.hot`). Its operator's view, settings and walk-through are [OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates); this section is the design.
+
+```
+ load ready / clock (warmup.at) / every freshness.interval / admin
+            |
+            v      warm(target, newest N held dates)          single-flight per (target, date, variant)
+ +--------------------------- HotMemory (one per node) ---------------------------+
+ |  targets   window roll (FIFO, pins)   budgets (RAM, disk)   leases   audit      |
+ |   RESIDENT  newest K held dates + pins   mapped, pre-touched, locked if allowed  |  the SAME file
+ |   MAPPED    next N-K dates + pins        mapped read-only                        |  under <hot.dir>
+ |   COLD      the rest                     no file: read through the lake          |
+ +-----------|------------------------------------------|--------------------------+
+             | source entries (arrow-day-1)             | derived entries (module builders: VaR, exposure)
+             v                                          v
+      the one source plugin > Lake read API > Delta | Iceberg | files | PostgreSQL | Aerospike  (read only)
+```
+
+- **A tier is a state of one file.** Resident is the mapping pre-touched and, where allowed, locked; mapped is the same mapping; cold is no file. A move between them copies nothing. A copy into the Java heap or into a second off-heap buffer is never made: it would double the RAM during the copy, could not be shared with a Python worker, and would lose the page-cache file across a restart.
+- **Two kinds of entry, one life cycle.** *Source entries* are a table's date as an Arrow IPC file written by `ArrowDayBuilder` (`arrow-day-1`: uncompressed, each column buffer mapped on its own so a date never fails for its total size, vectors as `FixedSizeList<float32|float64>` of the type the table holds) and read as column and vector views over the mapping. *Derived entries* are a module's file built from the same inputs by its `HotBuilder` (the VaR `DRSHVAR1` file, the exposure file); the module keeps its format and its numbers, and the framework owns the folder, the window, the tiers, the clean-up and the delete. The entry key is (target, date, variant): a currency's or a shard's book is a variant of its date.
+- **A read is a lease.** The query calls `lease(target, date)` and receives views and a `HotStamp` (as-of, refreshed-at, checked-at, inputs digest) and cannot see or choose the tier. A leased file is never unmapped or deleted; a retired entry is released by its last reader (the reader scope of each request, `HotScope`), never by a clock. A cold date is answered by reading through (source entries) or by a transient build (derived entries).
+- **A swap is atomic.** A build writes `building/<uuid>.part`, forces it to disk, renames it and publishes it with one reference swap; a request in flight finishes on the old entry. A crash leaves only `.part` files, and start-up deletes exactly those.
+- **The digest decides reuse.** A file's name carries the SHA-256 of its inputs digest (the day stamps of the tables and the builder's own parameters); a file is reused only for exactly that digest, so a restart reuses what is still true and rebuilds only what changed.
+- **Freshness.** The one version watcher in `LakeTables` is the only code that asks a store for versions. The freshness tick and the load events compare each entry's stamps with it, rebuild only the changed (target, date), swap, write one audit line and publish `hot.refreshed`; the live layer turns that into one notice per model or dataset that reads the table, and the standing queries re-answer for that date only.
+- **Clean-up never reaches the lake.** Every delete is `HotPaths.delete`, which resolves the real path and refuses anything not strictly under `drishti.hot.dir`; the folder may not overlap a lake root. The service holds no table writer at all.
+- **Bulk reads.** `SourcePlugin.bulk` answers `columns` and `vectors` for a date: mapped views when the date is hot, the default answer otherwise (the same values; a parity test per store compares them). A memory lake, a table with deletes, an effective table and a time-travel read always answer cold.
+- **Hand-over.** A worker process is handed a mapped file only when the host launched it on this machine, `drishti.source.handover.mapped` is on and the date is hot (never for a time-travel read); otherwise a Flight ticket served as the caller. A ticket is bound to the caller, redeemed once and expires (`drishti.source.handover.*`); `POST /api/v1/sources/{kind}/handover` issues it ([INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md#2143-the-forms)).
+- **Session isolation.** A hot file holds unfiltered data keyed by (module, target, date, digest); no user, role or mask is part of a key. Visibility is applied per request above the lease.
+- **Cluster.** Hot files are node-local: each node warms, checks and cleans its own shard's entries, with a random delay of up to 60 s so the stores are not hit at once; nothing hot is shared between nodes.

@@ -1620,6 +1620,12 @@ folder, and a lookup by a sorted column reads one or two files. A low-cardinalit
 `memory.spill-dir`); the inbox gives it `loader-heap` (4g). Its measured throughput is in
 [BENCHMARK.md](../admin/BENCHMARK.md).
 
+**Reading the newest days fast.** A server keeps the newest business dates a table holds (5 resident and 10 mapped by default) as one memory-mapped file each, whatever the store
+(Delta, Iceberg, files, PostgreSQL or Aerospike), warms them at 06:00 and after each load, and rebuilds only the date a later load changed. The lake stays the only copy of the data:
+the hot files are disposable, are deleted by the hot memory's clean-up alone (never a lake file), and a date that is not hot is read from the lake with the same values. A load needs
+no setting for this: when its `.ready` event arrives the dates it touched are checked and rebuilt. The settings, the Admin page and the commands are
+[OPERATIONS_GUIDE.md section 7.7](OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates); the table of tiers is there too.
+
 ## 10. Connecting to an existing lakehouse (Databricks, Unity Catalog)
 
 When your tables already sit in a lakehouse that Databricks, Spark, Trino or Snowflake writes, Drishti reads them in place, with its

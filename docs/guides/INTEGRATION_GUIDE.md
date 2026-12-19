@@ -1211,11 +1211,23 @@ At most 1 MB. A bad request is `DRS-5603` with the reason.
 | `kind` | the kind, as Export data names it |
 | `paths` (or `columns`) | the columns; none: every column the person may see. A masked column is left out; naming one in `where` is `DRS-5602` |
 | `where` | lines as Export data takes them: `FIELD = value`, `!=`, `in`, `contains`, `starts`, `>`, `<`, `between`, `is empty`, `is not empty` |
-| `date` | the business date (a date the kind holds); none: the latest |
+| `date` (or `on`) | the business date (a date the kind holds); none: the latest |
+| `ids` | only the rows whose key column is one of these ids; the kind must have one key column the person may see (a kind with a composite key, or a masked key, is refused in words: `DRS-5602`) |
+| `vectors` | one vector column of the kind, sent as a fixed-size list of float64 (a masked vector column is refused by name: `DRS-5602`); every row's vector has the same width |
+| `known_at` | an ISO-8601 instant (`2026-12-01T09:00:00Z`): the day as the source knew it then, through the source's own time travel; anything else is `DRS-5603`; `DRS-1007` before any row when a dated source of the kind keeps no earlier versions |
+| `batch_rows` | rows per record batch (the server caps it) |
 
 Schema: one field per path, typed by the kind's data contract: `integer` int64; `amount`, `rate`, `number`, `decimal` float64; `boolean`
 bool; anything else utf8 (a nested value as its JSON). Scope: `data:read` or `data:read:<the kind's pack>`. Audited twice: the Flight
 line and Export data's `data.flight` on the kind. One part; any member may answer it.
+
+**Hand-over tickets.** A worker that wants a whole date of one kind in bulk (the Python `drishti_lake` source, a compute worker) asks the server how to read it:
+`POST /api/v1/sources/{kind}/handover` with `{"on": "2026-12-01", "columns": [...], "vectors": "PNL"}` (`columns` none: all). The caller must be allowed to open the kind;
+a personal API token may ask, because the call writes nothing. The answer is `{kind, location, ticket, rows, stamp, releaseCode}`:
+`MAPPED_FILE` (the path of the date's hot file) only for a worker the host launched on the same machine, with `drishti.source.handover.mapped: true`, for a date that is hot and not a time-travel read;
+otherwise `FLIGHT`, a ticket for the Flight endpoint named by `drishti.source.handover.flight`, served as the caller (masks, limits and admission stay the Flight server's). A ticket is bound to the calling user, redeemed once
+and valid for `drishti.source.handover.ttl-seconds` (60). Redeeming a mapped ticket through Flight is the normal end of a mapped hand-over; it releases the host's hold and answers
+`DRS-5611` (the hand-over's `releaseCode`). A kind no source serves is `404`; a date missing, or a source that cannot hand over, is `400` in words.
 
 ##### 2.14.3.2 `model`
 

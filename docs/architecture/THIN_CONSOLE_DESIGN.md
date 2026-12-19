@@ -111,7 +111,7 @@ lenses:                                              # each lens file as the ser
 modules:                                             # every module the registry knows, in requirement order
   - {id: market_data, title, version, domain, state: loaded | off | removed, reason, requires: [...],
      words: [...], paths: [...], statics: [...], menus: [...],
-     console-part: {version: "2.9.11", digest: "…"}}  # the bundle to host (GET /public/modules/console/{id}/{version})
+     console-part: {version: "1.0.0", digest: "…"}}  # the bundle to host (GET /public/modules/console/{id}/{version})
 engines:                                             # the catalogue and what runs, together
   - {id: query, title, module: kernel, here: true, cluster: true, words: [...], paths: [...], api: [...], menus: [...], help: [...], tiles: [...],
      refusal: "the query engine runs on no server of this cluster (DRS-1020)"}
@@ -297,16 +297,15 @@ Mock-up: [e3-explain.html](mockups/shared-screens/e3-explain.html), option **A**
 - Computed and explained on the server; a stored figure says it is stored. Today's explain panels (How calculated, the ? pop-ups, Why it
   moved and the others) fold into it and are deleted.
 
-### 8.4 Build checklist
+### 8.4 What is built
 
-Each item ships with a click test for every button, its guide section, its tutorial steps (UI, command line and YAML) and its help entry,
-and deletes what it replaces.
+Every screen below has a click test for every button, its guide section, its tutorial steps (UI, command line and YAML) and its help entry.
 
-| # | Screen | Replaces | Done |
-|---|---|---|---|
-| 1 | One Build home (rail, lists with lineage, first-visit tiles, one search) | Studio, BI Studio, the workbench, the pack tools' homes | ☑ (`/build`; BI Studio's own home `/bi` redirects to it, its four lists the home's For you strip) |
-| 2 | One Approvals queue (inbox, due soon, diff, effect, rules, questions) | the per-kind approval queues | ☑ (built: `/approvals`, `/api/v1/approvals`; the access kinds are under construction) |
-| 3 | One Explain (preview, drawer with four tabs, full page) | the five explain panels | ◐ built for the Pivot's Why did it move? card (`GET /api/v1/explain`, `drishti_explain.js`); BI measures and Sutra metrics in the under-construction registry (`explain-*`) |
+| Screen | Where | State |
+|---|---|---|
+| One Build home (rail, lists with lineage, first-visit tiles, one search) | `/build` (BI Studio's own home `/bi` redirects to it) | built |
+| One Approvals queue (inbox, due soon, diff, effect, rules, questions) | `/approvals`, `/api/v1/approvals` | built; the access kinds (users and roles, API keys, captures, pack changes, admin configuration as four-eyes items) are under construction |
+| One Explain (preview, drawer, full page) | `GET /api/v1/explain`, `/explain` | built for the Pivot's *Why did it move?* card; further kinds (a BI measure, a Sutra metric) are registered in [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md) as `explain-*` |
 
 ### 8.5 Number honesty: computed, stored, official
 
@@ -324,13 +323,9 @@ Mock-up: [f3-honesty.html](mockups/controls/f3-honesty.html), mixed by context. 
 - Exports carry a status column. A stored figure whose computation is under construction keeps the registry's chip
   ([UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md)).
 
-#### 8.5.1 Build checklist
+#### 8.5.1 State
 
-Each item ships with a click test for every button, its guide section, its tutorial steps and its help entry, and deletes what it replaces.
-
-| # | Screen | Replaces | Done |
-|---|---|---|---|
-| 1 | Number honesty (badges, dots, legend, the drawer's first line, export column, guard test) | unlabelled stored figures | ☐ |
+Under construction: the server does not yet send a computed, stored or official status with each figure, and the badges, dots, legend and export column are not drawn. Until then a stored figure whose computation is under construction keeps the registry's chip.
 
 ### 8.6 The editors: one pattern for every object people author
 
@@ -445,20 +440,10 @@ Mock-up: [g6-apikeys.html](mockups/editors/g6-apikeys.html); all three options.
 - **Under construction**: an editor or a part of one that depends on unbuilt work is hidden or marked from the registry
   ([UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md)).
 
-#### 8.6.8 Build checklist
+#### 8.6.8 State
 
-Each item ships with its tests (a click test for every button), its guide section, its tutorial steps (UI, command line and YAML) and
-its help entry.
-
-| # | Editor | Built in | Done |
-|---|---|---|---|
-| 1 | The three-pane shell, the Visual / YAML / Both toggle, the header, + New steps | BI foundation | ☑ |
-| 1a | The shell on the designer kit (DesignerShell, YamlPane) in g7's three layouts; every designer on the kit (ELEMENTS.md 12.3) | Drishti Elements | ☑ shell, YAML; ☐ the editors' own panes |
-| 2 | Tables and virtual tables (grid, Text toggle, cross-connector cost) | BI foundation | ☑ |
-| 3 | Semantic models (tabs, Overview, measure cards, Access matrix) | BI foundation | ☑ |
-| 4 | Python-driven tables and models (code and contract, Notebook → table, templates, the sample run on the compute pool) | BI foundation | ☑ |
-| 5 | People & access (People, Roles, Check access) | Trust, RBAC and security | ☐ |
-| 6 | API keys (My keys, + New key, Admin overview) | Trust, RBAC and security | ☐ |
+Built: the three-pane shell with the Visual / YAML / Both toggle (on the kit's `DesignerShell` and `YamlPane`, in three layouts), the tables and virtual tables editor, the semantic model editor and the Python-driven table and model editor.
+Under construction: the People and access editor (People, Roles, Check access) and the API keys editor (My keys, + New key, Admin overview); users, roles and keys are managed on their Admin pages meanwhile.
 
 ## 9. Drishti Elements in Drishti
 
@@ -563,171 +548,32 @@ their bundles, the render folder, the element sheets, and the guards.
 
 ### 9.10 Drishti's screens on the libraries
 
-Each step is one branch with its gate; the screen moves, its old code is deleted in the same branch, the allow list of 11 shrinks, and
-the screen's tests and screenshots are unchanged or deliberately updated.
+No bespoke UI: a screen draws with the libraries or it is not shipped. The rule is held by guard tests with empty allow-lists (`test_designer_kit_guard.py`: no console script drags with the browser's own drag events, draws a code or YAML
+area by hand, or draws a label and an input in a loop over a schema's properties; the form allow-list is also empty) and by the static-asset and vendor guards of 9.8.
 
-1. **drishti-core**: formats, theme, API client, keymap, dialogs, resize; every script switches its formatter and its fetch.
-2. **drishti-data**: one live connection, Arrow, the pivot source.
-3. **drishti-grid, plain tables**: every server-rendered table (`drishti_tables.js` and `drishti_colfilter.js`), then tree rows and
-   drills, then the renderer's tables.
-4. **drishti-grid, the pivot**: the Pivot screen, the nested pivot panel, BI's matrix and tables, the basket's sheet, the
-   playground's grid, the designer's grid.
-5. **drishti-chart**: the renderer's charts, `drishti_view.js` and `drishti_charts.js`, BI's visuals, Chart any table, history charts,
-   then the maps (the geo part, `drishti_chart-geohelper.js`); Vega-Lite visuals translated to the spec and Vega deleted (O1).
-6. **drishti-inputs**: controls, forms, pickers, the code and formula editors (Build, Studio, the editors, BI).
-7. **drishti-insight**: About and Explain, search, approvals, workbook export.
-8. **The client renderer**: every panel drawn by Elements' painter (`drishti-views`) behind the same entry.
-9. **The allow list empty**; the guard strict; the inventory regenerated into section 2.
+| Part of the screen | Drawn with |
+|---|---|
+| formats, theme, API client, keymap, dialogs, resize, drags with pointer capture (`trackPointer`) | drishti-core |
+| the one live connection, Arrow, the pivot source | drishti-data |
+| every table, tree rows and nested pivot panel, the Pivot screen (wells layout, server pivot, progressive and compare, Explain as provenance), BI tables and perspective grids, notebook result tables, Chart any table, View as table, a lake file's fields (cell editing; `code` cell editor for a formula in a row) | drishti-grid |
+| charts and maps (the engines load through `drishti_charts.js` from the pin's vendor folder) | drishti-chart |
+| controls, forms, date and date-range pickers, pickers, the code, formula and YAML editors (`CodeEditor`, `YamlPane`, `<textarea data-di-code>` upgraded in place), the Build inspector (`Inspector`: one live `Form` from the Rachana schema) | drishti-inputs |
+| trees and outlines (the Sutra designer's Outline, the workbench's data-shape tree, the BI Fields pane: one component, `TreeOutline`) and the table with children | drishti-tree |
+| the designers' shell, canvas, palette, drags (`DragHub`), undo and drag-sortable lists (`DesignerShell`, `LayoutCanvas`, `Palette`, `SnapshotHistory`, `sortableList`) | drishti-designer |
+| About and Explain, search, approvals, workbook export, diffs | drishti-insight and drishti-inputs |
+| every panel of a view | the client renderer, Elements' painter (`drishti-views`), behind one entry |
 
-#### 9.10.1 The migration checklist
+**Every designer, editor and authoring tool is on the kit:** the Build workbench, the BI report designer and theme designer (one `DesignerShell` with the header's actions, the Explorer, the open items, Problems and Query in the dock; the layout remembered per person in the browser),
+the table, model and Python editors, the Sutra screen designer, the form designer and every settings pane (a `Form` through one helper, `Drishti.bi.formatPane.form`).
 
-One line per screen or part: what it is drawn with now, what was deleted, and how its numbers were checked. A screen is moved when its
-old code is gone and its tests run against the new DOM with the same assertions.
+**Rules for a screen moved onto the kit**
 
-| Screen or part | Moved onto | Status | Deleted | Numbers checked by |
-|---|---|---|---|---|
-| Pivot screen (`drishti_pivot.js`, `terminal/pivot.html`) | drishti-grid, `layout: 'wells'`, `clientAggregation: false`, `serverPivot` (/api/pivot/query, progressive, compare), Explain = provenance | **moved** | drishti-grid, the field list and zones, their CSS | `test_pivot_screen_browser.py`, `test_pivot_switches_browser.py`, `test_pivot_functions_browser.py`, `test_pivot_expand_browser.py` (grand totals per column against the sample), `test_pivot_grid_fmt.py` (`measureText`), a one-off old-against-new parity on a demo lake |
-| Pivot functions' cards (why, what-if, functions) | drishti-inputs `DatePicker` for the two dates; the results stay plain tables (no sort, filter or paging) | **moved** | the two text date fields | `test_pivot_functions_browser.py` |
-| Tree rows, the nested pivot (`drishti_tree-rows.js`) | drishti-grid pivot mode, `chrome: false`, the panel's own answer | **moved** | the call into the old grid | `test_tree_rows.py` (in Chromium), `test_render_behaviours_browser.py` |
-| Tree rows, the table with children (`table.tbl-tree`) | drishti-tree's table tree (`treeTables`: the tree grid on drishti-grid's tree data, the org chart for one chain) | **moved** | the console's toggles, filter and funnels on trees, drishti-grid's `tree` and `treeVisibility` | `test_tree_rows.py`, `tests/elements/tree-panel.test.mjs`, `test_colfilter_browser.py`, `test_render_library_browser.py`, `test_render_parity_browser.py` |
-| BI table, perspective grid, a report's rows and as-table views (`drishti_rupaka-grids.js`) | drishti-grid, `chrome: false`, conditional formats and terminal links as `decorateCell`, data bars, the engine's totals under the grid | **moved** | the table's own `<table>` and sort code, `.bi-sorthead` | `test_rupaka_reports_browser.py`, `test_rupaka_new_visuals_browser.py` (the engine's totals), `test_rupaka_wave_b_browser.py`, `test_rupaka_live_browser.py` (masks), `test_embed_report_browser.py` |
-| Notebook result tables (`drishti_rupaka-notebook.js`) | drishti-grid | **moved** | the `<table>` | `test_rupaka_notebook_browser.py`, `test_rupaka_wave_c_browser.py` |
-| Chart any table, View as table (`drishti_table-chart.js`) | drishti-grid | **moved** | the `<table>` | `test_table_chart_browser.py` (every row in the CSV) |
-| BI matrix (`drishti_rupaka-matrix.js`) | drishti-grid pivot mode | **waits**: values on rows and the tabular layout (one column per row level) in drishti-grid first | | |
-| The Pivot's chart of a selection | drishti-chart (`kind: 'bar'`, the diversification and the total beside the parts) | **moved** | its ECharts calls | `test_pivot_screen_browser.py` (the engine's gap, never one added up) |
-| BI's visuals, Chart any table's chart | drishti-chart | **waits** for the chart migration (step 5) | | |
-| BI date and time controls (`rupaka/report.html`, `notebook.html`) | drishti-inputs `DatePicker`, `DateRangePicker` | **waits** (step 6) | | |
-| The pivot engine's key texts and formats (`drishti_pivot-engine.js`) | drishti-core formats | **waits** for the renderer 2.0.0 (it loads the file into host pages) | | |
+- A control keeps its name and its `data-*` hook, so tests, tutorials and a page's own GET or POST find it; a saved document is unchanged (a field writes only when a person changes it, and what it writes is what the old control wrote).
+- A checkbox submits `name=on` when ticked and nothing when not; a JSON body says `true` or `false` for every box and never leaves one out.
+- Admin forms are built on the server: a page puts `admin_form('<name>', ...)` where its fields go (a Jinja global, `core/admin_forms.py`, from the helpers of `core/form_kit.py`), the server writes the schema, and drishti-inputs makes a `Form` of the host `<div data-di-form data-schema=...>`.
+  Lists the server answers later arrive through `setOptions`; a field that follows a choice uses `when`; what a page posts as JSON its script reads from the `Form` (`getField`), never from the controls.
+- The alert form is a `Form` from the server's schema (`core/alert_form.py`), embedded in the page's POST form with every control named as before.
+- Per person means per person: the dialogs' `Form`s are per page and share nothing between people.
+- The embed loads drishti-core and drishti-grid with the console's scripts and carries the grid's style, so an embedded view or report draws the same grid.
 
-The embed (the first Elements embed) loads drishti-core and drishti-grid with the console's scripts, and its view sheet carries the grid's style, so
-an embedded view or report draws the same grid.
-
-#### 9.10.2 Every designer, editor and authoring tool on the kit (the standing rule: no bespoke UI)
-
-The survey of 2026-11-07 (grep for drags, inspectors, palettes, outlines, code and YAML editors, then each authoring screen read). The
-old dataset wizard and model designer were deleted; nothing of them survives (the Datasets page's "New table" opens the
-table editor, `/build/tables?new=table`; "the model designer" in two notes means the model editor).
-
-| Screen (files) | On the kit | Still its own (moving next) |
-|---|---|---|
-| Build workbench (`build/drishti_*.js`) | canvas (flow `LayoutCanvas`), drags (`DragHub`), YAML tab (`YamlPane`, schema assistant), about box (`CodeEditor`), the form and controls tabs' re-ordering (`sortableList`), the inspector (`Inspector`: one live `Form` from the Rachana schema), its expressions (the `Form`'s formula widget, completing from `WB.expr.candidates`), the palette (`Palette`); undo stays the server's operation log | the data-shape tree (`drishti_build-shape-tree.js` → `Outline`) |
-| BI report designer (`drishti_rupaka-design*.js`) | canvas (grid `LayoutCanvas`), undo (`SnapshotHistory`), settle, YAML tab (`CodeEditor` with completion), the Phone and Tablet orders (their drag `sortableList`, their model a `LayoutModel` breakpoint); the Format pane and every settings pane beside it (conditional formatting, interactions, tooltip page, page, report, theme, tile: live `Form`s, 8.2); the expression editor (`drishti_rupaka-expr-editor.js`: a one-line Rachana `CodeEditor`, its completion hook from the fields, measures, functions and keywords); the Visualizations (`Palette`), the wells' Add a field (`Form`); the Fields pane (drishti-tree's `TreeOutline`: folders, a date's parts, the badges, Move to the model, one branch per added dataset with its remove) | |
-| Dataset designer: the table editor, virtual tables (`drishti_editor-table.js`) | the shell (`DesignerShell`), the YAML (`YamlPane`), the name, rows and look-up dialog (`Form`), every formula field (the `Form`'s formula widget) and the statement (`CodeEditor`, through `drishti_editor-formula.js`), the source and look-up rows and the columns checklist (drishti-grid editing) | |
-| Model designer: the semantic model editor (`drishti_editor-model.js`) | the shell, the YAML, the Overview's name, title and words and the masks (live `Form`s), the rows of the tables, relationships, measures (the ? card, "adds up?"), hierarchies, row rules, fields and the access matrix (drishti-grid editing; formulas in the grid's `code` cell editor) | |
-| Python table and model editor (`drishti_editor-python.js`) | the shell, the YAML | the code beside its contract (→ `CodeEditor` Python), the templates |
-| + New steps (`drishti_editor-new.js`) | the shell | the guided steps (→ `Form`) |
-| Sutra screen designer: Customize, Grid, Outline, Describe (`drishti_designer*.js`, `templates/designer/`) | the drags (`trackPointer`, `DragHub`), the Grid's formula bar (`CodeEditor` with completion), the Outline mode's tree (`Outline`), the columns checklist (`Form`'s checkboxes) | the panel handles (→ `LayoutCanvas` flow), the Grid's cells (→ `LayoutCanvas` grid), the settings and forms panels (→ `Inspector`) |
-| Form designer (the workbench's Form and Controls tabs) | the cards' order by drag (`sortableList`) | their fields (→ `Inspector`) |
-| BI Studio shell and theme designer (`drishti_rupaka-studio.js`, `drishti_rupaka-theme-designer.js`) | the shell (`DesignerShell`: the header and the designer's actions, the Explorer as its objects, the open items as `docs`, Problems and Query as its `dock`, the three layouts, four eyes through `propose`), the theme's settings and series colours (`Form`), the theme YAML (`YamlPane` in the shell's YAML panel, Visual / YAML / Both) | |
-| BI items, workspaces, transforms (`templates/rupaka/item.html`, `workspace.html`, `transform.html`) | | the YAML and Python text areas (→ `CodeEditor`) |
-| The Notebook's cells (`drishti_rupaka-notebook*.js`) | | its cells' code (→ `CodeEditor` Python) |
-| Calculator, Pivot computed fields (`terminal/_calc.html`, `terminal/pivot.html`) | | their code areas (→ `CodeEditor`) |
-| Admin › Connectors, Drishti*net (`templates/admin/_connector_dialogs.html`, `net.html`) | | the YAML areas (→ `YamlPane`) |
-| Reader layout mode, arranging a screen, workspaces (`drishti_layout.js`, `drishti_screen-grid.js`, `drishti_workspace.js`) | | the pointer moves (→ `LayoutCanvas`, `trackPointer`) |
-| Forms, record forms, subscriptions (`drishti_form.js`, `drishti_record-forms.js`, `drishti_subscribe-when.js`), the table editor's fields, BI's Format pane, the Build inspector's structured options (`build/drishti_forms.js`) | `Form` (live, embedded, steps, named fields, hooks, custom widgets, time, date-and-time, money: 8.2, "The forms on Form"); the alert form (`drishti_alert-form.js`: the server's schema from `core/alert_form.py`, embedded in its POST form) | the record forms' cells (→ drishti-grid editing) |
-| Packs, lake files, lenses, editions, engines, settings (`drishti_pack-new.js`, `drishti_admin-*.js`) | a lake file's fields (drishti-grid editing); every Admin form (sixth pass below): Users, Roles, Access, Audit, Configuration, Connectors and the connector editor, Artifacts, Packs, a pack's page, Lakes and Lakes › Maintain (its row picks are drishti-grid's row selection), Drishti*net, Capacity, Health, Engines, Edits, Compute, Inbox, Caches, Collaboration, Data loads, Embedding, the uninstall dialogs, the domain module's Scopes (`Form`s from `core/admin_forms.py`, one machinery) | `drishti_pack-new.js`; `test_admin_forms_guard.py` holds `templates/admin/` at no raw `<input>`, `<select>` or `<textarea>` (allow-list empty) |
-| Approvals' change views (`drishti_approvals.js`, `build/_diff.html`) | | the diffs (→ drishti-inputs' `CodeDiff`) |
-
-**Second pass (the allow-list from 19 to 3).** On drishti-core's `trackPointer` (now with pointer capture) or the kit's `DragHub`: the
-Sutra designer's Customize drags (parts and the kit's cards) and Grid drags (a cell onto another), the Outline's drags, the BI
-designer's field and visual-type drags and its wells, a reader's layout mode, screen arranging, a workspace's panes (captured across
-its frames) and a slider's thumbs; every HTML5 drag of these is deleted. On drishti-inputs' code areas (`<textarea data-di-code>`,
-`upgradeCodeArea`: the text area keeps the value for its form and its page's script): the connector and Drishti*net YAML, the theme
-designer's YAML, a BI item's and a workspace's YAML, the transform's Python and YAML, the Pivot's function code; the calculator draws its
-`CodeEditor` in place. **Still on the allow-list**: the Sutra designer's Grid formula bar (its own suggestion list → `CodeEditor`
-completion) and the Outline mode's tree (→ the kit's `Outline`), the workbench's data-shape tree (→ drishti-tree's `TreeOutline`). The editors' own panes in the table
-above (inspectors and forms) are not drags or code areas, so the guard does not see them; they move with the forms builder's `Form`.
-
-**Third pass (the allow-list from 3 to 1).** The Grid's formula bar is a `CodeEditor` (Rachana, `height: 'auto'`; Enter keeps, Shift+Enter
-a new line, Esc goes back; its suggestions are the editor's completion hook); the Outline mode draws its tree with the kit's `Outline`
-(sections and the "Drop a panel here" rows as fixed nodes, the host's `data-ol-*` attributes on the rows; a move becomes the server's
-step: move, un-nest, or nest after asking where it opens). The editors' formula fields are `CodeEditor`s through `<input data-di-code>`.
-The workbench's data-shape tree is on drishti-tree's `TreeOutline` (8.8): **the allow-list is empty**. The kit's `Outline` and
-drishti-tree's `TreeOutline` are now one component (wip/e-admin-1: `drishti_outline.js`, 286 lines, deleted; `drishti_tree-outline.js`
-292 → 526 lines with the nested nodes, the selection, the moves and the drag; the kit re-exports it; never two side by side).
-
-**Fourth pass (the panes, wip/e-panes).** The Build workbench's inspector is the kit's `Inspector`: one live `Form` whose schema is made
-from the Rachana schema (sections Required, the kind's options, Placement and heading; lists as repeatable groups; a tabs panel's body
-by its kind; the structured options through `build/drishti_forms.js`'s converter); its header (the kind, About, Remove panel, Bind
-field) is the host's `head`. Its expression fields are the `Form`'s new **formula** widget (`<input data-di-code="rachana">`, a
-one-line `CodeEditor` with the host's completion), the hand-made completion list deleted; the palette is the kit's `Palette` over the
-page's `DragHub`. The table editor's own formula widget folded into the `Form`'s. A new rule in `test_designer_kit_guard.py`: no
-console script draws a label and an input in a loop over a schema's properties or fields (an inspector or form pane made by hand); its
-allow-list (2: a lake's classifier and promote checkboxes, a BI transform's parameters) only shrinks and ends at 0.
-
-**The BI designer's own panes.** The panes the guard does not see moved too: every settings pane of the report designer and
-the theme designer (and, in the second BI pass, the Filters pane's editor, bookmarks, links, drill-through, the Phone and Tablet rows) is a `Form` through one helper (`Drishti.bi.formatPane.form`: fields, values, a handler per top-level field; each
-control keeps its `data-*` hook, so tests and tutorials find it), and the ExpressionEditor is a one-line `CodeEditor` (the editor's
-completion in place of its own list). Saved reports are unchanged: a field writes only when a person changes it, and what it writes is
-what the old control wrote. The second BI pass moved the drill-through target (its fields a row of checkboxes, a field to add), the links between
-datasets (repeatable rows), the bookmarks (each name a field; the new one's name and slicer choices a form), the Filters pane's editor (a
-submitted `Form` whose fields follow the kind of filter through `when` and a dependent condition list, every control named as before;
-Pick from the data a row of checkboxes), the Phone and Tablet rows' hide, wide and height, a report measure's name and formula, the
-Copilot's question and a transform step's parameters (`drishti_rupaka-transform.js` off the form guard's allow-list). The Visualizations are drishti-designer's `Palette` (an entry's own `attrs`, data-* only, so `data-type` stays) and the wells' Add a
-field a `Form` select. **The last pass**: the Fields pane is drishti-tree's `TreeOutline` (the one tree component; its field-list
-hooks in 8.8: a field a button that adds it and drags through the page's `DragHub`, the badges as marks with their `data-*`
-attributes, Move to the model a link mark, a date's parts and Hierarchies closed at the start, an added dataset a branch with its remove
-action); its hand-made tree, search and CSS are deleted. The BI Studio shell is the kit's `DesignerShell` (the report and the theme
-designer): the header with the designer's actions (each keeps its `data-*` hook: `data-save`, `data-publish`, `data-check`,
-`data-undo`, `data-redo`, `data-preview`, `data-view-as`, `data-view-link`, `data-item-link`, `data-save-copy`, the AI's
-`data-ai-draft` and `data-ai-suggest`), the status beside the name, the Explorer as the shell's objects, the open items above the
-designer and Problems and Query in the dock under it; studio, side by side and terminal, remembered per person in this browser; the
-terminal's `check`, `save`, `publish`; a workspace that requires review proposes through the shell's Propose for review (a note
-for the reviewer). Deleted: `templates/bi/_studio.html`, the designers' own headers and the Studio's Explorer, tabs and dock CSS.
-**Still their own: none** of the BI designer's panes.
-
-**Fifth pass (the rows, wip/e-panes-2).** A document's rows are drishti-grid with cell editing through the editors' one helper
-(`E.rowGrid`): the model editor's tables, relationships, measures, hierarchies, row rules, fields and access matrix, the table editor's
-source and look-ups and its columns checklist, and Admin › Lakes' fields with their Classifier and Promote checkboxes. drishti-grid gained
-the **`code` cell editor** (drishti-inputs' one-line `CodeEditor` in the column's `codeMode`, completing through its `complete` hook; the
-completion keeps its own Enter, Tab and Escape) so a formula in a row is the same editor as everywhere else. With the BI pass's transform parameters on `Form`, the hand-made
-form allow-list is empty (0) and capped at 0.
-
-The alert form is a `Form` from the server's schema (`core/alert_form.py`), embedded in the page's POST form with every control named as
-before (`routes/alert_routes.body_from` unchanged): the source, condition and trigger groups show through `when` (their `data-group` and
-`data-when` hooks kept), the model's measures and the filters' fields arrive through `setOptions`, and the filters are an array of objects
-the page writes into the hidden `model_query` (`drishti_alert-form.js` 218 → 191 lines, `alert_form.html` 163 → 69, `core/alert_form.py` new, 168: the hand-made groups,
-the filter rows and the swapped column select deleted).
-
-**Sixth pass (the Admin forms, part 2, wip/e-admin-2).** Every Admin template but the four of part 1 draws no control of its own. A
-page puts `admin_form('<name>', ...)` where its fields go (a Jinja global, `core/admin_forms.py`, new, 271 lines): the builder makes the schema
-on the server from the helpers of `core/form_kit.py` (new, 128: `text`, `area`, `select`, `radios`, `check`, `checks`, `date`, `file`,
-`slider`, `group`, `host`) and answers the host, `<div data-di-form data-schema="{schema, value, options}">`, which drishti-inputs makes a
-`Form` (`formOf`, `upgradeForms`; 8.2). Every field keeps the old control's name, so a page's GET or POST form submits what it always
-did (Access, Audit, Users' and Scopes' searches, Configuration's search, each Edits switch with its reason), and its data attributes
-(`hook`), so the scripts, tests and tutorials find it; what a page posts as JSON its script reads from the `Form` (`getField`), never
-from the controls. **Checkboxes**: a ticked box submits `name=on`, an unticked one nothing, as before; a JSON body says `true` or
-`false` for every box (a role's seven powers, a user's *Enabled* and *Must change*, Lakes' *Bind* and *Tell*, the connector's *on*, a
-deploy's breaking-change box), never leaves one out. **Security pages**: Users and Roles keep every server check (the routes are
-unchanged); the dialogs' `Form`s are per page, nothing per person is shared. The lists the server answers later (a plugin's names, a
-pack's kinds, the lake targets, the file's fields) arrive through `setOptions`; a field that follows a choice uses `when` over a value
-of the page's state (a user being edited hides the password; a lake that exists fixes its root, domain and kind as read-only). Two forms
-are built in the page from a server's description, through the same `Form`: Capacity's inputs (from the planner's list: a fieldset per
-group, a list of choices a select, a number read loosely) and the connector editor's settings (from the plugin's description: a group
-per section, a secret masked, a boolean or a list of values a select with the default first, the settings without a field as rows;
-the server's problems on their fields through `showErrors`). Templates, lines before → after: roles 78 → 66, users 76 → 64, net 335 →
-320, lakes 92 → 76, capacity 130 → 125, artifacts 117 → 106, access 52 → 46, `_connector_dialogs` 71 → 65, health 55 → 46,
-configuration 89 → 84, packs 167 → 164, pack_detail 192 → 190, connectors 86 → 79, `_uninstall_dialog` 53 → 53, caches, edits,
-inbox, engines, audit and scopes one line shorter or the same; scripts: `drishti_admin-connectors.js` 633 → 630 (its hand-made fields,
-extra rows and datalist deleted), `drishti_capacity-page.js` 464 → 470 (its hand-made inputs and their CSS deleted),
-`drishti_roles.js` 172 → 166, `drishti_admin.js` 235 → 229; the rest within a few lines.
-
-**Sixth pass, part 1, and the fold (wip/e-admin-1 into the train).** Collaboration, Data loads, Embedding and Lakes › Maintain were
-converted in parallel on a machinery of their own (a second helper module, `formFromData`, the JSON in `data-di-form`); the fold leaves
-one: `core/form_kit.py`'s helpers (`number` and `time` added, `text` and `check` as part 2 had them), one registry (`admin_form` in
-`core/admin_forms.py`, the four pages' builders beside part 2's), one host (`data-di-form` + `data-schema`) and one entry (`formOf`,
-`upgradeForms`). A page script that needs what JSON cannot carry calls `formOf(host, {onSubmit, check})`: on a Form `upgradeForms`
-already drew, those options are added to it, so the order the scripts run in does not matter. The alert form's schema
-(`core/alert_form.py`) uses the same helpers and host (`alert_form_host`, found by `formOf`); `core/form_schema.py` and `formFromData`
-are deleted. Admin › Collaboration: the thread
-search, Only hidden comments, Active holds only, the legal hold (the scope's own fields through `when`, the reason required), the
-compliance export, the chain check and a comment's hide reason. Data loads: the history's filter embedded in its GET form, Announce a
-load, and the expectations with each expected kind a repeatable row. Embedding: the filter, a new application (the JWK set shown for a
-key through `when`, the scopes a row of checkboxes), the secret shown once, rotate's grace period. Lakes › Maintain: Select all and the
-domain, the settings, a new schedule (the days a row of checkboxes, the time picker, the cron text); the tables are a drishti-grid with
-row selection (a checkbox column, *Select all* in its head), never a checkbox per row of the page's own. The guard,
-`test_admin_forms_guard.py`: no Admin template writes a raw `<input>`, `<select>` or `<textarea>` (a hidden input is not a field); its
-allow-list is empty and its cap 0. The Build workbench's menus (Add panel, Bind
-field, File, Ship, the command palette, a dropped field's kinds) are drishti-inputs' `Listbox` under a search ranked by `searchOptions`
-(`build/drishti_menus.js` 132 → 119 lines; the hand-made listbox and its CSS deleted); `Listbox` gained `followActive` (the active option
-is the selected one), and `searchOptions` ranks a label that is the word first.
+Under construction: the pivot engine's key texts and formats (`drishti_pivot-engine.js`) are not yet drishti-core's formats.

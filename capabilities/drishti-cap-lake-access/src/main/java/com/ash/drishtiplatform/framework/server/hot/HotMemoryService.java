@@ -113,14 +113,19 @@ public class HotMemoryService implements HotMemory {
     private final Map<String, Schedule> schedules = new ConcurrentHashMap<>();
     private final AtomicLong ids = new AtomicLong();
     private final java.util.function.Consumer<String> audit;
-    private final PageResidency residency;
+    /** What RESIDENT means now; {@code auto} may change it once, from lock to touch ({@link #fallBackToTouch}), under {@link #tiers}' write lock. */
+    private volatile PageResidency residency;
+    /** Tier changes run side by side under the read lock; the one change of {@link #residency} runs alone under the write lock. */
+    private final java.util.concurrent.locks.ReentrantReadWriteLock tiers = new java.util.concurrent.locks.ReentrantReadWriteLock();
+    /** The entries whose pages {@link #residency} holds, in a target's map or not yet (a pinned date is promoted before it is swapped in). */
+    private final java.util.Set<HotEntry> promoted = ConcurrentHashMap.newKeySet();
     private final Set<Path> activeParts = ConcurrentHashMap.newKeySet();
     private volatile HotCleanup cleanup;
     private volatile Instant lastSweep = Instant.MIN;
     private volatile Instant lastCheck = Instant.MIN;
     private final List<java.util.function.Consumer<HotRefreshed>> refreshListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile HotHeldDates held;
-    private volatile String residentNote;
+    private volatile String residentNote;           // what kept a date from being RESIDENT (a refused lock, the budget); the mode's own note is residency.note()
     private volatile Instant lastRetouch;
 
     public HotMemoryService(HotConfig config, HotPaths paths, HotMapper mapper, HotInputsProvider inputs, Executor builders, Clock clock,
@@ -133,7 +138,6 @@ public class HotMemoryService implements HotMemory {
         this.clock = clock;
         this.audit = audit;
         this.residency = PageResidency.choose(config.residentMode());   // lock refused here, in words, when the OS or JVM forbids it
-        this.residentNote = residency.note().orElse(null);
         this.cleanup = new HotCleanup(this, HotCleanup.freeOf(paths.root()));
     }
 
@@ -485,29 +489,82 @@ public class HotMemoryService implements HotMemory {
         });
     }
 
-    /** MAPPED <-> RESIDENT for one entry; a refused lock leaves it MAPPED and says why. */
+    /** A residency the tests put in place of the one the node chose. */
+    void residency(PageResidency r) {
+        this.residency = r;
+    }
+
+    /**
+     * MAPPED <-> RESIDENT for one entry. A lock the OS refuses: with {@code resident.mode=auto} the node changes to touch (once, for every entry) and this
+     * entry is promoted by touch; with {@code lock} it stays MAPPED and health says why.
+     */
     void applyTier(Target t, HotEntry e, Tier tier) {
-        if (tier == Tier.RESIDENT && residency.mode().equals("off")) {
-            return;
+        Refused refused = changeTier(e, tier);
+        if (refused != null && config.residentMode().equals("auto") && refused.by().mode().equals("lock")) {
+            fallBackToTouch(refused);                                // by this thread, or by another whose lock was refused first
+            refused = changeTier(e, tier);
         }
-        Tier now = e.tier();
-        if (tier == now) {
-            return;
+        if (refused != null) {
+            residentNote = refused.why();
         }
-        if (tier == Tier.RESIDENT) {
+    }
+
+    /** A promotion that did not happen: the residency that refused it, and why. */
+    private record Refused(PageResidency by, String why) {
+    }
+
+    /** One try with the residency in force: null when done (or nothing to do), else the refusal; the entry is then MAPPED and holds nothing. */
+    private Refused changeTier(HotEntry e, Tier tier) {
+        tiers.readLock().lock();
+        try {
+            PageResidency r = residency;
+            if (tier == e.tier() || tier == Tier.RESIDENT && r.mode().equals("off")) {
+                return null;
+            }
+            if (tier != Tier.RESIDENT) {
+                e.setTier(Tier.MAPPED);
+                promoted.remove(e);
+                e.mappings.forEach(r::demote);
+                return null;
+            }
             try {
                 for (HotMapping m : e.mappings) {
-                    residency.promote(m);
+                    r.promote(m);
                 }
             } catch (RuntimeException ex) {
-                residentNote = ex.getMessage();
-                e.mappings.forEach(residency::demote);
+                e.mappings.forEach(r::demote);
+                return new Refused(r, ex.getMessage());
+            }
+            promoted.add(e);                                          // before the state, so the end of the entry always finds it
+            if (!e.setTier(Tier.RESIDENT)) {                          // it closed meanwhile: nothing stays held
+                promoted.remove(e);
+                e.mappings.forEach(r::demote);
+            }
+            return null;
+        } finally {
+            tiers.readLock().unlock();
+        }
+    }
+
+    /**
+     * {@code auto}: the OS refused a page lock, so the whole node uses touch until the next start (one mode for every date, not a mix). Every lock taken
+     * so far is released; those dates stay RESIDENT, kept by the touch keeper. A second refusal that arrives while this runs finds it done.
+     */
+    private void fallBackToTouch(Refused refused) {
+        tiers.writeLock().lock();
+        try {
+            if (residency != refused.by()) {
                 return;
             }
-            e.setTier(Tier.RESIDENT);
-        } else {
-            e.setTier(Tier.MAPPED);
-            e.mappings.forEach(residency::demote);
+            PageResidency.Touch touch = new PageResidency.Touch(java.util.Optional.of("lock not used: " + refused.why()));
+            for (HotEntry e : promoted) {
+                e.mappings.forEach(refused.by()::demote);             // the old lock lets go (touch holds nothing)
+                e.mappings.forEach(touch::promote);
+            }
+            residency = touch;
+            audit.accept("hot resident mode auto: " + touch.note().orElseThrow() + "; touch is used until the next start");
+        } finally {
+            tiers.writeLock().unlock();
         }
     }
 
@@ -650,9 +707,20 @@ public class HotMemoryService implements HotMemory {
         }
     }
 
+    /** Ends an entry's mapping: its pages are let go with it, so a later change of the residency leaves them alone. */
+    void unmap(HotEntry e) {
+        tiers.readLock().lock();                             // never while the residency changes and walks the promoted entries
+        try {
+            promoted.remove(e);
+            e.unmap();
+        } finally {
+            tiers.readLock().unlock();
+        }
+    }
+
     void finish(Target t, HotEntry e) {
         t.closing.remove(e);
-        e.unmap();
+        unmap(e);
         synchronized (t) {                                  // the check and the delete are one step against a refresh claiming the same file
             boolean shared = t.claims.contains(e.file)      // a refresh is reusing or building this name now, or another entry holds it: not ours to delete
                     || t.entries.values().stream().anyMatch(o -> o != e && o.file.equals(e.file))
@@ -792,7 +860,7 @@ public class HotMemoryService implements HotMemory {
                     marked++;
                 } else {
                     e.retire();
-                    e.unmap();
+                    unmap(e);
                     try {
                         bytes += paths.delete(e.file);
                         e.state = HotEntry.State.DELETED;
@@ -897,9 +965,14 @@ public class HotMemoryService implements HotMemory {
             level = HotHealth.Level.DEGRADED;
             reasons.add(ARROW_REASON);
         }
+        PageResidency mode = residency;
+        if (mode.note().isPresent()) {                       // auto uses touch because the lock cannot be used
+            level = HotHealth.Level.DEGRADED;
+            reasons.add("resident mode " + mode.mode() + " (" + mode.note().get() + ")");
+        }
         if (residentNote != null) {
             level = HotHealth.Level.DEGRADED;
-            reasons.add("resident mode " + residency.mode() + " (" + residentNote + ")");
+            reasons.add("resident mode " + mode.mode() + " (" + residentNote + ")");
         }
         long unscoped = com.ash.drishtiplatform.api.hot.HotScope.unscopedReads();
         if (unscoped > 0) {

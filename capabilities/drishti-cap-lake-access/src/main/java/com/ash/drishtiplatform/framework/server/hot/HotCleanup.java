@@ -179,7 +179,7 @@ final class HotCleanup {
                     continue;
                 }
                 x.e.retire();
-                x.e.unmap();
+                svc.unmap(x.e);
             } else {
                 synchronized (x.t) {
                     x.t.onDisk.remove(x.e);

@@ -1141,7 +1141,7 @@ so no user is part of any key; the status is for administrators only because fil
 For production with `lock`, raise the process's memory-lock limit to at least `resident.max-mb` plus headroom before the server starts. Check it with `ulimit -l` in the
 service's shell (kilobytes; `unlimited` is fine). Set `LimitMEMLOCK=` in the systemd unit (or a `memlock` line in `/etc/security/limits.conf`); in Docker `--ulimit memlock=-1:-1`
 and, where the runtime requires it, `--cap-add IPC_LOCK`; in ECS the `memlock` entry of the task definition's `ulimits`. When the limit forbids it, `lock` is refused at start in
-words and `auto` falls back to `touch` with the reason in health. The Java heap never holds a copy and never grows with the hot memory;
+words and `auto` falls back to `touch` with the reason in health: at the first refused lock the whole node changes to `touch` until its next start, the locks already taken are released and those dates stay resident. The Java heap never holds a copy and never grows with the hot memory;
 `resident.max-mb` caps the resident bytes (above it the oldest unpinned resident date is demoted to mapped and health is DEGRADED with the numbers).
 
 The server needs `--add-opens=java.base/java.nio=ALL-UNNAMED` to map its files for zero-copy reads (the shipped launchers, the Docker image and the units of section 5 carry it). Without it the

@@ -675,12 +675,7 @@ public class HotMemoryService implements HotMemory {
 
     /** The file name carries the whole digest (as its SHA-256), so a file is reused only for exactly the same digest. */
     private static String fullDigestName(String digest) {
-        try {
-            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(digest.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            return java.util.HexFormat.of().formatHex(h);
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return com.ash.drishtiplatform.tools.codec.Hashes.sha256Hex(digest);
     }
 
     private static String safe(String s) {

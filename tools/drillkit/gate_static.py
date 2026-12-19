@@ -22,7 +22,7 @@ It runs what ``tools/drill.sh --gate`` runs in its three static jobs, minus the 
 ``tools/drill.sh`` takes the command lines of gate-static from ``gate_static.py commands``, so the drill and a lane run the same list.
 Most checks ask the server jar where everything is (``resolve --json``): this checkout needs ``lib/drishti-server-*-exec.jar``
 (``python tools/drishti.py build jar``); without it the command stops in one line. The siblings the checks read (drishti-rachana,
-drishti-api, drishti-ai, drishti-engines, drishti-tools) are found beside this checkout or by DRISHTI_RACHANA_HOME, DRISHTI_API_HOME, ...
+drishti-api, drishti-ai, drishti-platform-engines, drishti-tools) are found beside this checkout or by DRISHTI_RACHANA_HOME, DRISHTI_API_HOME, ...
 Logs go to ``--logs`` (default ``$TMPDIR/drishti-gate-static``); a failed part's last lines are printed. Exit 1 when any part failed.
 
   gate_static.py commands        the gate-static command lines, one per line

@@ -138,9 +138,9 @@ class ComputeSettingsTest {
         List<String> index = Sdk.files();
         assertThat(index).isNotEmpty().contains("drishti_engine_python/worker.py").isEqualTo(index.stream().sorted().toList());
         String home = System.getenv("DRISHTI_ENGINES_HOME");
-        Path engines = home != null && !home.isBlank() ? Path.of(home) : Path.of(TestRoots.module()).resolve("../../../drishti-engines").normalize();
+        Path engines = home != null && !home.isBlank() ? Path.of(home) : Path.of(TestRoots.module()).resolve("../../../drishti-platform-engines").normalize();
         Path src = engines.resolve("python/worker/src");
-        assertThat(src.resolve("drishti_engine_python")).as("the engines checkout (DRISHTI_ENGINES_HOME or ../drishti-engines)").isDirectory();
+        assertThat(src.resolve("drishti_engine_python")).as("the engines checkout (DRISHTI_ENGINES_HOME or ../drishti-platform-engines)").isDirectory();
         List<String> files;
         try (Stream<Path> s = Files.walk(src.resolve("drishti_engine_python"))) {
             files = s.filter(p -> p.toString().endsWith(".py") && !p.toString().contains("__pycache__")).map(p -> src.relativize(p).toString().replace('\\', '/')).sorted().toList();

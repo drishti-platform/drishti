@@ -133,7 +133,7 @@ def missing_report(modules: Path) -> list[str]:
 
 
 # ------------------------------------------------------------------------------------------------------------------ build
-ENGINES_FOLDERS = ("drishti-engines",)      # the ONE folder name (the pom default and the mirror folder)
+ENGINES_FOLDERS = ("drishti-platform-engines",)      # the ONE folder name: the repository name (the pom default)
 
 
 def maven_repository(a, env: dict | None = None) -> Path | None:
@@ -147,14 +147,14 @@ def maven_repository(a, env: dict | None = None) -> Path | None:
 
 def engines_properties(home: Path, a=None, env: dict | None = None) -> list:
     """The Maven properties that name the engines checkout (``drishti.engines.home``): ``--engines-home``, else ``DRISHTI_ENGINES_HOME``, else
-    the sibling folder ``drishti-engines`` (the pom's default, so nothing is passed for it).
+    the sibling folder ``drishti-platform-engines`` (the pom's default, so nothing is passed for it).
     A named folder that is not there is a LaunchError in words; with no sibling at all nothing is passed (Maven's own message names the fix)."""
     env = os.environ if env is None else env
     named = getattr(a, "engines_home", None) or env.get("DRISHTI_ENGINES_HOME")
     if named:
         folder = Path(named).expanduser().resolve()
         if not folder.is_dir():
-            raise LaunchError(f"the engines checkout {folder} is not a folder (--engines-home / DRISHTI_ENGINES_HOME): name the drishti-engines checkout")
+            raise LaunchError(f"the engines checkout {folder} is not a folder (--engines-home / DRISHTI_ENGINES_HOME): name the drishti-platform-engines checkout")
         return [f"-Ddrishti.engines.home={folder}"]
     return []
 

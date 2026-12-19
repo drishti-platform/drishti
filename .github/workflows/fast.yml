@@ -56,8 +56,8 @@ jobs:
         run: |
           git clone -q --depth 1 --branch "$ENGINE_REF" "https://github.com/drishti-platform/drishti-api.git" "$RUNNER_TEMP/drishti-api"
           (cd "$RUNNER_TEMP/drishti-api/java" && ./mvnw -B -q install -DskipTests)
-          git clone -q --depth 1 --branch "$ENGINES_REF" "https://github.com/drishti-platform/drishti-platform-engines.git" "$GITHUB_WORKSPACE/../drishti-engines"
-          (cd "$GITHUB_WORKSPACE/../drishti-engines/java" && ./mvnw -B -q package -DskipTests)
+          git clone -q --depth 1 --branch "$ENGINES_REF" "https://github.com/drishti-platform/drishti-platform-engines.git" "$GITHUB_WORKSPACE/../drishti-platform-engines"
+          (cd "$GITHUB_WORKSPACE/../drishti-platform-engines/java" && ./mvnw -B -q package -DskipTests)
       - name: Build Drishti (packages the server jar and the modules, no tests)
         run: ./mvnw -B -q package -DskipTests
       - name: The Lake Python wheel (built from the Lake tag, as the pin in lib/lake-wheel.pin says) and the console's requirements
@@ -98,8 +98,8 @@ jobs:
         run: |
           git clone -q --depth 1 --branch "$ENGINE_REF" "https://github.com/drishti-platform/drishti-api.git" "$RUNNER_TEMP/drishti-api"
           (cd "$RUNNER_TEMP/drishti-api/java" && ./mvnw -B -q install -DskipTests)
-          git clone -q --depth 1 --branch "$ENGINES_REF" "https://github.com/drishti-platform/drishti-platform-engines.git" "$GITHUB_WORKSPACE/../drishti-engines"
-          (cd "$GITHUB_WORKSPACE/../drishti-engines/java" && ./mvnw -B -q package -DskipTests)
+          git clone -q --depth 1 --branch "$ENGINES_REF" "https://github.com/drishti-platform/drishti-platform-engines.git" "$GITHUB_WORKSPACE/../drishti-platform-engines"
+          (cd "$GITHUB_WORKSPACE/../drishti-platform-engines/java" && ./mvnw -B -q package -DskipTests)
           for spec in "drishti-tools:$TOOLS_TAG" "drishti-rachana:$RACHANA_TAG" "drishti-lake:$LAKE_TAG"; do
             repo=${spec%%:*}; tag=${spec##*:}
             git clone -q --depth 1 --branch "$tag" "https://github.com/drishti-platform/$repo.git" "$RUNNER_TEMP/$repo"

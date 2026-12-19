@@ -72,7 +72,7 @@ class AggregationOwnerTest {
     /** The positive control: the engine's own sources are where the SPI and the grouping-sets compiler are, as the patterns see them. */
     @Test
     void theEngineHoldsWhatTheRuleKeepsOutOfTheOthers() throws IOException {
-        String home = System.getProperty("drishti.engines.home", RepositoryFiles.root().resolve("../drishti-engines").normalize().toString());
+        String home = System.getProperty("drishti.engines.home", RepositoryFiles.root().resolve("../drishti-platform-engines").normalize().toString());
         Path main = Path.of(home, "java", "engine-analytics", "src", "main", "java");
         assertThat(main).as("the engines checkout (-Ddrishti.engines.home)").isDirectory();
         boolean spi = false;

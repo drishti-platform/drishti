@@ -2694,7 +2694,7 @@ Windows pip uses the Windows certificate store (pip's `truststore`), so it works
 **`build jar|modules|all`** refuses in one line while a server of this install runs (from an IDE, a terminal or `start`): *stop the server
 first: pid N on port P runs the jar and the modules this build replaces* (Windows keeps a running jar locked). **`build jar`** runs one Maven command, `clean package -DskipTests -pl :drishti-app -am` (never `install`), with the install's Maven
 wrapper; the build itself installs the server's exec jar into `<home>/lib` (`-Ddrishti.home.lib`), where every start finds it, replacing
-any other server jar there (`lib/ext` is never touched). Options: `--java-home DIR`, `--offline` (Maven `-o`), `--maven-repo DIR` (`-Dmaven.repo.local`; default `DRISHTI_LOCAL_MAVEN_REPO`, else Maven's own), `--engines-home DIR` (the `drishti-engines` checkout; default `DRISHTI_ENGINES_HOME`), `--no-copy`
+any other server jar there (`lib/ext` is never touched). Options: `--java-home DIR`, `--offline` (Maven `-o`), `--maven-repo DIR` (`-Dmaven.repo.local`; default `DRISHTI_LOCAL_MAVEN_REPO`, else Maven's own), `--engines-home DIR` (the `drishti-platform-engines` checkout; default `DRISHTI_ENGINES_HOME`), `--no-copy`
 (`-Ddrishti.install.skip=true`: the jar stays in `kernel/drishti-server/target`), `--dry-run` (print the Maven command, build nothing). It
 says which modules are missing or stale for the new jar.
 
@@ -3672,7 +3672,7 @@ that re-runs is safe; the details are in `tools/storeload.py`. The connectors' g
 | `tools/packgen/swapone_synth.py`, `tools/packgen/comswap_synth.py`, `tools/packgen/note_synth.py` | synthetic trade files of three shapes with invented names, to show and test `--source-for` and the generic pack generator |
 | `tools/packgen/<application>/make_docs.py`, `make_packs.py`, `make_sutras.py` | the generators of a domain application's packs, Sutras and guides, kept with the application's repository |
 | `tools/packgen/trades/make_trades.py` and the other generators under `tools/packgen/` | a domain application's synthetic trades and inputs, kept with the application's repository |
-| `tools/engines_home.py` | where the drishti-platform-engines checkout is: `DRISHTI_ENGINES_HOME`, default the sibling folder `drishti-engines` (imported by the tools that read the engines checkout and its Python worker package) |
+| `tools/engines_home.py` | where the drishti-platform-engines checkout is: `DRISHTI_ENGINES_HOME`, default the sibling folder `drishti-platform-engines` (imported by the tools that read the engines checkout and its Python worker package) |
 | `tools/api_home.py` | where the drishti-api checkout is: `DRISHTI_API_HOME`, default the sibling folder `drishti-api` (imported by the tools that read the API checkout) |
 | `tools/distmerge.py` | merges an application's distribution into the site's (`tools/app.py install`): a first install starts from the base the file names, a later one keeps the site's edits and adds the new modules and lenses; a repeat install changes nothing |
 | `tools/packs_to_modules.py` | the one-off that moved the first-party packs into their modules and rewrites every path naming them (idempotent) |
@@ -3787,7 +3787,7 @@ python3 tools/drishti.py gate static --only checks   # one job: static (generate
 
 Each part's result is one line, a failed part's last lines follow, and its whole log is under `--logs` (default `$TMPDIR/drishti-gate-static`); exit 1
 when any part failed. It needs the built server jar in `lib/` (`build jar`; exit 2 and the command to run without one) and the checkouts the
-checks read beside this folder: `drishti-rachana`, `drishti-api`, `drishti-ai`, `drishti-engines`, `drishti-rupaka`
+checks read beside this folder: `drishti-rachana`, `drishti-api`, `drishti-ai`, `drishti-platform-engines`, `drishti-rupaka`
 and `drishti-tools`, each at the branch this one is built against (the generated Sutras carry the newest Rachana language level).
 
 ### API references

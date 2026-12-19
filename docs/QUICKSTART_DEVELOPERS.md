@@ -80,8 +80,10 @@ The platform lives in one folder, every repository a sibling of the index reposi
 
 ```
 <platform folder>/                           (Windows: <platform folder>\)
-    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-api/  drishti-ai/  drishti-engines/
+    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-api/  drishti-ai/  drishti-platform-engines/
 ```
+
+(the engines folder is named after the repository, `drishti-platform-engines`)
 
 **A. From the source bundle** (no git needed): download the bundle ZIP from the index repository's release and unpack it into
 `<platform folder>/`. It holds every repository at the tags that go together, with `build_all.py`; the pinned Lake wheel is already in it, in `drishti/lib/wheels/` (only a git clone builds it, section 2).
@@ -142,8 +144,8 @@ chromium`); `md_to_pdf.py --check` and the other file checks of section 5 need n
 
 The products install into `$DRISHTI_LOCAL_MAVEN_REPO` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
 `drishti.lake.version`, `drishti.math.version`, `drishti.api.version`, `drishti.ai.version`), in this order: **tools, Rachana, Lake, Drishti Math, the API (drishti-api), Drishti AI, the platform engines, then Drishti** (each builds on
-the one before). **Drishti Engines** is built from its own tag the same way (`cd <platform folder>/drishti-engines/java && ./mvnw -q clean package -DskipTests`); its three engine JARs are
-files, never a Maven dependency of Drishti, and the Drishti build copies them from `<platform folder>/drishti-engines` into `lib/engines` (below): **build it before Drishti**, or the
+the one before). **Drishti Engines** is built from its own tag the same way (`cd <platform folder>/drishti-platform-engines/java && ./mvnw -q clean package -DskipTests`); its three engine JARs are
+files, never a Maven dependency of Drishti, and the Drishti build copies them from `<platform folder>/drishti-platform-engines` into `lib/engines` (below): **build it before Drishti**, or the
 Drishti build stops and says where it looked (`-Ddrishti.engines.home=<folder>` names another checkout, `-Ddrishti.install.skip=true` leaves `lib/engines` alone). The index repository does the Maven part:
 
 ```bash
@@ -165,7 +167,7 @@ cd <platform folder>/drishti-rachana/java                 && git checkout <tag> 
 cd <platform folder>/drishti-lake/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
 cd <platform folder>/drishti-api/java                     && git checkout <tag> && ./mvnw -q install -DskipTests
 cd <platform folder>/drishti-ai/java                      && git checkout <tag> && ./mvnw -q install -DskipTests
-cd <platform folder>/drishti-engines/java                 && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to $DRISHTI_LOCAL_MAVEN_REPO
+cd <platform folder>/drishti-platform-engines/java                 && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to $DRISHTI_LOCAL_MAVEN_REPO
 cd <platform folder>/drishti                              && python tools/drishti.py build all
 ```
 

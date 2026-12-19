@@ -112,10 +112,10 @@
     <!-- drishti-platform-engines (github.com/drishti-platform/drishti-platform-engines): the four platform engines (capacity, indicators, query, python) the build places in
          <home>/lib/engines beside Risk's two (packaging/dist, execution install-platform-engines). Pinned to the released tag v0.3.0 (version 0.3.0). drishti.engines.home is the built drishti-platform-engines checkout (java/engine-*/target and python/*/target hold the JARs). -->
     <drishti.engines.version>0.4.0</drishti.engines.version>
-    <!-- engine-analytics (drishti-platform-engines repository, java/engine-analytics): the pivot engine, a compile dependency of analytics-host only, EXACT pin, ONE copy on the class path
+    <!-- engine-analytics (drishti-platform-engines/java/engine-analytics): the pivot engine, a compile dependency of analytics-host only, EXACT pin, ONE copy on the class path
          (never in lib/engines). Its pom takes this pom's rachana, duckdb_jdbc and tools versions; change them together. -->
     <drishti.engine-analytics.version>0.4.0</drishti.engine-analytics.version>
-    <drishti.engines.dir>drishti-engines</drishti.engines.dir>   <!-- the folder of the engines checkout beside this one (the mirror folder name; the repository on GitHub is drishti-platform-engines); override: -Ddrishti.engines.dir or -Ddrishti.engines.home -->
+    <drishti.engines.dir>drishti-platform-engines</drishti.engines.dir>   <!-- the folder of the engines checkout: platform.yaml engines: dir -->
     <!-- the drishti-api checkout beside this one (the module archetype, the OpenAPI spec); -Ddrishti.api.home=... names another -->
     <drishti.api.home>${maven.multiModuleProjectDirectory}/../drishti-api</drishti.api.home>
     <drishti.engines.home>${maven.multiModuleProjectDirectory}/../${drishti.engines.dir}</drishti.engines.home>

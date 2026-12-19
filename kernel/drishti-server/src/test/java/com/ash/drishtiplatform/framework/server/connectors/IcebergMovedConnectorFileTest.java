@@ -50,8 +50,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * Health say DEGRADED with the relocate to copy, the connector's Test says the same and why its kinds list nothing, a read answers the
  * "names files that are not there" 502, and the log has one line per read, never a stack trace.
  *
- * <p>The earlier test passed on JDK 21 while QA's server (JDK 25) stayed UP: there {@code CompletableFuture.join()} wraps the plugin's quiet
- * failure in a new {@code CancellationException("join")}, so the failure never reached the table problems. Run this on both JDKs.
+ * <p>On JDK 25 {@code CompletableFuture.join()} wraps the plugin's quiet failure in a new {@code CancellationException("join")}; an
+ * earlier test missed it (QA's server stayed UP), so the failure never reached the table problems.
  */
 // its own connector folder, written before the context starts (connector files are read while the environment is prepared)
 @Tag("kernel")

@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Java 21 pins a virtual thread's carrier thread while it blocks inside {@code synchronized} (fixed in Java 24), so a
+ * One way for blocking work (kept on Java 25, where {@code synchronized} no longer pins a virtual thread's carrier, JEP 491): a
  * {@code synchronized} method or block in main code must not do I/O, sleep, wait on a latch or call JDBC: use a
  * {@code ReentrantLock}. A justified case carries the marker {@code pinning-ok} in a comment on the line of the
  * {@code synchronized} keyword or the line above it.
@@ -89,7 +89,7 @@ class NoBlockingUnderSynchronizedTest {
                 }
             }
         }
-        assertThat(found).as("use a ReentrantLock for blocking work (Java 21 pins virtual threads), or mark a justified case with pinning-ok").isEmpty();
+        assertThat(found).as("use a ReentrantLock for blocking work (the one way), or mark a justified case with pinning-ok").isEmpty();
     }
 
     /** The loader of a synchronous Caffeine cache runs inside the map's {@code synchronized} bin: it must not block (2.9.7). */

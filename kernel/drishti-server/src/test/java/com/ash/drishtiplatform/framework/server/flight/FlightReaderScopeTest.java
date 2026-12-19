@@ -25,12 +25,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.arrow.vector.VectorSchemaRoot;
 import org.apache.arrow.vector.types.pojo.Schema;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * A Flight stream's hot reader scope (i12 H8-4): what the form's batches hold is the stream's, whichever gRPC thread runs a {@code next()},
  * and it is given back when the stream is closed: at its end, or at once on a client cancel.
  */
+@Tag("kernel")
 class FlightReaderScopeTest {
 
     /** A form's batches that hold one key per batch, as a hand-out of an open book does. */

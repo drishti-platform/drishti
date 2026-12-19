@@ -471,13 +471,22 @@ def test_a_range_slicer_two_rows_high_shows_both_from_and_to_and_hints_at_an_inv
             "      - { id: card-1, type: card, title: Trades, at: { x: 4, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n")
     rep = make(ws, "report", "Range", body)
     page = sign_in(browser, "wes")
+    # the report page: the range slicer is a from-to control of the controls row (A9b), both fields shown
     page.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/r/{rep}")
     page.wait_for_selector("[data-ready=yes]", timeout=30000)
+    ctl = page.locator('[data-controls] [data-ctl="main_slicer_1"]')
+    for end in ("from", "to"):
+        expect(ctl.locator(f'[data-end="{end}"]')).to_be_visible(timeout=30000)
+    expect(page.locator(".bi-vis-slicer")).to_have_count(0)
+    box = ctl.bounding_box()
+    for end in ("from", "to"):
+        b = ctl.locator(f'[data-end="{end}"]').bounding_box()
+        assert b["y"] >= box["y"] and b["y"] + b["height"] <= box["y"] + box["height"] + 1 and b["x"] + b["width"] <= box["x"] + box["width"] + 1, (end, b, box)   # inside its control: nothing is clipped
+    # the designer's canvas still draws the draft slicer (its frame says where it goes on the page): From and To, and the hint of an inverted range
+    page.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/design/{rep}")
+    page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     expect(page.locator('[data-range="to"]')).to_be_visible(timeout=30000)
-    box = page.locator(".bi-vis-slicer").bounding_box()
-    for which in ("from", "to"):
-        b = page.locator(f'[data-range="{which}"]').bounding_box()
-        assert b["y"] >= box["y"] and b["y"] + b["height"] <= box["y"] + box["height"] + 1, (which, b, box)      # inside the visual: nothing is clipped
+    expect(page.locator("[data-slicer-row-note]")).to_contain_text("controls row")
     page.fill('[data-range="from"]', "9000")
     page.fill('[data-range="to"]', "100")
     page.press('[data-range="to"]', "Tab")

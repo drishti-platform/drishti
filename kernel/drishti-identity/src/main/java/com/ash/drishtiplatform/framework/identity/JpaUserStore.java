@@ -91,7 +91,7 @@ public final class JpaUserStore implements UserStore {
 
     /**
      * Writes of users here one at a time: {@link #putIfEmpty}'s look and its write are one step against every other write of this server
-     * (a lock, not a monitor: a virtual thread waiting on the database while holding a monitor pins its carrier on Java 21).
+     * (a lock, not a monitor: blocking work takes a lock, never a monitor).
      */
     private final java.util.concurrent.locks.ReentrantLock writing = new java.util.concurrent.locks.ReentrantLock();
 

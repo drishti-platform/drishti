@@ -195,7 +195,7 @@ public final class ModuleTraffic implements ModuleCallGuard.Counter {
     public boolean drain(String module, Duration grace) throws InterruptedException {
         AtomicInteger n = inside.computeIfAbsent(module, k -> new AtomicInteger());
         long end = System.nanoTime() + grace.toNanos();
-        while (n.get() > 0) {                                      // a short sleep, never a monitor wait (Java 21 pins a virtual thread inside synchronized)
+        while (n.get() > 0) {                                      // a short sleep, never a monitor wait (no monitor held while waiting)
             long left = end - System.nanoTime();
             if (left <= 0) {
                 return false;

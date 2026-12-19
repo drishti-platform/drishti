@@ -96,7 +96,7 @@ class LakeSourceParityTest {
         return l.toString();
     }
 
-    private static void load(String format, String table, Map<LocalDate, List<Integer>> days) throws Exception {
+    static void load(String format, String table, Map<LocalDate, List<Integer>> days) throws Exception {
         Path in = Files.createTempDirectory(tmp, "rows");
         for (var e : days.entrySet()) {
             List<String> lines = new ArrayList<>();

@@ -39,11 +39,11 @@ from pathlib import Path
 
 FLAG = "-Djava.io.tmpdir="
 
-# The optional settings file (tools/settingsfile.py, --settings): when a tool was given one, every JVM it starts gets
+# The optional settings file (drishti_sdk.settings, --settings): when a tool was given one, every JVM it starts gets
 # -Ddrishti.settings.file=<the same absolute path>, unless the arguments already carry one.
 SETTINGS_FLAG = "-Ddrishti.settings.file="
 _SETTINGS: list = []
-#: the keys the settings files set (tools/settingsfile.py ``read_all``): a launch root they name is not added as a -D, which would beat them
+#: the keys the settings files set (drishti_sdk.settings ``read_all``): a launch root they name is not added as a -D, which would beat them
 _SETTINGS_KEYS: dict = {}
 
 
@@ -125,30 +125,33 @@ def heap_flag(args, env=None) -> list:
     return ["-Xmx" + ((env.get("DRISHTI_JVM_DEFAULT_HEAP") or "").strip() or DEFAULT_HEAP)]
 
 
-# 2.9.7 (CLUSTER_GUIDE.md 5.4, D5): compact object headers (about 10% less heap) whenever the JVM is 25 or later. A product flag
-# there (JEP 519); Java 21 refuses to start with it, and 24 is not supported, so it is added only when the version says 25+.
+# 2.9.7 (CLUSTER_GUIDE.md 5.4, D5): compact object headers (about 10% less heap), a product flag on Java 25 (JEP 519): always on.
 COMPACT = "-XX:+UseCompactObjectHeaders"
+# Java 25 warns (and a later JDK refuses) when a library loads native code (JNI System.load or FFM) without it: DuckDB, SQLite, RocksDB,
+# zstd, the bundled OpenBLAS. The exec jar's manifest grants it to -jar starts; this covers every other start (-cp, a test, a tool).
+NATIVE_ACCESS = "--enable-native-access=ALL-UNNAMED"
 _VERSIONS: dict = {}
 
 
 def java_version(java) -> int:
-    """The feature version of a ``java`` binary (21, 25, ...), asked once per binary; 21 when it cannot say."""
+    """The feature version of a ``java`` binary (25, ...), asked once per binary; :data:`MIN_JAVA` when it cannot say."""
     key = str(java)
     if key not in _VERSIONS:
         import subprocess
         try:
             out = subprocess.run([key, "-XshowSettings:properties", "-version"], capture_output=True, text=True, timeout=30).stderr
             line = next((x for x in out.splitlines() if "java.specification.version" in x), "")
-            _VERSIONS[key] = int(line.split("=")[1].strip().split(".")[0]) if line else 21
+            _VERSIONS[key] = int(line.split("=")[1].strip().split(".")[0]) if line else MIN_JAVA
         except (OSError, ValueError, IndexError, subprocess.SubprocessError):
-            _VERSIONS[key] = 21
+            _VERSIONS[key] = MIN_JAVA
     return _VERSIONS[key]
 
 
 def version_flags(java, args=()) -> list:
-    """The flags this JVM's version allows that Drishti wants: compact object headers on 25 and later (none on 21)."""
-    return [COMPACT] if java_version(java) >= 25 and not any(str(a).startswith("-XX:+UseCompactObjectHeaders") or
-                                                              str(a).startswith("-XX:-UseCompactObjectHeaders") for a in args) else []
+    """The Java 25 flags Drishti wants that the arguments do not already decide: compact object headers and native access."""
+    args = [str(a) for a in args]
+    out = [] if any(a.startswith(("-XX:+UseCompactObjectHeaders", "-XX:-UseCompactObjectHeaders")) for a in args) else [COMPACT]
+    return out + ([] if any(a.startswith("--enable-native-access") for a in args) else [NATIVE_ACCESS])
 
 
 #: the repository this file is in: its modules/ are the modules a server started from here serves
@@ -156,8 +159,8 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 # ---- finding Java: ONE order for every tool (drishti.py start, setup, build, lake demo, lake build, the loaders, sutra, doctor) ----------
-#: the oldest Java Drishti runs on
-MIN_JAVA = 21
+#: the Java Drishti runs on (Java 25 only: the bytecode is release 25)
+MIN_JAVA = 25
 #: the settings-file key naming the JDK the Python tools run Java from (the server in an IDE uses the project's JDK)
 JAVA_HOME_KEY = "drishti.java.home"
 
@@ -236,7 +239,7 @@ def _home_java(home: Path, name: str) -> str:
 
 
 def find_java(explicit=None, java_home=None, env=None, required: bool = True):
-    """The java every Drishti tool runs (:func:`locate_java`'s order), checked to be Java 21 or newer; an older one is refused in words.
+    """The java every Drishti tool runs (:func:`locate_java`'s order), checked to be Java 25; an older one is refused in words.
     None when there is none and ``required`` is false; :class:`JavaError` otherwise."""
     java, why = locate_java(explicit, java_home, env)
     if not java:
@@ -245,7 +248,7 @@ def find_java(explicit=None, java_home=None, env=None, required: bool = True):
         raise JavaError.of("Java", f"no Java found ({why})", _java_fix() + ", or pass --java-home")
     v = java_version(java)
     if v < MIN_JAVA:
-        raise JavaError.of("Java", f"Drishti runs on Java {MIN_JAVA} or newer; the java from {why} ({java}) is Java {v}",
+        raise JavaError.of("Java", f"Drishti runs on Java {MIN_JAVA}; the java from {why} ({java}) is Java {v}",
                                  f"install Java {MIN_JAVA} and set drishti.java.home in {_settings_file()} (or DRISHTI_JAVA_HOME) to its "
                                  "folder (they come before JAVA_HOME and the PATH), or pass --java-home")
     return java
@@ -405,8 +408,8 @@ def launch_roots(home=None, data_dir=None, env=None, keys=None) -> dict:
 def _first_folder(name: str, value: str, key: str, why: str, out: dict) -> tuple:
     """The root a value names: its folder resolved; for the modules root a list of folders ``a,b`` gives the first as the root (where a tool
     builds into) and the whole list, as written, under ``modules_list`` (what the server is given): nothing joins or anchors the list as one path."""
-    import settingsfile
-    parts = settingsfile.folder_list(value, key) if name == "modules" else [value]
+    import fwsettings
+    parts = fwsettings.folder_list(value, key) if name == "modules" else [value]
     if name == "modules":
         out["modules_list"] = (",".join(parts), why)
     return (Path(parts[0]).expanduser().resolve(), why)
@@ -478,7 +481,7 @@ def root_flags(args: list, cwd=None, env=None) -> list:
 def java_cmd(java, args, tmp=None, cwd=None, env=None) -> list:
     """``[java, -Djava.io.tmpdir=<folder>, -Xmx<default unless named>, -Djdk.nio.maxCachedBufferSize=262144, <launch roots>, *args]``; ``cwd`` and ``env`` are the
     ones the JVM will run with (they decide the default folder and the launch roots: :func:`root_flags`). A flag already in the
-    arguments wins. On Java 25 and later ``-XX:+UseCompactObjectHeaders`` too (2.9.7)."""
+    arguments wins. ``-XX:+UseCompactObjectHeaders`` (2.9.7) and ``--enable-native-access=ALL-UNNAMED`` too."""
     args = [str(a) for a in args]
     cache = [] if any(a.startswith(CACHE_FLAG) for a in args) else [CACHE_LIMIT]
     compact = version_flags(java, args)

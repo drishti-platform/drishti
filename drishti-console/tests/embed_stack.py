@@ -182,7 +182,7 @@ def stack(request, tmp_path_factory):
         try:
             if not _listening(SERVER_PORT):
                 jars = server_jars()
-                java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
+                java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64") + "/bin/java"
                 if not jars or not Path(java).exists():
                     testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
                 work = tmp / "server"

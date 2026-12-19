@@ -14,7 +14,7 @@
 
 """The java and python load routes into a temporary lake (its own lake file under LAKE_LAKES_DIR, its own root): the recorded test
 feed pulled, loaded, and loaded again for the same date (replace by date: the same rows, never twice). They need the server's exec jar
-(<home>/lib) and Java 21; without them they are skipped."""
+(<home>/lib) and Java 25; without them they are skipped."""
 from __future__ import annotations
 
 import json
@@ -39,7 +39,7 @@ def _jar() -> str | None:
     return str(j) if j and javaload.jar_has_loader(str(j)) and javacmd.find_java(None, required=False) else None
 
 
-pytestmark = pytest.mark.skipif(_jar() is None, reason="needs the server's exec jar with the parallel loader and Java 21")
+pytestmark = pytest.mark.skipif(_jar() is None, reason="needs the server's exec jar with the parallel loader and Java 25")
 
 
 @pytest.fixture

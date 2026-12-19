@@ -32,7 +32,7 @@ Only the interpreter and the path separator change; the arguments are identical.
   checks the libraries and prints the exact `pip` command when one is missing; you run it yourself (Windows
   `py -3.13 -m pip install ...`).
 - **Run from the Drishti folder** (the one that holds `tools\`). Paths with a space go in quotes.
-- **The server jar and Java 21** are needed to *load* (`lib\drishti-server-<version>-exec.jar`; `drishti.py build jar`), not to convert.
+- **The server jar and Java 25** are needed to *load* (`lib\drishti-server-<version>-exec.jar`; `drishti.py build jar`), not to convert.
 - **Exit codes.** 0 done. Anything else is refused or failed, with one line saying why; a scheduler can alert on it.
 - **Re-running is safe.** Every load replaces its business date as a whole and leaves the other dates alone.
 

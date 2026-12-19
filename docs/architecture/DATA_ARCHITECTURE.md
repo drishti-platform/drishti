@@ -1856,7 +1856,7 @@ for the same business date, and each panel says on its own if its source failed.
 | 4 | **Reactive connectors compute on request and on events** (a write-back, a Kafka change, a schedule). | `triggers:` ([section 4.7](#47-triggers-computing-on-events)) with coalescing, incremental recompute, point-in-time stamps, ordering, idempotence and back-pressure. |
 | 5 | **Two users' write-backs or requests never mix their responses.** | A correlation id on every request and event, per-user sandboxes, cache keys that include the viewer's rights, masks applied per recipient ([section 4.9](#49-isolation-two-users-never-see-each-others-answers)). |
 | 6 | **The connector declares `requires:`** (Python, Java, plugins); an administrator approves before use. | The block, the locked environments and the approval are in [README.md](../guides/rupaka/README.md). |
-| 7 | **Python runs out of process, Java stays on 21, no FFI, no embedded CPython.** | A reactive connector's code runs in a worker process, never inside the server ([README.md](../guides/rupaka/README.md)). |
+| 7 | **Python runs out of process: no FFI binding to Python, no embedded CPython.** | A reactive connector's code runs in a worker process, never inside the server ([README.md](../guides/rupaka/README.md)). |
 
 ### 4.3 Four kinds of connector
 
@@ -3175,7 +3175,7 @@ forms are permanent.
 | Shipped copy | `lake/drishti-lake-host/src/main/resources/drishti/lakes/demo.yaml`, checked equal by `settings_catalogue.py` | a server in another working folder (a container, a stack node) knows the demo lake |
 | References | nested `${A:${B:x}/delta}`, resolved with the server's settings (`Lakes.useProperties`, installed by `PackEnvironmentPostProcessor`), else a dotted name as a system property or its environment form | the demo root follows the data folder and a `--setting` or test property |
 | Inbox loader | `Lakes.environment()`: the settings the lake files name, as the server resolves them, handed to the child process | nothing resolved twice |
-| Iceberg demo store | `stores.py`: lake `demo-iceberg`, its file beside the connector folder from the packs' entries | no path-form connector left |
+| Iceberg demo store | `lake demo --store all=iceberg`: every table built straight into `<data>/iceberg`, each connector file written as `plugin: lake`, `format: iceberg` (`demo.py`); the helpers are `stores.py` | one way to write a store: no Delta copy, no per-system switch |
 | Maintenance | `maintconfig.from_lake_entry` into `maintain.py`'s own keys; lake file over the maintenance file, never under the retention floor | the Delta and Iceberg maintain paths unchanged |
 
 ### 8.4 Checks
@@ -3214,7 +3214,7 @@ Keeping the format brings the rest for free: time travel and versions, atomic co
 footer and page codecs as the disk lake, and a table can be moved between `mem://` and disk by copying its files when a contract allows
 it.
 
-### 9.3 The memory store: `mem://` on Java 21
+### 9.3 The memory store: `mem://` on Java 25
 
 `mem://<store>/<path>`: a **store** is one named pool of memory with its own cap.
 
@@ -3593,7 +3593,7 @@ every request form and the clients: [INTEGRATION_GUIDE.md](../guides/INTEGRATION
 | Live streams | `DoGet` with `stream: true` (intraday batches, in-memory lake appends), resumable by a sequence number; resume is stateless (a lake stream: a cursor column) |
 | Limits | per read, from the token's role: rows, bytes, time, Arrow off-heap memory; per node: total Arrow memory; counted by busy protection (`Work.FLIGHT`) |
 | Audit | every read: who, on behalf of whom, the request, rows and bytes, the node (`data.flight`); Admin → Data out shows live streams and the last day's readers |
-| Java 21 | `arrow-memory` needs `--add-opens=java.base/java.nio=ALL-UNNAMED`: in the server jar's manifest (`Add-Opens`) and the test forks |
+| Java 25 | `arrow-memory` needs `--add-opens=java.base/java.nio=ALL-UNNAMED`: in the server jar's manifest (`Add-Opens`) and the test forks |
 
 ### 11.3 How it is built
 

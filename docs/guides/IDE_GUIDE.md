@@ -40,7 +40,7 @@ runs and its command line: section 4.
 
 **One-time setup per IDE.**
 
-- **IntelliJ IDEA:** *File → Project Structure → Project*: SDK = a **JDK 21**, language level 21; *Settings → Build Tools → Maven → Runner → JRE* = *Use Project JDK*.
+- **IntelliJ IDEA:** *File → Project Structure → Project*: SDK = a **JDK 25**, language level 21; *Settings → Build Tools → Maven → Runner → JRE* = *Use Project JDK*.
   Open `pom.xml` as a project. Nothing else (section 1.2).
 - **PyCharm:** open `drishti/drishti-console`. When PyCharm offers *Create a new virtual environment*, press **Cancel**: Drishti never makes an
   environment. *Settings → Project → Python Interpreter → Add Interpreter → Existing* and choose **the Python you prepared** (a dedicated
@@ -60,7 +60,7 @@ The three parts follow that order: [1. Build](#1-build-intellij-idea-java-only),
 
 | You need | How |
 |---|---|
-| **A JDK 21** | Linux `/usr/lib/jvm/java-21-openjdk-amd64`, Windows `C:\jdk-21`, macOS `/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home`. Production runs on 21. |
+| **A JDK 25** | Linux `/usr/lib/jvm/java-25-openjdk-amd64`, Windows `C:\jdk-25`, macOS `/Library/Java/JavaVirtualMachines/jdk-25.jdk/Contents/Home`. |
 | **IntelliJ IDEA** (Community or Ultimate) | its bundled Maven builds everything; the repository's `mvnw` is the same Maven for a terminal. |
 
 No Python, no Python plugin and no settings file are needed to build: the Maven launchers start no Drishti process. IntelliJ opens `drishti` (its `run-configs/`: the Java launchers); PyCharm opens `drishti\drishti-console` (section 2.3). If IntelliJ loses the Maven
@@ -69,7 +69,7 @@ modules (*module not specified*), close it, delete the root's `.idea/` (IDE sett
 ### 1.2 Open the root `pom.xml` in IntelliJ IDEA
 
 1. **File → Open**, choose the root `pom.xml`, **Open as Project**. Wait for the Maven import and the indexing; the Maven tool window lists `drishti-app`.
-2. **File → Project Structure → Project → SDK**: **Add SDK → JDK…**, choose the JDK 21 folder; **Language level** *SDK default*.
+2. **File → Project Structure → Project → SDK**: **Add SDK → JDK…**, choose the JDK 25 folder; **Language level** *SDK default*.
 3. **Settings → Build, Execution, Deployment → Build Tools → Maven → Runner → JRE**: *Use Project JDK*. Maven in the IDE ignores your shell's `JAVA_HOME`.
 4. The drop-down at the top right lists the configurations of `run-configs/`, in the folders **IntelliJ-drishti-build** (the Maven builds) and **-run** (the servers), and **-test** (section 4). The Python launchers are PyCharm's, in `drishti-console/run-configs/` (section 2.3); no Python plugin is needed.
 
@@ -128,7 +128,7 @@ Other ways, if your company prefers them:
 - **The company's Maven mirror** (Artifactory, Nexus): put the `<mirror>` your team uses in `%USERPROFILE%\.m2\settings.xml`
   (Linux `$DRISHTI_LOCAL_MAVEN_REPO/settings.xml`). IntelliJ reads the same file (**Settings → Build Tools → Maven → User settings file**).
 - **Add the company root certificate to the JDK** (needs write access to the JDK folder): export it from the browser's padlock or ask
-  the IT team for the `.cer`, then `C:\jdk-21\bin\keytool -importcert -cacerts -alias company-root -file company-root.cer`
+  the IT team for the `.cer`, then `C:\jdk-25\bin\keytool -importcert -cacerts -alias company-root -file company-root.cer`
   (the store's password is `changeit`).
 
 Then run **Drishti: build all** again. Use **Drishti: build all** (`clean package`), not Maven's **clean install**: nothing needs the
@@ -190,7 +190,7 @@ A later plain `setup` keeps that `dev.ini` (its `drishti.home` is this clone) an
 |---|---|---|---|
 | [`drishti.home`](../admin/CONFIGURATION.md#launch-roots) | **The install folder**: the folder Drishti runs from. It holds `lib/` (the server jar the build puts there), `config/`, `modules/` and `data/`. For a developer it is the clone itself; on a server it is the folder the release was unpacked into. The server refuses to start without it. | the clone | `drishti.home=<install folder>` |
 | [`drishti.data.dir`](../admin/CONFIGURATION.md#launch-roots) | **The data folder**: everything Drishti writes while it runs: the demo lakes (`delta/demo`), the user and audit databases, logs, the data inbox (`dataload/inbox`), caches. It is git-ignored. Point it elsewhere (a bigger disk, a folder per test set) and the clone stays clean. | `<home>/data` | `drishti.data.dir=<install folder>/data` |
-| [`drishti.java.home`](../admin/CONFIGURATION.md#launch-roots) | **The JDK the Python tools run** (**Drishti: build demo lakes**, `lake build --engine java`, `start`): the folder that holds `bin/java`, Java 21 or newer. It beats `DRISHTI_JAVA_HOME` and `JAVA_HOME`, so a machine whose `JAVA_HOME` is Java 8 needs nothing else. The server in IntelliJ does not read it: it runs on the project's JDK. `drishti.py setup` writes it when it finds a Java 21+; otherwise the line is commented in the file. | (commented) | `drishti.java.home=C:/jdk-21` |
+| [`drishti.java.home`](../admin/CONFIGURATION.md#launch-roots) | **The JDK the Python tools run** (**Drishti: build demo lakes**, `lake build --engine java`, `start`): the folder that holds `bin/java`, Java 25. It beats `DRISHTI_JAVA_HOME` and `JAVA_HOME`, so a machine whose `JAVA_HOME` is Java 8 needs nothing else. The server in IntelliJ does not read it: it runs on the project's JDK. `drishti.py setup` writes it when it finds a Java 25; otherwise the line is commented in the file. | (commented) | `drishti.java.home=C:/jdk-25` |
 | [`drishti.modules.home`](../admin/CONFIGURATION.md#launch-roots) | **The modules folder**: where the module packages (`<module>-….dmod`) are. **Drishti: build all** writes them there, and the server loads every package it finds there at start. | `<home>/modules` | `drishti.modules.home=<install folder>/modules` |
 
 Rules: absolute paths only; forward slashes, also on Windows (or doubled backslashes, `C:\\path\\…`); no quotes; no trailing
@@ -200,7 +200,7 @@ slash. So for a clone at `%DRISHTI_HOME%` the lines are:
 drishti.home=<install folder>
 drishti.data.dir=<install folder>/data
 drishti.modules.home=<install folder>/modules
-drishti.java.home=<JDK 21 folder>
+drishti.java.home=<JDK 25 folder>
 ```
 
 Leave the rest of the file as it is: the other keys are optional and **commented out on purpose**, each with its default already in
@@ -555,7 +555,7 @@ Two servers must never share a data folder.
 | *module not specified*, or the Maven modules vanished | both IDEs were opened on the same folder (section 1.1). Close both, delete the root's `.idea/`, reopen. |
 | After a pull the build behaves oddly | **Build → Rebuild Project** once, after **Drishti: build all**. |
 | A console runs but the page cannot reach the server | the console's `--backend.url` and the server's port differ (18480 against 18580). A QA console needs the QA server. |
-| A PyCharm launcher (**Drishti: build demo lakes**, a `lake build`) says Java is too old, or names Java 1.8 from `JAVA_HOME` | Recipe E. Add one line to your `dev.ini` (the file the launcher passes with `--settings`): `drishti.java.home=C:/jdk-21` (the JDK 21 folder; forward slashes). The tools find Java in this order: `--java FILE`, `--java-home DIR`, **`drishti.java.home`** of the settings file, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the PATH, so `JAVA_HOME` can stay Java 8 for other programs. (Alternatives: `setx DRISHTI_JAVA_HOME "C:\jdk-21"` and restart PyCharm, or **Edit Configurations → Environment variables** for one launcher.) The folder IntelliJ builds with is shown in IntelliJ's **Project Structure → SDKs** (a downloaded one is under `<JDK folder>`). |
+| A PyCharm launcher (**Drishti: build demo lakes**, a `lake build`) says Java is too old, or names Java 1.8 from `JAVA_HOME` | Recipe E. Add one line to your `dev.ini` (the file the launcher passes with `--settings`): `drishti.java.home=C:/jdk-25` (the JDK 25 folder; forward slashes). The tools find Java in this order: `--java FILE`, `--java-home DIR`, **`drishti.java.home`** of the settings file, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the PATH, so `JAVA_HOME` can stay Java 8 for other programs. (Alternatives: `setx DRISHTI_JAVA_HOME "C:\jdk-25"` and restart PyCharm, or **Edit Configurations → Environment variables** for one launcher.) The folder IntelliJ builds with is shown in IntelliJ's **Project Structure → SDKs** (a downloaded one is under `<JDK folder>`). |
 | A launcher says *DRISHTI_ENVS is not set* (or *is not an absolute path*, or *holds no dev.ini*) | set `DRISHTI_ENVS` to your settings folder where the IDE starts, start the IDE again, and run **Drishti: setup** once (section 2.1). |
 | A run configuration is missing or shows `<no module>` | IntelliJ: the project is not the root `pom.xml`; open the root and let the Maven import finish. The consoles and the tools are PyCharm's (`drishti-console/`). |
 | Tests pass in a terminal but fail in IntelliJ | `DRISHTI_*` set in the test configuration: clear them in the JUnit template |
@@ -600,9 +600,9 @@ every Python launcher (the folders **PyCharm-console-…**: the consoles, **Dris
 
 **Recipe E: a PyCharm launcher finds Java 1.8 (from `JAVA_HOME`).**
 
-1. Find a JDK 21: IntelliJ's **Project Structure → SDKs** shows its folder (a downloaded one is under `<JDK folder>`).
-2. Add to `<settings folder>\dev.ini`: `drishti.java.home=<JDK 21 folder>` (forward slashes).
-3. Run the launcher again: it now names that JDK. (Or `setx DRISHTI_JAVA_HOME "C:\jdk-21"` and restart PyCharm.) `JAVA_HOME` can stay 1.8.
+1. Find a JDK 25: IntelliJ's **Project Structure → SDKs** shows its folder (a downloaded one is under `<JDK folder>`).
+2. Add to `<settings folder>\dev.ini`: `drishti.java.home=<JDK 25 folder>` (forward slashes).
+3. Run the launcher again: it now names that JDK. (Or `setx DRISHTI_JAVA_HOME "C:\jdk-25"` and restart PyCharm.) `JAVA_HOME` can stay 1.8.
 
 **Recipe F: `dev.ini` is missing, or names the wrong folders.**
 
@@ -636,7 +636,7 @@ this section makes your own.
 | **Parameters** | `--settings <settings folder>/dev.ini` followed by the command, for example `pack make YOUR_SAMPLE.jsonl --kind <kind> --match <FIELD> --name my-pack --out data/build/my-pack --force` |
 | **Python interpreter** | the project interpreter (section 2.2) |
 | **Working directory** | the repository root: relative paths in *Parameters* resolve from here |
-| **Environment variables** | `PYTHONUNBUFFERED=1`; `JAVA_HOME` may be left out (the tool then looks for a JDK 21 and for the one `lib/*-exec.jar` of the repository); for server commands `DRISHTI_TOKEN` (a personal API token); the server's address comes from `--profile` (`--profile qa`: 18580) or `--server` |
+| **Environment variables** | `PYTHONUNBUFFERED=1`; `JAVA_HOME` may be left out (the tool then looks for a JDK 25 and for the one `lib/*-exec.jar` of the repository); for server commands `DRISHTI_TOKEN` (a personal API token); the server's address comes from `--profile` (`--profile qa`: 18580) or `--server` |
 
 More *Parameters* to start from: `data profile <file>`, `pack regenerate data/build/my-bank/pack/my-bank <file> --dry-run`, `sutra gen <file> --kind trade --match PRODUCT_TYPE --out data/build/sutras`,
 `data ingest --from your-new-days/ --pack data/build/my-bank/pack/my-bank --lake data/build/my-bank/data/delta --dry-run`, `pack check data/build/my-bank/pack/my-bank --strict --junit data/build/reports`,
@@ -690,7 +690,7 @@ wrong. Each step says what you should see; if you do not, the row of section 6 i
    `PKIX path building failed`: recipe C; *invalid target release*: the JDK (section 6); *module pack … refused*: the line names the file.
 3. **Check `<settings folder>\`** (section 2.1): run `py -3.13 tools\drishti.py setup` once (again after a pull that changed the
    launchers). *You should see* `dev.ini` with `drishti.home` naming this clone, `drishti.data.dir` `<clone>/data`, `drishti.modules.home`
-   `<clone>/modules`, and `drishti.java.home` a JDK 21 folder (forward slashes), and `drishti.python` naming the Python you ran setup with; setup's `libraries` line is `[  ok]` (no virtual environment is made, and nothing is installed), and its next steps end with `start all --demo`. A `[FAIL] libraries`
+   `<clone>/modules`, and `drishti.java.home` a JDK 25 folder (forward slashes), and `drishti.python` naming the Python you ran setup with; setup's `libraries` line is `[  ok]` (no virtual environment is made, and nothing is installed), and its next steps end with `start all --demo`. A `[FAIL] libraries`
    line: run the pip commands it prints (the wheel pack unzipped into `$DRISHTI_WHEELS`: the two pip commands of section 2.2, `requirements.txt` then `..\config\compute\locks\python.lock`, in `drishti-console`) and run setup again. *If not:* recipe F; for the Java line, recipe E; a server
    launcher whose temp folder is in the old data folder: recipe G.
 4. **PyCharm: Build demo lakes** (section 2.4), with no server running. *You should see* `lake writer: java (asked for)`, the tables,
@@ -739,7 +739,7 @@ To search, navigate and refactor across repositories, open Drishti and attach th
    `drishti-rachana/java/pom.xml`, `drishti-lake/java/pom.xml`, `drishti-math/java/pom.xml`, `drishti-api/java/pom.xml`, `drishti-ai/java/pom.xml` and `drishti-platform-engines/java/pom.xml`, each as a **Maven** project (or, in the Maven tool window, **+** and choose the pom).
    The engine's modules (`engine-api`, `engine-host`, `engine-tck`, ...) then appear beside Drishti's own, and a search or a rename reaches all of them.
    Elements, which has no Java, is attached with **Import Module, Create module from existing sources** on its `js/` folder.
-2. Set the one project SDK to JDK 21 (section 1.2) and **Maven, Runner, JRE: Use Project JDK**.
+2. Set the one project SDK to JDK 25 (section 1.2) and **Maven, Runner, JRE: Use Project JDK**.
 3. A change in an attached repository is compiled in the IDE, but Drishti's build reads the product's jar from `$DRISHTI_LOCAL_MAVEN_REPO` (the installed tag; the engine JARs of Engines as files, section 9.6), so to run
    Drishti against such a change build the product with its own `build all` launcher into a scratch repository
    (`-Dmaven.repo.local=<folder>`, the product's `BUILD_AND_IDE.md`), never install a branch into `$DRISHTI_LOCAL_MAVEN_REPO`.
@@ -755,7 +755,7 @@ run Drishti with (its libraries from `setup`), for Drishti; a product with its o
 
 ### 9.4 Windows
 
-Paths are the Windows form of the layout above; no `.exe` is needed for any of it. `JAVA_HOME` is `C:\jdk-21`, and behind a company network
+Paths are the Windows form of the layout above; no `.exe` is needed for any of it. `JAVA_HOME` is `C:\jdk-25`, and behind a company network
 the Maven runner needs `-Djavax.net.ssl.trustStoreType=Windows-ROOT` (section 1.4). Playwright's browsers for the browser tests install into the
 user's profile with `py -3.13 -m playwright install chromium`. The engine JARs are Java files like any other: **no `.exe` and no native tool is added**. Windows runs
 Engines like Linux; only the OpenBLAS engine may not load there, and it then computes the same figures with Java (the card of the engine in Admin → Engines says
@@ -795,7 +795,7 @@ then run the tasks **Drishti: build demo lakes**, **Drishti: run server (demo)**
 
 | You need | How |
 |---|---|
-| **JDK 21** | Linux `/usr/lib/jvm/java-21-openjdk-amd64`, macOS `/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home`, Windows `C:\jdk-21` |
+| **JDK 25** | Linux `/usr/lib/jvm/java-25-openjdk-amd64`, macOS `/Library/Java/JavaVirtualMachines/jdk-25.jdk/Contents/Home`, Windows `C:\jdk-25` |
 | **Python 3.13** with the libraries | your two pip commands from the wheel pack in `$DRISHTI_WHEELS` (section 2.2: `requirements.txt`, then `config/compute/locks/python.lock`, in `drishti-console`), then `tools/drishti.py setup` checks ([QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment)) |
 | **VS Code** with the extensions the workspace recommends | Extension Pack for Java (`vscjava.vscode-java-pack`), Python (`ms-python.python`, `ms-python.debugpy`, `ms-python.vscode-pylance`), YAML (`redhat.vscode-yaml`); VS Code offers them when the workspace opens |
 | The platform's other repositories, built and installed | tools, Rachana, Lake, Math, the API and Drishti AI from their tags into `$DRISHTI_LOCAL_MAVEN_REPO`, in that order, then the platform engines (their JARs go to `lib/engines`, section 9.6) (`build_all.py --release <name>` does it) ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build)); their versions: the index repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) |
@@ -803,7 +803,7 @@ then run the tasks **Drishti: build demo lakes**, **Drishti: run server (demo)**
 ### 10.2 Open a repository
 
 1. **File, Open Workspace from File**, choose `drishti.code-workspace` at the root of the clone (a visible file).
-2. The workspace names no machine path: its tasks use `${userHome}` for your home folder, and the Java extension finds the JDK 21 from
+2. The workspace names no machine path: its tasks use `${userHome}` for your home folder, and the Java extension finds the JDK 25 from
    `JAVA_HOME` (set it, or choose it in the Java extension's settings). The Python tasks run `python3` on Linux and macOS and `py -3.13` on
    Windows. **Drishti: run loader (file into the lake)** asks for the file's path in a box. A copy of the workspace file for yourself is fine;
    the shipped one is overwritten by a pull.
@@ -860,7 +860,7 @@ extension for the tasks; Node 20 or newer is needed only for the Node unit tests
 
 | You see | Cause and fix |
 |---|---|
-| the Java extension shows `JavaSE-21` unresolved | the JDK path in the workspace's settings is wrong for this machine: edit it, then **Java: Clean Java Language Server Workspace** |
+| the Java extension shows `JavaSE-25` unresolved | the JDK path in the workspace's settings is wrong for this machine: edit it, then **Java: Clean Java Language Server Workspace** |
 | `PKIX path building failed` | section 10.2, step 4 |
 | a task says `lib/drishti-server-exec.jar` is missing | run `Drishti: build all` first |
 | the console cannot import a package | the wrong interpreter: section 10.2, step 3 |

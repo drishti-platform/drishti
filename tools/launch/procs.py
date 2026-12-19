@@ -342,8 +342,9 @@ def _port_of(cmd: str, kind: str) -> int:
         files += [str(Path(__file__).resolve().parents[2] / "config" / "profiles" / f"{n}.ini") for n in pm.group(1).split(",")]
     if files:
         try:
-            import settingsfile
-            v = str(settingsfile.read_all(",".join(f for f in files if Path(f).is_file())).get("server.port" if kind == "server" else "console.server.port") or "")
+            import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+            from drishti_sdk import settings as drishti_settings
+            v = str(drishti_settings.read_all(",".join(f for f in files if Path(f).is_file())).get("server.port" if kind == "server" else "console.server.port") or "")
             if v.strip().isdigit():
                 return int(v)
         except Exception:  # noqa: BLE001 - an unreadable file: the default

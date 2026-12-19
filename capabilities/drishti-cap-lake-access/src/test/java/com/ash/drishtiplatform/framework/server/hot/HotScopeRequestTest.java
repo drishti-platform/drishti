@@ -22,6 +22,7 @@ import com.ash.drishtiplatform.api.hot.HotScope;
 import com.ash.drishtiplatform.framework.server.admission.RequestsInFlight;
 import jakarta.servlet.ServletException;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockAsyncContext;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -31,6 +32,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
  * The request's hot reader scope (i12 H8-4) opens in the outermost once-per-request filter: every hold a handler makes is given back when the
  * request ends, normally, by an exception, or, for a streamed answer, when the stream ends (its async listener).
  */
+@Tag("kernel")
 class HotScopeRequestTest {
 
     private static java.util.function.Supplier<Runnable> count(AtomicInteger readers) {

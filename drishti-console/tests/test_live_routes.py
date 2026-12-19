@@ -113,7 +113,7 @@ def chunks_of(subs, n):
 
 def test_a_live_subscription_is_the_servers_stream_of_that_table():
     backend, chunks = chunks_of(["live:trade"], 3)
-    assert backend.paths == ["/rdp/changes?table=trade"]
+    assert backend.paths == ["/rdp/changes?table=trade&everyMs=250"]                       # L4: the server conflates at the redraw interval
     assert [c.split("\n")[0] for c in chunks[1:]] == ["event: msg", "event: gap"]
     assert json.loads(chunks[1].split("\n")[1][6:])["ch"] == "live:trade"
 
@@ -123,7 +123,7 @@ def test_a_forms_subscription_follows_its_filter():
     tree = {"op": "==", "args": [{"col": "CURRENCY"}, {"lit": "EUR"}]}
     sub = "live:q-1~" + base64.urlsafe_b64encode(json.dumps(tree).encode()).decode().rstrip("=")
     backend, _ = chunks_of([sub], 2)
-    assert backend.paths == [("/rdp/changes", {"table": "q-1", "filter": tree})]
+    assert backend.paths == [("/rdp/changes", {"table": "q-1", "filter": tree, "conflate": {"everyMs": 250}})]   # L4: conflated at the redraw interval
 
 
 def test_the_hub_passes_the_tables_msg_and_gap_events():

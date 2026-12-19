@@ -24,7 +24,7 @@ R1 drishti-console/core/elements_pin.py 1
 R1 drishti-console/core/external_lib.py 1
 R1 drishti-console/core/production.py 2
 R1 drishti-console/core/schemakit/build.py 1
-R1 drishti-console/core/settings_ini.py 1
+R1 drishti-console/core/setup_hint.py 1
 R1 drishti-console/core/tmpdir.py 2
 R1 drishti-console/routes/help_routes.py 1
 R1 drishti-console/routes/pack_routes.py 1
@@ -35,22 +35,19 @@ R2 drishti-console/core/packdesigner.py 1
 R2 drishti-console/core/schemakit/build.py 1
 R2 drishti-console/run_drishti_web.py 2
 
-R3 tools/api_docs.py 2
 R3 tools/bitransform.py 1
 R3 tools/render_sheet.py 1
 R3 tools/schemapack.py 2
-R3 tools/settingsfile.py 2
 R3 tools/sweep/api_sweep.py 2
 R3 tools/test_config_readers_guard.py 1
 R3 tools/test_settingsfile.py 1
-R3 tools/version.py 2
 
 R4 kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/engines/EngineCatalogueTest.java 1
 R4 testing/drishti-it/src/test/java/com/ash/drishtiplatform/framework/it/OwnTestServersTest.java 1
 R4 testing/drishti-it/src/test/java/com/ash/drishtiplatform/framework/it/SourceFileSizeTest.java 1
 R4 testing/drishti-modules-it/src/test/java/com/ash/drishtiplatform/framework/it/PackagedServer.java 1
 R4 testing/drishti-testroots/src/main/java/com/ash/drishtiplatform/framework/testroots/RecordedAnswers.java 1
-R4 tools/api_docs.py 2
+R4 tools/api_docs.py 1
 R4 tools/bench/net_soak.py 1
 R4 tools/bench/perspective_retest.py 2
 R4 tools/bitransform.py 2
@@ -66,7 +63,6 @@ R4 tools/make_icons.py 1
 R4 tools/render_sheet.py 1
 R4 tools/schemapack.py 2
 R4 tools/settings_catalogue.py 1
-R4 tools/settingsfile.py 1
 R4 tools/sweep/api_sweep.py 3
 R4 tools/test_config_readers_guard.py 4
 R4 tools/test_contract_examples.py 2
@@ -75,16 +71,15 @@ R4 tools/test_exports_offer_jsonl.py 1
 R4 tools/test_first_run.py 1
 R4 tools/test_lane_servers.py 1
 R4 tools/test_launcher_memory.py 1
-R4 tools/test_no_default_target.py 2
+R4 tools/test_no_default_target.py 1
 R4 tools/test_no_venv.py 1
 R4 tools/test_pack_guides.py 1
 R4 tools/test_retired_settings_unset.py 1
 R4 tools/test_settingsfile.py 2
 R4 tools/test_setup_split.py 3
 R4 tools/under_construction.py 1
-R4 tools/version.py 1
 
-R5 unpublished-server-paths 34
+R5 unpublished-server-paths 0
 
 R6 drishti-console/core/api_compat.py 1
 R6 drishti-console/core/backend.py 1

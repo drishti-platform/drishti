@@ -17,7 +17,7 @@
 
 ECB euro reference FX rates, the US Treasury par yield curve, SOFR and the euro short-term rate (EUR STR): the free official fixings and curves. One command pulls the source, writes the day's files under `<data>/datafeeds/market_data/<date>/` and loads them into the lake **`capitalmarket`**, replacing only the business date it pulled. Feed `market_data`, table(s) `fx-spot`, `ir-curve`, `rate-fixing`. Licence: ECB reuse with attribution; US Treasury public domain; New York Fed terms (attribution).
 
-Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 21 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
+Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 25 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
 
 ## Every day
 

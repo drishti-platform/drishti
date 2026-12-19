@@ -148,7 +148,7 @@ class StopGroupReachesTimeoutChild(unittest.TestCase):
 class OnlyTheServerIsAServerJvm(unittest.TestCase):
     """Loader, reader and CLI JVMs run from the same exec jar; the one-server-per-lane guard must not count them."""
     JAR = "kernel/drishti-server/target/drishti-server-2.9.11-exec.jar"
-    JAVA = "/usr/lib/jvm/java-21/bin/java"
+    JAVA = "/usr/lib/jvm/java-25/bin/java"
 
     def kind(self, tail: str) -> str:
         return M.classify(f"{self.JAVA} {tail}")

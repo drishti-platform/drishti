@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("--out", required=True)
-    b.add_argument("--java", default=str(Path(os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64")) / "bin" / "java"))
+    b.add_argument("--java", default=str(Path(os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64")) / "bin" / "java"))
     a = p.parse_args(argv)
     return build(Path(a.out).resolve(), a.java)
 

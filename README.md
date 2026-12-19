@@ -70,7 +70,7 @@ It is built from four parts:
 
 | Block | What it is |
 |---|---|
-| **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the table layer and the pivot, Explain, the cluster, audit; it is carved into capability jars under `capabilities/` and keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
+| **Kernel** | the server (Java 25, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the table layer and the pivot, Explain, the cluster, audit; it is carved into capability jars under `capabilities/` and keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
 | **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides and speaks to the server through its API |
 | **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel, with the functions packs declare and a frame engine on Polars behind the same worker pools; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). The platform engines (capacity, indicators, query and Python) are a product of their own, `drishti-engines`, and ship in `lib/engines`; an application adds its own |
 | **Modules** | `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials, ships its own guides (shown in Help) and passes the conformance checks C1 to C18 (`tools/drishti.py module check`); module ids are lower-case letters, digits and underscores; they are written against the kernel API and built with the Module SDK (both in the drishti-api repository) ([KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md)) |
@@ -120,7 +120,7 @@ Counts from the file system are in [By the numbers](#by-the-numbers).
 
 ## Requirements
 
-- **JDK 21.**
+- **JDK 25.**
 - **Python 3.13** that you prepare: a dedicated one, a virtual environment you made yourself, or the system's (not Debian/Ubuntu's own, which is externally managed). Drishti never makes an
   environment and never installs a package; `setup` only checks.
 - 20 GB of free disk.

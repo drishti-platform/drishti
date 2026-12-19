@@ -36,6 +36,12 @@ once into `lib/ext` at the next start; Admin → Health says so.
   loader, the archive guards, the launcher of its Java tools). The first pip command (`requirements.txt`, whose `--find-links ../lib/wheels` finds it; the source zip and the wheel pack carry the same wheel) installs it from here (a
   pure-Python wheel: the same on Linux, macOS and Windows, no executable). Where it is not installed the tools put this wheel on their path
   (`tools/lake/lakewheel.py`), only the wheel `lib/lake-wheel.pin` names (version and SHA-256 checked; never the newest file); for development `LAKE_PYTHON` names the product's `python` folder instead. Replaced on an upgrade.
+- `<home>/lib/wheels` also holds the `drishti_client-<version>-py3-none-any.whl` wheel (the Drishti API's Python part: `drishti_client`,
+  `drishti_flight` and the SDK `drishti_sdk`, which the console and the tools read settings and the product version with), pinned the same
+  way by `lib/api-wheel.pin` (ref, version, SHA-256) and named in `requirements.txt` (`drishti-client==<version>`). Where it is not
+  installed the tools put it on their path (`tools/sdkwheel.py`; both wheels go through the one finder `tools/wheelpin.py`); for
+  development `DRISHTI_API_HOME`, when set, names a drishti-api checkout whose `python` folder is used instead. Standard library only, no
+  executable: the same on Linux, macOS and Windows.
 
 ## lib/ext: your jars
 

@@ -147,7 +147,7 @@ public final class RedisLoader {
 
     /** A kind's codec, and the documents held back while its dictionary is not yet trained. */
     private static final class KindState {
-        final ReentrantLock lock = new ReentrantLock();   // not synchronized: release() trains and does Redis round trips (a virtual thread would pin on Java 21)
+        final ReentrantLock lock = new ReentrantLock();   // not synchronized: release() trains and does Redis round trips (blocking work takes a lock, never a monitor)
         volatile DocCodec codec;
         List<Row> held = new ArrayList<>();
     }

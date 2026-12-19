@@ -205,7 +205,7 @@ tls.ca-file=/etc/drishti/tls/bank-ca.pem
   `com.ash.drishtiplatform.api.pluginkit.DrishtiTools.applySettingsFile()` (`com.ash.drishtiplatform.tools.settings.SettingsFile` of the Drishti Tools library, reached through `drishti-common`).
 - The server applies them first thing in `main`, before anything reads a setting. `python tools/drishti.py --settings /abs/drishti.ini start server` (and
   `start cluster` the same way, or a cluster file's `settings-file:` or a node's `settings:`) passes them.
-- Python tools: `python tools/drishti.py --settings /abs/drishti.ini[,/abs/secrets.ini] ...` reads the same files (`tools/settingsfile.py`)
+- Python tools: `python tools/drishti.py --settings /abs/drishti.ini[,/abs/secrets.ini] ...` reads the same files (the Python SDK's `drishti_sdk.settings`; the tools' own roots in `tools/fwsettings.py`)
   and passes `-Ddrishti.settings.file=<the same paths>` to every JVM it starts; a launch root the files name is not overridden by the tool's
   default. The console takes `--settings` too, and reads only the keys under `console.` from the same files (`[console.server]`
   `port=17480` is its `server.port`), so one file serves both.
@@ -604,7 +604,7 @@ the command line or in `JAVA_TOOL_OPTIONS`):
 | Flag | Why |
 |---|---|
 | `-XX:MaxDirectMemorySize=256m` | caps direct buffers |
-| `-Djdk.nio.maxCachedBufferSize=262144` | Java 21 keeps a temporary direct buffer as large as each channel read into a heap array cached on every thread; capping the cache at 256 KB stops that pinning the 256 MB (it failed every lake read after 13 hours). The lake loaders set it too |
+| `-Djdk.nio.maxCachedBufferSize=262144` | The JDK keeps a temporary direct buffer as large as each channel read into a heap array cached on every thread; capping the cache at 256 KB stops that pinning the 256 MB (it failed every lake read after 13 hours). The lake loaders set it too |
 | `-XX:TrimNativeHeapInterval=60000` | gives freed native memory back every minute |
 | `-XX:NativeMemoryTracking=summary` | `jcmd <pid> VM.native_memory summary` |
 | `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=<data dir>/dumps` | a heap dump when the heap runs out |
@@ -6171,7 +6171,7 @@ The hot memory ([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#
 | `drishti.hot.dir` | path | `<data folder>/hot` | `DRISHTI_HOT_DIR` | server (each node its own) | the hot folder, resolved to an absolute path and logged at start. It must not be, contain or lie inside a lake root, the data tmp folder or the id-map folder (the server refuses to start otherwise). Only files under it are ever deleted. | restart |  | admin |
 | `drishti.hot.resident-dates` | int | `5` | `DRISHTI_HOT_RESIDENT_DATES` | server (each node its own) | K: the newest business dates a target's tables HOLD that are kept RESIDENT. | restart |  | admin |
 | `drishti.hot.window-dates` | int | `15` | `DRISHTI_HOT_WINDOW_DATES` | server (each node its own) | N: the newest held dates kept hot (RESIDENT plus MAPPED, so 10 mapped by default); must be at least `resident-dates`. Older dates are COLD. | restart |  | admin |
-| `drishti.hot.resident.mode` | enum | `auto` | `DRISHTI_HOT_RESIDENT_MODE` | server (each node its own) | `auto` (lock where the JVM and the OS allow it, else touch), `lock` (mlock; refused at start in words when Java 21 or the OS limit forbids it), `touch` (pre-touch at promotion, re-touch on a timer) or `off` (RESIDENT behaves as MAPPED). Health names the mode in force. | restart |  | admin |
+| `drishti.hot.resident.mode` | enum | `auto` | `DRISHTI_HOT_RESIDENT_MODE` | server (each node its own) | `auto` (lock where the JVM and the OS allow it, else touch), `lock` (mlock; refused at start in words when the JVM or the OS limit forbids it), `touch` (pre-touch at promotion, re-touch on a timer) or `off` (RESIDENT behaves as MAPPED). Health names the mode in force. | restart |  | admin |
 | `drishti.hot.resident.max-mb` | int | a quarter of the machine's RAM, at least 256 | `DRISHTI_HOT_RESIDENT_MAX_MB` | server (each node its own) | the most RESIDENT bytes on this node; above it the oldest unpinned resident date is demoted to MAPPED and health is DEGRADED with the numbers. | restart |  | admin |
 | `drishti.hot.resident.retouch` | duration | `60s` | `DRISHTI_HOT_RESIDENT_RETOUCH` | server (each node its own) | `touch` mode: how often the keeper re-reads the resident pages and measures how many are still in RAM (under 90 per cent is DEGRADED). | restart |  | admin |
 | `drishti.hot.disk.max-gb` | number | `50` | `DRISHTI_HOT_DISK_MAX_GB` | server (each node its own) | the most the hot folder may hold (GB); `0` means no byte cap (the free-space floor still applies). The least recently used files go first. | restart |  | admin |
@@ -6385,7 +6385,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_ITEMS_DIR` | `drishti.items.dir` | `<site>/rupaka` | server | Rupaka files: reports/, boards/, themes/, notebooks/, python/; never inside a pack |
 | `DRISHTI_ITEMS_STORE` | `drishti.analytics.query.store-dir` | `<data>/bi-store` | server | the BI store: typed Parquet layers (columns, rollups) written here; never under the repository |
 | `DRISHTI_JAVA` | the Java the SDK harness runs | `(none)` | tools | The java executable the SDK harness starts its server with (tools/sdk\_harness.py); unset: the one lookup of the tools (JAVA\_HOME, the PATH) |
-| `DRISHTI_JAVA_HOME` | the JDK every tool runs | `(none)` | tools | The JDK folder every Drishti tool and launcher runs Java from, before JAVA\_HOME and the PATH (--java, --java-home and the settings key drishti.java.home come first: drishti.java.home is the JDK the Python tools run Java from (lake demo, lake build --engine java, start); the server in the IDE uses the project's JDK); older than 21 is refused (tools/javacmd.py find\_java) |
+| `DRISHTI_JAVA_HOME` | the JDK every tool runs | `(none)` | tools | The JDK folder every Drishti tool and launcher runs Java from, before JAVA\_HOME and the PATH (--java, --java-home and the settings key drishti.java.home come first: drishti.java.home is the JDK the Python tools run Java from (lake demo, lake build --engine java, start); the server in the IDE uses the project's JDK); older than 25 is refused (tools/javacmd.py find\_java) |
 | `DRISHTI_JDBC_ENABLED` | `drishti.sources.plugins.jdbc.enabled` | `false` | server | run the jdbc source as itself (one instance) |
 | `DRISHTI_JDBC_PASSWORD` | `drishti.sources.plugins.jdbc.settings.password` | empty | server | its database password (from the environment) |
 | `DRISHTI_JDBC_URL` | `drishti.sources.plugins.jdbc.settings.url` | empty | server | the JDBC URL of that instance |

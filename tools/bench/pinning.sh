@@ -13,15 +13,16 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# Virtual-thread pinning and Java 21 / Java 25 comparison under a concurrent read load.
+# Virtual-thread pinning under a concurrent read load, on Java 25 (JEP 491: synchronized no longer pins; what still pins is native
+# code and class initialisation, recorded by JFR as jdk.VirtualThreadPinned events).
 #
 #   tools/bench/pinning.sh data                    build the small data sets (<= 10,000 trades a day) in $DRISHTI_PIN_DIR
 #   tools/bench/pinning.sh rabbit-up | rabbit-down start / remove the RabbitMQ container (2 GB, ports 25672/25673)
-#   tools/bench/pinning.sh run <config> <21|25> [seconds]
+#   tools/bench/pinning.sh run <config> [seconds]
 #        config: delta | duckdb | files
-#        starts the exec jar on that JDK (Java 21 with -Djdk.tracePinnedThreads=full) on port $DRISHTI_PIN_PORT
+#        starts the exec jar on Java 25 with a JFR recording (pinned.jfr) on port $DRISHTI_PIN_PORT
 #        (18993) with the config's store, a RabbitMQ message source and the public ECB feed, drives 200 concurrent
-#        clients (tools/bench/pinload.py), then stops the server by its process id and prints the pinned stacks.
+#        clients (tools/bench/pinload.py), then stops the server by its process id and prints the pinned events.
 #
 # Everything is written under $DRISHTI_PIN_DIR (default /tmp/drishti-pin); nothing under the repository's data/.
 # Needs the exec jar (./mvnw -q -o install -DskipTests), uv (data) and docker (the message source).
@@ -30,7 +31,7 @@ cd "$(dirname "$0")/../.."
 REPO="$PWD"
 D="${DRISHTI_PIN_DIR:-/tmp/drishti-pin}"; PORT="${DRISHTI_PIN_PORT:-18993}"; TRADES="${DRISHTI_PIN_TRADES:-10000}"
 MQ=drishti-pin-rabbit; MQ_AMQP=25672; MQ_HTTP=25673; MQ_QUEUE=pin.orders; MQ_IDS=2000
-JDK21=/usr/lib/jvm/java-21-openjdk-amd64; JDK25=/usr/lib/jvm/java-25-openjdk-amd64
+JDK25="${JAVA_HOME:-/usr/lib/jvm/java-25-openjdk-amd64}"
 WITH=(--with deltalake --with pyarrow --with pyyaml)
 mkdir -p "$D"
 
@@ -74,8 +75,8 @@ cmd_rabbit_up() {
 cmd_rabbit_down() { docker rm -f -v "$MQ" >/dev/null 2>&1 || true; echo "rabbitmq removed"; }
 
 cmd_run() {
-  local cfg="${1:?config}" jdk="${2:?21 or 25}" secs="${3:-180}" home opts run
-  [[ "$jdk" == 21 ]] && { home=$JDK21; opts=(-Djdk.tracePinnedThreads=full); } || { home=$JDK25; opts=(-XX:+UseCompactObjectHeaders); }
+  local cfg="${1:?config}" secs="${2:-180}" jdk=25 home=$JDK25 opts run
+  opts=(-XX:+UseCompactObjectHeaders --enable-native-access=ALL-UNNAMED -XX:StartFlightRecording=filename=pinned.jfr,settings=profile)
   run="$D/run/$cfg-j$jdk"; rm -rf "$run"; mkdir -p "$run/identity" "$run/tmp" "$run/connectors"; cd "$run"
   if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then echo "port $PORT is in use" >&2; exit 2; fi
   local jar; jar=$(ls -t "$REPO"/lib/drishti-server-*-exec.jar | head -1)
@@ -122,8 +123,9 @@ EOF
   kill "$pid"; for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
   kill -0 "$pid" 2>/dev/null && kill -9 "$pid"
   trap - EXIT
-  echo "--- pinned stacks ($cfg, Java $jdk) ---"
-  python3 "$REPO/tools/bench/pinned_summary.py" server.log | tee "$D/pinned-$cfg-j$jdk.txt" | head -20
+  echo "--- pinned events ($cfg, Java $jdk) ---"
+  "$home/bin/jfr" print --events jdk.VirtualThreadPinned --stack-depth 20 pinned.jfr > "$D/pinned-$cfg-j$jdk.txt" || true
+  echo "$(grep -c 'jdk.VirtualThreadPinned' "$D/pinned-$cfg-j$jdk.txt" || true) pinned events: $D/pinned-$cfg-j$jdk.txt"; head -40 "$D/pinned-$cfg-j$jdk.txt"
 }
 
 case "${1:-}" in

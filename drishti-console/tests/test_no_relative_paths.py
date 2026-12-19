@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 #: file -> (pattern text that may stay there, why). A finding is allowed when its line holds the text.
 ALLOWED: dict[str, list[tuple[str, str]]] = {
-    # the lake files' default root is matched as this exact text by the Python lake builders (tools/lake/demo.py, stores.py, lakeconfig.py),
+    # the lake files' default root is matched as this exact text by the Python lake builders (tools/lake/demo.py, lakeconfig.py),
     # which substitute their own data folder for it; the server always has drishti.data.dir (LaunchRoots), so the default is never used there
     "config/lakes/": [("${drishti.data.dir}", "the lake builders' text")],
     "config/connectors.examples/": [("${drishti.data.dir}", "a copy-me example; the server resolves drishti.data.dir")],

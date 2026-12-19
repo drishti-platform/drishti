@@ -37,7 +37,7 @@
 <text x="174" y="479" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">verify V1–V9 · four eyes · pages live at once · code at the rolling restart</text>
 <rect x="24" y="510" width="346" height="118" rx="8" fill="#e3eaf3" stroke="#12324f" stroke-width="1.5"/>
 <text x="36" y="532" font-size="14" font-weight="700" fill="#12324f" text-anchor="start">On the developer&#x27;s machine</text>
-<text x="36" y="551" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">JDK 21 · Maven 3.9 · the kernel&#x27;s Python</text>
+<text x="36" y="551" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">JDK 25 · Maven 3.9 · the kernel&#x27;s Python</text>
 <text x="36" y="569" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">drishti-kernel-api (scope provided)</text>
 <text x="36" y="587" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">drishti-kernel-testkit (scope test)</text>
 <text x="36" y="605" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">a development key (taint D)</text>

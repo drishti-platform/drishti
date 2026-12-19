@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The product version, from its one home (.mvn/maven.config; drishti-console/core/product_version.py reads it).
+"""The product version, from its one home (.mvn/maven.config, read by the Drishti API's ``drishti_sdk.version``), and its release tag.
 
   python3 tools/version.py                print the version (2.9.11.i5)
   python3 tools/version.py --tag          print the release tag (v2.9.11.i_5)
@@ -20,14 +20,20 @@
 """
 from __future__ import annotations
 
-import importlib.util
+import re
 import sys
 from pathlib import Path
 
-_SPEC = importlib.util.spec_from_file_location("drishti_product_version", Path(__file__).resolve().parents[1] / "drishti-console" / "core" / "product_version.py")
-_PV = importlib.util.module_from_spec(_SPEC)
-_SPEC.loader.exec_module(_PV)
-current, tag_of = _PV.current, _PV.tag_of
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sdkwheel  # noqa: E402,F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk.version import current  # noqa: E402
+
+_INCREMENT = re.compile(r"\.i(\d+[a-z]?)$")
+
+
+def tag_of(version: str) -> str:
+    """The release tag of a version: ``v`` plus the version, the increment letter's number set off by an underscore (2.9.11.i5 -> v2.9.11.i_5)."""
+    return "v" + _INCREMENT.sub(lambda m: ".i_" + m.group(1), version)
 
 
 def main(argv: list[str]) -> int:

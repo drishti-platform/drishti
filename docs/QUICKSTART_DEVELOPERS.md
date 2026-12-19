@@ -43,14 +43,14 @@ with which Drishti is stated in one place, the index repository's
 
 | Repository | What it is | Language | Build output |
 |---|---|---|---|
-| [drishti-tools](https://github.com/drishti-platform/drishti-tools) | the shared Java utilities (settings and placeholders, TLS and the outbound proxy, single flight, the load guard, the one `.xlsx` writer) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
-| [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
-| [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
-| [drishti-api](https://github.com/drishti-platform/drishti-api) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
-| [drishti-ai](https://github.com/drishti-platform/drishti-ai) | Drishti AI: model providers, guards, the MCP client and the tool packs; the server compiles against its API and its exec jar carries the implementation (build with `-Ddrishti.ai.skip=true` for a server without it) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
-| [drishti-platform-engines](https://github.com/drishti-platform/drishti-platform-engines) | the first-party platform engines (`capacity`, `indicators` and `python`), built on the engine API | Java 21, Python | three engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
+| [drishti-tools](https://github.com/drishti-platform/drishti-tools) | the shared Java utilities (settings and placeholders, TLS and the outbound proxy, single flight, the load guard, the one `.xlsx` writer) | Java 25 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 25, Python, JavaScript | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 25, Python | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-api](https://github.com/drishti-platform/drishti-api) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 25 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-ai](https://github.com/drishti-platform/drishti-ai) | Drishti AI: model providers, guards, the MCP client and the tool packs; the server compiles against its API and its exec jar carries the implementation (build with `-Ddrishti.ai.skip=true` for a server without it) | Java 25 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-platform-engines](https://github.com/drishti-platform/drishti-platform-engines) | the first-party platform engines (`capacity`, `indicators` and `python`), built on the engine API | Java 25, Python | three engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
 | [drishti-elements](https://github.com/drishti-platform/drishti-elements) | Drishti Elements, the JavaScript libraries every screen is made of | JavaScript | the release bundles (a WebJar) |
-| [drishti](https://github.com/drishti-platform/drishti) | the server, the console, the modules and the demo data | Java 21, Python | `lib/` and `modules/` |
+| [drishti](https://github.com/drishti-platform/drishti) | the server, the console, the modules and the demo data | Java 25, Python | `lib/` and `modules/` |
 
 The index repository,
 [drishti-platform/drishti-platform](https://github.com/drishti-platform/drishti-platform), holds `clone_all.py`, `build_all.py`,
@@ -58,17 +58,17 @@ The index repository,
 
 ### 1.1 The machine
 
-You need a JDK 21 (production runs 21), Python 3.13 for the console and the tools, git, and Node 20 or newer for the Elements unit
+You need a JDK 25 (production runs 21), Python 3.13 for the console and the tools, git, and Node 20 or newer for the Elements unit
 tests. Maven is not needed: every repository carries its own (`./mvnw`, `mvnw.cmd`). The one statement of the versions is
 [OPERATIONS_GUIDE.md › Prerequisites](guides/OPERATIONS_GUIDE.md#21-prerequisites).
 
 | | Linux (Ubuntu, Debian) | macOS | Windows (PowerShell) |
 |---|---|---|---|
-| JDK 21 | `sudo apt install openjdk-21-jdk` | `brew install openjdk@21` | the Temurin 21 MSI or ZIP (a ZIP needs no installer) |
+| JDK 25 | `sudo apt install openjdk-25-jdk` | `brew install openjdk@25` | the Temurin 25 MSI or ZIP (a ZIP needs no installer) |
 | Python 3.13 (the one Python Drishti runs with: the system's, a dedicated one, or a virtual environment you made yourself) | a dedicated `python3.13` (the OS's own is externally managed on Debian/Ubuntu: section 3.1) | `brew install python@3.13` | python.org's installer or its embeddable ZIP |
 | uv (only to build the Lake wheel when you work from a git clone, section 2; the source zip and the wheel pack carry it) | the installer script from astral.sh (`install.sh`) | `brew install uv` | optional |
 | Node (Elements tests) | `sudo apt install nodejs` | `brew install node` | optional: the Node tests skip without it |
-| `JAVA_HOME` | `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64` | `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` | `$env:JAVA_HOME = 'C:\jdk-21'` |
+| `JAVA_HOME` | `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64` | `export JAVA_HOME=$(/usr/libexec/java_home -v 25)` | `$env:JAVA_HOME = 'C:\jdk-25'` |
 
 Only Java and Python are needed: no `.exe` is added on Windows, and every operator command is `tools/drishti.py`. Behind a company
 network that re-signs HTTPS, Maven needs Java to trust the Windows store ([IDE_GUIDE.md › PKIX](guides/IDE_GUIDE.md#14-maven-behind-a-company-network-pkix-path-building-failed)).
@@ -187,6 +187,18 @@ python tools/lake/lakewheel.py             # prints the pin and whether lib/whee
 The tools take only the pinned wheel by name and checksum, never the newest file of the folder; a wheel of another version or checksum is refused
 with the reason.
 
+**The Drishti API wheel.** The console and the tools read settings and the product version with the Drishti API's Python SDK
+(`drishti_sdk`, in the `drishti-client` wheel). `lib/api-wheel.pin` names it the same way (the drishti-api ref, the version, the
+SHA-256); build it from that ref, with no download:
+
+```bash
+git -C <platform folder>/drishti-api checkout <ref in lib/api-wheel.pin>
+uv build --wheel --offline <platform folder>/drishti-api/python --out-dir lib/wheels
+python tools/sdkwheel.py                   # prints the pin and whether lib/wheels holds exactly that wheel (exit 1 if not)
+```
+
+To work on the SDK itself, set `DRISHTI_API_HOME` to the drishti-api checkout: its `python` folder is then used as it is.
+
 **Drishti itself:**
 
 ```bash
@@ -206,7 +218,7 @@ what it builds: [DEVELOPER_GUIDE.md › Maven commands](guides/DEVELOPER_GUIDE.m
 
 ### 3.1 Without an IDE: every command, from the unzipped platform folder
 
-The whole path on the command line, nothing but Java 21 and Python 3.13 (the wheel packs are built for it; `setup` checks 3.11 as the floor). Windows commands are for `cmd` from the
+The whole path on the command line, nothing but Java 25 and Python 3.13 (the wheel packs are built for it; `setup` checks 3.11 as the floor). Windows commands are for `cmd` from the
 unzipped platform folder (`<platform folder>`, holding `build_all.py` and `drishti\`); Linux and macOS are the same with
 `python3` and `/`, where `python3` is a dedicated Python 3.13 for Drishti (for example `/opt/python3.13/bin/python3.13`): the operating
 system's own `python3` of Debian or Ubuntu is *externally managed* (PEP 668) and setup refuses it in one line. Unzip the offline wheel
@@ -281,7 +293,7 @@ setting behind the argument is `DRISHTI_DISTRIBUTION` (both programs read it).
 
 ## 4. The repository map
 
-Two programs: the **server** (Java 21, Spring Boot, a Maven reactor) computes every number and lays out every screen; the **console**
+Two programs: the **server** (Java 25, Spring Boot, a Maven reactor) computes every number and lays out every screen; the **console**
 (Python, FastAPI and Jinja2) renders what the server sends, and the browser draws it. Domains are **modules**: the kernel plus the four stock modules, external_data, market_data, news_and_events and
 reference_data. The modules sit in subject folders (`kernel/`, `compute/`, `lake/`, `net/`, `plugins/`, `modules/`, `packaging/`, `testing/`); the full map, module by module: [DEVELOPER_GUIDE.md › The repository](guides/DEVELOPER_GUIDE.md#1-the-repository).
 

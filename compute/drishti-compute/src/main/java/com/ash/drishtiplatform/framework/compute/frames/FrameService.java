@@ -57,7 +57,7 @@ public final class FrameService {
     private volatile List<String> noInt128 = List.of();
     private volatile Path inputs;
     private volatile Map<String, Object> capabilities = Map.of();
-    /** Serialises {@link #start()}; a lock, not {@code synchronized}, because the probe blocks (Java 21 pins a virtual thread inside {@code synchronized}). */
+    /** Serialises {@link #start()}; a lock, not {@code synchronized}, because the probe blocks (blocking work takes a lock, never a monitor). */
     private final ReentrantLock startLock = new ReentrantLock();
     private volatile List<String> reasons = List.of("the frame engine has not been started");
 

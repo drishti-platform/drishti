@@ -17,7 +17,7 @@
 
 Google News headlines and Yahoo quotes with daily history for the listed companies and topics of the pack, through the news and yfinance connectors. One command pulls the source, writes the day's files under `<data>/datafeeds/news-and-markets/<date>/` and loads them into the lake **`newslake`**, replacing only the business date it pulled. Feed `news-and-markets`, table(s) `quote`, `news`. Licence: Yahoo terms of service (no redistribution); headlines belong to their publishers (**internal only**).
 
-Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 21 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
+Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. The load needs Java 25 and the server jar in `lib` (`drishti.py build jar`); the server does not have to be running.
 
 ## Every day
 

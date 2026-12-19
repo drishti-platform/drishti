@@ -36,7 +36,7 @@ folder (`gleif.py`, `funds.py`, `us_equities.py`, `official_market_data.py`, `ce
 ## Prerequisites (once)
 
 1. **Python and the server jar.** `PY tools/drishti.py setup` checks the libraries and prints the `pip` command for what is missing (you
-   run it; nothing is installed for you, no virtual environment). The load needs Java 21 and `lib/drishti-server-<version>-exec.jar`
+   run it; nothing is installed for you, no virtual environment). The load needs Java 25 and `lib/drishti-server-<version>-exec.jar`
    (`PY tools/drishti.py build jar`). `PY tools/drishti.py doctor` checks all of it.
 2. **A contact in the User-Agent.** Every request carries one User-Agent, and the SEC and others require a real contact. Set it to your
    organisation's, once:
@@ -93,7 +93,7 @@ a run that broke half way resumes with what it already has.
 
 | Route | What runs | Use when |
 |---|---|---|
-| `java` (default) | the parallel loader from the server jar, one commit per business date | the normal case; needs Java 21 and the jar |
+| `java` (default) | the parallel loader from the server jar, one commit per business date | the normal case; needs Java 25 and the jar |
 | `python` | `drishti.py lake build` | a machine without the parallel loader |
 | `inbox` | files and `.ready` markers dropped in `<data>/dataload/inbox`; the server loads at its next cycle | the server should do every load (Admin → Data loads shows it) |
 | `none` | pull and write the files only | to look at the files first |

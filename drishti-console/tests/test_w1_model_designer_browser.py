@@ -155,7 +155,7 @@ class Stack:
             for port in (SERVER_PORT, CONSOLE_PORT):
                 assert port not in FORBIDDEN and not listening(port), f"port {port} is in use"
             jars = server_jars()
-            java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
+            java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64") + "/bin/java"
             if not jars or not Path(java).exists():
                 raise FileNotFoundError("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
             work = self.tmp / "server"

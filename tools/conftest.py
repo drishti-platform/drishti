@@ -25,6 +25,7 @@ from tmpguard import pytest_sessionfinish  # noqa: F401 - the session end: its t
 
 tmpguard.install()      # first: every temp path of this session, its workers and its children is inside one folder removed at the end
 import testenv  # noqa: E402
+import sdkwheel  # noqa: E402,F401 - the pinned Drishti API wheel on the path for every tools test (tools/sdkwheel.py)
 
 import liveports  # noqa: E402
 

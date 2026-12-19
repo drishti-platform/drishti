@@ -50,7 +50,10 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import procs  # noqa: E402
 import serverstart  # noqa: E402
-import settingsfile  # noqa: E402
+import sdkwheel  # noqa: F401  (the pinned Drishti API wheel on the path: tools/sdkwheel.py)
+from drishti_sdk import settings as drishti_settings
+from drishti_sdk import _launcher as launch_rules
+import fwsettings
 import javacmd  # noqa: E402
 
 TABLE = HERE / "launchers.yaml"
@@ -190,7 +193,7 @@ def render(home: Path, ide: str, row: dict) -> str:
 
 def workspace(doc: dict) -> str:
     """The VS Code workspace: a task for every launcher (Maven through mvnw, the Python ones through the interpreter, a server through
-    drishti.py start server) and a debugpy launch of the same name for every Python one; JDK 21 (LAUNCHER_STANDARD.md section 4)."""
+    drishti.py start server) and a debugpy launch of the same name for every Python one; JDK 25 (LAUNCHER_STANDARD.md section 4)."""
     import json
     tasks, launches = [], []
     for ide in FOLDERS:
@@ -216,7 +219,7 @@ def workspace(doc: dict) -> str:
             "//\n// Drishti in VS Code: File, Open Workspace from File. The tasks and launch configurations carry the SAME names as the JetBrains run\n"
             "// configurations in run-configs/ (the launcher standard: docs/plans/LAUNCHER_STANDARD.md). Generated from tools/launch/launchers.yaml by\n"
             "// python tools/drishti.py launchers: never edit this file, edit the table. The settings folder is the environment variable DRISHTI_ENVS; Python is py -3.13 on Windows and\n"
-            "// python3 elsewhere; Java is the JDK 21 of JAVA_HOME (no machine path here).\n"
+            "// python3 elsewhere; Java is the JDK 25 of JAVA_HOME (no machine path here).\n"
             "// Build and run in the IDE: README.md#build-and-run-in-the-ide.\n")
     body = {"folders": [{"name": "drishti", "path": "."}],
             "extensions": {"recommendations": ["ms-python.python", "ms-python.debugpy", "vscjava.vscode-java-pack", "redhat.vscode-yaml"]},
@@ -328,12 +331,12 @@ def machine_files(home: Path, envs_dir: Path, dev_ini: Path | None, keys: dict |
     data folder ``dev.ini`` (or ``keys``, the entries of a dev.ini about to be written) and the profile give (no ``DRISHTI_*`` folder variable
     is read: an IDE's arguments file is the settings file's alone). Nothing is written and no folder is made."""
     out = {}
-    clean = {k: v for k, v in os.environ.items() if k not in settingsfile.ROOT_VARS}
+    clean = {k: v for k, v in os.environ.items() if k not in launch_rules.ROOT_VARS}
     for profile in profiles_of_servers(home):
         if keys is None:
-            got = settingsfile.read_all(settingsfile.with_profiles(str(dev_ini) if dev_ini and dev_ini.is_file() else None, home, [profile]))
+            got = drishti_settings.read_all(drishti_settings.with_profiles(str(dev_ini) if dev_ini and dev_ini.is_file() else None, home, [profile]))
         else:
-            got = {**keys, **settingsfile.read_all(settingsfile.with_profiles(None, home, [profile]))}
+            got = {**keys, **drishti_settings.read_all(drishti_settings.with_profiles(None, home, [profile]))}
         data = javacmd.launch_roots(home, None, clean, got)["data"][0]
         heap = (got.get(serverstart.HEAP_KEY) or "").strip() or serverstart.DEFAULT_HEAP
         flags = serverstart.jvm_flags(data, heap, "server", "server", home)
@@ -352,14 +355,14 @@ def machine(home: Path, envs_dir: Path, dev_ini: Path | None) -> list[Path]:
     naming another checkout's drishti.home is said in a WARNING first. The folders the files name are never made here (setup makes them
     under the data folder it resolved; the server and start server make their own). The files written."""
     if dev_ini and dev_ini.is_file():
-        warning = settingsfile.other_home(settingsfile.read_all(str(dev_ini)), home)
+        warning = fwsettings.other_home(drishti_settings.read_all(str(dev_ini)), home)
         if warning:
             print(warning, file=sys.stderr)
     envs_dir.mkdir(parents=True, exist_ok=True)
     want = machine_files(home, envs_dir, dev_ini)
     differ = [f for f, (text, _) in want.items() if f.is_file() and f.read_text(encoding="utf-8") != text]
     if differ:
-        folder = settingsfile.move_to_dated(differ, envs_dir)
+        folder = fwsettings.move_to_dated(differ, envs_dir)
         procs.say(f"moved {', '.join(f.name for f in differ)} to {folder}  (they differ from what is written now)")
     written = []
     for f, (text, _data) in want.items():
@@ -402,7 +405,7 @@ def main(a) -> int:
             try:
                 for f in machine(home, envs_dir, envs_dir / "dev.ini"):
                     procs.say(f"written {f}")
-            except settingsfile.MovedError as e:
+            except fwsettings.MovedError as e:
                 print(f"drishti: {e}", file=sys.stderr)
                 return 1
             return 0

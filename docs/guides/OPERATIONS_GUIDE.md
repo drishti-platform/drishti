@@ -65,7 +65,7 @@ processes, and users only ever talk to the console:
 
 | Process | Default port | Health check | Metrics | Started by |
 |---|---|---|---|---|
-| **server** (`drishti-server`, Spring Boot, Java 21 or newer; production runs 21): reads the sources, lays out each screen, answers BI, pushes live updates | 18480 | `/actuator/health/liveness`, `/actuator/health/readiness` | `/actuator/prometheus` | `tools/drishti.py start server` (Windows `py -3.13 tools\drishti.py start server`), a service unit, or an IDE run configuration |
+| **server** (`drishti-server`, Spring Boot, Java 25; production runs 21): reads the sources, lays out each screen, answers BI, pushes live updates | 18480 | `/actuator/health/liveness`, `/actuator/health/readiness` | `/actuator/prometheus` | `tools/drishti.py start server` (Windows `py -3.13 tools\drishti.py start server`), a service unit, or an IDE run configuration |
 | **console** (FastAPI on uvicorn, Python): the web pages; it computes nothing itself | 17480 | `/healthz`, `/readyz` | none | `tools/drishti.py start console`, or `drishti-console/run_drishti_web.py` |
 
 Subjects come as **packs**. Thirteen ship in `modules/` and load by default: `core` (shared reference kinds) and `gleif` (legal entities) in
@@ -114,8 +114,8 @@ From a clean platform folder the install takes about 30 minutes on a laptop (the
 On Ubuntu or Debian:
 
 ```bash
-sudo apt install openjdk-21-jdk git curl             # any JDK 21 or newer works
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64  # in every terminal you use for Drishti (or in ~/.bashrc)
+sudo apt install openjdk-25-jdk git curl             # any JDK 25 works
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64  # in every terminal you use for Drishti (or in ~/.bashrc)
 export PATH="$JAVA_HOME/bin:$PATH"
 java -version
 ```
@@ -142,7 +142,7 @@ folder under `data/`), and the modules (`modules/`), which the server needs.
 The first build downloads its libraries and takes several minutes; later builds about a minute (`--offline` builds without the network).
 `build all` builds the server jar and the modules, and the server will not start without the modules (`build jar` alone builds only the jar and says which modules are missing; `./mvnw -B clean package -DskipTests` is the same as `build all`; `./mvnw -B clean verify` also runs every test). You should see `lib/drishti-server-<version>-exec.jar`.
 Always build with `clean`: without it `target/` keeps older jars, and the server Dockerfile's `COPY` refuses several files. If the build
-stops with `Drishti needs Java 21 or newer … Maven is running on Java …`, `JAVA_HOME` is older than 21: go back to 2.1.
+stops with `Drishti needs Java 25 … Maven is running on Java …`, `JAVA_HOME` is older than 25: go back to 2.1.
 
 ### 2.3 The console's Python
 
@@ -232,7 +232,7 @@ for a service manager, is in [5.3](#53-running-as-services-systemd): it needs `D
 | [`DRISHTI_EXTERNAL_LIB`](../admin/CONFIGURATION.md#every-placeholder) | the console's extra Python modules (`external_lib/python`) |
 | `DRISHTI_DEMO_ENABLED=false` | the demo source (the packs' samples, ticking) off, so every page reads the lakes; on (the default) a sample answers before the lake for an id both hold, and [the reports tutorial, Part F](rupaka/LIVE_REPORTS_AND_BOARDS.md#part-f--live-bi-and-boards)'s live tiles need it |
 
-On Java 25 the script adds `-XX:+UseCompactObjectHeaders` (about 10% less heap); Java 21 refuses to start with it. In the foreground the
+The script adds `-XX:+UseCompactObjectHeaders` (about 10% less heap). In the foreground the
 server logs to the terminal (`--background`: `<data>/logs/server.log`). After a few seconds you should see `Started DrishtiApplication in … seconds` (after a `lake demo` with no
 server running, first a line saying the BI store's columns and rollups were cleared). Check from a second terminal (the health address
 is open even with sign-in on):
@@ -351,11 +351,11 @@ overrides), `bin/`, `run-configs/` (the IDE launchers), `docs/`, `tools/`, `exte
 
 ### 3.1 With Maven installed on the system
 
-The poms enforce only the Java version (`[21,)`); the wrapper pins **Maven 3.9.12** (`.mvn/wrapper/maven-wrapper.properties`), so use
+The poms enforce only the Java version (`[25,26)`); the wrapper pins **Maven 3.9.12** (`.mvn/wrapper/maven-wrapper.properties`), so use
 3.9.x. The enforcer checks the JVM Maven runs on: set `JAVA_HOME` first.
 
 ```bash
-mvn -v                                  # "Apache Maven 3.9.…" and "Java version: 21.…"
+mvn -v                                  # "Apache Maven 3.9.…" and "Java version: 25.…"
 mvn -q clean package -DskipTests        # build (add -o to work offline once $DRISHTI_LOCAL_MAVEN_REPO is filled)
 mvn -q clean verify                     # build, every test and every rule
 mvn -q clean package -DskipTests -pl :drishti-app,:drishti-modules -am    # the server jar and the modules (the server needs both)
@@ -389,7 +389,7 @@ server on `windows-latest`. No `.exe` beyond Java and Python is needed.
 
 | Tool | Install with | Check with |
 |---|---|---|
-| JDK 21 or newer (Temurin or any OpenJDK) | `winget install EclipseAdoptium.Temurin.21.JDK`, or the MSI from adoptium.net | `java -version` |
+| JDK 25 (Temurin or any OpenJDK) | `winget install EclipseAdoptium.Temurin.21.JDK`, or the MSI from adoptium.net | `java -version` |
 | Python 3.13 | `winget install Python.Python.3.13`, or python.org (tick *Add python.exe to PATH*) | `python --version` |
 | the offline wheel pack | unzip the release's `drishti-wheels-*.zip` into `$DRISHTI_WHEELS`; then `cd "<drishti>\drishti-console"` and `py -3.13 -m pip install --no-index --find-links "$DRISHTI_WHEELS" -r requirements.txt` and again with `-r ..\config\compute\locks\python.lock` | `py -3.13 tools\drishti.py setup --check` |
 | git (to build from source) | `winget install Git.Git` | `git --version` |
@@ -397,7 +397,7 @@ server on `windows-latest`. No `.exe` beyond Java and Python is needed.
 The Java Drishti runs with need not be the default one: `tools\drishti.py` takes its folder as `--java-home`, or from `DRISHTI_JAVA_HOME`, then `JAVA_HOME`, then `java` on the `PATH`:
 
 ```powershell
-$env:DRISHTI_JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.5.11-hotspot'   # your JDK folder
+$env:DRISHTI_JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-25.0.5.1-hotspot'   # your JDK folder
 ```
 
 ### 4.2 Get the server: build it, or copy it
@@ -421,7 +421,7 @@ its `lib\` (one jar there; `py -3.13 tools\drishti.py build jar` puts a freshly 
 ### 4.3 The demo lakes, the server and the console
 
 ```powershell
-py -3.13 tools\drishti.py setup                                                 # Java 21+, the data folder, dev.ini; checks this Python's libraries (installed by your pip command above)
+py -3.13 tools\drishti.py setup                                                 # Java 25, the data folder, dev.ini; checks this Python's libraries (installed by your pip command above)
 py -3.13 tools\drishti.py --settings <settings folder>\dev.ini lake demo --engine java
 py -3.13 tools\drishti.py start server --packs market_data --background
 py -3.13 tools\drishti.py start console --background
@@ -430,8 +430,8 @@ py -3.13 tools\drishti.py stop all
 ```
 
 `lake demo` writes the same tables as on Linux, with Drishti's Java loader (no Hadoop, no `.exe`). The one command `tools\drishti.py` is the same on Windows, Linux and macOS
-(`py` here, `python` there): `start server` checks that Java is 21 or newer, adds
-`-XX:+UseCompactObjectHeaders` only on Java 25, and `--demo` sets the demo's settings with its development secrets; `setup` checks
+(`py` here, `python` there): `start server` checks that Java is 25, adds
+`-XX:+UseCompactObjectHeaders`, and `--demo` sets the demo's settings with its development secrets; `setup` checks
 the libraries of the Python you run it with (you install them from the wheel pack with pip) and `start console` runs that Python, never making an environment or installing anything.
 Every option ([CLI_REFERENCE.md](CLI_REFERENCE.md#setup-build-jar-start-stop-and-status-install-build-run-and-stop-drishti)), where the pid, log and
 temporary files go, the exit codes and the errors: [DEPLOYMENT_AND_QA_GUIDE.md › section 7](../DEPLOYMENT_AND_QA_GUIDE.md#7-start-the-server-and-the-console).
@@ -563,7 +563,7 @@ limit above the heap.
 
 ```bash
 ./mvnw -q clean package -DskipTests
-docker build -f deploy/docker/server.Dockerfile  -t drishti-server:<version> .   # eclipse-temurin:21-jre; --build-arg BASE_IMAGE=eclipse-temurin:25-jre for Java 25
+docker build -f deploy/docker/server.Dockerfile  -t drishti-server:<version> .   # eclipse-temurin:25-jre; --build-arg BASE_IMAGE=eclipse-temurin:25-jre for Java 25
 docker build -f deploy/docker/console.Dockerfile -t drishti-console:<version> .
 ```
 
@@ -1135,13 +1135,15 @@ so no user is part of any key; the status is for administrators only because fil
 | Mode | What it does | What it needs |
 |---|---|---|
 | `lock` | locks the resident pages in RAM (`mlock` through the foreign-function API, found at run time) so the system cannot drop them | Java 22 or later, and a memory-lock limit that covers `resident.max-mb`; Java 25 prints a restricted-methods warning unless the server starts with `--enable-native-access=ALL-UNNAMED` |
-| `touch` | reads every page at promotion; a keeper re-reads them every `resident.retouch` (60 s) and reports how much is still in RAM (under 90 per cent is DEGRADED) | nothing; works on Java 21 and in containers |
+| `touch` | reads every page at promotion; a keeper re-reads them every `resident.retouch` (60 s) | nothing; works in containers |
 | `off` | resident behaves as mapped | |
 
 For production with `lock`, raise the process's memory-lock limit to at least `resident.max-mb` plus headroom before the server starts. Check it with `ulimit -l` in the
 service's shell (kilobytes; `unlimited` is fine). Set `LimitMEMLOCK=` in the systemd unit (or a `memlock` line in `/etc/security/limits.conf`); in Docker `--ulimit memlock=-1:-1`
-and, where the runtime requires it, `--cap-add IPC_LOCK`; in ECS the `memlock` entry of the task definition's `ulimits`. When the limit forbids it, `lock` is refused at start in
-words and `auto` falls back to `touch` with the reason in health. The Java heap never holds a copy and never grows with the hot memory;
+and, where the runtime requires it, `--cap-add IPC_LOCK`; in ECS the `memlock` entry of the task definition's `ulimits`. The server reads its own limit at start (Linux; a process with
+the capability `CAP_IPC_LOCK` has none) and compares it with `resident.max-mb`. When the limit is below it, `lock` is refused at start in
+words and `auto` falls back to `touch` with the reason in health: at the first refused lock the whole node changes to `touch` until its next start, the locks already taken are released and those dates stay resident. Where the limit cannot be read (no `/proc`), an explicit `lock` that the system refuses later leaves
+that date mapped, and health is DEGRADED with the reason. The Java heap never holds a copy and never grows with the hot memory;
 `resident.max-mb` caps the resident bytes (above it the oldest unpinned resident date is demoted to mapped and health is DEGRADED with the numbers).
 
 The server needs `--add-opens=java.base/java.nio=ALL-UNNAMED` to map its files for zero-copy reads (the shipped launchers, the Docker image and the units of section 5 carry it). Without it the
@@ -1183,8 +1185,9 @@ Drishti Lake) all call these routes, and a read never names a tier.
 3. *Check.* `python tools/drishti.py hot status --target var --date 2026-11-30` shows the row with `pinned: true`, `tier: RESIDENT` and the stamp (`asOf`, `refreshedAt`, `checkedAt`).
 4. *Undo.* **Unpin**, or `hot unpin`: the date leaves the resident tier at the next roll and its file at the first clean-up past the grace.
 
-**Health and metrics.** `GET /api/v1/admin/hot/health` and the node's health give UP when every enabled target has its window warm and checked within two intervals;
-DEGRADED with the reasons in words (*resident mode touch (lock refused: memlock limit 64 MB)*, *12 of 15 dates warm*, *disk 47 of 50 GB*,
+**Health and metrics.** `GET /api/v1/admin/hot/health` and the node's health give UP when every enabled target has its window warm and checked within two intervals (with a note when
+`auto` uses touch: *resident mode touch (lock not used: the memory-lock limit (ulimit -l) is 64 MB and drishti.hot.resident.max-mb needs 2048 MB)*);
+DEGRADED with the reasons in words (*12 of 15 dates warm*, *disk 47 of 50 GB*,
 *unchecked since 09:15*, *`--add-opens` missing*, *reads with no reader scope*); DOWN only when the hot folder is unusable (reads still go cold). It is part of the lake plugin's health and of
 each module's health for its own targets, and it never stops the start. `/actuator/prometheus` carries the `drishti.hot.*` series per tier and target.
 
@@ -1278,7 +1281,7 @@ verified
 | `checksums`: every manifest file present with its checksum, **no unlisted file**, `pack.yaml` agrees | a file was edited, added or removed after bundling |
 | `schema`: `pack`, `version`, list-shaped `kinds` and `extends`, a `sutras/` folder, the `ingest:` block | `pack.yaml` is malformed |
 | `server`: `requiresServer` against `--server-version` (default this checkout's) | the target is older than the bundle needs |
-| `sutra`: `sutra lint` and `sutra test` on the unpacked content (needs Java 21 and the exec jar; `--no-sutra` skips) | a Sutra does not parse or a test fails |
+| `sutra`: `sutra lint` and `sutra test` on the unpacked content (needs Java 25 and the exec jar; `--no-sutra` skips) | a Sutra does not parse or a test fails |
 
 `pack verify` also takes a **folder**, which finds drift in a deployed pack (`pack verify prod/packs/market_data --no-sutra` after a hand edit says
 `checksums FAILED - checksum mismatch: pack.yaml`, `NOT verified`, exit 1). `--json` gives a machine-readable report; exit codes 0 verified, 1
@@ -1422,7 +1425,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 25 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: python -m pip install pyyaml
@@ -2289,7 +2292,7 @@ in `/tmp`, whose quota fills. The server also points the JavaCPP library cache a
 
 ### 14.3 Direct memory, and the diagnostics of a long run
 
-- **Direct memory.** `-XX:MaxDirectMemorySize=256m` caps the server's off-heap buffers. On Java 21 a channel read into a heap array copies through a
+- **Direct memory.** `-XX:MaxDirectMemorySize=256m` caps the server's off-heap buffers. A channel read into a heap array copies through a
   temporary direct buffer as large as the read, cached on the thread for good unless `jdk.nio.maxCachedBufferSize` is set; many threads reading 8 MB
   column chunks would pin all 256 MB and every lake read would fail with `OutOfMemoryError: Cannot reserve 8192 bytes of direct buffer memory`.
   Drishti's own readers slice heap transfers through a small pool of reusable direct buffers (8 MB in all), and every launcher passes
@@ -2484,8 +2487,8 @@ Java**, with the same results (within 1e-12; many-scope sums are exact), only sl
 
 | Platform | BLAS |
 |---|---|
-| Linux or Windows x86-64, 64-bit Java 21 | **native** when the `openblas` engine is on |
-| macOS, Linux or Windows on ARM, any other system; a 32-bit Java; Linux with musl (Alpine) | Java (the shipped images, `eclipse-temurin:21-jre`, have glibc) |
+| Linux or Windows x86-64, 64-bit Java 25 | **native** when the `openblas` engine is on |
+| macOS, Linux or Windows on ARM, any other system; a 32-bit Java; Linux with musl (Alpine) | Java (the shipped images, `eclipse-temurin:25-jre`, have glibc) |
 
 **Off as shipped**: the engine `openblas` (`config/engines/openblas.yaml`) is off, so a server runs the pure-Java kernels and does not load OpenBLAS.
 Turn it on per node in Admin → Engines ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) or `DRISHTI_OPENBLAS_ENABLED=true` after measuring it on your hardware (the
@@ -3184,7 +3187,7 @@ the view, so time one (`GET /api/v1/views/ir-curve/CRV-USD-OIS` → `timings`): 
 budgets a slow source ([20.1](#201-source-down-or-slow)). `drishti_view_seconds{quantile="0.99"}` above 0.040 confirms that views themselves are slow.
 Hundreds of distinct entities each ticking fast multiply the work (fixes A, B).
 
-**Step 3. Occasional stalls.** The server should run generational ZGC (`-XX:+UseZGC -XX:+ZGenerational`, as the images do): check with `ps -o args= -C
+**Step 3. Occasional stalls.** The server should run ZGC (`-XX:+UseZGC`, generational only, as the images do): check with `ps -o args= -C
 java | grep drishti-server` (fix D if missing); `jvm_gc_pause_seconds_max` shows the longest recent pause. A burst of first views (a morning start, a
 reconnect) shows as `drishti_live_streams` jumping by hundreds and settles within one 30 s window.
 
@@ -3207,7 +3210,7 @@ back. Several console processes behind a load balancer and further tabs never ti
   tables, simpler expressions).
 - **C. Add capacity or cap streams**: another server behind the load balancer, or `--drishti.live.max-streams=5000` (over it, `DRS-5001` and the browser
   retries).
-- **D. The JVM**: `JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseZGC -XX:+ZGenerational" java -jar drishti-server-*-exec.jar`.
+- **D. The JVM**: `JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseZGC" java -jar drishti-server-*-exec.jar`.
 - **E. Sticky sessions or the relay** for several console processes: `ip_hash;` in nginx's console `upstream`, or the cross-host relay ([5.6](#56-the-consoles-worker-processes)).
 
 **Verify.** Within one 30 s window `p99Ms` is below 40; on a live view the Live button glows without an amber ring and its values change as the source ticks; the metric stays below 40 for the next hour.
@@ -3298,10 +3301,8 @@ Both programs log to standard output (`docker compose -f deploy/docker/compose.y
 
 | You see | Cause | Fix |
 |---|---|---|
-| `Drishti needs Java 21 or newer … Maven is running on Java N from <folder>` | Maven runs on an older Java (or a JRE: the build needs `javac`) | `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64`; `./mvnw -v` must show 21 or newer. In IntelliJ: the project SDK, and **Maven → Runner → JRE** *Use Project JDK* |
-| `UnsupportedClassVersionError … class file version 65.0` (or higher) at start | `java` on the PATH is older than 21 | run the jar with a Java 21 or newer, or put it first on the PATH |
-| `class file version 69.0 … only recognizes class file versions up to 65` in tests on Java 21 | class files in `target/` built for Java 25 by an older checkout | `./mvnw clean` (or **Build → Rebuild Project**) once |
-| `Unrecognized VM option 'UseCompactObjectHeaders'` | that flag is Java 25's | remove it on Java 21 |
+| `Drishti needs Java 25 … Maven is running on Java N from <folder>` | Maven runs on an older Java (or a JRE: the build needs `javac`) | `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`; `./mvnw -v` must show 25. In IntelliJ: the project SDK, and **Maven → Runner → JRE** *Use Project JDK* |
+| `UnsupportedClassVersionError … class file version 69.0` at start | `java` on the PATH is older than 25 | run the jar with a Java 25, or put it first on the PATH |
 | `lake demo`: `No module named 'deltalake'` (or `yaml`) | this Python lacks the libraries | `python tools/drishti.py setup` with it (the libraries from the offline wheel pack, [2.3](#23-the-consoles-python)) |
 | `Web server failed to start. Port 18480 was already in use.` | another server runs (`ss -ltnp \| grep 18480`) | stop it, or `DRISHTI_PORT=18481` and the console with `DRISHTI_SERVER=http://127.0.0.1:18481` (and `lake demo --server http://localhost:18481`); the console's own `[Errno 98] address already in use`: `DRISHTI_CONSOLE_PORT=17481`. The QA profile's port is 18580 |
 | `pack '…' not found at …/pack.yaml` at start | a typo in `DRISHTI_PACKS`, or its module is off or not in the modules folder | use the pack names exactly; check `DRISHTI_MODULES_HOME` (the `resolved paths:` block) and the module's switch. Other loader messages: `declares pack 'x', expected 'y'` (the folder and `pack:` differ), `packs require each other in a cycle`, `… is defined by both pack 'a' and pack 'b'` |
@@ -3322,7 +3323,7 @@ Both programs log to standard output (`docker compose -f deploy/docker/compose.y
 
 | You see | Do |
 |---|---|
-| `Drishti runs on Java 21 or newer …; … says: … version "17…` | pass `--java-home` or set `DRISHTI_JAVA_HOME` to a JDK 21 or newer folder |
+| `Drishti runs on Java 25 …; … says: … version "17…` | pass `--java-home` or set `DRISHTI_JAVA_HOME` to a JDK 25 folder |
 | Health `DOWN: cannot reach C:\…\data\delta\demo (engine: native)` | no lake there: `tools\drishti.py --settings … lake demo --engine java`, or `--lake-root` |
 | Health `DOWN: no Delta tables under …` | the folder has no `<kind>\_delta_log`: check the root and the connector's `domain` |
 | `… not abfs://…` (or `gs://`, `hdfs://`) | an Azure, Google Cloud or HDFS lake: the reader reads local disk and S3-compatible storage only |
@@ -3662,7 +3663,7 @@ The whole install on one Linux machine, as root, in order. Each line says what y
    Never the operating system's `python3` and never a Python shared with other work: installing Drishti's pinned libraries **upgrades pandas,
    pyarrow, tzdata and others in that Python**. Drishti never creates an environment or runs pip itself; a virtual environment you make yourself
    from that Python is fine (then `PY` is its `python`).
-2. **Java 21 and the folders**: `java -version` says 21; make the user and folders of [section 2](#2-lay-out-the-machine).
+2. **Java 25 and the folders**: `java -version` says 25; make the user and folders of [section 2](#2-lay-out-the-machine).
 3. **Unpack the binary package** into its own release folder (one archive holds the server, the modules, the console, the tools and the Python
    libraries; nothing is built on this machine): `sudo mkdir -p /opt/drishti/releases/<release> && sudo tar -xzf drishti-<release>-linux-x64.tar.gz -C /opt/drishti/releases/<release> --strip-components=1`,
    then `cd /opt/drishti/releases/<release> && sudo $BASE verify_package.py` says **`package verified`** ([section 3](#3-install-a-release)).
@@ -3705,7 +3706,7 @@ The whole install on one Linux machine, as root, in order. Each line says what y
 | Need | Detail |
 |---|---|
 | **Linux**, 64-bit, systemd | Ubuntu 22.04+ or RHEL 9+ |
-| **Java 21** | a 21 runtime: the distribution's `openjdk-21-jre-headless` / `java-21-openjdk-headless` (a JDK also works), or a Temurin 21 `.tar.gz`; `java -version` says 21. It runs the server; nothing is compiled |
+| **Java 25** | a 25 runtime: the distribution's `openjdk-25-jre-headless` / `java-25-openjdk-headless` (a JDK also works), or a Temurin 25 `.tar.gz`; `java -version` says 25. It runs the server; nothing is compiled |
 | **A Python 3.13 base** | the package's wheels are for Python 3.13. Use the distribution's `python3.13` package where it has one, else build python.org's source once into `/opt/python3.13` (below). The operating system's own `python3` is not used when it is not 3.13, and a distribution's Python refuses `pip install` into itself (PEP 668): Drishti's libraries never go into it |
 | **The release** | **the binary package** `drishti-<release>-linux-x64.tar.gz` (and its `.sha256`): the server jar, the module packages (`.dmod`), the console, the operator tools, the config templates, the systemd unit templates, the help documents, the licences, **the pinned Python libraries** (`wheels/`, offline) and `MANIFEST.json` (the versions of Drishti and of its pinned products, the hashes). It is built once per release by the build pipeline from the release's tags (`make_binary.py --release <release> --target linux-x64`), never on this machine: **the host needs no Maven, no compiler, no source and no internet** |
 | **A database** | PostgreSQL for a cluster or any shared use ([section 5](#5-database)); SQLite is the default of a single node |
@@ -3830,7 +3831,7 @@ sudo $PY /opt/drishti/current/drishti/tools/drishti.py setup --settings /etc/dri
 sudo chown -R root:root $R && sudo chmod -R go-w $R
 ```
 
-The package holds no source and no site configuration. The host needs only Java 21 and the dedicated Python: no Maven libraries, no mirror. Your own
+The package holds no source and no site configuration. The host needs only Java 25 and the dedicated Python: no Maven libraries, no mirror. Your own
 jars (JDBC drivers, connector plugins) go in `/opt/drishti/releases/<release>/drishti/lib/ext`; copy them from the previous release on an upgrade.
 Where the package comes from: the release pipeline builds it once from the release's tags (`make_binary.py --release <release> --target linux-x64`
 in the platform's index repository, on a build machine with the JDK and the product repositories; the wheel pack is made on the same machine from
@@ -3858,7 +3859,7 @@ every `[FAIL]` ends with `Fix:`. Run it again after each fix.
 | `this Python is managed by the operating system` | setup ran with the distribution's Python (`EXTERNALLY-MANAGED`, PEP 668) | run setup with the dedicated Python 3.13 (or your own virtual environment); never `--break-system-packages` |
 | `[FAIL] the server jar: no server jar in <home>/lib` | the package was not unpacked completely (or the wrong folder is named) | unpack the package again, `verify_package.py` says which file is missing or changed |
 | `<n> server jars` | an old jar is still in `lib/` | keep exactly one `drishti-server-*-exec.jar` (your jars live in `lib/ext`) |
-| `[FAIL] Java` ... `Java <n> is older than 21` | the JDK found is too old | install JDK 21; point `JAVA_HOME` or `drishti.java.home` in `prod.ini` at it |
+| `[FAIL] Java` ... `Java <n> is older than 25` | the JDK found is too old | install JDK 25; point `JAVA_HOME` or `drishti.java.home` in `prod.ini` at it |
 | `[FAIL] <file>: <folder> is not writable` | the account running setup cannot write the settings file or the data folder | run setup as root (or as `drishti` for the data folder), or fix the owner of `/etc/drishti` and `/srv/drishti/data` |
 | `[todo] drishti.python` | the settings file does not name the Python yet | run setup without `--check`: it writes the line |
 
@@ -4003,7 +4004,7 @@ under the data folder. Change the heap here. The GC log's folder must exist or t
 "-Xlog:gc*:file=\"/srv/drishti/data/logs/gc-server-%p.log\":time,uptime:filecount=5,filesize=20m"
 ```
 
-`-XX:+ZGenerational` goes on the unit's command line on Java 21 (it is the default from Java 23). A shipped starting point is
+ZGC is generational only, so the unit's command line needs no extra option for it. A shipped starting point is
 `deploy/jvm/server-service.args` (a 4 GB heap, data folder `/opt/drishti/data`: change the paths).
 
 ### 5. Database
@@ -4074,7 +4075,7 @@ EnvironmentFile=/etc/drishti/release.env
 EnvironmentFile=/etc/drishti/secrets.env
 Environment=MALLOC_ARENA_MAX=2
 ExecStartPre=/usr/bin/mkdir -p /srv/drishti/data/logs /srv/drishti/data/dumps/server /srv/drishti/data/tmp/server
-ExecStart=/bin/sh -c 'exec java @/etc/drishti/server.args -XX:+ZGenerational -Ddrishti.settings.file=/etc/drishti/prod.ini,/etc/drishti/secrets.ini -jar "$DRISHTI_HOME"/lib/drishti-server-*-exec.jar'
+ExecStart=/bin/sh -c 'exec java @/etc/drishti/server.args -XX:+UseCompactObjectHeaders -Ddrishti.settings.file=/etc/drishti/prod.ini,/etc/drishti/secrets.ini -jar "$DRISHTI_HOME"/lib/drishti-server-*-exec.jar'
 SuccessExitStatus=143
 TimeoutStopSec=300
 Restart=on-failure
@@ -4602,7 +4603,7 @@ systemd ([section 6](#6-run-as-services-systemd)); `start`, `stop` and `status` 
 | `cd /opt/drishti/releases/<release> && sudo $BASE verify_package.py` | checks every file of the unpacked binary package against its `SHA256SUMS` (nothing is built on the host) | `package verified: <n> files`; else the changed, missing or unlisted files |
 | `cd /opt/drishti/releases/<release> && sudo $PY -m pip install --no-index --find-links wheels -r wheels/requirements.txt` | installs the console's Python libraries from the package's `wheels/` folder (never from the network) | `Successfully installed ...` or `Requirement already satisfied` |
 | `sudo $PY -m pip install --no-index --find-links wheels -r wheels/python.lock` | the second pip command: the server's compute pool (hash-locked, so its own run) | the same |
-| `sudo $PY $D setup --settings <settings>` | checks Java 21, the jar, the modules, the folders and every library name by name; writes `drishti.python` into the settings file; installs nothing | `[  ok]` lines, then **`Drishti is ready.`** (else `[FAIL] ... Fix:`, [3.1](#31-what-setup-tells-you)) |
+| `sudo $PY $D setup --settings <settings>` | checks Java 25, the jar, the modules, the folders and every library name by name; writes `drishti.python` into the settings file; installs nothing | `[  ok]` lines, then **`Drishti is ready.`** (else `[FAIL] ... Fix:`, [3.1](#31-what-setup-tells-you)) |
 | `sudo $PY $D setup --settings <settings> --check` | the same, changing nothing | exit 0 when nothing is to do, 1 otherwise |
 | `sudo $PY $D setup --settings <settings> --wheels /opt/drishti/current/wheels` | names the package's `wheels/` folder in the pip commands setup prints | the printed pip commands name that folder |
 | `sudo systemctl enable --now drishti-server` / `drishti-console` | starts and enables a service; `systemctl stop` drains the server first | `systemctl is-active` says `active` |
@@ -4634,7 +4635,7 @@ images, a terminal's Ctrl+C: `drishti.node.drain.on-stop`); `drishti.py node dra
 |---|---|
 | `setup [--check]` | checks the Python you run Drishti with (its libraries), writes the settings file and makes the data folder; `--check` only reports |
 | `build jar`, `build modules`, `build all` | the server's executable jar into `<DRISHTI_HOME>/lib`; the module packages (`.dmod`) and `first-party.yaml` into `<DRISHTI_HOME>/modules` (the jar holds no module); both in one Maven run |
-| `start server\|console\|all\|cluster` | Java 21+, the one server jar in `<DRISHTI_HOME>/lib` (more than one is refused), temp folder, memory settings and logs under the data folder; waits for health; prints the LAN address. `--node` starts a cluster node; `all` is one server and one console on this machine; `cluster --cluster FILE` starts a cluster from a file (default `deploy/stack/stack.yaml`) |
+| `start server\|console\|all\|cluster` | Java 25, the one server jar in `<DRISHTI_HOME>/lib` (more than one is refused), temp folder, memory settings and logs under the data folder; waits for health; prints the LAN address. `--node` starts a cluster node; `all` is one server and one console on this machine; `cluster --cluster FILE` starts a cluster from a file (default `deploy/stack/stack.yaml`) |
 | `stop server\|console\|all\|cluster` | stops by the pid file only (never by name): graceful first, forced after `--timeout`; `--node`, `--all-nodes` |
 | `status` | pid, state, port, health answer, distribution and LAN address of every process started from here, and of every server or console of this install started elsewhere (an IDE); with `--cluster FILE` also the members each node sees and the console's servers |
 | `node drain\|undrain\|status\|wait-ready` | one server's drain before a stop and its readiness (`--server`, `DRISHTI_SERVER`; the token `DRISHTI_DRAIN_TOKEN`) |

@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **The console finds the pinned Drishti API wheel itself.** Importing the console's `core` package puts the `drishti_client` wheel of `lib/api-wheel.pin` on the import path through `tools/sdkwheel.py` (the tools' one way; SHA-checked, nothing installed); `run_drishti_web.py` imports `core` first and the console test conftest imports `sdkwheel` as the tools conftest does, so a bare start, a worker of `factory` and the tests need no PYTHONPATH. An image that installed `drishti-client` and ships no `tools/` uses the installed copy. Guard: `drishti-console/tests/test_sdk_wheel_start.py` (a start with `drishti_sdk` hidden from site-packages imports it from `lib/wheels`; every entry point outside `core` imports `core` before `drishti_sdk`). PRODUCTION_STANDARD R1 names `fwsettings.named_server`.
 - **One settings reader: the Drishti API's Python SDK (Fable ruling 1, step 4).** The flat copies are gone: `tools/settingsfile.py`,
   `tools/settings_layers.py`, `drishti-console/core/settings_ini.py` and `drishti-console/core/product_version.py`. The tools import
   `drishti_sdk.settings` (the file format, profiles, layers), `drishti_sdk._launcher` (`--settings`/`--profile`, the retired names, the

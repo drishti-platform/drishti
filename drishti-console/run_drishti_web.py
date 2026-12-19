@@ -32,6 +32,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import core  # noqa: E402,F401  (FIRST: the pinned Drishti API wheel on the path, core/__init__.py through tools/sdkwheel.py)
 #: the libraries without which the console cannot start (import name: distribution); the full list is checked by drishti.py setup
 NEEDS = {"fastapi": "fastapi", "uvicorn": "uvicorn", "httpx": "httpx", "yaml": "pyyaml", "jinja2": "jinja2", "drishti_lake": "drishti-lake",
          "drishti_sdk": "drishti-client"}

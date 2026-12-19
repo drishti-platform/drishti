@@ -81,7 +81,7 @@ tests:                         # section 9.12
 |---|---|
 | `report`, `version`, `title`, `description` | the name (also the file name), your own version number, the catalogue's title and description |
 | `sample` | `true`: sample content, hidden from people who may not see samples |
-| `model` | the model it reads (`<name>@<major>`, or `table:<name>` for a table's implicit model); not found or not readable: `DRS-9034`. Older reports name `dataset:` |
+| `model` | the model it reads (`<name>@<major>`, or `table:<name>` for a table's implicit model); not found or not readable: `DRS-9034`. A report that reads a dataset (not a model) names `dataset:` |
 | `perspective`, `measures` | the model's perspective the Fields pane shows; the report's own measures ([Reports and the designer, section 7.3](REPORTS.md#73-a-report-on-a-model-fields-own-measures-mq-or-sql)) |
 | `theme` | a theme item's name (`theme: corporate`, or `{ use: corporate }`), or a palette: `default` (following light, dark and high contrast), `colour-blind` (Okabe-Ito) or `mono`; optional `palette` and `background` over the theme's |
 | `as-of`, `dates` | which date it reads ([Reports and the designer, section 6](REPORTS.md#6-which-date-a-report-reads)) |

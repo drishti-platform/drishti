@@ -360,7 +360,7 @@ built, so the list is the only trust there is.
 The module's manifest has a `python:` part ([KERNEL_AND_MODULES.md section 4.6](../architecture/KERNEL_AND_MODULES.md#46-python-compute)): `path:` (package folders),
 `wheels:` (a folder of vendored wheels), `requires:` (each needs its wheel) and `host-requires:`. **Its engines are engine JARs**: the Maven project `engines/<project>/` (the generated worker-shell
 classes and the package under `engine-code/`) builds one JAR, `module pack --jar` places it as `engines/<name>.jar` (named in `engines: {jars: [<name>.jar]}` of module.yaml), and each engine's
-settings are `engines/<id>.yaml` (the module's `sa_cva_py` is the worked shape). `engines:` (`module:Class` entry points) and `pool:` under `python:` are the old form: read, frozen, removed in
+settings are `engines/<id>.yaml` (for example `engines/my_engine_py.yaml`). `engines:` (`module:Class` entry points) and `pool:` under `python:` are the old form: read, frozen, removed in
 i14; `pool:` without `engines:` is refused, and an engine in both ways is refused. A module's Python runs in supervised workers (no network, no pip at install, one door `PythonRuns`). **Vendored libraries are pure-Python wheels** (`py3-none-any`); a native or compiled file in
 the Python folders or a wheel is refused (V2, C9). A library that is native (numpy, pandas, polars, scipy) is not vendored: the module names it in `host-requires:` as a condition
 (`scipy: ">=1.13"`) and the node's own Python, `drishti.python`, must already have it. At every start the kernel checks each name on every node where the module's compute part is

@@ -17,7 +17,7 @@
 
 A lake's **location** is its `root` in the lake file. Storage is separate from the store: the same Delta or Iceberg table lives on a local
 folder, in an S3 bucket or in memory, and the read and write code does not know which. A database store (PostgreSQL, Aerospike) has no
-location of this kind: its address is the database. The stores side by side are on the landing page, [STORAGE.md](../STORAGE.md).
+location of this kind: its address is the database. The stores side by side are on the landing page, [the stores landing page](README.md).
 
 ## Contents
 
@@ -93,7 +93,7 @@ what is on the disk or in the bucket. A load into S3 names the lake: `python3 to
 ## 5. Load, read, delete, undo, retention
 
 The same words on every location: load through the data inbox, `lake build` or the parallel loader, read through the connector, undo a
-load by its id, delete whole dates, retention by dates or rows ([STORAGE.md, the operations](../STORAGE.md#the-operations-on-every-store)).
+load by its id, delete whole dates, retention by dates or rows ([the stores landing page, the operations](README.md#the-operations-on-every-store)).
 S3 commits rely on conditional writes: a path table in S3 commits with a conditional PUT (S3 does not rename atomically), and for several
 writers of any kind an Iceberg REST catalog is the safe choice. `deploy/aws/delta-lake/check-conditional-writes.sh` checks a bucket.
 
@@ -141,5 +141,5 @@ is shown in the line; `via proxy host:port` shows a proxy in use. `lake status` 
 
 ## 12. Related guides and the parity-kit cases
 
-[STORAGE.md](../STORAGE.md) · [Delta](delta.md) · [Iceberg](iceberg.md) · [memory](memory.md) · [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) ·
+[the stores landing page](README.md) · [Delta](delta.md) · [Iceberg](iceberg.md) · [memory](memory.md) · [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) ·
 [CLUSTER_GUIDE.md](../CLUSTER_GUIDE.md). Drishti Lake's parity kit holds every store's answer equal to the others'.

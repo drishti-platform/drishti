@@ -276,7 +276,6 @@ files:
   - {path: 'docs/guides/OPERATIONS_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/PVF_LOADING.md', class: rename, lane: A}
   - {path: 'docs/guides/RACHANA_REFERENCE.md', class: keep, lane: A}
-  - {path: 'docs/guides/STORAGE.md', class: keep, lane: A}
   - {path: 'docs/guides/UI_KIT_FRAGMENTS.md', class: keep, lane: A}
   - {path: 'docs/guides/USER_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/VIEWS_GUIDE.md', class: keep, lane: A}
@@ -323,6 +322,7 @@ files:
   - {path: 'docs/guides/rupaka/REPORTS.md', class: keep, lane: A}
   - {path: 'docs/guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md', class: keep, lane: A}
   - {path: 'docs/guides/rupaka/TABLES_AND_MODELS.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/README.md', class: keep, lane: A}
   - {path: 'docs/guides/stores/aerospike.md', class: keep, lane: A}
   - {path: 'docs/guides/stores/delta.md', class: keep, lane: A}
   - {path: 'docs/guides/stores/files.md', class: keep, lane: A}

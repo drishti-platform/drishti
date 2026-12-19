@@ -22,7 +22,7 @@ their own data (here the economy, macro-indicator and labour-market tables of th
 The hands-on walk-through of the same, every step in the UI, on the command line and in YAML, is
 tutorial 16, Part A, Load your own data into a new lake. Connecting a source that is
 not a lake (a database, a file folder, Kafka) is the [data guide](DATA_GUIDE.md); telling Drishti that an outside job has loaded data is
-its section 1. The stores side by side, and one guide for each (Delta, Iceberg, PostgreSQL, Aerospike, files, memory, locations), are [STORAGE.md](STORAGE.md); the in-memory lake (feeds that may never touch a disk) is [its guide](stores/memory.md).
+its section 1. The stores side by side, and one guide for each (Delta, Iceberg, PostgreSQL, Aerospike, files, memory, locations), are [the stores guide](stores/README.md); the in-memory lake (feeds that may never touch a disk) is [its guide](stores/memory.md).
 
 Every example below uses the world-economy pack's kinds (`ECONOMY_ID`, `INCOME_NAME`, `REGION_NAME`, `ISO3`); outputs marked
 *captured* were produced on a scratch data folder.
@@ -161,7 +161,7 @@ Check the file before you load: `drishti.py lake show` lists it as the server re
 | Key | Means |
 |---|---|
 | `lake` | the lake's name; must equal the file's name |
-| `format` | `delta` (default), `iceberg`, `files`, `postgres` or `aerospike` ([STORAGE.md](STORAGE.md)); a table may name its own `format:`, and a connector (`plugin: lake`) opens the store its tables are in (tables of two stores in one connector are refused: one connector per store) |
+| `format` | `delta` (default), `iceberg`, `files`, `postgres` or `aerospike` ([the stores guide](stores/README.md)); a table may name its own `format:`, and a connector (`plugin: lake`) opens the store its tables are in (tables of two stores in one connector are refused: one connector per store) |
 | `root` | where it is: a local folder, `s3://bucket/prefix`, or `mem://<store>`. Not given: `${lake.data.dir:${drishti.data.dir}}/delta/<lake>` (`…/iceberg/<lake>` for Iceberg) |
 | `storage` | how to reach it: `region`, `endpoint`, `path-style`, `tls.*`, `proxy.*`. Credentials come from the platform (an instance or task role, a profile) or as `${ENV}` references; a secret written as a value is refused |
 | `catalog` | Iceberg only: `none` (path tables, the default), `rest`, `glue`, `s3tables`, `hadoop`, `jdbc` (iceberg-core's JDBC catalog: a PostgreSQL database holds the table list; `url`, `user`, `password-env` naming a variable), with their settings (`uri`, `warehouse`, `token: ${…}`) |
@@ -321,7 +321,7 @@ never guessed.
 
 ### 2.7 Row retention
 
-Moved: one option for every store, in [STORAGE.md, Row retention](STORAGE.md#row-retention).
+Moved: one option for every store, in [the stores guide, Row retention](stores/README.md#row-retention).
 
 ### 2.8 A PostgreSQL lake
 

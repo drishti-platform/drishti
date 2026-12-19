@@ -853,7 +853,9 @@ One action drains a node for a stop: `POST /api/v1/admin/node/drain {"on": true}
 `python tools/drishti.py node drain`; administrators, or a personal API token with the `node:drain` scope). It stops Drishti\*net forwarding to
 the node (a forwarded request that reaches it is answered `503` so the caller tries the next peer), hands any shards it owns to their next owners
 and turns readiness `OUT_OF_SERVICE`; `GET /api/v1/admin/node` reports `safeToStop` once every part has handed its work over (the forwarding
-after `drishti.node.drain.settle-seconds`, 5 s; the shards once it holds none). `{"on": false}` takes it back; a restart does too.
+after `drishti.node.drain.settle-seconds`, 5 s; the shards once it holds none). A node that is the only member known has nobody to hand its shards to and is safe at once: shards are built
+from the lake again at the next start. A member that is known but away, or expected and not joined yet, keeps the wait. `{"on": false}` takes
+the drain back; a restart does too.
 
 ```text
 POST /api/v1/admin/node/drain {"on":true}

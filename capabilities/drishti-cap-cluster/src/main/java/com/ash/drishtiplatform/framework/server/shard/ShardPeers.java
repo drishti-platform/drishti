@@ -31,9 +31,11 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -182,6 +184,27 @@ public final class ShardPeers {
     public boolean clustered() {
         NetService n = net.get();
         return n != null && n.running() && n.node().isPresent() && !n.nodeId().isEmpty();
+    }
+
+    /**
+     * True when no other member is known, so nobody could take a shard over. Not "none answers now": a suspect or dead member is known until it is
+     * forgotten, and a node with seeds or saved members expects them although none has joined yet. Only a member that left on purpose does not count.
+     */
+    public boolean alone() {
+        NetService n = net.get();
+        return n == null || alone(n.config().enabled(), n.node().map(NetService.Node::expectsPeers),
+                n.node().map(x -> x.table().others().stream().map(k -> k.member().state()).toList()).orElse(List.of()));
+    }
+
+    /**
+     * The rule of {@link #alone()}.
+     *
+     * @param clusterOn Drishti*net is on in the node's configuration
+     * @param expectsPeers the joined node has seeds other than itself or saved members; empty while it has not joined yet
+     * @param others the states of the other members in its table
+     */
+    static boolean alone(boolean clusterOn, Optional<Boolean> expectsPeers, Collection<MemberState> others) {
+        return !clusterOn || expectsPeers.isPresent() && !expectsPeers.get() && others.stream().allMatch(s -> s == MemberState.LEFT);
     }
 
     /** This member's id ({@code local} with Drishti*net off). */

@@ -178,7 +178,7 @@ On the demo data of 2026-10-27 the facts read:
 | Domain | The fact | Opens |
 |---|---|---|
 | Funds and companies | 87 of the largest US funds hold Nvidia and own **21.19%** of its shares | `HELD NVDA` |
-| Funds and companies | VOO and IVV, run by two different managers, are **99.3%** the same portfolio | `FUND VOO` |
+| Funds and companies | VOO and IVV, run by two different managers, are about **99%** the same portfolio | `FUND VOO` |
 | Funds and companies | PIMCO Income Fund (PONAX) holds investments weighing **150.01%** of its net assets | `FUND PONAX` |
 
 The tile draws at once as a placeholder and fills when the facts are ready (the first visit of a business date computes them, a few
@@ -963,7 +963,7 @@ On the demo lakes, open `ECON ECON-CAN` (Sutra `economy`):
   arrangement.
 - **When the Sutra changes**, your layout follows: panels the Sutra no longer has are dropped from it, and panels it
   gained appear at the end of their column, as the Sutra places them.
-- You keep at most 50 layouts (one per Sutra).
+- You keep one layout per Sutra.
 
 ### Promote to Sutra: offering your layout to everyone
 

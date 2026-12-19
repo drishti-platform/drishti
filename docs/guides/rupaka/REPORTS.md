@@ -44,12 +44,12 @@ Drishti's reports, boards and statements are its business-intelligence layer, ca
 (`RUPAKA` is an alias). There is one analysis path: **slice in the Pivot, then make a report**. The [Pivot](PIVOT.md) is the one grid
 for slicing and totalling any table; when an analysis is worth keeping for other people (published, shared, scheduled, put on a wall
 screen, sent as a statement, watched by an alert), it becomes a **report**. A report reads a **model** written in Rachana over the
-**tables** of the table layer (**Build › Tables & models**; [BI_GUIDE.md](TABLES_AND_MODELS.md) is the home of tables, models and virtual
+**tables** of the table layer (**Build › Tables & models**; [Tables and models](TABLES_AND_MODELS.md) is the home of tables, models and virtual
 tables). Every number is computed on the server, as the person looking: their row rules and masks apply to every visual, export, mail,
-alert and embedded report. The browser only draws.
+alert. The browser only draws.
 
 This guide is what you see and what you do: the pages, the designer, the report file, boards, statements, background runs, AI helpers,
-publishing and governance, and distribution (the Reports page, export, subscriptions, alerts, embedding). How it is built is
+publishing and governance, and distribution (the Reports page, export, subscriptions, alerts). How it is built is
 [ARCHITECTURE.md section 28](../../architecture/ARCHITECTURE.md). Code over a model (SQL and Python cells, Python measures, visuals and
 Transforms) is the [Notebook](NOTEBOOK_AND_PYTHON.md).
 
@@ -65,17 +65,17 @@ dragging fields onto a canvas, published through review, read by many, each as t
 * open BI from the top bar or with `BI <GO>`; keep drafts in a personal workspace and move them to a shared one; create typed items
   (`report`, `theme`, `notebook`, `python`, and the table layer's `table` and `model`; a board is a report with board pages) with a YAML body;
 * read the **models** reports sit on: tables from pack kinds through connectors, relationships, measures, row rules and masks; a pack's
-  every kind is already a table; start a model from the packs (section 5);
+  every kind is already a table; start a model from the packs ([Tables and models, section 1](TABLES_AND_MODELS.md#1-where-definitions-live));
 * open a **report**: tabs, slicers, click a bar to filter the page, drill down, drill through, show the rows, open a record in the terminal
-  (section 6); **design** one in BI Studio by dragging fields onto a canvas, with the YAML beside it, real data, Check, undo and redo (section 8);
-* lay a page out as **paper** (a statement, one per reader: section 12) or as a **board** of live tiles for a wall screen (section 14);
-* watch a report over a **live table** redraw as the data ticks (section 13); let a long question run in the **background** and come back
-  to it (section 15);
+  ([section 5](#5-the-report-viewer)); **design** one in BI Studio by dragging fields onto a canvas, with the YAML beside it, real data, Check, undo and redo ([section 7](#7-bi-studio-and-the-report-designer));
+* lay a page out as **paper** (a statement, one per reader: [The report file, section 4](REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader)) or as a **board** of live tiles for a wall screen ([Live reports and boards, section 2](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles));
+* watch a report over a **live table** redraw as the data ticks ([Live reports and boards, section 1](LIVE_REPORTS_AND_BOARDS.md#1-live-reports-and-standing-queries)); let a long question run in the **background** and come back
+  to it ([Live reports and boards, section 3](LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions));
 * publish versions, propose for review, approve (four eyes), compare any two saved states, certify, see lineage and what a change breaks,
-  move content between servers as a bundle (section 17);
-* **export** a page as PDF, PNG, Excel, CSV or JSON Lines, **subscribe** people by email, set **alerts** on a number, **embed** a report in
-  another application (sections 18 to 20);
-* ask the **AI helpers**, when an administrator has switched them on: describe a report, ask the data, explain a number (section 16).
+  move content between servers as a bundle ([Governing BI, section 2](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments));
+* **export** a page as PDF, PNG, Excel, CSV or JSON Lines, **subscribe** people by email, and set **alerts** on a number
+  ([Distribution and alerts, sections 1 and 2](DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions));
+* ask the **AI helpers**, when an administrator has switched them on: describe a report, ask the data, explain a number ([Governing BI, section 1](GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)).
 
 Everything the pages do, the server decides: the pages are a shell that asks the server's `/api/v1/bi` under your identity.
 
@@ -84,24 +84,24 @@ Everything the pages do, the server decides: the pages are a shell that asks the
 ![The BI menu in the top bar](../img/rupaka/02-rupaka-menu.jpg)
 
 **The BI menu** is a menu of the top bar, with the icon `bar-chart-line` (an edition or a lens chooses which menus it draws, and in what
-order). It is shown only to people who hold the `bi` power (section 3), and not at all when BI is
+order). It is shown only to people who hold the `bi` power ([section 3](#3-who-may-do-what-the-four-powers)), and not at all when BI is
 switched off. Its entries are also the **rail** on the left of every BI page:
 
 | Group | Entry | Opens |
 |---|---|---|
 | Business intelligence | **Catalogue** | every published report and board you may open (`/bi/catalogue`) |
 | | **My workspace** | your drafts (`/bi/w/me`) |
-| | **My runs** | your BI questions queued or running, and the last ones answered (`/bi/w/me?tab=runs`, section 15) |
+| | **My runs** | your BI questions queued or running, and the last ones answered (`/bi/w/me?tab=runs`, [Live reports and boards, section 3](LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
 | | **Workspaces** | the shared workspaces you belong to, and their members (`/bi/workspaces`) |
-| Analyse | **Models** | *Start from your data*: the models and the tables the packs give (`/bi/models`, section 5) |
+| Analyse | **Models** | *Start from your data*: the models and the tables the packs give (`/bi/models`, [Tables and models, section 1](TABLES_AND_MODELS.md#1-where-definitions-live)) |
 | | **Datasets** | the tables reports read, with their refresh (`/bi/datasets`) |
 | | **Report designer** | your report drafts, a new report or board, and the designer (`/bi/designer`) |
-| | **Promotion (test to live)** | move reports and models from one environment to the next as a bundle (`/bi/environments`, section 17.7) |
-| | **Notebook**, **Data prep** | code over a model, and Python data preparation ([BI_GUIDE.md](NOTEBOOK_AND_PYTHON.md)) |
+| | **Promotion (test to live)** | move reports and models from one environment to the next as a bundle (`/bi/environments`, [Governing BI, section 2.7](GOVERNANCE_AND_AI.md#27-environments-bundles)) |
+| | **Notebook**, **Data prep** | code over a model, and Python data preparation ([The Notebook and Python](NOTEBOOK_AND_PYTHON.md)) |
 | Administer | **BI settings** | Admin, BI settings (`/admin/bi`, needs `bi-admin`; in the top bar's menu only) |
 
 The rail also links the **Build home** (`/build`, where BI's own home `/bi` leads), **Tables & models** (`/build/tables`) and the **Pivot**.
-**Reports** in the **Views** menu (`/reports`) lists your scheduled reports, subscriptions and alerts, and the BI reports (section 18.1).
+**Reports** in the **Views** menu (`/reports`) lists your scheduled reports, subscriptions and alerts, and the BI reports ([Distribution and alerts, section 1.1](DISTRIBUTION_AND_ALERTS.md#11-the-reports-page-and-scheduled-searches)).
 
 **`BI` on the command line** is a reserved keyword (`RUPAKA` is an alias). Case does not matter.
 
@@ -110,7 +110,7 @@ The rail also links the **Build home** (`/build`, where BI's own home `/bi` lead
 | `BI <GO>` | the Build home (`/build`) |
 | `BI WORKSPACE <GO>` (or `WORKSPACES`) | your personal workspace (`/bi/w/me`) |
 | `BI CATALOGUE <GO>` (or `CATALOG`) | the catalogue (`/bi/catalogue`) |
-| `BI RUNS <GO>` | your runs (section 15) |
+| `BI RUNS <GO>` | your runs ([Live reports and boards, section 3](LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
 | `BI <report-or-board> <GO>` | an item by its id or its title (any case); a **report opens drawn** (`/bi/r/<id>`), any other item opens its page; words that match several items open the catalogue searched for them |
 | `BI SETTINGS <GO>` | Admin, BI settings (needs `bi-admin`) |
 
@@ -152,8 +152,8 @@ BI powers are granted on roles, beside `raw`, `author` and `approve` (see [ADMIN
 
 A higher power also opens BI, so a role granted only `bi-author` still sees the catalogue. The built-in `admin` role holds all four;
 `viewer` holds `bi`; `author` and `approver` hold `bi` and `bi-author`; a role a pack defines holds none until an administrator grants it.
-With security off, everyone holds everything. What a power allows is then narrowed by the **workspace role** (section 4.3). Approving also
-needs the role's own **`approve`** flag for a workspace member who is not a steward (section 17.3).
+With security off, everyone holds everything. What a power allows is then narrowed by the **workspace role** ([section 4.3](#43-workspaces-and-their-roles)). Approving also
+needs the role's own **`approve`** flag for a workspace member who is not a steward ([Governing BI, section 2.3](GOVERNANCE_AND_AI.md#23-review)).
 
 ### 4. Home, the catalogue, workspaces and items
 
@@ -169,7 +169,7 @@ promoted, shipped, status, tags) and a line with owner, workspace, version, fres
 
 ![The catalogue](../img/rupaka/04-catalogue.jpg)
 
-The catalogue lists every **published** item you may open (section 4.5), **split by kind into tabs**: **Reports · Boards · Models · Datasets ·
+The catalogue lists every **published** item you may open ([section 4.5](#45-who-sees-what)), **split by kind into tabs**: **Reports · Boards · Models · Datasets ·
 Python · All**, each with its count (*Reports 2*). Boards holds reports with board pages; Python holds Python items and notebooks; All shows
 everything, grouped by kind. A tab switches in place; the address names it (`/bi/catalogue?kind=reports&sort=use`), so a link opens the same
 tab and back and forward walk the tabs. With no `kind` in the address the catalogue opens on the tab you used last (remembered in this
@@ -188,7 +188,7 @@ title. The address keeps the state (`?kind=python&q=daily`), and the filter list
 
 - **Personal workspace** (one per user, made on first use): drafts only you can see. It has no members and cannot publish: move an item
   to a shared workspace first (*Move to workspace*).
-- **Shared workspace**: created from **Workspaces** (needs the policy's power, section 4.6). The creator becomes its admin. Members have a role:
+- **Shared workspace**: created from **Workspaces** (needs the policy's power, [section 4.6](#46-shipped-content-the-samples-and-bi-settings)). The creator becomes its admin. Members have a role:
 
 | Workspace role | May |
 |---|---|
@@ -204,7 +204,7 @@ confirmation listing the titles, and the message says which were deleted and whi
 for its model and opens it in the designer; a board opens in the same designer; a table or model opens **Build › Tables & models**; a
 notebook or a Python item starts in the Notebook. **Members** lists the members and, for its admins, **Add a member** (type part of a name,
 choose the role, **Add or change**) and the settings (*Require review before publishing*, *Delete workspace*). After **Create workspace**,
-*Next: add the people who share it* opens the Members tab. **Runs** is section 15.4.
+*Next: add the people who share it* opens the Members tab. **Runs** is [Live reports and boards, section 3.4](LIVE_REPORTS_AND_BOARDS.md#34-the-runs-tab).
 
 A person who is not a member does not learn that a workspace exists (`404 DRS-9001`). The last admin cannot be demoted or removed. A
 workspace that **requires review before publishing** offers *Propose* instead of *Publish*. A `bi-admin` is an admin of every shared
@@ -220,7 +220,7 @@ An **item** has a kind, a title, a description, an owner, tags, an audience, a *
 - Editing a **published** item makes a new draft; readers keep the published version until you publish again, and the page shows "draft
   changes not published".
 - **Publish** (member, `bi-author`, shared workspace, no review required) writes the next version. **Propose for review** freezes the item
-  until it is approved, rejected or withdrawn (section 17.3).
+  until it is approved, rejected or withdrawn ([Governing BI, section 2.3](GOVERNANCE_AND_AI.md#23-review)).
 - **Two people, one draft.** Every editor saves from the saved state it opened. If someone else saved first, the save is refused
   (`DRS-9007`, nothing written) and the editor offers **Reload theirs**, **Save mine as a copy** (into a workspace you choose) or **Overwrite
   with mine**. This holds in the report designer (boards included), the theme designer and the item page's Edit form.
@@ -235,8 +235,8 @@ An **item** has a kind, a title, a description, an owner, tags, an audience, a *
   says what depends on it: the reports that read a model, the boards that show a report (the count is of what you may read). **Move**
   changes workspace (you need contributor in the target).
 - **Versions** are kept (`drishti.items.versions-keep`, 50): *View* shows a version's body; *Restore as draft* makes an old version the draft
-  again. **History** (section 17.1) adds a saved state for every save, a side-by-side diff and restore.
-- **Endorsement.** The owner or a member may **promote** a published item; only a `bi-steward` may **certify** it (section 17.4).
+  again. **History** ([Governing BI, section 2.1](GOVERNANCE_AND_AI.md#21-saved-states-and-published-versions)) adds a saved state for every save, a side-by-side diff and restore.
+- **Endorsement.** The owner or a member may **promote** a published item; only a `bi-steward` may **certify** it ([Governing BI, section 2.4](GOVERNANCE_AND_AI.md#24-certification-and-endorsement)).
 - **Favourites and views.** The star is yours alone. Opening an item counts one view for today; the card shows the views of the last
   `drishti.items.usage-days` (30).
 
@@ -251,13 +251,13 @@ are a `bi-admin`, its owner, or a member of its workspace; its **audience** name
 it is shipped content with no audience (everyone with `bi`). An item with an empty audience is visible to its workspace's members only. A
 draft is seen only by the workspace's contributors and above. Anyone who may not see an item gets `404 DRS-9001`, never a hint that it
 exists. Rows and fields **inside** a model are a separate layer: the table's and the model's row rules and masks are applied by the server to
-every query, for each reader (section 5.5); the catalogue decides only whether you may open the item.
+every query, for each reader ([Tables and models, section 1.5](TABLES_AND_MODELS.md#15-row-rules-and-masks-in-practice)); the catalogue decides only whether you may open the item.
 
 #### 4.6 Shipped content, the samples and BI settings
 
 **Shipped content.** Files in the BI folder (`drishti.items.dir`, default `./config/rupaka`) appear as published, read-only items of the workspace
 *Shipped content*: `reports/<id>.report.yaml` (boards are reports), `python/<id>.python.yaml`, `themes/<id>.theme.yaml`,
-`notebooks/<id>.notebook.yaml`, and the table layer's tables and models in `config/tables/` ([BI_GUIDE.md](TABLES_AND_MODELS.md)). The
+`notebooks/<id>.notebook.yaml`, and the table layer's tables and models in `config/tables/` ([Tables and models](TABLES_AND_MODELS.md)). The
 keys `title`, `description`, `owner`, `tags`, `endorsement` (`none`, `promoted`, `certified`) and `audience` (`roles`, `users`, `packs`)
 describe the catalogue entry; the file is the body. The folder is read again **live, with no restart** (`drishti.items.watch`: `auto` file
 events with a polling safety net every `folder-refresh`, 5 s; `poll`; or `off`): **add** a file and it appears; **change** it and the next
@@ -308,9 +308,9 @@ $ drishti.py bi catalogue list --q world --kind report
 ### 5. The report viewer
 
 Open a report from the catalogue (its page has **Open the report**), with `BI <report> <GO>`, or at `/bi/r/<id>` (and `/bi/r/<id>/<page>`).
-The shipped **World economics** and **Region economics** read the two stored sample models; a live report is section 13.
+The shipped **World economics** and **Region economics** read the two stored sample models; a live report is [Live reports and boards, section 1](LIVE_REPORTS_AND_BOARDS.md#1-live-reports-and-standing-queries).
 
-The toolbar holds the **business date** (empty: the latest the data has; section 7), the **star** (the report's bookmarks: saved states of the report), *Click a
+The toolbar holds the **business date** (empty: the latest the data has; [section 6](#6-which-date-a-report-reads)), the **star** (the report's bookmarks: saved states of the report), *Click a
 mark to* **filter the page** or **highlight**, and **Reset**; the filters in force are chips under the page tabs. Every visual has a header
 with its title and the buttons that fit it, and a line under it with the rows that came back, the milliseconds the question took (or "from
 the cache") and the layer that answered (`columns`, `rollup`, `direct`, `live`); *masked* is added when a column was masked for you.
@@ -341,13 +341,13 @@ the cache") and the layer that answered (`columns`, `rollup`, `direct`, `live`);
 * **Keys.** `Tab` walks the visuals in reading order (top to bottom, left to right); in a chart `Left` and `Right` move between marks and
   `Enter` selects; `Esc` clears; `t`, `r`, `d`, `u` act on the focused visual; `?` lists them.
 * **A phone** (390 px) shows one column in reading order with 44 px buttons and no sideways scroll; a report that declares a phone or tablet
-  arrangement shows its own (section 8.4):
+  arrangement shows its own ([section 7.4](#74-phone-and-tablet-layouts)):
 
 The page asks for each visual's data **three at a time** (the server allows three a person, and the page retries a refusal for busy); a
 visual that is refused shows the code and words in its frame with a **Retry** button while the others carry on. A question that takes longer
-than the inline wait becomes a background run with a card in place of the chart (section 15). A visual whose rows reach its limit says so
+than the inline wait becomes a background run with a card in place of the chart ([Live reports and boards, section 3](LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)). A visual whose rows reach its limit says so
 (*first 500 of 2,340*) and offers **Show all** (up to 5,000 rows); a time series is asked again by week, month, quarter or year until the
-whole range fits, and says *by week* (section 9.11).
+whole range fits, and says *by week* ([The report file, section 1.11](REPORT_FILE_FORMAT_STATEMENTS.md#111-how-a-visual-becomes-a-query)).
 
 A visual's answer can also come as Apache Arrow (`POST /api/v1/bi/reports/{id}/query` with `Accept: application/vnd.apache.arrow.stream`)
 for clients that read Arrow; the page itself asks JSON, which measured as fast to draw ([DATA_GUIDE.md](../DATA_GUIDE.md#26-arrow-to-the-browser-where-it-pays)).
@@ -367,7 +367,7 @@ A report may choose otherwise with the top-level key `as-of`:
 | `per-table` (the default) | each table at its own latest date on or before D; a fact and a dimension may stand at different dates |
 | `aligned` | every table at the newest date on or before D that **all** of the visual's tables hold (a reconciliation: no mixing of days) |
 | `2026-09-30` | always that date (a month-end pack), whatever the reader picks |
-| a relative name | the end of its window at D: `last-business-day`, `previous-month` (the last day of the month before), `previous-quarter`, `last-5-business-days`, `this-month` (D), ... (the names of section 9.9) |
+| a relative name | the end of its window at D: `last-business-day`, `previous-month` (the last day of the month before), `previous-quarter`, `last-5-business-days`, `this-month` (D), ... (the names of [The report file, section 1.9](REPORT_FILE_FORMAT_STATEMENTS.md#19-slicers)) |
 
 ```yaml
 report: month-end-reconciliation
@@ -401,13 +401,13 @@ with it chosen. The designer needs the `bi-author` power; its step-by-step use i
   on the server: the tabs are only a convenience.
 * **The properties** (right): the designer's panes (Filters, Visualizations with Build and Format, Fields).
 * **The dock** (under the designer): **Problems**, what the server's Check says about the draft a second after each change (each linked to its
-  visual; the count is on the tab), and **Query**, the selected visual's model query and its SQL (section 8.3).
+  visual; the count is on the tab), and **Query**, the selected visual's model query and its SQL ([section 7.3](#73-a-report-on-a-model-fields-own-measures-mq-or-sql)).
 
 #### 7.2 The report designer
 
 The panes are where Power BI authors expect them: the canvas on the left, then **Filters**, **Visualizations** (with **Build** and **Format**)
 and **Fields**. The designer is an authoring tool, so it opens with its panes, as the pivot screen does behind **Customize ›**
-([BI_GUIDE.md section 2](PIVOT.md#2-the-screen), mode A); a reader of the report meets the visuals alone, as a pivot's reader meets
+([The screen](PIVOT.md#2-the-screen), mode A); a reader of the report meets the visuals alone, as a pivot's reader meets
 the View picker and the compact line. The same field-list rules hold in both: a hierarchy is one item, a model's hidden fields are left
 out, measures sit in their display folders.
 
@@ -416,11 +416,11 @@ out, measures sit in their display folders.
   measure is a card, a column a table; **drag another onto that visual** and it improves: a category with a measure becomes a bar, a date with
   a measure a line, two categories with a measure a matrix. Without a mouse, the field's button adds it to the selected visual (or makes a new
   one). A hierarchy added to a chart makes it drillable.
-* **Visualizations.** The types the designer offers (section 9.3; `vega-lite` has a box for its specification; the rolling chart, the
+* **Visualizations.** The types the designer offers ([The report file, section 1.3](REPORT_FILE_FORMAT_STATEMENTS.md#13-the-visuals-and-their-wells); `vega-lite` has a box for its specification; the rolling chart, the
   `perspective-*` types and the entity view are written in the YAML tab). Choosing one with a visual selected converts it (and asks first when
   wells would be dropped); **+ Add visual**, or dragging a type onto the canvas, makes a new one. **Build** shows the wells of the selected
   visual: chips you can remove or reorder and a select that adds without dragging; drill-down along a hierarchy and drill-through to a page are
-  set here. **Format** is section 10; with no visual selected it is the **page** (title, layout: grid, board or statement, the fields it takes as
+  set here. **Format** is [The report file, section 2](REPORT_FILE_FORMAT_STATEMENTS.md#2-format-conditional-formatting-and-themes); with no visual selected it is the **page** (title, layout: grid, board or statement, the fields it takes as
   a drill-through target, whether it is a tooltip page) and the **report** (title, description, theme, palette, business dates, links,
   bookmarks, the kiosk rotation of its board pages).
 * **Filters.** *On all pages*, *On this page*, *On this visual*. **Basic** picks values (type them, or *Pick from the data*), **Advanced** is a
@@ -521,8 +521,8 @@ preview drawn to scale; *Back to automatic* removes the page's entry. The **Tabl
 Python reaches a report in three ways, always run on the server's compute pool in its sandbox, over the rows the reader may see, never in the
 browser: a **Python measure** of a model (`{ python: <item>, inputs, by }`), shown by a `python` visual and watchable by an alert; a **python
 visual** that draws what a Python item returns (bars, a chart or a Vega-Lite specification), also as a board tile; and a **Python-driven table**
-(a transform whose output is a table a model reads; [BI_GUIDE.md section 11.4](TABLES_AND_MODELS.md#114-python-driven-tables-and-models)). Writing the items, the sandbox, their tests, data prep step by step and the
-Notebook's SQL and Python cells are in [BI_GUIDE.md](NOTEBOOK_AND_PYTHON.md).
+(a transform whose output is a table a model reads; [Python-driven tables and models](TABLES_AND_MODELS.md#114-python-driven-tables-and-models)). Writing the items, the sandbox, their tests, data prep step by step and the
+Notebook's SQL and Python cells are in [The Notebook and Python](NOTEBOOK_AND_PYTHON.md).
 
 ### 9. Settings, limits and problem codes
 
@@ -546,14 +546,14 @@ not a member with `bi-author`.
 | `DRS-9006` | 403 | a part of BI is switched off on this server (Drishti SQL: `drishti.analytics.sql.enabled`; BI runs: `config/runs/runs.yaml`) |
 | `DRS-9007` | 409 | stale save: someone saved the item since you opened it |
 | `DRS-9020` to `9027` | 4xx/5xx | a question refused (a field, measure, operator, value or date it cannot take, or no join), masked (`9021`), too many rows or bytes, too slow, too many at once, a source down, the engine failed |
-| `DRS-9030` to `9038` | 422 | a report, theme, field parameter or statement (section 9.14) |
-| `DRS-9040` to `9043` | 409/422 | a publish that breaks reports, a bad bundle, a conflicting import, a failing expected value (section 17) |
+| `DRS-9030` to `9038` | 422 | a report, theme, field parameter or statement ([The report file, section 1.14](REPORT_FILE_FORMAT_STATEMENTS.md#114-checking-a-report-drs-9030-to-drs-9038)) |
+| `DRS-9040` to `9043` | 409/422 | a publish that breaks reports, a bad bundle, a conflicting import, a failing expected value ([Governing BI, section 2](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments)) |
 | `DRS-9050`, `9051` | 422/429 | a live table that cannot be kept; too many live streams |
-| `DRS-9052`, `9053` | 422/501 | a board (section 14.5) |
+| `DRS-9052`, `9053` | 422/501 | a board ([Live reports and boards, section 2.5](LIVE_REPORTS_AND_BOARDS.md#25-who-sees-what-and-checking-a-board)) |
 | `DRS-9060` to `9062` | 422 | an export over a limit; a subscription; an alert |
-| `DRS-9080` to `9089` | | background runs (section 15) |
+| `DRS-9080` to `9089` | | background runs ([Live reports and boards, section 3](LIVE_REPORTS_AND_BOARDS.md#3-background-runs-long-bi-questions)) |
 | `DRS-9126`, `9130`, `9131`, `9140`, `9150` to `9163`, `9181`, `9182`, `9196` | | models and model queries: a breaking change without a major, the security safeguard, a model binding, query refusals, standing-query room, a file in the older form |
-| `DRS-4015` to `4020` | | AI (section 16.7) |
+| `DRS-4015` to `4020` | | AI ([Governing BI, section 1.7](GOVERNANCE_AND_AI.md#17-errors)) |
 
 Every code is listed with its fix in [OPERATIONS_GUIDE.md](../OPERATIONS_GUIDE.md#22-error-codes).
 
@@ -652,8 +652,8 @@ You land in the designer: a canvas on a 12-column grid, a **Filters** pane, **Vi
 The designer sits in **BI Studio**, the shell the report, model and theme designers share: the **Explorer** of your items on the left (with
 **New**), the items you opened as **tabs** above the canvas, and under it a **dock** with **Problems** (the server's check of your draft a second after each
 change, each problem linked to its visual) and **Query** (the selected visual's model query and its SQL). The steps below work the same in it;
-[BI_GUIDE.md section 26](#7-bi-studio-and-the-report-designer) is the tour, and
-[BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 5](REPORT_FILE_FORMAT_STATEMENTS.md#21-the-format-pane) the Format pane, conditional formatting and themes.
+[BI Studio and the report designer](#7-bi-studio-and-the-report-designer) is the tour, and
+[The Format pane](REPORT_FILE_FORMAT_STATEMENTS.md#21-the-format-pane) the Format pane, conditional formatting and themes.
 
 ### Step 3 · Two cards
 
@@ -932,7 +932,6 @@ Open the report, tap a bar: you should see a card with the number of economies o
 
 *The open star menu.*
 
-(`tools/docs/shots/i10b.py` takes these pictures.)
 
 ### Step 10 · On a phone
 
@@ -972,7 +971,7 @@ $ jq -Rs '{yaml: .}' relative-dates.report.yaml | curl -s -X POST -H "Authorizat
     -H 'Content-Type: application/json' -d @- $DRISHTI_SERVER/api/v1/bi/reports/validate | jq -c '{valid, problems}'
 ```
 
-*Last 3 months* runs from the day after the same date three months earlier to the report's date, so on 2026-10-26 the window is 2026-07-27 to 2026-10-26 of the date field; as an explicit filter that is `where: [{ field: <alias>.<DATE_FIELD>, op: between, values: [2026-07-27, 2026-10-26] }]`. You should see the slicer's dropdown (the report's `default: last-90-days` is chosen until you pick another) and, after choosing **Last 3 months**, a chip `When: Last 3 months` and the cards narrowed to the window. The names are `last-N-days`, `last-N-business-days`, `last-N-weeks`, `last-N-months`, `this-week|month|quarter|year` (to date), `previous-...` and `all`: [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 6.1](REPORT_FILE_FORMAT_STATEMENTS.md#19-slicers).
+*Last 3 months* runs from the day after the same date three months earlier to the report's date, so on 2026-10-26 the window is 2026-07-27 to 2026-10-26 of the date field; as an explicit filter that is `where: [{ field: <alias>.<DATE_FIELD>, op: between, values: [2026-07-27, 2026-10-26] }]`. You should see the slicer's dropdown (the report's `default: last-90-days` is chosen until you pick another) and, after choosing **Last 3 months**, a chip `When: Last 3 months` and the cards narrowed to the window. The names are `last-N-days`, `last-N-business-days`, `last-N-weeks`, `last-N-months`, `this-week|month|quarter|year` (to date), `previous-...` and `all`: [Slicers](REPORT_FILE_FORMAT_STATEMENTS.md#19-slicers).
 
 **A tablet layout.** A phone gets one column ([step 10](#step-10--on-a-phone)); a tablet (up to 1024 px) can get two, with some visuals across. For World economics:
 
@@ -1086,18 +1085,18 @@ $ python3 tools/drishti.py bi mq --model large-economies-model@1 --select large_
 ```
 
 A draft model answers its owner (and is listed as `draft` by `bi model list`); a report on it is published once the model is. The reference for the
-wizard's every step is [BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads) and
-[BI_GUIDE.md](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads).
+wizard's every step is [Models and datasets: what a report reads](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads) and
+[Models and datasets: what a report reads](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads).
 
 #### Notes: saving safely, and more than one dataset
 
 - **UI.** *New report* on the designer's start page asks for a **Main dataset** and an optional **Also add** (Ctrl or Shift for several): the designer opens with all of them in the **Fields** pane. A dataset you cannot use yet is greyed with the reason (for example *draft in a private workspace: publish it first*). **+ Add visual** makes an empty visual; the **Publish** button (Propose where review is required) saves first. Open the same draft in two tabs and save in both: the second is refused with **Reload theirs / Save mine as a copy / Overwrite with mine**.
 - **CLI.** `drishti.py bi catalogue get <id>` shows the item with its `etag`; a propose, approve or publish of a report that cannot be drawn is refused with `DRS-9030` and the errors (a bi-admin may force it).
-- **YAML.** Nothing new to write: the extra datasets are named in each visual's `dataset:` and the report's `links:` (BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 16); `?also=a,b` on the designer URL opens extra datasets in the Fields pane.
+- **YAML.** Nothing new to write: the extra datasets are named in each visual's `dataset:` and the report's `links:` ([Reports over several models](REPORT_FILE_FORMAT_STATEMENTS.md#113-reports-over-several-models)); `?also=a,b` on the designer URL opens extra datasets in the Fields pane.
 
 ### Step 13 · Models: from a pack dataset to a report
 
-The **model layer** ([BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)): every
+The **model layer** ([Models and datasets: what a report reads](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)): every
 kind of every pack is a dataset already, and a model is a few of them joined. This step goes from the `world-economy` pack's **Economy** kind (one row
 per economy per business date) to a model of your own with a measure, published, analysed and watched.
 
@@ -1153,7 +1152,7 @@ measures:
 ```
 
 and the report of step 5 says `model: economies-by-region@1`. It publishes like any report once its model is published and passes its safeguard
-([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 18](#73-a-report-on-a-model-fields-own-measures-mq-or-sql)).
+([A report on a model: Fields, own measures, MQ or SQL](#73-a-report-on-a-model-fields-own-measures-mq-or-sql)).
 
 **Steps 6 to 8 from the command line.** Make the item, publish it and ask it (through the console the same calls are `/bi/api/items/<id>/publish`
 and **`/bi/api/mq`**):
@@ -1180,22 +1179,22 @@ condition: {type: threshold, op: above, value: 10000}
 
 ### Next steps
 
-- [BI_GUIDE.md](README.md) for every page of the BI area, [BI_GUIDE.md](REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers) for every visual and its wells (sections 3 and 6 are the map and the slicers), [BI_GUIDE.md](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads) for writing a dataset, and [BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 17](TABLES_AND_MODELS.md#19-worked-examples-the-shipped-models-row-rules-and-masks) for
+- [The BI index](README.md) for every page of the BI area, [The report file: pages, visuals, filters and slicers](REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers) for every visual and its wells, [Models and datasets: what a report reads](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads) for writing a dataset, and [Worked examples: the shipped models, row rules and masks](TABLES_AND_MODELS.md#19-worked-examples-the-shipped-models-row-rules-and-masks) for
   a stack with four people, row rules and masks at work, and the Model view.
-- [BI_GUIDE.md sections 23 and 24](TABLES_AND_MODELS.md#14-measures-the-expression-language) for models and the model designer, [RACHANA_REFERENCE.md › Rachana-EL expressions](../../guides/RACHANA_REFERENCE.md#rachana-el-expressions) for measures (fifty-odd recipes), [API_REFERENCE.md › Drishti SQL](../../guides/API_REFERENCE.md#8-drishti-sql-apiv1bisql) for Drishti SQL, [BI_GUIDE.md › Python in BI: measures, visuals and data prep written in Python, section 13](NOTEBOOK_AND_PYTHON.md#4-transforms-a-table-in-a-table-out) for Transforms, [USER_GUIDE.md](../../guides/USER_GUIDE.md#the-notebook) for extracts and promotion.
-- [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 24](REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader): every key of a statement and how the layout decides where a page breaks.
-- [BI_GUIDE.md](DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): schedules, recipients and retries of a subscription.
-- [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 21](REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters): field parameters in every kind of well.
-- [BI_GUIDE.md](DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): every schedule word, retries, alerts on models and fields, chat bridges, board notifications.
+- [Measures: the expression language](TABLES_AND_MODELS.md#14-measures-the-expression-language) for models and the model designer, [RACHANA_REFERENCE.md › Rachana-EL expressions](../../guides/RACHANA_REFERENCE.md#rachana-el-expressions) for measures (fifty-odd recipes), [API_REFERENCE.md › Drishti SQL](../../guides/API_REFERENCE.md#8-drishti-sql-apiv1bisql) for Drishti SQL, [Transforms: a table in, a table out](NOTEBOOK_AND_PYTHON.md#4-transforms-a-table-in-a-table-out) for Transforms, [USER_GUIDE.md](../../guides/USER_GUIDE.md#the-notebook) for extracts and promotion.
+- [Statements: paginated reports, page-exact, one per reader](REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader): every key of a statement and how the layout decides where a page breaks.
+- [Distribution: the Reports page, export and subscriptions](DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): schedules, recipients and retries of a subscription.
+- [Field parameters](REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters): field parameters in every kind of well.
+- [Distribution: the Reports page, export and subscriptions](DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): every schedule word, retries, alerts on models and fields, chat bridges, board notifications.
 - [CLI_REFERENCE.md](../../guides/CLI_REFERENCE.md): `bi item`, `bi dataset refresh` and `bi mq` with every option.
-- [BI_GUIDE.md](DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): export formats (PDF, PNG, Excel, CSV), subscriptions in depth, alerts on numbers, boards, embedding a report in another web application.
+- [Distribution: the Reports page, export and subscriptions](DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): export formats (PDF, PNG, Excel, CSV), subscriptions in depth, alerts on numbers, boards.
 - [USER_GUIDE.md › Scheduled reports](DISTRIBUTION_AND_ALERTS.md#11-the-reports-page-and-scheduled-searches) is the reference for the CSV reports.
 - Tutorial 1, Part C made the search; tutorial 12 told Drishti when the data lands, which is what `after-load` waits for.
-- [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 23](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles): every tile option, alerts on tiles and notifications, the API. [BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 7.1](TABLES_AND_MODELS.md#17-live-tables) is the live-table reference.
+- [Boards: report pages of live tiles](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles): every tile option, alerts on tiles and notifications, the API. [Live tables](TABLES_AND_MODELS.md#17-live-tables) is the live-table reference.
 - [DEMO_CONNECTOR.md](../../../docs/connectors/types/demo/README.md) says exactly what ticks and how.
 - [The Notebook tutorial](NOTEBOOK_AND_PYTHON.md): Python in a measure, a visual and a notebook.
-- [BI_GUIDE.md](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments): every rule, setting (`drishti.governance.four-eyes`, `drishti.items.governance.refuse-breaking`) and error code of this tutorial.
-- [BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads): models, their contract and their versions.
+- [Publishing and governance: versions, review, certification, lineage, impact, environments](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments): every rule, setting (`drishti.governance.four-eyes`, `drishti.items.governance.refuse-breaking`) and error code of this tutorial.
+- [Models and datasets: what a report reads](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads): models, their contract and their versions.
 - [ADMIN_GUIDE.md](../../guides/ADMIN_GUIDE.md): roles and users in depth; tutorial 21 summarises them.
 
 ### If something goes wrong
@@ -1209,9 +1208,9 @@ condition: {type: threshold, op: above, value: 10000}
 | Publish is not offered | the report is in **My workspace**: move it to a shared workspace first |
 | a visual says `DRS-9020` | a slicer or a selection cannot reach that visual through the dataset's relationships |
 | a number is `•••` | the dataset masks it for your role; the report is working as it should |
-| `DRS-9196` on a dataset made of others (`from:` or `derived:`) | a composed or derived dataset, which BI does not read: write it as a model ([BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 11](TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins)) |
+| `DRS-9196` on a dataset made of others (`from:` or `derived:`) | a composed or derived dataset, which BI does not read: write it as a model ([Relationships and how a question joins](TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins)) |
 | `DRS-9021` "the join key ... is masked for you" | a source masks the column the join is made on; join on an unmasked key such as an id |
-| a slicer does not filter a visual of another dataset | no `link` in the report says the two fields are the same ([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 16](REPORT_FILE_FORMAT_STATEMENTS.md#113-reports-over-several-models)) |
+| a slicer does not filter a visual of another dataset | no `link` in the report says the two fields are the same ([Reports over several models](REPORT_FILE_FORMAT_STATEMENTS.md#113-reports-over-several-models)) |
 | a dataset with amounts guessed a *dimension* | another dataset references it: change its role to *fact* with the select on its box |
 | *Add as inactive* on a suggestion | it joins two facts directly; relate both to a dimension they share instead, and dismiss it |
 | `DRS-9156` for a field and a measure | the field's dataset is not reached many-to-one from the measure's fact (a field of an unrelated table): group by a field the measure's fact reaches, or ask the measure alone |

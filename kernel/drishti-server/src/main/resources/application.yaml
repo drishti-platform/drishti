@@ -88,6 +88,9 @@ logging:
     # a large lake); Drishti says one line per table and date loaded, and the derived pages' progress every 100,000 records
     org.apache.parquet: WARN
     io.delta.kernel: WARN
+    # a cached table read that fails (a moved lake, a missing file) fails its caller with the same error, said once in words
+    # ("request failed: DRS-1003 ..."); the cache's own WARN repeated it with the whole stack on every read
+    com.github.benmanes.caffeine.cache.LocalAsyncCache: ERROR
 
 server:
   port: ${DRISHTI_PORT:18480}  # the server's HTTP port

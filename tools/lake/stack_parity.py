@@ -14,7 +14,7 @@
 """W5, the stack parity of the one source plugin: the same demo load into Delta and into Iceberg (built natively, W4) gives the same data,
 and the risk module's var over each store is the same number to the last bit, and the same as the last release's.
 
-    python3 tools/lake/stack_parity.py --work ~/drishti-bench-scratch/i12-memory-w5 --port 18770 \\
+    python3 tools/lake/stack_parity.py --work <work folder> --port 18770 \\
         [--testdata DIR] [--only PREFIXES] [--modules DIR --var] [--history-date YYYY-MM-DD] [--baseline FILE | --record FILE]
 
 1. Two lakes from one test-data folder: ``lake demo`` into ``<work>/delta`` (the lake files as they are: Delta) and ``<work>/iceberg`` (a copy of

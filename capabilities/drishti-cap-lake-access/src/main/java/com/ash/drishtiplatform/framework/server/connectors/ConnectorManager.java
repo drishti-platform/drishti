@@ -1035,25 +1035,37 @@ public final class ConnectorManager {
     public List<Map<String, Object>> plugins() {
         List<Map<String, Object>> out = new ArrayList<>();
         catalogue.all().forEach((name, spec) -> {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("name", name);
-            m.put("tls", spec.tls());
-            m.put("proxy", spec.proxy());
-            m.put("declared", spec.declared());
-            m.put("settings", spec.settings().stream().map(s -> {
-                Map<String, Object> x = new LinkedHashMap<>();
-                x.put("name", s.name());
-                x.put("type", s.type());
-                x.put("required", s.required());
-                x.put("default", s.defaultValue());
-                x.put("description", s.description());
-                x.put("secret", s.secret() || ConnectorSecrets.secretKey(s.name()));
-                x.put("group", s.group());
-                return x;
-            }).toList());
-            out.add(m);
+            out.add(pluginRow(name, spec));
+            if (name.equals(PluginAliases.LAKE)) {           // the older names stay listed (as Admin's probe lists them), each with the lake plugin's form
+                for (String alias : PluginAliases.names()) {
+                    Map<String, Object> a = pluginRow(alias, spec);
+                    a.put("aliasOf", PluginAliases.LAKE);
+                    a.put("format", PluginAliases.format(alias).orElseThrow());
+                    out.add(a);
+                }
+            }
         });
         return out;
+    }
+
+    private static Map<String, Object> pluginRow(String name, SettingCatalogue.PluginSpec spec) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("name", name);
+        m.put("tls", spec.tls());
+        m.put("proxy", spec.proxy());
+        m.put("declared", spec.declared());
+        m.put("settings", spec.settings().stream().map(s -> {
+            Map<String, Object> x = new LinkedHashMap<>();
+            x.put("name", s.name());
+            x.put("type", s.type());
+            x.put("required", s.required());
+            x.put("default", s.defaultValue());
+            x.put("description", s.description());
+            x.put("secret", s.secret() || ConnectorSecrets.secretKey(s.name()));
+            x.put("group", s.group());
+            return x;
+        }).toList());
+        return m;
     }
 
     // -- validation ------------------------------------------------------------------------------------------------
@@ -1061,7 +1073,7 @@ public final class ConnectorManager {
     /** Checks a definition as the form or the file would save it. {@code strict} refuses literal credentials. */
     public List<Problem> validate(ConnectorFiles.Definition d, boolean strict) {
         List<Problem> out = new ArrayList<>();
-        var spec = catalogue.of(PluginAliases.target(d.plugin()));   // an older plugin name (delta, iceberg) is checked as the one lake plugin, as the registry runs it
+        var spec = catalogue.of(d.plugin());
         if (spec == null) {
             out.add(new Problem("error", "plugin", "no plugin named '" + d.plugin() + "' (installed: " + String.join(", ", new TreeSet<>(catalogue.all().keySet())) + ")"));
         }

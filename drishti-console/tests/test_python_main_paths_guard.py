@@ -40,7 +40,6 @@ ALLOWED: list[tuple[str, str, str]] = [
     ("tools/samplegen/demo_rows.py", 'HOOK = Path("data")', "a suffix joined onto each module's folder, never opened from the working folder"),
     ("tools/docs/guide_data.py", 'MODULE_SPEC = Path("docs")', "a suffix joined onto each module's folder, never opened from the working folder"),
     ("tools/lake/lakeconfig.py", "${drishti.data.dir}", "the placeholder text the Java lake files carry; substituted with the real data folder, never opened"),
-    ("tools/lake/stores.py", "${drishti.data.dir}", "the placeholder text the Java lake files carry; substituted with the real data folder, never opened"),
     ("tools/lake/demo.py", "${drishti.data.dir}", "the placeholder text the Java lake files carry; substituted with the real data folder, never opened"),
     ("core/schemakit/build.py", "${drishti.data.dir}", "text of a generated server connector setting; the server resolves drishti.data.dir"),
     ("tools/packgen/pack_from_jsonl.py", "${drishti.data.dir}", "text of a generated server connector setting; the server resolves drishti.data.dir"),

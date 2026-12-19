@@ -2436,7 +2436,7 @@ Plain `/studio` opens a scratch design on the showcase example; use **Create →
 Worked example: add the population to an economy's strip.
 
 1. Choose *economy@1* under **Create → New screen → an existing Sutra** (or open `/studio?sutra=economy@1&kind=economy&id=ECON-CAN`) and add
-   `ECON-CAN` as a stored entity). The YAML tab shows the Sutra; the preview shows `ECON-CAN`.
+   `ECON-CAN` as a stored entity. The YAML tab shows the Sutra; the preview shows `ECON-CAN`.
 2. Near the top, under `rachana:` and `sutra: economy`, change `version: 1` to `version: 2`.
 3. Under `strip:`, after the `Debt / GDP` line, add the line shown below this list
    (same indentation as the other strip lines).

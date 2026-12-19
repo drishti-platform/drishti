@@ -46,7 +46,7 @@ public final class ExpressionCheck {
         out.put("scope", scope.word());
         String syntax = "rachana";
         com.ash.drishtiplatform.rachana.el.check.Checker.Checked c = com.ash.drishtiplatform.rachana.el.CheckedMode.check(expr, scope, fields);
-        problems.addAll(c.problems());
+        problems.addAll(com.ash.drishtiplatform.framework.rachana.HostFunctionNotes.explain(c.problems()));    // call() and a module's functions: said as what they are
         out.put("type", c.type().word());
         out.put("uses", Map.of("functions", c.functions(), "fields", c.fields(), "measures", c.measures()));
         if (c.ok()) {

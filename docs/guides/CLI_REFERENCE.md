@@ -2754,7 +2754,7 @@ connector does not work; **2** usage (no such file, unknown option). The server 
 
 | Command | Does | Options |
 |---|---|---|
-| `connector list` | every connector: where it is defined, plugin, kinds, state, which packs use it, problems | `--origin file\|pack\|application`, `--status running\|disabled\|failed\|idle\|not_loaded` |
+| `connector list` | every connector: where it is defined, plugin, kinds, state, which packs use it, problems | `--origin file\|pack\|application\|admin`, `--status running\|disabled\|failed\|idle\|not_loaded` |
 | `connector get NAME` | the effective settings (credentials masked), the file's path, kinds, state and **version** (the ETag) | `--yaml` prints only the file's text |
 | `connector apply FILE` | create or change a connector from a YAML file; the name is the file name without `.yaml` | `--name N` (override), `--if-match V` (the version you expect; default: read it now), `--test-first` (try the settings on the real source and apply only if they work), `--confirm` (go ahead although it switches off a connector packs use) |
 | `connector delete NAME` | switch the connector off and hide it (no file is removed: the answer names the file or pack that still defines it, for you to remove); a connector only an Admin edit defines is gone with it | `--if-match V`, `--confirm` |

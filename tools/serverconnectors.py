@@ -14,7 +14,7 @@
 
 """`drishti.py connector list|get|apply|delete|test|plugins|enable|disable|reset|history|export`: Admin -> Connectors from the terminal.
 
-    list                    every connector: origin (file, pack, application), plugin, kinds, state, who uses it
+    list                    every connector: origin (file, pack, application, admin), plugin, kinds, state, who uses it
     get NAME [--yaml]       one connector: the effective settings (credentials masked), its file text, version and history
     apply FILE [--name N]   create or change a connector from a YAML file (the name is the file's name without .yaml); the version is
                             read first and sent back as If-Match, so a concurrent edit is refused instead of overwritten (GitOps-safe)
@@ -255,7 +255,7 @@ def register(cli, sub, add, srv) -> None:
 
     p = add(sub, "list", wrap(cmd_list), "connector list: every connector, where it is defined and how it is doing", [srv],
             "example:\n  drishti.py connector list --status failed --json")
-    p.add_argument("--origin", choices=["file", "pack", "application"], help="only connectors defined there")
+    p.add_argument("--origin", choices=["file", "pack", "application", "admin"], help="only connectors defined there")
     p.add_argument("--status", help="only connectors in this state (running, disabled, failed, idle, not_loaded)")
 
     p = add(sub, "get", wrap(cmd_get), "connector get: the effective settings (credentials masked), the file, the version and who uses it", [srv],

@@ -102,7 +102,7 @@ class HotVariantTest {
         HotMemoryService s = new HotMemoryService(HotConfig.from(cfg::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), mapper,
                 (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool,
                 Clock.fixed(Instant.parse("2026-12-17T10:00:00Z"), ZoneOffset.UTC), x -> { });
-        s.register(new HotSpec("var", "banking", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
+        s.register(new HotSpec("var", "sample", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
         s.heldDates(spec -> IntStream.range(0, 5).mapToObj(D0::minusDays).collect(Collectors.toList()));
         return s;
     }
@@ -118,7 +118,7 @@ class HotVariantTest {
     }
 
     private long files(LocalDate d) throws IOException {
-        Path dir = tmp.resolve("hot/banking/var/" + d);
+        Path dir = tmp.resolve("hot/sample/var/" + d);
         if (!Files.exists(dir)) {
             return 0;
         }
@@ -132,7 +132,7 @@ class HotVariantTest {
         svc.roll("var").join();
         assertThat(builder.builds).hasValue(6);                                           // 2 dates x (base, eur, usd)
         assertThat(files(D0)).isEqualTo(3);
-        assertThat(tmp.resolve("hot/banking/var/" + D0 + "/eur")).isDirectory();
+        assertThat(tmp.resolve("hot/sample/var/" + D0 + "/eur")).isDirectory();
         try (HotLease l = svc.lease("var", D0, "eur")) {
             assertThat(l.view(HotMemoryServiceTest.TextView.class).text).isEqualTo("eur:1");
         }
@@ -189,7 +189,7 @@ class HotVariantTest {
         for (String bad : List.of("../x", "EUR", "a/b", "x".repeat(33), "e u")) {
             assertThatThrownBy(() -> svc.lease("var", D0, bad)).as(bad).hasMessageContaining("variant");
         }
-        assertThatThrownBy(() -> svc.paths().folder("banking", "var", D0, "../lake")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> svc.paths().folder("sample", "var", D0, "../lake")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

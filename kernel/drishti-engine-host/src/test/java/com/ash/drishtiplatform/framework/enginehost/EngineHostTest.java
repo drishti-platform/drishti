@@ -449,7 +449,7 @@ class EngineHostTest {
     }
 
     /**
-     * A preparation (a start or data-version trigger's prepare ask) whose input moved since its session opened (ccr's simm-parameters
+     * A preparation (a start or data-version trigger's prepare ask) whose input moved since its session opened (an engine's parameter table
      * when the source systems registered at start: v to v~s1) is made once more on the new version: the snapshot is prepared, its answer
      * kept, and the next ask is served from it (i9a mini-drill gap 4).
      */

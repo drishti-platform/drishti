@@ -167,7 +167,7 @@ the answer is a list of records (at most 50,000), here one record:
 ```
 
 **In the UI.** Put the panel in a Sutra of a pack of yours ([tutorial 19](19-build-a-pack-and-a-screen.md) makes one; Customize of [tutorial 24](24-customize-a-live-page.md) is the designer), save it and open a page that
-uses it. The expression is checked by the same language as every other when the Sutra is linted, previewed or saved (`bi expr validate` checks the expression language only and does not know `call`, which the host adds with the function catalogue):
+uses it. The expression is checked by the same language as every other when the Sutra is linted, previewed or saved (`bi expr validate` checks BI's expression language: it answers that `call` is a function of Sutra expressions that BI's models, tables and rules do not run):
 
 ```bash
 python3 tools/drishti.py sutra lint <your pack folder>

@@ -138,6 +138,8 @@ python3 tools/drishti.py lake build --from data/testdata/market_data/fx-spot/fx-
 
 You should see the load refused, with exit code 1, and a message that names both layouts, the one you asked for (`['PAIR']`) and the one of table `market.fx-spot` in `config/lakes/demo.yaml`, and ends `the lake file decides; drop --partition-by or correct the lake file`. Nothing is written.
 
+The store works the same way: `config/lakes/demo.yaml` states `format: ${lake.format:delta}` once and every table inherits it. `lake demo --store all=iceberg` sets that variable, so one file builds the demo lake in either store; a table that carries its own `format:` keeps it, and a `--store` that disagrees with it is refused the same way.
+
 **The UI.** Admin → Lakes → The lakes: `market.fx-spot` partitioned by `business_date`, the layout the load followed (the scratch copy under `$SCRATCH` is not one of the server's lakes, so it is not listed).
 
 **You should see** the first load written partitioned by `business_date` as the lake file says, and the second refused with both values named.

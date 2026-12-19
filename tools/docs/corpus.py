@@ -107,6 +107,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS\.md", "merge", "A", GL + "rupaka/TABLES_AND_MODELS.md", ""),
     (r"docs/guides/rupaka/[^/]+\.md", "keep", "A", "", ""),
     (r"docs/guides/loads/[^/]+\.md", "keep", "A", "", ""),
+    (r"docs/guides/stores/[^/]+\.md", "keep", "A", "", ""),
     (r"docs/guides/examples/pack/helpdesk/guides/helpdesk\.md", "notdoc", "A", "", ""),
     (r"docs/guides/examples/README\.md", "keep", "A", "", ""),
     (r"docs/guides/examples/embed/README\.md", "merge", "A", GL + "INTEGRATION_GUIDE.md", ""),
@@ -145,7 +146,9 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"modules/market[-_]data/packs/market[-_]data/guides/market[-_]data\.md", "merge", "A", DATA, ""),   # the pack's story
     (r"modules/(external[-_]data|news[-_]and[-_]events|capital-markets|economy)/packs/[^/]+/guides/[^/]+\.md", "merge", "A", WORLD, ""),
     (r"plugins/drishti-connectors/src/test/resources/RECORDED\.md", "notdoc", "C", "", ""),
+    (r"plugins/drishti-plugin-lake/ICEBERG_CONNECTOR\.md", "connector", "C", "", ""),   # the second connector page of the one lake plugin (iceberg)
     (r"plugins/drishti-plugin-[^/]+/README\.md", "connector", "C", "", ""),
+    (r"plugins/drishti-plugin-lake/ICEBERG_CONNECTOR\.md", "connector", "C", "", ""),   # the Iceberg half of the one lake plugin: a second connector document
     (r"testing/connectors/README\.md", "merge", "B", "docs/architecture/TEST_HARNESS.md", ""),
     (r"tools/dev/asset_prefix_docs\.md", "merge", "A", GL + "DEVELOPER_GUIDE.md", ""),
     (r"tools/elements-demo/README\.md", "note", "C", "", ""),

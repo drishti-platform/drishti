@@ -69,7 +69,7 @@ items:
 
   - id: explain-more-kinds
     what: panel
-    about: "Explain for a BI measure, a Sutra metric, an FRTB-SA or a SIMM figure: no explainer of these kinds is registered yet (GET /api/v1/explain/kinds lists the ones that are: var, exposure, pivot); FRTB-SA and SIMM keep their own step-by-step explanation on their pages"
+    about: "Explain for a BI measure, a Sutra metric or an FRTB-SA figure: no explainer of these kinds is registered yet (GET /api/v1/explain/kinds lists the ones that are: var, exposure, pivot); FRTB-SA keeps its own step-by-step explanation on its page"
     release: "2.9.11.g (the Build home's rest)"
     treatment: under-construction
     contracts: ["docs/architecture/THIN_CONSOLE_DESIGN.md#83-one-explain-for-every-number"]

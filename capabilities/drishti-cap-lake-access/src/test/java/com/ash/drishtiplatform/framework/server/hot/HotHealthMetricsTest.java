@@ -64,7 +64,7 @@ class HotHealthMetricsTest {
     private HotMemoryService service(ExecutorService pool) throws IOException {
         HotMemoryService s = new HotMemoryService(HotConfig.from(Map.<String, String>of()::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), HotMappers.files(),
                 (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool, Clock.systemUTC(), l -> { });
-        s.register(new HotSpec("var", "banking", List.of("t"), new B(), OptionalInt.empty(), OptionalInt.empty(), false));
+        s.register(new HotSpec("var", "sample", List.of("t"), new B(), OptionalInt.empty(), OptionalInt.empty(), false));
         s.register(new HotSpec("docs", "other", List.of("t"), new B(), OptionalInt.empty(), OptionalInt.empty(), false));
         return s;
     }
@@ -82,7 +82,7 @@ class HotHealthMetricsTest {
             assertThat(h.level()).isEqualTo(HotHealth.Level.DEGRADED);
             assertThat(h.reasons()).anyMatch(r -> r.contains("--add-opens=java.base/java.nio=ALL-UNNAMED") && r.contains("COLD"));
             assertThat(s.problems()).isEqualTo(h.reasons());
-            var mh = HotModuleHealth.of(s, "banking", java.time.Instant.now());
+            var mh = HotModuleHealth.of(s, "sample", java.time.Instant.now());
             assertThat(mh.state()).isEqualTo(com.ash.drishtiplatform.api.engine.Health.State.DEGRADED);
             assertThat(mh.reasons()).anyMatch(r -> r.contains("add-opens"));
             assertThat(HotModuleHealth.of(s, "no-targets", java.time.Instant.now())).isNull();
@@ -139,7 +139,7 @@ class HotHealthMetricsTest {
             assertThat(reg.get("drishti.hot.bytes").tag("tier", "disk").gauge().value()).isEqualTo(64);
             assertThat(reg.get("drishti.hot.entries").tag("tier", "mapped").gauge().value()
                     + reg.get("drishti.hot.entries").tag("tier", "resident").gauge().value()).isEqualTo(1);
-            assertThat(reg.get("drishti.hot.target.wanted").tag("target", "var").tag("module", "banking").gauge()).isNotNull();
+            assertThat(reg.get("drishti.hot.target.wanted").tag("target", "var").tag("module", "sample").gauge()).isNotNull();
             s.arrowProbe(() -> false);
             assertThat(reg.get("drishti.hot.health").gauge().value()).isEqualTo(1);
             s.arrowProbe(() -> true);

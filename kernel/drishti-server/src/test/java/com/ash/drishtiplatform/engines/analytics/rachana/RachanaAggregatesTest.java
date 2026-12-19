@@ -127,7 +127,9 @@ class RachanaAggregatesTest {
         assertThat(eval("wavg($.LEGS[*].PRICE, $.LEGS[*].QUANTITY)")).isEqualTo((2 * 1 + 4 * 3 + 6 * 5) / 9.0);
         assertThat(num(eval("variance($.LEGS[*].PRICE)"))).isEqualByComparingTo("4");
         assertThat(num(eval("stddev($.LEGS[*].PRICE)"))).isEqualByComparingTo("2");
-        assertThat(num(eval("sum_once($.LEGS, 'QUANTITY', 'TRADE_ID')"))).isEqualByComparingTo("6");        // T1 once (its first value), T2 once
+        assertThat(num(eval("sum_once($.LEGS, 'NOTIONAL', 'TRADE_ID')"))).isEqualByComparingTo("258000000");   // T1 once (the same on both legs), T2 once
+        assertThatThrownBy(() -> eval("sum_once($.LEGS, 'QUANTITY', 'TRADE_ID')")).isInstanceOf(ElException.class)       // T1 carries 1 and 3: a data error, never summed
+                .hasMessageContaining("sum_once needs one value per parent: 2 parents carry 3 values");
         assertThat(num(eval("count_once($.LEGS, 'QUANTITY', 'TRADE_ID')"))).isEqualByComparingTo("2");
         assertThat(eval("avg($.nope)")).isNull();                                           // nothing: empty, except sum and count
         assertThatThrownBy(() -> eval("percentile($.LEGS[*].PRICE, 2)")).isInstanceOf(ElException.class)

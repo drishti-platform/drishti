@@ -12,26 +12,26 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 """W5, the stack parity of the one source plugin: the same demo load into Delta and into Iceberg (built natively, W4) gives the same data,
-and a Banking VaR over each store is the same number to the last bit, and the same as the last release's.
+and the risk module's var over each store is the same number to the last bit, and the same as the last release's.
 
-    python3 tools/lake/stack_parity.py --work ~/drishti-bench-scratch/i12-memory-w5 --port 18770 \\
+    python3 tools/lake/stack_parity.py --work <work folder> --port 18770 \\
         [--testdata DIR] [--only PREFIXES] [--modules DIR --var] [--history-date YYYY-MM-DD] [--baseline FILE | --record FILE]
 
-1. Two lakes from one test-data folder: ``lake demo`` into ``<work>/delta`` (the lake files as they are: Delta) and ``<work>/iceberg`` (a copy of
-   the lake files, ``<work>/iceberg/lakes``, with every ``format: delta`` of demo.yaml made ``format: iceberg``, set as LAKE_LAKES_DIR for the build and the
-   server, its connector files switched to ``plugin: lake`` with ``format: iceberg``, plus ``--store NAME=iceberg`` for each name of ``--iceberg``); a second lake with no Iceberg table fails the run (never a vacuous pass),
+1. Two lakes from one test-data folder: ``lake demo`` into ``<work>/delta`` (the lake files as they are: Delta) and ``<work>/iceberg`` (the same lake files,
+   built with ``--store all=iceberg``: the one format variable of config/lakes/demo.yaml, ``${lake.format:delta}``, is set to iceberg for the build and for the
+   server as LAKE_FORMAT, and the build writes its connector files as ``plugin: lake`` with ``format: iceberg`` over the Iceberg root, plus ``--store NAME=iceberg`` for each name of ``--iceberg``); a second lake with no Iceberg table fails the run (never a vacuous pass),
    each with its own connector folder and data folder, the same ``--as-of`` (``data``: the data's last business date).
 2. One server at a time (the exec jar, ports from ``--port`` up; the product owner's 18480, 18791, 18792, 17480 and 8765 are refused) over
    each lake. Per table and per business date, through the Data view's rows (the same checks and masks as a download): the row count and the
    SHA-256 of the sorted rows; per table, the SHA-256 of its per-date digests. The two stores must give the same tables, dates, counts and digests.
-3. ``--var`` (needs ``--modules``, the folder of the Banking ``.dmod`` packages): the bank's VaR on the last date, its three first drill-downs
-   (the first three non-root nodes of the VaR tree, in id order) and one history date (``--history-date``, default the first date before the last),
+3. ``--var`` (needs ``--modules``, the folder of the risk module's ``.dmod`` packages): the firm's var on the last date, its three first drill-downs
+   (the first three non-root nodes of the var tree, in id order) and one history date (``--history-date``, default the first date before the last),
    read over each store. An answer is its JSON without what differs by run, not by answer (timings, stamps, tier, paths); every other number
    is compared by its bits (``float.hex``): no tolerance, no rounding. The answers of Delta, Iceberg and ``--baseline`` (the answers an earlier
    release recorded with ``--record``) must be the same.
-4. ``--trades-max`` (10,000 here; the lane's rule is 10K trades at most) refuses a lake whose VaR holds more trades.
+4. ``--trades-max`` (10,000 here; the lane's rule is 10K trades at most) refuses a lake whose var holds more trades.
 
-Exit 0: the checksums are equal (and, with ``--var``, every VaR number is bit-equal). 1: the first difference is printed (its path and both
+Exit 0: the checksums are equal (and, with ``--var``, every var number is bit-equal). 1: the first difference is printed (its path and both
 values) and the run stops there. Both lakes stay under ``--work`` (the next run of the benchmark reads them); ``--clean`` removes them.
 """
 from __future__ import annotations
@@ -42,7 +42,6 @@ import hashlib
 import json
 import os
 import pathlib
-import re
 import shutil
 import struct
 import subprocess
@@ -95,7 +94,7 @@ def first_difference(a: dict, b: dict, what: str = "") -> str | None:
     return None
 
 
-# ---- VaR answers, compared by their bits ------------------------------------------------------------------------------------------
+# ---- var answers, compared by their bits ------------------------------------------------------------------------------------------
 
 def strip(v):
     """An answer without what differs by run (VOLATILE keys), floats kept exactly."""
@@ -140,7 +139,7 @@ def first_bit_difference(a, b, path: str = "") -> str | None:
 
 
 def drill_downs(tree: dict, n: int = 3) -> list[str]:
-    """The first ``n`` non-root nodes of the VaR tree, in id order (a node with no parent is the root)."""
+    """The first ``n`` non-root nodes of the var tree, in id order (a node with no parent is the root)."""
     nodes = [x for x in tree.get("nodes", []) if isinstance(x, dict) and x.get("id") and x.get("parent") not in (None, "")]
     if not nodes:
         nodes = [x for x in tree.get("nodes", []) if isinstance(x, dict) and x.get("id") and str(x["id"]).upper() != "BANK"]
@@ -154,30 +153,33 @@ def check_port(port: int) -> None:
 
 # ---- the lakes and the servers ----------------------------------------------------------------------------------------------------------
 
-def lake_files(work: pathlib.Path, name: str) -> pathlib.Path | None:
-    """The lake files of the Iceberg lake: this checkout's config/lakes with every ``format: delta`` made ``format: iceberg`` (the lake file
-    decides a table's format; the demo build refuses a ``--format`` that differs from it). None for the Delta lake (the files as they are)."""
-    if name != "iceberg":
-        return None
-    dest = work / name / "lakes"
-    if not dest.exists():
-        shutil.copytree(ROOT / "config" / "lakes", dest)
-        for f in dest.glob("demo.yaml"):                    # the demo lake only: the other lakes' connectors are not rewritten (they read Delta in both)
-            f.write_text(re.sub(r"(?m)\bformat: delta\b", "format: iceberg", f.read_text(encoding="utf-8")), encoding="utf-8")
-    return dest
-
-
-def read_iceberg(connectors: pathlib.Path) -> int:
-    """Make the demo build's connector files read the Iceberg lake: ``plugin: lake`` with ``format: iceberg`` (the template's other keys stay)."""
+def copy_into_iceberg(d: pathlib.Path) -> int:
+    """The older way (stores.py copy), kept only until it is proven equal to the native build: every Delta table of the demo lake under ``d/lake`` copied into
+    ``<data>/iceberg`` and then removed. The number of tables copied."""
+    import stores
+    lake, data = d / "lake", d / "data"
+    ice = stores.iceberg_root(lake)
     n = 0
-    for f in sorted(connectors.glob("*.yaml")):
-        text = f.read_text(encoding="utf-8")
-        if "\nsettings:\n" not in text or "format:" in text:
-            continue
-        text = text.replace("\nsettings:\n", "\nplugin: lake\nsettings:\n  format: iceberg\n", 1)
-        f.write_text(text, encoding="utf-8")
+    for log in sorted(lake.rglob("_delta_log")):
+        t = log.parent
+        domain = t.relative_to(lake).parts[0]
+        subprocess.run([sys.executable, str(ROOT / "tools" / "lake" / "stores.py"), "--from", str(t), "--root", str(ice), "--table", t.name, "--domain", domain,
+                        "--data-dir", str(data), "--replace"], check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
+        shutil.rmtree(t)
         n += 1
+    import demo
+    import yaml
+    for f in sorted((d / "connectors").glob("*.yaml")):          # the connector files the Delta build wrote now read the Iceberg store (the native build writes them itself)
+        demo.write_iceberg_connector(f.stem, f, (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("template") or "", ice)
+    for t in sorted((ice / "trading").glob("trade_*")):          # the source systems' trade-<system> connectors: a source module's templates
+        demo.write_iceberg_connector("trade-" + t.name[len("trade_"):], d / "connectors" / f"trade-{t.name[len('trade_'):]}.yaml", "pack trading", ice)
     return n
+
+
+def lake_dir(work: pathlib.Path, name: str) -> pathlib.Path:
+    """Where a lake's tables are: ``<work>/<name>/lake`` (Delta), and for the Iceberg lake the Iceberg root beside it (``<data>/iceberg``: the native build writes straight there)."""
+    d = work / name
+    return d / "iceberg" if name == "iceberg" and (d / "iceberg").is_dir() else d / "lake"
 
 
 def iceberg_tables(lake: pathlib.Path) -> tuple[int, int]:
@@ -191,21 +193,21 @@ def build(work: pathlib.Path, name: str, stores: list[str], a) -> None:
         print(f"{name}: lake built already ({d / 'lake'}); --rebuild builds it again")
         return
     shutil.rmtree(d, ignore_errors=True)
-    lakes = lake_files(work, name)
     cmd = [sys.executable, str(ROOT / "tools" / "drishti.py"), "lake", "demo", "--lake", str(d / "lake"), "--connectors-dir", str(d / "connectors"),
            "--data-dir", str(d / "data"), "--testdata", str(a.testdata), "--as-of", "data", "--no-signal", "-q"]
     if a.only:
         cmd += ["--only", a.only]
-    for st in stores:
+    cmd += a.demo_arg
+    native = name == "iceberg" and a.second == "native"
+    for st in ([f"all={name}"] if native else []) + stores:      # the lake file states the format once (${lake.format:delta}); all=iceberg sets it for the build
         cmd += ["--store", st]
-    env = {**os.environ, **({"LAKE_LAKES_DIR": str(lakes)} if lakes else {})}
-    subprocess.run(cmd, check=True, cwd=ROOT, env=env)
-    if lakes:
-        print(f"{name}: {read_iceberg(d / 'connectors')} connector files now read Iceberg")
+    subprocess.run(cmd, check=True, cwd=ROOT, env=dict(os.environ))
+    if name == "iceberg" and not native:
+        copy_into_iceberg(d)
 
 
 class Server:
-    def __init__(self, work: pathlib.Path, name: str, port: int, heap: str, modules: pathlib.Path | None, jar: str | None = None):
+    def __init__(self, work: pathlib.Path, name: str, port: int, heap: str, modules: pathlib.Path | None, jar: str | None = None, settings: pathlib.Path | None = None):
         import javacmd
         import lakeconfig
         from javacmd import java_cmd
@@ -213,14 +215,15 @@ class Server:
         (d / "logs").mkdir(parents=True, exist_ok=True)
         env = {k: v for k, v in os.environ.items() if not (k.startswith("DRISHTI_") and "__" in k)}
         env.update({"DRISHTI_PORT": str(port), "DRISHTI_DATA_DIR": str(d / "data"), "DRISHTI_CONNECTORS_DIR": str(d / "connectors"),
-                    lakeconfig.DEMO_ROOT_ENV: str(d / "lake"), "DRISHTI_NET_DIR": str(d / "net"), "DRISHTI_MCP_DIR": str(d / "mcp"),
+                    lakeconfig.DEMO_ROOT_ENV: str(lake_dir(work, name)), "DRISHTI_NET_DIR": str(d / "net"), "DRISHTI_MCP_DIR": str(d / "mcp"),
                     "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true"})
         if modules:
             env["DRISHTI_MODULES_HOME"] = str(modules)
-        if (d / "lakes").is_dir():
-            env["LAKE_LAKES_DIR"] = str(d / "lakes")
+        if name == "iceberg":                       # the lake file's one format variable (config/lakes/demo.yaml): the server reads the demo lake as Iceberg
+            env["LAKE_FORMAT"] = "iceberg"
         env.pop("DRISHTI_ICEBERG_ROOT", None)
-        cmd = java_cmd(javacmd.find_java(), [f"-Xmx{heap}", "--add-opens=java.base/java.nio=ALL-UNNAMED", "-jar", str(javacmd.server_jar(jar))],
+        cmd = java_cmd(javacmd.find_java(), [f"-Xmx{heap}", "--add-opens=java.base/java.nio=ALL-UNNAMED", *([f"-Ddrishti.settings.file={settings}"] if settings else []),
+                                                "-jar", str(javacmd.server_jar(jar))],
                        tmp=d / "tmp" / "server", cwd=ROOT, env=env)
         self.base = f"http://127.0.0.1:{port}"
         self.log = open(d / "logs" / "server.log", "w")
@@ -267,10 +270,10 @@ def checksums(s: Server) -> dict[str, dict[str, tuple[int, str]]]:
 
 
 def var_answers(s: Server, history_date: str | None) -> dict:
-    dates = sorted({x for t in s.get("/api/v1/data")["datasets"] if t["kind"] in ("pnl-vector", "position") for x in
+    dates = sorted({x for t in s.get("/api/v1/data")["datasets"] if t["kind"] in ("trade", "pnl-vector", "position") for x in
                     s.get("/api/v1/data/" + urllib.parse.quote(t["kind"])).get("dates", [])})
     if not dates:
-        raise SystemExit("the VaR has no business date in this lake: nothing to compare")
+        raise SystemExit("the var has no business date in this lake: nothing to compare")
     last = dates[-1]
     history = history_date or (dates[-2] if len(dates) > 1 else last)
     q = lambda scope, day: "/api/v1/risk/var/scope?" + urllib.parse.urlencode({"scope": scope, "asOf": day})   # noqa: E731
@@ -293,14 +296,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--only", help="only these datasets (a folder prefix or a pack name)")
     ap.add_argument("--jar", help="the server's exec jar (default: the one in <home>/lib)")
     ap.add_argument("--heap", default="4g", help="each server's heap (default 4g)")
-    ap.add_argument("--modules", type=pathlib.Path, help="the folder of the Banking .dmod packages (DRISHTI_MODULES_HOME of both servers)")
-    ap.add_argument("--var", action="store_true", help="also compare the Banking VaR (needs --modules)")
-    ap.add_argument("--history-date", help="the history date of the VaR (default: the date before the last)")
-    ap.add_argument("--trades-max", type=int, default=10_000, help="the most trades the VaR may hold (default 10,000)")
-    ap.add_argument("--baseline", type=pathlib.Path, help="the VaR answers an earlier release recorded with --record: the same bits are required")
-    ap.add_argument("--record", type=pathlib.Path, help="write the Delta VaR answers here (the baseline of the next release)")
+    ap.add_argument("--modules", type=pathlib.Path, help="the folder of the risk module's .dmod packages (DRISHTI_MODULES_HOME of both servers)")
+    ap.add_argument("--settings", type=pathlib.Path, help="the settings file of both servers (-Ddrishti.settings.file): the application's modules, distribution and engine folders (a risk module: its own settings file)")
+    ap.add_argument("--var", action="store_true", help="also compare the risk module's var (needs --modules)")
+    ap.add_argument("--history-date", help="the history date of the var (default: the date before the last)")
+    ap.add_argument("--trades-max", type=int, default=10_000, help="the most trades the var may hold (default 10,000)")
+    ap.add_argument("--baseline", type=pathlib.Path, help="the var answers an earlier release recorded with --record: the same bits are required")
+    ap.add_argument("--record", type=pathlib.Path, help="write the Delta var answers here (the baseline of the next release)")
     ap.add_argument("--iceberg", default="", help="systems or domains also built with --store NAME=iceberg in the second lake, comma separated "
                     "(the lake files decide the tables they name)")
+    ap.add_argument("--second", choices=("native", "copy"), default="native", help="how the second lake is made: native (lake demo --store all=iceberg, the one way) or copy "
+                    "(lake demo in Delta, then every table copied into Iceberg by stores.py and its Delta table removed: the older way, proven equal before it is deleted)")
+    ap.add_argument("--demo-arg", action="append", default=[], metavar="ARG", help="one more argument of both lake demo builds (repeatable; e.g. --demo-arg=--settings --demo-arg=FILE)")
     ap.add_argument("--rebuild", action="store_true", help="build both lakes again (default: a lake that exists under --work is kept)")
     ap.add_argument("--reuse", action="store_true", help="build nothing, whatever exists")
     ap.add_argument("--clean", action="store_true", help="remove the lakes at the end (default: keep them)")
@@ -314,20 +321,20 @@ def main(argv: list[str] | None = None) -> int:
     if not a.reuse:
         build(work, "delta", [], a)
         build(work, "iceberg", [f"{n.strip()}=iceberg" for n in a.iceberg.split(",") if n.strip()], a)
+    ice, dlt = iceberg_tables(lake_dir(work, "iceberg"))      # before any server starts: a second lake with no Iceberg table is never a pass
+    if ice == 0:
+        print("the second lake holds no Iceberg table: nothing to compare (the lake files or --iceberg did not reach it)")
+        return 1
     got, var = {}, {}
     for i, name in enumerate(("delta", "iceberg")):
-        s = Server(work, name, a.port + i, a.heap, a.modules, a.jar)
+        s = Server(work, name, a.port + i, a.heap, a.modules, a.jar, a.settings)
         try:
             got[name] = checksums(s)
             if a.var:
                 var[name] = var_answers(s, a.history_date)
         finally:
             s.stop()
-    ice, dlt = iceberg_tables(work / "iceberg" / "lake")
-    print(f"the second lake holds {ice} Iceberg tables and {dlt} Delta tables; the first {iceberg_tables(work / 'delta' / 'lake')[0]} Iceberg tables")
-    if ice == 0:
-        print("the second lake holds no Iceberg table: nothing was compared (the lake files or --iceberg did not reach it)")
-        return 1
+    print(f"the second lake holds {ice} Iceberg tables and {dlt} Delta tables; the first {iceberg_tables(lake_dir(work, 'delta'))[0]} Iceberg tables")
     rows = sum(r for t in got["delta"].values() for r, _ in t.values())
     diff = first_difference(got["delta"], got["iceberg"], "Delta | Iceberg: ")
     for name in ("delta", "iceberg"):
@@ -339,20 +346,20 @@ def main(argv: list[str] | None = None) -> int:
     if a.var:
         n = var["delta"].get("trades")
         if isinstance(n, int) and n > a.trades_max:
-            print(f"the VaR holds {n} trades, over --trades-max {a.trades_max}: build the lakes from a smaller test-data folder")
+            print(f"the var holds {n} trades, over --trades-max {a.trades_max}: build the lakes from a smaller test-data folder")
             return 1
         d = first_bit_difference(var["delta"], var["iceberg"], "Delta | Iceberg: ")
         if d:
-            print("VaR differs, first: " + d)
+            print("var differs, first: " + d)
             return 1
         if a.baseline:
             d = first_bit_difference(var["delta"], json.loads(a.baseline.read_text()), "now | baseline: ")
             if d:
-                print("VaR differs from the baseline, first: " + d)
+                print("var differs from the baseline, first: " + d)
                 return 1
         if a.record:
             a.record.write_text(json.dumps(var["delta"], indent=1, sort_keys=True))
-        print(f"VaR bit-equal over Delta and Iceberg ({len(var['delta'])} answers)" + (" and to the baseline" if a.baseline else ""))
+        print(f"var bit-equal over Delta and Iceberg ({len(var['delta'])} answers)" + (" and to the baseline" if a.baseline else ""))
     if a.clean:
         shutil.rmtree(work, ignore_errors=True)
     return 0

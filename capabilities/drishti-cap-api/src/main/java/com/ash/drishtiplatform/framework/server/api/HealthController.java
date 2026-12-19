@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.api;
 
+import com.ash.drishtiplatform.framework.engine.live.LiveStreamSlots;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
 import com.ash.drishtiplatform.api.kernel.security.Principal;

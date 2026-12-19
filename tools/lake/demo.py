@@ -185,6 +185,16 @@ class Packs:
         return {name: (pack, c) for pack in packs for name, c in (self.specs[pack].get("connectors") or {}).items() if _is_delta(c.get("plugin"), c.get("settings"))}
 
 
+def write_iceberg_connector(name: str, f: pathlib.Path, owner: str, ice: pathlib.Path) -> str:
+    """A connector of the demo lake built with ``--store all=iceberg``: the lake plugin over the Iceberg root the build wrote (every other key is the template's)."""
+    import yaml
+    f.parent.mkdir(parents=True, exist_ok=True)
+    body = {"template": owner, "plugin": "lake", "settings": {"format": "iceberg", "root": str(ice)}}
+    f.write_text(f"# Written by drishti.py lake demo --store all=iceberg: reads the demo lake as Iceberg {ice}; every other key is the template's.\n"
+                 + yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    return f"{name}: override written, reads Iceberg ({f})"
+
+
 def _is_delta(plugin, settings) -> bool:
     """A connector that reads Delta: the old name, or plugin: lake with format delta (or none: the default)."""
     return plugin == "delta" or (plugin == "lake" and str((settings or {}).get("format") or "delta") == "delta")
@@ -252,6 +262,8 @@ class DemoLake:
         self.engine = getattr(a, "engine", "auto")
         import stores
         self.stores = stores.parse_native(getattr(a, "store", None))           # --store <system|domain|all>=<format>: each table into its store
+        if "all" in self.stores:                       # --store all=X sets the lake file's one format variable (config/lakes/demo.yaml: format: ${lake.format:delta}) for this build and its readers;
+            os.environ["LAKE_FORMAT"] = self.stores["all"]   # a table that pins its own format, or --store NAME=X against the file, is still refused: the lake file decides
         sys.path.insert(0, str(ROOT / "tools"))
         import demonames
         # the bank's own names (config/demo/names.yaml, --names): rewritten as the documents are staged, never in data/testdata
@@ -873,6 +885,9 @@ class DemoLake:
         default = self.lake == self.resolve(DEFAULT_ROOT)
         notes = []
         packs = sorted({ds["pack"] for ds in self.manifest.datasets if self.wanted(ds)})
+        ice_all = self.stores.get("all") == "iceberg"             # --store all=iceberg: every connector of the demo lake reads the Iceberg store the build wrote
+        import stores as stores_mod
+        ice = stores_mod.iceberg_root(self.lake) if ice_all else None
         for name, (pack, template) in sorted(self.packs.delta_connectors(packs).items()):
             f = folder / f"{name}.yaml"
             want = DEFAULT_ROOT if default else str(self.lake)
@@ -882,6 +897,9 @@ class DemoLake:
                 continue
             if (template.get("settings") or {}).get("domain") == "risk-results":
                 notes.append(self.results_reader(name, f))
+                continue
+            if ice_all:                                                          # --store all=iceberg: every connector of the lake (the source systems' trade-<system> too) reads the Iceberg store
+                notes.append(self.iceberg_reader(name, f, t.owner if (t := templates.get(name)) else f"pack {pack}", ice))
                 continue
             text = f.read_text(encoding="utf-8") if f.is_file() else None
             e = layered.find(name)
@@ -911,6 +929,9 @@ class DemoLake:
             f.write_text(new, encoding="utf-8")
             notes.append(f"{name}: now reads {self.lake} (was {root})")
         return notes
+
+    def iceberg_reader(self, name: str, f: pathlib.Path, owner: str, ice: pathlib.Path) -> str:
+        return write_iceberg_connector(name, f, owner, ice)
 
     def results_reader(self, name: str, f: pathlib.Path) -> str:
         """A reader of the official results (var-results, exposure-results: domain risk-results) reads where the server publishes them

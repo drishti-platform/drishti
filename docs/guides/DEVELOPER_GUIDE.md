@@ -146,7 +146,7 @@ drishti-api (own repository)       (nothing internal; no Spring)
     └── drishti-testkit            (api, common)
 drishti-lake-host                 (api, kernel-api, engine; on Drishti Lake's jars: the lake core, Delta, Iceberg, the loader, the in-memory lake, the inbox)
 plugins/*                         (api, common; delta and iceberg add drishti-lake-host, and read through the product's read API)
-drishti-server                    (engine, identity, packs, capabilities, drishti-lake-host, drishti-connectors and all twelve plugins)
+drishti-server                    (engine, identity, packs, capabilities, drishti-lake-host, drishti-connectors and all eleven plugins)
 capabilities/*                    (entitlements first; each names the others it may use in its pom)
 drishti-it                        (server, testkit)
 drishti-benchmarks                (inference)
@@ -358,13 +358,15 @@ built, so the list is the only trust there is.
 ### 1.6d A module written in Python
 
 The module's manifest has a `python:` part ([KERNEL_AND_MODULES.md section 4.6](../architecture/KERNEL_AND_MODULES.md#46-python-compute)): `path:` (package folders),
-`wheels:` (a folder of vendored wheels), `requires:` (each needs its wheel), `engines:` (`module:Class` entry points), `host-requires:` and `pool:`. The kernel runs it in a
-supervised worker pool `m-<id>` (no network, no pip at install, one door `PythonRuns`). **Vendored libraries are pure-Python wheels** (`py3-none-any`); a native or compiled file in
+`wheels:` (a folder of vendored wheels), `requires:` (each needs its wheel) and `host-requires:`. **Its engines are engine JARs**: the Maven project `engines/<project>/` (the generated worker-shell
+classes and the package under `engine-code/`) builds one JAR, `module pack --jar` places it as `engines/<name>.jar` (named in `engines: {jars: [<name>.jar]}` of module.yaml), and each engine's
+settings are `engines/<id>.yaml` (for example `engines/my_engine_py.yaml`). `engines:` (`module:Class` entry points) and `pool:` under `python:` are the old form: read, frozen, removed in
+i14; `pool:` without `engines:` is refused, and an engine in both ways is refused. A module's Python runs in supervised workers (no network, no pip at install, one door `PythonRuns`). **Vendored libraries are pure-Python wheels** (`py3-none-any`); a native or compiled file in
 the Python folders or a wheel is refused (V2, C9). A library that is native (numpy, pandas, polars, scipy) is not vendored: the module names it in `host-requires:` as a condition
 (`scipy: ">=1.13"`) and the node's own Python, `drishti.python`, must already have it. At every start the kernel checks each name on every node where the module's compute part is
 placed; a miss refuses the module **on that node** with one sentence that carries the exact `pip install` command, which the kernel prints and never runs
-(`python3 tools/drishti.py doctor` and `setup` print the same row per installed module, from `tools/hostlibs.py`). The module's pool then gets the node Python's site-packages after
-its own, and the kernel caps the threads of native libraries from `python.pool.threads` (default 1).
+(`python3 tools/drishti.py doctor` and `setup` print the same row per installed module, from `tools/hostlibs.py`). In the old form the module's pool then gets the node Python's site-packages after
+its own, and the kernel caps the threads of native libraries from `python.pool.threads` (default 1); an engine JAR's worker has its own options in `engines/<id>.yaml`.
 
 ### 1.6e The seams a module fills
 
@@ -2364,9 +2366,9 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | JSON or CSV files dropped in a folder by a nightly job | [`file`](DATA_GUIDE.md#82-which-connector) | no infrastructure; one folder per business date gives history | search sees new files after `rescan-seconds`; no live updates |
 | behind an in-house HTTP/JSON API, one entity per GET | [`rest`](DATA_GUIDE.md#82-which-connector) | uses the API the owning system already has | undated, no search, no reverse lookups; every view is a request to that service |
 | in an existing database schema | [`jdbc` query mode](DATA_GUIDE.md#82-which-connector) | one SQL statement per kind; your tables stay as they are | no search or reverse lookups; you write the SQL for dates |
-| loaded by you into PostgreSQL for Drishti | [`postgres` lake](DATA_LAKE_GUIDE.md#28-a-postgresql-lake) | one table per table of a schema, dated, loaded by the Lake loader | you run the load; size the database |
+| loaded by you into PostgreSQL for Drishti | [`postgres` lake](stores/postgresql.md) | one table per table of a schema, dated, loaded by the Lake loader | you run the load; size the database |
 | in a data lake (Delta Lake on disk, S3, MinIO) | [`delta`](DATA_GUIDE.md#82-which-connector) | the shipped default; years of history, *known at* time travel, search, reverse lookups, no Spark | partitions by `business_date`; keep it bounded with `drishti.py lake maintain` |
-| in Aerospike | [`aerospike`](DATA_LAKE_GUIDE.md#29-an-aerospike-lake) | key reads of an Aerospike lake, recent days beside Delta for the years; retention is the lake's row retention | the lake file's promoted columns |
+| in Aerospike | [`aerospike`](stores/aerospike.md) | key reads of an Aerospike lake, recent days beside Delta for the years; retention is the lake's row retention | the lake file's promoted columns |
 | on Kafka topics (latest state per entity) | [`kafka`](DATA_GUIDE.md#82-which-connector) | live views that tick; the topic is the state | undated: pair it with a lake for history |
 | on ActiveMQ queues or topics | [`activemq`](DATA_GUIDE.md#82-which-connector) | live; the connector keeps the latest document per entity on local disk | a queue delivers once: the local state store is the only copy |
 | on RabbitMQ queues | [`rabbitmq`](DATA_GUIDE.md#82-which-connector) | as ActiveMQ, AMQP 0-9-1 | as ActiveMQ |
@@ -3575,7 +3577,8 @@ the kernel's compute pools. What is supported:
   the kinds it computes, the inputs it reads, triggers): [the reactive connector](../connectors/types/reactive/README.md); a whole worked
   run is [tutorial 25, step 1](../tutorials/25-computed-panels.md#step-1--switch-on-the-compute-workers-and-the-sample-pack).
   The kinds it computes are then read like any other, and a module reads them through its needs.
-- **A module carries its Python.** The manifest's `python:` section ships the engine inside the `.dmod`, with everything it needs; the
+- **A module carries its Python.** A Python engine of a new module is an engine JAR in the `.dmod` (section 1.6d); the old form below (`python.engines`) is frozen and
+  removed in i14. The `python:` section ships the engine inside the `.dmod`, with everything it needs; the
   kernel installs it when the module loads and withdraws it when the module unloads, so a site configures no pool for it:
 
   ```yaml

@@ -78,7 +78,7 @@ body: '# Redis connector templates
 
   | `credit:` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
 
-  | `collateral:` | `pledge-balance`, `call-notice`, `margin-model` |
+  | `collateral:` | `pledge-balance`, `call-notice` |
 
 
   ## Examples

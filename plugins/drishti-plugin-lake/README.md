@@ -14,7 +14,7 @@
   See the LICENSE file in the root of this repository for the full terms.
 -->
 ---
-connector: delta
+connector: lake
 category: plugin
 summary: Reads dated kinds from a Delta Lake on local disk or S3, one table per kind partitioned by business day, without ever loading a day whole.
 capabilities:
@@ -71,7 +71,22 @@ settings:
 - index.reload-every
 - index.block-cache
 - index.kinds.*
+- source-name
+- metadata-location.*
+- relocate
+- vended-credentials
+- catalog.*
+- warehouse
+- credential
+- layout-cache
+- reverse-index
 - format
+- url
+- schema
+- user
+- password
+- password-env
+- pool.*
 - hosts
 - namespace
 - uri
@@ -177,7 +192,22 @@ A Delta connector never writes per edit: write-back keeps corrections as overlay
 | `index.reload-every` | string | `10m` | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh |
 | `index.block-cache` | int | `16` | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none |
 | `index.kinds.*` | string |  | Per-kind override of any index setting (index.kinds.<kind>.days) |
+| `source-name` | string |  | The name the connector's documents carry as their source |
+| `metadata-location.*` | string |  | A table named by its metadata file, read-only (metadata-location.<kind>: s3://…/v12.metadata.json) |
+| `relocate` | string |  | `<old folder> -> <new folder>; …` reads a table copied elsewhere (an S3 table synced to a laptop, a folder moved after loading: Health gives the pair to copy, plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md › Catalogs and storage). Each side is a plain folder (`/data/ice1`, `C:\lake` or `C:/lake`, `\\fs\share\lake`) or a URI (`file:/data/ice1`, `file:///C:/lake`, `s3://bucket/wh`; `s3a://` and `s3n://` are the same bucket): both are read into the `file:` form the metadata names its files in, so the plain form and the `file:` form are the same pair. A folder matches whole folders (`/data/ice1` is not `/data/ice10`). Quote the value in YAML when it holds a backslash: `relocate: 'C:\old -> D:\new'`. A pair that cannot be read fails the start, naming it. The library engine does not read it, and Health says so |
+| `vended-credentials` | boolean | `true` | `rest`: ask the catalog for each table's own S3 credentials (`X-Iceberg-Access-Delegation`), renewed before they expire |
+| `catalog.*` | string |  | Any Iceberg catalog property (catalog.<property>) |
+| `warehouse` | string |  | REST catalog warehouse |
+| `credential` | string |  | REST catalog credential: ${ENV_VAR} or file:/path (secret: give `${ENV_VAR}` or `file:/path`, never the value) |
+| `layout-cache` | int | `64` | Layout cache entries |
+| `reverse-index` | boolean | `true` | Build the reverse index |
 | `format` | one of delta, iceberg, files, postgres, aerospike |  | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set |
+| `url` | string |  | The database: jdbc:postgresql://host:port/database; from the lake file's database: block |
+| `schema` | string |  | The schema that holds the lake's tables, its log and its segment registry; from the lake file |
+| `user` | string |  | Database user |
+| `password` | string |  | Database password: ${ENV_VAR} or file:/path (secret: give `${ENV_VAR}` or `file:/path`, never the value) |
+| `password-env` | string |  | The NAME of an environment variable that holds the password |
+| `pool.*` | string |  | pool.size and pool.timeout-seconds: the connections the lake keeps open at most and how long a read waits for one |
 | `hosts` | string |  | The seed hosts, host:port comma separated; from the lake file's database: block |
 | `namespace` | string |  | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file |
 | `uri` | string |  | `rest`: the catalog's URI |
@@ -605,6 +635,20 @@ the site default. The reader uses the AWS SDK's proxy configuration (no no-proxy
 2. Make your loader write the layout and set `delta.dataSkippingStatsColumns`; Admin → Health shows no `not laid out`.
 3. Run lake maintenance nightly (retention, compaction, checkpoints).
 4. Measure on your data: `GET /api/v1/search?q=…` reports `elapsedMs`, `scanned` and `partial`; a view reports its `timings`.
+
+## Hot memory, bulk reads and hand-over
+
+The plugin is also the source side of the node's hot memory ([OPERATIONS_GUIDE.md section 7.7](../../docs/guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates);
+design in [DATA_ARCHITECTURE.md section 13](../../docs/architecture/DATA_ARCHITECTURE.md#13-the-hot-memory-and-the-source-plugin)). Nothing is set here: the node hands the plugin its hot memory, and
+every kind it serves becomes a target named `lake-<connector>-<kind>` whose files are built from the Lake read API, so the bytes are the same on every store.
+
+- **`columns` and `vectors`** (the bulk answers behind the Python `Table.columns` / `Table.vectors` and the host's vector reads) are mapped views over the date's hot file when the date is hot, and the ordinary read otherwise; the values are equal, which the parity suite checks on Delta, Iceberg and files.
+- **Always cold, by design:** a date over the mapping limit in one column (that column only), a table with deletes, an effective table, a time-travel read, and a memory lake (its connector status says *memory lake: not managed*).
+- **Freshness** comes from the plugin's one version watcher: the day stamps of a table are the hot memory's inputs digest, so a load of one date rebuilds only that date's file.
+- **Hand-over:** `POST /api/v1/sources/{kind}/handover` gives a worker a mapped file (a host-launched worker on this machine, `drishti.source.handover.mapped`) or a Flight ticket (`drishti.source.handover.flight`); see [INTEGRATION_GUIDE.md](../../docs/guides/INTEGRATION_GUIDE.md#2143-the-forms).
+- **Health** of the plugin includes the hot memory's: DEGRADED with the reason when hot reads cannot map (for example a missing `--add-opens`) or a window is not warm.
+
+The settings are in [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md#hot-memory-drishtihot).
 
 ## See also
 

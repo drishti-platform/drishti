@@ -25,7 +25,7 @@ import re
 #: reads every table and grid under the page's main content: [{host, headings, rows: [[text]]}]
 _READ = r"""() => {
   const out = [], clean = (t) => String(t || '').replace(/\s+/g, ' ').trim();
-  const hostOf = (el) => { let x = el; while (x && x !== document.body) { for (const a of x.getAttributeNames()) { if (/^data-(vx|vb|pg|ex|bt|sw|sm|rg|mr|rl|frtb|simm|vs|vr|smat|fr|sim|xp)[a-z-]*$/.test(a)) return a; } x = x.parentElement; } return el.id ? '#' + el.id : el.className || 'table'; };
+  const hostOf = (el) => { let x = el; while (x && x !== document.body) { for (const a of x.getAttributeNames()) { if (/^data-(vx|vb|pg|ex|bt|sw|sm|rg|mr|rl|frtb|vs|vr|smat|fr|sim|xp)[a-z-]*$/.test(a)) return a; } x = x.parentElement; } return el.id ? '#' + el.id : el.className || 'table'; };
   document.querySelectorAll('table').forEach((t) => {
     if (t.closest('[hidden]')) return;
     const heads = [...t.querySelectorAll('thead th')].map((th) => clean(th.textContent));

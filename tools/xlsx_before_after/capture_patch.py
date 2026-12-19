@@ -68,9 +68,9 @@ def scans(t):
 B='modules/banking/java/banking-service/src/test/java/com/ash/drishtiplatform/banking/'
 K='kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/'
 # helper returns
-for f in ['var/VarPlaygroundWorkbookTest','var/PvarPlaygroundWorkbookTest','frtb/FrtbPlaygroundWorkbookTest','simm/SimmPlaygroundWorkbookTest']:
+for f in ['var/VarPlaygroundWorkbookTest','var/PvarPlaygroundWorkbookTest','frtb/FrtbPlaygroundWorkbookTest']:
     edit(B+f+'.java',lambda t:re.sub(r'(static byte\[\] write\([^)]*\) \{.*?)return out\.toByteArray\(\);',lambda m:m.group(1)+'return '+CAP+'(out.toByteArray());',t,count=1,flags=re.S))
-for f in ['var/VarPlaygroundApiTest','var/VarExplainApiTest','frtb/FrtbApiTest','simm/SimmApiTest','var/VarBasketSheetApiTest','var/VarRegulatoryApiTest']:
+for f in ['var/VarPlaygroundApiTest','var/VarExplainApiTest','frtb/FrtbApiTest','var/VarBasketSheetApiTest','var/VarRegulatoryApiTest']:
     edit(B+f+'.java',lambda t:after_bytes(t,r'byte\[\] (xlsx|x|one|blank) = '))
 edit(K+'pivot/PivotApiTest.java',lambda t:after_bytes(t,r'byte\[\] (xlsx) = '))
 edit(K+'dist/RunExportTest.java',lambda t:wrap(t,'ExportWorkbook.write('))

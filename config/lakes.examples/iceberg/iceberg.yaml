@@ -21,7 +21,6 @@ catalog: {type: '${DRISHTI_ICEBERG_CATALOG:hadoop}', uri: '${DRISHTI_ICEBERG_URI
 tables:
   collateral.collateral-balance: null
   collateral.margin-call: null
-  collateral.simm: null
   credit.netting-set: null
   credit.credit-limit: null
   credit.cva: null

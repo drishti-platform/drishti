@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 """A setting changed through one console worker shows on the next page any other worker serves (QA 2026-10-20: a theme picked
-on a netting set came back as the old theme on the SIMM page, served by another of the console's four workers)."""
+on a netting set came back as the old theme on another page, served by another of the console's four workers)."""
 import asyncio
 import time
 from types import SimpleNamespace

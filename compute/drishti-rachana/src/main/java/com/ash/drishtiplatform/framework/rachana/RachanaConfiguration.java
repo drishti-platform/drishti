@@ -31,10 +31,20 @@ public class RachanaConfiguration {
      * and a module stopped is gone at once ({@link LiveCompiler}).
      */
     @Bean
-    public LiveCompiler elCompiler(RachanaProperties props, LibraryProperties libraryProps) {
-        DrishtiRachana.libraries(DrishtiLibraries.of(libraryProps));           // the Rachana libraries: bundled, folders, the lock file
+    public LiveCompiler elCompiler(RachanaProperties props, LibraryResolution libraryResolution) {
+        // the Rachana libraries (bundled, the ones installed modules name, folders, the lock file) are resolved by the holder, before this
         DrishtiRachana.configure(DrishtiRachana.optionsOf(props), null);       // the drishti profile's instance, from the settings (8.3b)
         return LiveCompiler.current();
+    }
+
+    /**
+     * The ONE writer of the Rachana library set: resolves at start and re-resolves when the modules' library names change; closes its
+     * listener with the context. Package-private: {@link #elCompiler} takes it so the write happens before {@code configure}.
+     */
+    @Bean(destroyMethod = "close")
+    LibraryResolution libraryResolution(LibraryProperties libraryProps,
+            org.springframework.beans.factory.ObjectProvider<ModuleLibraryNames> named) {
+        return new LibraryResolution(libraryProps, named.getIfAvailable());
     }
 
     /** The packs' about text (About this page, layer 1). */

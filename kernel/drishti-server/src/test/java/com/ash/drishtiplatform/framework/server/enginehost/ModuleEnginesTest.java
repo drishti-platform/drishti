@@ -50,9 +50,9 @@ class ModuleEnginesTest {
 
     @Test
     void readsTheNewForm() {
-        ModuleEngines.Read r = ModuleEngines.read("banking", compute(entry("var", true, ">=1.0"), entry("simm", false, "")));
+        ModuleEngines.Read r = ModuleEngines.read("banking", compute(entry("var", true, ">=1.0"), entry("frtb-sa", false, "")));
         assertThat(r.problems()).isEmpty();
-        assertThat(r.needs()).containsExactly(new ModuleEngines.Need("banking", "var", true, ">=1.0"), new ModuleEngines.Need("banking", "simm", false, ""));
+        assertThat(r.needs()).containsExactly(new ModuleEngines.Need("banking", "var", true, ">=1.0"), new ModuleEngines.Need("banking", "frtb-sa", false, ""));
     }
 
     @Test
@@ -101,9 +101,9 @@ class ModuleEnginesTest {
 
     @Test
     void anOptionalEngineThatIsMissingOnlyTurnsItsFeatureOff() {
-        ModuleEngines.Result r = ModuleEngines.check(List.of(new ModuleEngines.Need("banking", "simm", false, ">=1.0")), n -> null, "x");
+        ModuleEngines.Result r = ModuleEngines.check(List.of(new ModuleEngines.Need("banking", "frtb-sa", false, ">=1.0")), n -> null, "x");
         assertThat(r.refusals()).isEmpty();
-        assertThat(r.notes()).singleElement().asString().contains("optional engine 'simm'").contains("stays off");
+        assertThat(r.notes()).singleElement().asString().contains("optional engine 'frtb-sa'").contains("stays off");
     }
 
     /** Every manifest of the repository is in the new form: the old one has no alias. */

@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.server.hot;
 
 import com.ash.drishtiplatform.api.kernel.hot.DeleteResult;
 import com.ash.drishtiplatform.api.hot.HotBuilder;
+import com.ash.drishtiplatform.api.hot.HotUnavailable;
 import com.ash.drishtiplatform.api.kernel.hot.HotFilter;
 import com.ash.drishtiplatform.api.kernel.hot.HotHealth;
 import com.ash.drishtiplatform.api.hot.HotInputs;
@@ -194,7 +195,13 @@ public class HotMemoryService implements HotMemory {
         return paths;
     }
 
+    /** The byte cap of the hot folder (drishti.hot.disk.max-gb, in bytes; 0 when it is 0: the free-space floor only). {@link HotCleanup} is what enforces it. */
+    public long diskCapBytes() {
+        return config.diskMaxGb() <= 0 ? 0 : Math.round(config.diskMaxGb() * (1L << 30));
+    }
+
     /** The node's hot folder, as the one {@link HotPaths} holds it (a module that needs a scratch beside the hot files asks here, never the settings). */
+    @Override
     public Path root() {
         return paths.root();
     }

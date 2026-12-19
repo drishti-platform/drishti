@@ -211,10 +211,12 @@ files:
   - {path: 'docs/bring-your-data/trader.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/us-company.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/connectors/types/aerospike/README.md', class: connector, lane: C}
+  - {path: 'docs/connectors/types/delta/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/demo/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/derived/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/feed/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/file/README.md', class: connector, lane: C}
+  - {path: 'docs/connectors/types/iceberg/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/net/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/news/README.md', class: connector, lane: C}
   - {path: 'docs/connectors/types/postgres/README.md', class: connector, lane: C}
@@ -320,11 +322,20 @@ files:
   - {path: 'docs/guides/rupaka/REPORTS.md', class: keep, lane: A}
   - {path: 'docs/guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md', class: keep, lane: A}
   - {path: 'docs/guides/rupaka/TABLES_AND_MODELS.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/README.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/aerospike.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/delta.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/files.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/iceberg.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/locations.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/memory.md', class: keep, lane: A}
+  - {path: 'docs/guides/stores/postgresql.md', class: keep, lane: A}
   - {path: 'docs/knowledge/README.md', class: keep, lane: A}
   - {path: 'docs/knowledge/data.md', class: keep, lane: A}
   - {path: 'docs/knowledge/world.md', class: keep, lane: A}
   - {path: 'docs/lenses/mockups/admin-modules/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/bi-depth/README.md', class: merge, lane: B}
+  - {path: 'docs/lenses/mockups/hot-memory/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/pivot-fields/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/ready-upload/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/trading-blotter/README.md', class: merge, lane: B}
@@ -532,9 +543,9 @@ files:
   - {path: 'plugins/drishti-plugin-cassandra/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-duckdb/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-iceberg-external/README.md', class: connector, lane: C}
-  - {path: 'plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-jdbc/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-kafka/README.md', class: connector, lane: C}
+  - {path: 'plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-lake/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-mongodb/README.md', class: connector, lane: C}
   - {path: 'plugins/drishti-plugin-rabbitmq/README.md', class: connector, lane: C}
@@ -566,9 +577,9 @@ files:
   - {path: 'tools/mrloader/docs/trade-valuation.md', class: delete, lane: B}
   - {path: 'tools/mrloader/docs/var-limit.md', class: delete, lane: B}
   - {path: 'tools/mrloader/samples/README.md', class: merge, lane: A}
-  - {path: 'vendor/drishti-elements/4.1.0/CHANGELOG.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/4.1.0/README.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/4.1.0/vendor/VENDOR.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/4.1.0/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/4.1.0/vendor/echarts/PATCHED.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/4.1.0/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/4.2.0/CHANGELOG.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/4.2.0/README.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/4.2.0/vendor/VENDOR.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/4.2.0/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/4.2.0/vendor/echarts/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/4.2.0/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}

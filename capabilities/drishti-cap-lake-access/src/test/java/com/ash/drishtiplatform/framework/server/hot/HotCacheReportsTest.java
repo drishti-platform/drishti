@@ -66,7 +66,7 @@ class HotCacheReportsTest {
         try {
             HotMemoryService s = new HotMemoryService(HotConfig.from(Map.<String, String>of()::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()),
                     HotMappers.files(), (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool, Clock.systemUTC(), l -> { });
-            s.register(new HotSpec("var", "banking", List.of("t"), new B(), OptionalInt.empty(), OptionalInt.empty(), false));
+            s.register(new HotSpec("var", "sample", List.of("t"), new B(), OptionalInt.empty(), OptionalInt.empty(), false));
             s.arrowProbe(() -> true);
             HotCacheReports owner = new HotCacheReports(s);
             assertThat(owner.reports()).extracting(CacheReport::name).containsExactly("hot.resident", "hot.mapped", "hot.disk");

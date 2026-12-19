@@ -129,7 +129,7 @@ class HotDiskBudgetTest {
         HotMapper mapper = f -> new HotMapping(ByteBuffer.wrap(Files.readAllBytes(f)), () -> { });
         svc = new HotMemoryService(HotConfig.from(cfg::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), mapper,
                 (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool, clock, l -> { synchronized (audit) { audit.add(l); } });
-        svc.register(new HotSpec("var", "banking", List.of("t"), new Sized(), OptionalInt.empty(), OptionalInt.empty(), false));
+        svc.register(new HotSpec("var", "sample", List.of("t"), new Sized(), OptionalInt.empty(), OptionalInt.empty(), false));
         svc.heldDates(spec -> held);
         return svc;
     }
@@ -184,7 +184,7 @@ class HotDiskBudgetTest {
         assertThat(rest.get(0).state()).as("in the window: never evicted by the cap").isEqualTo("MAPPED");
         DeleteResult d = svc.delete(date(11));
         assertThat(d.deleted()).isEqualTo(1);
-        try (var s = Files.walk(tmp.resolve("hot/banking/var"))) {
+        try (var s = Files.walk(tmp.resolve("hot/sample/var"))) {
             assertThat(s.filter(f -> f.toString().endsWith(".hot")).map(f -> f.getParent().getFileName().toString()).collect(Collectors.toList())).containsExactly("2026-12-12");
         }
     }

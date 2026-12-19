@@ -15,6 +15,7 @@
 """Unit tests of tools/ingest_jsonl.py: the files target (stdlib only) and, when deltalake is installed, the Delta target. Each file is one
 kind and one business date (docs/guides/DATA_LAKE_GUIDE.md): --as-of, else its .ready business-date, else its name's date, else the
 business today; a document's own date field never decides."""
+import argparse
 import json
 import os
 import pathlib
@@ -73,9 +74,19 @@ class IngestTest(unittest.TestCase):
         a.mode = None                         # the default: append
         IJ.ingest(a, QUIET)
         self.assertEqual(self.ids("2026-09-01"), ["A", "A", "Z", "Z"])
-        a.mode = "replace"
+        before = {f: f.read_bytes() for f in sorted(self.root.rglob("*")) if f.is_file()}
+        with self.assertRaises(argparse.ArgumentTypeError) as e:       # whole-table replace is not a load mode on any store: refused, nothing on disk changes
+            IJ._mode("replace")
+        self.assertIn("--mode replace is not a load mode: use replace-date, append or overwrite-partitions", str(e.exception))
+        self.assertEqual(before, {f: f.read_bytes() for f in sorted(self.root.rglob("*")) if f.is_file()})
+        self.assertEqual(self.ids("2026-09-02"), ["C"])
+        a.mode = IJ._mode("replace-date")     # idempotence and the other dates: replace-date twice, byte-equal
         IJ.ingest(a, QUIET)
-        self.assertFalse((self.root / "dom/2026-09-02/trade.jsonl").exists())
+        once = {f: f.read_bytes() for f in sorted(self.root.rglob("*")) if f.is_file()}
+        IJ.ingest(a, QUIET)
+        self.assertEqual(once, {f: f.read_bytes() for f in sorted(self.root.rglob("*")) if f.is_file()})
+        self.assertEqual((self.ids("2026-09-01"), self.ids("2026-09-02")), (["A", "Z"], ["C"]))
+        self.assertEqual(once[self.root / "dom/2026-09-02/trade.jsonl"], before[self.root / "dom/2026-09-02/trade.jsonl"])
 
     def test_dry_run_writes_nothing_and_folder_input(self):
         r = IJ.ingest(args(self.src, store="files", root=self.root, dry_run=True), QUIET)

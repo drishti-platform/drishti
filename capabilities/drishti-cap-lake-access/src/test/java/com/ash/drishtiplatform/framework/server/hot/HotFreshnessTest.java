@@ -77,7 +77,7 @@ class HotFreshnessTest {
                     calls.incrementAndGet();
                     return new HotInputs(spec.target(), d, Map.of("t", stamps.get(d)), Map.of());
                 }, pool, new HotWarmupTest.Moving(now, ZoneOffset.UTC), audit::add);
-        svc.register(new HotSpec("tvar", "banking", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
+        svc.register(new HotSpec("tvar", "sample", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
         svc.onRefreshed(events::add);
         for (int i = 0; i < 3; i++) {
             svc.warm("tvar", D0.minusDays(i)).join();
@@ -182,7 +182,7 @@ class HotFreshnessTest {
                     calls.incrementAndGet();
                     return new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of());
                 }, pool, new HotWarmupTest.Moving(now, ZoneOffset.UTC), x -> { });
-        zero.register(new HotSpec("tvar", "banking", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
+        zero.register(new HotSpec("tvar", "sample", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
         int c = calls.get();
         zero.tick();
         assertThat(calls.get()).isEqualTo(c);

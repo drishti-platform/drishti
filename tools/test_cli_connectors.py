@@ -24,6 +24,7 @@ from test_pack_deploy import Fake, ServerCase, run  # noqa: E402
 LIST = {"directory": "/srv/config/connectors", "watch": "WATCHING", "misnamed": ["Upper.yaml"], "fileProblems": {}, "knownKinds": ["trade"],
         "connectors": [
             {"name": "trading-lake", "origin": "file", "plugin": "delta", "kinds": ["trade"], "state": "RUNNING", "usedBy": [{"pack": "trading", "kinds": ["trade"]}], "problems": []},
+            {"name": "site-edit", "origin": "admin", "plugin": "file", "kinds": [], "state": "RUNNING", "usedBy": [], "problems": []},
             {"name": "legacy", "origin": "application", "plugin": "file", "kinds": [], "state": "FAILED", "usedBy": [], "problems": ["no plugin named 'x'"]}]}
 DETAIL = {"name": "trading-lake", "origin": "file", "plugin": "delta", "state": "RUNNING", "etag": "e1", "kinds": ["trade"], "file": "/srv/config/connectors/trading-lake.yaml",
           "usedBy": [{"pack": "trading", "kinds": ["trade"]}], "problems": [], "settings": {"root": "/lake", "s3.secret-key": "${LAKE_SECRET}"},
@@ -51,13 +52,16 @@ class Connector(ServerCase):
     def test_list_shows_origin_state_users_and_problems(self):
         code, out, _ = run("connector", "list", "--server", self.url)
         self.assertEqual(0, code)
-        for text in ("2 connector(s) in /srv/config/connectors", "trading-lake", "file", "delta", "running", "trading", "legacy", "application", "failed",
+        for text in ("3 connector(s) in /srv/config/connectors", "trading-lake", "file", "delta", "running", "trading", "legacy", "application", "failed",
                      "no plugin named 'x'", "Upper.yaml"):
             self.assertIn(text, out)
         code, out, _ = run("connector", "list", "--origin", "application", "--json", "--server", self.url)
         self.assertEqual(["legacy"], [c["name"] for c in json.loads(out)["connectors"]])
+        code, out, _ = run("connector", "list", "--origin", "admin", "--json", "--server", self.url)       # the origin the server reports for a connector made in Admin
+        self.assertEqual(0, code)
+        self.assertEqual(["site-edit"], [c["name"] for c in json.loads(out)["connectors"]])
         code, out, _ = run("connector", "list", "--status", "running", "--json", "--server", self.url)
-        self.assertEqual(["trading-lake"], [c["name"] for c in json.loads(out)["connectors"]])
+        self.assertEqual(["trading-lake", "site-edit"], [c["name"] for c in json.loads(out)["connectors"]])
 
     def test_get_prints_the_effective_settings_the_file_and_the_yaml(self):
         code, out, _ = run("connector", "get", "trading-lake", "--server", self.url)

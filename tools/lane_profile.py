@@ -19,7 +19,7 @@ setting cannot be asked per request:
 - ``auth``: sign-in on, the drill's common server S1 (the browser lane: each pytest worker signed in as its own seeded user; the console's
   other tests and the tools tests: token clients as their worker's user). ``open`` (sign-in off) is retired (the drill design of 2026-12-01
   08:46): every client sends a token;
-- ``in-tree``: as ``auth`` with sign-in off and the four risk routes in-tree (the Java side-by-sides, the Python *_ROUTE files: S2);
+- ``in-tree``: as ``auth`` with sign-in off and the three risk routes in-tree (the Java side-by-sides, the Python *_ROUTE files: S2);
 - ``var-all``: as ``auth`` with the VaR scenario window ``all`` (allow-listed: only a file whose subject is that window).
 
 What the profile holds, in one place:
@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -119,7 +120,23 @@ def desk_user(worker: str | None = None, lane_name: str | None = None) -> str:
 
 def users() -> dict[str, tuple[list[str], str]]:
     """Every seeded user: the cast and one desk user per worker (an administrator)."""
-    return {**CAST, **{desk_user(f"gw{n}", ln): (["admin"], "") for ln in LANES for n in range(WORKERS)}}
+    return {**CAST, **{cast_user(u, f"gw{n}"): v for u, v in CAST.items() for n in range(1, WORKERS)},
+            **{desk_user(f"gw{n}", ln): (["admin"], "") for ln in LANES for n in range(WORKERS)}}
+
+
+def cast_user(name: str, worker: str | None = None) -> str:
+    """The cast member ``name`` as this worker's own copy (same roles and desk): gw0 is the member itself, ``gw3`` is ``rita-w3``. Two workers signed in as
+    one user on the one shared server cancel each other's runs of a page (a run supersedes the same owner's earlier run of the same visual, DRS-9083), so a
+    test that draws report pages signs in as its worker's copy."""
+    w = worker if worker is not None else (os.environ.get("PYTEST_XDIST_WORKER") or "gw0")
+    n = w[2:] if w.startswith("gw") and w[2:].isdigit() else "0"
+    return name if n == "0" else f"{name}-w{n}"
+
+
+def _cast_base(name: str) -> str | None:
+    """The cast member a name is (itself, or a worker's copy ``rita-w3``); None for any other user."""
+    base = re.sub(r"-w\d+$", "", name)
+    return base if base in CAST else None
 
 
 #: the display name of every worker's desk user: the one desk user of sign-in off was "Ash", so the top bar the visual snapshots' goldens
@@ -130,9 +147,9 @@ DESK_NAME = "Ash"
 def user_body(name: str, roles: list[str], desk: str) -> dict:
     """A seeded user: the BI people see the BI packs (PACKS); a worker's desk user, an administrator as the one desk user of sign-in off was,
     is given no pack list, so it sees the server's default packs (every pack that is on: a desk user opens every page, the world's too)."""
-    body = {"username": name, "displayName": name.capitalize() if name in CAST else DESK_NAME, "email": f"{name}@desk.test", "desk": desk,
+    body = {"username": name, "displayName": _cast_base(name).capitalize() if _cast_base(name) else DESK_NAME, "email": f"{name}@desk.test", "desk": desk,
             "roles": roles, "password": PASSWORD, "mustChangePassword": False}
-    if name in CAST:
+    if _cast_base(name):
         body["packs"] = PACKS
     return body
 
@@ -397,8 +414,8 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         if not WINDOW_ENV:
             raise ValueError("the profile var-all needs the application whose VaR window it sets: DRISHTI_LANE_MODULE=<module id>")
         out[WINDOW_ENV] = "all"
-    if profile == "in-tree":                         # the four risk route switches (var_stack.var_server's route="in-tree")
-        out.update({k: "in-tree" for k in ("DRISHTI_VAR_ROUTE", "DRISHTI_VAR_CONSUMERS_ROUTE", "DRISHTI_EXPOSURE_ROUTE", "DRISHTI_SIMM_ROUTE")})
+    if profile == "in-tree":                         # the three risk route switches (var_stack.var_server's route="in-tree")
+        out.update({k: "in-tree" for k in ("DRISHTI_VAR_ROUTE", "DRISHTI_VAR_CONSUMERS_ROUTE", "DRISHTI_EXPOSURE_ROUTE")})
     return out
 
 

@@ -59,7 +59,7 @@ loaders' row (`domain`, `kind`, `id`, `date`, `doc`, `columns`) or a plain docum
 | `market/<date>/` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
 | `risk/<date>/` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
 | `credit/<date>/` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
-| `collateral/<date>/` | `pledge-balance`, `call-notice`, `margin-model` |
+| `collateral/<date>/` | `pledge-balance`, `call-notice` |
 
 ## Examples
 

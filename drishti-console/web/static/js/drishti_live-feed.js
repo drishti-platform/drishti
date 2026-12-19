@@ -29,6 +29,12 @@
     return E.load('drishti-linked-live').then(function () { return E.linked_live; });
   }
 
+  /** The redraw interval of the page (data-live-min on the host's page or the body; default 250 ms). */
+  function minMs(host) {
+    var at = host && host.closest ? host.closest('[data-live-min]') : null;
+    return Number((at || document.body).getAttribute('data-live-min')) || 250;
+  }
+
   /** One live table's feed. o: {sub, idOf(doc), asRow(doc), versionOf(doc), host, names}. Answers {load(page), channel}. */
   function create(o, lib) {
     var host = o.host, hh = null, adapter = null, adopting = false, sent = new Map(), total = null, top = [], staleAt = null;
@@ -85,7 +91,10 @@
         });
       }
     };
-    adapter = new lib.LiveDeltaAdapter({ frame: frame, coordinator: noCoordinator, clock: null, entry: ENTRY, channel: wire, names: o.names || null });
+    /** The adapter's frame write goes through the one redraw rule (Drishti.pace): at most one write per data-live-min (rupaka.live.min_interval_ms), always the newest rows. */
+    var pacer = window.Drishti.pace ? window.Drishti.pace(function (fn) { fn(); }, { minMs: minMs(host) }) : null;
+    adapter = new lib.LiveDeltaAdapter({ frame: frame, coordinator: noCoordinator, clock: null, entry: ENTRY, channel: wire, names: o.names || null,
+      paint: pacer ? function (fn) { pacer.push(fn); } : undefined });
     if (host) { host.drishtiLiveAdapter = adapter; }               // the page's adapter (its stats, its pause), for the tests and the page's own controls
     return {
       /** The snapshot (a first read, or the grid's resync): what the adapter holds, with no change handed on. */
@@ -100,7 +109,7 @@
           hh = h;
           if (staleAt !== null) { h.stale({ staleSince: staleAt }); }                 // a mark that came before the grid did
           setTimeout(function () { h.hello({ stream: o.stream, live: true }); }, 0);   // the minimal stream has no hello of its own: subscribed is following
-          return function () { hh = null; adapter.dispose(); };
+          return function () { hh = null; if (pacer) { pacer.cancel(); } adapter.dispose(); };
         }
       }
     };

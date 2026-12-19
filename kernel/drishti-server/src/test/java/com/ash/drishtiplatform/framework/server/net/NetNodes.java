@@ -35,39 +35,49 @@ import org.springframework.context.ConfigurableApplicationContext;
 
 /**
  * Several Drishti servers in one test JVM (CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 17): each a full Spring Boot context on its own port with its
- * own data folder, identity database and {@code config/net/} folder, talking to the others over real HTTP. Ports are three free ones asked of the operating system (bind port 0) once per JVM, never a fixed number, so two lanes, two forks
- * or a stack that is up never collide; no lock between forks, their clusters run side by side.
+ * own data folder, identity database and {@code config/net/} folder, talking to the others over real HTTP. Ports are three free ones asked of the operating system (bind port 0) once per JVM and held bound until the node starts, never a fixed number, so two lanes, two forks
+ * or a server started beside never collide; no lock between forks, their clusters run side by side.
  */
 public final class NetNodes implements AutoCloseable {
 
     public static final String KEY = "a-test-cluster-key-of-at-least-32-bytes";
+    /** Ports reserved by {@link #freePorts}: the socket stays bound (so no other process, server or test, is given the port) until the node that uses it starts. */
+    private static final Map<Integer, java.net.ServerSocket> HELD = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static final int[] PORTS = freePorts(3);
     /** This machine's real address: members never advertise a loopback one, so nodes on one machine call each other by it too. */
     public static final String HOST = com.ash.drishtiplatform.framework.net.config.HostAddress.primary().orElse(null);
 
-    /** {@code n} distinct free ports: all are bound at once (so they differ), then released for the nodes. */
+    /** {@code n} distinct free ports: all are bound at once (so they differ) and HELD until {@link #start} releases each for its node (bind-and-hold, no gap for a server started beside). */
     static int[] freePorts(int n) {
-        java.net.ServerSocket[] held = new java.net.ServerSocket[n];
         int[] ports = new int[n];
         try {
             for (int i = 0; i < n; i++) {
-                held[i] = new java.net.ServerSocket(0);
-                ports[i] = held[i].getLocalPort();
+                java.net.ServerSocket s = new java.net.ServerSocket(0);
+                ports[i] = s.getLocalPort();
+                HELD.put(ports[i], s);
             }
             return ports;
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
-        } finally {
-            for (java.net.ServerSocket s : held) {
-                if (s != null) {
-                    try {
-                        s.close();
-                    } catch (IOException e) {
-                        // released with the JVM
-                    }
-                }
+        }
+    }
+
+    /** Frees a reserved port just before its node binds it (a port that is not reserved, or already released, is left alone). */
+    static void release(int port) {
+        java.net.ServerSocket s = HELD.remove(port);
+        if (s != null) {
+            try {
+                s.close();
+            } catch (IOException e) {
+                // released with the JVM
             }
         }
+    }
+
+    /** True while {@code port} is reserved and not yet used by a node. */
+    static boolean isHeld(int port) {
+        return HELD.containsKey(port);
     }
 
     /** One node: its context, port and folders. */
@@ -157,6 +167,7 @@ public final class NetNodes implements AutoCloseable {
         }
         List<Class<?>> sources = new ArrayList<>(List.of(DrishtiApplication.class));
         sources.addAll(beans);
+        release(port);
         ConfigurableApplicationContext ctx = new SpringApplicationBuilder(sources.toArray(Class<?>[]::new)).run(args.toArray(String[]::new));
         Node n = new Node(name, port, dir, ctx);
         nodes.put(name, n);

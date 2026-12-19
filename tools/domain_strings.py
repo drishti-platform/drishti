@@ -38,13 +38,13 @@ ALLOWED = ROOT / "tools" / "domain_strings_allowed.yaml"
 #: the banking names: its command words (quoted), its engine ids and connectors, its API and console paths, its packages
 NAMES = re.compile(
     r"""(?x)
-    ["'](?:VAR|PVAR|SMAT|SWIN|EXP|PREDEAL|FRSA|SIMM|MCUBE|CCUBE|VRES|VOFF|SENS|RFAC)["']      # a command word as a string
-    | ["'](?:var|exposure|frtb-sa|simm|mr-cube|sensitivities)["']                                  # an engine id
+    ["'](?:VAR|PVAR|SMAT|SWIN|EXP|PREDEAL|FRSA|MCUBE|CCUBE|VRES|VOFF|SENS|RFAC)["']                # a command word as a string
+    | ["'](?:var|exposure|frtb-sa|mr-cube|sensitivities)["']                                       # an engine id
     | \b(?:var-engine|var-positions|var-pv-stream|exposure-engine)\b                               # its connectors
-    | /api/v1/risk\b | /api/v1/(?:var|exposure|frtb|simm|sensitivities|risk-factors|pivot/mr)\b   # its API, new and old
-    | ["'`]/(?:var|exposure|frtb|simm|smat|play|mcube)(?:[/?"'`]|$)                                # its console pages
-    | /api/(?:var|exposure|frtb|simm|smat|play|pivot/mr|home/trading|home/market)/                 # its console APIs
-    | com\.ash\.drishtiplatform\.banking\b                                                                 # its packages
+    | /api/v1/risk\b | /api/v1/(?:var|exposure|frtb|sensitivities|risk-factors|pivot/mr)\b         # its API, new and old
+    | ["'`]/(?:var|exposure|frtb|smat|play|mcube)(?:[/?"'`]|$)                                     # its console pages
+    | /api/(?:var|exposure|frtb|smat|play|pivot/mr|home/trading|home/market)/                      # its console APIs
+    | com\.ash\.drishtiplatform\.banking\b                                                         # its packages
     """)
 
 #: a line that is not about banking, marked so: the VAR of statistics, Excel's EXP (name the reason after the mark)

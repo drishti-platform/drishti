@@ -111,7 +111,7 @@ class HotTiersTest {
         HotMemoryService s = new HotMemoryService(HotConfig.from(cfg::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), mapper,
                 (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool,
                 Clock.fixed(Instant.parse("2026-12-17T10:00:00Z"), ZoneOffset.UTC), x -> { });
-        s.register(new HotSpec("tvar", "banking", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
+        s.register(new HotSpec("tvar", "sample", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
         s.heldDates(spec -> held.get());
         return s;
     }

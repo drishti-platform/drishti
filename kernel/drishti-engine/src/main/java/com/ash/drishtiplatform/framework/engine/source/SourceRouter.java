@@ -114,7 +114,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
 
     /**
      * The trading systems switched off that feed {@code kind} (their module declares the kind, or a connector of theirs is bound to it or
-     * names it): what a page computed from the kind says it excludes. Empty for a kind no switched-off system feeds (VaR's scenario PVs).
+     * names it): what a page computed from the kind says it excludes. Empty for a kind no switched-off system feeds (a risk measure's scenario values).
      */
     public java.util.Set<String> excluded(String kind) {
         SourceSystems s = registry.systems();
@@ -1264,7 +1264,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
                 }
                 if (e instanceof DrishtiException refusal && !(e instanceof SourceFailure)) {
                     // the source refused in words (a computed kind with no inputs yet, busy protection's 503 with Retry-After): passed on as
-                    // it is, never "failed reading every" with its reason lost (drill of 2026-11-15: bare POS and PORT on a server with no VaR data)
+                    // it is, never "failed reading every" with its reason lost (drill of 2026-11-15: bare POS and PORT on a server with no risk-measure data)
                     throw refusal;
                 }
                 throw new SourceFailure(ErrorCode.SOURCE_FAILED, name, SourceFailure.reason(e, props.fetchTimeout()),
@@ -1413,7 +1413,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
      * The columns of every union connector of the kind, read concurrently and put one after the other (each source system's rows,
      * ids unique across them). A member that holds nothing of the kind (no table for it yet, such as a source system not loaded) adds
      * no rows and is left out: documents would find none there either, and reading thousands of them one by one from the other members
-     * instead took a minute (a VaR date's load, its maturity check). Empty, so documents are read instead, when a member that holds
+     * instead took a minute (a risk measure date's load, its maturity check). Empty, so documents are read instead, when a member that holds
      * some does not keep the paths as columns, fails or is too slow; a failure is added to {@code failures}.
      */
     private Optional<com.ash.drishtiplatform.api.ColumnSet> unionColumns(String kind, java.util.Collection<String> paths, AsOf asOf, List<SourcePlugin> candidates,
@@ -1627,7 +1627,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
     }
 
     /**
-     * The same, for the rows whose key is in {@code range} (a VaR shard, DATA_ARCHITECTURE.md section 13; null: the whole date): the source may skip the
+     * The same, for the rows whose key is in {@code range} (a shard of a risk measure, DATA_ARCHITECTURE.md section 13; null: the whole date): the source may skip the
      * files its statistics show hold none; the caller checks every row it is given.
      */
     public boolean vectors(String kind, String column, List<String> texts, AsOf asOf, com.ash.drishtiplatform.api.KeyRange range,

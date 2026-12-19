@@ -22,7 +22,7 @@ from fastapi import APIRouter, Query, Request
 
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from core import channel_relay, controls, servers
+from core import channel_relay, controls, live_rate, servers
 from core.csrf import json_body
 from core.backend import BackendError
 from core.channel import ChannelSession
@@ -299,7 +299,8 @@ async def channel(request: Request, s: list[str] = Query(default=[])):
     limit = max_subscriptions(request)
     asked = list(dict.fromkeys(x for x in s if x))[:limit * 2]
     session = ChannelSession(request.app.state.backend, ident(request), lambda event, data: _view_event(request, event, data),
-                             limit=limit, who=live_who(request), registry=channels(request.app), cid_suffix=channel_relay.suffix(request.app))
+                             limit=limit, who=live_who(request), registry=channels(request.app), cid_suffix=channel_relay.suffix(request.app),
+                             every_ms=live_rate.min_interval_ms(getattr(request.app.state, "settings", None)))
     guard = _guard(request, session)
 
     async def stream():

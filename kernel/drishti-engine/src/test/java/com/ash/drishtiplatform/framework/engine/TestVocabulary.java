@@ -24,7 +24,7 @@ public final class TestVocabulary implements DomainVocabulary {
 
     @Override
     public Set<String> reservedFunctionNames() {
-        return Set.of("var", "es", "svar", "stressed_var", "expected_shortfall", "frtb", "frtb_sa", "simm", "saccr", "sa_ccr", "ead", "pfe", "ee",
+        return Set.of("var", "es", "svar", "stressed_var", "expected_shortfall", "frtb", "frtb_sa", "saccr", "sa_ccr", "ead", "pfe", "ee",
                 "epe", "eepe", "exposure", "cva", "irc", "drc", "rrao", "ima", "official");
     }
 

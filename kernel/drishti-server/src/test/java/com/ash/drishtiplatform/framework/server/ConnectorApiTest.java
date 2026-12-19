@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -188,7 +189,16 @@ class ConnectorApiTest {
     @Test
     void thePluginsEndpointCarriesTheFormDefinition() throws Exception {
         mvc.perform(get("/api/v1/admin/connectors/plugins")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.plugins[*].name").value(hasItems("jdbc", "delta", "file", "kafka", "redis", "mongodb", "rabbitmq", "activemq")))
+                .andExpect(jsonPath("$.plugins[*].name").value(hasItems("jdbc", "lake", "file", "kafka", "redis", "mongodb", "rabbitmq", "activemq")))
+                // the older lake plugin names stay listed, each an alias of lake with its store and the lake plugin's whole form
+                .andExpect(jsonPath("$.plugins[*].name").value(hasItems("delta", "iceberg", "files", "postgres", "aerospike", "memory")))
+                .andExpect(jsonPath("$.plugins[?(@.name=='delta')].aliasOf").value(hasItem("lake")))
+                .andExpect(jsonPath("$.plugins[?(@.name=='delta')].format").value(hasItem("delta")))
+                .andExpect(jsonPath("$.plugins[?(@.name=='iceberg')].format").value(hasItem("iceberg")))
+                .andExpect(jsonPath("$.plugins[?(@.name=='lake')].aliasOf").value(empty()))
+                .andExpect(jsonPath("$.plugins[?(@.name=='lake')].settings[?(@.name=='root')].type").value(hasItem("path")))
+                .andExpect(jsonPath("$.plugins[?(@.name=='delta')].settings[?(@.name=='root')].type").value(hasItem("path")))
+                .andExpect(jsonPath("$.plugins[?(@.name=='postgres')].settings[?(@.name=='lake')].group").value(hasItem("connection")))
                 .andExpect(jsonPath("$.plugins[?(@.name=='jdbc')].tls").value(hasItem(true)))
                 .andExpect(jsonPath("$.plugins[?(@.name=='jdbc')].settings[?(@.name=='password')].secret").value(hasItem(true)))
                 .andExpect(jsonPath("$.plugins[?(@.name=='jdbc')].settings[?(@.name=='url')].required").value(hasItem(true)))

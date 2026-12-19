@@ -81,4 +81,37 @@ class KafkaBrokerAbsentTest {
         assertThatThrownBy(() -> p.start(DatedSourceContract.context(s))).isInstanceOf(PluginNotConfigured.class);
         p.close();
     }
+
+    @Test
+    void theTradeBlotterSaysLiveIsOffWithNoBrokerAndHandsItsSnapshotToTheLakeAtOnce() throws Exception {
+        ListAppender<ILoggingEvent> log = new ListAppender<>();
+        log.start();
+        Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+        root.addAppender(log);
+        Level before = root.getLevel();
+        root.setLevel(Level.INFO);
+        KafkaSourcePlugin p = new KafkaSourcePlugin();
+        try {
+            Map<String, String> s = new HashMap<>(Map.of("bootstrap-servers", "127.0.0.1:" + closedPort(), "topics", "blotter-trades", "kind.blotter-trades", "trade",
+                    "id-field.blotter-trades", "TRADE_ID", "source-name", "trade-kafka"));
+            s.put("state.dir", state.toString());
+            p.start(DatedSourceContract.context(s));
+            Thread.sleep(1_500);
+            assertThat(p.health().livePausedOnly()).as("live is off, the connector is not down").isTrue();
+            assertThat(com.ash.drishtiplatform.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: live updates paused").doesNotStartWith("DOWN");
+            java.util.List<com.ash.drishtiplatform.api.EntityDocument> rows = new java.util.ArrayList<>();
+            long t0 = System.nanoTime();
+            boolean listed = p.documents("trade", com.ash.drishtiplatform.api.AsOf.LATEST, rows::add);
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            // with no broker the connector hands the read on at once (false: the router serves the lake's snapshot); live waits, as health says
+            assertThat(listed).as("not listable now: the lake answers").isFalse();
+            assertThat(rows).isEmpty();
+            assertThat(ms).as("no 10 s metadata timeout").isLessThan(2_000);
+        } finally {
+            p.close();
+            root.detachAppender(log);
+            root.setLevel(before);
+        }
+        assertThat(log.list).noneMatch(e -> e.getLevel().isGreaterOrEqual(Level.ERROR) && e.getLoggerName().startsWith("com.ash.drishtiplatform.framework"));
+    }
 }

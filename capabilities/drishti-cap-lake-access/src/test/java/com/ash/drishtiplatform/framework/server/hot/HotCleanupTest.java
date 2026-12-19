@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ash.drishtiplatform.api.kernel.hot.HotFilter;
 import com.ash.drishtiplatform.api.kernel.hot.HotHealth;
 import com.ash.drishtiplatform.api.hot.HotInputs;
+import com.ash.drishtiplatform.api.hot.HotUnavailable;
 import com.ash.drishtiplatform.api.hot.HotLease;
 import com.ash.drishtiplatform.api.hot.HotMapper;
 import com.ash.drishtiplatform.api.hot.HotMapping;
@@ -67,7 +68,7 @@ class HotCleanupTest {
         HotMemoryService s = new HotMemoryService(HotConfig.from(settings::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), mapper,
                 (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", stamp.get()), Map.of()), pool, Clock.fixed(NOW, ZoneOffset.UTC),
                 l -> { synchronized (audit) { audit.add(l); } });
-        s.register(new HotSpec("tvar", "banking", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
+        s.register(new HotSpec("tvar", "sample", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
         s.heldDates(spec -> held.get());
         return s;
     }
@@ -84,7 +85,7 @@ class HotCleanupTest {
     }
 
     private Path dateFolder(int d) {
-        return tmp.resolve("hot/banking/tvar/" + day(d));
+        return tmp.resolve("hot/sample/tvar/" + day(d));
     }
 
     private static void age(Path f, int days) throws IOException {

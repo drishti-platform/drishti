@@ -118,7 +118,7 @@ class HotEvictDeleteTest {
         svc = new HotMemoryService(HotConfig.from(cfg::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), HotMappers.files(),
                 (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", stamp.get()), Map.of()), pool, Clock.fixed(Instant.parse("2026-12-17T10:00:00Z"), ZoneOffset.UTC),
                 l -> { synchronized (audit) { audit.add(l); } });
-        svc.register(new HotSpec("var", "banking", List.of("t"), new BigBuilder(), OptionalInt.empty(), OptionalInt.empty(), false));
+        svc.register(new HotSpec("var", "sample", List.of("t"), new BigBuilder(), OptionalInt.empty(), OptionalInt.empty(), false));
         held.set(IntStream.range(0, 5).mapToObj(D::minusDays).collect(Collectors.toList()));
         svc.heldDates(spec -> held.get());
     }
@@ -129,7 +129,7 @@ class HotEvictDeleteTest {
     }
 
     private Path file(LocalDate d) throws IOException {
-        try (var s = Files.walk(tmp.resolve("hot/banking/var/" + d))) {
+        try (var s = Files.walk(tmp.resolve("hot/sample/var/" + d))) {
             return s.filter(f -> f.toString().endsWith(".hot")).findFirst().orElseThrow();
         }
     }

@@ -48,7 +48,7 @@ STATE = {}
 
 # Where the bar of a category is, in whichever small chart has one (a small multiple without the category has no bar there).
 MARK = """([vis, category]) => {
-  const el = document.querySelector('[data-visual="' + vis + '"] .bi-chart');
+  const el = document.querySelector('[data-visual="' + vis + '"] :is(.bi-chart, .dv-report-chart, .dv-chart)');
   const c = echarts.getInstanceByDom(el), o = c.getOption();
   for (let k = 0; k < o.series.length; k++) {
     const axis = o.xAxis[o.series[k].xAxisIndex || 0];
@@ -147,8 +147,8 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
     assert [r["type"] for r in m["format"]["rules"]] == ["gradient", "icons"] and m["format"]["rules"][1]["apply"] == "Notional"
     designed(page)
     matrix = page.locator('[data-visual="matrix-1"]')
-    expect(matrix.locator("tr[data-subtotal]")).to_have_count(3)                    # a subtotal line per desk
-    assert matrix.locator("td[data-cf-bg]").count() > 0 and matrix.locator("[data-cf-icon]").count() > 0
+    expect(matrix.locator("tr.dv-group")).to_have_count(3)                    # a subtotal line per desk
+    assert matrix.locator(".dv-cell-heat").count() > 0 and matrix.locator(".dv-ic").count() > 0
 
     # 2. the MTM chart in small multiples by currency, formatted, with a tooltip page, and leaving the matrix alone
     add(page, "column")
@@ -168,7 +168,7 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
     assert m["pages"][0]["interactions"] == {"column-1": {"matrix-1": "none"}}
     assert any(p["id"] == "tip1" and p.get("tooltip") for p in m["pages"])
     designed(page)
-    expect(page.locator('[data-visual="column-1"] .bi-chart[data-multiples="3"]')).to_have_count(1)
+    expect(page.locator('[data-visual="column-1"] :is(.bi-chart, .dv-report-chart, .dv-chart)[data-multiples="3"]')).to_have_count(1)
     expect(page.locator('[data-visual="column-1"] [data-subtitle]')).to_have_text("By desk, one chart per currency")
 
     # 3. a KPI card and a currency slicer in a sync group
@@ -217,20 +217,20 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     settled(page)
     rows = day_trades()
     assert page.locator("[data-report]").get_attribute("data-theme-name") == "corporate"
-    # the matrix: three desks, opening at the first level; Expand all opens the portfolios, Collapse all closes them; coloured and with icons
+    # the matrix: three desks, opened one level; Close all closes the portfolios, Open all opens them; coloured and with icons
     matrix = page.locator('[data-visual="matrix-1"]')
-    expect(matrix.locator("tr[data-subtotal]")).to_have_count(3)
-    expect(matrix.locator("tr[data-row]")).to_have_count(0)
-    matrix.locator("[data-expand-all]").click()
-    expect(matrix.locator("tr[data-row]")).to_have_count(len({(t["desk"], t["book"]) for t in rows}))
-    matrix.locator("[data-collapse-all]").click()
-    expect(matrix.locator("tr[data-row]")).to_have_count(0)
-    assert matrix.locator("td[data-cf-bg]").count() > 0 and matrix.locator("[data-cf-icon]").count() > 0
+    expect(matrix.locator("tr.dv-group")).to_have_count(3)
+    expect(matrix.locator("tbody tr:not(.dv-group)")).to_have_count(len({(t["desk"], t["book"]) for t in rows}))          # the Sutra pivot opens at least one level (Rachana: expand 1 or more), so the portfolios show; Close all shuts them
+    matrix.get_by_role("button", name="Open all").click()
+    expect(matrix.locator("tbody tr:not(.dv-group)")).to_have_count(len({(t["desk"], t["book"]) for t in rows}))
+    assert matrix.locator(".dv-cell-heat").count() > 0 and matrix.locator(".dv-ic").count() > 0          # coloured and with icons, while the portfolios show
+    matrix.get_by_role("button", name="Close all").click()
+    expect(matrix.locator("tbody tr:not(.dv-group)")).to_have_count(0)
     # the small multiples: one small chart per currency
-    expect(page.locator('[data-visual="column-1"] .bi-chart[data-multiples="3"]')).to_have_count(1)
+    expect(page.locator('[data-visual="column-1"] :is(.bi-chart, .dv-report-chart, .dv-chart)[data-multiples="3"]')).to_have_count(1)
     assert card_value(page, "card-1") == len(rows)
     # a selection on the chart filters the card, and (Edit interactions: none) not the matrix
-    page.locator('[data-visual="column-1"] .bi-chart').scroll_into_view_if_needed()
+    page.locator('[data-visual="column-1"] :is(.bi-chart, .dv-report-chart, .dv-chart)').scroll_into_view_if_needed()
     at = page.evaluate(MARK, ["column-1", "DESK-FX"])
     assert at, page.evaluate(CHART, "column-1")
     page.mouse.move(at["x"], at["y"])
@@ -246,7 +246,7 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     expect(tip).to_have_count(0, timeout=60000)
     settled(page)
     assert card_value(page, "card-1") == len([t for t in rows if t["desk"] == "DESK-FX"])
-    expect(matrix.locator("tr[data-subtotal]")).to_have_count(3)
+    expect(matrix.locator("tr.dv-group")).to_have_count(3)
     # a slicer's choice holds on the other page through its sync group
     page.keyboard.press("Escape")
     page.click('[data-visual="slicer-1"] [data-slicer-value="USD"]')
@@ -281,7 +281,7 @@ def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     page.click('[data-theme-family="matrix"] > summary')
     page.check('[data-theme-family="matrix"] [data-format-row-banding]')
     expect(page.locator("[data-theme-valid]")).to_have_text("The theme is valid.", timeout=60000)
-    expect(page.locator('[data-theme-preview] [data-theme-sample="column"] .bi-chart')).to_have_count(1)
+    expect(page.locator('[data-theme-preview] [data-theme-sample="column"] :is(.bi-chart, .dv-report-chart, .dv-chart)')).to_have_count(1)
     # the theme's YAML is the Studio shell's YAML panel (the kit's YamlPane), both ways: the visual side's edits are in it; an edit of the
     # YAML, read after a pause, shows in the form; a line that does not read keeps the theme as it was
     yaml_text = "() => document.querySelector('[data-theme-yaml] .CodeMirror').CodeMirror.getValue()"
@@ -304,6 +304,20 @@ def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     deselect(page)
     page.click("[data-ptab='format']")
     page.wait_for_function(select_helpers.has_option("[data-report-theme]", "desk-blue"), timeout=60000)
+    clean(page)
+
+
+def test_an_author_finds_a_fragment_previews_and_inserts_it(stack, browser):
+    """A13 (layout A): search in Fields, the card in Properties with its description and a painted preview, Insert, and the check line says there is no problem within two seconds; the page draws the fragment's rows."""
+    page = sign_in(browser, "wes", next_path=f"/bi/studio/{STATE['report']}")
+    page.wait_for_selector("#studio[data-ready=yes]", timeout=60000)
+    page.fill("[data-rs=frag-search]", "data table")
+    page.locator("[data-rs=palette] .di-nav-row", has_text="data-table").first.click()
+    expect(page.locator("[data-rs=frag-card] [data-rs=frag-description]")).not_to_be_empty()
+    page.wait_for_function("() => (document.querySelector('[data-rs=frag-preview] elements-view')?.shadowRoot?.textContent || '').trim().length > 20", timeout=15000)
+    page.locator("[data-rs=frag-insert]").click()
+    expect(page.locator("[data-rs=insert-check]")).to_contain_text("no problem found", timeout=2000)
+    page.wait_for_function("() => document.querySelector('rachana-view elements-view')?.shadowRoot?.querySelector('table') !== null", timeout=15000)
     clean(page)
 
 

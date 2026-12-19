@@ -494,7 +494,7 @@ A report names `model:` or the older `dataset:`, never both (`DRS-9140`).
 #### 7.4 Phone and tablet layouts
 
 A phone shows one column: without anything declared, the grid in **reading order**, each visual at its type's default height. A report may say
-how each page is arranged at **640 px and narrower** (`layouts.phone`) and, for a tablet, at **1024 px and narrower** (`layouts.tablet`, two
+how each page is arranged at **640 px and narrower** (`phone` under the report's `layouts`) and, for a tablet, at **1024 px and narrower** (`tablet` under `layouts`, two
 columns: each visual half the width, those in `wide` the whole width):
 
 ```yaml

@@ -37,13 +37,13 @@ counted, as lake build does; it never chooses the date.
 
 --store iceberg --lake DIR writes Apache Iceberg tables instead of Delta ones, the same rows and columns (the id, doc, business_date and the
 promoted columns of the layout), parent and child kinds alike, by Drishti's Iceberg loader in the server's exec jar (or LAKE_CLASSPATH;
---iceberg-set KEY=VALUE for its settings): --mode append (the default) adds the rows, overwrite-dates replaces each business date of the input.
+--iceberg-set KEY=VALUE for its settings): --mode append (the default) adds the rows, replace-date replaces each business date of the input.
 
 --store files --root DIR writes the File connector's layout instead (no Delta dependencies): <DIR>/<domain>/<date>/<kind>.jsonl,
 one loader row per line ({"domain","kind","id","date","doc"}); overwrite-dates rewrites only the date files present, append adds lines.
 Serve it with DRISHTI_FILES_ROOT=DIR (a pack declares plugin: file).
 
---mode overwrite-dates replaces only the business dates present in the input, so a re-run is idempotent and other
+--mode replace-date replaces only the business dates present in the input, so a re-run is idempotent and other
 dates are kept; append (default) adds the rows (a re-run duplicates them); replace rewrites the whole table. --dry-run prints the
 counts and writes nothing. --batch-rows N writes at most N rows of a date per commit.
 Documents without an id and lines that are not JSON are counted and reported (file:line), never written.
@@ -68,15 +68,15 @@ import childkinds as CK  # noqa: E402  (a parent's array of objects as rows of i
 import lakewheel  # noqa: F401  (the drishti-lake wheel on the path: tools/lake/lakewheel.py)
 from drishti_lake import filedate  # noqa: E402  (the table and business date in a file's name, the Java loader's FileDates)
 
-MODES = ("overwrite-dates", "append")
+MODES = ("replace-date", "overwrite-dates", "append")      # replace-date is the word; overwrite-dates is the old word for it (refused from i14)
 
 
 def _mode(word: str) -> str:
-    """A load mode: replace (the whole table) is not one on any store."""
+    """A load mode: replace (the whole table) is not one on any store. replace-date is returned as this tool's own word for it, overwrite-dates."""
     if word not in MODES:
-        raise argparse.ArgumentTypeError(f"--mode {word} is not a load mode: use overwrite-dates, append or overwrite-partitions (this tool writes the first two)"
+        raise argparse.ArgumentTypeError(f"--mode {word} is not a load mode: use replace-date, append or overwrite-partitions (this tool writes the first two)"
                                          if word == "replace" else f"invalid mode {word!r}: use one of {', '.join(MODES)}")
-    return word
+    return "overwrite-dates" if word == "replace-date" else word
 
 
 def _layout():
@@ -226,11 +226,16 @@ def collect(args, keys, dates, report: Report, children: dict | None = None) -> 
         if kv is SG.MISSING or kv is None:
             report.no_key[kind] = report.no_key.get(kind, 0) + 1
             continue
-        out.setdefault(kind, {}).setdefault(day, []).append((str(kv), json.dumps(doc), doc))
+        out.setdefault(kind, {}).setdefault(day, []).append((str(kv), _doc_json(doc), doc))
         for ch in (children or {}).get(kind, ()):          # its child kinds' rows, under the same business date
             for row in CK.explode(doc, ch):
-                out.setdefault(ch.kind, {}).setdefault(day, []).append((str(row[ch.key]), json.dumps(row), row))
+                out.setdefault(ch.kind, {}).setdefault(day, []).append((str(row[ch.key]), _doc_json(row), row))
     return out
+
+
+def _doc_json(doc) -> str:
+    """The one serialisation of a document column on every store: compact, non-ASCII kept (the same text the Java loader and Iceberg write)."""
+    return json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
 
 
 def write(lake: pathlib.Path, domain: str, data: dict[str, dict[date, list]], layouts: dict, mode: str, batch: int,
@@ -401,7 +406,7 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
     p.add_argument("--jar", help="--store iceberg: the drishti-server exec jar (default: the newest in <home>/lib)")
     p.add_argument("--java", help="--store iceberg: the java binary")
     p.add_argument("--root", type=pathlib.Path, help="the files root (DRISHTI_FILES_ROOT) for --store files")
-    p.add_argument("--mode", type=_mode, help="append (the default: the documents are added), overwrite-dates (each business date of the "
+    p.add_argument("--mode", type=_mode, help="append (the default: the documents are added), replace-date (each business date of the "
                                                  "input replaced); whole-table replace is not a load mode")
     p.add_argument("--as-of", help="YYYY-MM-DD: the business date of every document (over a file's .ready business-date and its name's date; "
                                    "without any, the business today); a document's own date field never decides (docs/guides/DATA_LAKE_GUIDE.md)")

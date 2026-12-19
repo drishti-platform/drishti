@@ -2829,7 +2829,7 @@ market-factor ones an input.
 Built: `POST /api/v1/risk/exposure/what-if` (candidates by `paths` or `addon`; base, with, incremental profile) and
 `POST /api/v1/risk/exposure/pre-trade` (the `pre-trade` grammar, the limit and its buckets, the decision). **Proposed:** a candidate `{terms}`
 in the `trade` contract's fields, priced on the run's paths by QLRisk (`method: price`); the answer adds `valuation-adjustment` (before, after,
-incremental), `saccrEad`, `simmIm`, `limit` headroom per tenor after, and `allocated` (the candidate's EE share).
+incremental), `saccrEad`, `limit` headroom per tenor after, and `allocated` (the candidate's EE share).
 
 **A bank's onboarding** adds to the MR cube's ([6.6.18](#6618-proposed-contract-yamls-and-the-data-readiness-checklist)): one complete
 exposure run per date with its grid, P and seed; membership agreed with the simulator's; CSAs with every term; the legal tree with

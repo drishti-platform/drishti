@@ -77,15 +77,6 @@ class HotKeyAliasesTest {
     }
 
     @Test
-    void hotDatesMapToTheWindowTheLargerWinsTheNewKeyWinsAndItNeverFallsBelowResident() {
-        List<String> log = new ArrayList<>();
-        assertThat(read(Map.of("drishti.module.banking.var.hot-dates", "8", "DRISHTI_EXPOSURE_HOT_DATES", "10"), log).windowDates()).isEqualTo(10);
-        assertThat(log).anyMatch(m -> m.contains("drishti.hot.window-dates=10"));
-        assertThat(read(Map.of("drishti.module.banking.var.hot-dates", "4"), new ArrayList<>()).windowDates()).isEqualTo(5);
-        assertThat(read(Map.of("drishti.ccr.exposure.hot-dates", "10", "drishti.hot.window-dates", "20"), new ArrayList<>()).windowDates()).isEqualTo(20);
-    }
-
-    @Test
     void ignoredKeysAreLoggedWithTheirReplacement() {
         List<String> log = new ArrayList<>();
         read(Map.of("drishti.var.tier.disk-dates", "60", "drishti.ccr.exposure.version-check", "30s", "DRISHTI_VAR_HOT_DIR", "/x"), log);

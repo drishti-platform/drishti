@@ -35,7 +35,8 @@ from core.config import load_settings
 CATALOGUE = server_answers.bootstrap("all")["engines"]     # the server's catalogue (recorded)
 MENUS = yaml.safe_load((CONSOLE / "config" / "sitemap.yaml").read_text(encoding="utf-8"))
 LABELS = {str(it.get("id")): str(it.get("label")) for m in MENUS["menus"] for c in m.get("columns") or [] for it in c.get("items") or []}
-SHOWN = [e for e in CATALOGUE if e.get("installed") and (e.get("words") or e.get("console"))]
+SHOWN = [e for e in CATALOGUE if e.get("words") or e.get("console")]
+assert SHOWN, "the recorded catalogue names no engine with words or a console part: the recorded answer is wrong"
 
 
 def about(off: set[str]) -> dict:

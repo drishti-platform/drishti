@@ -33,7 +33,7 @@
 import { compareAgain, mountWhyPage, whyPageFits } from './drishti_insight-why.js';
 import { explainLink, upgradeLinks, drawNote } from './drishti_insight-link.js';
 import { showBusy, answerError } from './drishti_insight-busy.js';
-import { url as drishtiUrl, ELEMENTS_VERSION } from '../../../vendor/drishti-elements/4.1.0/elements/drishti-kernel/src/drishti_index.js';
+import { url as drishtiUrl, ELEMENTS_VERSION } from '../../../vendor/drishti-elements/4.2.0/elements/drishti-kernel/src/drishti_index.js';
 /**
  * Installs the one Explain in a page (once): the preview, the drawer, the full page when the page is /explain, the keys, and Drishti.Explain.
  * @param {Window} win the page's window
@@ -188,8 +188,8 @@ export function installExplain(win) {
     });
     tabs.addEventListener("keydown", function (ev) {
       if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
-      var i = TABS.map(function (t) { return t[0]; }).indexOf(S.tab);
-      i = (i + (ev.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
+      var i = TABS.map(function (t) { return t[0]; }).indexOf(S.tab), step = ev.key === "ArrowRight" ? 1 : TABS.length - 1;
+      do { i = (i + step) % TABS.length; } while (tabs.querySelector('[data-dx-tab="' + TABS[i][0] + '"]').hidden);
       show(TABS[i][0]);
       tabs.querySelector('[data-dx-tab="' + TABS[i][0] + '"]').focus();
     });
@@ -213,9 +213,13 @@ export function installExplain(win) {
     drawer.classList.add("dx-open");
     drawer.querySelector("[data-dx-page]").href = drishtiUrl(pageUrl(withDates(req), tab || "formula"));
     document.body.dataset.explainOpen = "1";
+    wbHide();
     show(tab || "formula");
+    syncWorkbookTab();
     drawer.focus();
   }
+
+  function wbHide() { var wb = drawer.querySelector('[data-dx-tab="workbook"]'); if (wb) wb.hidden = true; }     // hidden until the answer says it has content
 
   function close() {
     if (!drawer || drawer.hidden) return;
@@ -257,6 +261,19 @@ export function installExplain(win) {
       body.appendChild(h("p", "dx-err", e.message || String(e)));
       drawer.dataset.state = "failed";
     });
+  }
+
+  /* the Workbook tab also hosts the chart snapshots: it is shown when the payload has workbook items, an under-construction notice, or snapshots */
+  function hasWorkbook(a) {
+    var w = (a && a.workbook) || {}, s = window.Drishti && window.Drishti.snapshots;
+    return !!((w.links || []).length || w.underConstruction || (s && s.items && s.items.length));
+  }
+
+  /* a part's answer carries only that part: ask the workbook part (cached, the Workbook tab reuses it) and show or hide the tab */
+  function syncWorkbookTab() {
+    var req = S.req, wb = drawer.querySelector('[data-dx-tab="workbook"]');
+    if (!wb) return;
+    ask(S.req, "workbook").then(function (a) { if (req === S.req) wb.hidden = !hasWorkbook(a); }).catch(function () { /* the tab stays as it is */ });
   }
 
   function heading(a) {
@@ -437,7 +454,7 @@ export function installExplain(win) {
       if (first === "why" && whyPageFits(a)) return whyPage(root, req, a);
       var grid = root.querySelector("[data-dx-grid]");
       grid.textContent = "";
-      var jobs = TABS.map(function (t) {
+      var jobs = TABS.filter(function (t) { return t[0] !== "workbook" || hasWorkbook(a); }).map(function (t) {
         var card = h("section", "dx-card");
         card.dataset.dxPart = t[0];
         card.id = "dx-" + t[0];

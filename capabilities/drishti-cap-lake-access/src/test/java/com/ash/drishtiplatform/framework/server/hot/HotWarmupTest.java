@@ -114,7 +114,7 @@ class HotWarmupTest {
         HotMapper mapper = f -> new HotMapping(ByteBuffer.wrap(Files.readAllBytes(f)), () -> { });
         HotMemoryService s = new HotMemoryService(HotConfig.from(cfg::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), mapper,
                 (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()), pool, Clock.fixed(now, ZoneOffset.UTC), audit::add);
-        s.register(new HotSpec("tvar", "banking", List.of("trading.pv"), builder, OptionalInt.empty(), OptionalInt.empty(), warmAtStart));
+        s.register(new HotSpec("tvar", "sample", List.of("trading.pv"), builder, OptionalInt.empty(), OptionalInt.empty(), warmAtStart));
         s.heldDates(spec -> List.of(D0, D0.minusDays(1), D0.minusDays(2), D0.minusDays(3)));
         return s;
     }

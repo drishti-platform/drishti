@@ -118,7 +118,7 @@ def test_a_settings_file_naming_another_checkout_is_a_warning(tmp_path):
     assert sf.names_home({"drishti.home": str(here)}, here) and not sf.names_home({"drishti.home": str(other)}, here)
     assert not sf.names_home({}, here), "a file naming no home is not this checkout's"
     # the console's entry module imports uvicorn when loaded: the tools lane's Python carries no console libraries, so the entry's two helpers are checked where they can load
-    pytest.importorskip("uvicorn", reason="the console's libraries are not in this Python")
+    pytest.importorskip("uvicorn", reason="NEED console libraries: uvicorn is not in this Python (the test interpreter is DRISHTI_PYTHON)")
     ini = tmp_path / "dev.ini"
     ini.write_text(f"drishti.home={other}\n", encoding="utf-8")
     _sys.path.insert(0, str(here / "drishti-console"))

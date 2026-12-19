@@ -294,7 +294,7 @@ kinds:
         means: "Variation margin settles the change in the value of the trades each day; initial margin is held against the risk of the value moving before a defaulted counterparty can be replaced."
         values:
           Variation: "Covers the daily change in the market value of the trades."
-          Initial: "A buffer against future price moves, calculated with a model such as SIMM."
+          Initial: "A buffer against future price moves, calculated with an initial margin model."
       DIRECTION:
         term: "Direction"
         means: "Who calls on whom."
@@ -305,28 +305,6 @@ kinds:
       EVENTS.AT: { term: "Time", means: "When the step happened." }
       EVENTS.EVENT: { term: "Step", means: "The stage of the call, from issue to agreement and settlement." }
       EVENTS.BY: { term: "By", means: "The party or system that took the step." }
-  simm:
-    title: Initial margin (SIMM)
-    about: >-
-      ${$.CALC_ID} is the ${$.VERSION} initial margin for the netting set: ${fmt($.TOTAL, 'compact')} USD in total, of which the bank has
-      posted ${fmt($.POSTED, 'compact')} and received ${fmt($.RECEIVED, 'compact')}.
-    guide: docs-guides-exposure-guide
-    glossary:
-      POSTED: { term: "Initial margin posted", means: "The initial margin the bank has delivered to the counterparty or a custodian.", unit: "USD" }
-      RECEIVED: { term: "Initial margin received", means: "The initial margin the counterparty has delivered to the bank.", unit: "USD" }
-      TOTAL: { term: "Total initial margin", means: "The margin the ISDA SIMM model requires, built from the sensitivities of the trades by risk class and product class.", unit: "USD" }
-      VERSION: { term: "SIMM version", means: "The version of the ISDA Standard Initial Margin Model the calculation used; the model is recalibrated each year." }
-      RISK_CLASSES.IM: { term: "Margin of the risk class", means: "The initial margin of one SIMM risk class: interest rate, credit qualifying, credit non-qualifying, equity, commodity or FX.", unit: "USD" }
-  simm-parameters:
-    title: ISDA SIMM parameter file
-    about: >-
-      The ISDA SIMM parameter file of version ${$.VERSION}, effective from ${$.EFFECTIVE_FROM}, as the bank's licence delivered it
-      (read only; the calculation reads it from the lake and records its SHA-256 as the provenance of every SIMM figure).
-    guide: docs-guides-exposure-guide
-    glossary:
-      VERSION: { term: "SIMM version", means: "The version of the ISDA Standard Initial Margin Model the file calibrates; the model is recalibrated each year." }
-      EFFECTIVE_FROM: { term: "Effective from", means: "The first date the version applies to, as the file states it." }
-      TEXT: { term: "Parameter file", means: "The file as delivered (YAML): risk weights, correlations and thresholds of the version." }
 intro:
   generator: tools/packgen/banking/make_docs.py
   sources:
@@ -381,13 +359,10 @@ intro:
     margin-call:
       EVENTS: The call's events
       CURRENCY: The call's currency
-    simm:
-      RISK_CLASSES: Initial margin by risk class
-      COUNTERPARTY: The counterparty's id
   sections:
     What it is: |-
       Counterparty credit risk over the trading pack's trades: master agreements and CSAs, netting sets, credit limits, CVA, SA-CCR,
-      collateral balances, margin calls and SIMM initial margin, and the **exposure engine's inputs**: an upstream simulation run
+      collateral balances and margin calls, and the **exposure engine's inputs**: an upstream simulation run
       (`simulation-run`) and every trade's mark to market on every path of its grid (`exposure-path`). Exposure is never stored: `EXP
       NSET:NS-ALDERSHOT-FRA <GO>` (the computed kind `exposure-result`, [EXPOSURE_GUIDE.md Part II](../../guides/EXPOSURE_GUIDE.md#14-the-contract-at-a-glance)) nets the paths per
       netting set, applies each CSA's collateral path by path with the margin period of risk, and reads EE, ENE, EEE, PFE 95% and 99%, EPE

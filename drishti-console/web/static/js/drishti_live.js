@@ -135,6 +135,26 @@
     if (deletedAt || key(e.detail.query) === current) { return; }          // the stream already has these values
     off(); first = true; off = subscribe(e.detail.query);
   });
+  // THE live redraw rule (Drishti.pace, the Elements kernel's one scheduler): strip and panel patches wait here, the newest per target, and
+  // are drawn at most once per data-live-min (rupaka.live.min_interval_ms); the control patches (deleted, restored, provenance) are never held
+  var waiting = new Map(), painter = null;
+  function drawWaiting() {
+    var todo = Array.from(waiting.values());
+    waiting.clear();
+    if (deletedAt) { return; }                        // a deleted view keeps its last state
+    todo.forEach(function (p) {
+      try {
+        if (p.op === 'strip') { applyStrip(p); } else { applyPanel(p); }
+      } catch (err) {
+        if (window.console) { console.warn('drishti: patch not applied', p.op, err); }
+      }
+    });
+  }
+  function hold(p) {
+    waiting.set(p.op === 'strip' ? 'strip:' + p.index : 'panel:' + p.panel.id, p);
+    if (!painter) { painter = window.Drishti.pace(drawWaiting, { minMs: Number(view.getAttribute('data-live-min')) || 250 }); }
+    painter.push(true);
+  }
   function onFrame(f) {
     for (var i = 0; i < f.patches.length; i++) {
       var p = f.patches[i];
@@ -145,7 +165,7 @@
       if (p.op === 'deleted') { applyDeleted(p); continue; }
       if (deletedAt) { continue; }                      // a deleted view keeps its last state
       try {
-        if (p.op === 'strip') { applyStrip(p); } else if (p.op === 'panel') { applyPanel(p); } else if (p.op === 'provenance') { applyProvenance(p); }
+        if (p.op === 'strip' || p.op === 'panel') { hold(p); } else if (p.op === 'provenance') { applyProvenance(p); }
       } catch (err) {
         if (window.console) { console.warn('drishti: patch not applied', p.op, err); }
       }

@@ -72,7 +72,7 @@ CREATE TABLE "trading"."kind_days"   (… "generation" int, "buckets" int, "rows
 | `market-store.yaml` | `market` | twenty market_data kinds |
 | `reference-store.yaml` | `reference` | `counterparty`, `book`, `desk`, `trader`, `csa`, `legal-entity` and six more, effective |
 | `credit-store.yaml` | `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
-| `collateral-store.yaml` | `collateral` | `pledge-balance`, `call-notice`, `margin-model` |
+| `collateral-store.yaml` | `collateral` | `pledge-balance`, `call-notice` |
 
 The id rule (bucket = Murmur3 of the id), generations and promoted columns are in
 [the cassandra connector's README](../../../plugins/drishti-plugin-cassandra/README.md), section *Data structure*.

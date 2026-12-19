@@ -141,7 +141,7 @@ repeat.
 | **The BI target design** (authoritative): principles, the four languages (YAML, the Python-like expression language, Drishti SQL, Python) and the one logical plan, query, security, scale, governance, authoring UX, AI, APIs, the Power BI gap check and the waves A, B, C | [ARCHITECTURE.md §28](architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer) |
 | Collaboration: share a view with a note, comment threads anchored to the data, the inbox, email, retention and legal hold; the design, what was built and the plan | [ARCHITECTURE.md §31](architecture/ARCHITECTURE.md#31-collaboration-write-back-and-approvals) |
 | Show Drishti's live views and BI reports inside another web application without iframes (Drishti Elements: `<drishti-view>`, `<drishti-panel>`, token exchange, npm package) | [guides/INTEGRATION_GUIDE.md](guides/INTEGRATION_GUIDE.md#15-the-elements-one-by-one) (developer guide), [guides/INTEGRATION_GUIDE.md](architecture/ARCHITECTURE.md#30-the-client-renderer-and-drishti-elements) (design) |
-| Arrange a report for a phone or a tablet (`layouts.phone`, `layouts.tablet`: order, hide, height, wide; the designer's Phone and Tablet tabs) | [guides/rupaka/README.md](guides/rupaka/REPORTS.md#74-phone-and-tablet-layouts) |
+| Arrange a report for a phone or a tablet (`phone` and `tablet` under a report's `layouts`: order, hide, height, wide; the designer's Phone and Tablet tabs) | [guides/rupaka/README.md](guides/rupaka/REPORTS.md#74-phone-and-tablet-layouts) |
 | Say what a number should be (`tests:`: expected values that Check runs as a role and that stop a publish) | [guides/rupaka/README.md](guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#112-expected-values-in-a-report) |
 | Show "last 30 days" or "this quarter to date" (a relative-date slicer, business-day aware) | [guides/rupaka/README.md](guides/rupaka/REPORT_FILE_FORMAT_STATEMENTS.md#19-slicers) |
 | Rank, lag and moving averages in a measure (window functions) | [guides/rupaka/README.md](guides/rupaka/TABLES_AND_MODELS.md#14-measures-the-expression-language) |
@@ -187,7 +187,8 @@ repeat.
 | Choose a theme (ten, three of them Terminal hues) | [USER_GUIDE.md › Themes](guides/USER_GUIDE.md#themes) |
 | Serve millions of entities a day for years from Delta Lake | [DELTA_CONNECTOR.md](../plugins/drishti-plugin-lake/README.md) |
 | Run the server on Windows, or see how the Delta reader works | [OPERATIONS_GUIDE.md: Windows](guides/OPERATIONS_GUIDE.md#4-drishti-on-windows), [DELTA_CONNECTOR.md › The reader](../plugins/drishti-plugin-lake/README.md#the-reader-drishti-lake) |
-| Serve millions of entities a day from Aerospike, with recent history there and years in Delta Lake | [The Aerospike lake](guides/DATA_LAKE_GUIDE.md#29-an-aerospike-lake) |
+| Choose where the lake lives (Delta, Iceberg, PostgreSQL, Aerospike, files, memory; local disk, S3), compare the stores, switch a stack | [stores/README.md](guides/stores/README.md) |
+| Serve millions of entities a day from Aerospike, with recent history there and years in Delta Lake | [The Aerospike store](guides/stores/aerospike.md) |
 | Read from Apache Cassandra, ScyllaDB or DataStax Astra: the table layout, the loader, days that appear whole | [CASSANDRA_CONNECTOR.md](../plugins/drishti-plugin-cassandra/README.md) |
 | Serve millions of entities a day from PostgreSQL | [POSTGRES_CONNECTOR.md](../plugins/drishti-plugin-jdbc/README.md) |
 | Serve data from plain JSON-lines files, the simplest store | [FILE_CONNECTOR.md](../docs/connectors/types/file/README.md) |
@@ -380,7 +381,7 @@ Every file under `docs/`, by folder. Documents marked *moved* are short pointers
 | [JDBC_QUERIES.md](../plugins/drishti-plugin-jdbc/README.md#query-mode-the-queries) | you read your own schema with SQL: the entity, its parts, ids, columns and reverse queries, parameters, naming, performance |
 | [MONGODB_CONNECTOR.md](../plugins/drishti-plugin-mongodb/README.md) | you run Drishti on MongoDB: a document per entity per day, the narrow columns collection, indexes, parallel day reads, retention, sharding, measurements |
 | [REDIS_CONNECTOR.md](../plugins/drishti-plugin-redis/README.md) | you run Drishti on Redis: key layout, zstd dictionaries, column chunks, live pub/sub, TTL, sizing, measurements |
-| [The Aerospike lake](guides/DATA_LAKE_GUIDE.md#29-an-aerospike-lake) | you run Drishti on Aerospike: the lake file, the loader, consistency, retention |
+| [stores/README.md](guides/stores/README.md) | you choose a store: the six stores side by side, the operations on every store, switching a stack, row retention; one guide each for [Delta](guides/stores/delta.md), [Iceberg](guides/stores/iceberg.md), [PostgreSQL](guides/stores/postgresql.md), [Aerospike](guides/stores/aerospike.md), [files](guides/stores/files.md), [memory](guides/stores/memory.md) and [locations](guides/stores/locations.md) |
 | [CASSANDRA_CONNECTOR.md](../plugins/drishti-plugin-cassandra/README.md) | you run Drishti on Apache Cassandra, ScyllaDB or Astra: table layout, generations, the loader, retention, sizing, measurements |
 | [S3_CONNECTOR.md](../plugins/drishti-plugin-s3/README.md) | you serve documents from S3 or an S3-compatible store: the key layout, listing and caching, credentials, cost of large buckets |
 | [REST_CONNECTOR.md](../docs/connectors/types/rest/README.md) | you read entities from an HTTP/JSON service: paths, headers, generations, timeouts, what it cannot do, load on the service |

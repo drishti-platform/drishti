@@ -1034,7 +1034,7 @@ Blank lines and `#` comments are allowed, as is a leading `export`; one pair of 
 
 Under a service manager (section 8), or to see exactly what runs: `start server` starts `java -Djava.io.tmpdir=<data>/tmp/server -Xmx… -XX:MaxDirectMemorySize=256m --add-opens=java.base/java.nio=ALL-UNNAMED -XX:TrimNativeHeapInterval=60000 -Djdk.nio.maxCachedBufferSize=262144 -XX:NativeMemoryTracking=summary -XX:+HeapDumpOnOutOfMemoryError … -Ddrishti.data.dir=<data> [-Ddrishti.settings.file=<files>] -jar <drishti>/lib/drishti-server-<version>-exec.jar --server.port=<port>`. The `--add-opens=java.base/java.nio=ALL-UNNAMED` flag lets the hot memory map its files for zero-copy reads; without it the server still runs, reads cold, and its health shows DEGRADED with that reason. Add it to any JVM options you write by hand.
 
-**Hot memory and live boards.** When a hot date is rebuilt because its table changed, the node tells the boards, reports and alerts that read that table: each one re-answers for that date only (a board showing other dates is left alone) and gets the new answer once, under the live-redraw limits. Nothing is configured for this; with hot memory off nothing is sent and the boards follow the table's own load signal as before.
+**Hot memory.** Resident, mapped and cold dates, the Java flags and the live boards that follow a rebuilt date are in [OPERATIONS_GUIDE.md section 7.7](guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates).
 with the environment above (`DRISHTI_HOME`, `DRISHTI_MODULES_HOME` among it), and `start console` runs `<drishti.python> drishti-console/run_drishti_web.py --server.port=<port>` with
 `DRISHTI_SERVERS`. The first lines each command prints say which jar, Java, port, packs and folders it used.
 

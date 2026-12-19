@@ -764,14 +764,16 @@ class FakeBackend:
             if method == "DELETE":
                 return {"deleted": 1, "marked": 0, "bytes": 1, "refused": 0}
             return {"residentMode": "touch", "residentBytes": 1048576, "mappedBytes": 2097152, "diskBytes": 3145728, "targets": [], "entries": [
-                {"module": "banking", "target": "var", "date": "2026-12-16", "variant": "", "state": "RESIDENT", "tier": "RESIDENT", "pinned": True, "bytes": 1048576,
+                {"module": "sample", "target": "var", "date": "2026-12-16", "variant": "", "state": "RESIDENT", "tier": "RESIDENT", "pinned": True, "bytes": 1048576,
                  "leases": 2, "deletePending": False, "stamp": {"asOf": "12-16 21:00", "refreshedAt": "2026-12-17T06:02:00Z", "checkedAt": "2026-12-17T10:00:00Z"}},
-                {"module": "banking", "target": "var", "date": "2026-12-16", "variant": "eur", "state": "MAPPED", "tier": "MAPPED", "pinned": False, "bytes": 2097152,
+                {"module": "sample", "target": "var", "date": "2026-12-16", "variant": "eur", "state": "MAPPED", "tier": "MAPPED", "pinned": False, "bytes": 2097152,
                  "leases": 0, "deletePending": False, "stamp": None}]}
         if path in ("/hot/pin", "/hot/unpin", "/hot/load"):
             return {"target": "var", "date": "2026-12-16", "pinned": "RESIDENT", "state": "warming"}
         if path == "/hot/health":
             return {"level": "UP", "reasons": [], "checkedAt": "2026-12-17T10:00:00Z"}
+        if path == "/hot/budgets":
+            return {"residentMaxBytes": 536870912, "diskMaxGb": 40, "diskMinFreePct": 10}
         if path == "/hot/schedules":
             return {"schedules": ["S-3"]}
         if path == "/caches":

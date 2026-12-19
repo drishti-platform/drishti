@@ -582,8 +582,12 @@ the heap and 0.04 ms from a segment file read with positional reads (548 KB on d
   series behind a chart).
 - **Static views.** A picked business date, or a source that does not stream, gets one `view` event and the stream
   ends; no live slot is held.
-- **Capacity.** `drishti.live.max-streams` (20,000) caps view and monitor streams together; the slot is taken
-  atomically before any work. Over the cap the request is refused with `DRS-5001` ("too many live streams on this server").
+- **Capacity.** `drishti.live.max-streams` (20,000) caps view, monitor and live-table change (`/rdp/changes`) streams
+  together; the slot is taken atomically before any work. Over the cap the request is refused with `DRS-5001` ("too many live
+  streams on this server"). `drishti.live.max-streams-per-user` (64, counted per user, and per `embedApp/user` for an embedded
+  application's user) caps what one person may hold; past it the request is refused with `429 DRS-9051`, in words naming the
+  setting. The console carries 32 subscriptions per browser, so two browsers fit. CLI > environment
+  (`DRISHTI_LIVE_MAX_STREAMS_PER_USER`) > `application.yaml` > default.
 - **One channel per browser.** Browsers allow six connections per site over HTTP/1.1, shared by all its tabs, so the
   number of live connections must not grow with tabs or panes (a channel per tab froze a seventh tab, UX-01). No page
   opens its own `EventSource`: views, the alerts bell, monitors and every workspace pane subscribe through
@@ -597,6 +601,28 @@ the heap and 0.04 ms from a segment file read with positional reads (548 KB on d
   closes each upstream server stream within seconds of the browser going away. Details in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md#1-live-updates).
 - **Latency.** The top bar's `Live, p99 N ms` is a rolling (30 s) HdrHistogram of source tick → frame built,
   published at `GET /api/v1/health/live` and as the Prometheus gauge `drishti_live_latency_p99_milliseconds`.
+- **Live data: three rate layers.** Three different jobs limit the rate of live data, and each has exactly one mechanism (never two for one job).
+  1. *Server push* (bytes on the wire): per subscription, the newest per identity. A view stream is one frame per `drishti.live.frame` (50 ms,
+     latest wins in a per-client mailbox); a standing query has its throttle per group; a live table (`/api/v1/rdp/changes`) is conflated by
+     `everyMs` (the newest row per key each interval; the console asks for `rupaka.live.min_interval_ms`). Each live-table reader is written from
+     its own bounded queue (`drishti.live.changes-queue`, 10,000 frames): a reader that stops reading holds up only itself, and one that falls
+     that far behind is sent one `gap` and the stream ends, so it reads the table again (row changes are never dropped one by one).
+  2. *Client re-ask rounds* (server round trips): Rūpaka's `B.live.coalesce`, the re-ask round limiter: never two rounds in flight, at most one
+     per `rupaka.live.min_interval_ms`. It draws nothing. (The live-grid adapter's `askEvery` for aggregates is the same job; folding the two is a
+     follow-up for the next Elements minor release.)
+  3. *Client draws* (paint cost): `Drishti.pace` of the Elements kernel only: at most one draw per `minMs`, always the newest value, a hidden
+     page draws once when shown. Reached by `consume.follow` (reports, wall tiles), the live Sutra page (`drishti_live.js`), live grids
+     (`drishti_live-feed.js`, the adapter's paint hook) and a painted view's patches (the paint option `liveMinMs`, which the client renderer
+     takes too). Unset `liveMinMs`: a paint in the next animation frame, as before.
+
+  The one interval is `rupaka.live.min_interval_ms` (console, 100 to 5000, default 250), read in one place (`core/live_rate.py`); renaming it to a
+  platform-level key goes to the breaking release. Capacity: `drishti.live.max-streams` (server-wide) and `drishti.live.max-streams-per-user`
+  (64, `429 DRS-9051`, in words) count view, monitor and live-table streams; each follows CLI > environment (`DRISHTI_LIVE_MAX_STREAMS_PER_USER`)
+  > `application.yaml` > default (docs/admin/CONFIGURATION.md).
+
+  *Wiring a blotter to Kafka: what is already guaranteed.* A blotter follows a Kafka topic through the same live-table path, so a feed at Kafka rate
+  already costs a browser at most four grid writes and four pushed frames a second per table, newest row per key; a slow browser never delays
+  another; a user cannot hold more than the per-user cap. With no broker the connector says live updates are paused (not down) and logs no error, and a blotter's snapshot read is handed on at once (the connector answers `false` while the broker is waiting or lost) so the lake's snapshot is served in well under two seconds, with live marked paused; the live deltas start when the supervisor reconnects. Nothing needs Kafka to start.
 - **Alerts and monitors.** The alert engine (`drishti-server`, `AlertEngine`) subscribes to the topics of every
   entity an enabled rule watches, evaluates each rule's Rachana-EL condition on every frame and fires on the
   false → true edge. A monitor stream holds one `ViewStream` per row and multiplexes their strip patches as `row`
@@ -620,7 +646,7 @@ Dated sources stamp `Provenance.businessDate` and are tried first for a picked d
 | `delta` | Delta Lake through Delta Kernel: `<root>/<domain>/<kind>/business_date=yyyy-MM-dd/`; `root` may be local or object storage (`s3a://…`, through `LakeStore`); time travel answers "as known at" |
 | `file`, `s3` | dated folders `<root or prefix>/<yyyy-MM-dd>/<kind>/<id>.json`, newest on or before the date |
 | `jdbc` | a query that uses `:asOf` |
-| `aerospike` | an Aerospike lake: a record per row of a table's set, read through Drishti Lake like the Delta lake ([lake guide, section 2.9](../guides/DATA_LAKE_GUIDE.md)) |
+| `aerospike` | an Aerospike lake: a record per row of a table's set, read through Drishti Lake like the Delta lake ([the Aerospike store](../guides/stores/aerospike.md)) |
 | `feeds` | keeps dated observations of public feeds |
 
 ```
@@ -1353,7 +1379,7 @@ path a promoted or dataset column holds reads that column; anything else becomes
 business date into the `cached` layer, an ad-hoc path at query time (shown by the scan estimate first; a large one refused with the
 cheaper route named; administrators see the most used ad-hoc paths with **Promote** and **Add to dataset**). **The grain comes from the
 path**: no `[*]` is the entity's grain, each `[*]` steps into a list, and the deepest list a view uses is its grain; a coarser figure in a
-finer view is counted **once per parent** (an aggregate over the distinct parents in each cell, `OncePerParent`); two lists not one inside
+finer view is counted **once per parent** (an aggregate over the distinct parents in each cell, `OncePerParent`; a parent whose children carry two different values is a data error: an empty cell with a note, a Sutra error); two lists not one inside
 the other (`HISTORY` and `FACTS`) are never crossed (refused with the reason); a filter on a list field means "any element" at the
 entity's grain and "this element" at the list's grain; masks and row rules apply per path.
 

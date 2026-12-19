@@ -109,8 +109,15 @@ public class GenUiConfiguration {
     @ConditionalOnProperty(name = {"drishti.genui.enabled", "drishti.ai.enabled"}, havingValue = "true")
     GenUiAsk genUiAsk(com.ash.drishtiplatform.ai.api.llm.LLMFactory factory, GenUiCatalogue catalogue, GenUiVisibility visibility, GenUiData data, GenUiTables tables, GenUiCheck check,
             GenUiBoards boards, GenUiAudit audit, GenUiAskCard card, @Value("${drishti.genui.ask.rounds:8}") int rounds, @Value("${drishti.genui.ask.checks:3}") int checks,
-            @Value("${drishti.genui.ask.model:}") String model) {
-        return new GenUiAsk(factory, catalogue, visibility, data, tables, check, boards, audit, card, new GenUiAsk.Settings(rounds, checks, model));
+            @Value("${drishti.genui.ask.model:}") String model, @Value("${drishti.genui.ask.profile:auto}") String profile,
+            @Value("${drishti.genui.ask.direct.card:}") String directCard, @Value("${drishti.genui.ask.direct.fragments:5}") int fragments,
+            @Value("${drishti.genui.ask.direct.shots:3}") int shots, @Value("${drishti.genui.ask.direct.seed:-1}") int seed) {
+        GenUiAsk.Settings settings = new GenUiAsk.Settings(rounds, checks, model, profile, fragments, shots, seed);
+        GenUiAskDirect.Card direct = GenUiAskDirect.Card.load(directCard);
+        if (!"tools".equals(settings.profile()) && !directCard.isBlank() && !direct.usable()) {
+            org.slf4j.LoggerFactory.getLogger(GenUiConfiguration.class).warn("GenUI Ask's direct profile is switched off: {}", direct.problem());
+        }
+        return new GenUiAsk(factory, catalogue, visibility, data, tables, check, boards, audit, card, direct, settings);
     }
 
     /** Removes the boards whose time passed and records each (every node runs it; a board is removed, and recorded, by one). */
@@ -122,8 +129,20 @@ public class GenUiConfiguration {
 
     @Bean
     GenUiVisibility genUiVisibility(AccessRegistry registry, PackAccess packs, Entitlements entitlements,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.module.ActiveModules> activation) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.module.ActiveModules> activation,
+            com.ash.drishtiplatform.framework.rachana.LibraryProperties libraryProps) {
         return new GenUiVisibility(new GenUiVisibility.Access() {
+            @Override
+            public java.util.List<String> modulesOfLibrary(String library) {
+                return registry.modulesOfLibrary(library);
+            }
+
+            /** A framework library, or one no module names (a site folder's: platform and site vocabulary is everyone's). */
+            @Override
+            public boolean libraryEveryones(String library) {
+                return libraryProps.bundledNames().contains(library) || registry.modulesOfLibrary(library).isEmpty();
+            }
+
             @Override
             public boolean moduleOn(String module) {
                 return registry.moduleOn(module);

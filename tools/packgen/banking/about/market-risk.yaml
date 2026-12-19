@@ -341,8 +341,8 @@ kinds:
   risk-factor:
     title: Risk factor
     about: >-
-      ${$.RISK_FACTOR}: a ${$.RISK_CLASS} factor of type ${$.FACTOR_TYPE}, in FRTB bucket ${$.FRTB_BUCKET} and SIMM bucket
-      ${$.SIMM_BUCKET}. Every sensitivity names its factor by this standard name; the source systems' own names map to it.
+      ${$.RISK_FACTOR}: a ${$.RISK_CLASS} factor of type ${$.FACTOR_TYPE}, in FRTB bucket ${$.FRTB_BUCKET}.
+      Every sensitivity names its factor by this standard name; the source systems' own names map to it.
     guide: docs-guides-var-guide
     glossary:
       FRTB_BUCKET: { term: "FRTB bucket", means: "Where the factor falls in the Basel grid (MAR21): a currency for GIRR and FX, a number for credit, equity and commodity." }

@@ -319,7 +319,7 @@ def test_a_settings_file_fills_what_the_environment_does_not(tmp_path, monkeypat
     monkeypatch.delenv("ORG")
 
 
-@pytest.mark.skipif(not __import__("os").environ.get("DRISHTI_S3TABLES_LIVE"), reason="a live AWS run: set DRISHTI_S3TABLES_LIVE=1, "
+@pytest.mark.skipif(not __import__("os").environ.get("DRISHTI_S3TABLES_LIVE"), reason="NEED AWS live: set DRISHTI_S3TABLES_LIVE=1, "
                     "AWS credentials, AWS_REGION and DRISHTI_S3TABLES_BUCKET")
 def test_live_check_against_aws():
     assert T.main(["check", "--namespace", __import__("os").environ.get("DRISHTI_S3TABLES_NAMESPACE", "risk"), "--skip-policy"]) == 0

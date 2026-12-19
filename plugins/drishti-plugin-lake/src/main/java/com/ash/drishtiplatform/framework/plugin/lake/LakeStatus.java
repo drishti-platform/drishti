@@ -74,6 +74,9 @@ final class LakeStatus {
         List<String> hotProblems = p.hotProblems();
         if (!hotProblems.isEmpty()) {                       // the hot memory's trouble: reads go cold, the lake still serves (i12 H12)
             List<String> all = new ArrayList<>();
+            if (!p.listings.isEmpty(p.lake.problems())) {   // the lake's own failed reads are never hidden behind the hot memory's
+                all.add("cannot read " + p.listings.summary(p.lake.problems(), 5));
+            }
             all.add("hot memory: " + String.join("; ", hotProblems));
             all.addAll(notes);
             return com.ash.drishtiplatform.api.engine.Health.degraded(now, all);

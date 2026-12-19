@@ -88,6 +88,9 @@ logging:
     # a large lake); Drishti says one line per table and date loaded, and the derived pages' progress every 100,000 records
     org.apache.parquet: WARN
     io.delta.kernel: WARN
+    # a cached table read that fails (a moved lake, a missing file) fails its caller with the same error, said once in words
+    # ("request failed: DRS-1003 ..."); the cache's own WARN repeated it with the whole stack on every read
+    com.github.benmanes.caffeine.cache.LocalAsyncCache: ERROR
 
 server:
   port: ${DRISHTI_PORT:18480}  # the server's HTTP port
@@ -830,6 +833,12 @@ drishti:
       rounds: ${DRISHTI_GENUI_ASK_ROUNDS:8}  # model turns one question may take (design D10); the last one has no tools and must end in words
       checks: ${DRISHTI_GENUI_ASK_CHECKS:3}  # Sutra checks one question may spend; the third failure stops the loop and the person gets the plain table
       model: ${DRISHTI_GENUI_ASK_MODEL:}  # the model Ask uses (provider/model or a name only one provider has); empty: the AI layer's default model
+      profile: ${DRISHTI_GENUI_ASK_PROFILE:auto}  # tools (the model calls the five tools), direct (a small model: the server finds the tables and fragments, the model writes one answer held to the answer schema, the check judges it) or auto: direct for a model with json-schema and no tool-calls, else tools
+      direct:                        # the direct profile (Sutra S3); a local model's provider file is config/ai/sutra-local.yaml.example of Drishti AI
+        card: ${DRISHTI_GENUI_ASK_DIRECT_CARD:}  # the direct profile's prompt card, a file (the reference card is Rachana's eval/cards/sutra-direct.md); it must teach the DECLINED: and ASK: endings; empty or refused: the direct profile answers switched off
+        fragments: ${DRISHTI_GENUI_ASK_DIRECT_FRAGMENTS:5}  # fragments the catalogue's search offers the model (their ids and columns become the answer schema's choices)
+        shots: ${DRISHTI_GENUI_ASK_DIRECT_SHOTS:3}  # examples shown before the question, made from the offered fragments' own examples
+        seed: ${DRISHTI_GENUI_ASK_DIRECT_SEED:-1}  # the sampling seed sent with each answer, for repeatable answers; -1: none sent (the decoding itself is the model's, in its provider file)
   links:                             # where a record of a kind opens, for every outside reader (a GenUI board, an agent, the console): published at GET /api/v1/rdp/links, never written in code
     entity: ${DRISHTI_LINKS_ENTITY:}  # the address template of a record: only {base}, {kind} and {id}, beginning with {base}; empty: {base}/v/{kind}/{id}. Changing it moves every entity link of every board at its next paint
     base: ${DRISHTI_LINKS_BASE:}  # the console's public address as other machines reach it (a real address: localhost, 127.0.0.1 and 0.0.0.0 are refused at start); empty: this machine's primary IPv4 address on drishti.links.console-port
@@ -1325,8 +1334,10 @@ drishti:
   live:
     frame: 50ms                     # ticks within one frame coalesce (latest wins)
     heartbeat: 15s                  # SSE keep-alive comment
-    max-streams: 20000  # live streams (views and monitors) the server keeps open at once; further requests are refused
+    max-streams: 20000  # live streams (views, monitors and live-table change streams) the server keeps open at once; further requests are refused
+    max-streams-per-user: 64  # live streams one user may hold at once (an embedded application's user is counted apart); past it a request is refused with DRS-9051 (429) in words; the console carries 32 subscriptions per browser, so two browsers fit
     window: 30s                     # rolling window for the p99 shown in the top bar
+    changes-queue: 10000            # frames one live-table reader (/api/v1/rdp/changes) may hold unsent; past it that stream ends with a gap frame and the reader reads again (a slow reader never delays another)
   graph:
     link-budget: 40ms               # linked entities slower than this show as pending
     # id-patterns, fields and badges come from the enabled packs; add site-specific ones here.

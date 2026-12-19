@@ -129,8 +129,8 @@ def vocabulary(domain_modules: tuple[str, ...] = ("banking", "trading_systems"))
 
 
 #: manifest words that are also plain English, the statistics function, or the name of a stock module: never counted by themselves (the
-#: command-word forms of var, exposure and simm are rule 4's: tools/domain_strings.py)
-GENERIC = {"market_data", "var", "exposure", "simm", "market-risk", "counterparty-risk", "PORT", "PLAY", "COLL"}
+#: command-word forms of var and exposure are rule 4's: tools/domain_strings.py)
+GENERIC = {"market_data", "var", "exposure", "market-risk", "counterparty-risk", "PORT", "PLAY", "COLL"}
 
 
 def _word_regex(words: set[str]) -> re.Pattern | None:
@@ -279,7 +279,7 @@ def _words() -> dict:
 FOREIGN = re.compile("|".join(re.escape(w) for w in _words()["foreign"]["any_case"]), re.IGNORECASE)
 FOREIGN_EXEMPT_REASONS = {p: "verbatim copy of the Rachana v1.9.0 tag; the product's own docs, not the framework's" for p in (
     "docs/products/rachana/v1.9.0/docs/FRAGMENT_LIBRARIES.md", "docs/products/rachana/v1.9.0/docs/ROADMAP.md")}
-FOREIGN_EXEMPT_REASONS["vendor/drishti-elements/4.1.0/gallery/drishti_gallery-demos-shell.js"] = "verbatim vendored Elements v4.1.0 file"
+FOREIGN_EXEMPT_REASONS["vendor/drishti-elements/4.2.0/gallery/drishti_gallery-demos-shell.js"] = "verbatim vendored Elements v4.1.0 file"
 FOREIGN_EXEMPT = {*FOREIGN_EXEMPT_REASONS, "CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py",
                  "tools/domain_foreign_words.yaml",
                  "tools/docs/merge_log_N_I9E.txt"}   # history, as the change log: the merged headings that left with the domain applications

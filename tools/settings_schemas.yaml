@@ -455,6 +455,7 @@ schemas:
 # Environment variables no settings file above names: read by the packs' manifests, the example connector files, the code or the tools.
 # by: server, console, packs, tools.
 env:
+  - { name: DRISHTI_CONTRACTS_OUT, by: tools, default: "docs/contracts/packs", sets: "the folder the data-contract pages are written to", meaning: "The folder tools/contracts.py writes a module's contract pages to when --out is not given (CLI > env > default); unset: docs/contracts/packs" }
   - { name: DRISHTI_SITE_DIR, by: console, default: "<config> (the developer layout)", sets: "the site folder (drishti.site.dir)", meaning: "The folder of every site file and every Admin change (production: /etc/drishti); the release folder is never written. The console reads its own approved settings from <site>/console/application.local.yaml (core/config.py local_file); unset: drishti-console/config/application.local.yaml. Set by the settings file key drishti.site.dir, which the console shares with the server" }
   - { name: DRISHTI_JAVA, by: tools, default: "(none)", sets: "the Java the SDK harness runs", meaning: "The java executable the SDK harness starts its server with (tools/sdk_harness.py); unset: the one lookup of the tools (JAVA_HOME, the PATH)" }
   - { name: DRISHTI_SLOT_WAIT_S, by: tools, default: "1800", sets: "how long a test waits for a lane-server slot", meaning: "Seconds a test waits for one of the lane's own-server slots before failing with the held slots named (tools/lane_servers.py slot)" }

@@ -43,7 +43,7 @@ from resolved import pack_dirs  # noqa: E402  (where a pack is: the Java resolve
 READY = ".ready"
 #: the keys of a .ready file, in the documentation's order: the same list as the inbox's (Drishti Lake (lake-load) ReadyNote.KEYS; a test compares them)
 READY_KEYS = ("business-date", "table", "pack", "kind", "connector", "mode", "new-table", "key", "folders", "sha256", "rows", "hold", "lake")
-MODES = {"append": "append", "replace": "overwrite-dates", "overwrite-dates": "overwrite-dates"}
+MODES = {"append": "append", "replace-date": "overwrite-dates", "replace": "overwrite-dates", "overwrite-dates": "overwrite-dates"}   # replace-date is the word; the others are old words (refused from i14)
 DATA_EXTENSIONS = (".tar.gz", ".tar.zip", ".jsonl.gz", ".jsonl.zip", ".jsonl.zst", ".ndjson.gz", ".ndjson.zst", ".json.gz", ".tgz", ".tar",
                    ".jsonl", ".ndjson", ".json", ".gz", ".zip", ".zst")
 
@@ -105,7 +105,7 @@ def read_marker(path) -> dict:
     if out.get("mode") is not None:
         mode = str(out["mode"]).lower()
         if mode not in MODES:
-            raise RouteError(f"{m.name}: mode {out['mode']}: append or replace")
+            raise RouteError(f"{m.name}: mode {out['mode']}: append or replace-date")
         out["mode"] = MODES[mode]
     if out.get("table") is not None:
         out["table"] = str(out["table"]).lower()

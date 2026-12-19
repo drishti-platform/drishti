@@ -52,7 +52,7 @@ import org.mockito.Mockito;
 class KindFlightFormIdsVectorsTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 12, 1);
-    static final DataViewService.Dataset POS = new DataViewService.Dataset("pos", "banking", "POS", "Positions", "", "", "", "ID", "lake", "delta", "pos",
+    static final DataViewService.Dataset POS = new DataViewService.Dataset("pos", "sample", "POS", "Positions", "", "", "", "ID", "lake", "delta", "pos",
             true, false, List.of(new DataViewService.Column("ID", "text", ""), new DataViewService.Column("DESK", "text", ""),
                     new DataViewService.Column("PNL", "vector", "")));
     static final List<String> ALL = List.of("ID", "PNL");

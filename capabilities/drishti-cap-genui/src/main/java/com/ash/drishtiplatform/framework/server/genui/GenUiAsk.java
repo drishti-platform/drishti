@@ -44,15 +44,35 @@ import java.util.regex.Pattern;
  * {@code ASK:} a question back, or {@code FALLBACK: <table>} (also when the budget runs out), which the server draws itself as a plain table of a table the caller was
  * offered. A model never writes a row (the check refuses a data source that is not a table, RGK-110) and never reaches a second person: the board is the caller's own,
  * as any board of the set. The published question is the person's own, not the model's note. Nothing here is kept per user beyond the question in flight: all other state is in the call.
+ *
+ * <p>Two profiles ({@code drishti.genui.ask.profile}): {@code tools}, the loop above, and {@code direct} ({@link GenUiAskDirect}) for a small model: the server
+ * retrieves, the model writes one answer held to the per-request answer schema, the check judges it, at most {@code checks} answers; the same endings, audit and
+ * rights. {@code auto} (the default) takes {@code direct} for a model that holds an answer to a schema and cannot call tools, else {@code tools}.
  */
 public final class GenUiAsk {
 
-    /** The limits of one ask (design D10) and the model to use ({@code ""}: the AI layer's default). */
-    public record Settings(int rounds, int checks, String model) {
+    /**
+     * The limits of one ask (design D10), the model to use ({@code ""}: the AI layer's default), the profile ({@code auto}, {@code tools} or {@code direct}) and the
+     * direct profile's offer: fragments matched, k-shot examples, and the sampling seed ({@code -1}: none sent).
+     */
+    public record Settings(int rounds, int checks, String model, String profile, int fragments, int shots, int seed) {
+        public static final List<String> PROFILES = List.of("auto", "tools", "direct");
+
         public Settings {
             rounds = Math.max(2, rounds);
             checks = Math.max(1, checks);
             model = model == null ? "" : model.strip();
+            profile = profile == null || profile.isBlank() ? "auto" : profile.strip().toLowerCase(java.util.Locale.ROOT);
+            if (!PROFILES.contains(profile)) {
+                throw new IllegalArgumentException("drishti.genui.ask.profile is one of " + PROFILES + ", not '" + profile + "'");
+            }
+            fragments = Math.max(1, Math.min(GenUiCatalogue.MAX_LIMIT, fragments));
+            shots = Math.max(0, shots);
+        }
+
+        /** The tool loop's limits with the default profile and direct offer. */
+        public Settings(int rounds, int checks, String model) {
+            this(rounds, checks, model, "auto", 5, 3, -1);
         }
 
         public static Settings defaults() {
@@ -97,11 +117,19 @@ public final class GenUiAsk {
     private final GenUiBoards boards;
     private final GenUiAudit audit;
     private final GenUiAskCard card;
+    private final GenUiAskDirect.Card directCard;
     private final Settings settings;
     private final List<ToolDefinition> tools = tools();
 
     public GenUiAsk(LLMFactory factory, GenUiCatalogue catalogue, GenUiVisibility visibility, GenUiData data, GenUiTables tables, GenUiCheck check, GenUiBoards boards,
             GenUiAudit audit, GenUiAskCard card, Settings settings) {
+        this(factory, catalogue, visibility, data, tables, check, boards, audit, card, GenUiAskDirect.Card.load(""), settings);
+    }
+
+    /** With the direct profile's card ({@code drishti.genui.ask.direct.card}). */
+    public GenUiAsk(LLMFactory factory, GenUiCatalogue catalogue, GenUiVisibility visibility, GenUiData data, GenUiTables tables, GenUiCheck check, GenUiBoards boards,
+            GenUiAudit audit, GenUiAskCard card, GenUiAskDirect.Card directCard, Settings settings) {
+        this.directCard = directCard;
         this.factory = factory;
         this.catalogue = catalogue;
         this.visibility = visibility;
@@ -129,6 +157,7 @@ public final class GenUiAsk {
         GenUiBoards.Board board;
         String say = "";
         String refusal;
+        boolean direct;
     }
 
     /** Users with a question in flight on this node (a transient set, emptied as each question ends: nothing outlives a call). */
@@ -139,15 +168,22 @@ public final class GenUiAsk {
      * console may keep the answer for the whole server.
      */
     public boolean available() {
-        if (!card.usable()) {
-            return false;
-        }
         try {
-            factory.gateway().registry().chat(settings.model().isBlank() ? null : settings.model());
-            return true;
+            return direct() ? directCard.usable() : card.usable();
         } catch (LlmException e) {
             return false;
         }
+    }
+
+    /** Whether this server's Ask takes the direct profile: as set, or with {@code auto} for a model that holds a schema and has no tool calls. Throws when no model resolves. */
+    boolean direct() {
+        var info = factory.gateway().registry().chat(settings.model().isBlank() ? null : settings.model()).info();
+        return switch (settings.profile()) {
+            case "direct" -> true;
+            case "tools" -> false;
+            default -> info.capabilities().contains(com.ash.drishtiplatform.ai.api.Capability.JSON_SCHEMA)
+                    && !info.capabilities().contains(com.ash.drishtiplatform.ai.api.Capability.TOOL_CALLS);
+        };
     }
 
     /**
@@ -167,14 +203,25 @@ public final class GenUiAsk {
     }
 
     private Answer loop(Principal who, String question) {
-        if (!card.usable()) {
-            return done(who, new Run(), "switched-off", "Ask is switched off on this server: its prompt card was refused; an administrator finds the reason in the server log.", question);
+        boolean direct;
+        try {
+            direct = direct();
+        } catch (LlmException e) {
+            direct = false;                                              // no model: said below, as before
+        }
+        Run first = new Run();
+        first.direct = direct;
+        if (direct ? !directCard.usable() : !card.usable()) {
+            return done(who, first, "switched-off", "Ask is switched off on this server: its prompt card was refused; an administrator finds the reason in the server log.", question);
         }
         LLMModel model;
         try {
             model = factory.model(settings.model(), "chat", new CallContext(who.user(), Set.copyOf(who.roles()), "genui"));
         } catch (LlmException e) {
             return done(who, new Run(), "switched-off", "Ask is switched off on this server: " + e.getMessage() + ".", question);
+        }
+        if (direct) {
+            return direct(who, first, model, question);
         }
         Run run = new Run();
         List<ChatMessage> messages = new ArrayList<>();
@@ -190,14 +237,7 @@ public final class GenUiAsk {
             } catch (LlmException e) {
                 return done(who, run, "refused", e.getMessage(), question);
             }
-            if (c.usage() != null) {
-                run.promptTokens += c.usage().promptTokens();
-                run.completionTokens += c.usage().completionTokens();
-            }
-            if (c.drishti() != null) {
-                run.cost += c.drishti().costUsd();
-                run.model = c.drishti().qualifiedModel() == null ? "" : c.drishti().qualifiedModel();
-            }
+            spent(run, c);
             List<ToolCall> calls = c.toolCalls();
             if (calls.isEmpty()) {
                 return ending(who, run, c.text(), question);
@@ -215,6 +255,81 @@ public final class GenUiAsk {
             }
         }
         return fallback(who, run, run.lastTable != null ? run.lastTable : run.described.isEmpty() ? null : run.described.get(0), question);
+    }
+
+    private static void spent(Run run, ChatCompletion c) {
+        if (c.usage() != null) {
+            run.promptTokens += c.usage().promptTokens();
+            run.completionTokens += c.usage().completionTokens();
+        }
+        if (c.drishti() != null) {
+            run.cost += c.drishti().costUsd();
+            run.model = c.drishti().qualifiedModel() == null ? "" : c.drishti().qualifiedModel();
+        }
+    }
+
+    // ---- the direct profile (GenUiAskDirect) -------------------------------------------------------------------------------------
+
+    /**
+     * One answer held to the answer schema per model call, judged by the check as the caller; a refused one goes back with its problems; at most {@code checks}
+     * answers, then the plain table (the tool loop's ending after three failed checks). A decline or a question back ends at once; its floor panel is not drawn.
+     */
+    private Answer direct(Principal who, Run run, LLMModel model, String question) {
+        GenUiAskDirect.Prompt p = GenUiAskDirect.prompt(who, question, data, catalogue, visibility, directCard, settings.fragments(), settings.shots());
+        if (p.tables().isEmpty()) {
+            return done(who, run, "declined", NOT_THERE, question);
+        }
+        if (p.found().isEmpty()) {
+            return fallback(who, run, p.tables().get(0).name(), question);
+        }
+        List<ChatMessage> messages = new ArrayList<>(p.messages());
+        var format = new com.ash.drishtiplatform.ai.api.llm.Canonical.ResponseFormat("json_schema", p.schema());
+        Integer seed = settings.seed() < 0 ? null : settings.seed();
+        while (run.checks < settings.checks()) {
+            run.rounds++;
+            ChatCompletion c;
+            try {
+                c = model.chatCompletionsCreate(new ChatCompletionRequest("", messages, null, null, null, format, null, null, null, null, null, seed, null, null, null, null,
+                        null, null, null));
+            } catch (LlmException e) {
+                return done(who, run, "refused", e.getMessage(), question);
+            }
+            spent(run, c);
+            String text = c.text() == null ? "" : c.text();
+            Map<String, Object> said = GenUiAskDirect.read(text);
+            if (said != null && "declined".equals(said.get("ending"))) {
+                String words = String.valueOf(said.get("words"));
+                return done(who, run, "declined", words.isBlank() ? NOT_THERE : cut(words, 600), question);
+            }
+            if (said != null && "ask".equals(said.get("ending"))) {
+                return done(who, run, "ask", cut(String.valueOf(said.get("words")), 600), question);
+            }
+            run.checks++;
+            @SuppressWarnings("unchecked")
+            String sutra = said == null ? null : GenUiAskDirect.compose(question, p, (List<Object>) said.get("panels"));
+            String back;
+            if (sutra == null) {
+                back = "The answer is not the schema's object: one JSON object {\"reasoning\": \"...\", \"panels\": [{\"use\": ..., \"with\": {...}}]}.\nSend the corrected answer.";
+            } else {
+                Map<String, Object> r = check.verify(who, sutra);
+                audit.check(who, "genui.ask.check", null, r);
+                if (r.get("plan") instanceof Map<?, ?> pl && pl.get("tables") instanceof List<?> l && !l.isEmpty()) {
+                    run.lastTable = String.valueOf(l.get(0));
+                }
+                if (Boolean.TRUE.equals(r.get("ok"))) {
+                    try {
+                        run.board = store(who, sutra, r, question);
+                    } catch (GenUiException e) {
+                        return done(who, run, "refused", e.getMessage(), question);
+                    }
+                    return done(who, run, "published", "Here is the view.", question);
+                }
+                back = GenUiAskDirect.refusal(r);
+            }
+            messages.add(ChatMessage.assistant(text, null));
+            messages.add(ChatMessage.user(back));
+        }
+        return fallback(who, run, run.lastTable != null ? run.lastTable : p.tables().get(0).name(), question);
     }
 
     // ---- the four endings --------------------------------------------------------------------------------------------------------
@@ -279,7 +394,7 @@ public final class GenUiAsk {
 
     private Answer done(Principal who, Run run, String outcome, String message, String question) {
         Answer a = new Answer(outcome, message, run.board, run.rounds, run.checks);
-        audit.ask(who, outcome, run.board == null ? null : run.board.id(), "card=" + card.hash() + " model=" + run.model + " rounds=" + run.rounds + " checks=" + run.checks
+        audit.ask(who, outcome, run.board == null ? null : run.board.id(), "card=" + (run.direct ? directCard.hash() + " profile=direct" : card.hash()) + " model=" + run.model + " rounds=" + run.rounds + " checks=" + run.checks
                 + " tokens=" + run.promptTokens + "/" + run.completionTokens + " cost=" + String.format(java.util.Locale.ROOT, "%.4f", run.cost)
                 + (run.board == null ? "" : " tables=" + String.join(",", run.board.tables()) + " hash=" + run.board.hash()));
         return a;

@@ -76,7 +76,7 @@ pages:
 def start_servers(work: Path) -> list:
     import rupaka_report_stack
 
-    STACK["stack"] = rupaka_report_stack.ReportStack(work, delta_root="").start()
+    STACK["stack"] = rupaka_report_stack.OwnReportStack(work).start()
     return list(STACK["stack"].procs.values())
 
 

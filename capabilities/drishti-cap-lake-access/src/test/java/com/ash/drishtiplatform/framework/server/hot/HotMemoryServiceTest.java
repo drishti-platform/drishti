@@ -142,7 +142,7 @@ class HotMemoryServiceTest {
         HotMapper mapper = f -> new HotMapping(java.nio.ByteBuffer.wrap(Files.readAllBytes(f)), () -> { });
         svc = new HotMemoryService(cfg, paths, mapper, (spec, date) -> new HotInputs(spec.target(), date, Map.of("t", stamp.get()), Map.of()), pool,
                 clock, audit::add);
-        svc.register(new HotSpec("tvar", "banking", List.of("trading.scenario-pv"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
+        svc.register(new HotSpec("tvar", "sample", List.of("trading.positions"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
     }
 
     @AfterEach
@@ -222,7 +222,7 @@ class HotMemoryServiceTest {
     void deleteWithoutLeasesRemovesTheFile() throws Exception {
         svc.warm("tvar", D).get(10, TimeUnit.SECONDS);
         Path file = hotFile();
-        DeleteResult r = svc.delete(new HotFilter(Optional.of("banking"), Optional.of("tvar"), Optional.of(D)));
+        DeleteResult r = svc.delete(new HotFilter(Optional.of("sample"), Optional.of("tvar"), Optional.of(D)));
         assertThat(r.deleted()).isEqualTo(1);
         assertThat(r.bytes()).isPositive();
         assertThat(file).doesNotExist();
@@ -340,7 +340,7 @@ class HotMemoryServiceTest {
     @Test
     void aFailedBuildLeavesNoPartFileAndReportsInWords() throws Exception {
         Path building = svc.paths().root().resolve("building");
-        svc.register(new HotSpec("bad", "banking", List.of("t"), new HotBuilder() {
+        svc.register(new HotSpec("bad", "sample", List.of("t"), new HotBuilder() {
             @Override
             public String formatId() {
                 return "bad-1";
@@ -389,7 +389,7 @@ class HotMemoryServiceTest {
         };
         HotMemoryService own = new HotMemoryService(HotConfig.from(k -> null, tmp), new HotPaths(tmp.resolve("hot2"), List.of(lake)), counting,
                 (spec, date) -> new HotInputs(spec.target(), date, Map.of("t", "1"), Map.of()), pool, clock, audit::add);
-        own.register(new HotSpec("sect", "banking", List.of("trading.scenario-pv"), new TextBuilder() {
+        own.register(new HotSpec("sect", "sample", List.of("trading.positions"), new TextBuilder() {
             @Override
             public HotView open(Path file, HotMapper mapper) throws IOException {
                 HotMapping a = mapper.map(file, 0, 5);          // "stamp"

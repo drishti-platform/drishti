@@ -128,7 +128,7 @@ def main() -> int:
     real = S.write_lake
     S.write_lake = lambda root, days=("2026-10-07", "2026-10-08"), rows=60: real(root, days, args.rows)         # the lake of this run
     tmp = Path(tempfile.mkdtemp(prefix="psp-retest-"))
-    stack = S.ReportStack(tmp, delta_root="").start()
+    stack = S.OwnReportStack(tmp).start()
     try:
         folder = tmp / "server" / "config" / "rupaka" / "reports"
         (folder / "perspective-bench.report.yaml").write_text(REPORT)

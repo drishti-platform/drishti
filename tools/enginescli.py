@@ -160,7 +160,7 @@ def register(server_sub, admin_sub, srv, ctx: dict) -> None:
             if act == "list":
                 c.add_argument("--cluster", action="store_true", help="every node of the cluster side by side")
             elif act == "show":
-                c.add_argument("id", help="the engine's id: var, exposure, sensitivities, frtb-sa, simm, memory-lake, ...")
+                c.add_argument("id", help="the engine's id: var, exposure, sensitivities, frtb-sa, memory-lake, ...")
                 c.add_argument("--sources", action="store_true", help="where the switch's value comes from")
             elif act in ("on", "off"):
                 c.add_argument("ids", nargs="+", help="the engines' ids")

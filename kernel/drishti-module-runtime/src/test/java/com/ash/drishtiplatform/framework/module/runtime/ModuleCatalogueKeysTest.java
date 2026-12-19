@@ -184,7 +184,29 @@ class ModuleCatalogueKeysTest {
                 .hasMessageContaining("missing.yaml is named by module.yaml but missing");
     }
 
+    // ---- engines: {jars: [...]} (the engine JARs a module ships)
+
+    @Test
+    void theEngineJarsAreNamedByFileName() {
+        assertThat(read("stats_py", "engines:\n  jars: [stats.jar, more.jar]\n").engineJars()).containsExactly("stats.jar", "more.jar");
+        assertThat(read("").engineJars()).isEmpty();
+        refused("sample", "engines: [a.jar]\n", "`engines`", "{jars:");
+        refused("sample", "engines: {jars: [a.jar], pool: x}\n", "`engines`", "engines/<id>.yaml");
+        refused("sample", "engines: {jars: []}\n", "`engines.jars`", "at least one");
+        refused("sample", "engines: {jars: [lib/a.jar]}\n", "`engines.jars`", "lib/a.jar");
+        refused("sample", "engines: {jars: [a.zip]}\n", "`engines.jars`", "a.zip");
+    }
+
     // ---- python.host-requires and pool.threads
+
+    @Test
+    void aPythonSectionNeedsNoEnginesButAPoolNeedsThem() {
+        assertThat(read("stats_py", "python:\n  version: \"3.11\"\n  host-requires: {numpy: \">=2.0\"}\n").python().orElseThrow().engines()).isEmpty();
+        assertThatThrownBy(() -> read("stats_py", "python:\n  version: \"3.11\"\n  pool: {threads: 2}\n").python()).isInstanceOf(ModuleRefusedException.class)
+                .hasMessageContainingAll("python.pool", "engines/<id>.yaml");
+        DmodManifest both = read("stats_py", "language: python\npython: {version: \"3.11\"}\n");
+        assertThat(both.languageOfPackage()).isEqualTo("python");
+    }
 
     private static PythonPart py(String body) {
         return read("stats_py", "python:\n  version: \"3.11\"\n  engines: [a.b:C]\n" + body).python().orElseThrow();

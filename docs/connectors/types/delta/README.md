@@ -1,0 +1,186 @@
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+-->
+---
+connector: delta
+category: built-in
+summary: Reads dated kinds from a Delta Lake, the lake plugin with its store set to delta, kept as a name so existing connector files keep working.
+capabilities:
+- fetch
+- search
+- history
+- reverse-lookup
+- bulk-scan
+settings:
+- lake
+- lake-tables
+- lake-name
+- root
+- domain
+- kinds
+- mode.*
+- layout.*
+- table.*
+- date-column
+- id-column
+- doc-column
+- warm-dates
+- refresh-seconds
+- lookback-days
+- max-load-rows
+- max-concurrent-reads
+- max-queued-reads
+- cache-mb
+- doc-cache-mb
+- doc-disk-cache.enabled
+- doc-disk-cache.dir
+- doc-disk-cache.max-gb
+- doc-disk-cache.ttl
+- doc-disk-cache.reset-at
+- doc-disk-cache.zone
+- id-map-disk.enabled
+- id-map-disk.dir
+- id-map-disk.max-gb
+- id-map-disk.ttl
+- id-map-disk.idle-release
+- columns-cache-mb
+- id-map-mb
+- s3.endpoint
+- s3.region
+- s3.path-style
+- s3.access-key
+- s3.secret-key
+- index.days
+- index.max-memory
+- index.warm
+- index.any-recent-day
+- index.storage
+- index.max-disk
+- index.reload-every
+- index.block-cache
+- index.kinds.*
+- format
+- hosts
+- namespace
+- uri
+- catalog
+- table-bucket-arn
+- tls.*
+- proxy.*
+auth: The lake's storage credentials come from the lake file (storage block, `${ENV}` or `file:`); TLS through `tls.*` (docs/guides/DATA_LAKE_GUIDE.md section 2.8).
+licence: Delta Lake reader, Apache-2.0, bundled.
+windows: Works the same on Windows (pure Java).
+doc: docs/guides/DATA_LAKE_GUIDE.md
+---
+# The delta connector
+
+Plugin `delta` (the Lake plugin, `plugins/drishti-plugin-lake`, on a Delta Lake): the same plugin as `lake` with `format: delta`. A connector file that says `plugin: delta` still works; new files say `plugin: lake` and the store comes from the lake file.
+
+## What it reads
+
+The connector reads the Delta tables of a lake (a folder or `s3://bucket/prefix`) named by `lake:` in the connector file: one table per kind, partitioned by business date. Everything it reads, caches and indexes is described in `plugins/drishti-plugin-lake/README.md`.
+
+## Settings
+
+<!-- settings:begin -->
+| Setting | Type | Default | Meaning |
+|---|---|---|---|
+| `lake` | string |  | The lake this connector reads (config/lakes/<lake>.yaml, docs/guides/DATA_LAKE_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.<kind> and layout.<kind>.* are refused here. Not set: the older form (those keys in this file, one warning) |
+| `lake-tables` | list |  | With lake: the lake file's entries this connector reads (trading.trade_endur), where a kind has several tables; not set: the one table of each kind |
+| `lake-name` | string |  | Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand |
+| `root` | path | `<data dir>/delta` | Lake root (folder, or s3://bucket/prefix); default: the delta folder of the data directory |
+| `domain` | string |  | The data-domain folder under the root; may not contain `..` or start with `/` |
+| `kinds` | list |  | Kinds to serve (comma list); not set: every table found under the domain |
+| `mode.*` | string |  | Per-kind read mode |
+| `layout.*` | string |  | Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.<kind>.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (result-vector, scenario-values, profile-path, trade-valuation, regulatory capital sensitivity, position-input), so a connector with no layout keys searches every kind except the bulk ones |
+| `table.*` | string |  | Per-kind table folder under the domain when it is not the kind's name (table.trade: trade_endur) |
+| `date-column` | string | `business_date` | Business date column |
+| `id-column` | string | `id` | Entity id column |
+| `doc-column` | string | `doc` | Document column |
+| `warm-dates` | int | `3` | After start, in the background, each table's newest N dates get their id map and one document read, so the first read of a recent past date is not the slow one (cold about 5x a warm read: 40-70 ms against 10 ms on the samples, more on a large day); the warm-up reads take their own read slots, so a page never waits behind them; `0` turns it off |
+| `refresh-seconds` | int | `10` | How often each table's latest version is checked; the type-ahead index is rebuilt every six checks |
+| `lookback-days` | int | `10` | How far back (days) a snapshot read looks for the newest day on or before the date asked; effective tables have no limit |
+| `max-load-rows` | int | `200000` | The largest day loaded whole for reverse lookups when a table has no promoted columns |
+| `max-concurrent-reads` | int | `16` | Single-document reads at once (each decodes one row group of documents) |
+| `max-queued-reads` | int | `4096` | Document reads that may wait for a slot; more are refused at once, and a read whose caller has gone leaves the queue |
+| `cache-mb` | int |  | Memory for whole days of small tables, in MB; not set: the shared cache of every Delta connector, 5 % of the heap; set: a cache of this connector's own |
+| `doc-cache-mb` | int |  | Memory for recently read documents, in MB; not set: the shared cache, 5 % of the heap; set: a cache of this connector's own |
+| `doc-disk-cache.enabled` | bool | `true` | Documents already read also kept on disk (RocksDB, one per connector): answered without decompressing Parquet pages, also after a restart |
+| `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` | Documents read before, in a RocksDB on disk, kept across restarts (plugins/drishti-plugin-lake/README.md › Opening one entity) |
+| `doc-disk-cache.max-gb` | number | `1` | Its size cap; the oldest files go first |
+| `doc-disk-cache.ttl` | duration | `12h` | Entries written longer ago go (compacted hourly) |
+| `doc-disk-cache.reset-at` | string | `02:00` | Daily clearing time |
+| `doc-disk-cache.zone` | string | `America/New_York` | Zone of the daily clearing |
+| `id-map-disk.enabled` | bool | `true` | Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts |
+| `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-lake/README.md › The id map of a day) |
+| `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
+| `columns-cache-mb` | int |  | Memory for days' column sets, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own |
+| `id-map-mb` | int |  | Memory for days' id maps, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own |
+| `s3.endpoint` | string |  | An S3-compatible store (MinIO, Ceph); also sets path-style access and TLS by scheme |
+| `s3.region` | string |  | S3 region |
+| `s3.path-style` | boolean | `true` | Path-style S3 addressing; not set: used only with s3.endpoint |
+| `s3.access-key` | string |  | S3 access key: ${ENV_VAR} or file:/path (secret: give `${ENV_VAR}` or `file:/path`, never the value) |
+| `s3.secret-key` | string |  | S3 secret key: ${ENV_VAR} or file:/path (secret: give `${ENV_VAR}` or `file:/path`, never the value) |
+| `index.days` | int | `1` | Business days of ids kept for type-ahead (1 = the newest day only) |
+| `index.max-memory` | string | `600MB` | Most memory the kept days may use; older days drop early above it (600MB, 2GB; 0 = no cap) |
+| `index.warm` | one of background, lazy | `background` | Build past days in the background after start, or on the first search for them |
+| `index.any-recent-day` | boolean | `false` | A bare id on the newest day also suggests ids seen only on earlier kept days (marked last seen) |
+| `index.storage` | one of heap, mmap | `heap` | heap: closed days stay in memory until max-memory, then move to memory-mapped files; mmap: closed days go to files at once |
+| `index.max-disk` | string | `2GB` | Most disk the connector's index segment files may use (under drishti.index.dir); the oldest days drop above it; 0 = no cap |
+| `index.reload-every` | string | `10m` | How often each past day is checked against its source and rebuilt when the source changed (a source with no version is rebuilt every cycle); 0 = never; the newest day has its own faster refresh |
+| `index.block-cache` | int | `16` | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none |
+| `index.kinds.*` | string |  | Per-kind override of any index setting (index.kinds.<kind>.days) |
+| `format` | one of delta, iceberg, files, postgres, aerospike |  | The store this connector reads; not set: the format of the lake file named by lake. plugin: delta, iceberg, files, postgres and aerospike are the same plugin with this set |
+| `hosts` | string |  | The seed hosts, host:port comma separated; from the lake file's database: block |
+| `namespace` | string |  | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file |
+| `uri` | string |  | `rest`: the catalog's URI |
+| `catalog` | string | `hadoop` | `hadoop` (path-based tables), `rest`, `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) or `jdbc` (iceberg-core's JDBC catalog: the standard `iceberg_tables` rows in a PostgreSQL database; `url`, `user`, `password-env`, `catalog-name`, `warehouse`) |
+| `table-bucket-arn` | string |  | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only |
+
+Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `union` (docs/guides/DATA_GUIDE.md section 9). It takes the shared `tls.*` settings (docs/guides/DATA_GUIDE.md section 10). It takes the shared `proxy.*` settings for an outbound HTTP proxy (DEVELOPER_GUIDE.md).
+<!-- settings:end -->
+
+## Data structure
+
+The tables are those of Drishti Lake in the store named by the lake file (`plugins/drishti-plugin-lake/README.md`, section Data structure): one table per kind, `id`, `business_date`, `doc` and the promoted columns; only the Lake loader writes them.
+
+## Examples
+
+```yaml
+# config/connectors/macro-store.yaml
+plugin: lake
+settings:
+  lake: examplelake                   # config/lakes/examplelake.yaml: format: delta
+  lake-tables: macro.economy
+```
+
+The old form `plugin: delta` reads the same lake.
+
+## Troubleshooting
+
+`GET /api/v1/admin/health` shows the connector and its catalogue; Admin → Caches purges what it holds.
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| `DOWN` with a connection message | the lake file's root is wrong or not readable by the server | check `root` (and `storage`) in the lake file |
+| the lake is named but a table is missing | `lake-tables` names a table the lake file does not list | add it to the lake file or the list |
+
+## See also
+
+- [The lake guide, section 2.8: a PostgreSQL lake](../../../guides/DATA_LAKE_GUIDE.md#28-a-postgresql-lake)
+- [The delta connector](../../../../plugins/drishti-plugin-lake/README.md) (the engine and its cache settings)
+- [Connector templates for postgres](../../../../config/connectors.examples/postgres/README.md)

@@ -49,25 +49,25 @@ FAMILIES: dict[str, list[str]] = {
         "web/terminal/_layout.html", "web/terminal/_live_attrs.html", "web/terminal/_nodata.html", "web/terminal/_phone.html",
         "web/terminal/_records.html", "web/terminal/_share.html", "web/terminal/view.html",
     ],
-    "terminal-lists": [  # 15
+    "terminal-lists": [  # 16
         "web/terminal/_calc.html", "web/terminal/compare.html", "web/terminal/data.html", "web/terminal/datamap.html",
         "web/terminal/form.html", "web/terminal/form_index.html", "web/terminal/functions.html", "web/terminal/history.html",
         "web/modules/commands.html", "web/modules/mine.html", "web/terminal/home.html", "web/terminal/impact.html", "web/terminal/pack.html", "web/terminal/pivot.html",
-        "web/terminal/search.html",
+        "web/terminal/search.html", "web/terminal/sutra_view.html",
     ],
     "state-pages": [  # 13
         "web/admin/forbidden.html", "web/rupaka/denied.html", "web/rupaka/soon.html", "web/confirm_post.html", "web/explain.html",
         "web/module_unavailable.html", "web/needs_data.html", "web/terminal/confirm.html", "web/terminal/missing.html", "web/terminal/not_known_yet.html",
         "web/terminal/notfound.html", "web/terminal/share_denied.html", "web/terminal/source_off.html",
     ],
-    "admin": [  # 48
+    "admin": [  # 49
         "web/_macros/retry.html", "web/admin/_cache_dates.html", "web/admin/_cache_macros.html",
         "web/admin/_connector_dialogs.html", "web/admin/_health_body.html", "web/admin/_health_busy.html",
         "web/admin/_health_memory.html", "web/admin/_inbox_body.html", "web/admin/_lake_files.html",
         "web/admin/_lake_maintain.html", "web/admin/_lake_memory.html", "web/admin/_lakes_elsewhere.html",
         "web/admin/_loads_tabs.html", "web/admin/_native_banner.html", "web/admin/_net_modules.html",
         "web/admin/_uninstall_dialog.html", "web/admin/access.html", "web/admin/artifacts.html", "web/admin/audit.html",
-        "web/admin/bindings.html", "web/admin/caches.html", "web/admin/capacity.html", "web/admin/collab.html",
+        "web/admin/bindings.html", "web/admin/caches.html", "web/admin/caches_hot.html", "web/admin/capacity.html", "web/admin/collab.html",
         "web/admin/compute.html", "web/admin/configuration.html", "web/admin/connector_detail.html", "web/admin/connectors.html",
         "web/admin/data_out.html", "web/admin/edits.html", "web/admin/embedding.html", "web/admin/engines.html",
         "web/admin/feeds.html", "web/admin/health.html", "web/admin/inbox.html", "web/admin/lake_table.html",

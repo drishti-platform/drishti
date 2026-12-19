@@ -64,10 +64,23 @@ public final class DrishtiLibraries {
 
     /** The libraries these settings name (not yet loaded: a library is read when a Sutra declares it). */
     public static LibrarySet of(LibraryProperties props) {
+        return of(props, List.of());
+    }
+
+    /**
+     * The libraries these settings name plus the ones installed modules name ({@code module.yaml libraries:}): the classpath resolver is
+     * restricted to {@code bundled-names} and {@code moduleNamed}; folders and the lock are as before. A name that resolves nowhere is not
+     * an error here. What RESOLVES is not what is OFFERED: who may see a library is decided per person, by the visibility rule.
+     */
+    public static LibrarySet of(LibraryProperties props, java.util.Collection<String> moduleNamed) {
         LibraryProperties p = props == null ? LibraryProperties.defaults() : props;
         List<LibraryResolver> chain = new ArrayList<>();
         if (p.bundled()) {
-            chain.add(only(LibraryResolver.classpath(DrishtiLibraries.class.getClassLoader()), p.bundledNames()));
+            List<String> keep = new ArrayList<>(p.bundledNames());
+            if (moduleNamed != null) {
+                moduleNamed.stream().filter(n -> n != null && !keep.contains(n)).forEach(keep::add);
+            }
+            chain.add(only(LibraryResolver.classpath(DrishtiLibraries.class.getClassLoader()), keep));
         }
         for (String d : p.dirs()) {
             Path dir = anchored(d);

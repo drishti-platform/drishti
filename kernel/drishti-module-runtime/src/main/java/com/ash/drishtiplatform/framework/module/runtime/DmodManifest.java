@@ -66,7 +66,7 @@ public record DmodManifest(int format, String id, String version, String title, 
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
             "api", "console", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "events", "parts", "resources", "health", "blotters",
             "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli", "landing", "family",
-            "standalone", "language");
+            "standalone", "language", "libraries", "engines");
 
     /** The languages a module's code is written in ({@code language:}); {@code none} is a module of content only. */
     public static final Set<String> LANGUAGES = Set.of("java", "python", "none");
@@ -143,6 +143,31 @@ public record DmodManifest(int format, String id, String version, String title, 
     }
 
     /** {@code <id> <version>}, the way refusals name a module. */
+    /** The engine JARs the module ships ({@code engines.jars}: file names in {@code engines/}), empty for none. */
+    public List<String> engineJars() {
+        return strings(map(sections.get("engines")).get("jars"));
+    }
+
+    /** {@code engines:} is {@code {jars: [name.jar, ...]}}: the module's engine JARs by file name, as {@code java.jars} names the module's own. */
+    private static void engineJarsKey(Map<String, Object> m, String label) {
+        Object e = m.get("engines");
+        if (e == null) {
+            return;
+        }
+        if (!(e instanceof Map<?, ?>) || map(e).keySet().stream().anyMatch(k -> !k.equals("jars"))) {
+            throw new ModuleRefusedException("V1", label + ": `engines` is {jars: [name.jar, ...]}, the engine JARs the module ships in engines/ (the settings of an engine are its engines/<id>.yaml)");
+        }
+        List<String> jars = strings(map(e).get("jars"));
+        if (jars.isEmpty()) {
+            throw new ModuleRefusedException("V1", label + ": `engines.jars` names at least one jar (file names in engines/)");
+        }
+        for (String j : jars) {
+            if (j.contains("/") || j.contains("\\") || j.contains("..") || !j.endsWith(".jar")) {
+                throw new ModuleRefusedException("V1", label + ": `engines.jars` names " + j + ", which is not a jar file name (file names in engines/)");
+            }
+        }
+    }
+
     /** The Python compute the module ships, or empty (a V1 refusal when the section does not read). */
     public java.util.Optional<PythonPart> python() {
         return PythonPart.of(this);
@@ -249,10 +274,11 @@ public record DmodManifest(int format, String id, String version, String title, 
         }
         catalogueKeys(m, id, label);
         feedsKey(m, label);
+        engineJarsKey(m, label);
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "blotters",
                 "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli",
-                "landing", "family", "standalone", "language")) {
+                "landing", "family", "standalone", "language", "libraries", "engines")) {
             if (m.containsKey(k)) {
                 rest.put(k, m.get(k));
             }
@@ -288,6 +314,7 @@ public record DmodManifest(int format, String id, String version, String title, 
         if ("python".equals(language) && !id.endsWith("_py")) {
             throw new ModuleRefusedException("V1", label + ": `language: python` belongs to an id ending in _py (found " + id + ")");
         }
+        librariesKey(m, label);
         Object sources = map(m.get("data")).get("sources");
         if (sources != null) {
             if (!(sources instanceof List<?> l) || l.isEmpty()) {
@@ -297,6 +324,23 @@ public record DmodManifest(int format, String id, String version, String title, 
                 if (str(o) == null || !DATA_SOURCES.contains(str(o))) {
                     throw new ModuleRefusedException("V1", label + ": `data.sources` holds public, customer or synthetic (found " + o + ")");
                 }
+            }
+        }
+    }
+
+    private static final Pattern LIBRARY_NAME = Pattern.compile("^[a-z][a-z0-9-]*(@[0-9]+)?$");
+
+    /** V1 for {@code libraries}: a list of fragment library names, each {@code name} or {@code name@major}. */
+    private static void librariesKey(Map<String, Object> m, String label) {
+        if (!m.containsKey("libraries")) {
+            return;
+        }
+        if (!(m.get("libraries") instanceof List<?> l)) {
+            throw new ModuleRefusedException("V1", label + ": `libraries` is a list of fragment library names, such as [finance@1, liquidity]");
+        }
+        for (Object o : l) {
+            if (!(o instanceof String x) || !LIBRARY_NAME.matcher(x).matches()) {
+                throw new ModuleRefusedException("V1", label + ": `libraries` entry '" + o + "' is not a library name (name or name@major)");
             }
         }
     }

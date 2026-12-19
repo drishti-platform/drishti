@@ -42,17 +42,14 @@ public final class HotKeyAliases {
     public static final String MAX_GB = HotConfig.PREFIX + "disk.max-gb";
     public static final String KEEP = HotConfig.PREFIX + "keep-on-shutdown";
     public static final String DIR = HotConfig.PREFIX + "dir";
-    public static final String WINDOW = HotConfig.PREFIX + "window-dates";
 
     public static final List<Alias> ALL = List.of(
             new Alias("drishti.var.tier.max-disk-gb", "DRISHTI_VAR_MAX_DISK_GB", Kind.MAP, MAX_GB, REMOVED_IN, "summed with the exposure key when both are positive"),
-            new Alias("drishti.ccr.exposure.max-disk-gb", "DRISHTI_EXPOSURE_MAX_DISK_GB", Kind.MAP, MAX_GB, REMOVED_IN, "summed with the VaR key when both are positive"),
+            new Alias("drishti.ccr.exposure.max-disk-gb", "DRISHTI_EXPOSURE_MAX_DISK_GB", Kind.MAP, MAX_GB, REMOVED_IN, "summed with the other old disk key when both are positive"),
             new Alias("drishti.var.tier.keep-on-shutdown", "DRISHTI_VAR_KEEP_HOT_FILES", Kind.MAP, KEEP, REMOVED_IN, "true if either old key is true"),
             new Alias("drishti.ccr.exposure.keep-on-shutdown", "DRISHTI_EXPOSURE_KEEP_HOT_FILES", Kind.MAP, KEEP, REMOVED_IN, "true if either old key is true"),
             new Alias("drishti.var.tier.disk-dates", null, Kind.IGNORE, HotConfig.PREFIX + "window-dates", REMOVED_IN, "the disk is bounded by bytes, not by a count of dates"),
             new Alias("drishti.ccr.exposure.disk-dates", null, Kind.IGNORE, HotConfig.PREFIX + "window-dates", REMOVED_IN, "the disk is bounded by bytes, not by a count of dates"),
-            new Alias("drishti.module.banking.var.hot-dates", null, Kind.MAP, WINDOW, REMOVED_IN, "the larger of the VaR and exposure values, raised to resident-dates if lower"),
-            new Alias("drishti.ccr.exposure.hot-dates", "DRISHTI_EXPOSURE_HOT_DATES", Kind.MAP, WINDOW, REMOVED_IN, "the larger of the VaR and exposure values, raised to resident-dates if lower"),
             new Alias("drishti.var.tier.close-grace-seconds", null, Kind.IGNORE, HotConfig.PREFIX + "cleanup.grace", REMOVED_IN, "a leased file stays mapped until its last reader is done"),
             new Alias("drishti.ccr.exposure.close-grace-seconds", null, Kind.IGNORE, HotConfig.PREFIX + "cleanup.grace", REMOVED_IN, "a leased file stays mapped until its last reader is done"),
             new Alias("drishti.ccr.exposure.version-check", "DRISHTI_EXPOSURE_VERSION_CHECK", Kind.IGNORE, HotConfig.PREFIX + "freshness.interval", REMOVED_IN, "day stamps are compared by the hot memory"),
@@ -66,7 +63,6 @@ public final class HotKeyAliases {
     public static Function<String, String> apply(Function<String, String> get, Consumer<String> log) {
         String maxGb = maxGb(get, log);
         String keep = keep(get, log);
-        String window = window(get, log);
         for (Alias a : ALL) {
             if (a.kind() == Kind.IGNORE && set(get, a.oldKey(), a.oldEnv()) != null) {
                 log.accept(a.oldKey() + " is no longer read (removed in " + a.removedIn() + "): " + a.note() + "; use " + a.newKey());
@@ -76,9 +72,6 @@ public final class HotKeyAliases {
             String direct = get.apply(k);
             if (k.equals(MAX_GB) && (direct == null || direct.isBlank())) {
                 return maxGb;
-            }
-            if (k.equals(WINDOW) && (direct == null || direct.isBlank())) {
-                return window;
             }
             if (k.equals(KEEP) && (direct == null || direct.isBlank())) {
                 return keep;
@@ -116,33 +109,6 @@ public final class HotKeyAliases {
             return Double.toString(sum);
         }
         return null;
-    }
-
-    private static String window(Function<String, String> get, Consumer<String> log) {
-        String now = get.apply(WINDOW);
-        int max = 0;
-        boolean any = false;
-        for (Alias a : mapped(WINDOW)) {
-            String v = set(get, a.oldKey(), a.oldEnv());
-            if (v != null) {
-                any = true;
-                max = Math.max(max, Integer.parseInt(v));
-            }
-        }
-        if (now != null && !now.isBlank()) {
-            if (any) {
-                log.accept(WINDOW + " wins over the old hot-dates keys (removed in " + REMOVED_IN + ")");
-            }
-            return null;
-        }
-        if (!any || max <= 0) {
-            return null;
-        }
-        String r = get.apply(HotConfig.PREFIX + "resident-dates");
-        int resident = r == null || r.isBlank() ? 5 : Integer.parseInt(r.trim());
-        int w = Math.max(max, resident);
-        log.accept("old hot-dates keys map to " + WINDOW + "=" + w + " (removed in " + REMOVED_IN + "): set " + WINDOW + " instead");
-        return Integer.toString(w);
     }
 
     private static String keep(Function<String, String> get, Consumer<String> log) {

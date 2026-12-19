@@ -213,11 +213,6 @@ parked:
       contract: FRTB.md
       measure: the FRTB standardised charge
       figures: [DELTA_CHARGE, VEGA_CHARGE, CURVATURE_CHARGE, TOTAL, BY_CLASS]
-    simm:
-      release: 2.9.0
-      contract: SIMM.md
-      measure: ISDA SIMM
-      figures: [TOTAL, POSTED, RECEIVED, RISK_CLASSES]
     pnl-explain:
       release: 2.9.0
       contract: PNL.md

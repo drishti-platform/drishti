@@ -31,6 +31,17 @@
       .catch(function (err) { status.textContent = 'Failed: ' + err; });
   }
   function evictText(d) { return 'Evicted ' + d.deleted + ' entries (' + d.marked + ' marked, in use, removed when released).'; }
+  function closeLoad() {
+    var f = root.querySelector('[data-hot-load-form]');
+    if (!f.hidden) { f.hidden = true; var b = root.querySelector('[data-hot-load]'); if (b) { b.focus(); } }
+  }
+  // Keyboard: Enter in the load form loads, Escape closes it and returns focus to the Load… button.
+  root.addEventListener('keydown', function (e) {
+    var f = e.target.closest && e.target.closest('[data-hot-load-form]');
+    if (!f) { return; }
+    if (e.key === 'Escape') { e.preventDefault(); closeLoad(); }
+    else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); f.querySelector('[data-hot-load-go]').click(); }
+  });
   root.addEventListener('click', function (e) {
     var b = e.target.closest('[data-hot-act]');
     if (b) {
@@ -47,9 +58,10 @@
     }
     if (e.target.closest('[data-hot-load]')) {
       var lf = root.querySelector('[data-hot-load-form]'); lf.hidden = !lf.hidden;
+      if (!lf.hidden) { var first = lf.querySelector('input, select'); if (first) { first.focus(); } }
       return;
     }
-    if (e.target.closest('[data-hot-load-cancel]')) { root.querySelector('[data-hot-load-form]').hidden = true; return; }
+    if (e.target.closest('[data-hot-load-cancel]')) { closeLoad(); return; }
     if (e.target.closest('[data-hot-load-go]')) {
       var lf2 = root.querySelector('[data-hot-load-form]'), g = function (k) { var el = lf2.elements[k]; return el ? el.value.trim() : ''; };
       if (!g('target') || !g('date')) { status.textContent = 'Name the target and the business date to load.'; return; }

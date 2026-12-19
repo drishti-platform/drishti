@@ -125,7 +125,21 @@ final class LakeTables {
         return p.lake.tables();
     }
 
+    /** The one snapshot of a kind that every read of the running call is answered from. */
+    private record Pinned(String kind, TableSnapshot snapshot) {}
+
+    private static final ScopedValue<Pinned> PINNED = ScopedValue.newInstance();
+
+    /** Runs {@code read} with every look at {@code kind}'s table answered from the snapshot of {@code knownAt} as it is now: an answer made of several reads is of one version. */
+    <T> T fromOneSnapshot(String kind, Instant knownAt, java.util.concurrent.Callable<T> read) throws Exception {
+        Optional<TableSnapshot> l = readableLayout(kind, knownAt);
+        return l.isEmpty() ? read.call() : ScopedValue.where(PINNED, new Pinned(kind, l.get())).call(read::call);
+    }
+
     Optional<TableSnapshot> layout(String kind, Instant knownAt) {
+        if (PINNED.isBound() && PINNED.get().kind().equals(kind)) {
+            return Optional.of(PINNED.get().snapshot());
+        }
         TableReader t = p.tables.get(kind);
         if (t == null) {
             return Optional.empty();

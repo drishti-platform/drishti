@@ -591,7 +591,21 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 unproductiveRestarts.remove(mark);
             }
         }
+        for (java.util.function.Consumer<String> l : writtenListeners) {
+            try {
+                l.accept(kind);
+            } catch (RuntimeException e) {
+                LOG.warn("a listener of written data failed for {}: {}", kind, e.getMessage());
+            }
+        }
         return n;
+    }
+
+    private final List<java.util.function.Consumer<String>> writtenListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Calls {@code listener} with the kind after {@link #written}, once every connector of the kind has been told (the hot memory checks the kind's dates). */
+    public void onWritten(java.util.function.Consumer<String> listener) {
+        writtenListeners.add(listener);
     }
 
     /** How long a restart that found no table of the kind is not repeated by the writes that follow. */

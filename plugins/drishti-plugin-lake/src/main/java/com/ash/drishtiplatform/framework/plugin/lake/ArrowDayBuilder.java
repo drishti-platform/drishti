@@ -73,7 +73,7 @@ import org.apache.arrow.flatbuf.Type;
  * node reads it cold, and {@link Mapped#coldNotes()} names it in the hot status and health. Every buffer starts on an 8-byte boundary (what
  * the official Arrow library writes); the reader asserts it.
  */
-final class ArrowDayBuilder implements HotBuilder, HotStamping {
+final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtiplatform.framework.common.support.HotOneSnapshot {
     static final String FORMAT = "arrow-day-1";
     /** The most one mapping holds (a Java ByteBuffer is int-sized). */
     static final long MAX_BYTES = 1_900L << 20;

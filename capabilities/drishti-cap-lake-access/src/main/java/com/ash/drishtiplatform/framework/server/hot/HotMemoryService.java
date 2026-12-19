@@ -74,7 +74,7 @@ public class HotMemoryService implements HotMemory {
      * and the tiers' lock are never held together, and no builder, mapper, view, inputs provider or residency is called under the target's monitor.
      */
     static final class Target {
-        final HotSpec spec;
+        volatile HotSpec spec;                                                          // changed under this, when its owner starts again
         final Map<Key, HotEntry> entries = new ConcurrentHashMap<>();                  // changed under this; read anywhere
         final Map<Key, CompletableFuture<HotStamp>> flights = new java.util.HashMap<>();   // guarded by this
         final Map<LocalDate, Tier> pins = new ConcurrentHashMap<>();                    // changed under this, with the entries' pinned flag
@@ -263,6 +263,14 @@ public class HotMemoryService implements HotMemory {
             throw new IllegalStateException("hot target " + spec.target() + " is already registered by module " + t.spec.module()
                     + " with another format or tables");
         }
+        if (t.spec.builder() != spec.builder()) {
+            List<HotEntry> before;
+            synchronized (t) {
+                t.spec = spec;                                  // its connector or module started again: the builder before belongs to one that is closed
+                before = new ArrayList<>(t.entries.values());
+            }
+            before.forEach(e -> retire(t, e, false));           // asked of the new builder at the next read; a file of the same inputs is mapped again, not built
+        }
         return new HotTarget(spec.target(), spec.module());
     }
 
@@ -351,9 +359,9 @@ public class HotMemoryService implements HotMemory {
      * build: a file whose inputs moved meanwhile may hold part of the change under the older digest, so it is never served and never kept.
      */
     private HotStamp refresh(Target t, LocalDate date, String variant) throws IOException {
-        HotSpec spec = t.spec;
-        HotBuilder b = spec.builder();
         for (int build = 1;; build++) {
+            HotSpec spec = t.spec;
+            HotBuilder b = spec.builder();
             HotInputs in = inputs.inputs(spec, date, variant);
             String digest = b.inputsDigest(in);
             HotEntry current = t.get(date, variant);
@@ -365,11 +373,11 @@ public class HotMemoryService implements HotMemory {
                 t.claims.add(dest);                          // from now a replaced entry's last reader keeps this file (see finish)
             }
             try {
-                HotStamp built = refreshTo(t, date, variant, b, in, digest, dest, build == BUILDS);
+                HotStamp built = refreshTo(t, spec, date, variant, in, digest, dest, build >= BUILDS);
                 if (built != null) {
                     return built;
                 }
-                audit.accept("hot " + spec.target() + " " + date + ": its data changed while it was built, built again");
+                audit.accept("hot " + spec.target() + " " + date + ": its data or its builder changed while it was built, built again");
             } finally {
                 synchronized (t) {
                     t.claims.remove(dest);
@@ -415,24 +423,45 @@ public class HotMemoryService implements HotMemory {
         }
     }
 
-    /** One build (or reuse) and the swap; null when the inputs moved during the build and it is to be made again ({@code last}: no more builds follow). */
-    private HotStamp refreshTo(Target t, LocalDate date, String variant, HotBuilder b, HotInputs in, String digest, Path dest, boolean last) throws IOException {
-        HotSpec spec = t.spec;
+    /** What one write of a file gave: a file of the inputs as they are, one of a single older version, or none (they moved: write it again). */
+    private enum Written { CURRENT, OLDER, AGAIN }
+
+    /**
+     * Writes the file of one date and asks the inputs again. When they moved, the file may hold part of the change: it is deleted, to be written
+     * again. After the {@code last} build it stays only when its builder promises one version ({@link com.ash.drishtiplatform.framework.common.support.HotOneSnapshot});
+     * otherwise the build fails and the date is read cold.
+     */
+    private Written write(Target t, LocalDate date, String variant, HotBuilder b, HotInputs in, String digest, Path dest, boolean last) throws IOException {
+        try {
+            buildOrFree(t, date, b, in, dest);
+        } catch (IOException | RuntimeException e) {
+            if (!last && moved(t, date, variant, digest)) {
+                return Written.AGAIN;                        // it read data that was being replaced
+            }
+            throw e;
+        }
+        if (!moved(t, date, variant, digest)) {
+            return Written.CURRENT;
+        }
+        if (last && b instanceof com.ash.drishtiplatform.framework.common.support.HotOneSnapshot) {
+            return Written.OLDER;
+        }
+        discard(t, dest);
+        if (last) {
+            throw new IOException("its data changed during each of " + BUILDS + " builds: no file of one version, the next check builds it again");
+        }
+        return Written.AGAIN;
+    }
+
+    /** One build (or reuse) and the swap; null when the inputs (or the builder) changed during the build and it is to be made again ({@code last}: no more builds follow). */
+    private HotStamp refreshTo(Target t, HotSpec spec, LocalDate date, String variant, HotInputs in, String digest, Path dest, boolean last) throws IOException {
+        HotBuilder b = spec.builder();
         Instant now = clock.instant();
-        boolean moved = false;
+        Written written = Written.CURRENT;
         boolean reused = Files.exists(dest);                 // a file of this digest from an earlier run (or an earlier build): not trusted until it opens
         if (!reused) {
-            try {
-                buildOrFree(t, date, b, in, dest);
-            } catch (IOException | RuntimeException e) {
-                if (!last && moved(t, date, variant, digest)) {
-                    return null;                             // it read data that was being replaced
-                }
-                throw e;
-            }
-            moved = moved(t, date, variant, digest);
-            if (moved && !last) {
-                discard(t, dest);
+            written = write(t, date, variant, b, in, digest, dest, last);
+            if (written == Written.AGAIN) {
                 return null;
             }
         }
@@ -464,7 +493,10 @@ public class HotMemoryService implements HotMemory {
             // a reused file that does not open is torn (a crash or a bad disk left it under its final name): never served, deleted and built again once
             audit.accept("hot " + spec.target() + " " + date + ": " + dest.getFileName() + " does not open (" + e.getMessage() + "): deleted and built again");
             discard(t, dest);
-            buildTo(b, in, dest);
+            written = write(t, date, variant, b, in, digest, dest, last);
+            if (written == Written.AGAIN) {
+                return null;
+            }
             try {
                 view = b.open(dest, tracking);
             } catch (IOException | RuntimeException again) {
@@ -475,23 +507,31 @@ public class HotMemoryService implements HotMemory {
         HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
         HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, variant, dest, digest, Files.size(dest), view, maps, stamp, in.dayStamps());
         fresh.lastUsedMillis = clock.millis();
-        if (moved) {                                                // loads came faster than it builds: the newest build is served and the next check builds again
+        if (written == Written.OLDER) {                             // loads came faster than it builds: the newest build is served and the next check builds again
             fresh.keepFile = false;
-            audit.accept("hot " + spec.target() + " " + date + ": its data changed during each of " + BUILDS + " builds; the last one is served until the next check");
+            audit.accept("hot " + spec.target() + " " + date + ": its data changed during each of " + BUILDS + " builds; the last one, of one version, is served until the next check");
         }
-        HotEntry old;
-        boolean resident;
+        HotEntry old = null;
+        boolean resident = false;
+        boolean replaced;
         synchronized (t) {
-            Tier pin = t.pins.get(date);                           // read with the swap: a pin or unpin comes before it or finds the new entry
-            fresh.pinned = pin != null;
-            t.leftBehind.remove(dest);                             // a name that is served again is not left behind
-            t.onDisk.removeIf(o -> o.file.equals(dest));           // the kept file is this entry's now
-            old = t.entries.put(fresh.key(), fresh);               // the one reference swap: new requests see the new entry
-            resident = pin == Tier.RESIDENT || old != null && old.tier() == Tier.RESIDENT;   // a rebuilt date keeps its tier
-            if (old != null) {
-                old.deletePending = true;
-                t.closing.add(old);
+            replaced = t.spec != spec;
+            if (!replaced) {
+                Tier pin = t.pins.get(date);                           // read with the swap: a pin or unpin comes before it or finds the new entry
+                fresh.pinned = pin != null;
+                t.leftBehind.remove(dest);                             // a name that is served again is not left behind
+                t.onDisk.removeIf(o -> o.file.equals(dest));           // the kept file is this entry's now
+                old = t.entries.put(fresh.key(), fresh);               // the one reference swap: new requests see the new entry
+                resident = pin == Tier.RESIDENT || old != null && old.tier() == Tier.RESIDENT;   // a rebuilt date keeps its tier
+                if (old != null) {
+                    old.deletePending = true;
+                    t.closing.add(old);
+                }
             }
+        }
+        if (replaced) {                                             // declared again while it built: the new builder answers
+            unmap(fresh);
+            return null;
         }
         if (old != null && old.retire()) {
             finish(t, old);
@@ -753,19 +793,22 @@ public class HotMemoryService implements HotMemory {
         Target t = target(target);
         Instant now = clock.instant();
         String failure = null;
-        for (HotEntry e : new ArrayList<>(t.entries.values())) {
-            if (e.state != HotEntry.State.MAPPED && e.state != HotEntry.State.RESIDENT) {
-                continue;
-            }
+        java.util.Set<Key> asked = new java.util.LinkedHashSet<>();
+        synchronized (t) {
+            t.entries.values().stream().filter(e -> e.state == HotEntry.State.MAPPED || e.state == HotEntry.State.RESIDENT).forEach(e -> asked.add(e.key()));
+            asked.addAll(t.flights.keySet());                       // a date on its first build has no entry yet: the change may be newer than what it read
+        }
+        for (Key k : asked) {
             try {
-                String digest = t.spec.builder().inputsDigest(inputs.inputs(t.spec, e.date, e.variant));
-                if (digest.equals(e.digest)) {
+                String digest = t.spec.builder().inputsDigest(inputs.inputs(t.spec, k.date(), k.variant()));
+                HotEntry e = t.entries.get(k);
+                if (e != null && digest.equals(e.digest)) {
                     refreshStamp(e, now);
                 } else {
                     // single flight; only this date and variant. The build it joins may have read the inputs before this change: then once more
-                    warm(target, e.date, e.variant).thenAccept(st -> {
+                    warm(target, k.date(), k.variant()).thenAccept(st -> {
                         if (!st.inputsDigest().equals(digest)) {
-                            warm(target, e.date, e.variant);
+                            warm(target, k.date(), k.variant());
                         }
                     });
                 }

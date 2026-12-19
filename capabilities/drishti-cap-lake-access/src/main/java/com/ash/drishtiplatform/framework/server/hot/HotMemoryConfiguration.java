@@ -85,6 +85,7 @@ public class HotMemoryConfiguration {
         if (l != null) {
             l.onReady(rec -> warmup.onTableReady(rec.kind()));
         }
+        sources.ifAvailable(r -> r.onWritten(warmup::onTableReady));   // data this server wrote itself (an official capture) is a load too
         log.info("hot memory: folder {}, window {} dates ({} resident), resident mode {}", paths.root(), cfg.windowDates(), cfg.residentDates(), svc.residentMode());
         timers.scheduleWithFixedDelay(() -> {
             try {

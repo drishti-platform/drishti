@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -118,5 +119,47 @@ class LakeHotSnapshotTest {
             assertThatThrownBy(() -> spec.builder().build(new HotInputs(spec.target(), LakeSourceParityTest.D1, stamps, Map.of()), root.resolve("out.part")))
                     .isInstanceOf(IOException.class).hasMessageContaining("changed");
         }, root);
+    }
+
+    /** A date that is not hot: the default answer's reads of the columns and of the vectors are of one version too. */
+    @ParameterizedTest
+    @ValueSource(strings = {"delta", "iceberg"})
+    void aColdAnswerIsOfOneSnapshotToo(String store) throws Exception {
+        Path root = Files.createTempDirectory("cold-snap-" + store);
+        withLake(store, (p, hot) -> {
+            LakeHotBulkTest.useHot(p, p.context, null);
+            p.columnSets = after(p.columnSets, () -> loadTwo(p, store, root));
+            try (BulkRead b = p.bulk(LakeHotBulkTest.ASK.at(LakeSourceParityTest.D1)).orElseThrow()) {
+                assertThat(b.stamp()).as("read cold").isNull();
+                assertThat(b.rows()).isEqualTo(4);
+                DoubleVectors v = b.doubles("SCEN");
+                for (int i = 0; i < b.rows(); i++) {
+                    assertThat(v.length(i)).as(b.id(i)).isEqualTo(b.id(i).endsWith("04") ? -1 : 4);
+                }
+            }
+            try (BulkRead b = p.bulk(LakeHotBulkTest.ASK.at(LakeSourceParityTest.D1)).orElseThrow()) {
+                assertThat(b.rows()).isEqualTo(2);
+            }
+        }, root);
+    }
+
+    /** A commit nobody announced is seen by a cold read when the table's version is read again (refresh-seconds), at once when it is announced. */
+    @Test
+    void aColdReadSeesAnUnannouncedCommitOnlyWhenTheVersionIsReadAgain() throws Exception {
+        Path root = Files.createTempDirectory("cold-delay");
+        withLake("delta", (p, hot) -> {
+            LakeHotBulkTest.useHot(p, p.context, null);
+            assertThat(rows(p)).isEqualTo(4);
+            LakeSourceParityTest.load("delta", root.resolve("lake") + "/desk/" + LakeSourceParityTest.KIND, Map.of(LakeSourceParityTest.D1, List.of(1, 2)));
+            assertThat(rows(p)).as("refresh-seconds is an hour here: the version known is used").isEqualTo(4);
+            p.refreshVersions();
+            assertThat(rows(p)).isEqualTo(2);
+        }, root);
+    }
+
+    private static long rows(LakeSourcePlugin p) throws Exception {
+        try (BulkRead b = p.bulk(LakeHotBulkTest.ASK.at(LakeSourceParityTest.D1)).orElseThrow()) {
+            return b.rows();
+        }
     }
 }

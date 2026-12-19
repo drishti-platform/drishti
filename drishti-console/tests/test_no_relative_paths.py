@@ -34,6 +34,7 @@ ALLOWED lists the exceptions, each with its reason; a line not listed fails the 
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -337,14 +338,20 @@ _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
 
 
-def test_a_git_ignored_generated_folder_is_not_scanned():
+def test_a_git_ignored_generated_folder_is_not_scanned(tmp_path, monkeypatch):
     """The SDK (sdk/, git-ignored, built by `drishti.py build sdk`) holds generated Java: the guard reads the repository's own sources only (a drill's homes leg built it
-    into the checkout and the guard then judged generated code)."""
-    made = ROOT / "sdk" / "scan-probe" / "src" / "main" / "java"
-    made.mkdir(parents=True, exist_ok=True)
-    try:
-        (made / "Probe.java").write_text('class Probe { Object p = Path.of("."); }\n', encoding="utf-8")
-        assert not any(f.startswith("sdk/") for f in _files("java"))
-    finally:
-        import shutil
-        shutil.rmtree(ROOT / "sdk", ignore_errors=True)
+    into the checkout and the guard then judged generated code). Runs on a copy: a test never writes or deletes the checkout's own folders (its first form removed the
+    checkout's real sdk/)."""
+    import subprocess
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=False, capture_output=True)
+    (tmp_path / ".gitignore").write_text("/sdk/\n", encoding="utf-8")
+    made = tmp_path / "sdk" / "scan-probe" / "src" / "main" / "java"
+    made.mkdir(parents=True)
+    (made / "Probe.java").write_text('class Probe { Object p = Path.of("."); }\n', encoding="utf-8")
+    own = tmp_path / "kernel" / "x" / "src" / "main" / "java"
+    own.mkdir(parents=True)
+    (own / "Own.java").write_text("class Own { }\n", encoding="utf-8")
+    found = _files("java")
+    assert "kernel/x/src/main/java/Own.java" in found
+    assert not any(f.startswith("sdk/") for f in found)

@@ -50,7 +50,7 @@ class KernelNamesNoEngineTest {
     /** File (below the repository root) to the reason it still names an engine. */
     static final java.util.Map<String, String> KNOWN = java.util.Map.of(
             "capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotKeyAliases.java",
-            "six retired `drishti.ccr.exposure.*` alias rows, removed in i14 (G20)",
+            "six retired exposure alias rows, removed in i14 (G20)",
             "kernel/drishti-server/src/main/resources/capacity/planner.yaml",
             "the sizing planner sizes the exposure engine's settings and its ccr/hot folder; the module should bring its sizing lines (i9)",
             "kernel/drishti-server/src/main/resources/capacity/template/xl/worksheets/sheet1.xml",

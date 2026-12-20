@@ -126,7 +126,7 @@ An administrator is offered every Home whose modules are on (the **Home** picker
 - **Your role's working panels,** best first for the role. An economist sees the indicators, the
   release calendar and headlines (the external_data module supplies them). Every Home also has **Quick mnemonics**, **Data loads** and
   **Since you were here**.
-- **Since you were here:** what the server recorded since you were last on your Home (data loads and measures that moved). The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
+- **Since you were here:** what the server recorded since you were last on your Home (data loads and measures that moved). The **Changed since** panel beside it lists the measures your Home follows that moved past their thresholds since the reference cut-off, largest first, with the largest moves beneath each; it does not explain a move beyond that. The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
   A refresh or a click on the page does not move that time; only coming back after more than half an hour does.
 - **A market-data Home** (for the market-data roles): the desk tiles (USD OIS 10Y, the 2s10s slope, the EUR/USD one-month at-the-money vol, the
   CDS median) with their day change, the USD OIS curve, the biggest moves of the last weeks, the data checks (what is stale, has gaps or is broken)

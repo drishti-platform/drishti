@@ -40,7 +40,7 @@ variables of steps 2 and 7 live in that window only (nothing is written to the r
 You need **Java 25** (a 64-bit JDK) and **Python 3.13** with the `py` launcher, 64-bit, and nothing else.
 
 ```powershell
-java -version                 # openjdk version "21.…"  (if java is not found, step 2 names the folder)
+java -version                 # openjdk version "25.…"  (if java is not found, step 2 names the folder)
 py -3.13 --version            # Python 3.13.x
 ```
 
@@ -57,7 +57,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 java -version
 ```
 
-*You should see* `openjdk version "21...`. To make the Java choice permanent (the only variable worth keeping): `setx DRISHTI_JAVA_HOME "C:\jdk-25"`, then open a new window.
+*You should see* `openjdk version "25...`. To make the Java choice permanent (the only variable worth keeping): `setx DRISHTI_JAVA_HOME "C:\jdk-25"`, then open a new window.
 Never set `DRISHTI_HOME`, `DRISHTI_DATA_DIR` or `DRISHTI_MODULES_HOME` permanently: the settings file of step 7 names the folders.
 
 **Behind a company network that re-signs HTTPS** (Maven says `PKIX path building failed`): let Java trust the Windows store, in this window and in new ones:

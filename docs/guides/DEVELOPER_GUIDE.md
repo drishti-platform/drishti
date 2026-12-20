@@ -47,7 +47,7 @@ The API references are at **Help → Developer**, generated from the code: the J
 
 ## 1. The repository
 
-Drishti has two programs. The **server** is one Spring Boot 3.5 application on Java 25, production runs 21
+Drishti has two programs. The **server** is one Spring Boot 3.5 application on Java 25 (Java 25 only)
 (`drishti-server`), built from a Maven reactor of internal modules; it reads every source, lays out every screen, answers every BI
 question and pushes every live change. The **console** is a FastAPI and Jinja2 web application in `drishti-console/` that renders the
 server's JSON; the browser draws what it is sent and computes no number of its own (the BI rule *the servers compute, the browser

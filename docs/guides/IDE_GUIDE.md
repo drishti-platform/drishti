@@ -40,7 +40,7 @@ runs and its command line: section 4.
 
 **One-time setup per IDE.**
 
-- **IntelliJ IDEA:** *File → Project Structure → Project*: SDK = a **JDK 25**, language level 21; *Settings → Build Tools → Maven → Runner → JRE* = *Use Project JDK*.
+- **IntelliJ IDEA:** *File → Project Structure → Project*: SDK = a **JDK 25**, language level 25; *Settings → Build Tools → Maven → Runner → JRE* = *Use Project JDK*.
   Open `pom.xml` as a project. Nothing else (section 1.2).
 - **PyCharm:** open `drishti/drishti-console`. When PyCharm offers *Create a new virtual environment*, press **Cancel**: Drishti never makes an
   environment. *Settings → Project → Python Interpreter → Add Interpreter → Existing* and choose **the Python you prepared** (a dedicated
@@ -544,7 +544,7 @@ Two servers must never share a data folder.
 | *no interpreter* in PyCharm | *Settings → Python Interpreter → Add → Existing*: the Python you prepared; Cancel PyCharm's new-environment offer. |
 | *Port 18480 was already in use* / console *address already in use* | a stack runs: `python3.13 tools/drishti.py stop cluster`, or use the QA pair (section 5). |
 | a `[FAIL] ... Fix: ...` line from setup or doctor | each line carries its fix; run it and run setup again (production machine: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#31-what-setup-tells-you)). |
-| Maven fails with *invalid target release* or *release version 21 not supported* | the wrong JDK: set the Project SDK (section 1.2 step 2) and **Maven → Runner → JRE** to *Use Project JDK*; the shell's `JAVA_HOME` does not count in the IDE. |
+| Maven fails with *invalid target release* or *release version 25 not supported* | the wrong JDK: set the Project SDK (section 1.2 step 2) and **Maven → Runner → JRE** to *Use Project JDK*; the shell's `JAVA_HOME` does not count in the IDE. |
 | Maven: *Could not transfer artifact … from/to central … PKIX path building failed* | the company network re-signs HTTPS: on Windows add `-Djavax.net.ssl.trustStoreType=Windows-ROOT` to Maven's Runner and Importer VM options (recipe C; section 1.4: or the mirror, or the root certificate in the JDK) |
 | IntelliJ shows *Unknown configuration type* for a launcher, asks for the Python plugin, or a PyCharm launcher is missing in IntelliJ | the consoles and the Python tools are PyCharm's (`drishti-console/run-configs/`, the project `drishti\drishti-console`); IntelliJ does not run them: recipe D. |
 | Maven: *module pack … refused:* followed by a reason | the packer refused a module folder (a jar `module.yaml` names is missing, a `content.yaml` that leaves out what a pack serves, a file outside the layout): the line names the module and the file; fix it and build again |
@@ -668,7 +668,7 @@ token and no home-directory path in it (`tools/test_run_configs.py` guards the s
 ### 7.4 The Java `sutra` tool from IntelliJ IDEA
 
 `sutra lint|test|preview|shape|design` is the server's own jar started with `sutra` as its first argument, so IntelliJ can run it and debug the engine while it lints.
-**Run → Edit Configurations → + → Application**: main class `com.ash.drishtiplatform.framework.server.DrishtiApplication`, *Use classpath of module* `drishti-server`, JRE 21, **Program arguments**
+**Run → Edit Configurations → + → Application**: main class `com.ash.drishtiplatform.framework.server.DrishtiApplication`, *Use classpath of module* `drishti-server`, JRE 25, **Program arguments**
 `sutra lint config/packs/my-bank --strict`, **Working directory** the repository root (paths in the arguments are relative to it here, unlike in `drishti.py`, which makes them absolute).
 Or **JAR Application** with `$PROJECT_DIR$/lib/drishti-server-exec.jar` as *Path to JAR*. It prints what the command line prints and ends with the exit code; breakpoints in `drishti-rachana` or
 `capabilities/drishti-cap-rachana-host/.../cli/SutraCli.java` stop as usual.

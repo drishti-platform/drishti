@@ -65,7 +65,7 @@ processes, and users only ever talk to the console:
 
 | Process | Default port | Health check | Metrics | Started by |
 |---|---|---|---|---|
-| **server** (`drishti-server`, Spring Boot, Java 25; production runs 21): reads the sources, lays out each screen, answers BI, pushes live updates | 18480 | `/actuator/health/liveness`, `/actuator/health/readiness` | `/actuator/prometheus` | `tools/drishti.py start server` (Windows `py -3.13 tools\drishti.py start server`), a service unit, or an IDE run configuration |
+| **server** (`drishti-server`, Spring Boot, Java 25 only): reads the sources, lays out each screen, answers BI, pushes live updates | 18480 | `/actuator/health/liveness`, `/actuator/health/readiness` | `/actuator/prometheus` | `tools/drishti.py start server` (Windows `py -3.13 tools\drishti.py start server`), a service unit, or an IDE run configuration |
 | **console** (FastAPI on uvicorn, Python): the web pages; it computes nothing itself | 17480 | `/healthz`, `/readyz` | none | `tools/drishti.py start console`, or `drishti-console/run_drishti_web.py` |
 
 Subjects come as **packs**. Thirteen ship in `modules/` and load by default: `core` (shared reference kinds) and `gleif` (legal entities) in
@@ -103,7 +103,7 @@ From a clean platform folder the install takes about 30 minutes on a laptop (the
 
 | Tool | Version | Why | Check with |
 |---|---|---|---|
-| OpenJDK | **21** or newer, 64-bit, a JDK (not only a JRE); production runs 21, 25 is also tested | builds and runs the server | `java -version`, `javac -version` |
+| OpenJDK | **25**, 64-bit, a JDK (not only a JRE); Drishti does not start on an older Java | builds and runs the server | `java -version`, `javac -version` |
 | Python | **3.13** (what CI tests and the images run); older Pythons are not tested and the wheel packs are built for 3.13 only. This row is the one statement of the Python version | the console and the command-line tools | `python3 --version` |
 | The offline wheel pack | the release's (`drishti-wheels-*.zip`), unzipped into `$DRISHTI_WHEELS` | you install the libraries from it into the Python you run Drishti with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), with no package index; `setup` only checks them | `python tools/drishti.py setup --check` |
 | git | any | downloads the code | `git --version` |
@@ -120,7 +120,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 java -version
 ```
 
-You should see a line that starts with `openjdk version "21.` (or newer). Drishti refuses an older Java. You do **not** need Maven:
+You should see a line that starts with `openjdk version "25.`. Drishti refuses any other Java. You do **not** need Maven:
 the repository has its own (`./mvnw`, Maven 3.9.12).
 
 ### 2.2 Download and build the server
@@ -389,7 +389,7 @@ server on `windows-latest`. No `.exe` beyond Java and Python is needed.
 
 | Tool | Install with | Check with |
 |---|---|---|
-| JDK 25 (Temurin or any OpenJDK) | `winget install EclipseAdoptium.Temurin.21.JDK`, or the MSI from adoptium.net | `java -version` |
+| JDK 25 (Temurin or any OpenJDK) | `winget install EclipseAdoptium.Temurin.25.JDK`, or the MSI from adoptium.net | `java -version` |
 | Python 3.13 | `winget install Python.Python.3.13`, or python.org (tick *Add python.exe to PATH*) | `python --version` |
 | the offline wheel pack | unzip the release's `drishti-wheels-*.zip` into `$DRISHTI_WHEELS`; then `cd "<drishti>\drishti-console"` and `py -3.13 -m pip install --no-index --find-links "$DRISHTI_WHEELS" -r requirements.txt` and again with `-r ..\config\compute\locks\python.lock` | `py -3.13 tools\drishti.py setup --check` |
 | git (to build from source) | `winget install Git.Git` | `git --version` |
@@ -2070,7 +2070,7 @@ curl -s localhost:18480/api/v1/admin/health | python3 -m json.tool | head -40
 {
     "status": "UP",
     "summary": { "packsWithProblems": 0, "failedToStart": 0, "sourcesDown": 0, "sourcesDegraded": 0, "sources": 18, "packs": 13 },
-    "server": { "version": "…", "uptimeSeconds": 6916, "java": "21.0.12.1", "heapUsedMb": 121, "heapMaxMb": 15640, "threads": 75, "cpus": 24,
+    "server": { "version": "…", "uptimeSeconds": 6916, "java": "25.0.4.1", "heapUsedMb": 121, "heapMaxMb": 15640, "threads": 75, "cpus": 24,
                 "directUsedBytes": 9437184, "directMaxBytes": 268435456, "directPercent": 3, "directWarning": false, "ioPoolBytes": 8388608,
                 "mappedUsedBytes": 46137344, "mappedBuffers": 12, "openFiles": 412, "maxFiles": 1048576, "deletedOpenFiles": 0 },
     "sources": [

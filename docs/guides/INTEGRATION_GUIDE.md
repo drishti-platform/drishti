@@ -1519,7 +1519,7 @@ You should see:
 {
   "product": "Drishti",
   "version": "2.5.0",
-  "java": "21.0.12.1 (Ubuntu)",
+  "java": "25.0.4.1 (Ubuntu)",
   "uptimeSeconds": 6913,
   "securityEnabled": false,
   "sutras": 223

@@ -92,6 +92,8 @@ When the Home is opened or refreshed, the host compares the followed measures by
 and orders them by the largest relative move (`HomeChanges`). The WHY column names the largest moves of the subjects one level beneath (`MeasureSource.beneath`, the
 engine's own node figures): a list of the children's own moves. Where the measure's engine offers attribution rows, the host writes them after each load or recompute (`AttributionRunner`)
 and the WHY names up to three drivers with their shares; without them the move is said to be unexplained rather than guessed. The command `WHY <key>` opens the full explanation.
+
+**What a node shows today.** The `changes` engine that would do the comparison and write the full explanation is not hosted on any node yet (`ChangeEngineHost` has no hosted implementation). Until it is, the server makes the comparison itself in Java (`HomeChanges`): the "Changed since" panel lists the followed measures that moved past their thresholds, the largest relative move first, with the largest moves of the subjects beneath as the WHY, and nothing else. There is no engine explanation behind a row: `WHY <key>` has no steps to show, and a row is never described as attributed. `GET /api/v1/homes/{home}/status` says "the changes engine is not hosted on this node yet" in words.
 Attribution runs for the followed measures above their thresholds only, once for the firm, never per person.
 All of it runs on the server in Java; the browser only draws the rows.
 

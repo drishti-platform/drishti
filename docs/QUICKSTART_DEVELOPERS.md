@@ -58,7 +58,7 @@ The index repository,
 
 ### 1.1 The machine
 
-You need a JDK 25 (production runs 21), Python 3.13 for the console and the tools, git, and Node 20 or newer for the Elements unit
+You need a JDK 25, Python 3.13 for the console and the tools, git, and Node 20 or newer for the Elements unit
 tests. Maven is not needed: every repository carries its own (`./mvnw`, `mvnw.cmd`). The one statement of the versions is
 [OPERATIONS_GUIDE.md › Prerequisites](guides/OPERATIONS_GUIDE.md#21-prerequisites).
 
@@ -223,7 +223,7 @@ The whole path on the command line, nothing but Java 25 and Python 3.13 (the whe
 unzipped platform folder (`<platform folder>`, holding `build_all.py` and `drishti\`); Linux and macOS are the same with
 `python3` and `/`, where `python3` is a dedicated Python 3.13 for Drishti (for example `/opt/python3.13/bin/python3.13`): the operating
 system's own `python3` of Debian or Ubuntu is *externally managed* (PEP 668) and setup refuses it in one line. Unzip the offline wheel
-pack (built for Python 3.13) into `$DRISHTI_WHEELS` (`$DRISHTI_WHEELS`) first and install it yourself, once, with the two pip commands ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); Drishti never installs Python packages, `setup` only checks them.
+pack (built for Python 3.13) into the folder `$DRISHTI_WHEELS` names first and install it yourself, once, with the two pip commands ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); Drishti never installs Python packages, `setup` only checks them.
 
 | Step | Windows (`cmd`) | Linux and macOS |
 |---|---|---|

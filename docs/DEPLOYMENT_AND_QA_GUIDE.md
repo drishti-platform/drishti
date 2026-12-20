@@ -100,7 +100,7 @@ works differently on Windows: [OPERATIONS_GUIDE.md › Drishti on Windows](guide
 **Check the machine:**
 
 ```bash
-java -version                       # openjdk version "21.…"
+java -version                       # openjdk version "25.…"
 python3 --version                   # Python 3.11 or newer  (Windows: py -3.13 --version)
 ```
 
@@ -2055,7 +2055,7 @@ The ActiveMQ and RabbitMQ connectors' state folders (`data/state/`) are the exce
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health | python3 -c "import json,sys; print(json.load(sys.stdin)['server'])"
-{'version': '2.5.0', 'uptimeSeconds': 567, 'java': '21.0.12.1', 'heapUsedMb': 637, 'heapMaxMb': 15576, 'threads': 67, 'cpus': 24}
+{'version': '2.5.0', 'uptimeSeconds': 567, 'java': '25.0.4.1', 'heapUsedMb': 637, 'heapMaxMb': 15576, 'threads': 67, 'cpus': 24}
 ```
 
 On this 64 GB machine the ceiling is `15576` MB (a quarter). Set it on purpose in the service's environment, with a collector that suits a server (`-XX:+UseZGC`, [OPERATIONS_GUIDE.md section 7](guides/OPERATIONS_GUIDE.md#53-running-as-services-systemd)):
@@ -2066,7 +2066,7 @@ Environment=JAVA_TOOL_OPTIONS=-Xmx2g -XX:+UseZGC     # in the systemd unit, or e
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health | python3 -c "import json,sys; print(json.load(sys.stdin)['server'])"
-{'version': '2.5.0', 'uptimeSeconds': 7, 'java': '21.0.12.1', 'heapUsedMb': 866, 'heapMaxMb': 2048, 'threads': 64, 'cpus': 24}
+{'version': '2.5.0', 'uptimeSeconds': 7, 'java': '25.0.4.1', 'heapUsedMb': 866, 'heapMaxMb': 2048, 'threads': 64, 'cpus': 24}
 ```
 
 You should see `heapMaxMb` at `2048`. How big? Give the server a heap of **8 GB or more** when it serves a big lake or many live streams ([OPERATIONS_GUIDE.md section 11](guides/OPERATIONS_GUIDE.md#7-data-stores-lakes-and-feeds)); leave the machine memory for the BI engine (`drishti.analytics.query.memory-limit`, 768 MB by default, and its threads), and watch **Heap high** in monitoring: `sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"}) > 0.9` for ten minutes means raise it or lower a cache.
@@ -2127,7 +2127,7 @@ For **monitoring**, Prometheus scrapes `/actuator/prometheus` with `Authorizatio
 
 ```text
 {"status": "DEGRADED", "summary": {"failedToStart": 0, "packsWithProblems": 1, "sourcesDown": 1, "sourcesDegraded": 0, "sources": 16, "packs": 8},
- "server": {"version": "2.5.0", "uptimeSeconds": 1078, "java": "21.0.12.1", "heapUsedMb": 2069, "heapMaxMb": 3072, "threads": 83, "cpus": 24},
+ "server": {"version": "2.5.0", "uptimeSeconds": 1078, "java": "25.0.4.1", "heapUsedMb": 2069, "heapMaxMb": 3072, "threads": 83, "cpus": 24},
  "sutras": {"hotReload": "WATCHING", "problemFiles": 0}, "live": {"streams": 0, "p50Ms": 0.0, "frames": 0, "droppedFrames": 0, "topics": 2000, "p99Ms": 0.0}}
 ```
 

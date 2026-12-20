@@ -689,7 +689,7 @@ connectors, starter workspaces, help guides and sample data.
 
 ## 13. Module layout (Java)
 
-Maven multi-module reactor on `spring-boot-starter-parent`, `groupId com.ash.drishtiplatform.framework`, Java 25 (production runs 21; 25 also supported), packages
+Maven multi-module reactor on `spring-boot-starter-parent`, `groupId com.ash.drishtiplatform.framework`, Java 25 (Java 25 only), packages
 `com.ash.drishtiplatform.framework.<module>…`, `package-info.java` everywhere.
 
 The kernel's Maven modules and the four parts (kernel, module, engine, connector) are [MICROKERNEL.md](MICROKERNEL.md) section 1; the module layout a developer works in is [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section 1.

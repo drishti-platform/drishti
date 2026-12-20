@@ -1082,7 +1082,7 @@ one way out, audited.
 
 The hot memory keeps the newest business dates of the tables people read as **one file per date, mapped into memory**, so a screen, a
 risk measure or a Python worker reads them without going to the lake. It is one service on each node (`drishti.hot.*`,
-[CONFIGURATION.md](../admin/CONFIGURATION.md#hot-memory-drishtihot)); the same service sits under every store (Delta, Iceberg, files,
+[CONFIGURATION.md](../admin/CONFIGURATION.md#hot-memory-drishtihot)); the same service sits under every store (Delta, Iceberg,
 PostgreSQL, Aerospike) and under the modules' own files, and a reader never says which tier answered.
 
 | Tier | What it is | Which dates |
@@ -2743,7 +2743,7 @@ summary, the connectors that read it, business dates with rows and partitions, c
 **Commits** (the table's own log: version, time, operation, parameters, metrics, engine; the newest 50), **Protocol** (reader and writer versions
 and features; for a store that keeps none, in words), **Properties** (the table's own, such as `delta.appendOnly` and the retention intervals),
 and maintenance. The server reads them through Drishti Lake's one table-log API: for Delta from the log through Delta Kernel, for Iceberg from the
-snapshots, format version and properties, and a files store, which keeps no such log, says so in words.
+snapshots, format version and properties; plain files are not listed there.
 
 ```text
 $ drishti.py lake status --lake delta

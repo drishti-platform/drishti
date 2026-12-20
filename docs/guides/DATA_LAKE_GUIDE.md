@@ -22,7 +22,7 @@ their own data (here the economy, macro-indicator and labour-market tables of th
 The hands-on walk-through of the same, every step in the UI, on the command line and in YAML, is
 tutorial 16, Part A, Load your own data into a new lake. Connecting a source that is
 not a lake (a database, a file folder, Kafka) is the [data guide](DATA_GUIDE.md); telling Drishti that an outside job has loaded data is
-its section 1. The stores side by side, and one guide for each (Delta, Iceberg, PostgreSQL, Aerospike, files, memory, locations), are [the stores guide](stores/README.md); the in-memory lake (feeds that may never touch a disk) is [its guide](stores/memory.md).
+its section 1. The stores side by side, and one guide for each (Delta, Iceberg, PostgreSQL, Aerospike, memory, locations), are [the stores guide](stores/README.md); the in-memory lake (feeds that may never touch a disk) is [its guide](stores/memory.md).
 
 Every example below uses the world-economy pack's kinds (`ECONOMY_ID`, `INCOME_NAME`, `REGION_NAME`, `ISO3`); outputs marked
 *captured* were produced on a scratch data folder.
@@ -1448,7 +1448,7 @@ A connector can narrow the rows of a table it reads, stamp constants and map nat
 `delta`, `iceberg` and `files` connectors, and for `kafka` live connectors (each message filtered and mapped):
 
 ```yaml
-plugin: delta            # also iceberg, files; kafka for live
+plugin: delta            # also iceberg; file for plain JSON Lines folders; kafka for live
 settings:
   lake: main
   lake-tables: macro.economy       # the table
@@ -1565,7 +1565,7 @@ folder, and a lookup by a sorted column reads one or two files. A low-cardinalit
 [BENCHMARK.md](../admin/BENCHMARK.md).
 
 **Reading the newest days fast.** A server keeps the newest business dates a table holds (5 resident and 10 mapped by default) as one memory-mapped file each, whatever the store
-(Delta, Iceberg, files, PostgreSQL or Aerospike), warms them at 06:00 and after each load, and rebuilds only the date a later load changed. The lake stays the only copy of the data:
+(Delta, Iceberg, PostgreSQL or Aerospike), warms them at 06:00 and after each load, and rebuilds only the date a later load changed. The lake stays the only copy of the data:
 the hot files are disposable, are deleted by the hot memory's clean-up alone (never a lake file), and a date that is not hot is read from the lake with the same values. A load needs
 no setting for this: when its `.ready` event arrives the dates it touched are checked and rebuilt. The settings, the Admin page and the commands are
 [OPERATIONS_GUIDE.md section 7.7](OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates); the table of tiers is there too.

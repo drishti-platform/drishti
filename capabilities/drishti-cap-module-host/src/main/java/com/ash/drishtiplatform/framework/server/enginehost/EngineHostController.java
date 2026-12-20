@@ -202,6 +202,8 @@ public class EngineHostController {
         return answer(() -> {
             HostedEngine h = host.require(id);
             PrincipalAccess v = viewer(p);
+            h.admitDirect(v, List.of(output));
+            h.mayAsk(v, List.of(output));
             if (!v.admin() && h.binding().inputs().values().stream().flatMap(b -> b.kinds().stream()).anyMatch(k -> !v.mayOpen(k) || !v.rows(k).all())) {
                 // a live output is computed as its named ask's identity: a caller with row rules on its inputs asks the output instead
                 throw new EngineException("ENG-4003", EngineException.Kind.NOT_PERMITTED, p.user() + " reads " + id + " under row rules; ask "
@@ -214,8 +216,10 @@ public class EngineHostController {
 
     private Map<String, Object> ask(String id, HostedEngine.Ask ask, Principal p) throws EngineException {
         HostedEngine h = host.require(id);
+        PrincipalAccess v = viewer(p);
+        h.admitDirect(v, ask.outputs());
         try (AutoCloseable counted = registry.known(id) ? registry.enter(id) : () -> { }) {
-            Answer a = h.ask(ask, viewer(p));
+            Answer a = h.ask(ask, v);
             return com.ash.drishtiplatform.framework.enginehost.AnswerShapes.plain(a);
         } catch (EngineException | RuntimeException e) {
             throw e;

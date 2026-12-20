@@ -66,6 +66,38 @@ class EngineHostTest {
         }
     }
 
+    /** access.direct: admin refuses an ordinary caller of the host's own routes and no one else; an ask in process is the module's own. */
+    @Test
+    void directAdminRefusesAllButAdministratorsAndLeavesTheAskInProcess(@TempDir Path root) throws Exception {
+        String closed = Fixtures.GROUP_TOTALS.replace("visibility: row-rules", "visibility: row-rules\n        direct: admin");
+        assertThat(closed).isNotEqualTo(Fixtures.GROUP_TOTALS);
+        try (EngineHost host = Fixtures.host(Fixtures.home(root.resolve("closed"), Fixtures.sampleJar(), Map.of("group-totals", closed), null), Fixtures.items())) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            assertThatThrownBy(() -> gt.admitDirect(ANN, List.of("totals"))).isInstanceOfSatisfying(EngineException.class, e -> {
+                assertThat(e.code()).isEqualTo("ENG-4003");
+                assertThat(e.kind()).isEqualTo(EngineException.Kind.NOT_PERMITTED);
+                assertThat(e.getMessage()).contains("ann", "group-totals", "administrators only");
+            });
+            assertThatThrownBy(() -> gt.admitDirect(null, List.of("totals"))).isInstanceOf(EngineException.class);
+            gt.admitDirect(ViewerAccess.system("ops"), List.of("totals"));
+            assertThat(gt.ask(TOTALS, ANN).status()).isEqualTo(Status.COMPLETE);
+        }
+        try (EngineHost host = Fixtures.host(Fixtures.home(root.resolve("open"), Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null),
+                Fixtures.items())) {
+            host.start();
+            host.require("group-totals").admitDirect(ANN, List.of("totals"));
+        }
+        try (EngineHost host = Fixtures.host(Fixtures.home(root.resolve("wrong"), Fixtures.sampleJar(),
+                Map.of("group-totals", closed.replace("direct: admin", "direct: administrators")), null), Fixtures.items())) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            assertThat(gt.state()).isEqualTo("blocked");
+            assertThat(gt.problems().toString()).contains("access.direct", "all or admin");
+            assertThatThrownBy(() -> gt.ask(TOTALS, ANN)).isInstanceOf(EngineException.class);
+        }
+    }
+
     @Test
     void aDroppedJarRunsHealthyAnswersThroughTheHostAndIsCounted(@TempDir Path root) throws Exception {
         EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);

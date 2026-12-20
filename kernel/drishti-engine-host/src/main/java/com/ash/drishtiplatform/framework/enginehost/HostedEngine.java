@@ -1311,19 +1311,35 @@ public final class HostedEngine implements AutoCloseable {
         }
     }
 
-    private Answered doAsk(Ask ask, ViewerAccess viewer) throws EngineException {
-        EngineInstance i = current();
-        if (i == null) {
+    /**
+     * Whether {@code viewer} may ask {@code outputs} over the host's own engine routes: with {@code access.direct: admin} administrators only,
+     * for the engine belongs to a module that applies limits the host does not know. Asks in process ({@link #answer}) are the module's own and
+     * do not pass here. A refusal is counted and is a line in the audit log, as an ask's is.
+     */
+    public void admitDirect(ViewerAccess viewer, List<String> outputs) throws EngineException {
+        EngineFile f = file;
+        if (f == null || !f.access().directAdminOnly() || viewer != null && viewer.admin()) {
+            return;
+        }
+        String who = viewer == null ? "a caller with no name" : viewer.actor();
+        EngineException e = new EngineException("ENG-4003", Kind.NOT_PERMITTED, who + " may not ask " + id + " directly: its engine routes answer "
+                + "administrators only (access.direct: admin). Its figures are on the pages and routes of the module it belongs to");
+        hostRefused.incrementAndGet();
+        if (audit != null) {
+            audit.record(who, "engine-ask-refused", "engine/" + id, outputs + ": " + e.code() + " " + e.getMessage());
+        }
+        throw e;
+    }
+
+    /** Refuses a caller who may not open the engine ({@code access.opens}) or one of {@code outputs} (its own {@code access.opens}), and an output switched off. */
+    public void mayAsk(ViewerAccess viewer, List<String> outputs) throws EngineException {
+        if (file == null) {
             throw unavailable();
         }
-        if (viewer == null) {
-            throw new EngineException("ENG-4001", Kind.NOT_PERMITTED, "a request to " + id + " with no caller is refused");
-        }
-        Descriptor d = descriptor();
         if (!opens(viewer, file.access().opens())) {
             throw new EngineException("ENG-4003", Kind.NOT_PERMITTED, viewer.actor() + " may not open " + id);
         }
-        for (String o : ask.outputs()) {
+        for (String o : outputs) {
             EngineFile.OutputUse use = file.outputs().get(o);
             if (use != null && !use.enabled()) {
                 throw new EngineException("ENG-5031", Kind.UNAVAILABLE, id + "." + o + " is switched off in config/engines/" + id + ".yaml");
@@ -1333,6 +1349,18 @@ public final class HostedEngine implements AutoCloseable {
                 throw new EngineException("ENG-4003", Kind.NOT_PERMITTED, viewer.actor() + " may not ask " + id + "." + o);
             }
         }
+    }
+
+    private Answered doAsk(Ask ask, ViewerAccess viewer) throws EngineException {
+        EngineInstance i = current();
+        if (i == null) {
+            throw unavailable();
+        }
+        if (viewer == null) {
+            throw new EngineException("ENG-4001", Kind.NOT_PERMITTED, "a request to " + id + " with no caller is refused");
+        }
+        Descriptor d = descriptor();
+        mayAsk(viewer, ask.outputs());
         i.admit();
         SortedMap<String, Object> params = Params.request(d, ask.outputs(), ask.params());
         Snapshot snapshot = snapshot(d, ask.snapshot());

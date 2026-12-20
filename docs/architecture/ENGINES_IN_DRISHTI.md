@@ -199,6 +199,12 @@ it is exact for what is asked.
 The host decides and enforces, on inputs and on outputs.
 
 - `access.opens` and each output's `access.opens` say who may ask.
+- `access.direct` says who may ask over the engine's own routes (`POST …/output`, `GET …/outputs/{output}`, `…/live`, and whatever calls
+  them: a module page's `engines` proxy, a tool): `all` (the default: everyone who may open the engine) or `admin` (administrators only;
+  everyone else gets `403` `ENG-4003`). A module that applies limits of its own, which the host does not know (levels of
+  a hierarchy a role may open, say), sets `admin` on its engines: people read the figures on the module's pages and routes, which apply those limits. The module's own asks in
+  process are not affected, so the module checks its limits before it asks. Any other value refuses the engine's file, and the engine is
+  blocked with the words.
 - `access.visibility: row-rules` turns the caller into a visibility with the server's one access model: Entitlements' row rules and
   masks.
 - **Isolation.** `per-viewer` is the default and always available: a session per visibility signature, every input read as the caller.

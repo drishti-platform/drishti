@@ -32,7 +32,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * The kernel's engines service ({@link Engines}): a module's in-process ask, answered exactly as {@code POST /api/v1/engines/{id}/output}
- * answers it ({@link EngineHostController}): the caller's access, row rules and masks, the engine registry's gate; the answer read in
+ * answers it ({@link EngineHostController}): the caller's access, row rules and masks, the engine registry's gate; but not
+ * {@code access.direct}, which closes the HTTP routes only: the module applies its own limits before it asks. The answer is read in
  * place ({@link HostedAnswer}), what the module shapes from it kept in the host's one answer cache.
  */
 @Component

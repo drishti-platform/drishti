@@ -2930,9 +2930,9 @@ lifecycle ([LIFECYCLE.md](../architecture/LIFECYCLE.md)). Errors: DRS-1036 and D
 | `GET` | `/engines/{id}` | one hosted engine: version, state with its words, inputs and the outputs it answers (what the caller may see) |
 | `GET` | `/engines/{id}/health` | the engine's health as the board holds it: `{status, reasons, checkedAt, state, lifecycle}`; `status` and `state` are the one health word (`UP`, `DEGRADED`, `SUSPENDED`, `DOWN`) and `lifecycle` is the engine's lifecycle word |
 | `GET` | `/engines/{id}/stats` | the engine's counters: asks, time, sessions open, triggers waiting |
-| `POST` | `/engines/{id}/output` | asks an output by name, the parameters and the snapshot's dimensions in the body; the answer is the output's table |
-| `GET` | `/engines/{id}/outputs/{output}` | the same ask with the parameters in the query |
-| `GET` | `/engines/{id}/outputs/{output}/live` | the output as a live table (Data Protocol): the snapshot, then the changes |
+| `POST` | `/engines/{id}/output` | asks an output by name, the parameters and the snapshot's dimensions in the body; the answer is the output's table. `403` `ENG-4003` for everyone but administrators when the engine's file says `access.direct: admin` |
+| `GET` | `/engines/{id}/outputs/{output}` | the same ask with the parameters in the query; the same `403` |
+| `GET` | `/engines/{id}/outputs/{output}/live` | the output as a live table (Data Protocol): the snapshot, then the changes; the same `403` |
 | `GET` | `/admin/engines/host` | Admin → Engines: every hosted engine with its JAR, SHA-384, binding of each input, sessions and triggers waiting. A card carries `state`, `lifecycle`, `words`, `code`, `health`, `inputs[]`, `sessions`, `memoryBytes`, `pinnedBytes`, `pinnedCalls`, `stuckStarts`, `problems[]` |
 | `GET` | `/admin/engines/{id}/lifecycle` | the engine's lifecycle state and the transitions it allows now |
 | `POST` | `/admin/engines/{id}/lifecycle/{action}` | one transition (`start`, `suspend`, `resume`, `shutdown`); refused with DRS-1036 when the state does not allow it |

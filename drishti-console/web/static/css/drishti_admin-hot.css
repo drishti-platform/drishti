@@ -16,6 +16,7 @@
 /* Admin -> Caches -> Hot memory (i12 H11): memory bar, tier cards, filter row, tier pills */
 .adm-subtabs { display: flex; gap: var(--d-sp-9_6); margin: var(--d-sp-4_8) 0; }
 .adm-subtabs a[aria-current=page] { font-weight: 600; text-decoration: none; }
+@media (max-width: 640px), (pointer: coarse) { .adm-subtabs a { display: inline-flex; align-items: center; min-height: 44px; } }
 .hot-cards { display: flex; flex-wrap: wrap; gap: var(--d-sp-9_6); margin: var(--d-sp-9_6) 0; }
 .hot-cards > .hot-card, .hot-membar { flex: 1 1 14rem; padding: var(--d-sp-9_6); border: 1px solid var(--d-border); border-radius: var(--d-radius-8); }
 .hot-meter { display: grid; gap: var(--d-sp-4_8); margin: var(--d-sp-4_8) 0; }

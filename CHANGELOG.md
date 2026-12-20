@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **Fixed: the ECS console image copies the wheels its requirements name.** `deploy/docker/ecs/console.Dockerfile` installed `drishti-lake` and `drishti-client` from `../lib/wheels` without copying that folder, so the image could not be built; it copies it now, as `deploy/docker/console.Dockerfile` does.
 - **Fixed: a Sutra link by its bare name opens the newest version.** `/studio?sutra=<name>` and `/sutra/view?sutra=<name>` answered 404 for every Sutra, in i11.3 too: the console looked for a field the server's list doesn't have (it gives `latest` and `versions`).
 - **Official results follow the Iceberg setting under both plugin names (i12).** A pack whose official-results reader says `plugin: lake` is switched to Iceberg by `<prefix>.format: iceberg` like one that says `plugin: delta`; before, the setting was ignored without a word.
 - **View audit (added)** for data contracts that say `audit: every-view`: reads of such a kind (record page, live stream, raw, history, search, CSV/JSONL

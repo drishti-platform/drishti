@@ -27,6 +27,8 @@ FROM python:3.13-slim
 RUN useradd --system --uid 10001 drishti
 WORKDIR /opt/drishti/console
 COPY drishti-console/requirements.txt .
+# requirements.txt takes drishti-lake and drishti-client from --find-links ../lib/wheels (no public registry): the wheels the build made
+COPY lib/wheels/ /opt/drishti/lib/wheels/
 RUN pip install --no-cache-dir -r requirements.txt
 COPY drishti-console/ .
 COPY --from=pyodide /src/drishti-console/web/static/vendor/pyodide/ web/static/vendor/pyodide/

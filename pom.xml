@@ -106,6 +106,7 @@
          SLF4J 2.0.20, maven-compiler-plugin 3.16.0, maven-resources-plugin 3.5.0 (plans/i12-versions.md, X0) -->
     <logback.version>1.5.38</logback.version>
     <slf4j.version>2.0.20</slf4j.version>
+    <netty.version>4.1.142.Final</netty.version>   <!-- one Netty: Boot 3.5.16 manages 4.1.135, Arrow 20 / gRPC and the Lake pin 4.1.142; Boot's own property moves every io.netty module (tcnative follows the BOM) -->
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
     <!-- Drishti AI (github.com/drishti-platform/drishti-ai): the API the server compiles against; the implementation jar is an optional add-on -->
@@ -176,7 +177,7 @@
     <!-- Apache Arrow Java, one version for every Arrow artifact (format, vector, memory, Flight, Flight SQL): the official IPC writers and
          readers (no hand-written Arrow), and Arrow Flight (drishti-flight). Arrow Java 19 runs on Java 11+, so on Java 25; it needs
          add-opens java.base/java.nio for its memory module (see drishti-flight and the server launch flags) -->
-    <arrow.version>19.0.0</arrow.version>
+    <arrow.version>20.0.0</arrow.version>
     <!-- BLAS (HIGH_PERFORMANCE_NATIVE.md section 6): JavaCPP's OpenBLAS preset, the library bundled per platform; only the linux-x86_64 and
          windows-x86_64 classifiers (never openblas-platform, which brings every platform); only drishti-math's math-native-openblas names it (it brings the same libraries; they are pinned here so one version serves the whole server) -->
     <javacpp.version>1.5.10</javacpp.version>

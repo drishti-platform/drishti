@@ -30,6 +30,7 @@
     <!-- the same Logback and SLF4J as the root pom.xml (hold them equal too) -->
     <logback.version>1.5.38</logback.version>
     <slf4j.version>2.0.20</slf4j.version>
+    <netty.version>4.1.142.Final</netty.version>
   </properties>
   <dependencies>
     <!-- G4 rehearsal: the pinned Drishti Lake jars -->

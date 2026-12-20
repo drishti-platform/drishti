@@ -441,6 +441,29 @@ class ConnectorManagerTest {
     }
 
     @Test
+    void aConnectorHeldBackWithItsPackStartsAgainFromTheTemplateButNeverOneSwitchedOffOrDeletedInAdmin(@TempDir Path dir) throws Exception {
+        build(dir, PACK, "solo", "plugin: fake\nsettings:\n  url: u\n", Map.of());
+        assertThat(files.exists("risk-db")).as("the template alone defines it").isFalse();
+        assertThat(manager.suppress(Set.of("risk-db"))).containsExactly("risk-db");
+        assertThat(registry.plugin("risk-db")).isEmpty();
+        assertThat(manager.suppress(Set.of())).containsExactly("risk-db");
+        assertThat(registry.plugin("risk-db")).as("let go: it runs as before").isPresent();
+        assertThat(manager.suppress(Set.of())).as("nothing was held back: nothing to do").isEmpty();
+
+        manager.setEnabled("risk-db", false, "audit", "ann", true, admin);
+        manager.suppress(Set.of("risk-db"));
+        manager.suppress(Set.of());
+        assertThat(registry.plugin("risk-db")).as("switched off in Admin: it stays off").isEmpty();
+        assertThat(manager.summary("risk-db")).containsEntry("state", "DISABLED").containsEntry("enabled", false);
+
+        manager.setEnabled("risk-db", true, "back", "ann", false, admin);
+        manager.delete("risk-db", null, true, "", "", admin);
+        manager.suppress(Set.of("risk-db"));
+        assertThat(manager.suppress(Set.of())).as("deleted in Admin: not started").isEmpty();
+        assertThat(registry.plugin("risk-db")).isEmpty();
+    }
+
+    @Test
     void aFileUsedByAPackThroughARouteIsProtectedToo(@TempDir Path dir) throws Exception {
         build(dir, "pack: risk\nkinds: [trade]\nconnectors: [lake-x]\nroutes:\n  trade: lake-x\n", "lake-x", "plugin: fake\nsettings:\n  url: u\n", Map.of());
         assertThatThrownBy(() -> manager.delete("lake-x", null, false, "", "", admin)).hasMessageContaining("pack risk (trade)");

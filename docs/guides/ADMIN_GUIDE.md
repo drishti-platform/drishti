@@ -1473,6 +1473,8 @@ python3 tools/drishti.py module status acme
 - **What may be added.** A package in a module folder (by its id), or a `.dmod` that an operator placed on the machine the server runs on (by
   its path). Nothing is uploaded through the browser or the API. A package that does not read, one already installed, or one whose
   `requires` are not installed is refused in words; add what it requires first.
+- **The first time, restart.** After a module is added to a running server for the first time, restart the server: the connectors its packs bring start with the server.
+  A module that ran before, was removed and is added again needs no restart.
 - **Who sees it.** A module added to a running installation is visible to administrators only until they grant roles
   (`--entitle admins`, the default); `--entitle everyone` or `--entitle risk,ops` says otherwise at the add.
 - **What may be removed.** Not the core, and not a module that another installed module requires (the words name them: remove those

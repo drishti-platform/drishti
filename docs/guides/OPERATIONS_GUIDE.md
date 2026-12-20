@@ -1111,7 +1111,7 @@ begins with an empty folder and leaves the last one behind.
 is read cold while the others stay hot. The vectors of a date are held in memory while its file is written: when they need more than a quarter of the server's heap, the
 column that does not fit is not read in, its reads go cold, and the file is written again once the server has the heap for it. The reason is in words in the target's last error (Admin and `hot status`) and in the health reasons.
 
-**A column that is cold for its size.** Nothing is wrong with the figures: every answer is right. What reads that column goes to the lake, so it is slower: the first answer of a VaR or exposure
+**A column that is cold for its size.** Nothing is wrong with the figures: every answer is right. What reads that column goes to the lake, so it is slower: the first answer of a
 date, and the first one after a load, takes longer; later ones come from the date once it is open. The reason is shown for as long as such a date is in the window; the health is DEGRADED only when you can change it:
 
 | The reason says | Health | What to do |

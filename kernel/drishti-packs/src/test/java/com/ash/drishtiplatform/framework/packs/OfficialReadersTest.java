@@ -132,7 +132,7 @@ class OfficialReadersTest {
     void theOfficialResultsFollowTheIcebergSettingUnderBothPluginNames(String plugin) {
         Map<String, Object> explicit = Map.of("plugin", plugin, "kinds", List.of("sample-official"), "settings", Map.of("domain", "risk-results", "format", "delta"));
         Map<String, Object> lakeForm = Map.of("plugin", plugin, "kinds", List.of("sample-official"), "settings", Map.of("lake", "sample-official"));
-        Map<String, Object> other = Map.of("plugin", plugin, "kinds", List.of("pnl-vector"), "settings", Map.of("domain", "risk"));
+        Map<String, Object> other = Map.of("plugin", plugin, "kinds", List.of("sample-other"), "settings", Map.of("domain", "sample"));
         UnaryOperator<Map<String, Object>> ice = server(Map.of("drishti.var.official.format", "iceberg"));
         for (Map<String, Object> reader : List.of(explicit, lakeForm)) {
             Map<String, Object> read = ice.apply(reader);

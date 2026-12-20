@@ -224,7 +224,7 @@ class EngineSlicesTest {
         }
     }
 
-    /** A share alone (market-risk's default now): no ceiling but the pool; reservations beyond the pool are refused, and a neighbour's floor stays reservable. */
+    /** A share alone (a risk engine's default now): no ceiling but the pool; reservations beyond the pool are refused, and a neighbour's floor stays reservable. */
     @Test
     void aShareAloneHasNoCeilingButThePoolAndTheSecondReservationBeyondItIsRefused(@TempDir Path root) throws Exception {
         EngineHost host = host(root, 40 * MB, "        memory-share: 0.1\n        memory-mb: 0\n", "        memory-share: 0.2\n");
@@ -244,7 +244,7 @@ class EngineSlicesTest {
         }
     }
 
-    /** 32 GB of heap: the engines pool is 8 GB; two builds of a million VaR rows (16 MB + 1,536 bytes a row, about 1.5 GB each) are both given, by arithmetic. */
+    /** 32 GB of heap: the engines pool is 8 GB; two builds of a million rows (16 MB + 1,536 bytes a row, about 1.5 GB each) are both given, by arithmetic. */
     @Test
     void twoMillionRowVarBuildsBothFitTheEnginesPoolOfA32GigabyteHeap() throws Exception {
         long gb = 1L << 30;

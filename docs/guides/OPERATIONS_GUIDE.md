@@ -672,6 +672,8 @@ A browser holds at most 32 live subscriptions (`live.max_subscriptions`). Size t
 
 For example, 30 people with 6 live visuals each need 30 × 7 + 16 = 226, so the default holds. Above 512, set a larger `backend.pool_size`. Every stream also takes one file descriptor in its console process towards the server, and every browser connection one more, so the open-files limit, which is also per process, must be at least 4096 (section 11.1, item 0).
 
+**On Windows**, a console that runs several processes (`server.workers` above 1; the default is 4) uses uvicorn's selector event loop, which waits on sockets with `select`. Windows allows `select` about 512 sockets by default (the figure is built into the Python used; we have not found it in Python's own documentation), and a process counts the browser side as well as the streams to the server, so count on about 250 live pages for each process. On Windows set `backend.pool_size` to 200, or run one process (`server.workers: 1`, which uses the proactor loop and has no such limit).
+
 At the limit every page, sign-in included, waits for a connection up to `backend.timeout_seconds` (15 seconds by default; some pages give up sooner) and then fails with `DRS-1004`. Nothing is lost, and it clears when tabs are closed.
 
 ### 5.7 The console as its own deployable
@@ -4183,6 +4185,7 @@ EnvironmentFile=/etc/drishti/secrets.env
 ExecStart=/bin/sh -c 'exec /opt/drishti/current/python/bin/python3.13 "$DRISHTI_HOME"/drishti-console/run_drishti_web.py --settings /etc/drishti/prod.ini'
 Restart=on-failure
 RestartSec=5
+LimitNOFILE=65536
 NoNewPrivileges=true
 
 [Install]

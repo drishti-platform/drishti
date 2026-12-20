@@ -17,13 +17,19 @@
 
 ## Unreleased (i12)
 
+- **View audit (added)** for data contracts that say `audit: every-view`: reads of such a kind (record page, live stream, raw, history, search, CSV/JSONL
+  export, grid page, pivot expand and cell, BI question, GenUI board, explain, ask, a module's own read) write one `data.view` line per kind and request to
+  the audit trail with who, the kind, the record or query, the surface, the row count (the number of fragments for a board), the business date and the
+  channel, independent of `drishti.access-log.enabled`. Lines are written in the background, in groups, each with the time of its read; when 10,000 lines
+  wait, reads wait for the audit store. A crash, or a shutdown that cannot write the last lines within 10 seconds, can lose the lines still queued; a shutdown
+  logs how many. BI answers served from a cache and live BI subscriptions count as views. Pivot runs, frame runs, downloads and Arrow Flight keep their own
+  audit lines. The access log now also records JSONL search exports.
+- **Audit trail in the content store (changed):** it writes events that arrive together as one group (one segment write and one head write for up to 500
+  events), so many audited requests at once no longer wait for one write each on a slow store. A call still returns only when its event is stored.
+- **Audit trail (fixed):** a head write that failed after its segment was stored, or a second process writing as the same node, no longer makes the audit
+  check report a broken chain. Neither does a clock set back over midnight: the event keeps its time and is stored in the node's newest day folder.
 - **One Arrow and one Netty in the server: Apache Arrow 20.0.0 and Netty 4.1.142.Final.** The server's Arrow libraries move from 19.0.0 to the 20.0.0 that Drishti Lake
   and Drishti Risk already use, and Spring Boot's Netty is pinned to the version Drishti Lake brings. The Java client example uses the same Arrow.
-- **View audit** for data contracts that say `audit: every-view`: reads of such a kind (record page, live stream, raw, history, search, CSV/JSONL export, grid page, pivot
-  expand and cell, BI question, GenUI board, explain, ask, a module's own read) write one `data.view` line per kind and request to the audit trail: who, the kind, the record
-  or query, the surface, the row count (the number of fragments for a board), the business date and the channel. Lines are written in the background, never dropped, and do not
-  depend on `drishti.access-log.enabled`. BI answers served from a cache and live BI subscriptions count as views. Pivot runs, frame runs, downloads and Arrow Flight keep their
-  own audit lines. The access log now also records JSONL search exports.
 - **A node that is the only member stops at once.** The drain of a measure's shards waited for a next owner that could not come (90 s on a
   single node). `ShardPeers.alone()` answers whether any other member is known: one that is away, suspect or still expected keeps the wait;
   one that left on purpose does not.

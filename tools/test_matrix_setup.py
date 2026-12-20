@@ -265,10 +265,10 @@ def fake_java(folder: Path, version: int) -> Path:
     return folder
 
 
-def test_row41_an_old_java_is_a_fail_naming_21_and_where_it_came_from(tmp_path):
+def test_row41_an_old_java_is_a_fail_naming_25_and_where_it_came_from(tmp_path):
     person = Run(tmp_path, JAVA_HOME=fake_java(tmp_path / "jdk 17", 17))
     r = person("setup", "--check")
-    assert "[FAIL] java" in r.stdout and "Java 17 is older than 21" in r.stdout and "JAVA_HOME" in r.stdout
+    assert "[FAIL] java" in r.stdout and "Java 17 is older than 25" in r.stdout and "JAVA_HOME" in r.stdout
     assert r.returncode == 1 and "Traceback" not in r.text
 
 

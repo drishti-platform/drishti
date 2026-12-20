@@ -120,7 +120,7 @@ class Tools(unittest.TestCase):
         self.assertEqual(0, code)
         # -Djava.io.tmpdir= first (tools/javacmd.py): the server's temp base, here DRISHTI_TMP_DIR, made before java starts; a command's heap is explicit
         named = f" -Ddrishti.settings.file={self.tmp / 'named.ini'}"          # the settings file named for the trust rule, handed on
-        self.assertEqual([f"-Djava.io.tmpdir={(self.tmp / 'jvm').resolve()}{named} -Xmx1536m -Djdk.nio.maxCachedBufferSize=262144 -jar {self.jar} sutra lint {self.pack} --strict"],
+        self.assertEqual([f"-Djava.io.tmpdir={(self.tmp / 'jvm').resolve()}{named} -XX:+UseCompactObjectHeaders --enable-native-access=ALL-UNNAMED -Xmx1536m -Djdk.nio.maxCachedBufferSize=262144 -jar {self.jar} sutra lint {self.pack} --strict"],
                          self.calls())
         self.assertTrue((self.tmp / "jvm").is_dir())
         self.assertEqual(1, run("sutra", "test", self.pack, "--junit", self.tmp / "t.xml", *self.jvm(), env={**self.env, "FAKE_EXIT": "1"})[0])

@@ -70,19 +70,19 @@ class PublicDataPattern(unittest.TestCase):
             spec = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
             for kind in SNAP.PACKS[pack]["keys"]:
                 conn = spec["connectors"][spec["routes"][kind]]
-                self.assertEqual(conn["plugin"], "delta", f"{pack}/{kind} is read by the {conn['plugin']} connector")
+                self.assertEqual(conn["plugin"], "lake", f"{pack}/{kind} is read by the {conn['plugin']} connector")
                 self.assertEqual(conn["settings"]["lake"], lake, pack)
                 self.assertEqual(conn["settings"].get(f"mode.{kind}"), "effective", f"{pack}/{kind}: a snapshot is loaded once")
                 ds = next(d for d in M["datasets"] if d["pack"] == pack and d["kind"] == kind)
                 self.assertEqual((ds["lake"], ds["dates"], ds["connector"]), (lake, "last", spec["routes"][kind]), ds)
 
-    def test_the_other_public_packs_connectors_are_delta_connectors_of_the_demo_lake(self):
+    def test_the_other_public_packs_connectors_are_lake_connectors_of_the_demo_lake(self):
         for pack in ("world-economy", "news-and-markets"):
             spec = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
             for kind in SNAP.PACKS[pack]["keys"]:
                 ds = next(d for d in M["datasets"] if d["pack"] == pack and d["kind"] == kind)
                 conn = spec["connectors"][ds["connector"]]
-                self.assertEqual((conn["plugin"], conn["settings"]["lake"]), ("delta", "demo"), f"{pack}/{kind}")
+                self.assertEqual((conn["plugin"], conn["settings"]["lake"]), ("lake", "demo"), f"{pack}/{kind}")
                 self.assertIn(kind, conn["kinds"])
 
     def test_the_testdata_readme_table_lists_every_snapshot_with_its_refresh_command(self):

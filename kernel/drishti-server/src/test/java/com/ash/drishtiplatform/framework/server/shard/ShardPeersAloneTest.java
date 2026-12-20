@@ -23,9 +23,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Who counts as another member when a node drains before its stop: every member known, reachable or not, and the ones its configuration expects. */
+@Tag("kernel")
 class ShardPeersAloneTest {
 
     @Test

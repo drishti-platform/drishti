@@ -2856,7 +2856,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   pages, totals, each stream's changes, the panel's Raw JSON and an edit's record (`LiveIsolationTest`). *Scale*: a kind a lake keeps as
   columns (Delta, Iceberg, files) is paged from the store instead of read into memory: an index of the keys in order (the key, else the
   chosen sort) with the sort column, read once per store version, order, filter and audience; pages fetch only their rows; the live side
-  alone is kept and merged by key and version, totals exact. `POS <GO>` at a bank's 1.3 million positions shows them all; at a million
+  alone is kept and merged by key and version, totals exact. `POS <GO>` on a book of more than a million positions shows them all; at a million
   records the first page takes about half a second, later pages a millisecond (`StorePagesTest`). `drishti.live-sets.default-max-rows`
   caps only kinds that cannot be paged. *Declarations checked at load*: named formats exist in `formats.yaml`, named fields in the kind's
   data contract, editable fields have a write path; a bad one is set aside with the new `DRS-9307` (listed for administrators, refused with

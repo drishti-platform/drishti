@@ -767,3 +767,21 @@ Lines of code at each release and now, **measured** from git by `python3 tools/c
 - **The extrapolations are straight lines** through a few points. Read them as orders of magnitude.
 - **Live heap after a full GC is not `-Xmx`.** Size the heap from the heap with the data open, the working set and the cache share, not from a live-heap line.
 - **To be measured** cells are filled by the next full run with the commands of section 2; nothing in them is estimated.
+
+## 11. A large VaR book: one million positions
+
+Measured 2026-12-20 on the one workstation of section 3, Java 25, a 16 GB heap, Banking with the market-risk engine as shipped and the launcher's own command, no setting changed, synthetic data:
+one million positions, 250 of 509 scenarios, 27,024 nodes. The engine answered every question.
+
+| What | Result |
+|---|---|
+| Live heap after a collection, whole server | 3.0 GB with one business date kept ready, 4.0 GB with two |
+| Room for finished results | sets itself: 5 % of the heap in memory (819 MB at 16 GB) and 13 times that in files read in place (10,647 MB); nothing to set at this size |
+| Disk for each business date kept ready | book 1.7 GB, columns 0.35 GB, engine file 1.7 GB: about 3.8 GB |
+| Disk for a date's index while it is kept | about 0.65 GB |
+| A date in a second reporting currency | adds its own engine file (1.7 GB) and its own index |
+| Figures against the build before the memory change | equal to the bit: the whole book, six desks and all 27,024 nodes of one date (163,541 figures) |
+| First request for a date that was not prepared | the build runs inside the request and the 600-second limit covers it; on a machine with about three times as much work as it has processors the build took 180 seconds |
+| What a person sees meanwhile | "Preparing <date> ... ask again in a few seconds" while the date opens, then the request waits; the console stops waiting after 60 seconds, the build goes on and asking again later gives the answer |
+
+**Not measured here yet:** answer times on a quiet machine, the time of a restart, the official record over all 27,024 nodes, and the comparison with the previous release at 100,000 positions.

@@ -177,7 +177,7 @@ the whole surface, `kernelApi: MAJOR.MINOR`, separate from the product version (
   and listed on Admin → Modules against each module that still uses it ("market_data 1.0.0 uses `HealthFigures.contribute(Map)`, deprecated,
   gone in the next release"); the next release removes it and bumps MAJOR.
 - **Compatibility range**: the kernel declares `kernelApi: MAJOR.MINOR` and `serves: [previous minor, current minor]` (the current minor and the one before it within
-  the major). A module declares a range, for example `kernel: ">=1.3 <2.0"`. A module is loadable when its range contains the kernel's `kernelApi` and its
+  the major). A module declares a range, for example `kernel: ">=1.0 <2.0"`. A module is loadable when its range contains the kernel's `kernelApi` and its
   lowest bound is not older than `serves`' lowest (the `vermagic` check, section 4.3).
 - **The SDK jar is the contract**: anything not in `drishti-kernel-api` is not API, even if public in `drishti-server`. An architecture
   test fails a module class that imports anything else of `com.ash.drishtiplatform.framework..` (section 4.4).

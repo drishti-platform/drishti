@@ -148,6 +148,13 @@ final class LakeBulk {
         return vectors(kind, l.get(), column, texts, asOf.businessDate(), range, sink);
     }
 
+    /** The refusal of a whole date's vectors while the table carries rows deleted in place: why, and what to do. */
+    static com.ash.drishtiplatform.api.error.DrishtiException deletedInPlace(String kind) {
+        return new com.ash.drishtiplatform.api.error.DrishtiException(com.ash.drishtiplatform.api.error.ErrorCode.SOURCE_FAILED, "the table of " + kind
+                + " carries rows deleted in place (Delta deletion vectors or Iceberg delete files), on this date or another: a calculation over a whole date does not"
+                + " read it. Write the deletes into its data files (Delta: REORG TABLE ... APPLY (PURGE); Iceberg: rewrite_data_files), then ask again");
+    }
+
     /** As above from one snapshot of the table: what is read with it (the columns of a hot file) is of the same version. */
     boolean vectors(String kind, TableSnapshot l, String column, List<String> texts, LocalDate date, com.ash.drishtiplatform.api.KeyRange range,
             com.ash.drishtiplatform.api.VectorSink sink) {
@@ -156,6 +163,9 @@ final class LakeBulk {
         for (String t : texts) {
             String c = cols.get(t);
             if (c == null) {
+                if (l.deletes() && !p.lakeTables.candidates(kind, l, date).isEmpty()) {
+                    throw deletedInPlace(kind);                 // asked blind: such a table names no columns ({@link #columnar})
+                }
                 return false;                                   // a text column the table does not keep: not answerable as columns
             }
             physical.add(c);

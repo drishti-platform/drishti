@@ -1123,10 +1123,10 @@ A table that carries rows deleted in place on any of its dates (Delta deletion v
 an effective table (a row only when an entity changes), a time-travel read (`known_at` or a version) and a memory lake (`mem://`) read cold by design; a memory lake's
 connector status says *memory lake: not managed*, because its tables are already in memory and no file is written for it.
 
-A table with such deletes is not used by hot memory on any of its dates, and the server log names it once. Every read leaves the deleted rows out, and is slower. A calculation that reads a whole
-date at once (VaR, exposure, the engines) needs every column it asks for in the connector's `layout.<kind>.columns`; a connector file of an earlier release lacks some, and then the calculation is
-refused for every date of the table while it carries deletes: `DRS-1003` ("no connector keeps ... as a vector column") or `DRS-5203` ("the trade ... has no scenario P&Ls"). It never gives a figure
-that still has the deleted rows. To use the table again, write the deletes into its data files with the tool that made them (Delta: `REORG TABLE ... APPLY (PURGE)`; Iceberg: `rewrite_data_files`).
+A table with such deletes is not used by hot memory on any of its dates, and the server log names it once. Every read leaves the deleted rows out, and is slower. VaR and the other
+calculations over a whole date's vectors do not read such a table: one row deleted in place on any date refuses them on every date of the table, with `DRS-1003` and the reason, and never gives a
+figure that still has the deleted rows. To use the table again, write the deletes into its data files with the tool that made them (Delta: `REORG TABLE ... APPLY (PURGE)`; Iceberg:
+`rewrite_data_files`).
 
 **Where a problem shows.** A problem of the whole node (Java not open to Arrow, the resident limit, a read with no scope) shows in Admin "Hot memory", in the metric
 `drishti.hot.health`, and as DEGRADED on the connectors and modules that have hot targets; a problem of one target shows on the connector or module that owns it, and no other.

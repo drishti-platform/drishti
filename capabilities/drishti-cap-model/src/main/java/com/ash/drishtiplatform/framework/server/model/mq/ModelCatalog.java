@@ -374,6 +374,11 @@ public final class ModelCatalog {
                 }
 
                 @Override
+                public void viewed(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q, List<String> tables, int rows) {
+                    datasets.viewed(p, v, ds, q, tables, rows);
+                }
+
+                @Override
                 public java.util.Optional<Object> footprint(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
                     if (!ModelSources.aliases(v).isEmpty()) {
                         return java.util.Optional.empty();              // staged tables are other questions' answers: not sized by metadata

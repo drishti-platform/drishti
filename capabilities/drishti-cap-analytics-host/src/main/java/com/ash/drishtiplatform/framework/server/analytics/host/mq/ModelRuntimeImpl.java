@@ -85,6 +85,12 @@ public final class ModelRuntimeImpl implements ModelRuntime {
     }
 
     @Override
+    public void viewed(Principal p, ModelView v, Dataset ds, ModelQuery q, java.util.List<String> tables, int rows) {
+        DatasetSources staged = ModelSources.aliases(v).isEmpty() ? null : new DatasetSources(catalog, datasets, mq, p, v, q);
+        datasets.viewed(p, v.id(), ds, q, "model " + q.fields().size() + " fields, " + q.measures().size() + " measures", tables, rows, staged);
+    }
+
+    @Override
     public Object footprint(Principal p, ModelView v, Dataset ds, String hash, ModelQuery q) {
         return datasets.footprint(p, v.id(), v.key(), ds, hash, q);
     }

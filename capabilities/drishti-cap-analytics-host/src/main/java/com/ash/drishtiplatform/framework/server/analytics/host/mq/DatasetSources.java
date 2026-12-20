@@ -114,6 +114,28 @@ public final class DatasetSources implements StagedTables {
         return fingerprint;
     }
 
+    /** The kinds behind the inner models of these tables, through every level (a model cannot reach itself, so the walk ends). */
+    @Override
+    public synchronized Set<String> kinds(Set<String> tables) {
+        fingerprint();                                                          // binds every inner model
+        Set<String> out = new TreeSet<>();
+        bound.forEach((key, inner) -> kindsOf(tables, key, inner, out));
+        askedInputs.forEach((key, asked) -> kindsOf(tables, key, asked.bound(), out));
+        return out;
+    }
+
+    private void kindsOf(Set<String> tables, String key, MqBound inner, Set<String> out) {
+        int slash = key.indexOf('/');
+        if (!tables.contains(slash < 0 ? key : key.substring(0, slash))) {
+            return;
+        }
+        Set<String> staged = ModelSources.aliases(inner.view());
+        inner.view().flat().tables().values().stream().filter(t -> !staged.contains(t.name()) && t.kind() != null).forEach(t -> out.add(t.kind()));
+        if (!staged.isEmpty()) {
+            out.addAll(new DatasetSources(catalog, datasets, mq, reader, inner.view(), outer).kinds(staged));
+        }
+    }
+
     private String innerKey(MqBound inner) {
         return inner.view().id() + "#" + inner.view().hash() + "g" + catalog.generation(reader, inner.view()) + "m" + inner.context().masks().hashCode();
     }
@@ -181,7 +203,7 @@ public final class DatasetSources implements StagedTables {
         for (Map.Entry<String, JsonNode> e : s.inputs().entrySet()) {
             TransformInputs.Asked a = asked(table + "/" + e.getKey(), e.getValue());
             inputs.put(e.getKey(), guarded(d, a.bound(), () -> {
-                MqService.Ran ran = mq.run(a.bound(), a.query(), false, false);
+                MqService.Ran ran = mq.runUnseen(a.bound(), a.query(), false, false);
                 asOf[0] = later(asOf[0], asOfOf(ran));
                 return TransformInputs.bare(ran.shown(), a.alias());
             }));
@@ -249,7 +271,7 @@ public final class DatasetSources implements StagedTables {
         MqBound inner = inner(table, d.source().model());
         MqService.Ran[] ran = new MqService.Ran[1];
         QueryResult shown = guarded(d, inner, () -> {
-            ran[0] = mq.run(inner, query(d.source().modelQuery(), d.source().model()), false, false);
+            ran[0] = mq.runUnseen(inner, query(d.source().modelQuery(), d.source().model()), false, false);
             return ran[0].shown();
         });
         List<String> warnings = new ArrayList<>(ran[0].warnings());
@@ -292,7 +314,7 @@ public final class DatasetSources implements StagedTables {
                 Map.of(), ModelQuery.Options.DEFAULT);
         java.time.LocalDate[] asOf = {null};
         QueryResult rows = guarded(d, base, () -> {
-            MqService.Ran ran = mq.run(base, q, false, false);
+            MqService.Ran ran = mq.runUnseen(base, q, false, false);
             asOf[0] = asOfOf(ran);
             return ran.shown();
         });

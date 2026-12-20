@@ -485,6 +485,13 @@ class DatasetApiTest {
             assertThat(biLines()).as("the BI line itself is still one").hasSize(bi + 1);
             assertThat(biLines().get(0).subject()).as("the BI line names the dataset").isNotEqualTo("trade");
             assertThat(lines.get(0).detail()).contains("dataset " + biLines().get(0).subject() + ":");
+            // the same question again is served from a cache: a second view all the same
+            assertThat(query(rita(), body).path("meta").path("cached").asBoolean()).isTrue();
+            assertThat(viewLines()).hasSize(views + 2);
+            // a question of the same model that reads only its books is no view of a trade
+            int after = viewLines().size();
+            query(rita(), "{\"fields\":[\"books.name\"],\"dates\":{\"from\":\"2026-10-07\"}}");
+            assertThat(viewLines()).as("a table the question did not read").hasSize(after);
         } finally {
             packs.replace(before);
         }

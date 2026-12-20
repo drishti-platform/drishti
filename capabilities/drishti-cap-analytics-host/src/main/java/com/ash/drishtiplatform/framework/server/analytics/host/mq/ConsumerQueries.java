@@ -68,13 +68,19 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
             return catalog.askVersion1(p, item, q, false);
         }
         MqBound b = catalog.bindItem(p, item);
-        return b.runner().run(b.view().flat(), q, false);
+        return seen(b, q);
+    }
+
+    private static QueryResult seen(MqBound b, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
+        QueryResult r = b.runner().run(b.view().flat(), q, false);
+        b.runner().viewed(b.view().flat(), q, r.meta() == null ? List.of() : r.meta().tables(), r.rows());
+        return r;
     }
 
     @Override
     public QueryResult detailModel(Principal p, String model, String consumer, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         MqBound b = consumer == null ? catalog.bind(p, model) : catalog.bindVia(p, model, consumer);
-        return b.runner().run(b.view().flat(), q, false);
+        return seen(b, q);
     }
 
     @Override

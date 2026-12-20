@@ -98,16 +98,28 @@ public final class DatasetService {
     }
 
     /**
-     * One {@code data.view} line for each distinct kind of {@code ds} whose contract says {@code audit: every-view}: the kind is the subject, the dataset and the
-     * question are in the detail. Cheap when no kind of the dataset is audited (a map look-up per table). The {@code bi-query} line is unchanged and stays one.
+     * One {@code data.view} line for each distinct kind the query read whose contract says {@code audit: every-view}: the kind is the subject, the dataset and
+     * the question are in the detail. Only the tables the answer names ({@link QueryMeta#tables()}) and the caller may open count; a staged table's rows are
+     * another question's answer, and count as the kinds that question is built on. A model's question comes here once, from the model query service, also
+     * when its answer is served from a cache; a question of a dataset item comes from {@link #queryItem}. Cheap when no kind is audited (a map look-up per table). The {@code bi-query} or {@code bi-mq} line is unchanged.
      */
-    private void viewed(Principal p, String dataset, Dataset ds, ModelQuery q, String what, long rows) {
-        java.util.Set<String> kinds = new java.util.LinkedHashSet<>();
-        for (Dataset.Table t : ds.tables().values()) {
-            String kind = t.kind() == null || t.kind().isBlank() || Dataset.FRAME.equals(t.kind()) ? null : viewAudit.auditedKind(t.kind());
-            if (kind != null) {
-                kinds.add(kind);
+    public void viewed(Principal p, String dataset, Dataset ds, ModelQuery q, String what, List<String> tables, int rows, StagedTables staged) {
+        if (viewAudit.kinds().isEmpty()) {
+            return;
+        }
+        List<String> read = tables == null || tables.isEmpty() ? List.copyOf(ds.tables().keySet()) : tables;
+        Set<String> kinds = new java.util.LinkedHashSet<>();
+        Set<String> inner = new java.util.LinkedHashSet<>();
+        for (String name : read) {
+            Dataset.Table t = ds.tables().get(name);
+            if (staged != null && staged.has(name)) {
+                inner.add(name);
+            } else if (t != null && t.kind() != null && viewAudit.audited(t.kind()) && entitlements.mayOpen(p, t.kind())) {
+                kinds.add(viewAudit.auditedKind(t.kind()));
             }
+        }
+        if (!inner.isEmpty()) {
+            staged.kinds(inner).stream().filter(k -> viewAudit.audited(k) && entitlements.mayOpen(p, k)).map(viewAudit::auditedKind).forEach(kinds::add);
         }
         if (kinds.isEmpty()) {
             return;
@@ -115,7 +127,7 @@ public final class DatasetService {
         String date = q.from() == null ? null : q.to() == null || q.to().equals(q.from()) ? q.from().toString() : q.from() + ".." + q.to();
         String through = com.ash.drishtiplatform.framework.server.security.ViewAudit.through(p);
         for (String kind : kinds) {
-            viewAudit.viewed(p, new com.ash.drishtiplatform.framework.server.security.ViewAudit.View("bi", kind, null, "dataset " + dataset + ": " + what, rows, date, through));
+            viewAudit.viewed(p, new com.ash.drishtiplatform.framework.server.security.ViewAudit.View("bi", kind, null, "dataset " + dataset + ": " + what, (long) rows, date, through));
         }
     }
 
@@ -924,7 +936,7 @@ public final class DatasetService {
         QueryResult r = queries.query(ds, q, caller(p, ds.dataset()), explain, framesOf(p, ds, q));
         audit.record(p.user(), "bi-query", id, q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer()
                 + (r.meta().cached() ? " (cached)" : ""));
-        viewed(p, id, ds.dataset(), q, q.fields().size() + " fields, " + q.measures().size() + " measures", r.rows());
+        viewed(p, id, ds.dataset(), q, q.fields().size() + " fields, " + q.measures().size() + " measures", r.meta().tables(), r.rows(), null);
         return r;
     }
 
@@ -937,7 +949,7 @@ public final class DatasetService {
         LoadedDataset wide = new LoadedDataset(base.id(), base.key(), ds, base.hash() + "|" + salt);
         QueryResult r = queries.query(wide, q, caller(p, ds), explain, framesOf(p, wide, q));
         audit.record(p.user(), "bi-query", item.id(), "model query: " + q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer());
-        viewed(p, item.id(), ds, q, "model query: " + q.fields().size() + " fields, " + q.measures().size() + " measures", r.rows());
+        viewed(p, item.id(), ds, q, "model query: " + q.fields().size() + " fields, " + q.measures().size() + " measures", r.meta().tables(), r.rows(), null);
         return r;
     }
 
@@ -952,7 +964,6 @@ public final class DatasetService {
         QueryResult r = staged == null ? queries.query(loaded, q, caller(p, ds), explain) : queries.query(loaded, q, caller(p, ds), explain, staged);
         audit.record(p.user(), "bi-mq", id, q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer()
                 + (r.meta().cached() ? " (cached)" : ""));
-        viewed(p, id, ds, q, "model " + q.fields().size() + " fields, " + q.measures().size() + " measures", r.rows());
         return r;
     }
 
@@ -1014,7 +1025,7 @@ public final class DatasetService {
         LoadedDataset ds = new LoadedDataset(item.id() + "~review", Layers.key(item.id() + "~review"), r.dataset(), hash(body));
         QueryResult res = queries.query(ds, q, caller(p, ds.dataset()), false, framesOf(p, ds, q));
         audit.record(p.user(), "bi-query", item.id(), "review preview: " + res.rows() + " rows from " + res.meta().layer());
-        viewed(p, item.id(), ds.dataset(), q, "review preview", res.rows());
+        viewed(p, item.id(), ds.dataset(), q, "review preview", res.meta().tables(), res.rows(), null);
         return res;
     }
 

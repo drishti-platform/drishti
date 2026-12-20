@@ -207,7 +207,7 @@ PYEOF
 pins_off=$(pins_of "$PY"); pins_off_clean=$(pins_of env -u PYTHONPATH "$PY")
 if [[ -n "$pins_off" ]]; then
   echo "drill: the Python $PY (DRISHTI_PYTHON) differs from config/compute/locks/python.in: $pins_off" >&2
-  echo "       install the pins into it: $PY -m pip install -r drishti-console/requirements-test.txt (or set DRISHTI_PYTHON to a Python that has them)" >&2
+  echo "       install the pins into it: $PY -m pip install --no-index --no-deps lib/wheels/drishti_*.whl, then $PY -m pip install -r drishti-console/requirements-test.txt (or set DRISHTI_PYTHON to a Python that has them)" >&2
   exit 1
 fi
 if [[ "$pins_off" != "$pins_off_clean" ]]; then
@@ -285,7 +285,7 @@ if [[ "$MODE" != docs ]]; then
   lw=$("$PY" tools/lake/lakewheel.py 2>&1 || true)
   grep -q '(ok)' <<< "$lw" || pre_fail "the pinned Lake wheel is not in lib/wheels (python tools/lake/lakewheel.py did not print (ok)): $(tail -3 <<< "$lw" | tr '\n' ' ')"
 fi
-"$PY" -c "import fastapi, playwright, pytest, xdist" 2>/dev/null || pre_fail "$PY lacks fastapi, playwright, pytest or xdist (a browser lane would skip its files and pass): $PY -m pip install -r drishti-console/requirements-test.txt"
+"$PY" -c "import fastapi, playwright, pytest, xdist" 2>/dev/null || pre_fail "$PY lacks fastapi, playwright, pytest or xdist (a browser lane would skip its files and pass): $PY -m pip install --no-index --no-deps lib/wheels/drishti_*.whl, then $PY -m pip install -r drishti-console/requirements-test.txt"
 compgen -G "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}/chromium*" >/dev/null || pre_fail "no Chromium under PLAYWRIGHT_BROWSERS_PATH (${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}): playwright install chromium"
 if [[ "$MODE" != docs && "${DRILL_MVN_ARGS:-}" == *drishti.risk.home* ]]; then
   rec=$(grep -o -e '-Ddrishti\.risk\.recorded=[^ ]*' <<< "$DRILL_MVN_ARGS" | head -1 | cut -d= -f2-)

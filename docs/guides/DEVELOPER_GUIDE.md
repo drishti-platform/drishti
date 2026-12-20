@@ -563,7 +563,7 @@ the kernel or an earlier module (by id) already owns keeps its first owner, and 
   `docs/knowledge/glossary.yaml` is the module's glossary in the kernel's format (`domains:` page and title, `terms:` term, name, synonyms, domain, meaning,
   command). `WHAT <term>` opens an entry on the module's page at its anchor `term-<term in lower case, hyphens>`; the pages carry that anchor as a heading.
 
-**Templates** live in `console/templates/` (or `console/pages/`) and are rendered in the module's **own Jinja environment**: they extend
+**Templates** live in `console/pages/` (check C6) and are rendered in the module's **own Jinja environment**: they extend
 `kernel/page.html` (the console's shell: top bar, command line, theme; blocks `title`, `assets`, `page` or `content`, `aside`, `scripts`),
 use the Elements macros of `kernel/elements.html` through `elements` (`elements.card`, `elements.grid`, `elements.header`,
 `elements.notice`) and the phone parts of `drishti-console/web/templates/kernel/phone.html`, and name their own files `<id>:<path>`. Nothing else is reachable: a

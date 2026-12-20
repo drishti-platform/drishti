@@ -17,6 +17,10 @@ WORKDIR /opt/drishti/console
 COPY drishti-console/requirements.txt .
 # requirements.txt takes drishti-lake from --find-links ../lib/wheels (no public registry): the wheel the build made (lib/wheels, lib/lake-wheel.pin)
 COPY lib/wheels/ /opt/drishti/lib/wheels/
+# Drishti's own wheels first, offline and without dependencies (the files requirements.txt pins): pip then asks no package index for their names,
+# which no index holds. Only the third-party libraries come from an index.
+RUN set -e; for w in $(sed -n 's/^\(drishti-[a-z]*\)==\([^ ]*\).*/\1-\2/p' requirements.txt | sed 's/^drishti-/drishti_/'); do \
+      pip install --no-cache-dir --no-index --no-deps "/opt/drishti/lib/wheels/$w-py3-none-any.whl"; done
 RUN pip install --no-cache-dir -r requirements.txt
 COPY drishti-console/ .
 COPY --from=pyodide /src/drishti-console/web/static/vendor/pyodide/ web/static/vendor/pyodide/

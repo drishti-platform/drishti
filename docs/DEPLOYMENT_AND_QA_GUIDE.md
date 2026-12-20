@@ -452,7 +452,7 @@ py -3.13 -m pip install --no-index --find-links "$env:DRISHTI_WHEELS" -r ..\conf
 py -3.13 C:\drishti\tools\drishti.py setup
 ```
 
-`[  ok] libraries` says they are in place. With no wheel pack, run the same pip command without `--no-index --find-links` to use the company's mirror
+`[  ok] libraries` says they are in place. With no wheel pack, run the command `setup` prints for your package index: it installs Drishti's own two wheels from `lib/wheels` first (`--no-index --no-deps`), so no index is asked for their names, then the libraries from the company's mirror
 (`%APPDATA%\pip\pip.ini`, `~/.config/pip/pip.conf`); that too is your command, never Drishti's.
 
 **7 · The data.** Build the demo lake ([section 6](#6-build-the-demo-lake)), or point the lakes at your business lake in the settings

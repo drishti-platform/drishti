@@ -132,7 +132,8 @@ python3 -c "import playwright; print('playwright', playwright.__version__)"     
 python3 -c "from playwright.sync_api import sync_playwright as s; p = s().start(); import os; print(os.path.exists(p.chromium.executable_path)); p.stop()"   # True: Chromium is installed
 ```
 
-Missing: install it yourself into the Python you run Drishti with (`pip install -r drishti-console/requirements-test.txt`, then `python3 -m playwright install
+Missing: install it yourself into the Python you run Drishti with (`pip install --no-index --no-deps lib/wheels/drishti_*.whl`, so that no index is asked for
+Drishti's own names; `pip install -r drishti-console/requirements-test.txt`; then `python3 -m playwright install
 chromium`); `md_to_pdf.py --check` and the other file checks of section 5 need neither.
 
 **You should see** `doctor` end with `doctor: all clear` (the Java, the Python and its libraries, the ports 18480 and 17480 free).

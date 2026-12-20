@@ -111,6 +111,13 @@ def wheel_pins(home: Path) -> dict[str, tuple[str, str]]:
     return out
 
 
+def own_wheels(home: Path) -> list[str]:
+    """The file names of the wheels that are Drishti's own (lib/wheels, at the pinned versions). An install that may reach a package index puts them in
+    first, offline and without dependencies (``--no-index --no-deps``): pip then never asks an index for Drishti's names, which no index holds and
+    anyone could register there (tools/test_own_wheels.py)."""
+    return [f"{d.replace('-', '_')}-{v}-py3-none-any.whl" for d, (v, _) in wheel_pins(home).items()]
+
+
 def lake_wheel(home: Path) -> Path | None:
     """The pinned Lake wheel in lib/wheels, or None."""
     v = lake_pin(home).get("version", "")
@@ -470,7 +477,8 @@ def install_commands(py: str, home: Path, pack: Path | None = None, win: bool | 
                      what: tuple[str, ...] = ("requirements.txt", "../config/compute/locks/python.lock")) -> list[str]:
     """The command(s) the owner may run himself to put the libraries into ``py`` (Drishti never runs them), in the form START_HERE teaches:
     from ``drishti-console`` (so requirements.txt's own ``--find-links ../lib/wheels`` finds the Lake wheel). With a wheel ``pack``: offline
-    (``--no-index --find-links <pack>``); always also the form that uses your package index, as the second option. ``what``: the
+    (``--no-index --find-links <pack>``); always also the form that uses your package index, as the second option,
+    with Drishti's own wheels first (:func:`own_wheels`). ``what``: the
     requirements files relative to drishti-console, one pip run EACH: python.lock carries --hash lines, and pip in hash mode refuses the
     unpinned lines of requirements.txt in the same run (checked: "all requirements must have their versions pinned with ==")."""
     win = procs.windows() if win is None else win
@@ -484,7 +492,9 @@ def install_commands(py: str, home: Path, pack: Path | None = None, win: bool | 
         dirs = wheel_dirs(pack) if pack.is_dir() else [pack]
         links = " ".join(f"--find-links {_word(str(d), win)}" for d in dirs)
         out.append(f"{cd}   then   " + "   then   ".join(f"{pip} --no-index {links} -r {f.replace('/', sep)}" for f in files))
-    out.append(f"{cd}   then   " + "   then   ".join(f"{pip} -r {f.replace('/', sep)}" for f in files) + "   (uses your package index)")
+    own = [f"../lib/wheels/{w}".replace("/", sep) for w in own_wheels(home)] if "requirements.txt" in files else []
+    first = [f"{pip} --no-index --no-deps {' '.join(own)}"] if own else []
+    out.append(f"{cd}   then   " + "   then   ".join(first + [f"{pip} -r {f.replace('/', sep)}" for f in files]) + "   (uses your package index)")
     return out
 
 

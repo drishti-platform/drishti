@@ -64,7 +64,9 @@ jobs:
         run: |
           pip install uv
           uv build --wheel "$RUNNER_TEMP/drishti-lake/python" --out-dir lib/wheels
-          pip install --find-links lib/wheels -r drishti-console/requirements-test.txt
+          uv build --wheel "$RUNNER_TEMP/drishti-api/python" --out-dir lib/wheels
+          pip install --no-index --no-deps lib/wheels/drishti_*.whl
+          pip install -r drishti-console/requirements-test.txt
       - name: Copyright headers
         run: python tools/license_headers.py
       - name: Every generated document is current

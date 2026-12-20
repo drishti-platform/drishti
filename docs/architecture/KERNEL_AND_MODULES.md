@@ -1687,7 +1687,7 @@ A tier-3 component is offered to Sutras as a panel type and to composed pages as
   **one Jinjava instance per module** (autoescape forced on, Jinjava's restricted methods and properties, the console's filters and
   functions only) whose resource locator has exactly two prefixes: `kernel` → the console's **public** platform templates
   (`kernel/page.html`, `kernel/elements.html`, `kernel/partials/*`; the prefix keeps its name because it is the platform's published
-  layout API), and `<id>` → the module's `console/templates/`. Nothing else is reachable: not the console's private templates
+  layout API), and `<id>` → the module's `console/pages/`. Nothing else is reachable: not the console's private templates
   (`terminal/*`, `admin/*`), not another module's namespace.
 - The console's own pages keep their instance; it has **no** module locator at all, so a platform template cannot include a module's
   (principle 1, structurally rather than by review).

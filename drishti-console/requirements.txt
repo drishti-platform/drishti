@@ -15,6 +15,8 @@ pyarrow>=16
 # ref Drishti pins (lib/lake-wheel.pin: ref, version and SHA-256; how to build it is written there and in docs/QUICKSTART_DEVELOPERS.md), put in
 # ../lib/wheels. Its dependencies (deltalake, pyarrow, pyyaml, jsonschema) come with it, at the versions it pins; a wheel is pure Python and installs
 # the same on Linux, macOS and Windows. The version below is held to the pin's by tools/lake/test_lakewheel.py.
+# Both are files, never names to look up: with a package index, install the two wheels first (pip install --no-index --no-deps <the files>); pip then asks
+# the index for the third-party libraries only. drishti.py setup prints the commands.
 --find-links ../lib/wheels
 drishti-lake==0.11.0
 # The Drishti API's Python SDK (drishti_sdk: the settings files and their layers, the product version), in the drishti-client wheel built

@@ -48,6 +48,7 @@ def _tool_file(rel: str, name: str):
 
 
 _tool_file("sdkwheel.py", "sdkwheel")   # FIRST, before any core import: the pinned Drishti API wheel on the path (tools/sdkwheel.py; nothing installed)
+import wheelpin  # noqa: E402 - tools/ is on the path since sdkwheel
 
 #: the libraries without which the console cannot start (import name: distribution); the full list is checked by drishti.py setup
 NEEDS = {"fastapi": "fastapi", "uvicorn": "uvicorn", "httpx": "httpx", "yaml": "pyyaml", "jinja2": "jinja2", "drishti_lake": "drishti-lake",
@@ -72,13 +73,19 @@ def check_libraries() -> None:
 
 def pip_line() -> str:
     """The command the owner may run himself (Drishti never installs a library), as setup prints it: from drishti-console, offline from
-    ~/drishti-wheels when it holds wheels, else from the package index."""
+    ~/drishti-wheels when it holds wheels, else from the package index, with Drishti's own wheels first (pip then asks no index for their names)."""
     q = lambda w: f'"{w}"' if " " in w else w                      # noqa: E731
     py = f"py -{sys.version_info[0]}.{sys.version_info[1]}" if os.name == "nt" else q(sys.executable)
     pack = Path(os.environ.get("USERPROFILE" if os.name == "nt" else "HOME") or Path.home()) / "drishti-wheels"
     offline = f"--no-index --find-links {q(str(pack))} " if pack.is_dir() and any(pack.rglob("*.whl")) else ""
     lock = "..\\config\\compute\\locks\\python.lock" if os.name == "nt" else "../config/compute/locks/python.lock"
-    return (f"cd {q(str(HERE))}   then   {py} -m pip install {offline}-r requirements.txt   then   {py} -m pip install {offline}-r {lock}"
+    own = ""
+    if not offline:
+        lib = HERE.parent / "lib"
+        pins = {n: wheelpin.read_pin(f).get("version", "") for n, f in wheelpin.pins(lib).items() if n in wheelpin.DISTRIBUTIONS}
+        files = [str(Path("..", "lib", "wheels", f"{wheelpin.DISTRIBUTIONS[n].replace('-', '_')}-{v}-py3-none-any.whl")) for n, v in pins.items() if v]
+        own = f"{py} -m pip install --no-index --no-deps {' '.join(files)}   then   " if files else ""
+    return (f"cd {q(str(HERE))}   then   {own}{py} -m pip install {offline}-r requirements.txt   then   {py} -m pip install {offline}-r {lock}"
             f"   (or {setup_line()}, which checks every library)")
 
 

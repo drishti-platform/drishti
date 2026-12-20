@@ -22,6 +22,9 @@
   once and the file is made again in the background. The version of a date also moves when rows of that date are deleted, updated or merged in place (Delta deletion
   vectors, Iceberg delete files); it did not in earlier releases. A date without such deletes keeps the version it had, so records and approvals of earlier releases still name the same data. A calculation over a
   whole date's vectors refuses a table with rows deleted in place with `DRS-1003`, the reason and the command that writes the deletes into its data files.
+- **Fixed: a site's own engine file no longer blocks the engine.** With a file in `config/engines` over the one a module ships, the host read the merged file with every unquoted placeholder turned into a text:
+  `disk-gb: ${GB:0}` came out as `"${GB:0}"`, and the engine was blocked with "a whole number, 0 or more", also when the site's file named another key. The layers are now merged as they are written: every value keeps the
+  type it has without a site file, a quoted value stays a text, and a list in a list is kept. A site's file with every line a comment changes nothing; it was an error before. The same fault is in i11.
 - **Fixed: a console in a container starts.** Both console images (`deploy/docker/console.Dockerfile`, `deploy/docker/ecs/console.Dockerfile`) ship `tools/sdkwheel.py`, `tools/wheelpin.py` and `lib/api-wheel.pin`, which the start script reads before anything else.
 - **Hot memory is in the Admin menu (added).** Admin → Platform → *Hot memory* opens the page that was reached only from Admin → Caches, with the same rights as that page. Both links of API_REFERENCE.md and of this file that named a heading no longer there are repaired.
 - **The server jar says what it was built from (added).** `drishti.py build jar` and `build all` write `lib/drishti-server-exec.jar.build.json` beside the jar: its SHA-256, the git commit, and `clean`, whether the checkout was exactly that commit while it was built.

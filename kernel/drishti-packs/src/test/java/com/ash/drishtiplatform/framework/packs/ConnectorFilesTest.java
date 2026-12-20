@@ -138,6 +138,32 @@ class ConnectorFilesTest {
         assertThat(ConnectorLayers.stack(files, "only-admin", null, "plugin: file\n")).isEqualTo("plugin: file\n");
     }
 
+    /** A connector's settings are texts in the file as in the merged one: an override of one key changes no other, whatever its type or quotes. */
+    @Test
+    void anAdminOverrideOfOneKeyLeavesEveryOtherValueAsTheFileSaysIt(@TempDir Path dir) throws Exception {
+        ConnectorFiles files = new ConnectorFiles(dir);
+        String site = """
+                plugin: file
+                enabled: ${ITEMS_ON:true}
+                kinds: [item]
+                settings:
+                  root: /a
+                  whole: ${ITEMS_DAYS:3}
+                  decimal: 0.50
+                  version: "1.10"
+                  flag: false
+                  quoted: "${ITEMS_DAYS:3}"
+                  layout: { item: { columns: [A, B], sorted: yes } }
+                """;
+        ConnectorFiles.Definition alone = files.parse("lake", site);
+        ConnectorFiles.Definition over = files.parse("lake", ConnectorLayers.stack(files, "lake", site, "settings:\n  root: /b\n"));
+        java.util.Map<String, String> want = new java.util.LinkedHashMap<>(alone.settings());
+        want.put("root", "/b");
+        assertThat(over.settings()).isEqualTo(want);
+        assertThat(over.enabled()).isEqualTo(alone.enabled());
+        assertThat(over.kinds()).isEqualTo(alone.kinds());
+    }
+
     @Test
     void etagsFollowTheText(@TempDir Path dir) {
         assertThat(ConnectorFiles.etag("a")).isEqualTo(ConnectorFiles.etag("a")).isNotEqualTo(ConnectorFiles.etag("b"));

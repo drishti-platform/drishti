@@ -43,9 +43,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -184,31 +183,23 @@ class HotOwnershipTest {
     void aSweepInsideASwapNeverDeletesTheFileOfAReader() throws Exception {
         service(Map.of());
         svc.warm("tvar", D).get(20, TimeUnit.SECONDS);
-        AtomicBoolean stop = new AtomicBoolean();
-        List<Future<?>> sweeps = List.of(pool.submit(() -> {
-            while (!stop.get()) {
-                svc.sweep();
-            }
-        }), pool.submit(() -> {
-            while (!stop.get()) {
-                svc.sweep();
-            }
-        }));
-        try {
-            for (int i = 2; i < 3000; i++) {
-                try (HotLease reader = svc.lease("tvar", D)) {
-                    Path file = svc.targets().get("tvar").get(D, "").file;
-                    stamp.set(Integer.toString(i));
-                    svc.warm("tvar", D).get(20, TimeUnit.SECONDS);
-                    assertThat(file).as("round " + i + ": a reader holds it").exists();
+        AtomicInteger swept = new AtomicInteger();
+        try (HotLease reader = svc.lease("tvar", D)) {
+            Path file = svc.targets().get("tvar").get(D, "").file;
+            svc.inSwap = moment -> {
+                if (moment.equals("swapped")) {                          // the old entry is out of the entries and not yet retired
+                    svc.sweep();
+                    assertThat(file).as("swept inside the swap: a reader holds it").exists();
+                    swept.incrementAndGet();
                 }
-            }
-        } finally {
-            stop.set(true);
+            };
+            stamp.set("2");
+            svc.warm("tvar", D).get(20, TimeUnit.SECONDS);
+            assertThat(swept.get()).isEqualTo(1);
+            svc.sweep();
+            assertThat(file).as("swept after the swap: a reader holds it").exists();
         }
-        for (Future<?> f : sweeps) {
-            f.get(20, TimeUnit.SECONDS);
-        }
+        assertThat(files(D)).as("the reader has left: the new file alone").containsExactly(svc.targets().get("tvar").get(D, "").file);
     }
 
     /** While the view of an entry that is being deleted closes, the date is asked again: the new entry takes the same file, which then stays. */

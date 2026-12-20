@@ -29,6 +29,14 @@ public final class KernelMemory {
         return Runtime.getRuntime().maxMemory();
     }
 
+    /** The memory of the machine, or of the container this JVM runs in, in bytes; the heap's when the platform does not tell. */
+    public static long machineBytes() {
+        if (java.lang.management.ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.OperatingSystemMXBean os && os.getTotalMemorySize() > 0) {
+            return os.getTotalMemorySize();
+        }
+        return heapBytes();
+    }
+
     /** {@code fraction} of the heap in bytes, for the named user (the name is for readers and logs). */
     public static long share(String name, double fraction) {
         if (name == null || name.isBlank() || !(fraction > 0 && fraction <= 1)) {

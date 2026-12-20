@@ -223,17 +223,21 @@ class HotPinAndLoadRaceTest {
     void aPinAtTheMomentOfASwapIsNeverLost() throws Exception {
         service(Map.of());
         svc.warm("tvar", D).get(20, TimeUnit.SECONDS);
-        for (int i = 2; i < 3000; i++) {
-            svc.unpin("tvar", D);
-            stamp.set(Integer.toString(i));
-            CountDownLatch open = new CountDownLatch(1);
-            builder.afterOpen.set(open::countDown);
-            CompletableFuture<HotStamp> refresh = svc.warm("tvar", D);
-            await(open);                                                  // the build is at the swap: both go now
-            svc.pin("tvar", D, Tier.MAPPED);
-            refresh.get(20, TimeUnit.SECONDS);
-            assertThat(entry().pinned()).as("round " + i).isTrue();
-        }
+        AtomicReference<Thread> pin = new AtomicReference<>();
+        svc.inSwap = moment -> {
+            if (moment.equals("pin read")) {                             // the new entry was told "not pinned"; a pin comes before it is swapped in
+                Thread t = Thread.ofPlatform().start(() -> svc.pin("tvar", D, Tier.MAPPED));
+                pin.set(t);
+                while (t.getState() != Thread.State.BLOCKED && t.isAlive()) {
+                    Thread.onSpinWait();                                 // it waits for the swap, or (were the two not one step) is done already
+                }
+            }
+        };
+        stamp.set("2");
+        svc.warm("tvar", D).get(20, TimeUnit.SECONDS);
+        pin.get().join(20_000);
+        assertThat(served(D)).isEqualTo("stamp-2");
+        assertThat(entry().pinned()).isTrue();
     }
 
     @Test

@@ -176,6 +176,48 @@ class HotHealthTruthTest {
         timers.shutdownNow();
     }
 
+    /** A builder whose variants only their request can build, as a book in another currency. */
+    private static final class OnRequest extends HotMemoryServiceTest.TextBuilder implements com.ash.drishtiplatform.framework.common.support.HotOnRequest {
+        private final Set<String> waiting = ConcurrentHashMap.newKeySet();
+
+        @Override
+        public boolean onRequest(LocalDate date, String variant) {
+            return !variant.isEmpty() && !waiting.contains(variant);
+        }
+
+        @Override
+        public List<String> variants(LocalDate date) {
+            return List.of("eur");
+        }
+
+        @Override
+        public String inputsDigest(com.ash.drishtiplatform.api.hot.HotInputs in) {
+            if (onRequest(in.date(), in.variant())) {
+                throw new IllegalStateException("the book of " + in.date() + " (" + in.variant() + ") is built by the request that asks for it");
+            }
+            return super.inputsDigest(in);
+        }
+    }
+
+    @Test
+    void aFileOnlyItsRequestCanCheckIsNoProblemWhileNobodyAsks() throws Exception {
+        OnRequest builder = new OnRequest();
+        svc.register(new HotSpec("books", "sample", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
+        builder.waiting.add("eur");
+        svc.warm("books", D, "eur").get(20, TimeUnit.SECONDS);
+        builder.waiting.clear();                                                // its request has its answer: the book is idle
+        roll();
+        svc.roll("books").get(20, TimeUnit.SECONDS);
+        for (int interval = 0; interval < 3; interval++) {
+            svc.checkAll();
+            now.set(now.get().plusSeconds(900));
+        }
+        svc.checkAll();
+        assertThat(svc.problems()).isEmpty();
+        assertThat(svc.health().level()).isEqualTo(HotHealth.Level.UP);
+        assertThat(svc.status(HotFilter.ALL).entries()).as("the idle book is kept").anyMatch(e -> e.target().equals("books") && e.variant().equals("eur"));
+    }
+
     /** The date leaves the window, with no reader, in the middle of its promotion: its pages are given back after the promotion, not under it. */
     @Test
     void aDateThatLeavesDuringItsPromotionIsUnmappedAfterIt() throws Exception {

@@ -102,6 +102,12 @@
     <!-- one Jackson for every module of the build (Spring Boot's own property): the version lake-bom pins. Without it only the artefacts lake-bom names move
          and the rest stay at Boot's (jackson-module-scala of the tests' Kafka broker refuses a databind of another minor version) -->
     <jackson-bom.version>2.23.1</jackson-bom.version>
+    <!-- the one number of the platform libraries across the repositories (Spring Boot's own properties, which Boot 3.5.16 sets lower): Logback 1.5.38 (1.6 is Boot 4's line, i13),
+         SLF4J 2.0.20, maven-compiler-plugin 3.16.0, maven-resources-plugin 3.5.0 (plans/i12-versions.md, X0) -->
+    <logback.version>1.5.38</logback.version>
+    <slf4j.version>2.0.20</slf4j.version>
+    <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+    <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
     <!-- Drishti AI (github.com/drishti-platform/drishti-ai): the API the server compiles against; the implementation jar is an optional add-on -->
     <drishti.ai.version>0.9.1</drishti.ai.version>
     <!-- Drishti Engine (github.com/drishti-platform/drishti-engine, docs/architecture/ENGINES_IN_DRISHTI.md): engine-api and engine-host, the

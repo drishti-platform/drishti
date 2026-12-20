@@ -134,7 +134,7 @@ public class CommandController {
             return Optional.empty();                                // TRD 30 opens trade 30; TRD desk=rates 30 stays a search
         }
         Optional<EntityRef> whole = parser.parse(text);             // BOND UST 2030: the whole rest is tried as an id first
-        if (whole.isPresent() && entitlements.mayOpen(principal, whole.get().kind()) && exists(whole.get(), asOf)) {
+        if (whole.isPresent() && entitlements.mayOpenKind(principal, whole.get().kind()) && exists(whole.get(), asOf, principal)) {
             return Optional.empty();
         }
         return split;
@@ -158,11 +158,11 @@ public class CommandController {
                 continue;                                           // TRD 0 is trade 0; TRD desk=rates 0 is a search
             }
             Optional<EntityRef> ref = parser.parse(bad.command());
-            if (ref.isEmpty() || !entitlements.mayOpen(principal, ref.get().kind()) || !exists(ref.get(), asOf)) {
+            if (ref.isEmpty() || !entitlements.mayOpenKind(principal, ref.get().kind()) || !exists(ref.get(), asOf, principal)) {
                 continue;
             }
             Optional<EntityRef> whole = parser.parse(text);         // an id that itself ends so is opened as before
-            if (whole.isPresent() && entitlements.mayOpen(principal, whole.get().kind()) && exists(whole.get(), asOf)) {
+            if (whole.isPresent() && entitlements.mayOpenKind(principal, whole.get().kind()) && exists(whole.get(), asOf, principal)) {
                 return;
             }
             throw new com.ash.drishtiplatform.api.error.DrishtiException(bad.code(), bad.message());
@@ -197,9 +197,9 @@ public class CommandController {
         }
         if (named.isPresent()) {
             EntityRef ref = named.get();
-            entitlements.requireOpen(principal, ref.kind());
+            entitlements.requireOpenKind(principal, ref.kind());
             edition.requireKind(ref.kind());
-            if (!listable || exists(ref, asOf)) {
+            if (!listable || exists(ref, asOf, principal)) {
                 return open(ref);
             }
         } else if (!listable) {
@@ -207,9 +207,10 @@ public class CommandController {
         }
         SearchQuery q = SearchQuery.pick(text);
         String kind = search.kindOf(q);
-        entitlements.requireOpen(principal, kind);
+        entitlements.requireOpenKind(principal, kind);
         edition.requireKind(kind);
-        SearchQuery probe = new SearchQuery(q.head(), q.condition(), q.orderBy(), q.descending(), 2, q.fields(), q.idPattern());
+        SearchQuery seen = Searches.ruled(q, entitlements.rowRule(principal, kind));       // one match is one match among what they may see
+        SearchQuery probe = new SearchQuery(seen.head(), seen.condition(), seen.orderBy(), seen.descending(), 2, seen.fields(), seen.idPattern());
         StructuredSearch.Result r = search.run(probe, asOf, data -> entitlements.redact(principal, data));
         if (r.matched() == 1 && !r.rows().isEmpty()) {
             return open(r.rows().get(0).ref());
@@ -221,8 +222,10 @@ public class CommandController {
         return new ApiDtos.CommandResponse(new ViewModel.Ref(ref.kind(), ref.id()), mnemonics.codeFor(ref.kind()));
     }
 
-    private boolean exists(EntityRef ref, AsOf asOf) {
-        return router.fetchAll(List.of(ref), searchProps.budget(), asOf).containsKey(ref);
+    /** Whether there is such a record for the person: one their row rule hides is as one that does not exist. */
+    private boolean exists(EntityRef ref, AsOf asOf, Principal principal) {
+        com.ash.drishtiplatform.api.EntityDocument doc = router.fetchAll(List.of(ref), searchProps.budget(), asOf).get(ref);
+        return doc != null && entitlements.mayView(principal, ref.kind(), doc.data());
     }
 
     /** The type-ahead: kinds the caller may not open left out, and for a caller with field masks no masked value shown or matched. */
@@ -247,7 +250,7 @@ public class CommandController {
         // a command turned off is off on every node (the switches are the cluster's): its kind is never suggested, whoever holds it
         return masks.apply(principal, q, merged.stream().filter(s -> s.kind() == null || packAccess == null
                 || !packAccess.commandOff(s.kind()) && edition.kindShown(s.kind())
-                && (packAccess.ownerOf(s.kind()) == null || entitlements.mayOpen(principal, s.kind()))).toList(), asOf);
+                && (packAccess.ownerOf(s.kind()) == null || (s.id() == null ? entitlements.mayOpenKind(principal, s.kind()) : entitlements.mayOpen(principal, s.kind())))).toList(), asOf);
     }
 
     private org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.net.SearchScatter> scatter;

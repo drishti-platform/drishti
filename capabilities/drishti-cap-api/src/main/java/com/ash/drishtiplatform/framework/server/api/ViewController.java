@@ -61,11 +61,18 @@ public class ViewController {
                 .publishPercentiles(0.5, 0.95, 0.99).register(meters);
     }
 
+    /** Says, on a page's answer, that a row rule limits the reader's view of its kind (docs/architecture/KERNEL_AND_MODULES.md section 19.10). */
+    public static final String LIMITED = "Drishti-Limited-View";
+
     @GetMapping("/{kind}/{id}")
     public ViewModel view(@PathVariable String kind, @PathVariable String id, AsOf asOf,
-            @RequestAttribute(Principal.ATTRIBUTE) Principal principal, jakarta.servlet.http.HttpServletRequest request) {
-        entitlements.requireOpen(principal, kind);
+            @RequestAttribute(Principal.ATTRIBUTE) Principal principal, jakarta.servlet.http.HttpServletRequest request,
+            jakarta.servlet.http.HttpServletResponse response) {
+        entitlements.requireOpenKind(principal, kind);
         edition.requireKind(kind);                                    // a page of a command the edition hides: DRS-4023
+        if (entitlements.limited(principal, kind)) {
+            response.setHeader(LIMITED, "true");                        // what the page offers with a limited view (raw, exports, comments) refuses
+        }
         EntityRef ref = EntityRef.of(kind, id);
         long started = System.nanoTime();
         var chosen = ViewEventController.chosen(registry, designs, principal, kind, request);   // ?sutra=book-desk, or ?design=<id>: the reader's own

@@ -39,7 +39,7 @@ public class KernelAccess implements Access {
     public void requireOpen(Person person, String kind) {
         RequestPerson p = RequestPerson.of(person);
         doors.now(() -> {
-            entitlements.requireOpen(p.principal(), kind);
+            entitlements.requireOpen(p.principal(), kind);          // a module applies no row rule it is not given: a limited view is refused
             return null;
         });
     }

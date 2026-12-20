@@ -61,8 +61,10 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.rachana.hot-reload=false", "drishti.packs.enabled=workplan", "drishti.calc.enabled=true",
+        "drishti.genui.enabled=true", "drishti.ai.enabled=true", "drishti.collab.snapshots.enabled=true", "drishti.collab.limits.comments-per-minute=1000",
+        "drishti.collab.limits.shares-per-minute=1000", "drishti.net.dir=${drishti.test.dir}/record-exits/net", "DRISHTI_NET_SECRET=a-test-cluster-key-of-at-least-32-bytes",
         "drishti.live-sets.dir=${user.dir}/src/test/resources/workplan/blotters-kept",
-        "drishti.edit.file=${user.dir}/../../config/edit/edit.yaml", "DRISHTI_EDIT_ENABLED=true",
+        "drishti.edit.file=${drishti.test.dir}/record-exits/edit.yaml", "DRISHTI_EDIT_ENABLED=true",
         "drishti.items.dir=${drishti.test.dir}/record-exits", "drishti.tables.root=${drishti.test.dir}/record-exits/tables",
         "drishti.reports.folder=${drishti.test.dir}/exits-${random.uuid}/reports",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/exits-${random.uuid}/identity.db",
@@ -70,11 +72,14 @@ import org.springframework.boot.test.web.server.LocalServerPort;
         "drishti.security.roles.everything.kinds[0]=*", "drishti.security.roles.everything.raw=true",
         "drishti.security.roles.acme-only.kinds[0]=*", "drishti.security.roles.acme-only.raw=true",
         "drishti.security.roles.acme-only.rows.task=VENDOR = 'VND-ACME'", "drishti.security.roles.acme-only.rows.vendor=VENDOR_ID = 'VND-BRIGHT'",
+        "drishti.security.roles.acme-only.rows.task-cost=VENDOR = 'VND-ACME'",
+        "drishti.security.roles.tasks-ruled.kinds[0]=*", "drishti.security.roles.tasks-ruled.raw=true",
+        "drishti.security.roles.tasks-ruled.rows.task=VENDOR = 'VND-ACME'", "drishti.security.roles.tasks-ruled.rows.task-cost=VENDOR = 'VND-ACME'",
         "drishti.security.roles.no-estimate.kinds[0]=*", "drishti.security.roles.no-estimate.raw=false",
         "drishti.security.roles.vendors-only.kinds[0]=vendor", "drishti.security.roles.vendors-only.raw=true",
         "drishti.security.roles.worker.kinds[0]=team", "drishti.security.roles.worker.raw=false", "drishti.security.roles.worker.collaborate=true",
         "drishti.security.roles.worker.author=true", "drishti.security.roles.worker.edit=true", "drishti.security.roles.worker.approve=true",
-        "drishti.security.roles.worker.calc=true", "drishti.security.roles.worker.bi[0]=*"})
+        "drishti.security.roles.worker.calc=true", "drishti.security.roles.worker.bi[0]=*", "drishti.security.roles.worker.bi[1]=bi-author"})
 class RecordExitsTest {
 
     /** The task the rule hides. Its estimate, 12,500, is in no other record of its kind. */
@@ -83,13 +88,23 @@ class RecordExitsTest {
     private static final String SHOWN = "TSK-1005";
     /** Who may see and do everything: makes the change, the share and the comment others then meet. */
     private static final String MAKER = "maker";
+    /** The person themself while their role still let them see everything. */
+    private static final String EARLIER = "{self}";
+    private static final String ADMIN = "admin";
     /** No such task. */
     private static final String MISSING = "TSK-9999";
     private static final Pattern HIDDEN_VALUE = number("12,?500|1\\.25E4");
+    /** The totals under a panel's rows: the steps of the shown task add up to its estimate, and no mask covers a step's amount. */
+    private static final Pattern TOTALS = Pattern.compile("\"total\":\\{[^\\]]*\\]");
+    /** The same, for a way whose answer repeats the ids the person gave it. */
+    private static final Pattern ONLY_THE_VALUE = number("12,?500|1\\.25E4");
     private static final Pattern MASKED_VALUE = number("18,?000|1\\.8E4");
     /** What only the record of vendor VND-ACME says, the vendor the second rule hides (the tasks of it are shown). */
     private static final Pattern HIDDEN_VENDOR = Pattern.compile("Hardware");
 
+    /** Every one of the kind's twelve tasks was counted. */
+    private static final Pattern ALL_ROWS = Pattern.compile("\"rows\":12\\b");
+    private static final Pattern TASK_EXAMPLE = Pattern.compile("\"example\":\"TSK-1001\"");
     private static final Pattern VENDOR_EXAMPLE = Pattern.compile("\"example\":\"VND-ACME\"");
 
     private static final String TABLE = """
@@ -113,6 +128,11 @@ class RecordExitsTest {
             Path folder = com.ash.drishtiplatform.framework.server.TestRun.root().resolve("record-exits/tables/bi");
             Files.createDirectories(folder);
             Files.writeString(folder.resolve("exits_tasks.table.yaml"), TABLE);
+            // a node of a cluster, alone in it: what is for the nodes only is there, and refused to a person
+            com.ash.drishtiplatform.framework.server.net.NetNodes.folder(com.ash.drishtiplatform.framework.server.TestRun.root().resolve("record-exits/net"),
+                    com.ash.drishtiplatform.framework.server.net.NetNodes.PORTS[0], List.of(), List.of(), List.of());
+            Files.writeString(folder.resolve("../../net/node.yaml"), "node-id: n-exits\n", java.nio.file.StandardOpenOption.APPEND);
+            Files.writeString(folder.resolve("../../edit.yaml"), Files.readString(Path.of("../../config/edit/edit.yaml")).replaceAll("(?m)^  primary: \"\"", "  primary: n-exits"));
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -127,6 +147,7 @@ class RecordExitsTest {
     @LocalServerPort int port;
     @Autowired TokenVerifier tokens;
     @Autowired UserService users;
+    @Autowired org.springframework.context.ApplicationContext context;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     /** One request: {@code {id}} is the record asked for; {@code {user}} the person asked about; {@code {last:field}} a field of the answer before it. */
@@ -142,7 +163,33 @@ class RecordExitsTest {
      * One way out: the requests in order (the answers together are what the person learns). {@code lists}: it names no record, so the hidden
      * record's id is a secret of its answer too. {@code secret}: what the rule hides.
      */
-    record Way(String name, boolean lists, Pattern secret, List<Ask> asks) {}
+    record Way(String name, boolean lists, Pattern secret, List<Ask> asks, Proof proof, String ruled) {
+
+        Way(String name, boolean lists, Pattern secret, List<Ask> asks) {
+            this(name, lists, secret, asks, Proof.HIDES, "acme-only");
+        }
+
+        Way as(Proof p) {
+            return new Way(name, lists, secret, asks, p, ruled);
+        }
+
+        /** Asked by the person of another role with a row rule. */
+        Way of(String role) {
+            return new Way(name, lists, secret, asks, proof, role);
+        }
+    }
+
+    /** What the test shows of a way. */
+    enum Proof {
+        /** The person who may see everything learns the record, the person with the row rule does not. */
+        HIDES,
+        /** This server has nothing to answer with (no AI model, no Flight endpoint, no column source): the person with the row rule is refused in words before that matters. */
+        REFUSES,
+        /** The answer tells the record to nobody. */
+        TELLS_NOBODY,
+        /** Not decided by the kind's row rule: KERNEL_AND_MODULES.md section 19.10 says so, and that it is still true is what is tested. */
+        DOCUMENTED
+    }
 
     private static Ask get(String path) {
         return new Ask("GET", path, null, null);
@@ -154,6 +201,15 @@ class RecordExitsTest {
 
     private static Ask put(String path, Object body) {
         return new Ask("PUT", path, body, null);
+    }
+
+    private static Ask patch(String path, Object body) {
+        return new Ask("PATCH", path, body, null);
+    }
+
+    /** The person's roles as the user list holds them, for what is checked or run without a request of theirs. */
+    private static Ask roles(String... roles) {
+        return new Ask("ROLES", "", List.of(roles), EARLIER);
     }
 
     /** A way that names the record. */
@@ -195,6 +251,11 @@ class RecordExitsTest {
                 "condition", Map.of("type", "threshold", "op", "above", "value", 1), "trigger", Map.of("mode", "after-load", "kind", "task"));
     }
 
+    private static Map<String, Object> alertOn(String id) {
+        return Map.of("title", "t", "severity", "warn", "source", Map.of("type", "field", "kind", "task", "id", id, "field", "ESTIMATE"),
+                "condition", Map.of("type", "threshold", "op", "above", "value", 1), "trigger", Map.of("mode", "after-load", "kind", "task"));
+    }
+
     private static Map<String, Object> change() {
         return Map.of("kind", "task", "entity", "{id}", "reason", "r", "items", List.of(Map.of("field", "CURRENCY", "from", "USD", "to", "EUR")));
     }
@@ -220,10 +281,10 @@ class RecordExitsTest {
         w.add(of("Studio preview", studio(NO_PANEL, "{id}")));
         w.add(of("inferred Sutra", get("/api/v1/studio/inferred/task/{id}")));
         w.add(of("command", post("/api/v1/command", Map.of("text", "TSK {id}"))));
-        w.add(of("command, an id alone", post("/api/v1/command", Map.of("text", "{id}"))));
+        w.add(of("command, an id alone", post("/api/v1/command", Map.of("text", "{id}"))).as(Proof.TELLS_NOBODY));
         w.add(of("suggest by id", get("/api/v1/command/suggest?q=TSK%20{id}")));
         w.add(of("phrase", get("/api/v1/phrase?text=task%20{id}")));
-        w.add(of("phrase, an id alone", get("/api/v1/phrase?text={id}")));
+        w.add(of("phrase, an id alone", get("/api/v1/phrase?text={id}")).as(Proof.TELLS_NOBODY));
         w.add(of("search by id", get("/api/v1/search?q=TSK%20{id}")));
         w.add(of("form lookup by text", get("/api/v1/forms/lookup?kind=task&q={id}&label=ESTIMATE")));
         w.add(of("export a view as CSV", post("/api/v1/export/csv", Map.of("type", "view", "id", "task/{id}"))));
@@ -258,7 +319,7 @@ class RecordExitsTest {
         w.add(list("search as CSV", get("/api/v1/search/csv?q=TSK%20where%20ESTIMATE%20%3E%200")));
         w.add(list("search as JSON Lines", get("/api/v1/search/jsonl?q=TSK%20where%20ESTIMATE%20%3E%200")));
         w.add(list("search of two dates", get("/api/v1/search/compare?q=TSK%20where%20ESTIMATE%20%3E%200&from=2026-12-17")));
-        w.add(list("calculator columns", get("/api/v1/search/columns/TSK?paths=ESTIMATE")));
+        w.add(list("calculator columns", get("/api/v1/search/columns/TSK?paths=ESTIMATE")).as(Proof.REFUSES));
         w.add(list("suggest", get("/api/v1/command/suggest?q=TSK%20")));
         w.add(list("suggest by text", get("/api/v1/command/suggest?q=BRIGHT")));
         w.add(list("form lookup", get("/api/v1/forms/lookup?kind=task&q=TSK&label=ESTIMATE")));
@@ -268,26 +329,89 @@ class RecordExitsTest {
         w.add(list("live table, a query", post("/api/v1/rdp/tables/task/query", Map.of("limit", 100))));
         w.add(list("live kind", get("/api/v1/rdp/kinds/task"), get("/api/v1/rdp/tables/{last:table}/rows?limit=100")));
         w.add(list("live search", get("/api/v1/rdp/searches?q=TSK%20where%20ESTIMATE%20%3E%200"), get("/api/v1/rdp/tables/{last:table}/rows?limit=100")));
-        w.add(new Way("live table, a chart's bins", true, Pattern.compile("\"rows\":12\\b"), List.of( post("/api/v1/rdp/tables/task/detail", Map.of("form", "bins", "x", "ESTIMATE", "bins", 100)))));
+        w.add(new Way("live table, a chart's bins", true, ALL_ROWS, List.of(post("/api/v1/rdp/tables/task/detail", Map.of("form", "bins", "x", "ESTIMATE", "bins", 100)))));
         w.add(list("pivot, a cell's rows", post("/api/v1/pivot/rows", Map.of("view", view("TASK_TYPE"), "coords", Map.of(), "limit", 100))));
         w.add(list("pivot by record", post("/api/v1/pivot/query", view("TASK_ID"))));
         w.add(list("pivot as CSV", post("/api/v1/pivot/export", Map.of("view", view("TASK_ID"), "format", "csv"))));
         w.add(list("pivot as Excel", post("/api/v1/pivot/export", Map.of("view", view("TASK_ID"), "format", "xlsx"))));
         w.add(list("pivot blocks", post("/api/v1/pivot/blocks", Map.of("source", "task", "startRow", 0, "endRow", 100))));
         w.add(list("live pivot", post("/api/v1/pivot/live", Map.of("view", view("TASK_ID")))));
-        w.add(list("impact of a linked record", get("/api/v1/impact/vendor/VND-BRIGHT")));
+        w.add(list("impact of a linked record", get("/api/v1/impact/vendor/VND-BRIGHT")).of("tasks-ruled"));
         w.add(new Way("pack overview, its example", true, VENDOR_EXAMPLE, List.of(get("/api/v1/packs/workplan/overview"))));
-        w.add(new Way("Sutra coverage, its example", true, VENDOR_EXAMPLE, List.of(get("/api/v1/packs/workplan/coverage"))));
+        w.add(new Way("Sutra coverage, its example", true, TASK_EXAMPLE, List.of(get("/api/v1/packs/workplan/coverage"))));
         w.add(list("a panel over the kind", studio(TASKS_WHERE, SHOWN)));
-        w.add(list("data map", get("/api/v1/datamap")));
-        w.add(list("hand-over", post("/api/v1/sources/task/handover", Map.of("on", "2026-12-18"))));
+        w.add(new Way("data map, its example", true, VENDOR_EXAMPLE, List.of(get("/api/v1/datamap"))));
+        w.add(list("hand-over", post("/api/v1/sources/task/handover", Map.of("on", "2026-12-18"))).as(Proof.REFUSES));
+        // what was kept, or written once for everybody
+        w.add(list("recent records", get("/api/v1/views/task/{id}").by(EARLIER), get("/api/v1/command/suggest?q="), get("/api/v1/command/suggest?q=TSK%20"),
+                get("/api/v1/command/suggest?q={id}")));
+        w.add(new Way("a scheduled search", true, ALL_ROWS, List.of(put("/api/v1/me/reports/r-1", Map.of("query", "TSK where ESTIMATE > 0", "schedule", "business-days 18:30")),
+                post("/api/v1/me/reports/r-1/run", null))));
+        w.add(list("a load's note", post("/api/v1/packs/workplan/loads", Map.of("kind", "task", "businessDate", "2026-12-18", "status", "failed", "source", "etl",
+                "batchId", "b-1", "note", "rejected {id}: estimate 12500")).by(ADMIN), get("/api/v1/packs/workplan/loads"), get("/api/v1/packs/workplan/loads/{first:id}"),
+                get("/api/v1/admin/loads/workplan"), get("/api/v1/admin/loads/workplan/{first:id}"), get("/api/v1/packs/workplan/loads/expectations"), get("/api/v1/admin/loads/workplan/expectations"),
+                post("/api/v1/packs/workplan/loads", Map.of("kind", "task", "businessDate", "2026-12-18", "status", "ready", "source", "etl", "batchId", "b-2"))));
+        w.add(list("a shared workspace", put("/api/v1/me/workspaces/w-1", Map.of("layout", "2col", "panes", List.of(Map.of("ref", Map.of("kind", "task", "id", "{id}"))))).by(MAKER),
+                put("/api/v1/me/workspaces/w-1/share", Map.of("everyone", true)).by(MAKER), get("/api/v1/workspaces/shared/u-maker/w-1")));
+        w.add(of("a question about the page", post("/api/v1/views/task/{id}/ask", Map.of("question", "what is the estimate"))).as(Proof.REFUSES));
+        // set up while the role still showed everything, used afterwards: asked again when it runs, as the person is now
+        w.add(list("an alert set up earlier", put("/api/v1/alerts/rules/e-1", alertOn("{id}")).by(EARLIER), post("/api/v1/alerts/rules/e-1/check", null), get("/api/v1/alerts"),
+                get("/api/v1/alerts/stream"), get("/api/v1/me/inbox")));
+        w.add(new Way("a monitor set up earlier", true, ONLY_THE_VALUE, List.of(put("/api/v1/me/monitors/e-1", Map.of("entities", List.of(Map.of("kind", "task", "id", "{id}")))).by(EARLIER),
+                get("/api/v1/me/monitors/e-1"), get("/api/v1/me/monitors/e-1/stream"))));
+        w.add(list("a subscription set up earlier", roles("everything", "worker"), put("/api/v1/me/subscriptions/e-1", Map.of("target", Map.of("type", "view", "id", "task/{id}"),
+                "schedule", "daily 07:00", "format", "html", "recipients", List.of("{user}"))).by(EARLIER), roles(), post("/api/v1/me/subscriptions/e-1/run", null), get("/api/v1/me/inbox"),
+                get("/api/v1/me/subscriptions/e-1")));
+        w.add(new Way("a Design made earlier", true, ONLY_THE_VALUE, List.of(post("/api/v1/builder/designs", Map.of("name", "e-1", "sutra", NO_PANEL)).by(EARLIER),
+                post("/api/v1/builder/designs/{first:id}/samples", Map.of("refs", Map.of("kind", "task", "ids", List.of("{id}")))).by(EARLIER),
+                get("/api/v1/builder/designs/{first:id}/preview?sample=task%20{id}"), get("/api/v1/builder/designs/{first:id}/samples/document?name=task%20{id}"),
+                post("/api/v1/builder/designs/{first:id}/shape", Map.of()), get("/api/v1/builder/designs/{first:id}/blocks"), post("/api/v1/builder/designs/{first:id}/check", Map.of()),
+                post("/api/v1/builder/designs/{first:id}/autodesign", Map.of()), get("/api/v1/builder/designs/{first:id}/export"))));
+        w.add(list("a shared Design", post("/api/v1/builder/designs", Map.of("name", "m-1", "sutra", NO_PANEL)).by(MAKER),
+                post("/api/v1/builder/designs/{first:id}/samples", Map.of("refs", Map.of("kind", "task", "ids", List.of("{id}")))).by(MAKER),
+                post("/api/v1/builder/designs/{first:id}/share", null).by(MAKER), get("/api/v1/builder/designs/shared/{first:id}?token={last:token}")));
+        w.add(list("a comment by its id", post("/api/v1/threads/task/{id}", Map.of("anchor", "field", "path", "$.ESTIMATE", "body", "see {{$.ESTIMATE}} of 12500")).by(MAKER),
+                get("/api/v1/comments/{first:id}/revisions"), patch("/api/v1/comments/{first:id}", Map.of("body", "mine", "revision", 1)), post("/api/v1/comments/{first:id}/retract", null),
+                put("/api/v1/threads/{first:threadId}/follow", Map.of()), post("/api/v1/threads/{first:threadId}/comments", Map.of("body", "see {{$.ESTIMATE}}")),
+                post("/api/v1/threads/{first:threadId}/state", Map.of("state", "resolved"))));
+        w.add(list("a mention", post("/api/v1/threads/task/{id}", Map.of("anchor", "field", "path", "$.ESTIMATE", "body", "@{user} see {{$.ESTIMATE}}")).by(MAKER), get("/api/v1/me/mentions")));
+        w.add(list("a share's picture", post("/api/v1/shares", Map.of("kind", "task", "id", "{id}", "note", "look", "to", Map.of("users", List.of("{user}")))).by(MAKER),
+                get("/api/v1/shares/{first:id}/picture"), post("/api/v1/shares/{first:id}/replies", Map.of("text", "seen"))).as(Proof.TELLS_NOBODY));
+        w.add(of("a picture to share", post("/api/v1/shares/preview-picture", Map.of("kind", "task", "id", "{id}", "note", "look", "to", Map.of("users", List.of("u-reader"))))));
+        w.add(list("a question about a change", post("/api/v1/changes", change()).by(MAKER), post("/api/v1/approvals/change/{first:id}/questions", Map.of("text", "why"))).as(Proof.TELLS_NOBODY));
+        w.add(of("a draft", post("/api/v1/drafts", Map.of("kind", "task", "id", "{id}", "sutra", "task", "mode", "edit", "panel", "x", "records", List.of(Map.of("values", Map.of())))))
+                .as(Proof.REFUSES));
+        // the other questions of the pivot, all through the one door of its sources
+        for (String q : List.of("chart", "expand", "estimate", "whatif")) {
+            w.add(list("pivot " + q, post("/api/v1/pivot/" + q, Map.of("view", view("TASK_ID"), "source", "task", "whatIf", Map.of("exclude", Map.of("TASK_ID", List.of("TSK-1003"))),
+                    "chart", Map.of("kind", "bar"), "axis", "rows", "path", List.of()))).as(Proof.REFUSES));
+        }
+        w.add(list("pivot compare", post("/api/v1/pivot/compare", Map.of("view", view("TASK_ID"), "otherDate", "2026-12-17"))).as(Proof.REFUSES));
+        w.add(list("pivot decompose", post("/api/v1/pivot/decompose", Map.of("view", view("TASK_ID"), "source", "task", "measure", "sum(ESTIMATE)", "split", "TASK_ID"))).as(Proof.REFUSES));
+        w.add(list("pivot sources", get("/api/v1/pivot/sources")).as(Proof.TELLS_NOBODY));
+        // BI over the kind itself (the pack's generated dataset has no rule of its own)
+        w.add(list("a generated dataset", post("/api/v1/bi/mq", Map.of("mq", 1, "model", "table:pack.workplan.task", "select", Map.of("fields", List.of("task.TASK_ID", "task.ESTIMATE"), "measures", List.of())))));
+        w.add(list("a Python input", post("/api/v1/bi/python/input", Map.of("input", Map.of("kind", "task")))));
+        w.add(list("a model started from the kind", post("/api/v1/bi/model/start", Map.of("kinds", List.of("task"), "name", "m")), post("/api/v1/bi/model/infer", Map.of("kinds", List.of("task", "vendor"))))
+                .as(Proof.TELLS_NOBODY));
+        w.add(of("a layout checked against a record", post("/api/v1/builder/check", Map.of("kind", "task", "yaml", NO_PANEL, "samples", List.of(Map.of("name", "a", "ref", Map.of("kind", "task", "id", "{id}")))))));
+        w.add(of("a computed answer", post("/api/v1/compute/none/task", Map.of("id", "{id}"))).as(Proof.REFUSES));
+        w.add(of("history by ?id=", get("/api/v1/history/task/~?id={id}&path=ESTIMATE&days=3")));
+        w.add(list("a live table's links and description", get("/api/v1/rdp/tables/task"), get("/api/v1/data/task"), get("/api/v1/genui/tables"), get("/api/v1/genui/tables/task")).as(Proof.TELLS_NOBODY));
+        w.add(list("a search form", get("/api/v1/forms/workplan?kind=task"), post("/api/v1/forms/workplan/task/compile", Map.of("values", Map.of()))).as(Proof.TELLS_NOBODY));
+        w.add(list("a dataset over the kind, by its other routes", get("/api/v1/bi/datasets"), get("/api/v1/bi/pack-datasets"), get("/api/v1/bi/pack-datasets/pack.workplan.task"),
+                post("/api/v1/bi/models/table:pack.workplan.task/query", Map.of("select", Map.of("fields", List.of("task.TASK_ID", "task.ESTIMATE"), "measures", List.of()))),
+                get("/api/v1/bi/models/table:pack.workplan.task/describe")));
+        w.add(list("a table of their own", post("/api/v1/tables/editor/save", Map.of("kind", "table", "workspace", "me", "yaml", TABLE.replace("exits_tasks", "exits_own_{who}"))).by(EARLIER),
+                post("/api/v1/bi/mq", Map.of("mq", 1, "model", "table:bi.exits_own_{who}", "select", Map.of("fields", List.of("exits_own_{who}.task", "exits_own_{who}.estimate"), "measures", List.of()))),
+                post("/api/v1/bi/sql", Map.of("model", "table:bi.exits_own_{who}", "sql", "SELECT task, estimate FROM exits_own_{who}"))));
         // a table over the kind (its own rules let every row pass)
         w.add(list("a table's preview", post("/api/v1/tables/editor/preview", Map.of("kind", "table", "yaml", TABLE.replace("exits_tasks", "exits_draft")))));
-        w.add(list("SQL over a table", post("/api/v1/bi/sql", Map.of("model", "table:bi.exits_tasks", "sql", "SELECT task, estimate FROM exits_tasks"))));
+        w.add(list("SQL over a table", post("/api/v1/bi/sql", Map.of("model", "table:bi.exits_tasks", "sql", "SELECT task, estimate FROM exits_tasks"))).as(Proof.DOCUMENTED));
         w.add(list("a model query over a table", post("/api/v1/bi/mq", Map.of("mq", 1, "model", "table:bi.exits_tasks", "select",
-                Map.of("fields", List.of("exits_tasks.task", "exits_tasks.estimate"), "measures", List.of())))));
+                Map.of("fields", List.of("exits_tasks.task", "exits_tasks.estimate"), "measures", List.of())))).as(Proof.DOCUMENTED));
         // a record linked from one the person may see
-        w.add(linked("linked entities of a page", get("/api/v1/views/task/" + SHOWN)));
+        w.add(linked("linked entities of a page", get("/api/v1/views/task/" + SHOWN)).as(Proof.TELLS_NOBODY));
         w.add(linked("a panel that follows a link", studio(VENDOR_BY_LINK, SHOWN)));
         w.add(linked("a panel sourced by id", studio(VENDOR_BY_ID, SHOWN)));
         w.add(linked("raw of the linked record", get("/api/v1/entities/vendor/VND-ACME/raw")));
@@ -295,21 +419,30 @@ class RecordExitsTest {
     }
 
     @BeforeAll
-    void people() {
-        for (String role : List.of("everything", "acme-only", "no-estimate", "vendors-only")) {
+    void people() throws Exception {
+        for (String role : List.of("everything", "acme-only", "tasks-ruled", "no-estimate", "vendors-only")) {
             users.create("test", "u-" + role, new UserService.Profile("u-" + role, "u-" + role + "@example.com", "", Set.of(role, "worker"), true), "Passw0rd!Passw0rd!", false);
         }
         users.create("test", "u-reader", new UserService.Profile("u-reader", "u-reader@example.com", "", Set.of("everything"), true), "Passw0rd!Passw0rd!", false);
+        users.create("test", "u-admin", new UserService.Profile("u-admin", "u-admin@example.com", "", Set.of("admin"), true), "Passw0rd!Passw0rd!", false);
         users.create("test", "u-maker", new UserService.Profile("u-maker", "u-maker@example.com", "", Set.of("everything", "worker"), true), "Passw0rd!Passw0rd!", false);
+        Way map = list("data map", get("/api/v1/datamap"));
+        for (int i = 0; i < 100 && !VENDOR_EXAMPLE.matcher(ask(map, "everything", HIDDEN).text).find(); i++) {
+            Thread.sleep(100);                                              // it counts in the background
+        }
     }
 
-    record Answer(String statuses, boolean ok, String text) {
+    record Answer(String statuses, boolean ok, String text, String all) {
+
+        boolean refusedInWords() {
+            return all.contains("is limited to some of them");
+        }
 
         /** The answer without what differs from one request to the next: the id asked for, times, durations and made-up ids. */
         String plain(String id) {
             return statuses + " " + text.replace(id, "ID").replace(id.toLowerCase(java.util.Locale.ROOT), "ID").replaceAll("\\d{4}-\\d\\d-\\d\\dT[0-9:.]+Z?", "T")
                     .replaceAll("(?i)(ms|millis|seconds|took|elapsed)\"\\s*:\\s*[0-9.]+", "$1").replaceAll("\\b(th|cm|sh|lp|ds|al|d)[_-][0-9A-Za-z]{6,}", "$1")
-                    .replaceAll("[0-9a-f]{8}-[0-9a-f-]{27}", "U").replaceAll("\"timings\":\\{[^}]*}", "");
+                    .replaceAll("[0-9a-f]{8}-[0-9a-f-]{27}", "U").replaceAll("\\b1[0-9]{12}\\b", "T").replaceAll("\"[0-9a-f]{12}\"", "\"U\"").replaceAll("designs/[0-9a-f]{12}", "designs/U").replaceAll("\"timings\":\\{[^}]*}", "");
         }
     }
 
@@ -321,27 +454,36 @@ class RecordExitsTest {
     private Answer ask(Way w, String role, String id) throws Exception {
         List<String> statuses = new ArrayList<>();
         StringBuilder all = new StringBuilder();
+        StringBuilder own = new StringBuilder();
         boolean ok = true;
         JsonNode first = JSON.createObjectNode();
         JsonNode last = first;
         for (Ask a : w.asks) {
-            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + fill(a.path, id, first, last).replace("{user}", "u-" + role))).timeout(Duration.ofSeconds(60))
+            if ("ROLES".equals(a.method)) {
+                List<String> now = ((List<?>) a.body).isEmpty() ? List.of(role, "worker") : ((List<?>) a.body).stream().map(String::valueOf).toList();
+                users.update("test", "u-" + role, new UserService.Profile("u-" + role, "u-" + role + "@example.com", "", Set.copyOf(now), true));
+                continue;
+            }
+            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + fill(a.path, id, first, last).replace("{user}", "u-" + role).replace("{who}", role.replace('-', '_')))).timeout(Duration.ofSeconds(60))
                     .header("Authorization", "Bearer " + (a.by == null ? tokens.mint("u-" + role, List.of(role, "worker"), 600)
-                            : tokens.mint("u-" + a.by, List.of("everything", "worker"), 600)));
+                            : tokens.mint(EARLIER.equals(a.by) ? "u-" + role : "u-" + a.by, ADMIN.equals(a.by) ? List.of("admin") : List.of("everything", "worker"), 600)));
             HttpRequest.BodyPublisher body = a.body == null ? HttpRequest.BodyPublishers.noBody()
-                    : HttpRequest.BodyPublishers.ofString(fill(JSON.writeValueAsString(a.body), id, first, last).replace("{user}", "u-" + role));
-            HttpResponse<InputStream> r = http.send(b.header("Content-Type", "application/json").method(a.method, body).build(), HttpResponse.BodyHandlers.ofInputStream());
+                    : HttpRequest.BodyPublishers.ofString(fill(JSON.writeValueAsString(a.body), id, first, last).replace("{user}", "u-" + role).replace("{who}", role.replace('-', '_')));
+            HttpResponse<InputStream> r = http.send(b.header("Content-Type", a.path.contains("/artifacts/bi") ? "application/octet-stream" : "application/json").method(a.method, body).build(), HttpResponse.BodyHandlers.ofInputStream());
             boolean stream = r.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream");
             String text = text(stream ? some(r.body()) : r.body().readAllBytes());
             statuses.add(String.valueOf(r.statusCode()));
             ok &= r.statusCode() < 300;
+            if (a.by == null) {
+                own.append(text).append('\n');
+            }
             if (a.by == null && !(w.lists && r.statusCode() >= 400)) {       // a refusal may repeat the id the person just asked for
                 all.append(text).append('\n');
             }
             last = text.startsWith("{") ? JSON.readTree(text) : JSON.createObjectNode();
             first = first.isEmpty() ? last : first;
         }
-        return new Answer(String.join("+", statuses), ok, all.toString());
+        return new Answer(String.join("+", statuses), ok, all.toString(), own.toString());
     }
 
     /** What a stream says in its first seconds. */
@@ -394,7 +536,7 @@ class RecordExitsTest {
         List<String> detail = new ArrayList<>();
         for (Way w : ways()) {
             Answer open = ask(w, "everything", HIDDEN);
-            Answer ruled = ask(w, "acme-only", HIDDEN);
+            Answer ruled = ask(w, w.ruled, HIDDEN);
             boolean tells;
             boolean leak;
             if (w.lists) {
@@ -403,32 +545,197 @@ class RecordExitsTest {
                 leak = w.secret.matcher(ruled.text).find() || ids && ruled.text.contains(HIDDEN);
             } else {
                 tells = !open.plain(HIDDEN).equals(ask(w, "everything", MISSING).plain(MISSING));
-                Answer missing = ask(w, "acme-only", MISSING);
+                Answer missing = ask(w, w.ruled, MISSING);
                 leak = w.secret.matcher(ruled.text).find() || !ruled.plain(HIDDEN).equals(missing.plain(MISSING));
                 if (leak) {
                     detail.add(w.name + "\n  hidden : " + cut(ruled.plain(HIDDEN)) + "\n  missing: " + cut(missing.plain(MISSING)));
                 }
             }
             Answer value = ask(w, "everything", SHOWN);
+            Answer ruledShown = w.lists ? ruled : ask(w, w.ruled, SHOWN);
+            boolean refused = ruledShown.refusedInWords();
+            if (refused && !w.lists && !ruled.plain(HIDDEN).equals(ruledShown.plain(SHOWN))) {
+                leak = true;                                                        // a refusal that differs tells which records are theirs
+                detail.add(w.name + "\n  refusal, hidden: " + cut(ruled.all) + "\n  refusal, shown : " + cut(ruledShown.all));
+            }
             boolean tellsValue = MASKED_VALUE.matcher(value.text).find();
             Answer masked = ask(w, "no-estimate", SHOWN);
             Answer closed = ask(w, "vendors-only", SHOWN);
-            boolean leakMask = MASKED_VALUE.matcher(masked.text).find();
+            boolean leakMask = MASKED_VALUE.matcher(TOTALS.matcher(masked.text).replaceAll("")).find();
             boolean leakKind = MASKED_VALUE.matcher(closed.text).find() || w.lists && w.secret == HIDDEN_VALUE && closed.text.contains(SHOWN);
             keep(w, "control", open, value);
-            keep(w, "rule", ruled, ruled);
+            keep(w, "rule", ruled, ruledShown);
             keep(w, "mask", masked, masked);
             keep(w, "closed", closed, closed);
-            table.add(String.join("\t", w.name, w.asks.get(0).method + " " + w.asks.get(0).path, open.statuses + (tells ? " tells" : " TELLS NOTHING"),
-                    ruled.statuses + (leak ? " LEAK" : " ok"), masked.statuses + (leakMask ? " LEAK" : tellsValue ? " ok" : " (no value in the control)"),
+            String said = switch (w.proof) {
+                case HIDES -> !tells ? "TELLS NOTHING" : "tells";
+                case TELLS_NOBODY -> tells ? "TELLS a way listed as telling nobody" : "tells nobody";
+                case REFUSES -> "not asked of this server";
+                case DOCUMENTED -> "tells";
+            };
+            String rule = switch (w.proof) {
+                case REFUSES -> refused && !leak ? "refused in words" : "LEAK (not refused in words)";
+                case DOCUMENTED -> leak ? "shows it, as documented" : "HIDES it now: list it so and correct the guide";
+                default -> leak ? "LEAK" : refused ? "refused in words" : "left out";
+            };
+            table.add(String.join("\t", w.name, w.asks.get(0).method + " " + w.asks.get(0).path, open.statuses + " " + said,
+                    ruled.statuses + " " + rule, masked.statuses + (leakMask ? " LEAK" : tellsValue ? " ok" : " (no value in the control)"),
                     closed.statuses + (leakKind ? " LEAK" : " ok")));
             if (!tells) {
-                detail.add(w.name + "\n  control: " + cut(open.text));
+                detail.add(w.name + "\n  control: " + cut(open.text) + "\n  refused: " + cut(open.all));
             }
         }
         Path out = Path.of("target", "record-exits.tsv");
         Files.writeString(out, String.join("\n", table) + "\n\n" + String.join("\n", detail) + "\n");
-        assertThat(table).as("what leaves: " + out.toAbsolutePath()).noneMatch(l -> l.contains("LEAK") || l.contains("TELLS NOTHING"));
+        assertThat(table).as("what leaves: " + out.toAbsolutePath()).noneMatch(l -> l.contains("LEAK") || l.contains("TELLS") || l.contains("HIDES"));
+    }
+
+    /** A route of the running application: a method (ANY when it takes them all) and a path, with its controller. */
+    record Route(String method, org.springframework.web.util.pattern.PathPattern path, String controller) {
+
+        String key() {
+            return method + " " + path.getPatternString();
+        }
+
+        boolean takes(Ask a) {
+            return ("ANY".equals(method) || method.equals(a.method))
+                    && path.matches(org.springframework.http.server.PathContainer.parsePath(a.path.replaceAll("\\?.*", "").replaceAll("\\{[^}]*}", "x").replace("%20", "-")));
+        }
+    }
+
+    private List<Route> routes() {
+        List<Route> out = new ArrayList<>();
+        for (var mapping : context.getBeansOfType(org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping.class).values()) {
+            mapping.getHandlerMethods().forEach((info, method) -> {
+                var methods = info.getMethodsCondition().getMethods();
+                for (String path : info.getPatternValues()) {
+                    var pattern = org.springframework.web.util.pattern.PathPatternParser.defaultInstance.parse(path);
+                    (methods.isEmpty() ? List.of("ANY") : methods).forEach(m -> out.add(new Route(String.valueOf(m), pattern, method.getBeanType().getSimpleName().replaceAll("\\$\\$.*", ""))));
+                }
+            });
+        }
+        out.sort(java.util.Comparator.comparing(Route::key));
+        return out;
+    }
+
+    /** The lines of {@code record-route-inventory.tsv}: what it names (a route, or a controller this server does not run), its class and its words. */
+    private static Map<String, String[]> inventory() throws IOException {
+        Map<String, String[]> out = new java.util.LinkedHashMap<>();
+        try (InputStream in = RecordExitsTest.class.getResourceAsStream("/record-route-inventory.tsv")) {
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                if (!line.isBlank() && !line.startsWith("#")) {
+                    String[] p = line.split("\t", -1);
+                    assertThat(p).as(line).hasSize(3);
+                    assertThat(out.put(p[0], p)).as("listed twice: " + p[0]).isNull();
+                }
+            }
+        }
+        return out;
+    }
+
+    private static final Set<String> CLASSES = Set.of("none", "own", "admin", "nodes", "test", "module");
+
+    /**
+     * A route that could hand out or change a record is asked by one of the {@link #ways}, or stands in {@code record-route-inventory.tsv} with the reason
+     * why it tells none. A new route in neither is red here: add the way that shows a hidden record staying hidden, or the reason.
+     */
+    @Test
+    void everyRouteNamesItsWayOrWhyItTellsNoRecord() throws IOException {
+        List<Route> routes = routes();
+        assertThat(routes).hasSizeGreaterThan(700);
+        Map<String, Set<String>> asked = new java.util.TreeMap<>();
+        for (Way w : ways()) {
+            for (Ask a : w.asks) {
+                if (a.by == null) {
+                    String key = routes.stream().filter(r -> r.takes(a)).min(java.util.Comparator.comparing(Route::path)).map(Route::key).orElse(null);
+                    assertThat(key).as("the way '" + w.name + "' asks a route there is: " + a.method + " " + a.path).isNotNull();
+                    asked.computeIfAbsent(key, k -> new java.util.TreeSet<>()).add(w.name);
+                }
+            }
+        }
+        Map<String, String[]> listed = inventory();
+        List<String> problems = new ArrayList<>();
+        List<String> table = new ArrayList<>();
+        for (Route r : routes) {
+            String[] line = listed.get(r.key());
+            Set<String> ways = asked.get(r.key());
+            if (ways == null && line == null) {
+                problems.add("no way and no reason: " + r.key() + " (" + r.controller + ")");
+            } else if (ways != null && line != null) {
+                problems.add("asked by a way, so not to be listed: " + r.key() + " " + ways);
+            }
+            table.add(r.key() + "\t" + r.controller + "\t" + (ways != null ? "way: " + String.join("; ", ways) : line == null ? "?" : line[1] + ": " + line[2]));
+        }
+        Set<String> keys = routes.stream().map(Route::key).collect(java.util.stream.Collectors.toSet());
+        Set<String> running = routes.stream().map(Route::controller).collect(java.util.stream.Collectors.toSet());
+        Map<String, String> elsewhere = new java.util.TreeMap<>();
+        Set<String> tests = new java.util.HashSet<>();
+        sources(elsewhere, tests);
+        elsewhere.keySet().removeAll(running);
+        elsewhere.forEach((name, path) -> {
+            if (!listed.containsKey("controller " + name)) {
+                problems.add("a controller this server does not run, without a test or a reason: " + name + " (" + path + ")");
+            }
+        });
+        listed.forEach((what, line) -> {
+            if (!keys.contains(what) && !what.startsWith("module ") && !(what.startsWith("controller ") && elsewhere.containsKey(what.substring(11)))) {
+                problems.add("listed but not there: " + what);
+            }
+            if (!CLASSES.contains(line[1]) || line[2].isBlank()) {
+                problems.add("a class of " + CLASSES + " and words, not: " + String.join(" | ", line));
+            } else if ("test".equals(line[1]) && !tests.contains(line[2].split("[ :.]", 2)[0])) {
+                problems.add("names no test there is: " + String.join(" | ", line));
+            }
+        });
+        Files.writeString(Path.of("target", "record-routes.tsv"), String.join("\n", table) + "\n");
+        assertThat(problems).as("kernel/drishti-server/src/test/resources/record-route-inventory.tsv and target/record-routes.tsv").isEmpty();
+    }
+
+    /** The repository's controllers (name to file) and the names of its test classes. */
+    private static void sources(Map<String, String> controllers, Set<String> tests) throws IOException {
+        Path root = Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo());
+        Pattern controller = Pattern.compile("(?m)^@(RestController|Controller)\\b");
+        for (String top : List.of("kernel", "capabilities", "compute", "plugins", "testing")) {
+            try (var files = Files.walk(root.resolve(top))) {
+                for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".java") && !x.toString().contains("target"))::iterator) {
+                    String at = root.relativize(f).toString().replace('\\', '/');
+                    String name = f.getFileName().toString().replace(".java", "");
+                    if (at.contains("/src/test/")) {
+                        tests.add(name);
+                    } else if (at.contains("/src/main/") && controller.matcher(Files.readString(f)).find()) {
+                        controllers.put(name, at);
+                    }
+                }
+            }
+        }
+    }
+
+    /** A value for every parameter such a route requires, so that nothing but the refusal answers. */
+    private static final String ASKED = "id=x&kind=x&lake=x&area=x&pool=x&file=x&target=x&q=x&table=x&name=x&size=1&part=1&parts=1&node=x&rev=1&key=x&date=2026-12-18";
+
+    /** What the inventory calls an administrator's or the nodes' own is refused to a person with a row rule, whatever else it would say. */
+    @Test
+    void theRoutesOfAdministratorsAndNodesRefuseThePerson() throws Exception {
+        Map<String, String[]> listed = inventory();
+        List<String> wrong = new ArrayList<>();
+        int asked = 0;
+        for (Route r : routes()) {
+            String[] line = listed.get(r.key());
+            if (line == null || !Set.of("admin", "nodes").contains(line[1])) {
+                continue;
+            }
+            String path = r.path.getPatternString().replaceAll("\\{[a-z]+:([a-z]+)[^}]*}", "$1").replace("{kind}", "task").replace("holds/{id}", "holds/1").replace("{id}", HIDDEN).replaceAll("/\\*\\*|\\{\\*[^}]*}", "/x")
+                    .replaceAll("\\{[^}]*}", "1") + "?" + ASKED;
+            String method = "ANY".equals(r.method) ? "GET" : r.method;
+            Answer a = ask(list(r.key(), new Ask(method, path, Set.of("GET", "DELETE").contains(method) ? null : Map.of(), null)), "acme-only", HIDDEN);
+            asked++;
+            // an engine that is off says so first: nothing of it can be asked here
+            if (!Set.of("401", "403").contains(a.statuses) && !a.all.contains("is not running on this server")) {
+                wrong.add(r.key() + " " + line[1] + ": " + a.statuses + " " + cut(a.all).substring(0, Math.min(160, cut(a.all).length())));
+            }
+        }
+        assertThat(asked).isGreaterThan(200);
+        assertThat(wrong).isEmpty();
     }
 
     /** The answers themselves, beside the table: what to read when a way is red. */

@@ -189,7 +189,7 @@ public final class ViewForwardFilter extends OncePerRequestFilter {
             }
             return;
         }
-        if (!t.get().pack() && routing.localPack(t.get().kind()).isPresent() && !entitlements.mayOpen(p, t.get().kind())) {
+        if (!t.get().pack() && routing.localPack(t.get().kind()).isPresent() && !entitlements.mayOpenKind(p, t.get().kind())) {
             // the kind is known here and the caller may not open it: refused here, before any call (the controller says why). A kind
             // whose pack is not here is decided by the node that renders it, which knows the pack's roles
             chain.doFilter(req, res);

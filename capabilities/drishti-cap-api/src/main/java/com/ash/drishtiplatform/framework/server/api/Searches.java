@@ -86,21 +86,31 @@ public class Searches {
     public Map<String, Object> share(String q, AsOf asOf, Principal principal) {
         SearchQuery query = SearchQuery.pick(q);           // TRD where …, TRD MX-200000, TRD productType=Revolver, TRD
         String kind = search.kindOf(query);
-        entitlements.requireOpen(principal, kind);
+        entitlements.requireOpenKind(principal, kind);
         edition.requireKind(kind);
         // the person's row rule on the kind joins the condition (KERNEL_AND_MODULES.md section 19.10): a search finds only the records they may see
-        java.util.Optional<com.ash.drishtiplatform.framework.engine.source.RowPredicate> rule = entitlements.rowRule(principal, kind);
-        if (rule.isPresent()) {
-            String c = query.condition();
-            query = new SearchQuery(query.head(), c == null || c.isBlank() ? rule.get().el() : "(" + c + ") && (" + rule.get().el() + ")",
-                    query.orderBy(), query.descending(), query.limit(), query.fields(), query.idPattern());
-        }
+        var rule = entitlements.rowRule(principal, kind);
+        query = ruled(query, rule);
         StructuredSearch.Result r = search.run(query, asOf, data -> entitlements.redact(principal, data));
+        if (rule.isPresent()) {                             // how many records were read, and columns without a row, would tell that a hidden one is there
+            r = new StructuredSearch.Result(r.kind(), r.condition(), r.orderBy(), r.matched() == 0 ? java.util.List.of() : r.columns(), r.rows(), r.matched(),
+                    r.matched(), r.partial(), r.elapsedMs(), r.failed(), r.matchedIds());
+        }
         Map<String, Object> out = answers.summary(q, query, r, asOf);
         out.put("rows", r.rows());
         if (r.listsMatches()) {
             out.put(com.ash.drishtiplatform.framework.server.net.SearchScatter.MATCHED_IDS, r.matchedIds());
         }
         return out;
+    }
+
+    /** The query with the person's row rule on its kind joined to the condition; the query itself when they have none. */
+    static SearchQuery ruled(SearchQuery query, java.util.Optional<com.ash.drishtiplatform.framework.engine.source.RowPredicate> rule) {
+        if (rule.isEmpty()) {
+            return query;
+        }
+        String c = query.condition();
+        return new SearchQuery(query.head(), c == null || c.isBlank() ? rule.get().el() : "(" + c + ") && (" + rule.get().el() + ")",
+                query.orderBy(), query.descending(), query.limit(), query.fields(), query.idPattern());
     }
 }

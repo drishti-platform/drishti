@@ -138,7 +138,7 @@ public class FormLookupController {
      */
     public String exists(Principal p, String kind, String id) {
         if (!entitlements.mayOpen(p, kind)) {
-            return "you may not open " + kind + " records";
+            return entitlements.limited(p, kind) ? Entitlements.limitedWords(kind) : "you may not open " + kind + " records";
         }
         try {
             EntityDocument d = router.fetch(EntityRef.of(kind, id), BUDGET).get(BUDGET.toMillis() + 500, TimeUnit.MILLISECONDS);

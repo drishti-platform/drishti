@@ -58,6 +58,16 @@ public final class ModelRuntimeImpl implements ModelRuntime {
     }
 
     @Override
+    public void requireNotLimited(Principal p, Dataset ds) {
+        datasets.requireNotLimited(p, ds);
+    }
+
+    @Override
+    public void requireReviewed(Principal p, com.ash.drishtiplatform.framework.identity.items.ItemStore.Item item, Dataset ds) {
+        datasets.requireReviewed(p, item, ds);
+    }
+
+    @Override
     public LocalDate currentDate() {
         return datasets.currentDate();
     }

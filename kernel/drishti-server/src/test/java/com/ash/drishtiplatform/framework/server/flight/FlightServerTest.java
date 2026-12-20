@@ -131,16 +131,14 @@ class FlightServerTest {
     }
 
     @Test
-    void aRowRuleHoldsForAReadOverFlight() throws Exception {
+    void aKindReadIsRefusedInWordsForAPersonWithARowRule() throws Exception {
         String all = token("otto", Set.of("trades-only"), List.of("data:read"));
         String ruled = token("petra", Set.of("swaps-only"), List.of("data:read"));
         byte[] ask = kind("trade", List.of("tradeId", "productType"));
         try (BufferAllocator a = ArrowMemory.child("flight-server-test", 0); FlightClient c = connect(a)) {
             assertThat(read(c, c.authenticateBasicToken("otto", all).orElseThrow(), ask).get("productType")).as("the control").contains("IRS", "FXSWAP");
             CallOption petra = c.authenticateBasicToken("petra", ruled).orElseThrow();
-            assertThat(read(c, petra, ask).get("productType")).isNotEmpty().containsOnly("IRS");
-            // a rule on a field the request does not name holds too
-            assertThat(read(c, petra, kind("trade", List.of("tradeId"))).get("tradeId")).contains("IRS-48213").doesNotContain("FXS-20931");
+            assertThatThrownBy(() -> read(c, petra, ask)).hasMessageContaining("limited to some of them");
         }
     }
 

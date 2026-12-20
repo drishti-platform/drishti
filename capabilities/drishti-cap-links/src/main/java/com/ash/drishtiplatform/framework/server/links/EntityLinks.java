@@ -61,7 +61,7 @@ public final class EntityLinks implements LiveSettings {
     private volatile State state;
 
     public EntityLinks(Environment env, ReferenceCatalog catalogue, Entitlements entitlements, PackAccess packs) {
-        this(env, catalogue, entitlements::mayOpen, packs::ownedKinds);
+        this(env, catalogue, entitlements::mayOpenKind, packs::ownedKinds);
     }
 
     /** {@code mayOpen}: whether a reader may open records of a kind; {@code owned}: the kinds the loaded packs own (besides the catalogue's). */

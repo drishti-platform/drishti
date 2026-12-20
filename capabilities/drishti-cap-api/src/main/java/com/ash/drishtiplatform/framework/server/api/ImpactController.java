@@ -45,6 +45,6 @@ public class ImpactController {
     @GetMapping("/{kind}/{id}")
     public ImpactService.Impact analyse(@PathVariable String kind, @PathVariable String id, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireOpen(p, kind);
-        return impact.analyse(EntityRef.of(kind, id), k -> entitlements.mayOpen(p, k), asOf, entitlements.redactor(p));
+        return impact.analyse(EntityRef.of(kind, id), k -> entitlements.mayOpen(p, k), k -> entitlements.limited(p, k), asOf, entitlements.redactor(p));
     }
 }

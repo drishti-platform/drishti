@@ -133,7 +133,7 @@ public final class ViewStream implements AutoCloseable {
             while (!closed && dirty.getAndSet(false)) {
                 Instant at = tickAt;
                 EntityDocument main = latestMain.get();
-                if (main != null && main.deleted()) {
+                if (main != null && (main.deleted() || !who.mayView().test(ref.kind(), main.data()))) {     // gone, or no longer a record their row rule shows
                     if (!gone) {                       // told once; ticks of its chart sources rebuild nothing meanwhile
                         gone = true;
                         double latency = Duration.between(at, Instant.now()).toNanos() / 1e6;

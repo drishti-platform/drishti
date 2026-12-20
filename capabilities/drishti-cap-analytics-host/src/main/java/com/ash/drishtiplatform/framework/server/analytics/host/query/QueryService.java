@@ -575,7 +575,7 @@ public final class QueryService implements AutoCloseable {
         if (modes.contains("direct")) {
             for (String t : plan.tables()) {
                 if (who.denied().contains(t)) {
-                    throw new DrishtiException(ErrorCode.QUERY_MASKED, "you may not open kind '" + d.tables().get(t).kind() + "' (table " + t + ")");
+                    throw new DrishtiException(ErrorCode.QUERY_MASKED, "you may not open kind '" + d.tables().get(t).kind() + "' (table " + t + "), or only some of its records");
                 }
             }
             return direct(ds, q, plan, reader, who, explain);
@@ -596,7 +596,7 @@ public final class QueryService implements AutoCloseable {
             }
             if (who.denied().contains(t)) {
                 cols.put(t, new Layers.Layer(List.of(), List.of(), 0));
-                warnings.add("you may not open " + table.kind() + ": " + t + " has no rows for you");
+                warnings.add("you may not open " + table.kind() + ", or only some of its records: " + t + " has no rows for you");
                 continue;
             }
             if (table.isHistory()) {

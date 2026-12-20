@@ -167,7 +167,7 @@ public class WorkspaceController {
             JsonNode ref = pane.path("ref");
             if (ref.isObject() && !ref.path("kind").asText().isBlank() && !ref.path("id").asText().isBlank()) {
                 String kind = ref.path("kind").asText();
-                if (!entitlements.mayOpen(p, kind)) {
+                if (!entitlements.mayOpenKind(p, kind)) {
                     throw new DrishtiException(ErrorCode.FORBIDDEN, p.user() + " may not open " + kind + " entities");
                 }
                 o.putObject("ref").put("kind", kind).put("id", ref.path("id").asText());

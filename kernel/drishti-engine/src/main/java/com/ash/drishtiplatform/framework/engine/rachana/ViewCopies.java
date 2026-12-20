@@ -65,6 +65,12 @@ public final class ViewCopies {
                 t.emptyLabel(), t.caption(), t.rowActions());
     }
 
+    /** {@code t} without its way to the pivot and everything else as built. */
+    public static PanelData.Table withoutPivot(PanelData.Table t) {
+        return new PanelData.Table(t.columns(), t.numeric(), t.rows(), t.total(), t.more(), t.search(), null, t.expand(), t.levels(), t.root(),
+                t.emptyLabel(), t.caption(), t.rowActions());
+    }
+
     /** {@code t} with its panels replaced and everything else as built (title, fields, icon). */
     public static PanelData.Tab withPanels(PanelData.Tab t, List<ViewModel.PanelView> panels) {
         return new PanelData.Tab(t.title(), t.fields(), panels, t.icon());

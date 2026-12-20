@@ -164,7 +164,7 @@ public class DesignAboutService {
     private EntityDocument document(Principal who, StoredDesign d, SampleInfo info, Predicate<String> mayOpen) {
         if (StoredDesign.REF.equals(info.type())) {
             if (!mayOpen.test(info.refKind())) {
-                throw new DrishtiException(ErrorCode.FORBIDDEN, Entitlements.DENIED + ": you may not open " + info.refKind() + " entities");
+                throw new DrishtiException(ErrorCode.FORBIDDEN, entitlements.refusal(who, info.refKind()));
             }
             return pipeline.document(EntityRef.of(info.refKind(), info.refId()), AsOf.LATEST);
         }

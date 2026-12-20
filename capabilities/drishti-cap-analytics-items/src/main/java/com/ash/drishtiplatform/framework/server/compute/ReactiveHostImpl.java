@@ -99,7 +99,9 @@ final class ReactiveHostImpl implements ReactiveHost {
 
     @Override
     public Optional<String> refusal(Viewer viewer, String connector, String kind) {
-        return entitlements.mayOpen(principal(viewer), kind) ? Optional.empty() : Optional.of("your role cannot see " + kind);
+        Principal p = principal(viewer);
+        return entitlements.mayOpen(p, kind) ? Optional.empty()
+                : Optional.of(entitlements.limited(p, kind) ? Entitlements.limitedWords(kind) : "your role cannot see " + kind);
     }
 
     @Override

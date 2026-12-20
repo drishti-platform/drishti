@@ -110,7 +110,7 @@ public class FormResults {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a result names a search: q=TRD where ...");
         }
         SearchFilter f = SearchFilter.compile(search, command.strip());
-        entitlements.requireOpen(p, f.kind());
+        entitlements.requireOpenKind(p, f.kind());
         edition.requireKind(f.kind());
         AsOf at = asOf == null ? AsOf.LATEST : asOf;
         boolean live = at.isLatest();

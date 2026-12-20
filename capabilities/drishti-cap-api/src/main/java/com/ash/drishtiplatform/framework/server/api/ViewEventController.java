@@ -142,7 +142,7 @@ public class ViewEventController {
     @PostMapping("/{kind}/{id}/events")
     public Map<String, Object> event(@PathVariable String kind, @PathVariable String id, @RequestBody Click click, AsOf asOf,
             @RequestAttribute(Principal.ATTRIBUTE) Principal principal, HttpServletRequest request) {
-        entitlements.requireOpen(principal, kind);
+        entitlements.requireOpenKind(principal, kind);
         if (click == null || click.panel() == null || click.event() == null || click.row() == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a click names the panel, the event and the row: {panel, event, row, selections}");
         }
@@ -185,7 +185,7 @@ public class ViewEventController {
     public List<ScreenWire.ChildrenView> children(@PathVariable String kind, @PathVariable String id, @PathVariable String panel,
             @RequestParam(name = "sel", required = false) List<String> sel, AsOf asOf,
             @RequestAttribute(Principal.ATTRIBUTE) Principal principal, HttpServletRequest request) {
-        entitlements.requireOpen(principal, kind);
+        entitlements.requireOpenKind(principal, kind);
         List<ScreenWire.Selection> fired = resolve(principal, kind + "\u0000" + id, sel);
         return pipeline.children(EntityRef.of(kind, id), asOf, entitlements.viewer(principal, request),
                 ControlValues.of(request.getParameterMap()), chosen(registry, designs, principal, kind, request), fired, panel).stream().map(c -> children(principal, c)).toList();

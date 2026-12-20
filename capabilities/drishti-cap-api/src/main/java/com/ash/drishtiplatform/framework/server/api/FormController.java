@@ -117,7 +117,7 @@ public class FormController {
         Pack p = pack(principal, pack);
         List<Map<String, Object>> kinds = new ArrayList<>();
         for (String k : p.kinds()) {
-            if (entitlements.mayOpen(principal, k)) {
+            if (entitlements.mayOpenKind(principal, k)) {
                 String code = mnemonics.codeFor(k);
                 kinds.add(Map.of("kind", k, "mnemonic", code == null ? k : code,
                         "label", code == null ? k : mnemonics.of(code).map(m -> m.label()).orElse(k), "declared", definitions.declared(p, k).isPresent()));
@@ -161,7 +161,7 @@ public class FormController {
         if (!p.kinds().contains(kind)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "pack '" + p.name() + "' has no kind '" + kind + "'");
         }
-        entitlements.requireOpen(principal, kind);
+        entitlements.requireOpenKind(principal, kind);
         FormSpec spec = specOf(p, kind, asOf, principal);
         List<Criterion> criteria = new ArrayList<>();
         if (body.get("criteria") instanceof List<?> l) {
@@ -196,7 +196,7 @@ public class FormController {
             return buildSpec(p, kind, asOf, principal);
         }
         String key = p.name() + "|" + kind + "|" + (asOf.live() ? "live" : asOf.businessDate() + "@" + asOf.knownAt()) + "|" + version + "|"
-                + entitlements.masks(principal);
+                + entitlements.masks(principal) + (entitlements.limited(principal, kind) ? "|limited" : "");
         return specs.get(key, k -> buildSpec(p, kind, asOf, principal));
     }
 
@@ -206,12 +206,13 @@ public class FormController {
 
     private FormSpec buildSpec(Pack p, String kind, AsOf asOf, Principal principal) {
         Optional<FormSpec> declared = definitions.declared(p, kind);
+        boolean limited = entitlements.limited(principal, kind);      // a row rule: no value that only a record outside it may hold is offered
         // the first rows, read only when needed (an inferred form, a dropdown no column and no glossary fills): a declared form whose
         // dropdowns come from the columns reads no documents (reading a thousand trades one by one made FORM trading 15 s cold)
         List<Map<String, List<Object>>> read = new ArrayList<>(1);
         java.util.function.Supplier<Map<String, List<Object>>> samples = () -> {
             if (read.isEmpty()) {
-                read.add(sample(kind, asOf, principal));
+                read.add(limited ? Map.of() : sample(kind, asOf, principal));
             }
             return read.get(0);
         };
@@ -221,7 +222,7 @@ public class FormController {
         List<List<Map<String, Object>>> docs = new ArrayList<>(1);
         java.util.function.Supplier<List<Map<String, Object>>> first = () -> {
             if (docs.isEmpty()) {
-                docs.add(firstDocuments(kind, asOf, principal));
+                docs.add(limited ? List.of() : firstDocuments(kind, asOf, principal));
             }
             return docs.get(0);
         };
@@ -236,7 +237,7 @@ public class FormController {
             java.util.function.Supplier<List<Map<String, Object>>> first, AsOf asOf, Principal principal) {
         TreeSet<String> found = new TreeSet<>();
         about.forKind(kind).map(a -> a.glossary().get(f.path())).map(GlossaryEntry::values).ifPresent(v -> found.addAll(v.keySet()));
-        if (found.isEmpty() && !entitlements.masked(principal, f.path())) {   // the whole column, every connector of a union
+        if (found.isEmpty() && !entitlements.masked(principal, f.path()) && !entitlements.limited(principal, kind)) {   // the whole column, every connector of a union
             found.addAll(distinctOf(kind, f.path(), asOf));
         }
         if (found.isEmpty()) {                                        // a source that is not columnar: the sampled rows
@@ -245,7 +246,7 @@ public class FormController {
         if (found.isEmpty()) {                                        // not one of the key columns: read it from the first documents
             first.get().forEach(d -> Optional.ofNullable(at(d, f.path())).filter(v -> !String.valueOf(v).isBlank()).ifPresent(v -> found.add(String.valueOf(v))));
         }
-        return f.withValues(new ArrayList<>(found), f.depends().isEmpty() ? Map.of() : parents(f, kind, first, asOf, principal));
+        return f.withValues(new ArrayList<>(found), f.depends().isEmpty() || entitlements.limited(principal, kind) ? Map.of() : parents(f, kind, first, asOf, principal));
     }
 
     /**

@@ -23,7 +23,7 @@
 (function () {
   'use strict';
   var drawer = document.getElementById('aboutDrawer'), view = document.querySelector('[data-view]'), host = window.Drishti.about;
-  if (!drawer || !view || !host || !host.setTab) { return; }
+  if (!drawer || !view || !host || !host.setTab || view.hasAttribute('data-limited')) { return; }   // a limited view has no comments
   var V = window.Drishti.ThreadView, panel = drawer.querySelector('[data-disc-panel]');
   var kind = view.getAttribute('data-kind'), id = view.getAttribute('data-id'), embed = view.hasAttribute('data-embed');
   var list = panel.querySelector('[data-disc-list]'), filterEl = panel.querySelector('[data-disc-filter]'), live = panel.querySelector('[data-disc-live]');
@@ -240,7 +240,7 @@
   }
 
   fillAnchors();
-  api('GET', drishti_url('/api/collab')).then(function (r) {
+  api('GET', drishti_url('/api/collab?kind=' + encodeURIComponent(kind))).then(function (r) {
     if (r.ok && r.b) { conf = { enabled: r.b.enabled !== false, collaborate: !!r.b.collaborate, maxText: r.b.maxText || 2000, minQuery: r.b.minQuery || 2, editWindowSeconds: r.b.editWindowSeconds || 0 }; }
     if (!conf.enabled) { document.querySelectorAll('[data-discussion-open], [data-disc-tab]').forEach(function (b) { b.hidden = true; }); return; }
     form.hidden = !conf.collaborate;

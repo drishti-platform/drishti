@@ -80,7 +80,7 @@ public class NetDataController {
             @RequestParam(value = "id", required = false) String idParam, @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @RequestAttribute(value = NetCallFilter.CLAIMS, required = false) Object claims) {
         Principal user = forUser(p, claims);
-        entitlements.requireOpen(user, kind);
+        entitlements.requireOpenKind(user, kind);
         EntityRef ref = EntityRef.of(kind, "~".equals(id) && idParam != null ? idParam : id);
         var emitter = new org.springframework.web.servlet.mvc.method.annotation.SseEmitter(0L);
         java.util.concurrent.LinkedBlockingDeque<EntityDocument> box = new java.util.concurrent.LinkedBlockingDeque<>(64);
@@ -126,7 +126,7 @@ public class NetDataController {
     public org.springframework.web.servlet.mvc.method.annotation.SseEmitter changes(@PathVariable String kind, @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @RequestAttribute(value = NetCallFilter.CLAIMS, required = false) Object claims) {
         Principal user = forUser(p, claims);
-        entitlements.requireOpen(user, kind);
+        entitlements.requireOpenKind(user, kind);
         var emitter = new org.springframework.web.servlet.mvc.method.annotation.SseEmitter(0L);
         java.util.concurrent.LinkedBlockingDeque<EntityDocument> box = new java.util.concurrent.LinkedBlockingDeque<>(4_096);
         com.ash.drishtiplatform.api.Subscription sub = router.subscribeKind(kind, d -> {
@@ -218,7 +218,7 @@ public class NetDataController {
     public Map<String, Object> list(@PathVariable String kind, @RequestParam(defaultValue = "1000") int limit, AsOf asOf,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestAttribute(value = NetCallFilter.CLAIMS, required = false) Object claims) {
         Principal user = forUser(p, claims);
-        entitlements.requireOpen(user, kind);
+        entitlements.requireOpenKind(user, kind);
         var failures = new com.ash.drishtiplatform.rachana.bind.SourceFailures();
         var listing = router.list(kind, "", Math.max(1, Math.min(limit, LIST_MAX)), java.time.Duration.ofSeconds(5), asOf, failures);
         java.util.List<Map<String, Object>> hits = new java.util.ArrayList<>();
@@ -255,7 +255,7 @@ public class NetDataController {
             AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @RequestAttribute(value = NetCallFilter.CLAIMS, required = false) Object claims) {
         Principal user = forUser(p, claims);
-        entitlements.requireOpen(user, kind);
+        entitlements.requireOpenKind(user, kind);
         String entity = "~".equals(id) && idParam != null ? idParam : id;
         String share = router.derivedOf(kind).flatMap(d -> d.plugin().share(EntityRef.of(kind, entity), asOf))
                 .map(s -> codec.toJson(entitlements.redact(user, s))).orElse("null");
@@ -274,7 +274,7 @@ public class NetDataController {
             @RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestAttribute(value = NetCallFilter.CLAIMS, required = false) Object claims)
             throws java.io.IOException {
         Principal user = forUser(p, claims);
-        entitlements.requireOpen(user, kind);
+        entitlements.requireOpenKind(user, kind);
         String entity = "~".equals(id) && idParam != null ? idParam : id;
         java.util.List<java.time.LocalDate> list = dates == null || dates.isBlank() ? java.util.List.of()
                 : java.util.Arrays.stream(dates.split(",")).map(String::trim).filter(x -> !x.isEmpty()).map(java.time.LocalDate::parse).toList();
@@ -308,7 +308,7 @@ public class NetDataController {
             AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @RequestAttribute(value = NetCallFilter.CLAIMS, required = false) Object claims) throws Exception {
         Principal user = forUser(p, claims);
-        entitlements.requireOpen(user, kind);
+        entitlements.requireOpenKind(user, kind);
         String entity = "~".equals(id) && idParam != null ? idParam : id;
         EntityDocument d;
         try {

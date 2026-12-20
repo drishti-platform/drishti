@@ -59,10 +59,11 @@ public class ExplainController {
             @RequestParam(required = false) String panel, @RequestParam(required = false) Long generation,
             @RequestParam(required = false) String locale, @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage,
             @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
-        entitlements.requireOpen(principal, kind);
+        entitlements.requireOpenKind(principal, kind);                // the record is read under the person's row rule (ViewerContext)
         ExplainService.Caller caller = new ExplainService.Caller(principal.user(), entitlements.viewer(principal), v -> entitlements.restrict(principal, v));
         PageContext c = explain.explain(EntityRef.of(kind, id), asOf, caller, panel, generation, languages(locale, acceptLanguage));
-        boolean askOn = c.about() != null && c.about().pack() != null && ask.enabledFor(c.about().pack().name());
+        boolean askOn = c.about() != null && c.about().pack() != null && ask.enabledFor(c.about().pack().name())
+                && !entitlements.limited(principal, kind);
         return c.withAsk(askOn);                       // configuration, not derived data: never part of the cached answer
     }
 

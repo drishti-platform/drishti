@@ -99,7 +99,7 @@ public class StreamController {
     public SseEmitter stream(@PathVariable String kind, @PathVariable String id, AsOf asOf,
             @RequestAttribute(Principal.ATTRIBUTE) Principal principal, jakarta.servlet.http.HttpServletRequest request) {
         ControlValues controls = ControlValues.of(request.getParameterMap());
-        entitlements.requireOpen(principal, kind);
+        entitlements.requireOpenKind(principal, kind);
         LiveStreamSlots.Slot slot = slots.tryAcquire(principal);   // taken first and atomically: concurrent requests cannot overshoot the cap
         if (slot == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "too many live streams on this server");

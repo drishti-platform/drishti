@@ -42,7 +42,12 @@ import java.util.function.UnaryOperator;
  */
 public final class Entitlements {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Entitlements.class);
+    /** The unreadable row rules already named in the log, each once. */
+    private static final java.util.Set<String> UNREADABLE = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static final String DENIED = "no access";
+    /** The actions of a page's keys that refuse a person with a row rule on its kind. */
+    private static final java.util.Set<String> NOT_WITH_A_LIMITED_VIEW = java.util.Set.of("raw", "impact");
     /** A link's badge, and a panel's note, when an administrator turned the command off (Admin → Functions). */
     public static final String INACTIVE = "not active";
     public static final String INACTIVE_PANEL = "not active (turned off by an administrator)";
@@ -93,9 +98,46 @@ public final class Entitlements {
         return r.moduleOfPack(pack).map(m -> r.moduleAllowed(subject(p), m)).orElse(true);
     }
 
-    /** The user's roles allow the kind, and the kind's pack is active for the user. */
+    /**
+     * Whether the person may open the kind without limit: their roles allow it, its pack is active for them and no row rule of theirs limits it
+     * ({@link #limited}). This is the question of every way that does not apply row rules itself, and so the one gate in front of them
+     * (KERNEL_AND_MODULES.md section 19.10): a way nobody thought of refuses such a person, it never shows them a record outside their rule.
+     * Only a way that applies the rule to each record, or that tells nothing of any record, asks {@link #mayOpenKind}.
+     */
     public boolean mayOpen(Principal p, String kind) {
+        return mayOpenKind(p, kind) && !limited(p, kind);
+    }
+
+    /**
+     * The user's roles allow the kind, and the kind's pack is active for the user: they see the kind, though perhaps only part of its records
+     * ({@link #rowRule}). For the ways that apply the row rule to every record they read, and for what names a kind and no record.
+     */
+    public boolean mayOpenKind(Principal p, String kind) {
         return packs.kindAllowed(p.user(), kind) && roleAllows(p, kind) && moduleAllows(p, kind);
+    }
+
+    /**
+     * Whether a row rule limits the person to part of the kind's records: every role of theirs that opens the kind declares one. Read from the
+     * role settings alone (no attribute, no predicate, no record), since every way out asks it for everyone.
+     */
+    public boolean limited(Principal p, String kind) {
+        if (p == null || !props.enabled()) {
+            return false;
+        }
+        Map<String, SecurityProperties.Role> configured = roles.configured();
+        boolean ruled = false;
+        for (String held : p.roles()) {
+            SecurityProperties.Role r = configured.get(held);
+            if (r == null || !(r.kinds().contains("*") || r.kinds().contains(kind))) {
+                continue;
+            }
+            String rule = r.rows().get(kind);
+            if (rule == null || rule.isBlank()) {
+                return false;                                  // this role opens every record of the kind
+            }
+            ruled = true;
+        }
+        return ruled && !isAdmin(p);
     }
 
     private boolean roleAllows(Principal p, String kind) {
@@ -115,7 +157,7 @@ public final class Entitlements {
      * (it may be switched off by the user: the recipient is still told, and the page offers to switch it on).
      */
     public boolean mayReach(Principal p, String kind) {
-        return packs.kindAssigned(p.user(), kind) && roleAllows(p, kind) && moduleAllows(p, kind);
+        return packs.kindAssigned(p.user(), kind) && roleAllows(p, kind) && moduleAllows(p, kind) && !limited(p, kind);
     }
 
     /** The reason {@link #mayReach} or {@link #mayOpen} fails, as a short code: ok, no-access (role), no-pack (not assigned), pack-off. */
@@ -123,7 +165,7 @@ public final class Entitlements {
         if (packs.commandOff(kind)) {
             return "command-off";
         }
-        if (!roleAllows(p, kind) || !moduleAllows(p, kind)) {
+        if (!roleAllows(p, kind) || !moduleAllows(p, kind) || limited(p, kind)) {
             return "no-access";
         }
         if (!packs.kindAssigned(p.user(), kind)) {
@@ -188,14 +230,42 @@ public final class Entitlements {
         return props.redact().isEmpty() ? List.of() : copies(doc);
     }
 
+    /** {@code 403} unless the person may open the kind without limit ({@link #mayOpen}); a person with a row rule on it is told so in words. */
     public void requireOpen(Principal p, String kind) {
+        requireOpenKind(p, kind);
+        if (limited(p, kind)) {
+            throw limitedRefusal(kind);
+        }
+    }
+
+    /**
+     * What a person with a row rule on the kind reads where a way does not apply it. About the kind only: the words are the same for a record they
+     * may see, one they may not and one that does not exist.
+     */
+    public static DrishtiException limitedRefusal(String kind) {
+        return new DrishtiException(ErrorCode.FORBIDDEN, limitedWords(kind));
+    }
+
+    /** The words of {@link #limitedRefusal}. */
+    public static String limitedWords(String kind) {
+        return "your view of " + kind + " records is limited to some of them, and this is not available with a limited view; "
+                + "use the record's page, search or the lists, which show what you may see";
+    }
+
+    /** Why {@link #mayOpen} says no, in words: the limited view's own, else that they may not open the kind. */
+    public String refusal(Principal p, String kind) {
+        return limited(p, kind) ? limitedWords(kind) : DENIED + ": you may not open " + kind + " entities";
+    }
+
+    /** {@code 403} unless the person may open the kind, limited or not ({@link #mayOpenKind}): for a way that applies the row rule itself. */
+    public void requireOpenKind(Principal p, String kind) {
         String gone = packs.removedOwner(kind);
         if (gone != null) {
             throw new DrishtiException(ErrorCode.NO_SOURCE_FOR_KIND, "pack removed: '" + gone + "' provided " + kind
                     + " entities and was unloaded; its views are unavailable until it is loaded again");
         }
         requireActive(kind);
-        if (!mayOpen(p, kind)) {
+        if (!mayOpenKind(p, kind)) {
             throw new DrishtiException(ErrorCode.FORBIDDEN, p.user() + " may not open " + kind + " entities");
         }
     }
@@ -224,13 +294,14 @@ public final class Entitlements {
      * sign-in off, or one of their roles that opens the kind declares no rule for it). Row rules restrict record views (lists, blotters,
      * search, FORM, Raw JSON); aggregates (VaR, BI totals) keep their own scope model.
      *
-     * @throws IllegalArgumentException when a rule is not a row predicate (the configuration's error, with words)
+     * <p>A rule that is not a row predicate lets no record through: what is wrong with it is the administrator's, so it goes to the log with the role
+     * and the kind, never into an answer to the person.
      */
     public java.util.Optional<com.ash.drishtiplatform.framework.engine.source.RowPredicate> rowRule(Principal p, String kind) {
-        if (p == null || !props.enabled() || isAdmin(p) || props.roles() == null || props.roles().isEmpty()) {
+        if (p == null || !props.enabled() || isAdmin(p)) {
             return java.util.Optional.empty();
         }
-        return rowRule(props.roles(), p.roles(), kind, attributes.apply(p));
+        return rowRule(roles.configured(), p.roles(), kind, attributes.apply(p));
     }
 
     /** The row rule the roles give on a kind (see {@link #rowRule(Principal, String)}), the person's attributes given. */
@@ -251,7 +322,28 @@ public final class Entitlements {
         if (rules.isEmpty()) {
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of(com.ash.drishtiplatform.framework.engine.source.RowPredicate.parse(String.join(" or ", rules), attributes));
+        try {
+            return java.util.Optional.of(com.ash.drishtiplatform.framework.engine.source.RowPredicate.parse(String.join(" or ", rules), attributes));
+        } catch (IllegalArgumentException e) {
+            return java.util.Optional.of(readable(rules, kind, held, attributes));
+        }
+    }
+
+    /** The rules that can be read, when one cannot: they still show their records, the other shows none. */
+    private static com.ash.drishtiplatform.framework.engine.source.RowPredicate readable(List<String> rules, String kind, List<String> held,
+            Map<String, List<Object>> attributes) {
+        List<String> good = new java.util.ArrayList<>();
+        for (String rule : rules) {
+            try {
+                com.ash.drishtiplatform.framework.engine.source.RowPredicate.parse(rule, attributes);
+                good.add(rule);
+            } catch (IllegalArgumentException e) {
+                if (UNREADABLE.size() < 1_000 && UNREADABLE.add(kind + " " + rule)) {
+                    LOG.error("the row rule on {} of one of the roles {} cannot be read, so it shows no record: {}", kind, held, e.getMessage());
+                }
+            }
+        }
+        return com.ash.drishtiplatform.framework.engine.source.RowPredicate.parse(good.isEmpty() ? "1 = 0" : String.join(" or ", good), attributes);
     }
 
     /** Whether the person may see this record of the kind under their row rule. */
@@ -264,10 +356,10 @@ public final class Entitlements {
      * a person none of whose roles lists systems may change any; an administrator may change any).
      */
     public boolean mayEditSystem(Principal p, String system) {
-        if (p == null || !props.enabled() || isAdmin(p) || system == null || system.isBlank() || props.roles() == null) {
+        if (p == null || !props.enabled() || isAdmin(p) || system == null || system.isBlank()) {
             return true;
         }
-        return mayEditSystem(props.roles(), p.roles(), system);
+        return mayEditSystem(roles.configured(), p.roles(), system);
     }
 
     /** Whether the roles may change a record of the system (see {@link #mayEditSystem(Principal, String)}). */
@@ -400,7 +492,7 @@ public final class Entitlements {
      */
     public com.ash.drishtiplatform.framework.engine.ViewerContext viewer(Principal p) {
         return new com.ash.drishtiplatform.framework.engine.ViewerContext(p.user(), java.util.Set.copyOf(p.roles()), attributes.apply(p), rawPower(p), redactor(p),
-                k -> mayOpen(p, k), (k, doc) -> mayView(p, k, doc), permission -> denied(p, permission));
+                k -> mayOpen(p, k), (k, doc) -> mayView(p, k, doc), permission -> denied(p, permission)).limited(k -> mayOpenKind(p, k) && limited(p, k));
     }
 
     /** The same viewer for a page request: what its address asks of the page (chrome, overlay, {@code args.<id>}) travels with them (level 1.4). */
@@ -556,7 +648,7 @@ public final class Entitlements {
     }
 
     public List<Suggestion> filter(Principal p, List<Suggestion> in) {
-        return in.stream().filter(s -> s.kind() == null || mayOpen(p, s.kind())).toList();
+        return in.stream().filter(s -> s.kind() == null || (s.id() == null ? mayOpenKind(p, s.kind()) : mayOpen(p, s.kind()))).toList();
     }
 
     /** The roles a form's editable-by is checked against: {@code *} (every role) when sign-in is off or the principal holds every role. */
@@ -567,9 +659,11 @@ public final class Entitlements {
     /**
      * Disables links the principal may not follow: linked-entity rows, cell links of tables and link keys. A link to a kind whose command
      * an administrator turned off says "not active" (struck through, not clickable), and a panel that reads such a kind says so instead of
-     * "no access".
+     * "no access". On a page of a kind a row rule limits for them, what would refuse is left out: the keys of the raw document and of the impact, and a
+     * table's way to the pivot.
      */
     public ViewModel restrict(Principal p, ViewModel v) {
+        boolean limited = v.ref() != null && limited(p, v.ref().kind());
         List<ViewModel.PanelView> panels = new ArrayList<>();
         for (ViewModel.PanelView pv : v.panels()) {
             if (pv.form() != null) {                 // a form's fields this person may not edit are locked and say so (RACHANA_REFERENCE.md 10)
@@ -579,21 +673,22 @@ public final class Entitlements {
                 pv = com.ash.drishtiplatform.framework.engine.rachana.ViewCopies.withDenied(pv, INACTIVE_PANEL);
             }
             if (pv.data() instanceof PanelData.Links l) {
-                List<PanelData.LinkItem> items = l.links().stream().map(i -> i.link() == null || mayOpen(p, i.link().kind()) ? i
+                List<PanelData.LinkItem> items = l.links().stream().map(i -> i.link() == null || mayOpenKind(p, i.link().kind()) ? i
                         : packs.commandOff(i.link().kind()) ? new PanelData.LinkItem(i.label(), i.text(), null, INACTIVE, "inactive")
                         : new PanelData.LinkItem(i.label(), i.text(), null, DENIED, "denied")).toList();
                 panels.add(pv.withData(new PanelData.Links(items)));
             } else if (pv.data() instanceof PanelData.Table t && t.rows() != null) {
-                panels.add(pv.withData(com.ash.drishtiplatform.framework.engine.rachana.ViewCopies.withRows(t, rows(p, t.rows()))));
+                PanelData.Table shown = com.ash.drishtiplatform.framework.engine.rachana.ViewCopies.withRows(t, rows(p, t.rows()));
+                panels.add(pv.withData(limited && t.pivot() != null ? com.ash.drishtiplatform.framework.engine.rachana.ViewCopies.withoutPivot(shown) : shown));
             } else {
                 panels.add(pv);
             }
         }
-        List<ViewModel.KeyView> keys = v.keys().stream().map(k -> k.link() == null || mayOpen(p, k.link().kind()) ? k
+        List<ViewModel.KeyView> keys = v.keys().stream().filter(k -> !limited || !NOT_WITH_A_LIMITED_VIEW.contains(String.valueOf(k.action()))).map(k -> k.link() == null || mayOpenKind(p, k.link().kind()) ? k
                 : new ViewModel.KeyView(k.key(), k.label() + " (" + (packs.commandOff(k.link().kind()) ? INACTIVE : DENIED) + ")", "denied", null, null))
                 .toList();
         ViewModel.TitleView t = v.title();
-        if (t.with() != null && t.with().link() != null && !mayOpen(p, t.with().link().kind())) {
+        if (t.with() != null && t.with().link() != null && !mayOpenKind(p, t.with().link().kind())) {
             t = new ViewModel.TitleView(t.pill(), t.id(), new ViewModel.Cell(null, t.with().text(), null, null, false, null));
         }
         return com.ash.drishtiplatform.framework.engine.rachana.ViewCopies.retouched(v, t, panels, keys);
@@ -603,7 +698,7 @@ public final class Entitlements {
     private List<PanelData.Row> rows(Principal p, List<PanelData.Row> rows) {
         List<PanelData.Row> out = new ArrayList<>(rows.size());
         for (PanelData.Row r : rows) {
-            List<ViewModel.Cell> cells = r.cells() == null ? null : r.cells().stream().map(c -> c == null || c.link() == null || mayOpen(p, c.link().kind()) ? c
+            List<ViewModel.Cell> cells = r.cells() == null ? null : r.cells().stream().map(c -> c == null || c.link() == null || mayOpenKind(p, c.link().kind()) ? c
                     : com.ash.drishtiplatform.framework.engine.rachana.ViewCopies.retouched(c, packs.commandOff(c.link().kind()) ? "inactive" : c.tone(), null)).toList();
             List<PanelData.Row> kids = r.children() == null || r.children().isEmpty() ? r.children() : rows(p, r.children());
             out.add(com.ash.drishtiplatform.framework.engine.rachana.ViewCopies.retouched(r, cells, kids));

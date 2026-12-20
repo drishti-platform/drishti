@@ -115,7 +115,7 @@ public final class ExplainService {
      */
     public PageContext explain(EntityRef ref, AsOf asOf, Caller caller, String panel, Long generation, List<String> locales) {
         long t0 = System.nanoTime();
-        EntityDocument doc = pipeline.document(ref, asOf);
+        EntityDocument doc = pipeline.document(ref, asOf, caller.viewer());
         long gen = doc.provenance().generation();
         String date = doc.provenance().businessDate() == null ? "" : doc.provenance().businessDate().toString();
         String locale = about.localeFor(locales);

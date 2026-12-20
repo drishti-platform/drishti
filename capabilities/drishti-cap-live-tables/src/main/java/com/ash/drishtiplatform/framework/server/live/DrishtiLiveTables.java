@@ -454,7 +454,7 @@ public class DrishtiLiveTables {
         return new DrishtiAuthoriser.Rights() {
             @Override
             public boolean mayOpen(com.ash.drishtiplatform.api.kernel.security.Principal p, String kind) {
-                return entitlements.mayOpen(p, kind);
+                return entitlements.mayOpenKind(p, kind);        // its rows are read under the person's row rule (rows, below)
             }
 
             @Override
@@ -507,7 +507,8 @@ public class DrishtiLiveTables {
                     return p.user() + " does not hold the edit power";
                 }
                 if (!entitlements.mayOpen(p, DrishtiAuthoriser.kind(spec))) {
-                    return p.user() + " may not open " + DrishtiAuthoriser.kind(spec) + " records";
+                    return entitlements.limited(p, DrishtiAuthoriser.kind(spec)) ? Entitlements.limitedWords(DrishtiAuthoriser.kind(spec))
+                            : p.user() + " may not open " + DrishtiAuthoriser.kind(spec) + " records";
                 }
                 return null;
             }

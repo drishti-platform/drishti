@@ -17,6 +17,16 @@
 
 ## 2.9.11.i12 (2026-12-22; tag `v2.9.11.i_12`)
 
+- **Fixed: a row rule now holds on every way out (security).** A role's `rows:` rule was applied to the record page, search and live tables, but not to the raw
+  document, history, exports, the Data page, Arrow Flight, the pivot, alerts, comments, shares, changes and others, which showed or changed records the rule
+  hides. These ways now refuse a person with a rule on the kind, in words, and the record page leaves them out. People without a rule see no change.
+  Such a person loses these ways for the records they may see, too. Modules: `Entitlements.mayOpen` is closed for them; `mayOpenKind` is for code that
+  applies the rule itself. See KERNEL_AND_MODULES.md section 19.10.
+- **Fixed: a row rule, and the sources a role may edit, follow the packs while the server runs (security).** A rule that came or was tightened with a pack switched on
+  or changed at run time was not applied until the next start; now it holds for every new request. A rule that cannot be read shows no record and is named
+  in the server log; it used to answer the person with an error.
+- **Fixed: a setting for a kind, a role or a node whose name ends like a file's.** `drishti.security.roles.<role>.rows.exposure-path`, a module's `access` by role and
+  node, a connector's `mode.<kind>` and others were taken for a relative path and put under the install folder.
 - **Fixed: a console in a container starts.** Both console images (`deploy/docker/console.Dockerfile`, `deploy/docker/ecs/console.Dockerfile`) ship `tools/sdkwheel.py`, `tools/wheelpin.py` and `lib/api-wheel.pin`, which the start script reads before anything else.
 - **Hot memory is in the Admin menu (added).** Admin → Platform → *Hot memory* opens the page that was reached only from Admin → Caches, with the same rights as that page. Both links of API_REFERENCE.md and of this file that named a heading no longer there are repaired.
 - **The server jar says what it was built from (added).** `drishti.py build jar` and `build all` write `lib/drishti-server-exec.jar.build.json` beside the jar: its SHA-256, the git commit, and `clean`, whether the checkout was exactly that commit while it was built.

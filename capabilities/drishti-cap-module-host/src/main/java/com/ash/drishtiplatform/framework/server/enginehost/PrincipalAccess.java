@@ -81,7 +81,7 @@ final class PrincipalAccess implements ViewerAccess {
 
     @Override
     public boolean mayOpen(String kind) {
-        return entitlements.mayOpen(principal, kind);
+        return entitlements.mayOpenKind(principal, kind);
     }
 
     @Override

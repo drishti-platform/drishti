@@ -105,6 +105,9 @@ class BackendError(Exception):
         return 504 if self.status == 504 else 502
 
 
+LIMITED_VIEW = "Drishti-Limited-View"                 # the server's header on such a page (ViewController.LIMITED)
+
+
 def entity_path(kind: str, id_: str) -> tuple[str, dict]:
     """``kind/id`` for a server path, and the query it needs. An id a path cannot carry (one with ``/`` or ``\\``, or
     ``.``, ``..`` or ``~``) goes in the query as ``id``, with ``~`` in its place in the path, which every ``{kind}/{id}``
@@ -177,6 +180,8 @@ class BackendClient:
             return None
         if raw:
             return (r.content, r.headers) if with_headers else r.content
+        if r.headers.get(LIMITED_VIEW):                    # a page whose kind a row rule limits for this person: it leaves out what would refuse
+            return {**r.json(), "limited": True}
         return r.json() if "json" in r.headers.get("content-type", "") else r.text
 
     async def _send_pooled(self, method: str, path: str, headers: dict, kw: dict, sticky: str | None = None, retry: bool = False) -> httpx.Response:

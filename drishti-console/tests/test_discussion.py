@@ -110,6 +110,22 @@ def test_the_view_has_one_side_drawer_with_two_tabs_and_no_notes_drawer():
     assert 'data-page-asof="live"' in page                                                      # the page's own date, for a post's pin
 
 
+def test_a_page_of_a_kind_a_row_rule_limits_leaves_out_what_would_refuse_and_says_so_once():
+    c, _ = _app()
+    tools = ("data-discussion-open", "data-disc-tab ", "data-share=", "vhead-export", "data-subscribe", "/export/trade/IRS-48213.json", "/alerts?kind=")
+    whole = c.get("/v/trade/IRS-48213").text
+    assert "data-limited" not in whole and all(t in whole for t in tools)
+    view = c.app.state.backend.view
+
+    async def limited(*a, **kw):
+        return {**await view(*a, **kw), "limited": True}
+
+    c.app.state.backend.view = limited
+    page = c.get("/v/trade/IRS-48213").text
+    assert page.count("data-limited-view") == 1 and "data-limited data-kind" in page.replace(" data-static", "") and "data-about-open" in page
+    assert [t for t in tools if t in page] == []
+
+
 def test_a_comments_pinned_link_opens_the_page_as_it_was():
     c, fake = _app()
     out = c.get("/api/threads/trade/IRS-48213", params={"panel": "var", "state": "open"}).json()

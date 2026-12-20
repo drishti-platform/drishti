@@ -69,7 +69,7 @@ public class PhraseController {
     public PhraseParser.Parsed parse(@RequestParam String text, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         List<PhraseParser.KindWord> kinds = new ArrayList<>();
         mnemonics.all().forEach((code, m) -> {
-            if (entitlements.mayOpen(p, m.kind())) {
+            if (entitlements.mayOpenKind(p, m.kind())) {
                 kinds.add(new PhraseParser.KindWord(m.kind(), code, m.label() == null ? m.kind() : m.label()));
             }
         });
@@ -82,17 +82,20 @@ public class PhraseController {
 
             @Override
             public List<PhraseParser.Field> fields(String kind) {
-                return masked(fieldsOf(kind), p);
+                List<PhraseParser.Field> fields = masked(fieldsOf(kind), p);
+                // the values come from every record of the kind: for a person with a row rule on it, the fields without them
+                return !entitlements.limited(p, kind) ? fields
+                        : fields.stream().map(f -> new PhraseParser.Field(f.path(), f.label(), f.type(), Map.of())).toList();
             }
 
             @Override
             public java.util.Optional<String> entityId(String kind, String word) {
-                return idOf(kind, word);
+                return idOf(kind, word, p);
             }
 
             @Override
             public java.util.Optional<PhraseParser.KindWord> kindOfEntity(String word) {
-                return kindOf(kinds, word);
+                return kindOf(kinds, word, p);
             }
         }).maxDays(historyProps == null ? 366 : historyProps.limits().maxDays())
                 .parse(com.ash.drishtiplatform.framework.engine.command.HistoryRange.asciiDigits(text.length() > 300 ? text.substring(0, 300) : text));
@@ -111,7 +114,7 @@ public class PhraseController {
      * The id of the one entity of the kind a word names (QA1-08): the id as typed or in upper case when it exists, else the one id among
      * the kind's search hits that equals it in any case or ends with {@code -word} ({@code audusd} for {@code FX-AUDUSD}).
      */
-    java.util.Optional<String> idOf(String kind, String word) {
+    java.util.Optional<String> idOf(String kind, String word, Principal p) {
         if (word == null || word.isBlank() || word.length() > 120) {
             return java.util.Optional.empty();
         }
@@ -121,9 +124,12 @@ public class PhraseController {
         }
         Map<com.ash.drishtiplatform.api.EntityRef, EntityDocument> found = router.fetchAll(refs, ID_BUDGET);
         for (com.ash.drishtiplatform.api.EntityRef r : refs) {
-            if (found.containsKey(r)) {
+            if (found.containsKey(r) && entitlements.mayView(p, kind, found.get(r).data())) {
                 return java.util.Optional.of(r.id());
             }
+        }
+        if (entitlements.limited(p, kind)) {
+            return java.util.Optional.empty();                        // a near id would tell of a record they may not see
         }
         String w = word.toLowerCase(Locale.ROOT);
         List<String> ids = router.search(kind, word, 20, ID_BUDGET, AsOf.LATEST).stream().map(h -> h.ref().id())
@@ -132,7 +138,7 @@ public class PhraseController {
     }
 
     /** The kind (among those the caller may open) of the one entity whose id a word is, as typed or in upper case; empty for none or several. */
-    java.util.Optional<PhraseParser.KindWord> kindOf(List<PhraseParser.KindWord> kinds, String word) {
+    java.util.Optional<PhraseParser.KindWord> kindOf(List<PhraseParser.KindWord> kinds, String word, Principal p) {
         if (word == null || word.isBlank() || word.length() > 120) {
             return java.util.Optional.empty();
         }
@@ -146,7 +152,11 @@ public class PhraseController {
             }
         }
         java.util.Set<String> held = new java.util.LinkedHashSet<>();
-        router.fetchAll(refs, ID_BUDGET).keySet().forEach(r -> held.add(r.kind()));
+        router.fetchAll(refs, ID_BUDGET).forEach((r, d) -> {
+            if (entitlements.mayView(p, r.kind(), d.data())) {
+                held.add(r.kind());
+            }
+        });
         if (held.size() > 1) {
             held.removeIf(k -> router.derivedOf(k).isPresent());          // a grouped page keyed by the same id is not the entity
         }

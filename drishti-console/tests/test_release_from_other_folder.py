@@ -112,6 +112,15 @@ def install(tmp_path_factory) -> Path:
         (target / "engines").mkdir(exist_ok=True)
         for e in engines:
             shutil.copy2(e, target / "engines" / e.name)
+    # the pinned Python wheels (Drishti Lake, the Drishti API's SDK), as a release bundle carries them in lib/wheels (git-ignored too): the pinned
+    # versions only, so a wheel that is not the pinned one is missing here as it would be in a release
+    (target / "wheels").mkdir(exist_ok=True)
+    for pin, dist in (("lake-wheel.pin", "drishti_lake"), ("api-wheel.pin", "drishti_client")):
+        version = next(line.split("=", 1)[1].strip() for line in (ROOT / "lib" / pin).read_text(encoding="utf-8").splitlines() if line.startswith("version="))
+        wheel = ROOT / "lib" / "wheels" / f"{dist}-{version}-py3-none-any.whl"
+        if not wheel.is_file():
+            pytest.fail(f"{wheel} is not there: build it as lib/{pin} says (the drill's gate builds it)")
+        shutil.copy2(wheel, target / "wheels" / wheel.name)
     # a module is a package beside the jar, and git holds none: the ones the build made (python tools/drishti.py build all, the drill's
     # gate) go in beside the unpacked sources; the install's start refuses them when its sources differ (the stale rule), so a working
     # tree edited since the commit fails here in words, never passes on old content

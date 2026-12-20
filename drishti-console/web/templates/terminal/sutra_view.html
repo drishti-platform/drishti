@@ -19,14 +19,15 @@
 {% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_sutra-view.css?v={{ ASSET_V }}">{% endblock %}
 {% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
 {% block content %}
+{% set _from = (entity_href(record.kind, record.id) or page_path(record.kind, record.id)) if record else '' %}
 <div class="sv" data-sutra-view>
   <h1 class="sv-title"><span class="mono" data-sv-name>{{ name }}</span> <span class="sv-ver" data-sv-version>v{{ version }}</span>{% if sutra_kind %} <span class="sv-kind" data-sv-kind>{{ sutra_kind }}</span>{% endif %}</h1>
   <p class="sv-from text-muted-d">A Sutra is the text that says how a page is built. This is the text as loaded, read-only.
-    {% if record %}You came from <a href="{{ BASE }}/v/{{ record.kind | urlencode }}/{{ record.id | urlencode }}" data-sv-record>{{ record.kind }} {{ record.id }}</a>.{% endif %}</p>
+    {% if record %}You came from <a href="{{ _from }}" data-sv-record>{{ record.kind }} {{ record.id }}</a>.{% endif %}</p>
   <p class="sv-actions">
     {% if design_on() %}<a class="btn-pill btn-accent" href="{{ BASE }}{{ studio }}" data-sv-design>Open in the designer</a>{% endif %}
     <button type="button" class="btn-pill btn-ghost" data-sv-copy><i class="bi bi-clipboard" aria-hidden="true"></i> Copy</button>
-    <a class="btn-pill btn-ghost" href="{{ BASE }}{{ ('/v/' ~ (record.kind | urlencode) ~ '/' ~ (record.id | urlencode)) if record else '/t' }}" data-sv-back>Back</a>
+    <a class="btn-pill btn-ghost" href="{{ _from if record else BASE ~ '/t' }}" data-sv-back>Back</a>
   </p>
   <div class="sv-code" data-sv-code aria-label="The Sutra text"><pre class="sv-plain mono" data-sv-text>{{ text }}</pre></div>
 </div>

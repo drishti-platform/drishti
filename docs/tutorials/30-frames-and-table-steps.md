@@ -22,7 +22,7 @@ A **frame** is a table of numbers, text and flags that you shape before anything
 and **Polars**, in the compute pool `frames`, preferred when it is installed. Three callers use them: a Java engine (`context.frames()`), a Sutra entry written `steps: [...]` (a **table step**,
 sent over the Data Protocol), and the lake's frames. In this tutorial you see which engine serves, choose one, write a plan and run it as a table step against a table of your server, watch it
 refuse what a person may not read, and read the audit line. Each step shows the UI, the command line and the YAML. The reference is the [Data Protocol, section 6.7](../guides/API_REFERENCE.md), the plan format is
-section 2 of the frame contract of [Drishti Math](https://github.com/drishti-platform/drishti-math), and the figures of the four engines compared are [BENCHMARK.md section 8.10](../admin/BENCHMARK.md#810-frame-engines).
+section 2 of the frame contract of [Drishti Math](https://github.com/drishti-platform/drishti-math), and the measured figures are in [BENCHMARK.md section 8.10](../admin/BENCHMARK.md#810-frame-engines). The engines you can choose are the two named here; the benchmark also measures a SQL engine for comparison only, which is not a frame engine of the host.
 
 ## Time to complete
 
@@ -30,7 +30,7 @@ About 25 minutes.
 
 ## Before you start
 
-- The server running with the demo lakes ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)), signed in as an administrator; a token for the command line (`DRISHTI_TOKEN`; [tutorial 1, step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)).
+- The server running with the demo lakes ([tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), signed in as an administrator; a token for the command line (`DRISHTI_TOKEN`; [tutorial 1, step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)).
 - Compute on (`DRISHTI_COMPUTE_ENABLED=true`, as in [tutorial 29](29-python-functions-in-a-pack.md) step 1): without it Polars cannot run and the Java engine serves every plan.
 - For Polars: `polars>=2.0,<3` and `pyarrow>=15` in the Python of the workers (`drishti.python`). Drishti installs nothing; without Polars every step below still works, on the Java engine.
 - A table of this server with one text column and one number column. Any table from `GET /api/v1/rdp/tables` that has them will do; the examples call the table `TABLE`, its text column `GROUP_COL` and its number column `NUM_COL`.
@@ -54,6 +54,8 @@ About 25 minutes.
 ```bash
 curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/admin/health | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin).get('frames'), indent=2))"
 ```
+
+**YAML.** None for this step: it only reads what Step 2 sets.
 
 **You should see** the figure. With Polars in the workers' Python and the setting `auto`:
 
@@ -108,6 +110,8 @@ The operations are `scan`, `select`, `filter`, `with_columns`, `group_by`, `join
 aggregates (`sum`, `mean`, `min`, `max`, `count`, `len`, `std`, `var`, `median`, `quantile`, `first`, `last`, `n_unique`) and the windows (`rolling_*`, `cum_sum`, `shift`). Columns are float64, int64, bool and text; a null
 propagates, groups come in order of first appearance, and an integer overflow is an error, never a wrap. A plan with an unknown operation, a wrong number of inputs or a missing attribute is refused in words before any data moves.
 
+**In the UI.** None: a plan is written by Rachana from a `steps:` entry (Step 4) or by an engine (Step 7). **From the command line.** Save the plan as `plan.json` (`cat > plan.json`, paste, end with Ctrl+D). **YAML.** None: a plan is JSON.
+
 **You should see** nothing yet: the plan is a document. Save it as `plan.json` for Step 4.
 
 ## Step 4 · Run it as a table step
@@ -120,7 +124,7 @@ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H "Content-Type: appl
   http://localhost:18480/api/v1/rdp/tables/TABLE/query
 ```
 
-**In the UI.** A Sutra entry written `steps: [...]` (language level 1.8) is planned by Rachana into the same plan and sent in the same query when a page shows it; Admin → Compute lists the pool whose worker runs it:
+**In the UI.** A Sutra entry written `steps: [...]` is planned by Rachana into the same plan and sent in the same query when a page shows it; Admin → Compute lists the pool whose worker runs it. **YAML.** The entry is the Sutra's own `steps:` list (the Rachana reference of the Sutra language has its operations); the query above is what it sends:
 
 *(screenshot filled in the heavy run)*
 
@@ -151,7 +155,13 @@ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H "Content-Type: appl
 
 ## Step 6 · Read the audit line
 
-**In the UI.** Admin → Audit log, newest first (type your own user name in the filter): the lines whose action is `frame-run`.
+**In the UI.** Admin → Audit log, newest first (type your own user name in the filter): the lines whose action is `frame-run`. **From the command line** (there is no `drishti.py` audit command; the REST call is in [API_REFERENCE.md](../guides/API_REFERENCE.md)):
+
+```bash
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "http://localhost:18480/api/v1/admin/audit?limit=200" | python3 -c "import json,sys; print([e for e in json.load(sys.stdin) if e.get('action')=='frame-run'][:3])"
+```
+
+**YAML.** None; the line is written for every run.
 
 *(screenshot filled in the heavy run)*
 
@@ -169,6 +179,8 @@ try (FrameResult r = context.frames().plan(plan).source("t", table).forRequest(r
 }
 ```
 
+**In the UI.** None. **From the command line**, build and run the engine as its guide says. **YAML.** The engine is chosen by `compute.frames.engine` of Step 2.
+
 The host chooses the engine by the setting of Step 2; a file source whose physical columns include one the person has masked is refused, and when the person's rows are cut by a row rule the file must be handed over as the person's row
 subset. The guide is [ENGINE_DEVELOPER_GUIDE.md section 12](../guides/ENGINE_DEVELOPER_GUIDE.md#12-frames-from-an-engine); frames of the lake's promoted columns (`LakeFrames`) are in the
 [developer guide](../guides/DEVELOPER_GUIDE.md).
@@ -177,7 +189,7 @@ subset. The guide is [ENGINE_DEVELOPER_GUIDE.md section 12](../guides/ENGINE_DEV
 
 ## Next steps
 
-- [BENCHMARK.md section 8.10](../admin/BENCHMARK.md#810-frame-engines): the Java engine, Polars through the worker, Polars in one process and DuckDB on six plans.
+- [BENCHMARK.md section 8.10](../admin/BENCHMARK.md#810-frame-engines): the Java engine and Polars on six plans, with a SQL engine measured beside them for comparison.
 - [API_REFERENCE.md](../guides/API_REFERENCE.md): the Data Protocol's table routes.
 - [Tutorial 29](29-python-functions-in-a-pack.md): Python functions, which run in the same compute workers.
 

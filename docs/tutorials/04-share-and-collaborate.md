@@ -23,9 +23,9 @@ About 25 minutes.
 
 ## Before you start
 
-- [Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done, with sign-in **on**: sharing needs two people.
+- [Tutorial 1](01-first-15-minutes.md), Steps 1 to 4, done, with sign-in **on**: sharing needs two people.
 - Two browsers or two sessions: one for you (the development administrator), one for Vera, a colleague you create in Step 1. (A second private window is the easy way; each sign-in replaces the session of the same window.)
-- The demo lakes built (Part A), so the shared view can be pinned to a past date: use the day before the lakes' last date, as printed by `lake demo`.
+- The demo lakes built ([Tutorial 1](01-first-15-minutes.md#step-1--install-build-and-check-the-machine)), so the shared view can be pinned to a past date: use the day before the lakes' last date, as printed by `lake demo`.
 
 ## What you will learn
 
@@ -44,8 +44,20 @@ want that to be part of your test. (Roles and packs per user are explained in [A
 
 You should see Vera in the list with the role `viewer`. The bundled `viewer` role cannot see the fields the site masks (`drishti.security.redact`, a list of field names in the server's settings): that matters in Step 4. To follow Step 4 with stock data, an administrator adds `MID` to that list and restarts the server before you begin.
 
-**From the command line** there is no user command: users are an administrator's page (a personal API token cannot create one), and the list is one call from a signed-in
-session, `GET /api/v1/admin/users`; each entry carries `username`, `displayName`, `email`, `roles`, `enabled`, `mustChangePassword` and `locked`.
+**From the command line** there is no user command: users are an administrator's page. The list is one call from an administrator's signed-in
+session, `GET /api/v1/admin/users`, and a new user is `POST /api/v1/admin/users`; each entry carries `username`, `displayName`, `email`, `roles`, `enabled`, `mustChangePassword` and `locked`.
+
+```bash
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1/admin/users?q=vera'
+```
+
+You should see a list with the one entry `vera`, `roles` holding `viewer`.
+
+**The YAML.** The user is a row of the identity store, not a file. What the role may not see is a server setting in the settings file ([CONFIGURATION.md](../admin/CONFIGURATION.md), `drishti.security`); to follow Step 4 with stock data, add `MID` to the list and restart (the line replaces the default list, so repeat its entries):
+
+```ini
+drishti.security.redact=trader,TRADER_ID,TRADER_FIRST_NAME,TRADER_LAST_NAME,counterpartyId,patientName,lifecycle.timeline.description,MID
+```
 
 ## Step 2 · Pin a view to a date, then share it
 
@@ -59,6 +71,24 @@ Type `ver` in **To** and press Enter to pick `Vera Lim` (you can also pick a rol
 filters), a **Copy link** button, and an option to start a discussion on the view alongside.
 
 You should see `Sent to 1 person.` Nothing is emailed by default: the share goes to Vera's inbox and bell.
+
+**From the command line,** sending is `POST /api/v1/shares` from a signed-in session (a personal API token reads only and cannot send), so there is no user command; the people picker is `GET /api/v1/directory?q=ver` and what you sent is `GET /api/v1/me/shares?box=sent`. The calls are listed in [API_REFERENCE.md, section 31](../guides/API_REFERENCE.md#31-share-with-a-note-the-directory-and-the-inbox).
+
+```bash
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1/me/shares?box=sent&limit=5'
+```
+
+You should see your share to `vera`: `kind` `fx-spot`, the `pin` with the business date you chose, and `recipients`.
+
+**The YAML.** Sharing is on for every role unless an administrator removed it (`roles.<role>.collaborate`), and its limits are server settings in the settings file:
+
+```ini
+drishti.collab.enabled=true
+drishti.collab.share.max-recipients=25
+drishti.collab.limits.shares-per-minute=5
+```
+
+The keys, defaults and the rest (`directory.*`, `text.on-masked-copy`, `inbox.poll`) are in [CONFIGURATION.md](../admin/CONFIGURATION.md) under `drishti.collab`.
 
 ## Step 3 · The recipient opens it
 
@@ -82,6 +112,17 @@ picture of a shared panel is rendered with the rights of the sender *and* the re
 
 On a phone the same share is one column: the banner, the date notice and the title above the first panel.
 
+**From the command line,** reading is allowed for a personal token. As Vera (with a token she made on her own **My account** page) the bell and the inbox are two calls:
+
+```bash
+curl -s -H "Authorization: Bearer $VERA_TOKEN" http://localhost:18480/api/v1/me/inbox/count
+curl -s -H "Authorization: Bearer $VERA_TOKEN" 'http://localhost:18480/api/v1/me/inbox?type=share&limit=5'
+```
+
+You should see `{"unread": 1}`, then one row of type `share` with `actorName`, `title` and `excerpt`.
+
+**The YAML.** None; the recipient's view is computed when she opens it, with her rights.
+
 ## Step 4 · Discuss it, and mention her
 
 Back as yourself, on the same view, press `Alt+N` (or **Discussion**). In the drawer type `@ver` and press Enter to pick Vera, then ` is this the rate we agreed? the page says {` and type `mid` to pick the field to quote (*Mid*, `MID`), Enter, and finish the sentence.
@@ -96,6 +137,16 @@ because the field is masked for her, and a field she may see shows its value. Pr
 You should see your comment as the first message of a thread on *The whole view* (a thread can also belong to one panel: use the speech-bubble icon in a panel's header), with **Reply**, **Following** and
 **Mute** under it. A thread can be edited by its author, resolved, and followed or muted by anyone in it.
 
+**From the command line,** a comment is `POST /api/v1/threads/fx-spot/FX-EURUSD` from a signed-in session, and the threads of a view are one read ([API_REFERENCE.md, section 32](../guides/API_REFERENCE.md#32-comment-threads)):
+
+```bash
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/threads/fx-spot/FX-EURUSD/counts
+```
+
+You should see `{"entity": 1, "panels": {}, "fields": {}}`: one thread on the whole view.
+
+**The YAML.** None for the comment itself; the limits (text length, edit window, page size) are `drishti.collab.threads.*` in [CONFIGURATION.md](../admin/CONFIGURATION.md).
+
 ## Step 5 · Vera answers
 
 As Vera, open the inbox.
@@ -108,16 +159,25 @@ You should see a new row, *Drishti dev admin mentioned you*, with the text. Open
 
 You should see Vera's reply under your comment, any value she quotes shown as *she* may see it. Back in your own window the bell now shows a reply; the thread is followed by both of you, and the **Viewed by** list in the title line says who has looked at the view.
 
+**From the command line,** your own inbox shows the reply:
+
+```bash
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1/me/inbox?type=reply&unread=true'
+```
+
+You should see one notice of type `reply` from `vera`. **The YAML.** None; this step only reads.
+
 ## Tidy up
 
 Vera's account and the shared view stay until you remove them. **In the UI:** as the administrator open **Admin → Users**, press **Delete** on the row of `vera` and confirm; her preferences, inbox, tokens and Build designs go with the account (the shares she sent stay as the record).
-**From the command line:**
+
+**From the command line,** deleting is `DELETE /api/v1/admin/users/vera` from an administrator's signed-in session. A personal API token only reads (`403 DRS-5002 API tokens only read`), and no write scope covers user administration, so the command line can look but not delete:
 
 ```bash
-curl -s -X DELETE -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/admin/users/vera
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1/admin/users/vera'
 ```
 
-You should see no answer body (HTTP 204) and `vera` gone from Admin → Users. There is no YAML for this step: accounts are rows of the identity store, not files.
+You should see Vera's entry while she exists, and `404` once you deleted her in the page. **The YAML.** None: accounts are rows of the identity store, not files.
 
 ## Next steps
 

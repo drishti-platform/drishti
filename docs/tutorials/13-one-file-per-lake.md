@@ -29,7 +29,7 @@ About 20 minutes.
 
 ## Before you start
 
-- The demo lake in place (`drishti.py lake demo`, [tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)): the steps read the demo lake's file.
+- The demo lake in place (`drishti.py lake demo`, [tutorial 1](01-first-15-minutes.md#step-1--install-build-and-check-the-machine)): the steps read the demo lake's file.
 - Sign in as an administrator (Admin → Lakes and the `lake check` command are for administrators).
 - A scratch folder for steps 4 and 5, so nothing under `data/` changes: `export SCRATCH=$(mktemp -d)` (remove it at the end).
 
@@ -49,21 +49,20 @@ About 20 minutes.
 
 ```yaml
 lake: demo
-format: delta
+format: ${lake.format:delta}
 root: ${DRISHTI_DELTA_ROOT:${lake.data.dir:${drishti.data.dir}}/delta/demo}
 defaults: {load-mode: replace}
 tables:
-  market.fx-spot: {uri: "${lake.root}/market/fx-spot", format: delta, contract: fx-spot@1, id: PAIR}
+  market.fx-spot: {uri: "${lake.root}/market/fx-spot", contract: fx-spot@1, id: PAIR}
   macro.economy:
     uri: "${lake.root}/macro/economy"
-    format: delta
     contract: economy@1
     promote: [NAME, ISO3, REGION_NAME, INCOME_NAME, GDP_USD_BN, GDP_PER_CAPITA, GROWTH, INFLATION, UNEMPLOYMENT, POPULATION_M]
   ...
 ```
 
 Each table has a `uri` under the lake root, the `contract` its documents follow, the `id` field, and `promote`: the fields kept as real columns beside the document. A table may also say
-`partition-by` (after `business_date`, which is always first), `sort-by`, `file-rows`, `row-group-rows` and `vectors`; the guide lists every key.
+`partition-by` (after `business_date`, which is always first), `sort-by`, `file-rows`, `row-group-rows` and `vectors`; the guide lists every key. The `format:` is stated once for the whole lake and every table inherits it: `delta` (the default), `iceberg`, `files`, `postgres` or `aerospike`. PostgreSQL and Aerospike are full lake stores, equal to Delta, with the same file and the same load commands ([the stores guide](../guides/stores/README.md)); only the `database:` connection of such a lake is new.
 
 **The command line.**
 
@@ -138,7 +137,7 @@ python3 tools/drishti.py lake build --from data/testdata/market_data/fx-spot/fx-
 
 You should see the load refused, with exit code 1, and a message that names both layouts, the one you asked for (`['PAIR']`) and the one of table `market.fx-spot` in `config/lakes/demo.yaml`, and ends `the lake file decides; drop --partition-by or correct the lake file`. Nothing is written.
 
-The store works the same way: `config/lakes/demo.yaml` states `format: ${lake.format:delta}` once and every table inherits it. `lake demo --store all=iceberg` sets that variable, so one file builds the demo lake in either store; a table that carries its own `format:` keeps it, and a `--store` that disagrees with it is refused the same way.
+The store works the same way: `config/lakes/demo.yaml` states `format: ${lake.format:delta}` once and every table inherits it (`lake build --format` takes `delta`, `iceberg`, `files`, `postgres` or `aerospike`, and `--mode` is `overwrite-dates` by default, `overwrite-partitions` or `append`). `lake demo --store all=iceberg` sets that variable, so one file builds the demo lake in either store; a table that carries its own `format:` keeps it, and a `--store` that disagrees with it is refused the same way.
 
 **The UI.** Admin → Lakes → The lakes: `market.fx-spot` partitioned by `business_date`, the layout the load followed (the scratch copy under `$SCRATCH` is not one of the server's lakes, so it is not listed).
 

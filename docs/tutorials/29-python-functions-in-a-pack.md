@@ -31,7 +31,7 @@ About 25 minutes.
 
 ## Before you start
 
-- The server running with the demo lakes ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)), signed in as an administrator; a token with administrator rights for the command line.
+- The server running with the demo lakes ([tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), signed in as an administrator; a token with administrator rights for the command line.
 - The compute workers need a Python 3.13 with `pyarrow` (the Python you run Drishti with, `drishti.python`, has it). Drishti installs nothing: a function whose package is missing is off, in words, with the command for you to run.
 - [Tutorial 25](25-computed-panels.md) shows the compute workers in more detail; this tutorial is only about **functions**.
 
@@ -121,7 +121,15 @@ def path_sum(ctx, values):
 
 The package name has at least one dot in its entry (`compute_demo_fns.paths:path_sum`): a top-level `*.py` file of that folder is a Calc snippet, never a function.
 
-**You should see** nothing new on the screen: this step is reading. The next one is the declaration the server reads.
+**In the UI.** None: the code is a file of the pack. **From the command line.**
+
+```bash
+sed -n 20,40p examples/packs/compute-demo/python/compute_demo_fns/paths.py
+```
+
+**YAML.** None here; the declaration is the next step.
+
+**You should see** the function above and nothing new on the screen: this step is reading.
 
 ## Step 4 · Read the declaration
 
@@ -136,7 +144,7 @@ python:
       version: 1
       entry: compute_demo_fns.paths:path_sum  # package.module:callable, imported inside the worker
       title: Book path sum
-      kind: table                             # the only kind of this release
+      kind: table                             # the only kind of function
       pure: true                              # no effect beyond the result: a crashed call may be retried once; a Sutra expression reaches pure functions only
       people: true                            # a person who holds functions:<pack> may call it; false: only this pack's own code
       pool: functions                         # a pool of config/compute/compute.yaml
@@ -150,6 +158,14 @@ python:
 The type words are `float64`, `int64`, `bool`, `utf8`, `date32`, `timestamp_us_utc`, `dict_utf8`, `decimal128(p,s)` and `list_float64[w]`; a parameter is one of the first four.
 Other keys: `params` (`name: { type: float64, default: 1.0, min: 0, max: 10 }`, checked by the host before the worker sees them), `mergeable`, `needs` (names of `requires` entries a
 function imports). A typo in a key, a duplicate name and version, a top-level entry or a missing module turns **that function** off in words; the other functions of the pack stay on.
+
+This `python:` key of a **pack** declares functions. A **module** (a `.dmod`) has its own `python:` part in `module.yaml`: `version` (the least Python), `path` (package folders), `wheels` (vendored pure-Python wheels), `requires` (each needs a wheel) and `host-requires` (native libraries such as numpy that the node's own Python must already have: checked, never installed). The Python engines of a module are engine JARs shipped with it, not entries of this key. The forms are in [DEVELOPER_GUIDE.md, a module written in Python](../guides/DEVELOPER_GUIDE.md#16d-a-module-written-in-python) and [KERNEL_AND_MODULES.md, Python compute](../architecture/KERNEL_AND_MODULES.md#46-python-compute).
+
+**From the command line.**
+
+```bash
+sed -n '/^python:/,/^[a-z]/p' examples/packs/compute-demo/pack.yaml
+```
 
 **You should see** that the manifest has no code and the code no manifest: Admin → Compute → Functions lists exactly what the manifest declares, and a function the manifest does not name is never run.
 
@@ -188,6 +204,8 @@ call('compute-demo/path-sum@1', {values: [{PNL: 'ten'}]})     # a value that is 
 call('compute-demo/path-sum@1', {rows: [{PNL: 1}]})           # no such input
 call('compute-demo/path-sum@1', {values: [{PNL: 1}]}, {})     # fine: no parameters declared
 ```
+
+**From the command line:** none; the expression runs when a page draws, as the person asking, so the refusal is read in the page (a lint of the file checks only that it parses). **YAML:** the declared inputs and parameters of Step 4 are what the call is checked against.
 
 **You should see** the first two refused in the panel only, the page drawn as usual: `call: the input values, column PNL, row 1 is not a number`, and `call: compute-demo/path-sum@1 has
 no input rows (inputs: values)`. A function that is not `pure` answers `call() in an expression reaches pure functions only`; a name that is not in the catalogue, `<name> is not in the
@@ -264,7 +282,7 @@ python:
       output: { columns: { PNL: float64 } }
 ```
 
-Restart the server (or deploy the pack again, tutorial 19 step 6) and list the functions as in Step 2. Call it with `call('my-pack/scale-pnl@1', {values: [{PNL: 2}]}, {factor: 10})`.
+**In the UI.** Admin → Compute → Functions lists the new row after the restart. **From the command line**, restart the server (or deploy the pack again, [tutorial 19 step 6](19-build-a-pack-and-a-screen.md#step-6--deploy-again-and-roll-back): `python3 tools/drishti.py pack deploy <bundle or folder> --to <packs folder>`) and list the functions as in Step 2. Call it with `call('my-pack/scale-pnl@1', {values: [{PNL: 2}]}, {factor: 10})`.
 
 **You should see** `my-pack/scale-pnl@1` in the table, on, and the call answer `[{PNL: 20}]`. If the row says **off**, the reason names the key or the module (a typo, a duplicate, an entry without a dot, a package that is
 not installed); fix it and press **Check packages again**.
@@ -275,6 +293,7 @@ not installed); fix it and press **Check packages again**.
 - [ENGINE_DEVELOPER_GUIDE.md section 11](../guides/ENGINE_DEVELOPER_GUIDE.md#11-calling-catalogue-functions-from-an-engine): a Java engine calling a catalogue function.
 - [OPERATIONS_GUIDE.md section 15](../guides/OPERATIONS_GUIDE.md): the pools, the sandbox and the limits of the compute workers.
 - [Tutorial 25 · Computed panels](25-computed-panels.md): the reactive connector that computes a kind on request.
+- [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md) and [ENGINE_DEVELOPER_GUIDE.md](../guides/ENGINE_DEVELOPER_GUIDE.md): where a Python engine sits in the platform and how to write one; the `sa_cva_py` module (in the Drishti Modules repository) is the worked example with its own tutorial and Playground.
 
 ## If something goes wrong
 

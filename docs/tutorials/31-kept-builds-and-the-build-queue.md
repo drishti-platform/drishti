@@ -28,7 +28,7 @@ About 25 minutes.
 
 ## Before you start
 
-- The server running ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)), signed in as an administrator; a token with administrator rights for the command line (`DRISHTI_TOKEN`).
+- The server running ([tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), signed in as an administrator; a token with administrator rights for the command line (`DRISHTI_TOKEN`).
 - An installed engine that keeps images (its first open of a large book is the build this tutorial watches). Without such an engine, Steps 1 to 3 still show the
   queue and the folder, empty, and Steps 4 to 6 say what you would see.
 - Nothing else to install. The kept folder is a cache: safe to delete whole while the server is stopped (it is built again).
@@ -57,6 +57,8 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/
 
 **You should see** a document with `keptDir`, `keptLimitBytes`, `keptBytes`, `builds` (with `limit`, `running`, `waiting` and `counts`), `engines` (one card per engine that keeps images, with its `disk` block), `notes` (what is not a fault: images in use that alone pass
 an engine's limit) and `degraded`. On a host with no such engine, `engines` is empty and `builds.running` is 0.
+
+**YAML.** None for this step: it only reads the figure; the keys are the next step's.
 
 ## Step 2 · The settings
 
@@ -91,6 +93,8 @@ The queue is first in, first out; a head that cannot start is passed once, never
 
 Open the largest book of the engine for a date that has no image yet (a page of the engine on a business date nobody has opened). While another build holds the only slot, a second open waits.
 
+**YAML.** None: the queue is set by the keys of Step 2. **From the command line**, ask for the page as a person would (open it in the browser, or call the engine's route of [API_REFERENCE.md](../guides/API_REFERENCE.md)) and read the answer's words.
+
 **In the UI.** The page says, in words, that the date is being prepared and where you are in the queue:
 
 *(screenshot filled in the heavy run)*
@@ -118,12 +122,16 @@ For an engine that keeps images this is what makes a book of 10,000 trades and 1
 ls -la <data folder>/cache/engine-images/<engine id>/*/        # the .kept image, and while a build runs its .rows.part scratch beside it
 ```
 
+**YAML.** None: the 4 MB buffer and the scratch file are the host's; there is no key for them.
+
 **You should see** the `.rows.part` file grow while the build runs and be gone when it ends, `scratchBytes` back at 0, and the image's bytes in `keptBytes`. The meter is `drishti.engines.kept.scratch.bytes{engine}`.
 
 ## Step 5 · The disk guard refuses a build that would not fit
 
 While the rows grow the host asks Drishti's own disk guard every 64 MB: a build needs about half of what it has written again, plus 64 MB, and the disk must still hold the guard (`drishti.disk.min-free-percent`, default 10, and `drishti.disk.min-free-gb`,
 default 20; there is no key of its own). When it cannot, the ask is refused with `ENG-5003`, nothing of the build is left, and the next ask with room builds. The queue admits builds by cores and memory only; the disk is not an admission term.
+
+**In the UI.** The page of the engine says it in words (below); Admin → Caches lists the engines (kept images) folder. **From the command line.** `df -h <data folder>/cache/engine-images` shows the room. **YAML.** The guard is `drishti.disk.min-free-percent` (default 10) and `drishti.disk.min-free-gb` (default 20).
 
 **You should see**, on a disk too full for the book, the page say in words: *the kept images' disk cannot hold this build*, naming the keys above. `ENG-5003` is a limit, not a fault: it does not count toward an engine's quarantine.
 
@@ -144,6 +152,8 @@ drishti:
         - { on: start, ask: prewarm }
         - { on: data-version, ask: prewarm }
 ```
+
+**In the UI.** Admin → Health, the figure `engine-images`: `running` 1 while the dates build. **From the command line**, the figure of Step 1. The dates of the lake's own tables are kept ready by the hot memory instead: `python3 tools/drishti.py hot load --target <table> --date YYYY-MM-DD` and [OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates); a kept image is the engine's, the hot memory is the table's.
 
 **You should see**, after a restart, the three newest dates built one after another through the queue of Step 3 (`running` 1 in Health) and then opened at once by people: no `ENG-5025` for those dates. The images of dates older than `limits.disk-dates` leave first, and the engines folder never passes `kept-max-gb`.
 

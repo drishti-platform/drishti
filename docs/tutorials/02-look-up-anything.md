@@ -23,9 +23,9 @@ About 20 minutes.
 
 ## Before you start
 
-- [Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done: the demo lakes built (`lake demo`), server and console running with sign-in on, and you signed in as `drishti-dev-admin`.
+- [Tutorial 1](01-first-15-minutes.md), Steps 1 to 4, done: the demo lakes built (`lake demo`), server and console running with sign-in on, and you signed in as `drishti-dev-admin`.
 - The sixty business days of the market data are what the past-date steps read. `lake demo` printed your own dates: the last one is "the latest date" below and the one before it "the day before". The public-data packs hold one snapshot, so they have no earlier day to compare.
-- For the command-line steps: `DRISHTI_SERVER` and `DRISHTI_TOKEN` set, as at the end of [Part A](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line).
+- For the command-line steps: `DRISHTI_SERVER` and `DRISHTI_TOKEN` set, as in [Tutorial 1, Step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line).
 
 ## What you will learn
 
@@ -52,6 +52,18 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1
 
 You should see entries of type `mnemonic` for `ECON` and `ECG`, each with its title.
 
+**The YAML.** Each mnemonic is declared by a pack in its `pack.yaml`, under `mnemonics:`; switching the pack off removes its mnemonics from the list:
+
+```yaml
+mnemonics:
+  ECON:
+    kind: economy
+    label: Economy
+  ECG:
+    kind: country-group
+    label: Country group
+```
+
 ## Step 2 · Type-ahead for an entity
 
 Clear the box and type `ECON ECON-C`.
@@ -72,12 +84,21 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1
 
 You should see a JSON list; each entity entry has `type`, `mnemonic`, `kind`, `id`, `title`, `subtitle` and `complete` (the text the line puts in the box, `ECON ECON-CAN`).
 
+**The YAML.** None; this step only reads. The ids the type-ahead offers come from the connector that holds the kind, and how many business days of ids it keeps is a connector setting (below).
+
 ### Type-ahead for a past date
 
 Pick a past business date (Step 5 shows how) and type `FX ` again: the dropdown now offers the ids that existed **on that
 date**, not today's. A connector that keeps several days (an administrator's `index.days: 5`) answers this from memory
 at once; one that keeps only the newest day offers today's ids and opening one that was not held then says so. The
-subtitle `last seen <date>` marks an id offered only because it existed on an earlier day (`index.any-recent-day`).
+subtitle `last seen <date>` marks an id offered only because it existed on an earlier day (`index.any-recent-day`). Both are settings in the connector's `settings:` block
+(the keys, defaults and the other `index.*` settings are in [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtiindex--the-multi-day-type-ahead-index)):
+
+```yaml
+settings:
+  index.days: 5
+  index.any-recent-day: true
+```
 
 ## Step 3 · Open one entity, or pick from many
 
@@ -100,6 +121,8 @@ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: appl
 
 You should see, for the first, `"ref": null` with a `list` and a `matched` count; for the second, `"ref": {"kind": "economy", "id": "ECON-CAN"}` and `"mnemonic": "ECON"`.
 
+**The YAML.** None; the rule (one match opens, several give a list) is built in. A bare id such as `ECON-CAN` is recognised by the pack's `graph: id-patterns:` list in `pack.yaml` (`pattern: ^ECON-` with `kind: economy`).
+
 ## Step 4 · Follow the links
 
 Open `ECON ECON-CAN` and look at the title, the strip and the panels.
@@ -118,6 +141,18 @@ python3 tools/drishti.py view get economy/ECON-CAN
 ```
 
 You should see the title, the key figures and the panels as text; the linked entities are named by id.
+
+**The YAML.** The links are the `links:` list of the kind's contract (`modules/external_data/packs/world-economy/contracts/economy.contract.yaml`): the field that holds the id, and the kind it opens:
+
+```yaml
+links:
+- field: LABOUR
+  kind: labour-market
+- field: FISCAL
+  kind: fiscal-position
+- field: INCOME_GROUP
+  kind: country-group
+```
 
 ## Step 5 · A past date, and the Live toggle
 
@@ -145,11 +180,15 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/
 
 You should see `current`, `selected`, `live`, `knownAt`, `previous`, `earliest`, `calendar` and `zone`.
 
+**The YAML.** None; the date is a choice you make in the top bar, and it follows you from page to page. Which days exist is what the lakes hold.
+
 And the command line reads the past just as well; this is the same pair on a past date:
 
 ```bash
 python3 tools/drishti.py view get fx-spot/FX-EURUSD --date <the day before the latest date>
 ```
+
+You should see the same text tables as before, with that day's `MID`, `BID`, `ASK` and `CHANGE_1D`.
 
 ## Step 6 · Compare two days
 
@@ -178,6 +217,17 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1
 
 You should see `ref`, `path`, `label` and a `points` list with `date`, `value`, `dataDate`, `source` and `generation` for each day.
 
+The command line prints the same history as a table, newest first, with the cells that changed marked `*`; `--diff` shows each day's changes against the day before:
+
+```bash
+python3 tools/drishti.py history fx-spot FX-EURUSD --days 10 --fields MID,BID,ASK
+python3 tools/drishti.py history fx-spot FX-EURUSD --days 2 --diff
+```
+
+You should see one row for each business day, and with `--diff` the fields that changed between the two days.
+
+**The YAML.** None; this step only reads.
+
 ## Step 7 · Politics and society: a country's jurisdiction
 
 The `world-economy` pack holds published data about countries (World Bank, UNDP and the CIA World Factbook, public sources;
@@ -187,6 +237,8 @@ The `world-economy` pack holds published data about countries (World Bank, UNDP 
 
 You should see the United States as a jurisdiction: its government type, capital, a world map with the country highlighted, the legislature and social indicators, each linked to
 related entities (office holders, elections, parties, the region). The command line prints the same view:
+
+**The YAML.** The mnemonic `JUR` and the view's panels belong to the pack (`mnemonics:` in `pack.yaml`, the Sutras under `sutras/politics-and-society`); the step changes none of them.
 
 ```text
 $ python3 tools/drishti.py view get jurisdiction/JUR-USA

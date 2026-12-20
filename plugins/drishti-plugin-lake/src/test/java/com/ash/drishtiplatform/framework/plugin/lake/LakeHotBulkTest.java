@@ -84,8 +84,16 @@ class LakeHotBulkTest {
             return new HotTarget(spec.target(), spec.module());
         }
 
-        @Override
-        public HotLease lease(String target, LocalDate date, String variant) throws IOException {
+        /** The file served per target and date with the digest it was made for: like the node's hot memory it is served until somebody has it made again. */
+        private record Served(Path file, String digest, String stamps) {}
+
+        private final Map<String, Served> served = new java.util.concurrent.ConcurrentHashMap<>();
+        /** The times a date was asked to be made again. */
+        final AtomicInteger renewals = new AtomicInteger();
+        /** False: a date asked to be made again is not (a builder that is behind, or a build that fails). */
+        volatile boolean renews = true;
+
+        private synchronized Served make(String target, LocalDate date) throws IOException {
             HotSpec spec = specs.get(target);
             Map<String, String> stamps = ((HotStamping) spec.builder()).dayStamps(date);
             HotInputs in = new HotInputs(target, date, stamps, Map.of());
@@ -96,13 +104,24 @@ class LakeHotBulkTest {
                 builds.incrementAndGet();
             }
             files.put(target + " " + date, file);
+            Served now = new Served(file, digest, String.join(",", stamps.values()));
+            served.put(target + " " + date, now);
+            return now;
+        }
+
+        @Override
+        public HotLease lease(String target, LocalDate date, String variant) throws IOException {
+            HotSpec spec = specs.get(target);
+            Served was = served.get(target + " " + date);
+            Served now = was != null && Files.exists(was.file()) ? was : make(target, date);
+            Path file = now.file();
             HotView view;
             try (FileChannel ch = FileChannel.open(file, StandardOpenOption.READ)) {
                 java.nio.MappedByteBuffer m = ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size());
                 view = spec.builder().open(file, f -> new com.ash.drishtiplatform.api.hot.HotMapping(m, () -> { }));
             }
             open.incrementAndGet();
-            HotStamp stamp = new HotStamp(String.join(",", stamps.values()), Instant.now(), Instant.now(), Instant.now(), digest);
+            HotStamp stamp = new HotStamp(now.stamps(), Instant.now(), Instant.now(), Instant.now(), now.digest());
             return new HotLease() {
                 @Override
                 public HotStamp stamp() {
@@ -128,7 +147,16 @@ class LakeHotBulkTest {
 
         @Override
         public CompletableFuture<HotStamp> warm(String target, LocalDate date, String variant) {
-            throw new UnsupportedOperationException();
+            renewals.incrementAndGet();
+            if (!renews) {
+                return CompletableFuture.failedFuture(new IOException("not made again in this test"));
+            }
+            try {
+                Served now = make(target, date);
+                return CompletableFuture.completedFuture(new HotStamp(now.stamps(), Instant.now(), Instant.now(), Instant.now(), now.digest()));
+            } catch (IOException e) {
+                return CompletableFuture.failedFuture(e);
+            }
         }
     }
 

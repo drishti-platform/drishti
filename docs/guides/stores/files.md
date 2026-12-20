@@ -111,6 +111,7 @@ The vector answers of the files store are measured beside Delta's in [BENCHMARK.
 | Foreign files | `<domain>/<table>/*.jsonl[.gz]` written by others can be read as another engine's table (`document: row`) |
 | Time travel | not for foreign tables |
 | S3, memory, database locations | not applicable |
+| Files changed by hand | a load or an undo is always seen. A foreign file, or a day file of a folder with no `_log/`, that is written over in place with exactly the same size is not seen as new data: put the rows in a file with another name |
 | Table protocol and properties | no protocol; properties in `_log/<table>/properties.json` |
 
 ## 10. Health check and monitoring

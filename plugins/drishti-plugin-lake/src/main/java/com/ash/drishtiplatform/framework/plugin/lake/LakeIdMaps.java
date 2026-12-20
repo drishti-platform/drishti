@@ -16,7 +16,6 @@
 package com.ash.drishtiplatform.framework.plugin.lake;
 
 import com.ash.drishtiplatform.framework.lakehost.MappedIdMap;
-import com.ash.drishtiplatform.lake.read.DayFiles;
 import com.ash.drishtiplatform.lake.read.IdMap;
 import com.ash.drishtiplatform.lake.read.TableSnapshot;
 import java.io.IOException;
@@ -81,7 +80,7 @@ final class LakeIdMaps {
         return p.idMaps.get(key, k -> {
             long started = System.nanoTime();
             java.nio.file.Path file = p.idMapDir == null ? null : p.idMapDir.resolve(safeName(kind))
-                    .resolve((date == LocalDate.MIN ? "undated" : date.toString()) + "@" + diskStamp(key) + ".idmap");
+                    .resolve((date == LocalDate.MIN ? "undated" : date.toString()) + "@" + key.dayStamp() + ".idmap");
             IdMap m = file == null ? null : MappedIdMap.open(file);   // written before (by this run or an earlier one)
             String how = "mapped from disk";
             if (m != null) {
@@ -112,21 +111,9 @@ final class LakeIdMaps {
         });
     }
 
-    /**
-     * The day's name on disk: its files' stamp, and, where the snapshot carries deletion vectors or delete files (the stamp does not see
-     * them), a digest of the version too. A commit of another date leaves it alone, so a map or document read before a restart serves again.
-     */
-    static String diskStamp(PartKey k) {
-        if (k.deletes().isEmpty()) {
-            return k.dayStamp();
-        }
-        java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
-        com.ash.drishtiplatform.tools.codec.Hashes.update(md, k.deletes());
-        return k.dayStamp() + "-" + com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 8);
-    }
-
+    /** The day's name on disk. A commit of another date leaves it alone, so a map or document read before a restart serves again. */
     static String diskStamp(TableSnapshot l, LocalDate date) {
-        return diskStamp(new PartKey("", "", date, l.day(date).map(DayFiles::stamp).orElse(""), "", l.deletes() ? l.version() + "@" + l.committed().toEpochMilli() : ""));
+        return LakeTables.dayVersion(l, date);
     }
 
     /**

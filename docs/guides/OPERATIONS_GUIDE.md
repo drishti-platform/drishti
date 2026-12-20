@@ -1119,9 +1119,14 @@ date, and the first one after a load, takes longer; later ones come from the dat
 | the vectors of its date need more than a quarter of the heap | DEGRADED | Give the server the heap the reason names (where it is set for each way to start: the first table of [section 14](#14-memory-caches-and-capacity)) and restart it: it writes the file again with the column in it. As a rule, the heap is 4 × 8 bytes × the date's rows × the length of a vector, over all vector columns of the table: 200,000 trades with 509 scenarios need about 3.1 GB |
 | the column needs more than one mapping holds (1.9 GB) | UP, the reason shown as a note | Nothing: no setting changes it, and more heap does not help. About 490,000 trades with 509 scenarios is the most one column holds; a larger one is read from the lake |
 
-A table with deletes,
+A table that carries rows deleted in place on any of its dates (Delta deletion vectors, Iceberg delete files: what Spark, Databricks or Flink write for a delete, an update or a merge),
 an effective table (a row only when an entity changes), a time-travel read (`known_at` or a version) and a memory lake (`mem://`) read cold by design; a memory lake's
 connector status says *memory lake: not managed*, because its tables are already in memory and no file is written for it.
+
+A table with such deletes is not used by hot memory on any of its dates, and the server log names it once. Every read leaves the deleted rows out, and is slower. A calculation that reads a whole
+date at once (VaR, exposure, the engines) needs every column it asks for in the connector's `layout.<kind>.columns`; a connector file of an earlier release lacks some, and then the calculation is
+refused for every date of the table while it carries deletes: `DRS-1003` ("no connector keeps ... as a vector column") or `DRS-5203` ("the trade ... has no scenario P&Ls"). It never gives a figure
+that still has the deleted rows. To use the table again, write the deletes into its data files with the tool that made them (Delta: `REORG TABLE ... APPLY (PURGE)`; Iceberg: `rewrite_data_files`).
 
 **Where a problem shows.** A problem of the whole node (Java not open to Arrow, the resident limit, a read with no scope) shows in Admin "Hot memory", in the metric
 `drishti.hot.health`, and as DEGRADED on the connectors and modules that have hot targets; a problem of one target shows on the connector or module that owns it, and no other.
@@ -1133,19 +1138,26 @@ connector status says *memory lake: not managed*, because its tables are already
    finds another newest date. It runs in the background: the server answers before it and during it. Files of an earlier run whose inputs are unchanged are mapped again, not built. Every trigger
    ends in the same single-flight build per target and date, so the second trigger of a morning does nothing. A request that needs a date whose build still waits its turn has it built at
    once, ahead of the warm-up. When the store cannot say which dates it holds, the window stays as it is.
-2. **Freshness** (`freshness.interval`, 15 minutes, and on a load-ready event): each entry's day stamps are compared with the store's. Unchanged: the *checked* time moves.
+2. **What is served is always the table's current data.** Every read compares what the date's file was made from with what the table holds of that date, in the snapshot
+   this node knows (looked at again every `refresh-seconds`, and at once on a load signal). When they differ, whoever wrote the table and whether or not Drishti was told, the file is not read:
+   the read goes to the lake, no request waits, and the date's file is made again in the background, once however many ask. If that fails, the date stays cold, the reason is in the target's last error, and it is tried
+   again at the next check, or by a read after a minute. **A date that changes all the time gets little from hot memory:** after each change its first reads come from the lake until the new
+   file is there. A newest date that takes an intraday batch every minute is therefore mostly read cold; the older dates stay hot.
+   A change of a table's columns alone (renamed, dropped or given another type, with no new data file) is seen by hot memory, but it is no new version of a date: engines go on with what they have read. Restart the servers
+   and purge `engines.kept` (Admin → Caches) after such a change.
+3. **Freshness** (`freshness.interval`, 15 minutes, and on a load-ready event) is about speed only: it has the new file ready before somebody asks. Each entry's day stamps are compared with the store's. Unchanged: the *checked* time moves.
    Changed: only that date is rebuilt, ahead of the dates that are only being warmed, and swapped in one step (a request in flight finishes on the old file), the *refreshed* time and the *as of* stamp move, one audit line names the
    table and the reason, and one `hot.refreshed` event is published. A store that cannot be asked leaves the entry served and marked *unchecked since*; health is
    DEGRADED after two missed checks.
-3. **Live boards.** When a hot date is rebuilt because its table changed, the node tells the boards, reports and alerts that read that table: each one re-answers for that
+4. **Live boards.** When a hot date is rebuilt because its table changed, the node tells the boards, reports and alerts that read that table: each one re-answers for that
    date only (a board showing other dates is left alone) and gets the new answer once, under the live-redraw limits. Nothing is configured for this; with hot memory off
    nothing is sent and the boards follow the table's own load signal as before.
-4. **Clean-up** (at start and every `cleanup.interval`, 1 h; **hot files only, never the lake**): the `building/*.part` files of no running build; a file of a date that has a
+5. **Clean-up** (at start and every `cleanup.interval`, 1 h; **hot files only, never the lake**): the `building/*.part` files of no running build; a file of a date that has a
    newer file, once nobody reads it; a file of a date outside the window older than `cleanup.grace` (1 d) and not pinned; and the disk budget
    (`disk.max-gb`, `disk.min-free-pct`), least recently used first, never a pinned or a read file. Every delete goes through one guarded function that resolves the real path
    and refuses anything not strictly inside `drishti.hot.dir` (a `..`, a link into a lake, the folder itself), and each is an audit line. A name that fits no known shape is
    reported, not deleted. Disk full while building: the part file is deleted, one sweep runs, one retry, then the date is served cold and health is DEGRADED; a request never fails for the lack of a hot file.
-5. **Readers.** Every API request runs in a *reader scope*; a hot date read in it is counted as its reader and given back when the request ends (a streamed answer's scope ends with the
+6. **Readers.** Every API request runs in a *reader scope*; a hot date read in it is counted as its reader and given back when the request ends (a streamed answer's scope ends with the
    stream). A replaced or deleted file is unmapped only after its last reader has left, never by a timer, so a long answer is never cut and no page is read after it is unmapped. Admin and `hot status` show per entry the
    readers and the oldest reader's scope and age. `drishti.hot.strict-scopes` turns a read with no scope from *counted, warned once per call site, health DEGRADED* into *refused*;
    tests and drill servers set it on.

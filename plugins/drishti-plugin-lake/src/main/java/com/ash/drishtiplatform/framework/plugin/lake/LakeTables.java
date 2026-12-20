@@ -40,10 +40,27 @@ final class LakeTables {
 
 
     PartKey key(String kind, TableSnapshot l, LocalDate date) {
-        // the date's own files (an append on another date keeps this date's entries), the table's columns, and, where a snapshot carries
-        // deletion vectors or delete files (the file stamp does not see them), the version as before
-        String stamp = l.day(date).map(DayFiles::stamp).orElse("");
-        return new PartKey(p.owner, kind, date, stamp, schemaDigest(l), l.deletes() ? l.version() + "@" + l.committed().toEpochMilli() : "");
+        // the date's own rows (a commit on another date keeps this date's entries) and the table's columns
+        return new PartKey(p.owner, kind, date, dayVersion(l, date), schemaDigest(l));
+    }
+
+    /**
+     * The one name of what a snapshot holds of a date: every cache key, the hot file's check and the version a figure carries are made from it. It changes
+     * when the date's readable rows may have changed: a data file added, replaced or removed, or a deletion vector or delete file that applies to one of the
+     * date's own files. A date without deleted rows is named by its files alone, the same text in every release, so a version kept in an official record or an
+     * approval stays the version of the same data. Empty for a date the table does not hold.
+     */
+    static String dayVersion(TableSnapshot l, LocalDate date) {
+        DayFiles day = l.day(date).orElse(null);
+        if (day == null) {
+            return "";
+        }
+        if (!day.deletes()) {
+            return day.stamp();
+        }
+        String version = l.dayStamp(date);
+        // a table read through another table's schema names its files but not their deletes: then the snapshot stands for them, for such a date only
+        return version.equals(day.stamp()) ? DayFiles.foldStamp(version, java.util.List.of(stamp(l))) : version;
     }
 
     /** A snapshot's schema digest, kept while the snapshot is: a change of columns with no new file (a metadata-only commit) still misses. */
@@ -231,12 +248,13 @@ final class LakeTables {
         return l.version() + "@" + l.committed().toEpochMilli();
     }
 
+    /** {@link #dayVersion} of the current snapshot; {@code none} for a date the table does not hold (rows that arrive for it later give it a version). */
     public Optional<String> dataVersion(String kind, LocalDate date) {
         if (date == null) {
             return dataVersion(kind);
         }
         try {
-            return layout(kind, null).map(l -> l.day(date).map(DayFiles::stamp).orElse("none"));
+            return layout(kind, null).map(l -> dayVersion(l, date)).map(v -> v.isEmpty() ? "none" : v);
         } catch (RuntimeException e) {
             return Optional.empty();
         }

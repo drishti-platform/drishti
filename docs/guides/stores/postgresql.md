@@ -125,6 +125,7 @@ server node). A table is partitioned by day; filter on `business_date`. Measured
 | Concurrent writers | yes (a database transaction) |
 | A time-travel version older than the sweep removed | refused ("no longer held"), never a shorter answer |
 | Mem and S3 locations | not applicable, because a database is no folder |
+| Rows changed behind the store: SQL (`UPDATE`, `DELETE`) on the rows | not supported: the commit log does not name the change, so open screens, hot memory and engines go on with the rows they have. Load, replace or delete through the Lake |
 | Tables another engine wrote | not read: the store reads only tables it wrote |
 | Hot memory | yes, through the Lake read API ([OPERATIONS_GUIDE.md section 7.7](../OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates)) |
 | Reading a Delta lake *from* PostgreSQL | a separate page: [Lake's POSTGRES.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/POSTGRES.md) (pg_duckdb over Delta, read-only) |

@@ -331,7 +331,7 @@ export DRISHTI_MARKET_RISK_REQUEST_SECONDS=900
 $env:DRISHTI_MARKET_RISK_REQUEST_SECONDS = "900"
 ```
 
-A page stops waiting for a VaR answer after one minute (two for some pages) while the server goes on building the date. Open the page again a little later.
+A page stops waiting for a VaR answer after one minute (two for some pages). Open the page again a little later.
 
 ### Many people on live pages
 

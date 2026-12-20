@@ -2763,8 +2763,9 @@ The revision chains keep their hashes, so `GET /admin/collab/verify` verifies th
 512 KB), one JSON line per event, each chained by hash to that node's previous line; `audit-heads/<node>.json` holds the node's count
 and newest hash, so removed newest lines show. Events that arrive together are written together: whoever has the turn puts every event
 waiting (at most 500) with one segment put and one head put, and each caller returns when its own event is stored, so a slow store costs a
-burst a few puts, not one for each event. A read merges every node's segments newest first; the compliance verifier walks each
-node's chain. The node is `drishti.net.node-id` (else host and port).
+burst a few puts, not one for each event. The lines follow the folders: an event of an earlier day than the node's newest folder (one that waited
+over midnight, or a clock set back) keeps its time and is stored in that newest folder; a read shows it with its own day.
+A read merges every node's segments newest first; the compliance verifier walks each node's chain. The node is `drishti.net.node-id` (else host and port).
 
 #### 5.10.5 Governance proposals (`drishti.governance.store`: `content`, default; `file` for one node)
 

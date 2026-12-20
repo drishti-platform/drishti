@@ -185,7 +185,100 @@ class ViewAuditTest {
         va.close();
         lines.hold = null;
         va.viewed(ANA, new ViewAudit.View("record", "aml-alert", "AAL-late", null, 1L, null, "session"));
-        assertThat(lines.events).as("after shutdown a line is written by the read itself, never dropped").hasSize(51);
+        assertThat(lines.events).as("after shutdown a line is written by the read itself").hasSize(51);
+    }
+
+    /** The audit trail over files whose every put takes 20 ms, stuck until {@code go}. */
+    private static com.ash.drishtiplatform.framework.identity.ContentAuditLog slowTrail(Path root, CountDownLatch go) {
+        var files = new com.ash.drishtiplatform.framework.identity.content.FileContentStore(root);
+        var slow = (com.ash.drishtiplatform.framework.identity.content.ContentStore) java.lang.reflect.Proxy.newProxyInstance(ViewAuditTest.class.getClassLoader(), new Class<?>[] {com.ash.drishtiplatform.framework.identity.content.ContentStore.class}, (proxy, m, args) -> {
+            if (m.getName().equals("put")) {
+                go.await();
+                Thread.sleep(20);
+            }
+            try {
+                return m.invoke(files, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw e.getCause();
+            }
+        });
+        return new com.ash.drishtiplatform.framework.identity.ContentAuditLog(slow, "node-a");
+    }
+
+    private static AuditLog over(com.ash.drishtiplatform.framework.identity.ContentAuditLog trail) {
+        return new AuditLog() {
+            @Override
+            public void record(String actor, String action, String subject, String detail) {
+                trail.record(actor, action, subject, detail);
+            }
+
+            @Override
+            public void recordAll(List<Event> events) {
+                trail.recordAll(events);
+            }
+
+            @Override
+            public List<Event> recent(int limit, String subject) {
+                return trail.recent(limit, subject);
+            }
+        };
+    }
+
+    @Test
+    void aFullQueueIsWrittenWithinTheShutdownLimitOnAStoreOfTwentyMillisecondsAPutWithTheTimeOfEachRead(@TempDir Path root) throws Exception {
+        CountDownLatch go = new CountDownLatch(1);
+        var trail = slowTrail(root.resolve("store"), go);
+        ViewAudit va = new ViewAudit(PackRegistry.of(List.of(pack(root, "aml", Map.of("aml-alert.contract.yaml", ALERT)))), over(trail));
+        for (int i = 0; i < ViewAudit.QUEUE; i++) {                          // none of these waits: the queue holds them all
+            va.viewed(ANA, new ViewAudit.View("search", "aml-alert", null, "AMLAL where " + "x".repeat(250), (long) i, null, "session"));
+        }
+        java.time.Instant read = java.time.Instant.now();
+        Thread.sleep(50);
+        go.countDown();
+        long t0 = System.nanoTime();
+        va.close();
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        System.out.println("view audit: " + ViewAudit.QUEUE + " queued lines written in " + ms + " ms");
+        assertThat(ms).isLessThan(ViewAudit.CLOSE_MILLIS);
+        List<AuditLog.Event> all = trail.recent(2 * ViewAudit.QUEUE, "aml-alert");
+        assertThat(all).hasSize(ViewAudit.QUEUE).allMatch(e -> !e.at().isAfter(read));
+        assertThat(all.stream().map(AuditLog.Event::detail).distinct().count()).isEqualTo(ViewAudit.QUEUE);
+        assertThat(trail.verify(10)).isEmpty();
+    }
+
+    @Test
+    void aFullQueueMakesTheNextReadWaitAndAShutdownPastItsLimitSaysHowManyLinesAreLeft(@TempDir Path root) throws Exception {
+        CountDownLatch go = new CountDownLatch(1);
+        var trail = slowTrail(root.resolve("store"), go);
+        ViewAudit va = new ViewAudit(PackRegistry.of(List.of(pack(root, "aml", Map.of("aml-alert.contract.yaml", ALERT)))), over(trail));
+        ViewAudit.View view = new ViewAudit.View("record", "aml-alert", "AAL-1", null, 1L, null, "session");
+        java.util.concurrent.atomic.AtomicInteger returned = new java.util.concurrent.atomic.AtomicInteger();
+        int reads = ViewAudit.QUEUE + ViewAudit.TOGETHER + 1;                // more than the queue and the group being written hold
+        Thread reader = Thread.ofPlatform().start(() -> {
+            for (int i = 0; i < reads; i++) {
+                va.viewed(ANA, view);
+                returned.incrementAndGet();
+            }
+        });
+        reader.join(3_000);
+        assertThat(reader.isAlive()).as("the read past a full queue waits for the store").isTrue();
+        int queued = returned.get();
+        assertThat(queued).isBetween(ViewAudit.QUEUE, ViewAudit.QUEUE + ViewAudit.TOGETHER);
+        var log = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(ViewAudit.class);
+        var said = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        said.start();
+        log.addAppender(said);
+        try {
+            va.close(50);
+        } finally {
+            log.detachAppender(said);
+        }
+        assertThat(said.list).extracting(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+                .containsExactly("view audit: " + (queued + 1) + " line(s) not written at shutdown");
+        go.countDown();
+        reader.join();
+        va.flush(10_000);
+        assertThat(trail.recent(100_000, "aml-alert")).hasSize(reads);
     }
 
     @Test

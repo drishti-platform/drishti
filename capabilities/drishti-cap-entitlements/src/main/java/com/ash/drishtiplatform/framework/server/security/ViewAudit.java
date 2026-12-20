@@ -27,14 +27,19 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -48,8 +53,10 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The one reader of {@code audit:} and the one writer of view lines: the read paths (the access recorder, the grid, the pivot) only tell
  * it what they answered. A kind without the attribute costs a volatile read and one map lookup; the contracts are read again only when the
- * loaded packs change ({@link PackRegistry#version()}). Lines are written by one background thread through {@link AuditLog#record}, so a read
- * never waits on the audit store; a full queue writes in the caller instead (a line is never dropped). Nothing per person is kept here.
+ * loaded packs change ({@link PackRegistry#version()}). Lines are written in the background, all that wait together in one go
+ * ({@link AuditLog#recordAll}), so a read does not wait on the audit store; when {@link #QUEUE} lines wait already, a read writes its own line and
+ * waits for it. A line has the time of the read. A crash, or a shutdown that takes longer than {@link #CLOSE_MILLIS}, loses the lines still queued.
+ * Nothing per person is kept here.
  */
 public final class ViewAudit implements AutoCloseable {
 
@@ -63,6 +70,10 @@ public final class ViewAudit implements AutoCloseable {
     static final int QUERY_CHARS = 300;
     /** Lines waiting for the writer before a read writes its own line inline. */
     static final int QUEUE = 10_000;
+    /** The most lines handed to the audit trail at once (what it writes as one group). */
+    static final int TOGETHER = 500;
+    /** How long a shutdown waits for the lines still queued. */
+    static final long CLOSE_MILLIS = 10_000;
 
     private static final Logger LOG = LoggerFactory.getLogger(ViewAudit.class);
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
@@ -88,6 +99,9 @@ public final class ViewAudit implements AutoCloseable {
     private final AuditLog audit;
     private final AtomicLong scans = new AtomicLong();
     private final AtomicLong pending = new AtomicLong();
+    private final BlockingQueue<AuditLog.Event> waiting = new ArrayBlockingQueue<>(QUEUE);
+    /** One drain of {@link #waiting} at a time is running or about to. */
+    private final AtomicBoolean draining = new AtomicBoolean();
     private final ExecutorService writer;
     private volatile Known known;
 
@@ -99,8 +113,8 @@ public final class ViewAudit implements AutoCloseable {
         this.packs = packs;
         this.version = version;
         this.audit = audit;
-        this.writer = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(QUEUE),
-                Thread.ofVirtual().name("drishti-view-audit").factory(), (line, full) -> line.run());   // full or shut down: written here, never dropped
+        this.writer = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(),
+                Thread.ofVirtual().name("drishti-view-audit").factory(), (drain, shut) -> drain.run());   // shut down: the read writes what waits
         this.known = scan(version.get());
     }
 
@@ -135,7 +149,7 @@ public final class ViewAudit implements AutoCloseable {
     }
 
     /**
-     * Records the read when its kind is audited; nothing otherwise. Never blocks on the audit store and never throws.
+     * Records the read when its kind is audited; nothing otherwise. Never throws, and waits for the audit store only when {@link #QUEUE} lines wait already.
      *
      * @return whether a line was written (or queued)
      */
@@ -146,17 +160,46 @@ public final class ViewAudit implements AutoCloseable {
         }
         String actor = who == null ? "anonymous" : who.user();
         String detail = detail(v);
+        AuditLog.Event line = new AuditLog.Event(Instant.now(), actor, ACTION, kind, detail);   // when it was read, however long it waits
         pending.incrementAndGet();
-        writer.execute(() -> {
-            try {
-                audit.record(actor, ACTION, kind, detail);
-            } catch (RuntimeException e) {
-                LOG.error("view audit: could not write the line for {} {}", actor, kind, e);
-            } finally {
-                pending.decrementAndGet();
-            }
-        });
+        if (waiting.offer(line)) {
+            drainSoon();
+        } else {
+            write(List.of(line));                                           // full: this read waits for the store, so the queue never grows past its size
+        }
         return true;
+    }
+
+    private void drainSoon() {
+        if (draining.compareAndSet(false, true)) {
+            writer.execute(this::drain);
+        }
+    }
+
+    /** Writes everything waiting, at most {@link #TOGETHER} lines at a time. */
+    private void drain() {
+        try {
+            List<AuditLog.Event> lines = new ArrayList<>();
+            while (waiting.drainTo(lines, TOGETHER) > 0) {
+                write(lines);
+                lines = new ArrayList<>();
+            }
+        } finally {
+            draining.set(false);
+        }
+        if (!waiting.isEmpty()) {                                           // a line that came after the last look and before the flag
+            drainSoon();
+        }
+    }
+
+    private void write(List<AuditLog.Event> lines) {
+        try {
+            audit.recordAll(lines);
+        } catch (RuntimeException e) {
+            LOG.error("view audit: could not write {} line(s)", lines.size(), e);
+        } finally {
+            pending.addAndGet(-lines.size());
+        }
     }
 
     /** The line's detail: {@code surface=..; id=..} or {@code query=..}{@code ; rows=N; date=..; through=..}. Values never appear. */
@@ -301,13 +344,19 @@ public final class ViewAudit implements AutoCloseable {
 
     @Override
     public void close() {
+        close(CLOSE_MILLIS);
+    }
+
+    void close(long millis) {
         writer.shutdown();
         try {
-            if (!writer.awaitTermination(10, TimeUnit.SECONDS)) {
-                LOG.warn("view audit: {} line(s) not written at shutdown", pending.get());
-            }
+            writer.awaitTermination(millis, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }
+        long left = pending.get();
+        if (left > 0) {
+            LOG.warn("view audit: {} line(s) not written at shutdown", left);
         }
     }
 }

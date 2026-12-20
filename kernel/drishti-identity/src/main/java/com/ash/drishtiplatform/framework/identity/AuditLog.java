@@ -32,6 +32,14 @@ public interface AuditLog {
 
     void record(String actor, String action, String subject, String detail);
 
+    /**
+     * Records events that waited together (a background writer's backlog), in their order. The audit trail keeps each event's own time and writes them
+     * in few writes; a log that does not override this records them one by one, at the time of writing.
+     */
+    default void recordAll(List<Event> events) {
+        events.forEach(e -> record(e.actor(), e.action(), e.subject(), e.detail()));
+    }
+
     /** Newest first, at most {@code limit}, optionally only events about or by {@code subject}. */
     List<Event> recent(int limit, String subject);
 }

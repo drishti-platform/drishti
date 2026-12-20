@@ -976,9 +976,11 @@ one panel, updates strip cells in place, and hands chart panels new data — so 
   naming it), and a GenUI board's render (one line per audited kind its tables are rooted in, `through=board <id> (<channel>)`, the number
   of fragments in place of `rows=`). Reads that already write their own audit line for every kind (`pivot.query`, `pivot.rows`,
   `pivot.export`, `frame-run`, `data.download`, `data.flight`, `data.detail`, `export`) are not
-  written twice. Lines go to the audit trail by one background writer, so a read never waits on the audit store; a full queue writes in
-  the reading thread instead, so no line is ever dropped (unlike the access log, which may drop under load and is kept 90 days, the audit
-  trail is sealed and kept). In a cluster the node that answered a forwarded read writes its line; the forwarding node writes none.
+  written twice. Lines are written in the background, those that wait together
+  in one go and each with the time of its read, so a read does not wait on the audit store; when 10,000 lines wait already, a read writes its
+  own line and waits for it. A crash, or a shutdown whose last lines take longer than 10 seconds, can lose the lines still queued (a shutdown
+  logs how many). The access log may drop events under load and is kept 90 days; the audit trail is sealed and kept.
+  In a cluster the node that answered a forwarded read writes its line; the forwarding node writes none.
   `drishti.access-log.enabled=false` does not turn view audit off: only removing `audit: every-view` from the contract does.
 - **Collaboration** (share with a note, comment threads, the inbox; package `com.ash.drishtiplatform.framework.server.collab`, records in `drishti-identity`).
   What travels is a person's words and a pinned link, never data: every share, comment, notice and email is rendered **for the reader, when

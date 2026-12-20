@@ -120,17 +120,34 @@ public final class JpaAuditLog implements AuditLog {
             }
             return;
         }
+        saveRow(new Event(Instant.now(), actor, action, subject, detail));
+    }
+
+    @Override
+    public void recordAll(List<Event> events) {
+        if (content == null) {
+            events.forEach(this::saveRow);
+            return;
+        }
+        try {
+            content.recordAll(events);
+        } catch (RuntimeException ex) {
+            LOG.error("audit write failed for some or all of {} events written together", events.size(), ex);
+        }
+    }
+
+    private void saveRow(Event ev) {
         AuditEventEntity e = new AuditEventEntity();
-        e.at = Instant.now();
-        e.actor = actor == null ? "" : actor;
-        e.action = action;
-        e.subject = subject == null ? "" : subject;
-        e.detail = detail == null ? "" : detail;
+        e.at = ev.at();
+        e.actor = ev.actor() == null ? "" : ev.actor();
+        e.action = ev.action();
+        e.subject = ev.subject() == null ? "" : ev.subject();
+        e.detail = ev.detail() == null ? "" : ev.detail();
         try {
             audit.save(e);
             seal(e);
         } catch (RuntimeException ex) {
-            LOG.error("audit write failed for {} {}", action, subject, ex);   // never lose the action itself over its record
+            LOG.error("audit write failed for {} {}", ev.action(), ev.subject(), ex);   // never lose the action itself over its record
         }
     }
 

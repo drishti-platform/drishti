@@ -3953,18 +3953,12 @@ sudo tee /etc/drishti/secrets.env >/dev/null <<EOF
 DRISHTI_TOKEN_SECRET=$(openssl rand -hex 32)
 DRISHTI_SESSION_SECRET=$(openssl rand -hex 32)
 DRISHTI_NET_SECRET=$(openssl rand -hex 32)
-EOF
-```
-
-The first administrator of a production site is made from three more lines of the same file, removed again after the first sign-in (section 4.4):
-
-```bash
-sudo tee -a /etc/drishti/secrets.env >/dev/null <<EOF
-DRISHTI_SEED_ADMIN=true
 DRISHTI_SEED_USERNAME=<the first administrator's user name>
 DRISHTI_SEED_PASSWORD=<a long password of your own>
 EOF
 ```
+
+Under the production profile the first administrator is made only when `DRISHTI_SEED_ADMIN=true` is also in this file; the three `DRISHTI_SEED_*` lines are removed again after the first sign-in (section 4.4).
 
 | Variable | Read by | What it is |
 |---|---|---|

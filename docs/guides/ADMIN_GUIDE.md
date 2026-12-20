@@ -528,8 +528,8 @@ Through the API: `GET /api/v1/admin/access?user=&action=&kind=&id=&from=&to=&lim
 
 **Kinds whose every view is audited.** The access log can drop events under load and keeps 90 days. Some data needs more: a module's
 data contract that says `audit: every-view` (customers, accounts, alerts and cases of AML, fraud events and losses, payments, watch-list
-entries, investigations) makes every read of that kind a line in the **audit log** as well, which is sealed and kept as long
-as your audit retention says. The lines are written in the background, each with the time of its read; when the audit store falls far behind,
+entries, investigations) makes every read of that kind a line in the **audit log** as well, which is sealed and kept apart
+from the access log (the 90 days above do not apply to it; there is no setting for a retention of its own). The lines are written in the background, each with the time of its read; when the audit store falls far behind,
 reads wait for it instead of skipping the line. Only a crash, or a shutdown that cannot write the last lines within 10 seconds, can lose
 lines still queued; a shutdown logs how many (`view audit: N line(s) not written at shutdown`).
 Nothing is configured: the line appears as soon as the module is on, and turning the access log off does not turn it off. Open **Admin → Audit log** and type the kind (`aml-alert`) or the person in the filter; each read is one line, action `data.view`:

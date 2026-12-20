@@ -69,9 +69,9 @@ currency). For a reader without `raw` the `TRADER_ID` column reads `•••`, 
 
 #### 1.2 Pushed answers and the state chip
 
-Every visual of a report and every tile of a board **follows** its model query: the page subscribes it and the server pushes a new answer when
-the model's data moves (a live batch, a data load, a refresh); nothing polls. A page holds at most 12 standing queries (a board 16); the rest
-are asked once and say so. Readers of one question with the same effective security share **one evaluation**: a morning of 500 viewers with 5
+On a page without live tables, every visual of a report and every tile of a board **follows** its model query (on a page with live tables the visuals are kept current by those tables instead): the page subscribes it and the server pushes a new answer when
+the model's data moves (a live batch, a data load, a refresh); nothing polls. A page holds at most 12 standing queries (a board 16), and a person at most 20 followed visuals in all; the rest
+are asked once and say so (a visual that says "Too many live queries" is updated again after a reload, once others are closed). Readers of one question with the same effective security share **one evaluation**: a morning of 500 viewers with 5
 distinct securities is 5 evaluations per visual. The **state chip** under each visual says how it is kept current, in words and an icon:
 
 | Chip | Means |

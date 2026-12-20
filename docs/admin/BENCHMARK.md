@@ -781,7 +781,7 @@ one million positions, 250 of 509 scenarios, 27,024 nodes. The engine answered e
 | Disk for a date's index while it is kept | about 0.65 GB |
 | A date in a second reporting currency | adds its own engine file (1.7 GB) and its own index |
 | Figures against the build before the memory change | equal to the bit: the whole book, six desks and all 27,024 nodes of one date (163,541 figures) |
-| First request for a date that was not prepared | the build runs inside the request and the 300-second limit covers it; on a machine with about three times as much work as it has processors it took 180 of the 300 seconds |
+| First request for a date that was not prepared | the build runs inside the request and the 600-second limit covers it; on a machine with about three times as much work as it has processors the build took 180 seconds |
 | What a person sees meanwhile | "Preparing <date> ... ask again in a few seconds" while the date opens, then the request waits; the console stops waiting after 60 seconds, the build goes on and asking again later gives the answer |
 
 **Not measured here yet:** answer times on a quiet machine, the time of a restart, the official record over all 27,024 nodes, and the comparison with the previous release at 100,000 positions.

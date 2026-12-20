@@ -114,7 +114,10 @@ final class YamlLayers {
         return new ScalarNode(s.getTag(), s.getValue(), null, null, s.getScalarStyle());
     }
 
-    /** A mapping in braces only where every value may stand in braces: an unquoted placeholder may not, so its mapping is written as lines. */
+    /**
+     * A mapping in braces only where {@code flow} says so (every layer wrote it in braces) and each mapping or list in it is in braces itself;
+     * else as lines. The values are not looked at: what stood in braces in its own file may stand in them here.
+     */
     private static MappingNode mapping(MappingNode like, Map<String, NodeTuple> keys, boolean flow) {
         boolean braces = flow && keys.values().stream().allMatch(t -> inFlow(t.getValueNode()));
         return new MappingNode(like.getTag(), true, new ArrayList<>(keys.values()), null, null, braces ? FlowStyle.FLOW : FlowStyle.BLOCK);

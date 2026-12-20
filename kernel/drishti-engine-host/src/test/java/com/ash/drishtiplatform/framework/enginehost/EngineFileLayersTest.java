@@ -143,6 +143,19 @@ class EngineFileLayersTest {
     }
 
     @Test
+    void aQuotedPlaceholderInBracesStaysATextWhenTheSiteChangesItsNeighbour() throws Exception {
+        String shipped = """
+                asks:
+                  one: { prepare: true, params: { confidence: "${SAMPLE_CONFIDENCE:0.95}", scope: ALL, window: 250, share: 0.50 } }
+                """;
+        List<String> braces = List.of(shipped, "asks: { one: { params: { scope: PART } } }\n");
+        List<String> lines = List.of(shipped, "asks:\n  one:\n    params:\n      scope: PART\n      window: ${SITE_WINDOW:120}\n");
+        assertThat(at(read(braces), "asks", "one", "params")).isEqualTo(Map.of("confidence", "0.95", "scope", "PART", "window", 250L, "share", 0.5));
+        assertThat(at(read(lines), "asks", "one", "params")).isEqualTo(Map.of("confidence", "0.95", "scope", "PART", "window", 120L, "share", 0.5));
+        assertThat(at(read(lines), "asks", "one")).containsEntry("prepare", true);
+    }
+
+    @Test
     void anEmptySiteFileChangesNothing() throws Exception {
         assertThat(read(List.of(SHIPPED, "# nothing set here\n"))).isEqualTo(read(List.of(SHIPPED)));
     }

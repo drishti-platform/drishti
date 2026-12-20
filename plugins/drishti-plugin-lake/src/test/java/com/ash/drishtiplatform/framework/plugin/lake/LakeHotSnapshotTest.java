@@ -121,6 +121,46 @@ class LakeHotSnapshotTest {
         }, root);
     }
 
+    /**
+     * A date whose vectors are too many for the memory a file may take while it is written: the first row shows it and ends the read, none is kept. The file
+     * holds the rest, says what it leaves out and is not written again; with room for the vectors it is.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"delta", "iceberg", "files"})
+    void theVectorsOfATooLargeDateAreNotReadIntoMemory(String store) throws Exception {
+        Path root = Files.createTempDirectory("hot-large-" + store);
+        withLake(store, (p, hot) -> {
+            long rows = 4;
+            p.lakeHot.room = rows * 4 * Double.BYTES - 1;                                            // a byte less than the first date needs
+            String target = LakeHot.targetOf(p.sourceName, LakeSourceParityTest.KIND);
+            p.lakeHot.declare((t, kind) -> true);
+            for (int i = 0; i < 2; i++) {
+                try (com.ash.drishtiplatform.api.hot.HotLease l = hot.lease(target, LakeSourceParityTest.D1, "")) {
+                    ArrowDayBuilder.Mapped day = l.view(ArrowDayBuilder.Mapped.class);
+                    assertThat(day.rows()).isEqualTo(rows);
+                    assertThat(day.numberPaths()).contains("QTY");
+                    assertThat(day.vectorNames()).isEmpty();
+                    assertThat(day.coldNotes()).singleElement().satisfies(n -> assertThat(n).contains("SCEN").contains("COLD"));
+                }
+            }
+            assertThat(p.lakeHot.vectorRows).as("vector rows taken into a build").hasValue(0);
+            assertThat(hot.builds).as("one file, not one a roll").hasValue(1);
+
+            try (BulkRead b = p.bulk(LakeHotBulkTest.ASK.at(LakeSourceParityTest.D1)).orElseThrow()) {
+                assertThat(b.stamp()).as("its vectors are read cold").isNull();
+                assertThat(b.doubles("SCEN").length(0)).isEqualTo(4);
+            }
+            Path file = hot.files.values().iterator().next();
+            p.lakeHot.room = rows * 4 * Double.BYTES;
+            assertThatThrownBy(() -> hot.lease(target, LakeSourceParityTest.D1, "")).as("room now: the file does not open, so it is written again").isInstanceOf(IOException.class)
+                    .hasMessageContaining("room for it now");
+            Files.delete(file);
+            try (com.ash.drishtiplatform.api.hot.HotLease l = hot.lease(target, LakeSourceParityTest.D1, "")) {
+                assertThat(l.view(ArrowDayBuilder.Mapped.class).vectorNames()).containsExactly("SCEN");
+            }
+        }, root);
+    }
+
     /** A date that is not hot: the default answer's reads of the columns and of the vectors are of one version too. */
     @ParameterizedTest
     @ValueSource(strings = {"delta", "iceberg"})

@@ -1096,7 +1096,8 @@ its own targets (for example `var` and `exposure`, over its own files; a reporti
 the start of the server when a module's target is built from it, when its own setting says so (`drishti.hot.target.<name>.enabled: true`) or when it was hot before the restart; any other table
 becomes one when it is first read in bulk. The window of every target is built ahead on low-priority threads, the newest date first: after the start, after each load and at `warmup.at`, the tables before the modules' files.
 A request never waits behind that work. A module's file for a date outside the window is built when the module opens that date, and goes with the next clean-up once nobody reads it. Each target can be set on its own:
-`drishti.hot.target.<name>.enabled`, `.resident-dates` and `.window-dates` win over what the module declares, which wins over the node's values. Files are
+`drishti.hot.target.<name>.enabled`, `.resident-dates` and `.window-dates` win over what the module declares, which wins over the node's values. With `window-dates: 0` nothing is built ahead, and the
+books built on request are closed at each roll of the window (the next request maps the same file again). Files are
 under `drishti.hot.dir` (default `<data folder>/hot/<node>`) as `<module>/<target>/<date>/[<variant>/]<format>-<digest>.hot`: visible names and an
 explicit root. The server refuses to start when that folder is, holds or lies inside a lake root, the data tmp folder or the id-map folder.
 
@@ -1107,7 +1108,8 @@ nothing has to be removed by hand. Where the host name changes at every start (c
 begins with an empty folder and leaves the last one behind.
 
 **What reads cold, and says why.** A date is never refused for its size: each column is mapped on its own, and only a column whose buffer is over 1.9 GB
-is read cold while the others stay hot. The reason is in words in the target's last error (Admin and `hot status`) and in the health reasons. A table with deletes,
+is read cold while the others stay hot. The vectors of a date are held in memory while its file is written: when they need more than a quarter of the server's heap, the
+column that does not fit is not read in, its reads go cold, and the file is written again once the server has the heap for it. The reason is in words in the target's last error (Admin and `hot status`) and in the health reasons. A table with deletes,
 an effective table (a row only when an entity changes), a time-travel read (`known_at` or a version) and a memory lake (`mem://`) read cold by design; a memory lake's
 connector status says *memory lake: not managed*, because its tables are already in memory and no file is written for it.
 
@@ -1122,7 +1124,7 @@ connector status says *memory lake: not managed*, because its tables are already
    ends in the same single-flight build per target and date, so the second trigger of a morning does nothing. A request that needs a date whose build still waits its turn has it built at
    once, ahead of the warm-up. When the store cannot say which dates it holds, the window stays as it is.
 2. **Freshness** (`freshness.interval`, 15 minutes, and on a load-ready event): each entry's day stamps are compared with the store's. Unchanged: the *checked* time moves.
-   Changed: only that date is rebuilt and swapped in one step (a request in flight finishes on the old file), the *refreshed* time and the *as of* stamp move, one audit line names the
+   Changed: only that date is rebuilt, ahead of the dates that are only being warmed, and swapped in one step (a request in flight finishes on the old file), the *refreshed* time and the *as of* stamp move, one audit line names the
    table and the reason, and one `hot.refreshed` event is published. A store that cannot be asked leaves the entry served and marked *unchecked since*; health is
    DEGRADED after two missed checks.
 3. **Live boards.** When a hot date is rebuilt because its table changed, the node tells the boards, reports and alerts that read that table: each one re-answers for that

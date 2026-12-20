@@ -70,7 +70,9 @@ import org.apache.arrow.flatbuf.Type;
  *
  * <p>Every buffer of a column is mapped on its own ({@code HotMapper.map(file, offset, length)}, at most {@link #MAX_BYTES} each: a Java
  * ByteBuffer is int-sized), so a file of any size maps as long as each column fits. A column with a buffer over the cap is not mapped: the
- * node reads it cold, and {@link Mapped#coldNotes()} names it in the hot status and health. Every buffer starts on an 8-byte boundary (what
+ * node reads it cold, and {@link Mapped#coldNotes()} names it in the hot status and health. A vector column too large to be held while the
+ * file is written is left out of it, named in the schema's metadata ({@code cold:<name>}, the bytes it needs) and read cold the same way; a
+ * node with room for it writes the file again. Every buffer starts on an 8-byte boundary (what
  * the official Arrow library writes); the reader asserts it.
  */
 final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtiplatform.framework.common.support.HotOneSnapshot,
@@ -80,7 +82,22 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
     static final long MAX_BYTES = 1_900L << 20;
 
     /** What a build writes: the rows of one date, every column the same length. Vectors are aligned to {@code ids}; a null row is a missing vector. */
-    record Day(String[] ids, Map<String, double[]> numbers, Map<String, String[]> texts, Map<String, double[][]> vectors) {
+    record Day(String[] ids, Map<String, double[]> numbers, Map<String, String[]> texts, Map<String, double[][]> vectors, Map<String, Needs> cold) {
+        /** A day with every vector column in it; {@code cold} names those left out because of their size, with what each needs. */
+        Day(String[] ids, Map<String, double[]> numbers, Map<String, String[]> texts, Map<String, double[][]> vectors) {
+            this(ids, numbers, texts, vectors, Map.of());
+        }
+    }
+
+    /** The metadata key of a vector column left out of the file. */
+    private static final String COLD = "cold:";
+
+    /** The bytes a vector column needs, and all the vectors of its date with it (at least: the read ends when they are too many). */
+    record Needs(long column, long date) {
+        /** Whether one mapping holds the column, and {@code room} the date while its file is written. */
+        boolean fit(long room) {
+            return column <= MAX_BYTES && date <= room;
+        }
     }
 
     /** What a build asks of its host. */
@@ -93,6 +110,11 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
         /** The dates of the table that can be hot; empty when that cannot be told now. */
         default java.util.Optional<? extends java.util.Collection<LocalDate>> heldDates() {
             return java.util.Optional.empty();
+        }
+
+        /** The heap there is for the vectors of one date while its file is written. */
+        default long room() {
+            return Long.MAX_VALUE;
         }
     }
 
@@ -159,6 +181,8 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
             }
             widths.put(v.getKey(), w);
         }
+        Map<String, String> notes = d.cold().isEmpty() ? null : new java.util.TreeMap<>();
+        d.cold().forEach((name, bytes) -> notes.put(COLD + name, bytes.column() + " " + bytes.date()));
         int n = d.ids().length;
         FieldType f8 = FieldType.nullable(new ArrowType.FloatingPoint(FloatingPointPrecision.DOUBLE));
         List<Field> fields = new ArrayList<>();
@@ -171,7 +195,7 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
             fields.add(new Field("l:" + w.getKey(), FieldType.nullable(new ArrowType.Int(32, true)), null));
         }
         try (BufferAllocator alloc = new RootAllocator(Long.MAX_VALUE);
-                VectorSchemaRoot root = VectorSchemaRoot.create(new Schema(fields), alloc)) {
+                VectorSchemaRoot root = VectorSchemaRoot.create(new Schema(fields, notes), alloc)) {
             root.allocateNew();
             VarCharVector ids = (VarCharVector) root.getVector("$id");
             for (int i = 0; i < n; i++) {
@@ -234,7 +258,7 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
 
     @Override
     public HotView open(Path file, HotMapper mapper) throws IOException {
-        return new Mapped(mapper, file, cap);
+        return new Mapped(mapper, file, cap, host.room());
     }
 
     /** One mapped day: each column's buffers, mapped one by one. */
@@ -252,7 +276,7 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
 
         private final Path file;
 
-        Mapped(HotMapper mapper, Path file, long cap) throws IOException {
+        Mapped(HotMapper mapper, Path file, long cap, long room) throws IOException {
             this.file = file;
             long size = Files.size(file);
             if (size < 20) {
@@ -278,6 +302,19 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
             rows = (int) rb.length();
             long body = at + metaLen;
             org.apache.arrow.flatbuf.Schema schema = footer.schema();
+            for (int i = 0; i < schema.customMetadataLength(); i++) {
+                String key = schema.customMetadata(i).key();
+                if (key.startsWith(COLD)) {
+                    String[] bytes = schema.customMetadata(i).value().split(" ");
+                    Needs needs = new Needs(Long.parseLong(bytes[0]), Long.parseLong(bytes[1]));
+                    if (needs.fit(room)) {
+                        throw new IOException("written without " + key.substring(COLD.length()) + " for want of memory, and there is room for it now");
+                    }
+                    coldNotes.add("vector column " + key.substring(COLD.length()) + " needs at least " + (needs.column() >> 20) + " MB, the vectors of its date " + (needs.date() >> 20)
+                            + " MB: more than one mapping holds (" + (MAX_BYTES >> 20) + " MB) or than a file may take of the heap while it is written (" + (room >> 20)
+                            + " MB), so reads of it are COLD");
+                }
+            }
             int b = 0;
             java.util.Set<String> coldColumns = new java.util.HashSet<>();
             for (int f = 0; f < schema.fieldsLength(); f++) {

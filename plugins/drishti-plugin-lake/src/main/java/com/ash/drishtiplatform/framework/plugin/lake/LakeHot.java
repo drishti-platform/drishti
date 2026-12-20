@@ -47,8 +47,26 @@ final class LakeHot {
     private final Map<String, HotSpec> specs = new java.util.concurrent.ConcurrentHashMap<>();       // table -> its one spec (one builder)
     private final Map<String, HotAccess> registered = new java.util.concurrent.ConcurrentHashMap<>(); // table -> the hot memory it is declared to
 
+    /**
+     * The most bytes the vectors of one date may take on the heap while its file is written: a quarter of it, for the warm-up builds two at a time.
+     * A vector column beyond that is read cold. The tests set a small one.
+     */
+    volatile long room = Runtime.getRuntime().maxMemory() / 4;
+
+    /** The vector rows the builds have taken into memory since the start. */
+    final java.util.concurrent.atomic.AtomicLong vectorRows = new java.util.concurrent.atomic.AtomicLong();
+
     LakeHot(LakeSourcePlugin p) {
         this.p = p;
+    }
+
+    /** Ends the read of a vector column that does not fit, at the first row that shows it. */
+    private static final class TooLarge extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        TooLarge() {
+            super("more than a hot file takes", null, false, false);
+        }
     }
 
     /** The targets this connector has declared so far (registration is lazy: none until a table is first read hot). */
@@ -272,19 +290,46 @@ final class LakeHot {
                     at.putIfAbsent(all.ids()[i], i);
                 }
                 Map<String, double[][]> vectors = new LinkedHashMap<>();
+                Map<String, ArrowDayBuilder.Needs> cold = new LinkedHashMap<>();
+                long most = room;
+                long taken = 0;
                 for (String v : p.lakeBulk.vectorColumns(kind, l)) {
                     double[][] rows = new double[all.ids().length][];
-                    boolean done = p.lakeBulk.vectors(kind, l, v, List.of(), date, null, (id, values, length, texts) -> {
-                        Integer to = at.get(id);
-                        if (to != null && length >= 0) {
-                            rows[to] = java.util.Arrays.copyOf(values, length);
+                    long before = taken;
+                    // what the column needs: the date's rows at the widest vector seen, known at the first one, before any is kept
+                    ArrowDayBuilder.Needs[] needs = {new ArrowDayBuilder.Needs(0, taken)};
+                    boolean done;
+                    try {
+                        done = p.lakeBulk.vectors(kind, l, v, List.of(), date, null, (id, values, length, texts) -> {
+                            long bytes = Math.max(needs[0].column(), (long) length * rows.length * Double.BYTES);
+                            needs[0] = new ArrowDayBuilder.Needs(bytes, before + bytes);
+                            if (!needs[0].fit(most)) {
+                                throw new TooLarge();
+                            }
+                            Integer to = at.get(id);
+                            if (to != null && length >= 0) {
+                                rows[to] = java.util.Arrays.copyOf(values, length);
+                                vectorRows.incrementAndGet();
+                            }
+                        });
+                    } catch (RuntimeException e) {
+                        if (needs[0].fit(most)) {
+                            throw e;
                         }
-                    });
+                        cold.put(v, needs[0]);
+                        continue;
+                    }
                     if (done) {
                         vectors.put(v, rows);
+                        taken = needs[0].date();
                     }
                 }
-                return new ArrowDayBuilder.Day(all.ids(), all.numbers(), all.texts(), vectors);
+                return new ArrowDayBuilder.Day(all.ids(), all.numbers(), all.texts(), vectors, cold);
+            }
+
+            @Override
+            public long room() {
+                return room;
             }
         }), java.util.OptionalInt.empty(), java.util.OptionalInt.empty(), false);
     }

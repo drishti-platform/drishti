@@ -75,21 +75,44 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         private final java.util.concurrent.atomic.AtomicBoolean begun = new java.util.concurrent.atomic.AtomicBoolean();
         private final java.util.concurrent.atomic.AtomicBoolean hurried = new java.util.concurrent.atomic.AtomicBoolean();
 
-        void on(Executor builders, boolean urgent, Runnable build) {
+        void on(Executor builders, boolean urgent, boolean changed, Runnable build) {
             if (urgent && !hurried.compareAndSet(false, true)) {
                 return;
             }
-            Runnable once = () -> {
+            Runnable once = new Queued(changed ? 0 : 1, QUEUED.incrementAndGet(), () -> {
                 if (begun.compareAndSet(false, true)) {
                     build.run();
                 }
-            };
+            });
             try {
                 builders.execute(once);
             } catch (RuntimeException e) {
                 once.run();
             }
         }
+    }
+
+    private static final AtomicLong QUEUED = new AtomicLong();
+
+    /**
+     * A build's place among those that wait: a date that is served and has changed before any date that is only being warmed, else as they came. So what is
+     * served is as fresh as the checks promise however long the warm-up's queue is. The warm-up's builders take them in this order ({@link #queue}).
+     */
+    private record Queued(int rank, long number, Runnable build) implements Runnable, Comparable<Queued> {
+        @Override
+        public void run() {
+            build.run();
+        }
+
+        @Override
+        public int compareTo(Queued o) {
+            return rank != o.rank ? Integer.compare(rank, o.rank) : Long.compare(number, o.number);
+        }
+    }
+
+    /** The queue of the warm-up's builders; only this service's builds go in it. */
+    static java.util.concurrent.BlockingQueue<Runnable> queue() {
+        return new java.util.concurrent.PriorityBlockingQueue<>();
     }
 
     /**
@@ -431,7 +454,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         return flight(t, new Key(date, variant), true);       // a module that asks for a book, or an administrator: somebody waits for it
     }
 
-    /** The build of a date in flight, or a new one: single flight, a second caller joins the first. {@code now}: a request waits for it, or it changed. */
+    /** The build of a date in flight, or a new one: single flight, a second caller joins the first. {@code now}: a request waits for it. */
     private CompletableFuture<HotStamp> flight(Target t, Key key, boolean now) {
         if (!HotPaths.validVariant(key.variant())) {
             return CompletableFuture.failedFuture(new IllegalArgumentException("a hot variant is 1 to 32 of a-z, 0-9 and dash, not " + key.variant()));
@@ -476,7 +499,8 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
                 }
             }
         };
-        flight.on(!now ? builders : t.spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld ? urgent : books, now, job);
+        flight.on(!now ? builders : t.spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld ? urgent : books, now,
+                t.entries.containsKey(key), job);
         return mine;
     }
 

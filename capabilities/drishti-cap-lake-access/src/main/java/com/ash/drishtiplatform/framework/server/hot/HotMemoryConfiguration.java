@@ -72,7 +72,8 @@ public class HotMemoryConfiguration {
             ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) {
         java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
-        java.util.concurrent.ExecutorService builders = Executors.newFixedThreadPool(Math.max(1, cfg.warmupThreads()), r -> {
+        int building = Math.max(1, cfg.warmupThreads());
+        java.util.concurrent.ExecutorService builders = new java.util.concurrent.ThreadPoolExecutor(building, building, 0, java.util.concurrent.TimeUnit.SECONDS, HotMemoryService.queue(), r -> {
             Thread th = new Thread(r, "drishti-hot-build-" + n.incrementAndGet());
             th.setDaemon(true);
             th.setPriority(Thread.MIN_PRIORITY);                       // warm-up never competes with page requests

@@ -98,8 +98,12 @@ def test_the_runtime_is_fetched_pinned_and_verified_and_never_committed():
     assert 'URL = f"https://github.com/pyodide/pyodide/releases/download/{VERSION}/pyodide-{VERSION}.tar.bz2"' in script
     assert "refusing it" in script                                   # a tarball with another hash is not unpacked
     assert "drishti-console/web/static/vendor/pyodide/" in (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
-    docker = (REPO / "deploy/docker/console.Dockerfile").read_text(encoding="utf-8")
-    assert "RUN python tools/calcruntime.py" in docker              # the image carries it: no internet at run time
+    for name in ("console.Dockerfile", "ecs/console.Dockerfile"):
+        docker = (REPO / "deploy/docker" / name).read_text(encoding="utf-8")
+        assert "RUN python tools/calcruntime.py" in docker, name     # the image carries it: no internet at run time
+        before = docker.split("RUN python tools/calcruntime.py")[0]
+        copied = {w for line in re.findall(r"(?m)^COPY (.+)$", before) for w in line.split()}
+        assert {"tools/calcruntime.py", "tools/javacmd.py"} <= copied, f"{name}: the stage lacks a file the script starts with"
 
 
 def test_an_installed_runtime_is_whole_and_names_only_local_files():

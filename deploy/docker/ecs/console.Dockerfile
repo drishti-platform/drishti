@@ -16,10 +16,10 @@
 # section 6). Build from the repository root:
 #   docker build -f deploy/docker/ecs/console.Dockerfile -t drishti-console-ecs:$(python3 tools/version.py) .
 # Calc's Python runtime (Pyodide) is fetched in the first stage (pinned, SHA-256 checked), so a running console needs no
-# internet; the stage sees only tools/calcruntime.py and the vendored libraries, so a console change does not fetch it again.
+# internet; the stage sees only tools/calcruntime.py, the javacmd.py it starts with and the vendored libraries, so a console change does not fetch it again.
 FROM python:3.13-slim AS pyodide
 WORKDIR /src
-COPY tools/calcruntime.py tools/calcruntime.py
+COPY tools/calcruntime.py tools/javacmd.py tools/
 COPY drishti-console/web/static/vendor/ drishti-console/web/static/vendor/
 RUN python tools/calcruntime.py && rm -rf /root/.cache/drishti
 

@@ -105,7 +105,7 @@ public class DraftsController {
         this.audit = audit;
     }
 
-    /** The person's drafts, newest first, optionally of one page ({@code kind}, {@code id}) and Sutra. */
+    /** The person's drafts, newest first, optionally of one page ({@code kind}, {@code id}) and Sutra; none of a kind a row rule limits them in. */
     @GetMapping
     public ArrayNode list(@RequestParam(required = false) String kind, @RequestParam(required = false) String id,
             @RequestParam(required = false) String sutra, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
@@ -113,7 +113,7 @@ public class DraftsController {
         for (String k : store.keys(p.user(), NS)) {
             store.get(p.user(), NS, k).ifPresent(d -> {
                 if ((kind == null || kind.equals(d.path("kind").asText())) && (id == null || id.equals(d.path("id").asText()))
-                        && (sutra == null || sutra.equals(d.path("sutra").asText()))) {
+                        && (sutra == null || sutra.equals(d.path("sutra").asText())) && !entitlements.limited(p, d.path("kind").asText())) {
                     all.add(d);
                 }
             });
@@ -126,7 +126,11 @@ public class DraftsController {
 
     @GetMapping("/{draft}")
     public JsonNode get(@PathVariable String draft, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        return stored(p, draft);
+        JsonNode d = stored(p, draft);
+        if (entitlements.limited(p, d.path("kind").asText())) {     // it carries the record's values as they were, and saving it would be refused
+            entitlements.requireOpen(p, d.path("kind").asText());
+        }
+        return d;
     }
 
     @PostMapping

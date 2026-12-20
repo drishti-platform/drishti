@@ -188,7 +188,7 @@ class NamedResourcesTest {
         Map<String, String> s = new java.util.LinkedHashMap<>();
         for (String by : java.util.List.of("table", "mode", "kind", "id-field", "metadata-location", "set", "bind", "aliases", "header", "fields", "rows", "also-group-by", "x.routes")) {
             for (String end : java.util.List.of("root", "dir", "dirs", "folder", "file", "keytab", "url", "path")) {
-                s.put(by + ".exposure-" + end, "latest");
+                s.put(by + ".parts-" + end, "latest");
             }
         }
         assertThat(NamedResources.anchored(s)).isEqualTo(s);

@@ -49,6 +49,7 @@ import org.springframework.test.web.servlet.MockMvc;
         "drishti.security.redact=VENDOR",
         "drishti.security.roles.planner.kinds[0]=*", "drishti.security.roles.planner.raw=true",
         "drishti.security.roles.reviewer.kinds[0]=*", "drishti.security.roles.reviewer.raw=true",
+        "drishti.security.roles.limited.kinds[0]=*", "drishti.security.roles.limited.rows.project-tasks=PROJECT = 'PRJ-NONE'",
         "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false"})
 @AutoConfigureMockMvc
 class DraftsTest {
@@ -94,6 +95,7 @@ class DraftsTest {
         var req = switch (method) {
             case "POST" -> post(url);
             case "PUT" -> put(url);
+            case "GET" -> get(url);
             default -> delete(url);
         };
         req = req.header("Authorization", auth);
@@ -106,6 +108,16 @@ class DraftsTest {
     private static Map<String, Object> edit(String record, Map<String, Object> values, Map<String, Object> was) {
         return Map.of("kind", "project-tasks", "id", "PRJ-ATLAS", "sutra", "project-desk", "panel", "trades", "mode", "edit",
                 "records", List.of(Map.of("record", record, "values", values, "was", was)));
+    }
+
+    @Test
+    void aDraftIsNotGivenBackToAPersonWhoNowSeesOnlySomeOfTheKindsRecords() throws Exception {
+        String draft = json.readTree(send("POST", "/api/v1/drafts", as("lia", "planner"), edit("TSK-1001", Map.of("estimate", 5), Map.of("estimate", 4711)), 201)).path("draft").asText();
+        assertThat(send("GET", "/api/v1/drafts/" + draft, as("lia", "planner"), null, 200)).contains("4711");
+        assertThat(send("GET", "/api/v1/drafts", as("lia", "planner"), null, 200)).contains(draft);
+        assertThat(send("GET", "/api/v1/drafts/" + draft, as("lia", "limited"), null, 403)).contains("is limited to some of them").doesNotContain("4711");
+        assertThat(send("GET", "/api/v1/drafts", as("lia", "limited"), null, 200)).doesNotContain(draft);
+        send("DELETE", "/api/v1/drafts/" + draft, as("lia", "limited"), null, 204);               // their own: they may still throw it away
     }
 
     @Test

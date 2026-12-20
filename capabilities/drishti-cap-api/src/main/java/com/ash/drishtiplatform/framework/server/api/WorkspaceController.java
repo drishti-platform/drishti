@@ -78,7 +78,19 @@ public class WorkspaceController {
 
     @GetMapping("/{name}")
     public JsonNode get(@PathVariable String name, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        return store.get(p.user(), NS, name).orElseThrow(() -> new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no workspace '" + name + "'"));
+        JsonNode ws = store.get(p.user(), NS, name).orElseThrow(() -> new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no workspace '" + name + "'"));
+        for (JsonNode pane : ws.path("panes")) {
+            if (entitlements.limited(p, pane.path("ref").path("kind").asText())) {     // a kept title may say more than the record they see now: the page has its own
+                JsonNode shown = ws.deepCopy();
+                shown.path("panes").forEach(x -> {
+                    if (entitlements.limited(p, x.path("ref").path("kind").asText())) {
+                        ((ObjectNode) x).put("title", "");
+                    }
+                });
+                return shown;
+            }
+        }
+        return ws;
     }
 
     @PutMapping("/{name}")

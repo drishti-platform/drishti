@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 /**
  * The settings whose last part is a name someone gave (a kind, a role, a node, a field), not a word of Drishti's: {@code
  * drishti.security.roles.<role>.rows.<kind>}, {@code drishti.sources.routes.<kind>}, a connector's {@code mode.<kind>}. Whether a setting is a
- * file or a folder is read from how its key ends ({@code -path}, {@code .dir}); such a name may end the same way ({@code exposure-path}) and its
+ * file or a folder is read from how its key ends ({@code -path}, {@code .dir}); such a name may end the same way ({@code parts-path}) and its
  * value is never one. The one list, asked by both places that take relative paths under the install folder: the server's settings
  * (the launch roots) and a connector's ({@link NamedResources#anchored}).
  */

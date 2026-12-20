@@ -132,7 +132,7 @@ class RecordExitsTest {
             com.ash.drishtiplatform.framework.server.net.NetNodes.folder(com.ash.drishtiplatform.framework.server.TestRun.root().resolve("record-exits/net"),
                     com.ash.drishtiplatform.framework.server.net.NetNodes.PORTS[0], List.of(), List.of(), List.of());
             Files.writeString(folder.resolve("../../net/node.yaml"), "node-id: n-exits\n", java.nio.file.StandardOpenOption.APPEND);
-            Files.writeString(folder.resolve("../../edit.yaml"), Files.readString(Path.of("../../config/edit/edit.yaml")).replaceAll("(?m)^  primary: \"\"", "  primary: n-exits"));
+            Files.writeString(folder.resolve("../../edit.yaml"), Files.readString(Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo(), "config/edit/edit.yaml")).replaceAll("(?m)^  primary: \"\"", "  primary: n-exits"));
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -312,7 +312,7 @@ class RecordExitsTest {
         w.add(list("a received share", post("/api/v1/shares", Map.of("kind", "task", "id", "{id}", "note", "look", "to", Map.of("users", List.of("{user}")))).by(MAKER),
                 get("/api/v1/shares/{first:id}"), get("/api/v1/me/shares"), get("/api/v1/me/inbox")));
         w.add(list("a change to approve", post("/api/v1/changes", change()).by(MAKER), get("/api/v1/changes/{first:id}"), get("/api/v1/approvals/change/{first:id}")));
-        w.add(list("changes to approve", post("/api/v1/changes", change()).by(MAKER), get("/api/v1/approvals"), get("/api/v1/changes")));
+        w.add(list("changes to approve", post("/api/v1/changes", change()).by(MAKER), get("/api/v1/approvals"), get("/api/v1/approvals/count"), get("/api/v1/changes")));
         w.add(list("approving a change", post("/api/v1/changes", change()).by(MAKER), post("/api/v1/approvals/change/{first:id}/approve", Map.of("note", "ok"))));
         // several records
         w.add(list("search", get("/api/v1/search?q=TSK%20where%20ESTIMATE%20%3E%200")));
@@ -351,8 +351,19 @@ class RecordExitsTest {
                 "batchId", "b-1", "note", "rejected {id}: estimate 12500")).by(ADMIN), get("/api/v1/packs/workplan/loads"), get("/api/v1/packs/workplan/loads/{first:id}"),
                 get("/api/v1/admin/loads/workplan"), get("/api/v1/admin/loads/workplan/{first:id}"), get("/api/v1/packs/workplan/loads/expectations"), get("/api/v1/admin/loads/workplan/expectations"),
                 post("/api/v1/packs/workplan/loads", Map.of("kind", "task", "businessDate", "2026-12-18", "status", "ready", "source", "etl", "batchId", "b-2"))));
-        w.add(list("a shared workspace", put("/api/v1/me/workspaces/w-1", Map.of("layout", "2col", "panes", List.of(Map.of("ref", Map.of("kind", "task", "id", "{id}"))))).by(MAKER),
-                put("/api/v1/me/workspaces/w-1/share", Map.of("everyone", true)).by(MAKER), get("/api/v1/workspaces/shared/u-maker/w-1")));
+        w.add(list("a shared workspace", put("/api/v1/me/workspaces/w-1", Map.of("layout", "2col", "panes", List.of(Map.of("ref", Map.of("kind", "task", "id", "{id}"), "title", "{id}: 12500")))).by(MAKER),
+                put("/api/v1/me/workspaces/w-1/share", Map.of("everyone", true)).by(MAKER), get("/api/v1/workspaces/shared/u-maker/w-1"), get("/api/v1/workspaces/shared")));
+        w.add(new Way("a workspace kept earlier", true, ONLY_THE_VALUE, List.of(put("/api/v1/me/workspaces/e-1", Map.of("layout", "2col", "panes",
+                List.of(Map.of("ref", Map.of("kind", "task", "id", "{id}"), "title", "{id}: 12500")))).by(EARLIER), get("/api/v1/me/workspaces"), get("/api/v1/me/workspaces/e-1"))));
+        // computed while the role still showed everything, read again afterwards
+        w.add(list("a saved pivot's cell", post("/api/v1/pivot/views", Map.of("name", "e-1", "view", view("TASK_ID"))).by(EARLIER),
+                get("/api/v1/pivot/cells?ref=pivot%3A%2F%2F{user}%2Fe-1%2FM%5BTASK_ID%3D{id}%5D"), get("/api/v1/pivot/cells/{user}/e-1/M%5BTASK_ID%3D{id}%5D")));
+        w.add(list("a pivot's answer kept for its figures", post("/api/v1/pivot/query", view("TASK_ID")).by(EARLIER),
+                get("/api/v1/pivot/provenance/{first:provenance}?cell=TASK_ID%3D{id}%7C*"), get("/api/v1/pivot/provenance/{first:provenance}")));
+        w.add(list("a live pivot opened earlier", post("/api/v1/pivot/live", Map.of("view", view("TASK_ID"))).by(EARLIER), get("/api/v1/pivot/live/{first:id}/events"),
+                get("/api/v1/pivot/live")));
+        w.add(list("a standing query", post("/api/v1/bi/mq/subscribe", Map.of("query", Map.of("mq", 1, "model", "table:pack.workplan.task", "select",
+                Map.of("fields", List.of("task.TASK_ID", "task.ESTIMATE"), "measures", List.of())))), get("/api/v1/bi/mq/stream?ids={first:subscription}")));
         w.add(of("a question about the page", post("/api/v1/views/task/{id}/ask", Map.of("question", "what is the estimate"))).as(Proof.REFUSES));
         // set up while the role still showed everything, used afterwards: asked again when it runs, as the person is now
         w.add(list("an alert set up earlier", put("/api/v1/alerts/rules/e-1", alertOn("{id}")).by(EARLIER), post("/api/v1/alerts/rules/e-1/check", null), get("/api/v1/alerts"),
@@ -365,8 +376,13 @@ class RecordExitsTest {
         w.add(new Way("a Design made earlier", true, ONLY_THE_VALUE, List.of(post("/api/v1/builder/designs", Map.of("name", "e-1", "sutra", NO_PANEL)).by(EARLIER),
                 post("/api/v1/builder/designs/{first:id}/samples", Map.of("refs", Map.of("kind", "task", "ids", List.of("{id}")))).by(EARLIER),
                 get("/api/v1/builder/designs/{first:id}/preview?sample=task%20{id}"), get("/api/v1/builder/designs/{first:id}/samples/document?name=task%20{id}"),
-                post("/api/v1/builder/designs/{first:id}/shape", Map.of()), get("/api/v1/builder/designs/{first:id}/blocks"), post("/api/v1/builder/designs/{first:id}/check", Map.of()),
-                post("/api/v1/builder/designs/{first:id}/autodesign", Map.of()), get("/api/v1/builder/designs/{first:id}/export"))));
+                post("/api/v1/builder/designs/{first:id}/shape", Map.of()), get("/api/v1/builder/designs/{first:id}"),
+                get("/api/v1/builder/designs/{first:id}/about?sample=task%20{id}"), post("/api/v1/builder/designs/{first:id}/about/preview", Map.of("text", "", "sample", "task {id}")),
+                get("/api/v1/builder/designs/{first:id}/form"), post("/api/v1/builder/designs/{first:id}/form/preview", Map.of("text", "- { id: e, path: $.ESTIMATE }")),
+                get("/api/v1/builder/designs/{first:id}/blocks"), post("/api/v1/builder/designs/{first:id}/check", Map.of()),
+                post("/api/v1/builder/designs/{first:id}/autodesign", Map.of()), post("/api/v1/builder/designs/{first:id}/undo", Map.of()),
+                post("/api/v1/builder/designs/{first:id}/redo", Map.of()), get("/api/v1/builder/designs/{first:id}/versions"), get("/api/v1/builder/designs/{first:id}/versions/0"),
+                post("/api/v1/builder/designs/{first:id}/duplicate", Map.of("name", "e-2")), get("/api/v1/builder/designs"), get("/api/v1/builder/designs/{first:id}/export"))));
         w.add(list("a shared Design", post("/api/v1/builder/designs", Map.of("name", "m-1", "sutra", NO_PANEL)).by(MAKER),
                 post("/api/v1/builder/designs/{first:id}/samples", Map.of("refs", Map.of("kind", "task", "ids", List.of("{id}")))).by(MAKER),
                 post("/api/v1/builder/designs/{first:id}/share", null).by(MAKER), get("/api/v1/builder/designs/shared/{first:id}?token={last:token}")));
@@ -374,13 +390,16 @@ class RecordExitsTest {
                 get("/api/v1/comments/{first:id}/revisions"), patch("/api/v1/comments/{first:id}", Map.of("body", "mine", "revision", 1)), post("/api/v1/comments/{first:id}/retract", null),
                 put("/api/v1/threads/{first:threadId}/follow", Map.of()), post("/api/v1/threads/{first:threadId}/comments", Map.of("body", "see {{$.ESTIMATE}}")),
                 post("/api/v1/threads/{first:threadId}/state", Map.of("state", "resolved"))));
-        w.add(list("a mention", post("/api/v1/threads/task/{id}", Map.of("anchor", "field", "path", "$.ESTIMATE", "body", "@{user} see {{$.ESTIMATE}}")).by(MAKER), get("/api/v1/me/mentions")));
+        w.add(list("a mention", post("/api/v1/threads/task/{id}", Map.of("anchor", "field", "path", "$.ESTIMATE", "body", "@{user} see {{$.ESTIMATE}}")).by(MAKER), get("/api/v1/me/mentions"), get("/api/v1/me/inbox/count")));
         w.add(list("a share's picture", post("/api/v1/shares", Map.of("kind", "task", "id", "{id}", "note", "look", "to", Map.of("users", List.of("{user}")))).by(MAKER),
                 get("/api/v1/shares/{first:id}/picture"), post("/api/v1/shares/{first:id}/replies", Map.of("text", "seen"))).as(Proof.TELLS_NOBODY));
         w.add(of("a picture to share", post("/api/v1/shares/preview-picture", Map.of("kind", "task", "id", "{id}", "note", "look", "to", Map.of("users", List.of("u-reader"))))));
         w.add(list("a question about a change", post("/api/v1/changes", change()).by(MAKER), post("/api/v1/approvals/change/{first:id}/questions", Map.of("text", "why"))).as(Proof.TELLS_NOBODY));
         w.add(of("a draft", post("/api/v1/drafts", Map.of("kind", "task", "id", "{id}", "sutra", "task", "mode", "edit", "panel", "x", "records", List.of(Map.of("values", Map.of())))))
                 .as(Proof.REFUSES));
+        w.add(list("the drafts of a person", get("/api/v1/drafts")).as(Proof.TELLS_NOBODY));
+        w.add(list("the commands", get("/api/v1/functions")).as(Proof.TELLS_NOBODY));
+        w.add(list("the person's own arrangement of a page", put("/api/v1/me/layouts/task/task", Map.of("panels", List.of(Map.of("id", "ticket")))), get("/api/v1/me/layouts")).as(Proof.TELLS_NOBODY));
         // the other questions of the pivot, all through the one door of its sources
         for (String q : List.of("chart", "expand", "estimate", "whatif")) {
             w.add(list("pivot " + q, post("/api/v1/pivot/" + q, Map.of("view", view("TASK_ID"), "source", "task", "whatIf", Map.of("exclude", Map.of("TASK_ID", List.of("TSK-1003"))),
@@ -407,6 +426,7 @@ class RecordExitsTest {
                 post("/api/v1/bi/sql", Map.of("model", "table:bi.exits_own_{who}", "sql", "SELECT task, estimate FROM exits_own_{who}"))));
         // a table over the kind (its own rules let every row pass)
         w.add(list("a table's preview", post("/api/v1/tables/editor/preview", Map.of("kind", "table", "yaml", TABLE.replace("exits_tasks", "exits_draft")))));
+        w.add(list("a table's first draft", post("/api/v1/tables/editor/suggest", Map.of("kind", "task"))).as(Proof.TELLS_NOBODY));
         w.add(list("SQL over a table", post("/api/v1/bi/sql", Map.of("model", "table:bi.exits_tasks", "sql", "SELECT task, estimate FROM exits_tasks"))).as(Proof.DOCUMENTED));
         w.add(list("a model query over a table", post("/api/v1/bi/mq", Map.of("mq", 1, "model", "table:bi.exits_tasks", "select",
                 Map.of("fields", List.of("exits_tasks.task", "exits_tasks.estimate"), "measures", List.of())))).as(Proof.DOCUMENTED));
@@ -585,7 +605,7 @@ class RecordExitsTest {
                 detail.add(w.name + "\n  control: " + cut(open.text) + "\n  refused: " + cut(open.all));
             }
         }
-        Path out = Path.of("target", "record-exits.tsv");
+        Path out = target("record-exits.tsv");
         Files.writeString(out, String.join("\n", table) + "\n\n" + String.join("\n", detail) + "\n");
         assertThat(table).as("what leaves: " + out.toAbsolutePath()).noneMatch(l -> l.contains("LEAK") || l.contains("TELLS") || l.contains("HIDES"));
     }
@@ -633,6 +653,7 @@ class RecordExitsTest {
         return out;
     }
 
+    private static final Pattern ASKS_KIND = Pattern.compile("\\b(?:mayOpenKind|requireOpenKind)\\b");
     private static final Set<String> CLASSES = Set.of("none", "own", "admin", "nodes", "test", "module");
 
     /**
@@ -669,8 +690,8 @@ class RecordExitsTest {
         Set<String> keys = routes.stream().map(Route::key).collect(java.util.stream.Collectors.toSet());
         Set<String> running = routes.stream().map(Route::controller).collect(java.util.stream.Collectors.toSet());
         Map<String, String> elsewhere = new java.util.TreeMap<>();
-        Set<String> tests = new java.util.HashSet<>();
-        sources(elsewhere, tests);
+        Map<String, String> tests = new java.util.HashMap<>();
+        sources(elsewhere, tests, new java.util.TreeSet<>());
         elsewhere.keySet().removeAll(running);
         elsewhere.forEach((name, path) -> {
             if (!listed.containsKey("controller " + name)) {
@@ -683,27 +704,72 @@ class RecordExitsTest {
             }
             if (!CLASSES.contains(line[1]) || line[2].isBlank()) {
                 problems.add("a class of " + CLASSES + " and words, not: " + String.join(" | ", line));
-            } else if ("test".equals(line[1]) && !tests.contains(line[2].split("[ :.]", 2)[0])) {
-                problems.add("names no test there is: " + String.join(" | ", line));
+            } else if ("test".equals(line[1]) && !isTest(line[2].split(": ", 2)[0], tests)) {
+                problems.add("names no test method there is, Class.method: " + String.join(" | ", line));
             }
         });
-        Files.writeString(Path.of("target", "record-routes.tsv"), String.join("\n", table) + "\n");
+        Files.writeString(target("record-routes.tsv"), String.join("\n", table) + "\n");
         assertThat(problems).as("kernel/drishti-server/src/test/resources/record-route-inventory.tsv and target/record-routes.tsv").isEmpty();
     }
 
-    /** The repository's controllers (name to file) and the names of its test classes. */
-    private static void sources(Map<String, String> controllers, Set<String> tests) throws IOException {
+    /** Whether {@code Class.method} is a test of this repository: the class is there and has a test method of the name. */
+    private static boolean isTest(String name, Map<String, String> tests) {
+        String[] p = name.split("\\.", 2);
+        return p.length == 2 && Pattern.compile("@(?:Test|ParameterizedTest|TestFactory)\\b(?:(?!\\bvoid\\b)[\\s\\S]){0,600}?(?:void|Stream<[^>]*>|List<[^>]*>) " + Pattern.quote(p[1]) + "\\(")
+                .matcher(tests.getOrDefault(p[0], "")).find();
+    }
+
+    /**
+     * {@code mayOpen} is closed for a person with a row rule; {@code mayOpenKind} is not, so each of its callers must apply the rule itself or tell no record.
+     * Every such line of the sources stands in {@code limited-view-calls.tsv} with the way or the test that shows it. A new call without a line is red here.
+     */
+    @Test
+    void everyPlaceThatAsksForTheKindAloneNamesWhatShowsThatItHidesTheRecords() throws IOException {
+        Map<String, String> tests = new java.util.HashMap<>();
+        Set<String> calls = new java.util.TreeSet<>();
+        sources(new java.util.TreeMap<>(), tests, calls);
+        Set<String> ways = ways().stream().map(Way::name).collect(java.util.stream.Collectors.toSet());
+        List<String> problems = new ArrayList<>();
+        Set<String> listed = new java.util.HashSet<>();
+        try (InputStream in = RecordExitsTest.class.getResourceAsStream("/limited-view-calls.tsv")) {
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                if (line.isBlank() || line.startsWith("#")) {
+                    continue;
+                }
+                String[] p = line.split("\t", -1);
+                assertThat(p).as(line).hasSize(3);
+                listed.add(p[0] + "\t" + p[1]);
+                for (String proof : p[2].split("; ")) {
+                    if (proof.startsWith("way: ") ? !ways.contains(proof.substring(5)) : !proof.startsWith("test: ") || !isTest(proof.substring(6), tests)) {
+                        problems.add("no such way or test: " + proof + " (" + p[0] + ")");
+                    }
+                }
+            }
+        }
+        calls.stream().filter(c -> !listed.contains(c)).forEach(c -> problems.add("asks for the kind alone and is not listed: " + c));
+        listed.stream().filter(c -> !calls.contains(c)).forEach(c -> problems.add("listed but not there: " + c));
+        assertThat(calls).hasSizeGreaterThan(30);
+        assertThat(problems).as("kernel/drishti-server/src/test/resources/limited-view-calls.tsv").isEmpty();
+    }
+
+    /** The repository's controllers (name to file), its test classes (name to text), and every line that asks for a kind alone (class, tab, the code). */
+    private static void sources(Map<String, String> controllers, Map<String, String> tests, Set<String> calls) throws IOException {
         Path root = Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo());
         Pattern controller = Pattern.compile("(?m)^@(RestController|Controller)\\b");
-        for (String top : List.of("kernel", "capabilities", "compute", "plugins", "testing")) {
+        for (String top : List.of("kernel", "capabilities", "compute", "engines", "lake", "modules", "plugins", "testing")) {
             try (var files = Files.walk(root.resolve(top))) {
                 for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".java") && !x.toString().contains("target"))::iterator) {
                     String at = root.relativize(f).toString().replace('\\', '/');
                     String name = f.getFileName().toString().replace(".java", "");
                     if (at.contains("/src/test/")) {
-                        tests.add(name);
-                    } else if (at.contains("/src/main/") && controller.matcher(Files.readString(f)).find()) {
-                        controllers.put(name, at);
+                        tests.merge(name, Files.readString(f), String::concat);
+                    } else if (at.contains("/src/main/")) {
+                        String text = Files.readString(f);
+                        if (controller.matcher(text).find()) {
+                            controllers.put(name, at);
+                        }
+                        text.lines().map(l -> l.replaceAll("//.*", "").strip()).filter(l -> !l.startsWith("*") && !l.startsWith("/*") && ASKS_KIND.matcher(l).find())
+                                .forEach(l -> calls.add(name + "\t" + l));
                     }
                 }
             }
@@ -738,9 +804,13 @@ class RecordExitsTest {
         assertThat(wrong).isEmpty();
     }
 
+    private static Path target(String name) {
+        return Path.of(System.getProperty("lake.module.root"), "target", name);
+    }
+
     /** The answers themselves, beside the table: what to read when a way is red. */
     private static void keep(Way w, String who, Answer hidden, Answer shown) throws IOException {
-        Path folder = Files.createDirectories(Path.of("target", "record-exits"));
+        Path folder = Files.createDirectories(target("record-exits"));
         Files.writeString(folder.resolve(w.name.replaceAll("[^A-Za-z0-9]+", "-") + "." + who + ".txt"), hidden.statuses + "\n" + hidden.text
                 + (shown == hidden ? "" : "\n---- " + SHOWN + "\n" + shown.text));
     }

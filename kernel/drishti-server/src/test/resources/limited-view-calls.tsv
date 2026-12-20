@@ -1,0 +1,44 @@
+# The places that ask for a kind alone (Entitlements.mayOpenKind, requireOpenKind): class, the code, and the way of RecordExitsTest or the test that
+# shows that the records a row rule hides stay hidden there. Read by RecordExitsTest; a new call without a line here is red. See KERNEL_AND_MODULES.md section 19.10.
+CommandController	&& (packAccess.ownerOf(s.kind()) == null || (s.id() == null ? entitlements.mayOpenKind(principal, s.kind()) : entitlements.mayOpen(principal, s.kind())))).toList(), asOf);	way: command; way: command, an id alone; way: search; way: suggest by id
+CommandController	entitlements.requireOpenKind(principal, kind);	way: command; way: command, an id alone; way: search; way: suggest by id
+CommandController	entitlements.requireOpenKind(principal, ref.kind());	way: command; way: command, an id alone; way: search; way: suggest by id
+CommandController	if (ref.isEmpty() || !entitlements.mayOpenKind(principal, ref.get().kind()) || !exists(ref.get(), asOf, principal)) {	way: command; way: command, an id alone; way: search; way: suggest by id
+CommandController	if (whole.isPresent() && entitlements.mayOpenKind(principal, whole.get().kind()) && exists(whole.get(), asOf, principal)) {	way: command; way: command, an id alone; way: search; way: suggest by id
+DatasetService	return ruled && entitlements.mayOpenKind(p, t.kind());	way: a generated dataset
+DatasetService	staged.kinds(inner).stream().filter(k -> viewAudit.audited(k) && entitlements.mayOpenKind(p, k)).map(viewAudit::auditedKind).forEach(kinds::add);	way: a generated dataset
+DatasetService	} else if (t != null && t.kind() != null && viewAudit.audited(t.kind()) && entitlements.mayOpenKind(p, t.kind())) {	way: a generated dataset
+DrishtiLiveTables	return entitlements.mayOpenKind(p, kind);	way: live table, its rows; way: live table, a query; way: live table, a chart's bins
+Entitlements	List<PanelData.LinkItem> items = l.links().stream().map(i -> i.link() == null || mayOpenKind(p, i.link().kind()) ? i	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	List<ViewModel.Cell> cells = r.cells() == null ? null : r.cells().stream().map(c -> c == null || c.link() == null || mayOpenKind(p, c.link().kind()) ? c	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	List<ViewModel.KeyView> keys = v.keys().stream().filter(k -> !limited || !NOT_WITH_A_LIMITED_VIEW.contains(String.valueOf(k.action()))).map(k -> k.link() == null || mayOpenKind(p, k.link().kind()) ? k	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	if (!mayOpenKind(p, kind)) {	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	if (t.with() != null && t.with().link() != null && !mayOpenKind(p, t.with().link().kind())) {	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	k -> mayOpen(p, k), (k, doc) -> mayView(p, k, doc), permission -> denied(p, permission)).limited(k -> mayOpenKind(p, k) && limited(p, k));	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	public boolean mayOpenKind(Principal p, String kind) {	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	public void requireOpenKind(Principal p, String kind) {	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	requireOpenKind(p, kind);	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	return in.stream().filter(s -> s.kind() == null || (s.id() == null ? mayOpenKind(p, s.kind()) : mayOpen(p, s.kind()))).toList();	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+Entitlements	return mayOpenKind(p, kind) && !limited(p, kind);	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
+EntityLinks	this(env, catalogue, entitlements::mayOpenKind, packs::ownedKinds);	way: a live table's links and description; way: linked entities of a page
+ExplainController	entitlements.requireOpenKind(principal, kind);	way: explain a view
+FormController	entitlements.requireOpenKind(principal, kind);	way: a search form
+FormController	if (entitlements.mayOpenKind(principal, k)) {	way: a search form
+FormResults	entitlements.requireOpenKind(p, f.kind());	way: live search
+FunctionsController	if (!entitlements.mayOpenKind(p, c.kind()) || !edition.codeShown(c.code())) {	way: the commands
+GenUiConfiguration	return owned.isEmpty() || owned.stream().anyMatch(k -> entitlements.mayOpenKind(who, k));	test: GenUiBoardViewTest.aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt; way: a live table's links and description
+LayoutController	entitlements.requireOpenKind(p, kind);	way: the person's own arrangement of a page
+NetDataController	entitlements.requireOpenKind(user, kind);	test: NetRowRulesClusterTest.aRuleAddedTightenedAndRemovedHoldsOnEveryNodeWhileTheyRun; test: RecordExitsTest.theRoutesOfAdministratorsAndNodesRefuseThePerson
+PackOverviewController	if (!entitlements.mayOpenKind(principal, kind)) {	way: pack overview, its example; way: Sutra coverage, its example
+PhraseController	if (entitlements.mayOpenKind(p, m.kind())) {	way: phrase; way: phrase, an id alone
+PrincipalAccess	return entitlements.mayOpenKind(principal, kind);	test: PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass
+Searches	entitlements.requireOpenKind(principal, kind);	way: search; way: search as CSV; way: live search
+StreamController	entitlements.requireOpenKind(principal, kind);	way: live page
+TablesService	if (!(published ? who.mayOpenKind(s.kind()) : who.mayOpen().test(s.kind()))) {	way: a live table's links and description; way: SQL over a table
+TablesService	if (kind != null && who.mayOpenKind(kind) && edition.kindShown(kind)) {	way: a live table's links and description; way: SQL over a table
+TablesService	throw new ModelAnswers.Refused(TableCodes.READ, who.mayOpenKind(s.kind())	way: a live table's links and description; way: SQL over a table
+ViewController	entitlements.requireOpenKind(principal, kind);	way: FORM
+ViewEventController	entitlements.requireOpenKind(principal, kind);	way: a page's event; way: a page's children; way: a page's form
+ViewForwardFilter	if (!t.get().pack() && routing.localPack(t.get().kind()).isPresent() && !entitlements.mayOpenKind(p, t.get().kind())) {	test: NetRowRulesClusterTest.aRuleAddedTightenedAndRemovedHoldsOnEveryNodeWhileTheyRun
+ViewerContext	public boolean mayOpenKind(String kind) {	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson
+WorkspaceController	if (!entitlements.mayOpenKind(p, kind)) {	way: a workspace kept earlier; way: a shared workspace

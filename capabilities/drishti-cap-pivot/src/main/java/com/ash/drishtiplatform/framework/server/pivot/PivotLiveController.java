@@ -27,6 +27,7 @@ import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
@@ -61,6 +62,10 @@ public class PivotLiveController {
     private final PivotLiveConfiguration.Live live;
     private final AuditLog audit;
     private final ObjectProvider<PeerCalls> peers;
+    /** Who opened a live pivot, with the roles they had: the most a person may hold each, dropped when they open another. */
+    private final Map<String, Opened> opens = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private record Opened(String user, Set<String> roles) {}
 
     public PivotLiveController(PivotController pivot, PivotLiveConfiguration.Live live, AuditLog audit, ObjectProvider<PeerCalls> peers) {
         this.pivot = pivot;
@@ -75,6 +80,9 @@ public class PivotLiveController {
         PivotView view = pivot.view(p, body);
         Map<String, Object> out = new LinkedHashMap<>(live.pivots().subscribe(v, view, ScaleOptions.parse(body)));
         live.topics().follow(view.source(), live.pivots());
+        Set<Object> held = live.pivots().list(p.user()).stream().map(l -> l.get("id")).collect(java.util.stream.Collectors.toSet());
+        opens.entrySet().removeIf(o -> o.getValue().user().equals(p.user()) && !held.contains(o.getKey()));
+        opens.put(String.valueOf(out.get("id")), new Opened(p.user(), Set.copyOf(p.roles())));
         PeerCalls calls = peers.getIfAvailable();
         out.put("node", calls == null ? "" : calls.self());
         if (body.get("view") instanceof String id) {
@@ -95,6 +103,11 @@ public class PivotLiveController {
     @SuppressWarnings("unchecked")
     public SseEmitter events(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @PathVariable String id) {
         pivot.on(p);
+        Opened opened = opens.get(id);
+        if (opened != null && opened.user().equals(p.user()) && !opened.roles().equals(Set.copyOf(p.roles()))) {
+            live.pivots().end(p.user(), id);                  // computed with the roles they had then: opened again, it is computed with theirs now
+        }
+        live.pivots().list(p.user()).stream().filter(l -> id.equals(l.get("id"))).forEach(l -> pivot.kept(p, String.valueOf(l.get("source"))));
         SseEmitter emitter = new SseEmitter(0L);
         Consumer<LivePivots.Event>[] sink = new Consumer[1];
         sink[0] = e -> {

@@ -275,21 +275,26 @@ public final class StandingQueries implements AutoCloseable {
     /** The caller's subscriptions among {@code ids} (all of theirs when empty); DRS-9180 for an id that is not theirs. */
     public List<String> mine(Principal p, List<String> ids) {
         if (ids.isEmpty()) {
-            List<String> all = new ArrayList<>(subs.values().stream().filter(s -> s.owner.user().equals(p.user())).map(s -> s.id).toList());
-            remotes.values().stream().filter(r -> r.owner().user().equals(p.user())).forEach(r -> all.add(r.id()));
+            List<String> all = new ArrayList<>(subs.values().stream().filter(s -> same(s.owner, p)).map(s -> s.id).toList());
+            remotes.values().stream().filter(r -> same(r.owner(), p)).forEach(r -> all.add(r.id()));
             return all;
         }
         for (String id : ids) {
             Sub s = subs.get(id);
             Remote r = remotes.get(id);
-            if (r != null && r.owner().user().equals(p.user())) {
+            if (r != null && same(r.owner(), p)) {
                 continue;
             }
-            if (s == null || !s.owner.user().equals(p.user())) {
+            if (s == null || !same(s.owner, p)) {
                 throw new MqException(MqException.Problem.of("DRS-9180", "ids", "you hold no standing query '" + id + "'"));
             }
         }
         return List.copyOf(ids);
+    }
+
+    /** The person with the roles they had when they subscribed: a subscription is computed with those, so after a change of roles it is not read again (it closes when idle). */
+    private static boolean same(Principal owner, Principal p) {
+        return owner.user().equals(p.user()) && Set.copyOf(owner.roles()).equals(Set.copyOf(p.roles()));
     }
 
     /**

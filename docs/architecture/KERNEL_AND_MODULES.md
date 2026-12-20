@@ -2621,7 +2621,8 @@ another kind's page, data loads, the values a search form offers (the form stays
 
 In code, `Entitlements.mayOpen` and `requireOpen` are closed for a limited view, so a new way refuses until it applies the rule; only a way that
 applies it, or that names a kind and no record, asks `mayOpenKind` or `requireOpenKind`. `Access.requireOpen` of `drishti-api` is the closed
-question. `RecordExitsTest` names the way of every route of the running server; a route that is not in its inventory fails the build.
+question. `RecordExitsTest` names the way of every route of the running server, and the way or test of every place that asks for the kind alone
+(`limited-view-calls.tsv`); a route or a call that is in neither list fails the build.
 
 **What row rules do not decide:**
 
@@ -2630,15 +2631,18 @@ question. `RecordExitsTest` names the way of every route of the running server; 
   of its own over the kind (a pack's generated datasets have none), nor one they wrote themself.
 - **Another kind made from the records** (a derived kind, a module's figures on a page) is a kind of its own: give it a rule too.
 - **What is already open keeps its rule.** A rule that comes, changes or goes with a pack while the server runs holds for every new request at once;
-  a live table that is open keeps the rule it was opened with until it is opened again.
+  a live page, table or pivot that is open keeps the rule it was opened with for as long as it stays open. There is no time limit: it ends when the reader
+  closes it, the connection drops or the server stops. If a tighter rule must hold for open pages at once, restart the server. A live pivot, a pivot's kept figures and a
+  standing query are not read again from a new request once the person's view is limited.
 - **A module answers for its own pages and figures.** A module that shows single records of a kind must ask the kind's row rule, or refuse a person
   who has one.
-- **Every node of a cluster must hold the same role settings.** The node that is asked applies the rule; nothing checks that the others agree.
+- **Every node of a cluster must hold the same role settings.** The node that is asked applies the rule; nothing checks that the others agree. While a
+  changed pack is copied from node to node, each node answers by the pack it has.
 - **A site cannot yet** close a kind's records to a person and still let them calculate with them: a role that may use a kind in a calculation may
   open its records, unless a row rule limits them.
 
 **Tests.** `RecordExitsTest` (every way a record leaves or is changed, over HTTP, for a rule, a mask and a closed kind), `RowRulesTest` (two people on one canonical kind, a role without a rule, edit rights per source, a rule that cannot
-be read), `PackReloaderTest` (a rule that comes, changes and goes with its pack), `LiveIsolationTest` (a reader's row scope on shared sets), `SourceRoutingTest` (write-back to the record's own source).
+be read), `PackReloaderTest` and `NetRowRulesClusterTest` (a rule that comes, changes and goes with its pack, on one server and on the nodes of a cluster), `LiveIsolationTest` (a reader's row scope on shared sets), `SourceRoutingTest` (write-back to the record's own source).
 
 ## 20. Drishti distributions
 

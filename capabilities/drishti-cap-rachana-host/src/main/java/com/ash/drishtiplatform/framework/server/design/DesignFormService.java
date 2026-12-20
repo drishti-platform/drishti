@@ -163,7 +163,7 @@ public class DesignFormService {
                 if (!entitlements.mayOpen(who, info.refKind())) {
                     throw new DrishtiException(ErrorCode.FORBIDDEN, entitlements.refusal(who, info.refKind()));
                 }
-                return JSON.readTree(codec.toJson(pipeline.document(EntityRef.of(info.refKind(), info.refId()), AsOf.LATEST).data()));
+                return JSON.readTree(codec.toJson(entitlements.redact(who, pipeline.document(EntityRef.of(info.refKind(), info.refId()), AsOf.LATEST).data())));
             }
             return JSON.readTree(designs.sample(who.user(), d.id, info.name()));
         } catch (java.io.IOException e) {

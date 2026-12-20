@@ -142,6 +142,7 @@ class LakeHotSnapshotTest {
                     assertThat(day.vectorNames()).isEmpty();
                     assertThat(day.coldNotes()).singleElement().satisfies(n -> assertThat(n).contains("SCEN").contains("COLD").contains("Every answer is right")
                             .contains("a heap of at least 1 GB"));
+                    assertThat(day.sizeLimits()).as("more heap changes it").isEmpty();
                 }
             }
             assertThat(p.lakeHot.vectorRows).as("vector rows taken into a build").hasValue(0);

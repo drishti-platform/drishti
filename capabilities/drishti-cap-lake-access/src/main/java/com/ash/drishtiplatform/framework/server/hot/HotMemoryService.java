@@ -1399,10 +1399,18 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
 
     /** What the open entries of a target read cold (a column over one mapping), one line per date: never silent (H7). */
     private static List<String> coldNotes(Target t) {
+        return coldNotes(t, limit -> true);
+    }
+
+    /** Those whose {@code limit} (no setting and no more memory changes it, {@link com.ash.drishtiplatform.framework.common.support.HotSizeLimits}) is wanted. */
+    private static List<String> coldNotes(Target t, java.util.function.Predicate<Boolean> limit) {
         List<String> out = new ArrayList<>();
         for (HotEntry e : t.entries.values()) {
+            List<String> limits = e.view instanceof com.ash.drishtiplatform.framework.common.support.HotSizeLimits v ? v.sizeLimits() : List.of();
             for (String n : e.view.coldNotes()) {
-                out.add(e.date + ": " + n);
+                if (limit.test(limits.contains(n))) {
+                    out.add(e.date + ": " + n);
+                }
             }
         }
         java.util.Collections.sort(out);
@@ -1474,9 +1482,12 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
                 int wanted = t.wanted.size();
                 problems.add(t.spec.target() + ": " + (t.lastFinish != null && warm < wanted ? warm + " of " + wanted + " dates warm; " : "") + failed);
             }
-            for (String note : coldNotes(t)) {
+            for (String note : coldNotes(t, limit -> !limit)) {
                 level = HotHealth.Level.DEGRADED;
                 problems.add(t.spec.target() + ": " + note);
+            }
+            for (String note : coldNotes(t, limit -> limit)) {           // nobody can change it: a warning that never ends would hide the real ones
+                notes.add(t.spec.target() + ": " + note);
             }
             Optional<String> behind = leftBehind(t);
             if (behind.isPresent()) {

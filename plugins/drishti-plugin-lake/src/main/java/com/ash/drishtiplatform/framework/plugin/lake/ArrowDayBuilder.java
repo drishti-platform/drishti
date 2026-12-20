@@ -265,7 +265,7 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
     }
 
     /** One mapped day: each column's buffers, mapped one by one. */
-    static final class Mapped implements HotView {
+    static final class Mapped implements HotView, com.ash.drishtiplatform.framework.common.support.HotSizeLimits {
         /** {@code bufs}: validity, values or offsets, data (by position as Arrow lays them out); null where not needed or empty. */
         private record Spot(String name, byte type, int rowsOrWidth, ByteBuffer[] bufs) {
         }
@@ -276,6 +276,8 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
         private final List<String> textPaths = new ArrayList<>();
         private final List<String> vectorNames = new ArrayList<>();
         private final List<String> coldNotes = new ArrayList<>();
+        /** Those of {@link #coldNotes} that no setting changes. */
+        private final List<String> sizeLimits = new ArrayList<>();
 
         private final Path file;
 
@@ -314,10 +316,14 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
                         throw new IOException("written without " + key.substring(COLD.length()) + " for want of memory, and there is room for it now");
                     }
                     String why = "vector column " + key.substring(COLD.length()) + " is COLD for its size: ";
-                    coldNotes.add(needs.column() > MAX_BYTES
-                            ? why + "it needs at least " + (needs.column() >> 20) + " MB, more than one mapping holds (" + (MAX_BYTES >> 20) + " MB)" + SLOWER + "; no setting changes it"
-                            : why + "the vectors of its date need at least " + (needs.date() >> 20) + " MB of heap while the file is written, and a date may take " + (room >> 20) + " MB, a quarter of it"
-                                    + SLOWER + "; a heap of at least " + Math.ceilDiv(needs.date() * 4, 1L << 30) + " GB keeps it hot (drishti.launch.heap, or -Xmx)");
+                    if (needs.column() > MAX_BYTES) {
+                        sizeLimits.add(why + "it needs at least " + (needs.column() >> 20) + " MB, more than one mapping holds (" + (MAX_BYTES >> 20) + " MB)" + SLOWER
+                                + "; no setting changes it");
+                        coldNotes.add(sizeLimits.getLast());
+                    } else {
+                        coldNotes.add(why + "the vectors of its date need at least " + (needs.date() >> 20) + " MB of heap while the file is written, and a date may take " + (room >> 20)
+                                + " MB, a quarter of it" + SLOWER + "; a heap of at least " + Math.ceilDiv(needs.date() * 4, 1L << 30) + " GB keeps it hot (drishti.launch.heap, or -Xmx)");
+                    }
                 }
             }
             int b = 0;
@@ -354,6 +360,7 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
                     if ("$id".equals(name)) {
                         throw new IOException("the id " + cold);
                     }
+                    sizeLimits.add(cold);
                     coldNotes.add(cold);
                     coldColumns.add(name.substring(2));
                     continue;
@@ -389,6 +396,11 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
         @Override
         public List<String> coldNotes() {
             return List.copyOf(coldNotes);
+        }
+
+        @Override
+        public List<String> sizeLimits() {
+            return List.copyOf(sizeLimits);
         }
 
         private static boolean magic(ByteBuffer b, int at) {

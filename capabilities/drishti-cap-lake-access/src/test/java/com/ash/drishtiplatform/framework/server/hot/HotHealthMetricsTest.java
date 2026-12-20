@@ -150,6 +150,50 @@ class HotHealthMetricsTest {
         }
     }
 
+    /** A view whose cold columns are given, with those that are cold for their size alone. */
+    private record Sized(List<String> coldNotes, List<String> sizeLimits) implements HotView, com.ash.drishtiplatform.framework.common.support.HotSizeLimits {
+        @Override
+        public void close() {
+        }
+    }
+
+    private static HotSpec sized(String target, List<String> cold, List<String> limits) {
+        return new HotSpec(target, "other", List.of("t"), new B() {
+            @Override
+            public HotView open(Path file, HotMapper mapper) {
+                return new Sized(cold, limits);
+            }
+        }, OptionalInt.empty(), OptionalInt.empty(), false);
+    }
+
+    @Test
+    void aColumnColdForItsSizeAloneIsShownAndHealthStaysUpAndOneForWantOfHeapIsDegraded() throws Exception {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            HotMemoryService s = service(pool);
+            s.arrowProbe(() -> true);
+            s.unscopedProbe(() -> 0);
+            String size = "vector column PV is COLD for its size: no setting changes it";
+            String heap = "vector column PNL is COLD for its size: a heap of at least 9 GB keeps it hot";
+            s.register(sized("large", List.of(size), List.of(size)));
+            s.warm("large", LocalDate.of(2026, 12, 1), "").join();
+            assertThat(s.health().level()).isEqualTo(HotHealth.Level.UP);
+            assertThat(s.health().reasons()).containsExactly("large: 2026-12-01: " + size);
+            assertThat(s.problems()).isEmpty();
+            var status = s.status(new com.ash.drishtiplatform.api.kernel.hot.HotFilter(java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty()));
+            assertThat(status.targets()).filteredOn(t -> t.target().equals("large")).singleElement()
+                    .satisfies(t -> assertThat(t.lastError()).hasValueSatisfying(e -> assertThat(e).contains(size)));
+
+            s.register(sized("both", List.of(size, heap), List.of(size)));
+            s.warm("both", LocalDate.of(2026, 12, 1), "").join();
+            assertThat(s.health().level()).isEqualTo(HotHealth.Level.DEGRADED);
+            assertThat(s.problems()).as("only what an operator can change").containsExactly("both: 2026-12-01: " + heap);
+            assertThat(s.health().reasons()).contains("both: 2026-12-01: " + size, "large: 2026-12-01: " + size);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     @Test
     void metricsPerTierAndTarget() throws Exception {
         ExecutorService pool = Executors.newSingleThreadExecutor();
@@ -185,7 +229,7 @@ class HotHealthMetricsTest {
         String health = src.substring(src.indexOf("private State state()"), src.indexOf("/** A request's hold of one entry. */"));
         var given = java.util.regex.Pattern.compile("(?:(?:problems|notes)\\.add\\(|List\\.of\\((?!\\)))([^;]{1,40})").matcher(health).results().map(m -> m.group(1)).toList();
         assertThat(given.stream().filter(g -> !g.startsWith("t.spec.target()")).toList()).as("the node-wide reasons").hasSize(7);
-        assertThat(given.stream().filter(g -> g.startsWith("t.spec.target()")).toList()).as("the reasons about one target").hasSize(4);
+        assertThat(given.stream().filter(g -> g.startsWith("t.spec.target()")).toList()).as("the reasons about one target").hasSize(5);
 
         ExecutorService pool = Executors.newSingleThreadExecutor();
         java.util.Set<String> nodeWide = new java.util.LinkedHashSet<>();

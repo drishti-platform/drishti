@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.hot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.hot.HotInputs;
 import com.ash.drishtiplatform.api.hot.HotLease;
@@ -61,6 +62,9 @@ class HotSwitchAndWindowTest {
     private final HotMemoryServiceTest.TextBuilder builder = new HotMemoryServiceTest.TextBuilder();
     private final List<String> toRoll = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    private final Map<String, String> own = new java.util.HashMap<>();
+    private OptionalInt moduleWindow = OptionalInt.empty();
+
     private HotMemoryService service(boolean enabled, boolean warms) throws IOException {
         Map<String, String> cfg = Map.of("drishti.hot.enabled", String.valueOf(enabled), "drishti.hot.resident-dates", "1", "drishti.hot.window-dates", "2",
                 "drishti.hot.resident.mode", "touch");
@@ -82,7 +86,8 @@ class HotSwitchAndWindowTest {
                 return warms;
             }
         });
-        svc.register(new HotSpec("tvar", "sample", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
+        svc.settings(own::get);
+        svc.register(new HotSpec("tvar", "sample", List.of("t"), builder, OptionalInt.empty(), moduleWindow, false));
         return svc;
     }
 
@@ -198,5 +203,48 @@ class HotSwitchAndWindowTest {
         assertThat(svc.cold("tvar", D.minusDays(1))).isTrue();
         svc.pin("tvar", D.minusDays(1), Tier.MAPPED);
         assertThat(svc.cold("tvar", D.minusDays(1))).as("a pinned date").isFalse();
+    }
+
+    @Test
+    void aTargetsOwnSettingWinsOverItsModulesAndTheNodes() throws Exception {
+        held.set(List.of(D, D.minusDays(1), D.minusDays(2), D.minusDays(3)));
+        HotMemoryService node = service(true, true);
+        node.roll("tvar").get(10, TimeUnit.SECONDS);
+        assertThat(dates(node)).as("the node's 2").hasSize(2);
+        moduleWindow = OptionalInt.of(3);
+        HotMemoryService module = service(true, true);
+        module.roll("tvar").get(10, TimeUnit.SECONDS);
+        assertThat(dates(module)).as("the module's 3").hasSize(3);
+        own.put("drishti.hot.target.tvar.window-dates", "4");
+        own.put("drishti.hot.target.tvar.resident-dates", "2");
+        HotMemoryService site = service(true, true);
+        site.roll("tvar").get(10, TimeUnit.SECONDS);
+        assertThat(dates(site)).as("the target's own 4").hasSize(4);
+        assertThat(site.status(HotFilter.ALL).entries().stream().filter(e -> e.tier() == Tier.RESIDENT)).hasSize(2);
+        own.put("drishti.hot.target.tvar.window-dates", "many");
+        assertThatThrownBy(() -> service(true, true)).hasMessageContaining("drishti.hot.target.tvar.window-dates").hasMessageContaining("many");
+    }
+
+    @Test
+    void aTargetSwitchedOffIsNotKeptWhileTheOthersAre() throws Exception {
+        own.put("drishti.hot.target.tvar.enabled", "false");
+        HotMemoryService svc = service(true, true);
+        svc.register(new HotSpec("other", "sample", List.of("t"), new HotMemoryServiceTest.TextBuilder(), OptionalInt.empty(), OptionalInt.empty(), false));
+        svc.roll("tvar").get(10, TimeUnit.SECONDS);
+        svc.roll("other").get(10, TimeUnit.SECONDS);
+        assertThat(svc.status(HotFilter.ALL).entries()).hasSize(2).allMatch(e -> e.target().equals("other"));
+        assertThat(svc.cold("tvar", D)).isTrue();
+        assertThat(svc.cold("other", D)).isFalse();
+        svc.lease("tvar", D).close();
+        assertThat(svc.status(HotFilter.ALL).entries()).as("a book goes with its reader").allMatch(e -> e.target().equals("other"));
+    }
+
+    @Test
+    void aDateAnAdministratorLoadsIsReadHotOutsideTheWindow() throws Exception {
+        HotMemoryService svc = service(true, true);
+        svc.roll("tvar").get(10, TimeUnit.SECONDS);
+        assertThat(svc.cold("tvar", D.minusDays(2))).isTrue();
+        svc.warm("tvar", D.minusDays(2)).get(10, TimeUnit.SECONDS);
+        assertThat(svc.cold("tvar", D.minusDays(2))).isFalse();
     }
 }

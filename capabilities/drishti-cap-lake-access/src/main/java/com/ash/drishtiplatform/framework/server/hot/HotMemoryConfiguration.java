@@ -61,18 +61,19 @@ public class HotMemoryConfiguration {
         HotPaths paths = new HotPaths(cfg.dir(), forbidden);
         HotFolderLock lock = HotFolderLock.take(paths.root(), node);   // before anything is read or deleted in it
         try {
-            return hotNode(cfg, paths, lock, loads, dates, sources);
+            return hotNode(cfg, env::getProperty, paths, lock, loads, dates, sources);
         } catch (RuntimeException e) {
             lock.close();                                              // this server does not start: the folder is free again
             throw e;
         }
     }
 
-    private static HotNode hotNode(HotConfig cfg, HotPaths paths, HotFolderLock lock, ObjectProvider<LoadService> loads,
+    private static HotNode hotNode(HotConfig cfg, java.util.function.Function<String, String> settings, HotPaths paths, HotFolderLock lock, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) {
         java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
-        java.util.concurrent.ExecutorService builders = Executors.newFixedThreadPool(Math.max(1, cfg.warmupThreads()), r -> {
+        int building = Math.max(1, cfg.warmupThreads());
+        java.util.concurrent.ExecutorService builders = new java.util.concurrent.ThreadPoolExecutor(building, building, 0, java.util.concurrent.TimeUnit.SECONDS, HotMemoryService.queue(), r -> {
             Thread th = new Thread(r, "drishti-hot-build-" + n.incrementAndGet());
             th.setDaemon(true);
             th.setPriority(Thread.MIN_PRIORITY);                       // warm-up never competes with page requests
@@ -109,6 +110,7 @@ public class HotMemoryConfiguration {
         HotWarmup warmup = new HotWarmup(svc, timers, job -> warming.execute(() -> guarded(job, log)), java.time.Clock.systemUTC(),
                 () -> dates.getIfAvailable() == null ? java.time.ZoneId.systemDefault() : dates.getObject().zone(),
                 () -> java.util.concurrent.ThreadLocalRandom.current().nextInt(0, 61));
+        svc.settings(settings);
         svc.onWindowToRoll(warmup::roll);
         LoadService l = loads.getIfAvailable();
         if (l != null) {
@@ -131,19 +133,23 @@ public class HotMemoryConfiguration {
     }
 
     /**
-     * The dates of a target: a table's as its builder tells them ({@link com.ash.drishtiplatform.framework.common.support.HotHeld}), all of its window built ahead;
-     * a module's as the first of its tables that holds any, its books built when the module opens them.
+     * The dates of a target: a table's as its builder tells them ({@link com.ash.drishtiplatform.framework.common.support.HotHeld}), a module's as its builder
+     * tells them ({@link com.ash.drishtiplatform.framework.common.support.HotReadyDates}), else those of the first of its tables that holds any. The
+     * window of both is built ahead; a module that does not want that for its books says so ({@code warmAtStart} false).
      */
     private record TablesDates(ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRouter> router) implements HotHeldDates {
         @Override
         public boolean warms(com.ash.drishtiplatform.api.hot.HotSpec spec) {
-            return spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld;
+            return spec.warmAtStart() || spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld;
         }
 
         @Override
         public List<java.time.LocalDate> held(com.ash.drishtiplatform.api.hot.HotSpec spec) {
             if (spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld h) {
                 return List.copyOf(h.heldDates().orElseThrow(() -> new IllegalStateException("its table cannot be read")));
+            }
+            if (spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotReadyDates r) {
+                return List.copyOf(r.readyDates().orElseThrow(() -> new IllegalStateException("its tables cannot be read")));
             }
             for (String table : spec.tables()) {
                 java.util.Set<java.time.LocalDate> dates = router.getObject().heldDates(table).orElse(new java.util.TreeSet<>());
@@ -156,17 +162,20 @@ public class HotMemoryConfiguration {
     }
 
     /**
-     * Once the server answers requests: the tables that were read hot before the restart (they have a folder) are declared again, stale files are removed
-     * and the window of each declared table is warmed, all in the background. The start waits for none of it.
+     * Once the server answers requests, all in the background (the start waits for none of it): the tables that are hot with no read are declared, stale files
+     * are removed and the window of each declared target is warmed. Those tables are the ones the modules' targets are built from, the ones the site names
+     * ({@code drishti.hot.target.<name>.enabled: true}) and the ones that were read hot before the restart (they have a folder).
      */
     @Bean
     public org.springframework.context.ApplicationListener<org.springframework.boot.context.event.ApplicationReadyEvent> hotStart(HotNode node,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources,
-            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRouter> router) {
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRouter> router, org.springframework.core.env.Environment env) {
         node.service().heldDates(new TablesDates(router));
         return e -> node.begin(() -> sources.ifAvailable(r -> r.plugins().forEach(p -> {
             if (p instanceof com.ash.drishtiplatform.framework.common.support.HotDeclares d) {
-                d.declareHot(target -> java.nio.file.Files.isDirectory(node.service().root().resolve("lake").resolve(target)));
+                d.declareHot((target, kind) -> node.service().tablesOfModules().contains(kind)
+                        || HotConfig.TargetSettings.of(env::getProperty, target).enabled().orElse(false)
+                        || java.nio.file.Files.isDirectory(node.service().root().resolve("lake").resolve(target)));
             }
         })));
     }

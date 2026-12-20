@@ -134,6 +134,18 @@ class ArrowDayBuilderMapTest {
         assertThat(m.numberPaths()).containsExactly("a", "c");
         assertThat(m.vectorNames()).containsExactly("curve");
         assertThat(m.coldNotes()).singleElement().satisfies(n -> assertThat(n).contains("doc").contains("COLD").contains("more than one mapping"));
+        assertThat(m.sizeLimits()).as("no setting changes it").isEqualTo(m.coldNotes());
         assertThat(m.columns(List.of("a"), OPEN).numbers("a").get(99)).isEqualTo(99 * 1.5);
+    }
+
+    @Test
+    void aVectorColumnOverOneMappingIsASizeNobodyCanChange() throws Exception {
+        long column = ArrowDayBuilder.MAX_BYTES + 1;
+        ArrowDayBuilder.Day d = day(10, 1);
+        ArrowDayBuilder.Mapped m = open(dir.resolve("million.arrow"), new ArrowDayBuilder.Day(d.ids(), d.numbers(), d.texts(), Map.of(),
+                Map.of("curve", new ArrowDayBuilder.Needs(column, column))), new Sections());
+        assertThat(m.vectorNames()).isEmpty();
+        assertThat(m.coldNotes()).singleElement().satisfies(n -> assertThat(n).contains("curve").contains("COLD").contains("no setting changes it"));
+        assertThat(m.sizeLimits()).isEqualTo(m.coldNotes());
     }
 }

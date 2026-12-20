@@ -75,21 +75,44 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         private final java.util.concurrent.atomic.AtomicBoolean begun = new java.util.concurrent.atomic.AtomicBoolean();
         private final java.util.concurrent.atomic.AtomicBoolean hurried = new java.util.concurrent.atomic.AtomicBoolean();
 
-        void on(Executor builders, boolean urgent, Runnable build) {
+        void on(Executor builders, boolean urgent, boolean changed, Runnable build) {
             if (urgent && !hurried.compareAndSet(false, true)) {
                 return;
             }
-            Runnable once = () -> {
+            Runnable once = new Queued(changed ? 0 : 1, QUEUED.incrementAndGet(), () -> {
                 if (begun.compareAndSet(false, true)) {
                     build.run();
                 }
-            };
+            });
             try {
                 builders.execute(once);
             } catch (RuntimeException e) {
                 once.run();
             }
         }
+    }
+
+    private static final AtomicLong QUEUED = new AtomicLong();
+
+    /**
+     * A build's place among those that wait: a date that is served and has changed before any date that is only being warmed, else as they came. So what is
+     * served is as fresh as the checks promise however long the warm-up's queue is. The warm-up's builders take them in this order ({@link #queue}).
+     */
+    private record Queued(int rank, long number, Runnable build) implements Runnable, Comparable<Queued> {
+        @Override
+        public void run() {
+            build.run();
+        }
+
+        @Override
+        public int compareTo(Queued o) {
+            return rank != o.rank ? Integer.compare(rank, o.rank) : Long.compare(number, o.number);
+        }
+    }
+
+    /** The queue of the warm-up's builders; only this service's builds go in it. */
+    static java.util.concurrent.BlockingQueue<Runnable> queue() {
+        return new java.util.concurrent.PriorityBlockingQueue<>();
     }
 
     /**
@@ -102,6 +125,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
      * and the tiers' lock are never held together, and no builder, mapper, view, inputs provider or residency is called under the target's monitor.
      */
     static final class Target {
+        final HotConfig.TargetSettings own;
         volatile HotSpec spec;                                                          // changed under this, when its owner starts again
         final Map<Key, HotEntry> entries = new ConcurrentHashMap<>();                  // changed under this; read anywhere
         final Map<Key, Flight> flights = new java.util.HashMap<>();   // guarded by this
@@ -181,8 +205,9 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
             return entries.values().stream().map(e -> e.date).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
         }
 
-        Target(HotSpec spec) {
+        Target(HotSpec spec, HotConfig.TargetSettings own) {
             this.spec = spec;
+            this.own = own;
         }
     }
 
@@ -196,7 +221,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
     private final HotMapper mapper;
     private final HotInputsProvider inputs;
     private final Executor builders;
-    /** The builders of what a request waits for, or of a date that changed: never queued behind a warm-up. */
+    /** The builders of what a request waits for: never queued behind the warm-up or the rebuild of a date that changed. */
     private final Executor urgent;
     /**
      * The builders of the modules' files (a book) a request waits for. Such a build reads tables, and may wait for a table's file: that one is built by
@@ -204,6 +229,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
      */
     private final Executor books;
     private volatile java.util.function.Consumer<String> toRoll = target -> { };
+    private volatile java.util.function.Function<String, String> settings = key -> null;
     /** Runs at the two moments of a swap that the tests of its races stop at: its pin is read (under the target's monitor), it is done and the old entry not yet retired. */
     volatile java.util.function.Consumer<String> inSwap = moment -> { };
     private final Clock clock;
@@ -299,10 +325,18 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
     @Override
     public boolean cold(String target, LocalDate date) {
         Target t = target(target);
+        if (!on(t)) {
+            return true;
+        }
         if (t.window.contains(date) || !t.ofDate(date).isEmpty()) {
             return false;
         }
         return outsideWindow(t, date);
+    }
+
+    /** Where a target's own settings are read when it is declared ({@link HotConfig.TargetSettings}); set before the first target. */
+    void settings(java.util.function.Function<String, String> get) {
+        this.settings = get;
     }
 
     /** Who rolls a target's window when it is first declared, declared again, or holds other newest dates than at its last roll. */
@@ -347,12 +381,18 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         return targets;
     }
 
+    /** The tables the modules' warmed targets are built from. */
+    Set<String> tablesOfModules() {
+        return targets.values().stream().filter(t -> on(t) && t.spec.warmAtStart()).flatMap(t -> t.spec.tables().stream())
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     @Override
     public HotTarget register(HotSpec spec) {
         boolean[] toBeRolled = {false};                         // a new target, or one declared again
         Target t = targets.computeIfAbsent(spec.target(), k -> {
             toBeRolled[0] = true;
-            return new Target(spec);
+            return new Target(spec, HotConfig.TargetSettings.of(settings, spec.target()));
         });
         if (!t.spec.module().equals(spec.module()) || !t.spec.builder().formatId().equals(spec.builder().formatId())
                 || !t.spec.tables().equals(spec.tables())) {
@@ -414,7 +454,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         return flight(t, new Key(date, variant), true);       // a module that asks for a book, or an administrator: somebody waits for it
     }
 
-    /** The build of a date in flight, or a new one: single flight, a second caller joins the first. {@code now}: a request waits for it, or it changed. */
+    /** The build of a date in flight, or a new one: single flight, a second caller joins the first. {@code now}: a request waits for it. */
     private CompletableFuture<HotStamp> flight(Target t, Key key, boolean now) {
         if (!HotPaths.validVariant(key.variant())) {
             return CompletableFuture.failedFuture(new IllegalArgumentException("a hot variant is 1 to 32 of a-z, 0-9 and dash, not " + key.variant()));
@@ -459,7 +499,8 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
                 }
             }
         };
-        flight.on(!now ? builders : t.spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld ? urgent : books, now, job);
+        flight.on(!now ? builders : t.spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld ? urgent : books, now,
+                t.entries.containsKey(key), job);
         return mine;
     }
 
@@ -570,7 +611,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         HotBuilder b = spec.builder();
         Instant now = clock.instant();
         Written written = Written.CURRENT;
-        if (!config.enabled()) {
+        if (!on(t)) {
             discard(t, dest);                                // switched off: nothing an earlier run left is used
         }
         boolean reused = Files.exists(dest);                 // a file of this digest from an earlier run (or an earlier build): not trusted until it opens
@@ -625,7 +666,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         HotStamp stamp = new HotStamp(String.join(",", new TreeMap<>(in.dayStamps()).values()), now, now, now, digest);
         HotEntry fresh = new HotEntry(spec.module(), spec.target(), date, variant, dest, digest, bytes, view, maps, stamp, in.dayStamps());
         fresh.lastUsedMillis = clock.millis();
-        fresh.keepFile = config.enabled();
+        fresh.keepFile = on(t);
         if (written == Written.OLDER) {                             // loads came faster than it builds: the newest build is served and the next check builds again
             fresh.keepFile = false;
             audit.accept("hot " + spec.target() + " " + date + ": its data changed during each of " + BUILDS + " builds; the last one, of one version, is served until the next check");
@@ -662,7 +703,8 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
             applyTier(t, fresh, Tier.RESIDENT);
         }
         if (old == null) {
-            audit.accept("hot " + spec.target() + " " + date + " built " + dest.getFileName() + " " + fresh.bytes + " bytes");
+            audit.accept("hot " + spec.target() + " " + date + (reused ? " opened " : " built ") + dest.getFileName() + " " + fresh.bytes + " bytes in "
+                    + Duration.between(now, clock.instant()).toMillis() + " ms");
         } else {
             HotEntry before = old;
             List<String> changed = new ArrayList<>();
@@ -687,12 +729,17 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
 
     // ---- tiers
 
+    /** Whether the target is kept hot: the node's switch and its own ({@code drishti.hot.target.<name>.enabled}). */
+    boolean on(Target t) {
+        return config.enabled() && t.own.enabled().orElse(true);
+    }
+
     private int residentDates(Target t) {
-        return t.spec.residentDates().orElse(config.residentDates());
+        return t.own.residentDates().orElse(t.spec.residentDates().orElse(config.residentDates()));
     }
 
     private int windowDates(Target t) {
-        return Math.max(t.spec.windowDates().orElse(config.windowDates()), residentDates(t));
+        return Math.max(t.own.windowDates().orElse(t.spec.windowDates().orElse(config.windowDates())), residentDates(t));
     }
 
     /**
@@ -700,10 +747,10 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
      * and lets dates that left the window go to ON_DISK (clean-up deletes them after the grace). Pins stay.
      */
     public CompletableFuture<Void> roll(String target) {
-        if (!config.enabled()) {
+        Target t = target(target);
+        if (!on(t)) {
             return CompletableFuture.completedFuture(null);
         }
-        Target t = target(target);
         t.rolled = true;
         Optional<Map<LocalDate, Tier>> window = window(t, t.pins);
         if (window.isEmpty()) {
@@ -770,7 +817,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
      * until it is done; an entry that is closing is left as it is.
      */
     void applyTier(Target t, HotEntry e, Tier tier) {
-        if (!config.enabled() || !e.acquire()) {
+        if (!on(t) || !e.acquire()) {
             return;
         }
         try {
@@ -943,7 +990,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
             t.entries.values().stream().filter(e -> e.state == HotEntry.State.MAPPED || e.state == HotEntry.State.RESIDENT).forEach(e -> asked.add(e.key()));
             asked.addAll(t.flights.keySet());                       // a date on its first build has no entry yet: the change may be newer than what it read
         }
-        for (Key k : asked) {
+        for (Key k : asked.stream().sorted(Comparator.comparing(Key::date).reversed().thenComparing(Key::variant)).toList()) {     // newest first
             if (onRequest(t, k)) {
                 continue;                                           // nobody but its request knows its inputs: that request checks it
             }
@@ -955,9 +1002,9 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
                     t.errors.remove(k);                              // what is served is what the inputs are: an earlier failed build no longer matters
                 } else {
                     // single flight; only this date and variant. The build it joins may have read the inputs before this change: then once more
-                    flight(t, k, true).thenAccept(st -> {
+                    flight(t, k, false).thenAccept(st -> {
                         if (!st.inputsDigest().equals(digest)) {
-                            flight(t, k, true);
+                            flight(t, k, false);
                         }
                     });
                 }
@@ -980,7 +1027,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
     public void checkAll() {
         lastCheck = clock.instant();
         if (config.enabled()) {
-            for (Target t : targets.values()) {
+            for (Target t : targets.values().stream().filter(this::on).toList()) {
                 check(t.spec.target());
                 if (t.rolled && window(t, t.pins).filter(w -> !w.keySet().equals(t.window)).isPresent()) {
                     toRoll.accept(t.spec.target());               // a newer date came with no load signal, or a date is gone
@@ -1196,9 +1243,8 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
     /** Runs the schedules that are due (the server one scheduler calls this; there is no second timer). */
     public void tick() {
         Instant now = clock.instant();
-        if (!config.enabled()) {
-            dropUnread(now.minus(UNREAD_WHEN_OFF));
-        } else if (!config.freshnessInterval().isZero() && Duration.between(lastCheck, now).compareTo(config.freshnessInterval()) >= 0) {
+        dropUnread(now.minus(UNREAD_WHEN_OFF));
+        if (config.enabled() && !config.freshnessInterval().isZero() && Duration.between(lastCheck, now).compareTo(config.freshnessInterval()) >= 0) {
             checkAll();
         }
         if (!config.cleanupInterval().isZero() && Duration.between(lastSweep, now).compareTo(config.cleanupInterval()) >= 0) {
@@ -1213,7 +1259,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
 
     /** Switched off, a book goes with its last reader; one that was asked for and never opened goes here. */
     private void dropUnread(Instant before) {
-        for (Target t : targets.values()) {
+        for (Target t : targets.values().stream().filter(x -> !on(x)).toList()) {
             for (HotEntry e : new ArrayList<>(t.entries.values())) {
                 if (e.leases() == 0 && e.lastUsedMillis < before.toEpochMilli()) {
                     retire(t, e, true);                            // a reader that comes now builds it again
@@ -1353,10 +1399,18 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
 
     /** What the open entries of a target read cold (a column over one mapping), one line per date: never silent (H7). */
     private static List<String> coldNotes(Target t) {
+        return coldNotes(t, limit -> true);
+    }
+
+    /** Those whose {@code limit} (no setting and no more memory changes it, {@link com.ash.drishtiplatform.framework.common.support.HotSizeLimits}) is wanted. */
+    private static List<String> coldNotes(Target t, java.util.function.Predicate<Boolean> limit) {
         List<String> out = new ArrayList<>();
         for (HotEntry e : t.entries.values()) {
+            List<String> limits = e.view instanceof com.ash.drishtiplatform.framework.common.support.HotSizeLimits v ? v.sizeLimits() : List.of();
             for (String n : e.view.coldNotes()) {
-                out.add(e.date + ": " + n);
+                if (limit.test(limits.contains(n))) {
+                    out.add(e.date + ": " + n);
+                }
             }
         }
         java.util.Collections.sort(out);
@@ -1428,9 +1482,12 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
                 int wanted = t.wanted.size();
                 problems.add(t.spec.target() + ": " + (t.lastFinish != null && warm < wanted ? warm + " of " + wanted + " dates warm; " : "") + failed);
             }
-            for (String note : coldNotes(t)) {
+            for (String note : coldNotes(t, limit -> !limit)) {
                 level = HotHealth.Level.DEGRADED;
                 problems.add(t.spec.target() + ": " + note);
+            }
+            for (String note : coldNotes(t, limit -> limit)) {           // nobody can change it: a warning that never ends would hide the real ones
+                notes.add(t.spec.target() + ": " + note);
             }
             Optional<String> behind = leftBehind(t);
             if (behind.isPresent()) {
@@ -1484,7 +1541,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
                 closed = true;
                 if (entry.release()) {
                     svc.finish(target, entry);
-                } else if (!svc.config.enabled() && entry.leases() == 0) {
+                } else if (!svc.on(target) && entry.leases() == 0) {
                     svc.retire(target, entry, true);          // switched off: a module's book lives as long as it is open, then its file goes
                 }
             }

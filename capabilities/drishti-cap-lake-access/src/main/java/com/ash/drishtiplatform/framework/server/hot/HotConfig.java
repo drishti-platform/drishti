@@ -66,6 +66,36 @@ public record HotConfig(boolean enabled, Path dir, int residentDates, int window
                 bool(get, "strict-scopes", false));
     }
 
+    /**
+     * One target's own settings, {@code drishti.hot.target.<name>.enabled}, {@code .resident-dates} and {@code .window-dates}: each wins over what its
+     * module declares, which wins over the node's. Empty when not set.
+     */
+    public record TargetSettings(java.util.Optional<Boolean> enabled, java.util.OptionalInt residentDates, java.util.OptionalInt windowDates) {
+
+        public static TargetSettings of(Function<String, String> get, String target) {
+            String own = PREFIX + "target." + target + ".";
+            String on = get.apply(own + "enabled");
+            return new TargetSettings(on == null || on.isBlank() ? java.util.Optional.empty() : java.util.Optional.of(Boolean.parseBoolean(on.trim())),
+                    count(get, own + "resident-dates"), count(get, own + "window-dates"));
+        }
+
+        private static java.util.OptionalInt count(Function<String, String> get, String key) {
+            String v = get.apply(key);
+            if (v == null || v.isBlank()) {
+                return java.util.OptionalInt.empty();
+            }
+            try {
+                int n = Integer.parseInt(v.trim());
+                if (n >= 0) {
+                    return java.util.OptionalInt.of(n);
+                }
+            } catch (NumberFormatException e) {
+                // said below
+            }
+            throw new IllegalArgumentException(key + " is a number of dates, 0 or more, not " + v);
+        }
+    }
+
     /** A time that may be set empty: no time, not the default. */
     private static String time(Function<String, String> get, String key, String dflt) {
         String v = get.apply(PREFIX + key);
